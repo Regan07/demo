@@ -189,6 +189,9 @@ namespace Avalia.Urdal.API
             services.AddScoped<IDBRepository<Product>, DBRepository<Product>>();
             services.AddScoped<IPDOData<Product>, PDOData<Product>>();
 
+            services.AddScoped<IDBRepository<ProductAttachment>, DBRepository<ProductAttachment>>();
+            services.AddScoped<IPDOData<ProductAttachment>, PDOData<ProductAttachment>>();
+
             services.AddScoped<IDBRepository<ProductGroup>, DBRepository<ProductGroup>>();
             services.AddScoped<IPDOData<ProductGroup>, PDOData<ProductGroup>>();
 
