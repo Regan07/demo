@@ -2092,6 +2092,7 @@ namespace Avalia.Urdal.DAL.Models
 
         public virtual decimal? Tax { get; set; }
 
+        public virtual bool IsDatasheetIncluded { get; set; }
 
     }
 
@@ -2182,6 +2183,20 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? CreatedAt { get; set; }
 
 
+    }
+
+    /// <summary>
+    /// A class which represents the WarehouseOrderAttachment table.
+    /// </summary>
+    [Table("ProductAttachment", Schema = "dbo")]
+    public partial class ProductAttachment
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int ProductId { get; set; }
+        public virtual string FileGuid { get; set; }
+        public virtual string FileOriginalName { get; set; }
     }
 
 
