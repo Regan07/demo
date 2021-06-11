@@ -1,0 +1,139 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.API.Models;
+using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.Models;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using ProcessDrive.Libs.PDOData;
+using ProcessDrive.Libs.PDOData.Models;
+
+namespace Avalia.Urdal.API.Controllers
+{
+    [ServiceFilter(typeof(WebVersionCheckingFilter))]
+    [Route("api/[controller]")]
+    [ApiController]
+    public class OrderEquipmentsController : ControllerBase
+    {
+        private readonly IDBRepository<OrderEquipment> _dBRepository;
+        public OrderEquipmentsController(IDBRepository<OrderEquipment> dBRepository)
+        {
+            _dBRepository = dBRepository;
+        }
+
+        [HttpGet]
+        public ActionResult<List<OrderEquipment>> Get()
+        {
+            return _dBRepository.GetAll();
+        }
+
+        [HttpGet("{id}")]
+        public ActionResult<OrderEquipment> Get(int id)
+        {
+            var obj = _dBRepository.GetSingle(x => x.Id == id);
+            if (obj != null)
+            {
+                return obj;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpPost]
+        [Route("query")]
+        public ActionResult<dynamic> Query([FromServices] IPDOData<OrderEquipment> pDOData, PDOQuery query)//, Query query
+        {
+            var result = pDOData.Run(query);
+            return result;
+        }
+
+        [HttpPost]
+        public ActionResult<OrderEquipment> Post(
+            [FromServices]IDBRepository<Equipment> equipmentsRepository,
+            [FromServices]IDBRepository<OrderBuilding> orderBuildingRepository,
+            OrderEquipment obj)
+        {
+            var newObj = _dBRepository.Add(obj);
+            //add equipment building to order building if not already exists
+            var equipment = equipmentsRepository.GetSingle(x => x.Id == newObj.Equipment_Id);
+            if(equipment.Building_Id != null)
+            {
+                var orderBuildingObj = orderBuildingRepository.GetSingle(x => x.Order_Id == newObj.Order_Id && x.Building_Id == equipment.Building_Id);
+                if(orderBuildingObj == null)
+                {
+                    orderBuildingObj = new OrderBuilding();
+                    orderBuildingObj.Building_Id = (int)equipment.Building_Id;
+                    orderBuildingObj.Order_Id = newObj.Order_Id;
+                    orderBuildingRepository.Add(orderBuildingObj);
+                }
+            }
+            return newObj;
+        }
+
+        [HttpPut("{id}")]
+        public ActionResult<OrderEquipment> Put(
+            [FromServices]IDBRepository<Equipment> equipmentsRepository,
+            [FromServices]IDBRepository<OrderBuilding> orderBuildingRepository,
+            int id, [FromBody] Dictionary<string, object> parameters)
+        {
+            var obj = _dBRepository.GetSingle(x => x.Id == id);
+            if (obj != null)
+            {
+                var newObj = _dBRepository.Update(obj, parameters);
+
+                //add equipment building to order building if not already exists
+                var equipment = equipmentsRepository.GetSingle(x => x.Id == newObj.Equipment_Id);
+                if (equipment.Building_Id != null)
+                {
+                    var orderBuildingObj = orderBuildingRepository.GetSingle(x => x.Order_Id == newObj.Order_Id && x.Building_Id == equipment.Building_Id);
+                    if (orderBuildingObj == null)
+                    {
+                        orderBuildingObj = new OrderBuilding();
+                        orderBuildingObj.Building_Id = (int)equipment.Building_Id;
+                        orderBuildingObj.Order_Id = newObj.Order_Id;
+                        orderBuildingRepository.Add(orderBuildingObj);
+                    }
+                }
+
+                return newObj;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpDelete("{id}")]
+        public ActionResult<bool> Delete(int id, int order_id)
+        {
+            var obj = _dBRepository.GetSingle(x => x.Equipment_Id == id && x.Order_Id == order_id);
+            if (obj != null)
+            {
+                return _dBRepository.Delete(obj);
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpDelete]
+        [Route("delete_multiple/{order_id}")]
+        public ActionResult<bool> DeleteMultiple(int order_id, MultipleIntIds ids)
+        {
+            if (ids != null && ids.ids != null)
+            {
+                return _dBRepository.DeleteMultiple(x => x.Order_Id == order_id && ids.ids.Contains(x.Equipment_Id));
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+    }
+}

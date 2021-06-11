@@ -1,0 +1,249 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.API.Models;
+using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.Models;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Newtonsoft.Json;
+using ProcessDrive.Libs.PDOData;
+using ProcessDrive.Libs.PDOData.Models;
+
+namespace Avalia.Urdal.API.Controllers
+{
+    [ServiceFilter(typeof(WebVersionCheckingFilter))]
+    [Route("api/[controller]")]
+    [ApiController]
+    public class CustomerBuildingsController : ControllerBase
+    {
+        private readonly IDBRepository<CustomerBuilding> _dBRepository;
+        private readonly IDBRepository<BuildingHistory> _buildingHistoryRepository;
+        public CustomerBuildingsController(IDBRepository<CustomerBuilding> dBRepository,
+            IDBRepository<BuildingHistory> buildingHistoryRepository)
+        {
+            _dBRepository = dBRepository;
+            _buildingHistoryRepository = buildingHistoryRepository;
+        }
+
+        [HttpGet]
+        public ActionResult<List<CustomerBuilding>> Get()
+        {
+            return _dBRepository.GetAll();
+        }
+
+        [HttpGet("{id}")]
+        public ActionResult<CustomerBuilding> Get(int id)
+        {
+            var obj = _dBRepository.GetSingle(x => x.Id == id);
+            if (obj != null)
+            {
+                return obj;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpGet]
+        [Route("get_by_building/{id}")]
+        public ActionResult<List<CustomerBuildingViewModel>> GetByBuilding(
+            [FromServices]IDBRepository<Customer> customerRepo,
+            [FromServices]IDBRepository<Contact> contactRepo,
+            int id)
+        {
+            List<CustomerBuildingViewModel> result = new List<CustomerBuildingViewModel>();
+            var objs = _dBRepository.GetMultiple(x => x.Building_Id == id);
+            var customers = customerRepo.GetAll();
+            var contacts = contactRepo.GetAll();
+            foreach (var obj in objs)
+            {
+                CustomerBuildingViewModel model = new CustomerBuildingViewModel();
+                model.Id = obj.Id;
+                model.Building_Id = obj.Building_Id;
+                model.Contacts = obj.Contacts;
+                model.Contacts_List = new List<Contact>();
+                var customerObj = customers.FirstOrDefault(x => x.Id == obj.Customer_Id);
+                if(customerObj != null)
+                {
+                    model.Customer_Name = customerObj.Name;
+                }
+                if (!string.IsNullOrEmpty(model.Contacts))
+                {
+                    var ids = JsonConvert.DeserializeObject<List<int>>(model.Contacts);
+                    if(ids != null && ids.Count > 0)
+                    {
+                        var contactsList = contacts.Where(x => ids.Contains(x.Id)).OrderBy(x =>x.FirstName).ToList();
+                        model.Contacts_List = contactsList;
+                    }
+                }
+                result.Add(model);
+            }
+            return result;
+        }
+
+        [HttpGet]
+        [Route("get_by_customer/{id}")]
+        public ActionResult<List<CustomerBuildingViewModel>> GetByCustomer(
+            [FromServices]IDBRepository<Customer> customerRepo,
+            [FromServices]IDBRepository<Contact> contactRepo,
+            int id)
+        {
+            List<CustomerBuildingViewModel> result = new List<CustomerBuildingViewModel>();
+            var objs = _dBRepository.GetMultiple(x => x.Customer_Id == id);
+            var customers = customerRepo.GetAll();
+            var contacts = contactRepo.GetAll();
+            foreach (var obj in objs)
+            {
+                CustomerBuildingViewModel model = new CustomerBuildingViewModel();
+                model.Id = obj.Id;
+                model.Building_Id = obj.Building_Id;
+                model.Contacts = obj.Contacts;
+                model.Contacts_List = new List<Contact>();
+                var customerObj = customers.FirstOrDefault(x => x.Id == obj.Customer_Id);
+                if (customerObj != null)
+                {
+                    model.Customer_Name = customerObj.Name;
+                }
+                if (!string.IsNullOrEmpty(model.Contacts))
+                {
+                    var ids = JsonConvert.DeserializeObject<List<int>>(model.Contacts);
+                    if (ids != null && ids.Count > 0)
+                    {
+                        var contactsList = contacts.Where(x => ids.Contains(x.Id)).OrderBy(x => x.FirstName).ToList();
+                        model.Contacts_List = contactsList;
+                    }
+                }
+                result.Add(model);
+            }
+            return result;
+        }
+
+        [HttpPost]
+        [Route("query")]
+        public ActionResult<dynamic> Query([FromServices] IPDOData<CustomerBuilding> pDOData, PDOQuery query)//, Query query
+        {
+            var result = pDOData.Run(query);
+            return result;
+        }
+
+        [HttpPost]
+        public ActionResult<CustomerBuilding> Post(CustomerBuilding obj)
+        {
+            var newObj = _dBRepository.Add(obj);
+            addBuildingHistory(newObj.Building_Id, new List<CustomerBuilding> { newObj });
+            return newObj;
+        }
+
+        [HttpPut("{id}")]
+        public ActionResult<CustomerBuilding> Put(int id, [FromBody] Dictionary<string, object> parameters)
+        {
+            var obj = _dBRepository.GetSingle(x => x.Id == id);
+            if (obj != null)
+            {
+                var newObj = _dBRepository.Update(obj, parameters);
+                addBuildingHistory(newObj.Building_Id, new List<CustomerBuilding> { newObj });
+                return newObj;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpPost]
+        [Route("bulk_save/{id}")]
+        public ActionResult<List<CustomerBuilding>> BulkUpdate(int id, [FromBody] List<CustomerBuilding> list)
+        {
+            if (list != null)
+            {
+                for (int i = 0; i < list.Count; i++)
+                {
+                    list[i].Building_Id = id;
+                    if (list[i].Id != 0)
+                    {
+                        _dBRepository.Update(list[i]);
+                    }
+                    else
+                    {
+                        _dBRepository.Add(list[i]);
+                    }
+                }
+            }
+            var objs = _dBRepository.GetMultiple(x => x.Building_Id == id);
+            addBuildingHistory(id, objs);
+            return objs;
+        }
+
+        [HttpDelete("{id}")]
+        public ActionResult<bool> Delete(int id)
+        {
+            var obj = _dBRepository.GetSingle(x => x.Id == id);
+            if (obj != null)
+            {
+                return _dBRepository.Delete(obj);
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpDelete]
+        [Route("delete_multiple")]
+        public ActionResult<bool> DeleteMultiple(MultipleIntIds ids)
+        {
+            if (ids != null && ids.ids != null)
+            {
+                return _dBRepository.DeleteMultiple(x => ids.ids.Contains(x.Id));
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpDelete]
+        [Route("delete_multiple_by_building")]
+        public ActionResult<bool> DeleteMultipleByBuilding(MultipleIntIds ids)
+        {
+            if (ids != null && ids.ids != null)
+            {
+                return _dBRepository.DeleteMultiple(x => ids.ids.Contains(x.Building_Id));
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        private void addBuildingHistory(int buildingId, List<CustomerBuilding> buildings)
+        {
+            var existingObjs = _buildingHistoryRepository.GetMultiple(x => x.Building_Id == buildingId);
+            foreach (var item in buildings)
+            {
+                if(!existingObjs.Any(x =>x.Building_Id == item.Building_Id && x.Customer_Id == item.Customer_Id))
+                {
+                    BuildingHistory history = new BuildingHistory();
+                    history.Building_Id = item.Building_Id;
+                    history.Customer_Id = item.Customer_Id;
+                    history.Date_Changed_On = DateTime.Now;
+                    var newObj = _buildingHistoryRepository.Add(history);
+                    existingObjs.Add(newObj);
+                }
+            }
+            
+
+           /* //change the customer in all equipments
+            var equipments = _equipmentRepository.GetMultiple(x => x.Building_Id != null && x.Building_Id == building.Id);
+            foreach (var item in equipments)
+            {
+                item.Customer_Id = building.Customer_Id;
+                _equipmentRepository.Update(item);
+            }*/
+        }
+    }
+}

@@ -1,0 +1,406 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using AutoMapper;
+using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.API.Helpers;
+using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.Models;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Configuration;
+using ProcessDrive.Libs.PDOData;
+using ProcessDrive.Libs.PDOData.Models;
+using Shark.PdfConvert;
+
+namespace Avalia.Urdal.API.Controllers
+{
+    [Authorize]
+    [ServiceFilter(typeof(WebVersionCheckingFilter))]
+    [Route("api/[controller]")]
+    [ApiController]
+    public class EquipmentChecklistsController : ControllerBase
+    {
+        private readonly IDBRepository<EquipmentChecklist> _dBRepository;
+        private readonly IConfiguration _configuration;
+        private readonly IDBRepository<DrainFill> _drainFillRepository;
+        public EquipmentChecklistsController(IDBRepository<EquipmentChecklist> dBRepository,
+            IConfiguration configuration,
+            IDBRepository<DrainFill> drainFillRepository)
+        {
+            _dBRepository = dBRepository;
+            _configuration = configuration;
+            _drainFillRepository = drainFillRepository;
+        }
+
+        [HttpGet]
+        public ActionResult<List<EquipmentChecklist>> Get()
+        {
+            return _dBRepository.GetAll();
+        }
+
+        [HttpGet("{id}")]
+        public ActionResult<EquipmentChecklist> Get(int id)
+        {
+            var obj = _dBRepository.GetSingle(x => x.Id == id);
+            if (obj != null)
+            {
+                return obj;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpGet]
+        [Route("get_count/{equipment_Id}")]
+        public ActionResult<int> GetCount(int equipment_id)
+        {
+            var records = _dBRepository.GetMultiple(x => x.Equipment_Id == equipment_id);
+            return records.Count;
+        }
+
+        [HttpGet]
+        [Route("get_checklists/{equipment_id}")]
+        public ActionResult<List<EquipmentChecklistViewModel>> GetOrderAndEquipmentChecklists(
+            [FromServices]IDBRepository<User> usersRepository,
+            [FromServices]IDBRepository<Order> orderRepository,
+            [FromServices]IDBRepository<EquipmentModel> equipmentModelRepo,
+            [FromServices]IDBRepository<EquipmentFabricate> equipmentFabricateRepo,
+            [FromServices]IDBRepository<Equipment> equipmentsRepo,
+            [FromServices] IDBRepository<Product> productsRepository,
+            [FromServices] IMapper mapper,
+            int equipment_id, int order_id)
+        {
+            var models = equipmentModelRepo.GetAll();
+            var fabricates = equipmentFabricateRepo.GetAll(); 
+            var equipments = equipmentsRepo.GetAll();
+            var allProducts = productsRepository.GetAll();
+            List<EquipmentChecklistViewModel> checklists = new List<EquipmentChecklistViewModel>();
+            var orderChecklists = _dBRepository.GetMultiple(x => x.Equipment_Id == equipment_id);
+            if (order_id != 0)
+            {
+                orderChecklists = orderChecklists.Where(x => x.Order_Id == order_id).ToList();
+            }
+            var users = usersRepository.GetAll();
+            var orders = orderRepository.GetAll();
+            
+            
+            foreach (var item in orderChecklists)
+            {
+                EquipmentChecklistViewModel checklist = new EquipmentChecklistViewModel();
+                checklist.Checklist_Id = item.Checklist_Id;
+                checklist.Form_Id = item.Form_Id;
+                checklist.Id = item.Id;
+                checklist.Name = item.Name;
+                checklist.Equipment_Id = item.Equipment_Id;
+                checklist.IncludeFillAndDrain = item.IncludeFillAndDrain;
+                var equipmentObj = equipments.FirstOrDefault(x => x.Id == item.Equipment_Id);
+                if(equipmentObj != null)
+                {
+                    checklist.Equipment_Name = equipmentObj.Number;
+                    checklist.Equipment_Serial_Number = equipmentObj.Serial_Number;
+                    checklist.Equipment_Barcode = equipmentObj.Barcode;
+                    var modelObj = models.FirstOrDefault(x => x.Id == equipmentObj.Model_Id);
+                    if (modelObj != null)
+                    {
+                        checklist.Equipment_Model_Name= modelObj.Name;
+                    }
+                    var fabObj = fabricates.FirstOrDefault(x => x.Id == equipmentObj.Fabricate_Id);
+                    if (fabObj != null)
+                    {
+                        checklist.Equipment_Fabricate_Name = fabObj.Name;
+                    }
+                }
+                checklist.Updated_On = item.Updated_On;
+                checklist.Updated_By = item.Updated_By ?? 0;
+                checklist.Status = item.Status ?? 0;
+                checklist.SharePoint_Id = item.SharePoint_Id;
+                checklist.Order_Id = item.Order_Id ?? 0;
+                var userobj = users.FirstOrDefault(x => x.Id == item.Updated_By);
+                if (userobj != null)
+                {
+                    checklist.Updated_By_Name = userobj.Name;
+                    checklist.Updated_By_Initial = userobj.Initial;
+                }
+                var orderObj = orders.FirstOrDefault(x => x.Id == item.Order_Id);
+                if(orderObj != null)
+                {
+                    checklist.Order_Number = orderObj.Number;
+                }
+
+                var drainAndFill = _drainFillRepository.GetSingle(x => x.ChecklistId == checklist.Id);
+                if (drainAndFill != null)
+                {
+                    var drainAndFillView = mapper.Map<DrainFillViewModel>(drainAndFill);
+                    var drainProduct = allProducts.FirstOrDefault(x => x.Id == drainAndFill.DrainProductId);
+                    if (drainProduct != null)
+                    {
+                        drainAndFillView.DrainProductNumber = drainProduct.Number;
+                    }
+                    var fillProduct = allProducts.FirstOrDefault(x => x.Id == drainAndFill.FillProductId);
+                    if (fillProduct != null)
+                    {
+                        drainAndFillView.FillProductNumber = fillProduct.Number;
+                    }
+                    checklist.DrainFill = drainAndFillView;
+                }
+
+                checklists.Add(checklist);
+            }
+            return checklists;
+        }
+
+        [HttpGet]
+        [Route("get_last_created_checklists/{equipment_id}")]
+        public ActionResult<List<EquipmentChecklistViewModel>> GetLastCreatedEquipmentChecklists(
+            [FromServices]IDBRepository<User> usersRepository,
+            [FromServices]IDBRepository<Order> orderRepository,
+            [FromServices]IDBRepository<EquipmentModel> equipmentModelRepo,
+            [FromServices]IDBRepository<EquipmentFabricate> equipmentFabricateRepo,
+            [FromServices]IDBRepository<Equipment> equipmentsRepo,
+            [FromServices] IDBRepository<Product> productsRepository,
+            [FromServices] IMapper mapper,
+            int equipment_id, int order_id)
+        {
+            List<EquipmentChecklistViewModel> checklists = new List<EquipmentChecklistViewModel>();
+            var orderChecklists = _dBRepository.GetMultiple(x => x.Equipment_Id == equipment_id && x.Order_Id != order_id).OrderByDescending(x =>x.Updated_On).ToList();
+            var models = equipmentModelRepo.GetAll();
+            var fabricates = equipmentFabricateRepo.GetAll();
+            var equipments = equipmentsRepo.GetAll();
+            var users = usersRepository.GetAll();
+            var orders = orderRepository.GetAll();
+            var allProducts = productsRepository.GetAll();
+
+            var lastOrder = orderChecklists.FirstOrDefault(x => x.Order_Id != null);
+            if(lastOrder != null)
+            {
+                orderChecklists = orderChecklists.Where(x => x.Order_Id == lastOrder.Order_Id).ToList();
+            }
+            foreach (var item in orderChecklists)
+            {
+                EquipmentChecklistViewModel checklist = new EquipmentChecklistViewModel();
+                checklist.Checklist_Id = item.Checklist_Id;
+                checklist.Form_Id = item.Form_Id;
+                checklist.Id = item.Id;
+                checklist.Name = item.Name;
+                checklist.Equipment_Id = item.Equipment_Id;
+                checklist.IncludeFillAndDrain = item.IncludeFillAndDrain;
+                var equipmentObj = equipments.FirstOrDefault(x => x.Id == item.Equipment_Id);
+                if (equipmentObj != null)
+                {
+                    checklist.Equipment_Name = equipmentObj.Number;
+                    checklist.Equipment_Serial_Number = equipmentObj.Serial_Number;
+                    checklist.Equipment_Barcode = equipmentObj.Barcode;
+                    var modelObj = models.FirstOrDefault(x => x.Id == equipmentObj.Model_Id);
+                    if (modelObj != null)
+                    {
+                        checklist.Equipment_Model_Name = modelObj.Name;
+                    }
+                    var fabObj = fabricates.FirstOrDefault(x => x.Id == equipmentObj.Fabricate_Id);
+                    if (fabObj != null)
+                    {
+                        checklist.Equipment_Fabricate_Name = fabObj.Name;
+                    }
+                }
+                checklist.Updated_On = item.Updated_On;
+                checklist.Updated_By = item.Updated_By ?? 0;
+                checklist.Status = item.Status ?? 0;
+                checklist.SharePoint_Id = item.SharePoint_Id;
+                checklist.Order_Id = item.Order_Id ?? 0;
+                var userobj = users.FirstOrDefault(x => x.Id == item.Updated_By);
+                if (userobj != null)
+                {
+                    checklist.Updated_By_Name = userobj.Name;
+                    checklist.Updated_By_Initial = userobj.Initial;
+                }
+                var orderObj = orders.FirstOrDefault(x => x.Id == item.Order_Id);
+                if (orderObj != null)
+                {
+                    checklist.Order_Number = orderObj.Number;
+                }
+
+                var drainAndFill = _drainFillRepository.GetSingle(x => x.ChecklistId == checklist.Id);
+                if (drainAndFill != null)
+                {
+                    var drainAndFillView = mapper.Map<DrainFillViewModel>(drainAndFill);
+                    var drainProduct = allProducts.FirstOrDefault(x => x.Id == drainAndFill.DrainProductId);
+                    if (drainProduct != null)
+                    {
+                        drainAndFillView.DrainProductNumber = drainProduct.Number;
+                    }
+                    var fillProduct = allProducts.FirstOrDefault(x => x.Id == drainAndFill.FillProductId);
+                    if (fillProduct != null)
+                    {
+                        drainAndFillView.FillProductNumber = fillProduct.Number;
+                    }
+                    checklist.DrainFill = drainAndFillView;
+                }
+
+                checklists.Add(checklist);
+            }
+            return checklists;
+        }
+
+        [HttpPost]
+        [Route("query")]
+        public ActionResult<dynamic> Query([FromServices] IPDOData<EquipmentChecklist> pDOData, PDOQuery query)//, Query query
+        {
+            var result = pDOData.Run(query);
+            return result;
+        }
+
+        [HttpPost]
+        public ActionResult<EquipmentChecklist> Post(
+            [FromServices] IAuthServices authServices,
+            EquipmentChecklist obj)
+        {
+            obj.Updated_On = DateTime.Now;
+            obj.Updated_By = authServices.GetUserId();
+            var newObj = _dBRepository.Add(obj);
+            return newObj;
+        }
+
+        [HttpPut("{id}")]
+        public ActionResult<EquipmentChecklist> Put(
+            [FromServices] IAuthServices authServices,
+            [FromServices] IDBRepository<Equipment> equipmentRepository,
+            [FromServices] IDBRepository<Order> orderRepository,
+            [FromServices] IDBRepository<User> userRepository,
+            [FromServices] ISharePointFolderServices sharePointFolderServices,
+            [FromServices] ISharePointServices sharePointServices,
+            [FromServices]IOrderOverviewServices orderOverviewServices,
+            int id, ChecklistSaveModel<EquipmentChecklist> checklistSaveModel)
+        {
+            var obj = _dBRepository.GetSingle(x => x.Id == id);
+            if (obj != null)
+            {
+                var checklistObj = checklistSaveModel.Checklist;
+                if (checklistObj != null && checklistObj.Status != null)
+                {
+                    obj.Status = checklistObj.Status;
+                }
+                obj.Updated_On = DateTime.Now;
+                var userId = authServices.GetUserId();
+                obj.Updated_By = userId;
+                var newObj = _dBRepository.Update(obj);
+
+                if (newObj.Status == Constants.CHECKLIST_STATUS_COMPLETED)
+                {
+                    //upload to sharepoint
+                    var equipmentObj = equipmentRepository.GetSingle(x => x.Id == obj.Equipment_Id);
+                    var orderObj = orderRepository.GetSingle(x => x.Id == obj.Order_Id);
+
+                    if (equipmentObj != null && orderObj != null)
+                    {
+                        string filename = $"{orderObj.Number}-{DateTime.Now.ToString("dd.MM.yyyy HH:mm")}";
+                        var userObj = userRepository.GetSingle(x => x.Id == obj.Updated_By);
+
+                        //add to orderoverview
+                        var drainFillObj = _drainFillRepository.GetSingle(x => x.ChecklistId == newObj.Id);
+                        if (drainFillObj != null && newObj.Order_Id != null)
+                        {
+                            if(userObj == null)
+                            {
+                                userObj = new User();
+                            }
+                            orderOverviewServices.AddOrUpdateFromDrainFill(drainFillObj, userObj.Initial, equipmentObj.Id, equipmentObj.Number,  newObj.Order_Id ?? 0);
+                        }
+
+                        if (userObj != null)
+                        {
+                            filename = filename + "-" + userObj.Initial ?? string.Empty;
+                        }
+                        filename = filename + "-" + obj.Name;
+                        if (!string.IsNullOrEmpty(newObj.SharePoint_Id))
+                        {
+                            string filePath = sharePointServices.GetFilePath(userId, newObj.SharePoint_Id);
+                            filename = System.IO.Path.GetFileNameWithoutExtension(filePath);
+                        }
+                        var pdfFile = GeneratePdfReport(new HtmlContentModel
+                        {
+                            Content = checklistSaveModel.Html_Content,
+                            VisibleFileName = filename
+                        });
+                        if (System.IO.File.Exists(pdfFile))
+                        {
+                            equipmentObj = sharePointFolderServices.SyncEquipmentFolder(equipmentObj);
+                            string subFolderName = "Checklists";
+                            var checklistFolder = sharePointServices.FindOrCreateFolder(userId, equipmentObj.SharePoint_Id, subFolderName);
+                            if (!string.IsNullOrEmpty(newObj.SharePoint_Id))
+                            {
+                                sharePointServices.UploadFileVersion(userId, checklistFolder.Id, pdfFile, new Dictionary<string, string>());
+                            }
+                            else
+                            {
+                                var uploadedFile = sharePointServices.UploadFile(userId, checklistFolder.Id, new List<string> { pdfFile }, new Dictionary<string, string>());
+                                if(uploadedFile != null && uploadedFile.Count > 0)
+                                {
+                                    newObj.SharePoint_Id = uploadedFile[0].Id;
+                                    _dBRepository.Update(newObj);
+                                }
+                            }
+                        }
+                    }
+                }
+
+                return newObj;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpDelete("{id}")]
+        public ActionResult<bool> Delete(int id)
+        {
+            var obj = _dBRepository.GetSingle(x => x.Id == id);
+            if (obj != null)
+            {
+                return _dBRepository.Delete(obj);
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpDelete]
+        [Route("delete_multiple")]
+        public ActionResult<bool> DeleteMultiple(MultipleIntIds ids)
+        {
+            if (ids != null && ids.ids != null)
+            {
+                return _dBRepository.DeleteMultiple(x => ids.ids.Contains(x.Id));
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        private string GeneratePdfReport(HtmlContentModel contentModel)
+        {
+            string tempDir = CommonHelper.GetTempFolderPath();
+            string fileNameWrapper = string.IsNullOrEmpty(contentModel.VisibleFileName) ? "Rapport_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm") : contentModel.VisibleFileName;
+            string filePath = tempDir + fileNameWrapper + ".pdf";
+
+            string htmlContent = CommonHelper.Base64Decode(contentModel.Content);
+            PdfConvert.Convert(new PdfConversionSettings
+            {
+                Title = $"{_configuration["SystemName"]} Rapport",
+                Content = htmlContent,
+                OutputPath = filePath,
+                PdfToolPath = _configuration["WkHtmlExePath"]
+            });
+
+            return filePath;
+        }
+    }
+}

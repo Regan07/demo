@@ -1,0 +1,54 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+
+namespace Avalia.Urdal.API.Models
+{
+    public class UniIntegrationWrapper
+    {
+    }
+    public class UniMicroReportResult
+    {
+        public string Employee_Number { get; set; }
+        public string Salary_Code { get; set; }
+        public string Work_Type { get; set; }
+        public string Start_Date { get; set; }
+        public string End_Date { get; set; }
+        public string Amount { get; set; }
+        public string Rate { get; set; }
+        public string UniMicro_Account_Number { get; set; }
+        public string Supplier_Number { get; set; }
+        public string Customer_Number { get; set; }
+        public string Pay_Grade { get; set; }
+        public string Organization_Number { get; set; }
+        public string Entry_No { get; set; }
+        public string Dim1 { get; set; }
+        public string Dim2 { get; set; }
+        public string Dim3 { get; set; }
+        public string Dim4 { get; set; }
+        public string Dim5 { get; set; }
+        public string Dim6 { get; set; }
+        public string Dim7 { get; set; }
+        public string Dim8 { get; set; }
+        public string Dim9 { get; set; }
+        public string Dim10 { get; set; }
+
+        public string Number_To_Invoice { get; set; }
+        public string Retail_Price { get; set; }
+        public string Order_Number { get; set; }
+        public string Kommunenr { get; set; }
+    }
+
+    public class UniMicroReportFilter
+    {
+        public DateTime Start { get; set; }
+        public DateTime End { get; set; }
+        public string xlsx_or_csv { get; set; }//xlsx,csv
+    }
+
+    public class IntegrationReportShareModel
+    {
+        public List<string> To { get; set; }
+    }
+}

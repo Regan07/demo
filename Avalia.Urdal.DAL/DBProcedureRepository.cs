@@ -1,0 +1,161 @@
+﻿using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO;
+using Dapper;
+using Microsoft.Extensions.Configuration;
+using System;
+using System.Collections.Generic;
+using System.Data;
+using System.Data.SqlClient;
+using System.Linq;
+using System.Text;
+
+namespace Avalia.Urdal.DAL
+{
+    public class DBProcedureRepository : IDBProcedureRepository
+    {
+        private IDbConnection _con;
+        private readonly IConfiguration _configuration;
+        public DBProcedureRepository(IConfiguration configuration)
+        {
+            _configuration = configuration;
+            _con = new SqlConnection(_configuration.GetConnectionString("DatabaseConnString"));
+        }
+
+        public List<HourDetailModel> GetHoursWithFilters(DynamicParameters parameters)
+        {
+            var result = _con.Query<HourDetailModel>($"P_GetHoursWithFiltersInDetails", parameters, commandType: CommandType.StoredProcedure).ToList();
+            return result;
+        }
+        public int GetOrdersPaginationCount(DynamicParameters parameters)
+        {
+            return _con.Query<int>("P_GetOrderPaginationTotalCount", parameters, commandType: CommandType.StoredProcedure).FirstOrDefault();
+        }
+
+        public List<OrderPaginationModel> PaginateOrders(DynamicParameters parameters)
+        {
+            return _con.Query<OrderPaginationModel>("P_PaginateOrders", parameters, commandType: CommandType.StoredProcedure).ToList();
+        }
+
+        public int GetOrdersPaginationCountForPwa(DynamicParameters parameters)
+        {
+            return _con.Query<int>("P_GetOrderPaginationTotalCountForPWA", parameters, commandType: CommandType.StoredProcedure).FirstOrDefault();
+        }
+
+        public List<OrderPaginationModel> PaginateOrdersForPwa(DynamicParameters parameters)
+        {
+            return _con.Query<OrderPaginationModel>("P_PaginateOrdersForPWA", parameters, commandType: CommandType.StoredProcedure).ToList();
+        }
+        public int GetProductsPaginationCount(DynamicParameters parameters)
+        {
+            return _con.Query<int>("P_GetProductPaginationTotalCount", parameters, commandType: CommandType.StoredProcedure).FirstOrDefault();
+        }
+
+        public List<ProductPaginationModel> PaginateProducts(DynamicParameters parameters)
+        {
+            return _con.Query<ProductPaginationModel>("P_PaginateProducts", parameters, commandType: CommandType.StoredProcedure).ToList();
+        }
+
+        public List<OrdersInEquipment> GetOrdersInEquipment(DynamicParameters parameters)
+        {
+            return _con.Query<OrdersInEquipment>("P_GetOrdersInEquipment", parameters, commandType: CommandType.StoredProcedure).ToList();
+        }
+
+        public List<HoursInDetail> GetHoursWithFiltersInDetails(DynamicParameters parameters)
+        {
+            return _con.Query<HoursInDetail>("P_GetHoursWithFiltersInDetails", parameters, commandType: CommandType.StoredProcedure).ToList();
+        }
+
+        public List<HoursInDetail> GetHoursWithFiltersForReport(DynamicParameters parameters)
+        {
+            return _con.Query<HoursInDetail>("P_GetHoursWithFiltersForReport", parameters, commandType: CommandType.StoredProcedure).ToList();
+        }
+
+        public List<UniMicroReportViewModel> GetExternalReportViewModels()
+        {
+            return _con.Query<UniMicroReportViewModel>("P_GetExternalReports", null, commandType: CommandType.StoredProcedure).ToList();
+        }
+
+        public int GeEquipmentsPaginationCount(DynamicParameters parameters)
+        {
+            return _con.Query<int>("P_GetEquipmentPaginationTotalCount", parameters, commandType: CommandType.StoredProcedure).FirstOrDefault();
+        }
+
+        public List<EquipmentPaginationModel> PaginateEquipments(DynamicParameters parameters)
+        {
+            return _con.Query<EquipmentPaginationModel>("P_PaginateEquipments", parameters, commandType: CommandType.StoredProcedure).ToList();
+        }
+
+        public int GeCustomerEquipmentsPaginationCount(DynamicParameters parameters)
+        {
+            return _con.Query<int>("P_GetCustomerEquipmentPaginationTotalCount", parameters, commandType: CommandType.StoredProcedure).FirstOrDefault();
+        }
+
+        public List<EquipmentPaginationModel> PaginateCustomerEquipments(DynamicParameters parameters)
+        {
+            return _con.Query<EquipmentPaginationModel>("P_PaginateCustomerEquipments", parameters, commandType: CommandType.StoredProcedure).ToList();
+        }
+
+        public int GeOrderEquipmentsPaginationCount(DynamicParameters parameters)
+        {
+            return _con.Query<int>("P_GetOrderEquipmentPaginationTotalCount", parameters, commandType: CommandType.StoredProcedure).FirstOrDefault();
+        }
+
+        public List<EquipmentPaginationModel> PaginateOrderEquipments(DynamicParameters parameters)
+        {
+            return _con.Query<EquipmentPaginationModel>("P_PaginateOrderEquipments", parameters, commandType: CommandType.StoredProcedure).ToList();
+        }
+
+        public InvoiceResultEHF GetInvoiceEHFResult(DynamicParameters parameters)
+        {
+            var result = _con.QueryMultiple($"P_GetInvoiceEHFResult", parameters, commandType: CommandType.StoredProcedure);
+            var invoiceEHF = result.Read<InvoiceEHF>().ToList();
+            var invoiceItemEHF = result.Read<InvoiceItemEHF>().ToList();
+            var getInvoiceSumEx = result.Read<decimal?>().ToList();
+            var getInvoiceMVA = result.Read<decimal?>().ToList();
+            var getSettings = result.Read<GeneralSetting>().ToList();
+            InvoiceResultEHF invoiceResultEHF = new InvoiceResultEHF();
+            invoiceResultEHF.InvoiceEHF = invoiceEHF[0];
+            invoiceResultEHF.ListOfInvoiceItemEHF = invoiceItemEHF;
+            invoiceResultEHF.GetInvoiceSumExVat = getInvoiceSumEx[0];
+            invoiceResultEHF.GetInvoiceMVA = getInvoiceMVA[0];
+            invoiceResultEHF.Settings = getSettings[0];
+            return invoiceResultEHF;
+        }
+
+        public int GetBuildingPaginationCount(DynamicParameters parameters)
+        {
+            return _con.Query<int>("P_GetBuildingPaginationTotalCount", parameters, commandType: CommandType.StoredProcedure).FirstOrDefault();
+        }
+
+        public List<BuildingPaginationModel> PaginateBuildings(DynamicParameters parameters)
+        {
+            return _con.Query<BuildingPaginationModel>("P_PaginateBuildings", parameters, commandType: CommandType.StoredProcedure).ToList();
+        }
+
+        public List<OrderPaginationModel> GetMyOrders(DynamicParameters parameters)
+        {
+            return _con.Query<OrderPaginationModel>("P_GetMyOrders", parameters, commandType: CommandType.StoredProcedure).ToList();
+        }
+
+        public List<OrderPaginationModel> GetMyOrdersWithGlobalState(DynamicParameters parameters)
+        {
+            return _con.Query<OrderPaginationModel>("P_GetMyOrdersWithGlobalState", parameters, commandType: CommandType.StoredProcedure).ToList();
+        }
+
+        public List<OrderPaginationModel> GetOrders(DynamicParameters parameters)
+        {
+            return _con.Query<OrderPaginationModel>("P_GetOrders", parameters, commandType: CommandType.StoredProcedure).ToList();
+        }
+
+        public List<OrderOverviewViewModel> GetOrderOverviewView(DynamicParameters parameters)
+        {
+            return _con.Query<OrderOverviewViewModel>("P_GetOrderOverview", parameters, commandType: CommandType.StoredProcedure).ToList();
+        }
+
+        public List<OrderPaginationModelWithCompleted> GetMyOrdersIncludingCompleted(DynamicParameters parameters)
+        {
+            return _con.Query<OrderPaginationModelWithCompleted>("P_GetMyOrdersIncludingCompletedOrders", parameters, commandType: CommandType.StoredProcedure).ToList();
+        }
+    }
+}

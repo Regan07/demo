@@ -1,0 +1,16 @@
+﻿[
+{"title":"Nummer","name":"Number"},
+{"title":"Avtalenummer","name":"Agreement_Number"},
+{"title":"Utstyrsmaskin","name":"Machine"},
+{"title":"Serienummer","name":"Serial_Number"},
+{"title":"Kuldemed.volum","name":"Refrigerant_Volume"},
+{"title":"Kjøleytelse","name":"Cooling_Performance"},
+{"title":"Varmeytelse","name":"Heat_Performance"},
+{"title":"Enhetsplassering","name":"Unit_Placement"},
+{"title":"Utstyrsinfo","name":"Info"},
+{"title":"Kommentarer","name":"Comment"},
+{"title":"Strekkode","name":"Barcode"},
+{"title":"Garanti til","name":"Warrenty_Due"},
+{"title":"Installasjonsdato","name":"Install_Date"},
+{"title":"Timer per besøk","name":"Hours_Per_Visit"}
+]

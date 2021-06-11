@@ -1,0 +1,10 @@
+﻿[
+{"title":"Ordrenummer","name":"Number"},
+{"title":"Navn","name":"Name"},
+{"title":"Startdato","name":"StartDate"},
+{"title":"Sluttdato","name":"EndDate"},
+{"title":"Status","name":"Status"},
+{"title":"Beskrivelse","name":"Description"},
+{"title":"Heading","name":"Heading"},
+{"title":"Utført","name":"Tasks_Performed"}
+]

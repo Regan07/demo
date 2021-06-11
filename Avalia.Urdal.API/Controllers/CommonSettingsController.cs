@@ -1,0 +1,65 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.Models;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+
+namespace Avalia.Urdal.API.Controllers
+{
+    [ServiceFilter(typeof(WebVersionCheckingFilter))]
+    [Route("api/[controller]")]
+    [ApiController]
+    public class CommonSettingsController : ControllerBase
+    {
+        private readonly IDBRepository<CommonSetting> _commonManipulations;
+        public CommonSettingsController(IDBRepository<CommonSetting> commonManipulations)
+        {
+            _commonManipulations = commonManipulations;
+        }
+
+        [HttpGet]
+        public ActionResult<CommonSetting> Get()
+        {
+            var obj = _commonManipulations.GetSingle(x =>x.Id != 0);
+            if(obj == null)
+            {
+                obj = new CommonSetting();
+            }
+            return obj;
+        }
+
+        [HttpGet("{id}")]
+        public ActionResult<CommonSetting> Get(int id)
+        {
+            var obj = _commonManipulations.GetSingle(x => x.Id == id);
+            if (obj != null)
+            {
+                return obj;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpPost]
+        public ActionResult<CommonSetting> Post(CommonSetting obj)
+        {
+            var existingObj = _commonManipulations.GetSingle(x => x.Id != 0);
+            if(existingObj == null)
+            {
+                return _commonManipulations.Add(obj);
+            }
+            else
+            {
+                obj.Id = existingObj.Id;
+                return _commonManipulations.Update(obj);
+            }
+        }
+
+    }
+}

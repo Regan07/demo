@@ -1,0 +1,313 @@
+﻿using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.API.Helpers;
+using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.Models;
+using Dapper;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Configuration;
+using Shark.PdfConvert;
+
+namespace Avalia.Urdal.API.Controllers
+{
+    [Authorize]
+    [ServiceFilter(typeof(WebVersionCheckingFilter))]
+    [Route("api/[controller]")]
+    [ApiController]
+    public class OrderReportsController : ControllerBase
+    {
+        private readonly IDBRepository<Order> _ordersRepository;
+        private readonly IDBRepository<User> _usersRepository;
+        private readonly IDBRepository<Customer> _customersRepository;
+        private readonly IDBRepository<Building> _buildingsRepository;
+        private readonly IDBRepository<CustomerBuilding> _customerBuildingRepository;
+        private readonly IDBRepository<CustomerAddress> _customerAddressRepository;
+        private readonly IDBRepository<OrderBuilding> _orderBuildingRepository;
+        private readonly IDBRepository<Contact> _contactsRepository;
+        private readonly IDBRepository<OrderType> _orderTypesRepository;
+        private readonly IDBRepository<CommonSetting> _settingsRepository;
+        private readonly IDBRepository<OrderEquipment> _orderEquipmentsRepository;
+        private readonly IDBRepository<Equipment> _equipmentsRepository;
+        private readonly IDBRepository<OrderOverview> _orderOverviewRepository;
+        private readonly IDBRepository<OrderChecklist> _orderChecklistsRepository;
+        private readonly IDBRepository<EquipmentChecklist> _equipmentChecklistsRepository;
+        private readonly IDBProcedureRepository _dBProcedureRepository;
+        private readonly IHostingEnvironment _hostingEnvironment;
+        private readonly IConfiguration _configuration;
+        private readonly IAuthServices _authServices;
+        public OrderReportsController(IDBRepository<Order> ordersRepository,
+            IDBRepository<User> usersRepository,
+            IDBRepository<Customer> customersRepository,
+            IDBRepository<Building> buildingsRepository,
+            IDBRepository<CustomerBuilding> customerBuildingRepository,
+            IDBRepository<CustomerAddress> customerAddressRepository,
+            IDBRepository<OrderBuilding> orderBuildingRepository,
+            IDBRepository<Contact> contactsRepository,
+            IDBRepository<OrderType> orderTypesRepository,
+            IDBRepository<CommonSetting> settingsRepository,
+            IDBRepository<OrderEquipment> orderEquipmentsRepository,
+            IDBRepository<Equipment> equipmentsRepository,
+            IDBRepository<OrderOverview> orderOverviewRepository,
+            IDBRepository<OrderChecklist> orderChecklistsRepository,
+            IDBRepository<EquipmentChecklist> equipmentChecklistsRepository,
+            IDBProcedureRepository dBProcedureRepository,
+            IHostingEnvironment hostingEnvironment,
+            IConfiguration configuration,
+            IAuthServices authServices)
+        {
+            _ordersRepository = ordersRepository;
+            _usersRepository = usersRepository;
+            _customersRepository = customersRepository;
+            _buildingsRepository = buildingsRepository;
+            _customerBuildingRepository = customerBuildingRepository;
+            _customerAddressRepository = customerAddressRepository;
+            _orderBuildingRepository = orderBuildingRepository;
+            _contactsRepository = contactsRepository;
+            _orderTypesRepository = orderTypesRepository;
+            _settingsRepository = settingsRepository;
+            _orderEquipmentsRepository = orderEquipmentsRepository;
+            _equipmentsRepository = equipmentsRepository;
+            _orderOverviewRepository = orderOverviewRepository;
+            _orderChecklistsRepository = orderChecklistsRepository;
+            _equipmentChecklistsRepository = equipmentChecklistsRepository;
+            _dBProcedureRepository = dBProcedureRepository;
+            _hostingEnvironment = hostingEnvironment;
+            _configuration = configuration;
+            _authServices = authServices;
+        }
+
+        [HttpGet]
+        [Route("get_confirmation_report_info/{order_id}")]
+        public ActionResult<OrderConfirmationReportInfo> GetConfirmationReportInfo(int order_id)
+        {
+            OrderConfirmationReportInfo reportInfo = new OrderConfirmationReportInfo();
+            var orderObj = _ordersRepository.GetSingle(x => x.Id == order_id);
+            if(orderObj != null)
+            {
+                reportInfo.Order = orderObj;
+                var customerObj = _customersRepository.GetSingle(x => x.Id == orderObj.CustomerId);
+                if(customerObj != null)
+                {
+                    reportInfo.Customer = customerObj;
+                    var customerAddress = _customerAddressRepository.GetMultiple(x => x.Customer_Id == customerObj.Id);
+                    if(customerAddress != null)
+                    {
+                        var defaultAddress = customerAddress.FirstOrDefault(x => x.IsDefault != null && (bool)x.IsDefault);
+                        if(defaultAddress != null)
+                        {
+                            reportInfo.Customer_Address = defaultAddress;
+                        }
+                        else
+                        {
+                            reportInfo.Customer_Address = customerAddress.FirstOrDefault();
+                        }
+                        
+                    }
+                    Customer invoiceTo = null;
+                    if(customerObj.Company_Id != null)
+                    {
+                        invoiceTo = _customersRepository.GetSingle(x => x.Id == customerObj.Company_Id);
+                    }
+                    else
+                    {
+                        invoiceTo = _customersRepository.GetSingle(x => x.Id == orderObj.CustomerId);
+                    }
+                    if(invoiceTo != null)
+                    {
+                        reportInfo.InvoiceTo = invoiceTo;
+                        var invoiceToAddress = _customerAddressRepository.GetMultiple(x => x.Customer_Id == invoiceTo.Id);
+                        if (invoiceToAddress != null)
+                        {
+                            var defaultAddress = invoiceToAddress.FirstOrDefault(x => x.IsDefault != null && (bool)x.IsDefault);
+                            if (defaultAddress != null)
+                            {
+                                reportInfo.InvoiceToAddress = defaultAddress;
+                            }
+                            else
+                            {
+                                reportInfo.InvoiceToAddress = invoiceToAddress.FirstOrDefault();
+                            }
+                        }
+                    }
+                }
+
+                if(orderObj.ProjectLead_Id != null)
+                {
+                    var projectlead = _usersRepository.GetSingle(x => x.Id == orderObj.ProjectLead_Id);
+                    if(projectlead != null)
+                    {
+                        reportInfo.ProjectLeader = projectlead;
+                    }
+                }
+
+                if (orderObj.UserWhoChangedToControlled != null)
+                {
+                    var UserWhoChangedToControlled = _usersRepository.GetSingle(x => x.Id == orderObj.UserWhoChangedToControlled);
+                    if (UserWhoChangedToControlled != null)
+                    {
+                        reportInfo.UserWhoChangedToControlled = UserWhoChangedToControlled;
+                    }
+                }
+
+                var contactObj = _contactsRepository.GetSingle(x => x.Id == orderObj.Contact_Id);
+                if(contactObj != null)
+                {
+                    reportInfo.Contact = contactObj;
+                }
+
+                //order buildings
+                var orderBuildingRelations = _orderBuildingRepository.GetMultiple(x => x.Order_Id == orderObj.Id);
+                if(orderBuildingRelations != null && orderBuildingRelations.Count > 0)
+                {
+                    var orderAddressIds = orderBuildingRelations.Select(x => x.Building_Id);
+                    var orderBuildings = _buildingsRepository.GetMultiple(x => orderAddressIds.Contains(x.Id));
+                    reportInfo.Order_Buildings = orderBuildings;
+                }
+
+                var orderType = _orderTypesRepository.GetSingle(x => x.Id == orderObj.Type_Id);
+                if(orderType != null)
+                {
+                    reportInfo.Order_Type = orderType;
+                }
+
+                var orderEquipments = _orderEquipmentsRepository.GetMultiple(x => x.Order_Id == orderObj.Id);
+                if(orderEquipments != null && orderEquipments.Count > 0)
+                {
+                    var equipmentids = orderEquipments.Select(x => x.Equipment_Id).ToList();
+                    var equipments = _equipmentsRepository.GetMultiple(x => equipmentids.Contains(x.Id));
+                    reportInfo.Equipments = equipments;
+                }
+
+                DynamicParameters parameters = new DynamicParameters();
+                parameters.Add("@order_id", orderObj.Id);
+                reportInfo.OrderOverviews = _dBProcedureRepository.GetOrderOverviewView(parameters);
+            }
+            return reportInfo;
+        }
+
+        [HttpPost]
+        [Route("generate_confirmation_oder_report_pdf/{id}")]
+        public ActionResult<string> GenerateConfirmationOrderReportPdf(
+           int id, HtmlContentModel model, bool include_checklists,
+            [FromServices] IPdfMergerServices pdfMergerServices,
+            [FromServices] ISharePointServices sharePointServices)
+        {
+            string tempDir = CommonHelper.GetTempFolderPath();
+            string reportFileName = "Rapport_Ordre_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm") + ".pdf";
+            if (!string.IsNullOrEmpty(model.FileName))
+            {
+                reportFileName = model.FileName;
+            }
+            string pdfPath = tempDir + reportFileName;
+
+            if (System.IO.File.Exists(pdfPath))
+            {
+                System.IO.File.Delete(pdfPath);
+            }
+
+            string htmlContent = CommonHelper.Base64Decode(model.Content);
+            PdfConvert pdfConvert = new PdfConvert();
+
+            var generalSetting = _settingsRepository.GetSingle(x => x.Id != 0);
+            if (generalSetting == null)
+            {
+                generalSetting = new CommonSetting();
+            }
+
+            var footerTemplateFile = _hostingEnvironment.WebRootPath + "/OrderPDFTemplates/ConfirmationReportFooterTemplate.txt";
+            var footerText = string.Empty;
+            //Read License template file 
+            using (var sr = new StreamReader(footerTemplateFile, Encoding.UTF8))
+            {
+                footerText = sr.ReadToEnd();
+            }
+            footerText = footerText.Replace("{{phone}}", generalSetting.ContactTelephone);
+            footerText = footerText.Replace("{{company_information}}", generalSetting.Company_Information);
+            footerText = footerText.Replace("{{post_address}}", generalSetting.Post_Address);
+            footerText = footerText.Replace("{{email}}", generalSetting.ContactEmail);
+            footerText = footerText.Replace("{{vat}}", generalSetting.VAT);
+            footerText = footerText.Replace("{{organization_number}}", generalSetting.OrganizationNumber);
+
+            PdfConvert.Convert(new PdfConversionSettings
+            {
+                Title = $"{_configuration["SystemName"]} Rapport",
+                Content = htmlContent,
+                OutputPath = pdfPath,
+                PdfToolPath = _configuration["WkHtmlExePath"],
+                PageFooterHtml = footerText
+            });
+
+            if (include_checklists)
+            {
+                var orderChecklists = _orderChecklistsRepository.GetMultiple(x => x.Order_Id == id && !string.IsNullOrEmpty(x.SharePoint_Id));
+                var equipmentChecklists = _equipmentChecklistsRepository.GetMultiple(x => x.Order_Id == id);
+                if ((orderChecklists != null && orderChecklists.Count > 0) || 
+                    (equipmentChecklists != null && equipmentChecklists.Count > 0))
+                {
+                    var tempPath = CommonHelper.GetTempFolderPath();
+                    string filesLocation = tempPath + $"order_{id}/";
+                    if (!Directory.Exists(filesLocation))
+                    {
+                        Directory.CreateDirectory(filesLocation);
+                    }
+                    if (System.IO.File.Exists(Path.Combine(filesLocation, Path.GetFileName(pdfPath))))
+                    {
+                        System.IO.File.Delete(Path.Combine(filesLocation, Path.GetFileName(pdfPath)));
+                    }
+                    System.IO.File.Copy(pdfPath, Path.Combine(filesLocation, Path.GetFileName(pdfPath)));
+                    var userId = _authServices.GetUserId();
+                    foreach (var item in orderChecklists)
+                    {
+                        string docSharePointId = item.SharePoint_Id;
+
+                        if (!string.IsNullOrEmpty(docSharePointId))
+                        {
+                            var filePath = sharePointServices.DownloadFile(userId, docSharePointId);
+                            if (System.IO.File.Exists(filePath))
+                            {
+                                string destFilePath = Path.Combine(filesLocation, Path.GetFileName(filePath));
+                                if (System.IO.File.Exists(destFilePath))
+                                {
+                                    System.IO.File.Delete(destFilePath);
+                                }
+                                System.IO.File.Copy(filePath, destFilePath);
+                            }
+                        }
+                    }
+
+                    foreach (var item in equipmentChecklists)
+                    {
+                        string docSharePointId = item.SharePoint_Id;
+
+                        if (!string.IsNullOrEmpty(docSharePointId))
+                        {
+                            var filePath = sharePointServices.DownloadFile(userId, docSharePointId);
+                            if (System.IO.File.Exists(filePath))
+                            {
+                                string destFilePath = Path.Combine(filesLocation, Path.GetFileName(filePath));
+                                if (System.IO.File.Exists(destFilePath))
+                                {
+                                    System.IO.File.Delete(destFilePath);
+                                }
+                                System.IO.File.Copy(filePath, destFilePath);
+                            }
+                        }
+                    }
+
+                    pdfPath = pdfMergerServices.MergeDocuments(filesLocation, Path.GetFileName(pdfPath));
+                }
+            }
+            return Path.GetFileName(pdfPath);
+        }
+    }
+}

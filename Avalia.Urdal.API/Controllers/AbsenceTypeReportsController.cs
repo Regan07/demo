@@ -1,0 +1,187 @@
+﻿using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.API.Helpers;
+using Avalia.Urdal.API.HoursReport;
+using Avalia.Urdal.API.Models;
+using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO;
+using Dapper;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Configuration;
+using Shark.PdfConvert;
+
+namespace Avalia.Urdal.API.Controllers
+{
+    [Authorize]
+    [ServiceFilter(typeof(WebVersionCheckingFilter))]
+    [Route("api/[controller]")]
+    [ApiController]
+    public class AbsenceTypeReportsController : ControllerBase
+    {
+        private readonly IDBRepository<User> _userManipulations;
+        private readonly IDBProcedureRepository _dBProcedureRepository;
+        private readonly IConfiguration _configuration;
+        private readonly ISmtpConfiguration _smtpConfiguration;
+        public AbsenceTypeReportsController(IDBProcedureRepository dBProcedureRepository,
+            IDBRepository<User> userManipulations,
+            IConfiguration configuration,
+            ISmtpConfiguration smtpConfiguration)
+        {
+            _dBProcedureRepository = dBProcedureRepository;
+            _userManipulations = userManipulations;
+            _configuration = configuration;
+            _smtpConfiguration = smtpConfiguration;
+        }
+
+        [HttpPost]
+        [Route("preview_per_employee")]
+        public ActionResult<List<AbsenceReportResult>> PreviewPerProject(OrderHourReportFilter filter)
+        {
+            return GetReportResultPerEmployee(filter);
+        }
+
+        [HttpPost]
+        [Route("generate_xlsx")]
+        public ActionResult<string> GenerateXlsxReport(OrderHourReportFilter filter)
+        {
+            return Path.GetFileName(GenerateXlsxReportPerEmployee(filter));
+        }
+
+        [HttpPost]
+        [Route("share")]
+        public ActionResult<bool> ShareReport(ShareReportModel shareReportModel)
+        {
+            List<AttachmentModel> attachments = new List<AttachmentModel>();
+            if (shareReportModel.FileSendType == 1)//pdf only
+            {
+                string pdfFile = GeneratePdfReport(shareReportModel.Content);
+                AttachmentModel attachment = new AttachmentModel();
+                attachment.OriginalFileName = Path.GetFileName(pdfFile);
+                attachment.PhysicalPath = pdfFile;
+                attachments.Add(attachment);
+            }
+            else if (shareReportModel.FileSendType == 2)//only xlsx
+            {
+                string xlsxFile = GenerateXlsxReportPerEmployee(shareReportModel);
+                AttachmentModel attachment = new AttachmentModel();
+                attachment.OriginalFileName = Path.GetFileName(xlsxFile);
+                attachment.PhysicalPath = xlsxFile;
+                attachments.Add(attachment);
+            }
+            else if (shareReportModel.FileSendType == 3)//both
+            {
+                string pdfFile = GeneratePdfReport(shareReportModel.Content);
+                AttachmentModel attachment = new AttachmentModel();
+                attachment.OriginalFileName = Path.GetFileName(pdfFile);
+                attachment.PhysicalPath = pdfFile;
+                attachments.Add(attachment);
+                string xlsxFile = GenerateXlsxReportPerEmployee(shareReportModel);
+                AttachmentModel attachment2 = new AttachmentModel();
+                attachment2.OriginalFileName = Path.GetFileName(xlsxFile);
+                attachment2.PhysicalPath = xlsxFile;
+                attachments.Add(attachment2);
+            }
+            MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, $"{_configuration["SystemName"]} Timerrapport", string.Empty, attachments);
+            return true;
+        }
+
+        private string GenerateXlsxReportPerEmployee(OrderHourReportFilter filter)
+        {
+            GenerateAbsenceReportPerEmployee generator = new GenerateAbsenceReportPerEmployee();
+            var records = GetReportResultPerEmployee(filter);
+            string reportFile = string.Empty;
+            if (filter.ShowOnlySum)
+            {
+                reportFile = generator.GenerateWithOnlySum(records);
+            }
+            else
+            {
+                reportFile = generator.GenerateWithDetails(records);
+            }
+
+            return reportFile;
+        }
+        private List<AbsenceReportResult> GetReportResultPerEmployee(OrderHourReportFilter filter)
+        {
+            List<AbsenceReportResult> report = new List<AbsenceReportResult>();
+            var hours = FilterHours(filter);
+            var users = _userManipulations.GetAll();
+            var groupedByProject = hours.GroupBy(x => x.User_Id);
+            foreach (var item in groupedByProject)
+            {
+                var userObj = users.FirstOrDefault(x => x.Id == item.Key);
+                if (userObj != null)
+                {
+                    AbsenceReportResult singleRecord = new AbsenceReportResult();
+                    singleRecord.EmployeeId = userObj.Id;
+                    singleRecord.EmployeeName = userObj.Name;
+                    singleRecord.Hours = item.ToList();
+                    report.Add(singleRecord);
+                }
+            }
+            return report;
+        }
+        private List<HoursInDetail> FilterHours(OrderHourReportFilter filter)
+        {
+            List<HoursInDetail> hours = new List<HoursInDetail>();
+            var paramStart = filter.From != null ? CommonHelper.GetSQLDateTime((DateTime)filter.From) : CommonHelper.GetSQLDateTime(DateTime.Now.AddYears(-20));//take last 20 years if date is null
+            var paramEnd = filter.Till != null ? CommonHelper.GetSQLDateTime((DateTime)filter.Till) : CommonHelper.GetSQLDateTime(DateTime.Now.AddYears(1));//add 1 year if date is null
+            string orders = string.Empty;
+            if (filter.Orders != null && filter.Orders.Count > 0)
+            {
+                orders = string.Join(',', filter.Orders);
+            }
+            string employees = string.Empty;
+            if (filter.Employees != null && filter.Employees.Count > 0)
+            {
+                employees = string.Join(',', filter.Employees);
+            }
+
+            DynamicParameters parameters = new DynamicParameters();
+            parameters.Add("@type", Constants.HOUR_TYPE_NON_WORKING);
+            parameters.Add("@state", string.Empty);
+            parameters.Add("@fromdate", paramStart);
+            parameters.Add("@tilldate", paramEnd);
+            parameters.Add("@orders", orders);
+            parameters.Add("@employees", employees);
+
+            hours = _dBProcedureRepository.GetHoursWithFiltersInDetails(parameters);
+
+            if (filter.Status != null && filter.Status.Count > 0)
+            {
+                hours = hours.Where(x => filter.Status.Contains(x.State)).ToList();
+            }
+
+            if (filter.WorkTypes != null && filter.WorkTypes.Count > 0)
+            {
+                hours = hours.Where(x => filter.WorkTypes.Contains(x.AbsenceType_Id ?? 0)).ToList();
+            }
+            hours = hours.OrderByDescending(x => x.Start_Date).ToList();
+
+            return hours;
+        }
+        private string GeneratePdfReport(string content)
+        {
+            string tempDir = CommonHelper.GetTempFolderPath();
+            string filePath = tempDir + "Rapport_Timeføring_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm") + ".pdf";
+
+            string htmlContent = CommonHelper.Base64Decode(content);
+            PdfConvert.Convert(new PdfConversionSettings
+            {
+                Title = $"{_configuration["SystemName"]} Rapport",
+                Content = htmlContent,
+                OutputPath = filePath,
+                PdfToolPath = _configuration["WkHtmlExePath"]
+            });
+
+            return filePath;
+        }
+    }
+}

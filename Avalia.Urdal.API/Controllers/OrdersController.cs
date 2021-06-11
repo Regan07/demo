@@ -1,0 +1,1556 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.API.Helpers;
+using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO;
+using Dapper;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Configuration;
+using Newtonsoft.Json;
+using OfficeOpenXml;
+using OfficeOpenXml.Style;
+using ProcessDrive.Libs.PDOData;
+using ProcessDrive.Libs.PDOData.Models;
+using Shark.PdfConvert;
+using static Avalia.Urdal.API.Models.PaginationWrapper;
+
+namespace Avalia.Urdal.API.Controllers
+{
+    [Authorize]
+    [ServiceFilter(typeof(WebVersionCheckingFilter))]
+    [Route("api/[controller]")]
+    [ApiController]
+    public class OrdersController : ControllerBase
+    {
+        private readonly IDBRepository<Order> _dBRepository;
+        private readonly IAuthServices _authServices;
+        private readonly IConfiguration _configuration;
+        private readonly ISmtpConfiguration _smtpConfiguration;
+
+        private readonly IDBRepository<Product> _productRepo;
+        private readonly IDBRepository<OrderProduct> _orderProductRepo;
+        private readonly IDBRepository<Hour> _hoursRepo;
+        private readonly IDBRepository<WorkType> _workTypesRepository;
+        private readonly IDBRepository<InvoiceItem> _invoiceItemRepository;
+        private readonly IDBRepository<Invoice> _invoiceRepository;
+        private readonly IDBRepository<Customer> _customerRepository;
+        private readonly IDBRepository<ProductTax> _productTaxRepository;
+        private readonly IDBRepository<User> _usersRepository;
+        private readonly IDBRepository<OrderOverview> _orderOverviewRepository;
+        private readonly IDBRepository<OrderParticipantStatu> _orderParticipantStatusRepository;
+
+        private int userId = 0;
+        public OrdersController(IDBRepository<Order> dBRepository,
+            IDBRepository<Product> productRepo,
+            IDBRepository<OrderProduct> orderProductRepo,
+            IDBRepository<Hour> hoursRepo,
+            IConfiguration configuration,
+            ISmtpConfiguration smtpConfiguration,
+            IAuthServices authServices,
+            IDBRepository<WorkType> workTypesRepository,
+            IDBRepository<InvoiceItem> invoiceItemRepository,
+            IDBRepository<Invoice> invoiceRepository,
+            IDBRepository<Customer> customerRepository,
+            IDBRepository<ProductTax> productTaxRepository,
+            IDBRepository<User> usersRepository,
+            IDBRepository<OrderOverview> orderOverviewRepository,
+            IDBRepository<OrderParticipantStatu> orderParticipantStatusRepository)
+        {
+            _dBRepository = dBRepository;
+            _authServices = authServices;
+            _productRepo = productRepo;
+            _configuration = configuration;
+            _smtpConfiguration = smtpConfiguration;
+            _orderProductRepo = orderProductRepo;
+            _hoursRepo = hoursRepo;
+            _workTypesRepository = workTypesRepository;
+            _invoiceItemRepository = invoiceItemRepository;
+            _invoiceRepository = invoiceRepository;
+            _customerRepository = customerRepository;
+            _productTaxRepository = productTaxRepository;
+            _usersRepository = usersRepository;
+            _orderOverviewRepository = orderOverviewRepository;
+            _orderParticipantStatusRepository = orderParticipantStatusRepository;
+
+            userId = _authServices.GetUserId();
+        }
+
+        [HttpGet]
+        public ActionResult<List<Order>> Get()
+        {
+            return _dBRepository.GetAll();
+        }
+
+        [HttpGet("{id}")]
+        public ActionResult<Order> Get(int id)
+        {
+            var obj = _dBRepository.GetSingle(x => x.Id == id);
+            if (obj != null)
+            {
+                return obj;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpPost]
+        [Route("paginate_filter")]
+        public ActionResult<PaginationResponse<OrderPaginationModel>> PaginateAndFilter(
+            [FromServices] IDBProcedureRepository dBProcedureRepository,
+            OrderPaginationRequest paginationRequest)
+        {
+            int start = 0;
+            int length = 10;
+            string searchTerm = string.Empty;
+
+            int sortOrder = 0;//0 - ASC , 1 - DESC
+            if (paginationRequest.descending)
+            {
+                sortOrder = 1;
+            }
+
+            start = paginationRequest.page;
+            length = paginationRequest.rowsPerPage;
+
+            if (!string.IsNullOrEmpty(paginationRequest.search))
+            {
+                searchTerm = paginationRequest.search;
+            }
+
+            DynamicParameters parameters = new DynamicParameters();
+            parameters.Add("@customerid", paginationRequest.CustomerId);
+            string responsible = string.Empty;
+            if (paginationRequest.ResponsibleId != null && paginationRequest.ResponsibleId.Count > 0)
+            {
+                responsible = string.Join(",", paginationRequest.ResponsibleId);
+            }
+            parameters.Add("@responsibleid", responsible);
+            parameters.Add("@projectleadid", paginationRequest.ProjectLeadId);
+            parameters.Add("@typeid", paginationRequest.TypeId);
+            parameters.Add("@search", searchTerm);
+
+            //restrict controlled & invoiced status orders to technician
+            var userObj = _usersRepository.GetSingle(x => x.Id == userId);
+            if( paginationRequest.CustomerId == 0 && 
+                (paginationRequest.Status == null || paginationRequest.Status.Count == 0) 
+                && userObj != null && userObj.Role_Id == Constants.USER_ROLE_TECHNICIAN)
+            {
+                if(paginationRequest.Status == null)
+                {
+                    paginationRequest.Status = new List<int>();
+                }
+                paginationRequest.Status.Add(Constants.CUSTOMER_ORDER_STATE_TO_BE_ASSIGNED);
+                paginationRequest.Status.Add(Constants.CUSTOMER_ORDER_STATE_ONGOING);
+                paginationRequest.Status.Add(Constants.CUSTOMER_ORDER_STATE_COMPLETED);
+            }
+
+            string status = string.Empty;
+            if (paginationRequest.Status != null && paginationRequest.Status.Count > 0)
+            {
+                status = string.Join(",", paginationRequest.Status.Select(x => x.ToString()));
+            }
+            parameters.Add("@status", status);
+
+            PaginationResponse<OrderPaginationModel> orderPaginationResult = new PaginationResponse<OrderPaginationModel>();
+            orderPaginationResult.total = dBProcedureRepository.GetOrdersPaginationCount(parameters);
+
+            if (length <= 0)
+            {
+                length = orderPaginationResult.total;
+            }
+
+            if (length == 0)
+            {
+                length = 1;//for safety
+            }
+
+            int offset = (start * length) - length;
+            if (offset < 0)
+            {
+                offset = 0;
+            }
+
+            parameters.Add("@offset", offset);
+            parameters.Add("@limit", length);
+
+            parameters.Add("@sortcolumn", paginationRequest.sortBy);
+            parameters.Add("@order", sortOrder);
+
+            orderPaginationResult.items = dBProcedureRepository.PaginateOrders(parameters);
+            return orderPaginationResult;
+        }
+
+        [HttpPost]
+        [Route("paginate_filter_for_pwa")]
+        public ActionResult<PaginationResponse<OrderPaginationModel>> PaginateAndFilterForPwa(
+            [FromServices] IDBProcedureRepository dBProcedureRepository,
+            OrderPaginationRequest paginationRequest)
+        {
+            int start = 0;
+            int length = 10;
+            string searchTerm = string.Empty;
+
+            int sortOrder = 0;//0 - ASC , 1 - DESC
+            if (paginationRequest.descending)
+            {
+                sortOrder = 1;
+            }
+
+            start = paginationRequest.page;
+            length = paginationRequest.rowsPerPage;
+
+            if (!string.IsNullOrEmpty(paginationRequest.search))
+            {
+                searchTerm = paginationRequest.search;
+            }
+
+            DynamicParameters parameters = new DynamicParameters();
+            parameters.Add("@customerid", paginationRequest.CustomerId);
+            string responsible = string.Empty;
+            if(paginationRequest.ResponsibleId != null && paginationRequest.ResponsibleId.Count > 0)
+            {
+                responsible = string.Join(",", paginationRequest.ResponsibleId);
+            }
+            parameters.Add("@responsibleid", responsible);
+            parameters.Add("@projectleadid", paginationRequest.ProjectLeadId);
+            parameters.Add("@typeid", paginationRequest.TypeId);
+            parameters.Add("@search", searchTerm);
+
+            //restrict controlled & invoiced status orders to technician
+            //var userObj = _usersRepository.GetSingle(x => x.Id == userId);
+            if(paginationRequest.Status == null || paginationRequest.Status.Count == 0)
+            {
+                if (paginationRequest.Status == null)
+                {
+                    paginationRequest.Status = new List<int>();
+                }
+                paginationRequest.Status.Add(Constants.CUSTOMER_ORDER_STATE_TO_BE_ASSIGNED);
+                paginationRequest.Status.Add(Constants.CUSTOMER_ORDER_STATE_ONGOING);
+                //paginationRequest.Status.Add(Constants.CUSTOMER_ORDER_STATE_COMPLETED);
+            }
+
+            string status = string.Empty;
+            if (paginationRequest.Status != null && paginationRequest.Status.Count > 0)
+            {
+                status = string.Join(",", paginationRequest.Status.Select(x => x.ToString()));
+            }
+            parameters.Add("@status", status);
+
+            parameters.Add("@user_id", userId);
+
+            PaginationResponse<OrderPaginationModel> orderPaginationResult = new PaginationResponse<OrderPaginationModel>();
+            orderPaginationResult.total = dBProcedureRepository.GetOrdersPaginationCountForPwa(parameters);
+
+            if (length <= 0)
+            {
+                length = orderPaginationResult.total;
+            }
+
+            if (length == 0)
+            {
+                length = 1;//for safety
+            }
+
+            int offset = (start * length) - length;
+            if (offset < 0)
+            {
+                offset = 0;
+            }
+
+            parameters.Add("@offset", offset);
+            parameters.Add("@limit", length);
+
+            parameters.Add("@sortcolumn", paginationRequest.sortBy);
+            parameters.Add("@order", sortOrder);
+
+            orderPaginationResult.items = dBProcedureRepository.PaginateOrdersForPwa(parameters);
+            return orderPaginationResult;
+        }
+
+        /* [HttpGet]
+         [Route("do_search/{term}")]
+         public ActionResult<List<OrdersInEquipment>> SearchForOrdersAndEquipment([FromServices] IDBProcedureRepository dBProcedureRepository,
+                string term)
+         {
+             DynamicParameters parameters = new DynamicParameters();
+             parameters.Add("@term", term);
+             var result = dBProcedureRepository.GetOrdersInEquipment(parameters);
+             return result;
+         }*/
+
+        [HttpGet]
+        [Route("get_my_orders")]
+        public ActionResult<List<OrderPaginationModel>> GetMyOrders(
+            [FromServices] IDBProcedureRepository dBProcedureRepository
+            )
+        {
+            DynamicParameters parameters = new DynamicParameters();
+            parameters.Add("@user_id", userId);
+            return dBProcedureRepository.GetMyOrders(parameters);
+        }
+
+        [HttpGet]
+        [Route("get_my_orders_including_completed")]
+        public ActionResult<List<OrderPaginationModelWithCompleted>> GetMyOrdersIncludingCompleted(
+            [FromServices] IDBProcedureRepository dBProcedureRepository
+            )
+        {
+            DynamicParameters parameters = new DynamicParameters();
+            parameters.Add("@user_id", userId);
+            return dBProcedureRepository.GetMyOrdersIncludingCompleted(parameters);
+        }
+
+        [HttpGet]
+        [Route("get_user_active_orders/{user_id}")]
+        public ActionResult<List<OrderPaginationModel>> GetUserActiveOrders(
+           [FromServices] IDBProcedureRepository dBProcedureRepository,
+           int user_id
+           )
+        {
+            DynamicParameters parameters = new DynamicParameters();
+            parameters.Add("@user_id", user_id);
+            return dBProcedureRepository.GetMyOrdersWithGlobalState(parameters);
+        }
+
+        [HttpGet]
+        [Route("get_unassigned_orders")]
+        public ActionResult<List<OrderPaginationModel>> GetUnAssignedOrders(
+            [FromServices] IDBProcedureRepository dBProcedureRepository
+            )
+        {
+            DynamicParameters parameters = new DynamicParameters();
+            parameters.Add("@status", Constants.CUSTOMER_ORDER_STATE_TO_BE_ASSIGNED);//unassigned
+            return dBProcedureRepository.GetOrders(parameters);
+        }
+
+        [HttpGet]
+        [Route("get_equipment_related_orders/{equipment_id}")]
+        public ActionResult<List<OrderPaginationModel>> GetEquipmentRelated(
+            [FromServices]IDBRepository<OrderEquipment> orderEquipmentRepository,
+            [FromServices]IDBRepository<User> _userRepository,
+            [FromServices]IDBRepository<OrderType> _orderTypeRepository,
+            int equipment_id)
+        {
+            List<OrderPaginationModel> result = new List<OrderPaginationModel>();
+            var orderEquipments = orderEquipmentRepository.GetMultiple(x => x.Equipment_Id == equipment_id);
+            var orderIds = orderEquipments.Select(x => x.Order_Id);
+            var orders = _dBRepository.GetMultiple(x => orderIds.Contains(x.Id));
+            var orderTypes = _orderTypeRepository.GetAll();
+            var users = _userRepository.GetAll();
+            var customers = _customerRepository.GetAll();
+
+            foreach (var item in orders)
+            {
+                OrderPaginationModel model = new OrderPaginationModel();
+                model.Id = item.Id;
+                model.Name = item.Name;
+                model.Number = item.Number;
+                model.Status = item.Status;
+
+                var currentOrderParticipants = new List<int>();
+                if (!string.IsNullOrEmpty(item.Participant))
+                {
+                    currentOrderParticipants = JsonConvert.DeserializeObject<List<int>>(item.Participant);
+                    if(currentOrderParticipants == null)
+                    {
+                        currentOrderParticipants = new List<int>();
+                    }
+                }
+
+                if (item.Status == Constants.CUSTOMER_ORDER_STATE_TO_BE_ASSIGNED)
+                {
+                    model.Is_My_Order_Or_UnAssigned = 2;//unassigned
+                }
+                else if(item.ProjectLead_Id == userId || item.Responsible_Id == userId || currentOrderParticipants.Contains(userId))
+                {
+                    model.Is_My_Order_Or_UnAssigned = 1;//my order
+                }
+                model.Description = item.Description;
+                model.Tasks_Performed = item.Tasks_Performed;
+                model.StartDate = item.StartDate;
+                model.SharePoint_Id = item.SharePoint_Id;
+                model.Responsible_Id = item.Responsible_Id ?? 0;
+                var typeObj = orderTypes.FirstOrDefault(x => x.Id == item.Type_Id);
+                if(typeObj != null)
+                {
+                    model.Type = typeObj.Name;
+                }
+                if(item.Participant != null)
+                {
+                    var userObjs = users.Where(x => currentOrderParticipants.Contains(x.Id)).Select(x => x.Name).ToList();
+                    if (userObjs != null && userObjs.Count > 0)
+                    {
+                        model.Participant_Name = string.Join(",", userObjs);
+                    }
+                }
+                if(item.Responsible_Id != null)
+                {
+                    var userObj = users.FirstOrDefault(x => x.Id == item.Responsible_Id);
+                    if (userObj != null)
+                    {
+                        model.ResponsibleName = userObj.Name;
+                    }
+                }
+                var customerObj = customers.FirstOrDefault(x => x.Id == item.CustomerId);
+                if(customerObj != null)
+                {
+                    model.CustomerName = customerObj.Name;
+                }
+                model.CustomerId = item.CustomerId;
+
+                result.Add(model);
+            }
+            return result;
+        }
+
+        [HttpGet]
+        [Route("get_building_related_orders/{building_id}")]
+        public ActionResult<List<OrderPaginationModel>> GetBuildingRelated(
+            [FromServices]IDBRepository<OrderBuilding> orderBuildingRepository,
+            [FromServices]IDBRepository<User> _userRepository,
+            [FromServices]IDBRepository<OrderType> _orderTypeRepository,
+            int building_id)
+        {
+            List<OrderPaginationModel> result = new List<OrderPaginationModel>();
+            var orderEquipments = orderBuildingRepository.GetMultiple(x => x.Building_Id == building_id);
+            var orderIds = orderEquipments.Select(x => x.Order_Id);
+            var orders = _dBRepository.GetMultiple(x => orderIds.Contains(x.Id));
+            var orderTypes = _orderTypeRepository.GetAll();
+            var users = _userRepository.GetAll();
+            var customers = _customerRepository.GetAll();
+
+            foreach (var item in orders)
+            {
+                OrderPaginationModel model = new OrderPaginationModel();
+                model.Id = item.Id;
+                model.Name = item.Name;
+                model.Number = item.Number;
+                model.Status = item.Status;
+                var currentOrderParticipants = new List<int>();
+                if (!string.IsNullOrEmpty(item.Participant))
+                {
+                    currentOrderParticipants = JsonConvert.DeserializeObject<List<int>>(item.Participant);
+                    if (currentOrderParticipants == null)
+                    {
+                        currentOrderParticipants = new List<int>();
+                    }
+                }
+
+                if (item.Status == Constants.CUSTOMER_ORDER_STATE_TO_BE_ASSIGNED)
+                {
+                    model.Is_My_Order_Or_UnAssigned = 2;//unassigned
+                }
+                else if (item.ProjectLead_Id == userId || item.Responsible_Id == userId || currentOrderParticipants.Contains(userId))
+                {
+                    model.Is_My_Order_Or_UnAssigned = 1;//my order
+                }
+                model.Description = item.Description;
+                model.Tasks_Performed = item.Tasks_Performed;
+                model.StartDate = item.StartDate;
+                model.SharePoint_Id = item.SharePoint_Id;
+                model.Responsible_Id = item.Responsible_Id ?? 0;
+                model.Participant = item.Participant;
+                var typeObj = orderTypes.FirstOrDefault(x => x.Id == item.Type_Id);
+                if (typeObj != null)
+                {
+                    model.Type = typeObj.Name;
+                }
+                if (item.Participant != null)
+                {
+                    var userObjs = users.Where(x => currentOrderParticipants.Contains(x.Id)).Select(x =>x.Name).ToList();
+                    if (userObjs != null && userObjs.Count > 0)
+                    {
+                        model.Participant_Name = string.Join(",", userObjs);
+                    }
+                }
+                if (item.Responsible_Id != null)
+                {
+                    var userObj = users.FirstOrDefault(x => x.Id == item.Responsible_Id);
+                    if (userObj != null)
+                    {
+                        model.ResponsibleName = userObj.Name;
+                    }
+                }
+                var customerObj = customers.FirstOrDefault(x => x.Id == item.CustomerId);
+                if (customerObj != null)
+                {
+                    model.CustomerName = customerObj.Name;
+                }
+                result.Add(model);
+            }
+            return result;
+        }
+
+        [HttpGet]
+        [Route("get_invoice_customer/{order_id}")]
+        public ActionResult<Customer> GetCustomerInvoice(int order_id)
+        {
+            var orderObj = _dBRepository.GetSingle(x => x.Id == order_id);
+            if(orderObj == null)
+            {
+                return NotFound();
+            }
+            var customerObj = _customerRepository.GetSingle(x => x.Id == orderObj.CustomerId);
+            if (customerObj != null)
+            {
+                if (customerObj.Company_Id != null)
+                {
+                    customerObj = _customerRepository.GetSingle(x => x.Id == customerObj.Company_Id);
+                }
+            }
+            return customerObj;
+        }
+
+        [HttpPost]
+        [Route("query")]
+        public ActionResult<dynamic> Query([FromServices] IPDOData<Order> pDOData, PDOQuery query)//, Query query
+        {
+            var result = pDOData.Run(query);
+            return result;
+        }
+
+        private Order validateResponsibleStatus(Order obj)
+        {
+            if (!string.IsNullOrEmpty(obj.Responsible_Status))
+            {
+                var orderState = JsonConvert.DeserializeObject<OrderStateModel>(obj.Responsible_Status);
+                if (orderState.userid != 0)
+                {
+                    obj.Responsible_Status = JsonConvert.SerializeObject(orderState);
+                }
+                else
+                {
+                    obj.Responsible_Status = null;
+                }
+            }
+            return obj;
+        }
+
+        [HttpPost]
+        public ActionResult<Order> Post(
+           // [FromServices]ISharePointFolderServices sharePointFolderServices,
+            Order obj)
+        {
+
+            obj = validateResponsibleStatus(obj);
+
+            if (obj.Participant == "[]" || string.IsNullOrEmpty(obj.Participant))
+            {
+                obj.Participant = null;
+            }
+            List<int> participants = new List<int>();
+            if (!string.IsNullOrEmpty(obj.Participant_Status))
+            {
+                var orderStates = JsonConvert.DeserializeObject<List<OrderStateModel>>(obj.Participant_Status);
+                if (orderStates != null)
+                {
+                    foreach (var orderState in orderStates)
+                    {
+                        if (orderState.userid != 0)
+                        {
+                            participants.Add(orderState.userid);
+                        }
+                    }
+                }
+            }
+
+            if (participants.Count > 0)
+            {
+                obj.Participant = JsonConvert.SerializeObject(participants);
+            }
+            else
+            {
+                obj.Participant = null;
+            }
+
+            obj.Updated_By = userId;
+            obj.Updated_On = DateTime.Now;
+            obj.Created_By = userId;
+            obj.Created_On = DateTime.Now;
+            obj.Number = getNumber();
+            //sync to sharepoint
+            // obj = sharePointFolderServices.SyncOrderFolder(obj); //commenting as asked in task 8670, to create only during doc uploading
+
+            //var userObj = _usersRepository.GetById(userId);
+            if (obj.Status == Constants.CUSTOMER_ORDER_STATE_TO_BE_ASSIGNED || obj.Status == null)
+            { 
+                if ((obj.Responsible_Id != null && obj.Responsible_Id != 0) || !string.IsNullOrEmpty(obj.Participant))
+                {
+                    obj.Status = Constants.CUSTOMER_ORDER_STATE_ONGOING;
+                }
+            }
+
+            if (obj.Status != Constants.CUSTOMER_ORDER_STATE_TO_BE_ASSIGNED || obj.Status == null)
+            {
+                if ((obj.Responsible_Id == null || obj.Responsible_Id == 0) && string.IsNullOrEmpty(obj.Participant))
+                {
+                    obj.Status = Constants.CUSTOMER_ORDER_STATE_TO_BE_ASSIGNED;
+                }
+            }
+
+
+            if (obj.Status == Constants.CUSTOMER_ORDER_STATE_CONTROLLED)
+            {
+                obj.UserWhoChangedToControlled = userId;
+            }
+
+            var newObj = _dBRepository.Add(obj);
+
+            //check for response/participant status and set status to completed
+            if (newObj.Status == Constants.CUSTOMER_ORDER_STATE_ONGOING)
+            {
+                int state = Constants.CUSTOMER_ORDER_STATE_COMPLETED;
+                if (!string.IsNullOrEmpty(newObj.Responsible_Status))
+                {
+                    var orderState = JsonConvert.DeserializeObject<OrderStateModel>(newObj.Responsible_Status);
+                    if(orderState.userid != 0)
+                    {
+                        if (orderState.state == 0 || orderState.state == Constants.CUSTOMER_ORDER_STATE_TO_BE_ASSIGNED)
+                        {
+                            orderState.state = Constants.CUSTOMER_ORDER_STATE_ONGOING;
+                            newObj.Responsible_Status = JsonConvert.SerializeObject(orderState);
+                        }
+                        if (orderState != null && orderState.state != Constants.CUSTOMER_ORDER_STATE_COMPLETED)
+                        {
+                            state = Constants.CUSTOMER_ORDER_STATE_ONGOING;
+                        }
+                    }
+                    else
+                    {
+                        newObj.Responsible_Status = null;
+                    }
+                }
+                if (!string.IsNullOrEmpty(newObj.Participant_Status))
+                {
+                    var orderStates = JsonConvert.DeserializeObject<List<OrderStateModel>>(newObj.Participant_Status);
+                    if (orderStates != null)
+                    {
+                        List<OrderStateModel> validStates = new List<OrderStateModel>();
+                        foreach (var orderState in orderStates)
+                        {
+                            if(orderState.userid != 0)
+                            {
+                                if(orderState.state == 0 || orderState.state == Constants.CUSTOMER_ORDER_STATE_TO_BE_ASSIGNED)
+                                {
+                                    orderState.state = Constants.CUSTOMER_ORDER_STATE_ONGOING;
+                                }
+
+                                if (orderState.state != Constants.CUSTOMER_ORDER_STATE_COMPLETED)
+                                {
+                                    state = Constants.CUSTOMER_ORDER_STATE_ONGOING;
+                                }
+                                validStates.Add(orderState);
+                            }
+                        }
+                        if (validStates.Count > 0)
+                        {
+                            newObj.Participant_Status = JsonConvert.SerializeObject(validStates);
+                        }
+                    }
+                }
+
+                newObj.Status = state;
+
+                newObj = _dBRepository.Update(newObj);
+            }
+
+           
+            //participant states in seperate table
+            Task.Run(() => manageParticipantStates(newObj));
+
+            return newObj;
+        }
+
+        [HttpPut("{id}")]
+        public ActionResult<Order> Put(
+            //[FromServices]ISharePointFolderServices sharePointFolderServices,
+            int id, Order order)
+        {
+            var obj = _dBRepository.GetSingle(x => x.Id == id);
+            if (obj != null)
+            {
+                order = validateResponsibleStatus(order);
+
+                if (order.Participant == "[]" || string.IsNullOrEmpty(order.Participant))
+                {
+                    order.Participant = null;
+                }
+                List<int> participants = new List<int>();
+                if (!string.IsNullOrEmpty(order.Participant_Status))
+                {
+                    var orderStates = JsonConvert.DeserializeObject<List<OrderStateModel>>(order.Participant_Status);
+                    if (orderStates != null)
+                    {
+                        foreach (var orderState in orderStates)
+                        {
+                            if (orderState.userid != 0)
+                            {
+                                participants.Add(orderState.userid);
+                            }
+                        }
+                    }
+                }
+
+                if (participants.Count > 0)
+                {
+                    order.Participant = JsonConvert.SerializeObject(participants);
+                }
+                else
+                {
+                    order.Participant = null;
+                }
+                order.Id = obj.Id;
+                order.Created_On = obj.Created_On;
+                order.Created_By = obj.Created_By;
+
+                //sync to sharepoint
+               // order = sharePointFolderServices.SyncOrderFolder(order);
+
+                var newObj = _dBRepository.Update(order);
+                
+                newObj.Updated_On = DateTime.Now;
+                newObj.Updated_By = userId;
+
+                if (newObj.Status == Constants.CUSTOMER_ORDER_STATE_TO_BE_ASSIGNED || newObj.Status == null)
+                {
+                    if ((newObj.Responsible_Id != null && newObj.Responsible_Id != 0) || !string.IsNullOrEmpty(newObj.Participant))
+                    {
+                        newObj.Status = Constants.CUSTOMER_ORDER_STATE_ONGOING;
+                    }
+                }
+
+                if (newObj.Status != Constants.CUSTOMER_ORDER_STATE_TO_BE_ASSIGNED || newObj.Status == null)
+                {
+                    if ((newObj.Responsible_Id == null || newObj.Responsible_Id == 0) && string.IsNullOrEmpty(newObj.Participant))
+                    {
+                        newObj.Status = Constants.CUSTOMER_ORDER_STATE_TO_BE_ASSIGNED;
+                    }
+                }
+
+                //check for response/participant status and set status to completed
+                if (newObj.Status == Constants.CUSTOMER_ORDER_STATE_ONGOING)
+                {
+                    int state = Constants.CUSTOMER_ORDER_STATE_COMPLETED;
+                    if (!string.IsNullOrEmpty(newObj.Responsible_Status))
+                    {
+                        var orderState = JsonConvert.DeserializeObject<OrderStateModel>(newObj.Responsible_Status);
+                        if (orderState.userid != 0)
+                        {
+                            if (orderState.state == 0 || orderState.state == Constants.CUSTOMER_ORDER_STATE_TO_BE_ASSIGNED)
+                            {
+                                orderState.state = Constants.CUSTOMER_ORDER_STATE_ONGOING;
+                                newObj.Responsible_Status = JsonConvert.SerializeObject(orderState);
+                            }
+                            if (orderState != null && orderState.state != Constants.CUSTOMER_ORDER_STATE_COMPLETED)
+                            {
+                                state = Constants.CUSTOMER_ORDER_STATE_ONGOING;
+                            }
+                        }
+                        else
+                        {
+                            newObj.Responsible_Status = null;
+                        }
+
+                    }
+                    if (!string.IsNullOrEmpty(newObj.Participant_Status))
+                    {
+                        var orderStates = JsonConvert.DeserializeObject<List<OrderStateModel>>(newObj.Participant_Status);
+                        if (orderStates != null)
+                        {
+                            List<OrderStateModel> validStates = new List<OrderStateModel>();
+                            foreach (var orderState in orderStates)
+                            {
+                                if (orderState.userid != 0)
+                                {
+                                    if (orderState.state == 0 || orderState.state == Constants.CUSTOMER_ORDER_STATE_TO_BE_ASSIGNED)
+                                    {
+                                        orderState.state = Constants.CUSTOMER_ORDER_STATE_ONGOING;
+                                    }
+
+                                    if (orderState.state != Constants.CUSTOMER_ORDER_STATE_COMPLETED)
+                                    {
+                                        state = Constants.CUSTOMER_ORDER_STATE_ONGOING;
+                                    }
+                                    validStates.Add(orderState);
+                                }
+                            }
+                            if (validStates.Count > 0)
+                            {
+                                newObj.Participant_Status = JsonConvert.SerializeObject(validStates);
+                            }
+                        }
+                    }
+                    newObj.Status = state;
+                }
+
+                if (newObj.Status == Constants.CUSTOMER_ORDER_STATE_CONTROLLED)
+                {
+                    newObj.UserWhoChangedToControlled = userId;
+                }
+
+                _dBRepository.Update(newObj);
+
+               
+                //participant states in seperate table
+                Task.Run(()=> manageParticipantStates(newObj));
+
+                return newObj;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpPost]
+        [Route("update_status/{id}")]
+        public ActionResult<Order> UpdateStatus(
+            //[FromServices]ISharePointFolderServices sharePointFolderServices,
+            int id, int status)
+        {
+            var order = _dBRepository.GetSingle(x => x.Id == id);
+            if(order != null)
+            {
+                order.Status = status;
+
+                if (order.Participant == "[]" || string.IsNullOrEmpty(order.Participant))
+                {
+                    order.Participant = null;
+                }
+                List<int> participants = new List<int>();
+                if (!string.IsNullOrEmpty(order.Participant_Status))
+                {
+                    var orderStates = JsonConvert.DeserializeObject<List<OrderStateModel>>(order.Participant_Status);
+                    if (orderStates != null)
+                    {
+                        foreach (var orderState in orderStates)
+                        {
+                            if (orderState.userid != 0)
+                            {
+                                participants.Add(orderState.userid);
+                            }
+                        }
+                    }
+                }
+
+                if (participants.Count > 0)
+                {
+                    order.Participant = JsonConvert.SerializeObject(participants);
+                }
+                else
+                {
+                    order.Participant = null;
+                }
+
+                //sync to sharepoint
+               // order = sharePointFolderServices.SyncOrderFolder(order);
+
+                var newObj = _dBRepository.Update(order);
+
+                newObj.Updated_On = DateTime.Now;
+                newObj.Updated_By = userId;
+
+                if (newObj.Status == Constants.CUSTOMER_ORDER_STATE_TO_BE_ASSIGNED || newObj.Status == null)
+                {
+                    if ((newObj.Responsible_Id != null && newObj.Responsible_Id != 0) || !string.IsNullOrEmpty(newObj.Participant))
+                    {
+                        newObj.Status = Constants.CUSTOMER_ORDER_STATE_ONGOING;
+                    }
+                }
+
+                if (newObj.Status != Constants.CUSTOMER_ORDER_STATE_TO_BE_ASSIGNED || newObj.Status == null)
+                {
+                    if ((newObj.Responsible_Id == null || newObj.Responsible_Id == 0) && string.IsNullOrEmpty(newObj.Participant))
+                    {
+                        newObj.Status = Constants.CUSTOMER_ORDER_STATE_TO_BE_ASSIGNED;
+                    }
+                }
+
+                //check for response/participant status and set status to completed
+                if (newObj.Status == Constants.CUSTOMER_ORDER_STATE_ONGOING)
+                {
+                    int state = Constants.CUSTOMER_ORDER_STATE_COMPLETED;
+                    if (!string.IsNullOrEmpty(newObj.Responsible_Status))
+                    {
+                        var orderState = JsonConvert.DeserializeObject<OrderStateModel>(newObj.Responsible_Status);
+                        if (orderState.userid != 0)
+                        {
+                            if (orderState.state == 0 || orderState.state == Constants.CUSTOMER_ORDER_STATE_TO_BE_ASSIGNED)
+                            {
+                                orderState.state = Constants.CUSTOMER_ORDER_STATE_ONGOING;
+                                newObj.Responsible_Status = JsonConvert.SerializeObject(orderState);
+                            }
+                            if (orderState != null && orderState.state != Constants.CUSTOMER_ORDER_STATE_COMPLETED)
+                            {
+                                state = Constants.CUSTOMER_ORDER_STATE_ONGOING;
+                            }
+                        }
+                        else
+                        {
+                            newObj.Responsible_Status = null;
+                        }
+
+                    }
+                    if (!string.IsNullOrEmpty(newObj.Participant_Status))
+                    {
+                        var orderStates = JsonConvert.DeserializeObject<List<OrderStateModel>>(newObj.Participant_Status);
+                        if (orderStates != null)
+                        {
+                            List<OrderStateModel> validStates = new List<OrderStateModel>();
+                            foreach (var orderState in orderStates)
+                            {
+                                if (orderState.userid != 0)
+                                {
+                                    if (orderState.state == 0 || orderState.state == Constants.CUSTOMER_ORDER_STATE_TO_BE_ASSIGNED)
+                                    {
+                                        orderState.state = Constants.CUSTOMER_ORDER_STATE_ONGOING;
+                                    }
+
+                                    if (orderState.state != Constants.CUSTOMER_ORDER_STATE_COMPLETED)
+                                    {
+                                        state = Constants.CUSTOMER_ORDER_STATE_ONGOING;
+                                    }
+                                    validStates.Add(orderState);
+                                }
+                            }
+                            if (validStates.Count > 0)
+                            {
+                                newObj.Participant_Status = JsonConvert.SerializeObject(validStates);
+                            }
+                        }
+                    }
+                    newObj.Status = state;
+                }
+
+                if(newObj.Status == Constants.CUSTOMER_ORDER_STATE_CONTROLLED)
+                {
+                    newObj.UserWhoChangedToControlled = userId;
+                }
+
+                _dBRepository.Update(newObj);
+
+
+                //participant states in seperate table
+                Task.Run(() => manageParticipantStates(newObj));
+
+                return newObj;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpDelete("{id}")]
+        public ActionResult<bool> Delete(
+            [FromServices] IDBRepository<OrderEquipment> orderEquipmentRepo,
+            int id)
+        {
+            var obj = _dBRepository.GetSingle(x => x.Id == id);
+            if (obj != null)
+            {
+                 _dBRepository.Delete(obj);
+
+                //delete relation
+                orderEquipmentRepo.DeleteMultiple(x => x.Order_Id == obj.Id);
+                return true;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpDelete]
+        [Route("delete_multiple")]
+        public ActionResult<bool> DeleteMultiple(
+            [FromServices] IDBRepository<OrderEquipment> orderEquipmentRepo,
+            MultipleIntIds ids)
+        {
+            if (ids != null && ids.ids != null)
+            {
+                var objs = _dBRepository.GetMultiple(x => ids.ids.Contains(x.Id));
+                foreach (var obj in objs)
+                {
+                    //delete relation
+                    orderEquipmentRepo.DeleteMultiple(x => x.Order_Id == obj.Id);
+                    _dBRepository.Delete(obj);
+                }
+                return true;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        #region Private_Methods
+
+        private void manageParticipantStates(Order order)
+        {
+            var existingObjs = _orderParticipantStatusRepository.GetMultiple(x => x.OrderId == order.Id);
+            List<int> addedUserIds = new List<int>();
+            if (!string.IsNullOrEmpty(order.Participant_Status))
+            {
+                var orderStates = JsonConvert.DeserializeObject<List<OrderStateModel>>(order.Participant_Status);
+                if (orderStates != null)
+                {
+                    foreach (var orderState in orderStates)
+                    {
+                        if(orderState.userid != 0)
+                        {
+                            addedUserIds.Add(orderState.userid);
+                            var existingObj = existingObjs.FirstOrDefault(x => x.UserId == orderState.userid && x.State == orderState.state);
+                            if (existingObj == null)
+                            {
+                                existingObj = new OrderParticipantStatu();
+                                existingObj.UserId = orderState.userid;
+                                existingObj.OrderId = order.Id;
+                                existingObj.State = orderState.state;
+                                existingObj = _orderParticipantStatusRepository.Add(existingObj);
+                                existingObjs.Add(existingObj);
+                            }
+                            else
+                            {
+                                existingObj.State = orderState.state;
+                                _orderParticipantStatusRepository.Update(existingObj);
+                            }
+                        }
+                    }
+                }
+
+            }
+
+            var deletableObjs = existingObjs.Where(x => !addedUserIds.Contains(x.UserId));
+            foreach (var item in deletableObjs)
+            {
+                _orderParticipantStatusRepository.Delete(item);
+            }
+        }
+
+        #endregion
+
+        [HttpPost]
+        [Route("generate_report")]
+        public ActionResult<List<OrderReportResult>> GetReports(OrderReportRequestModel request)
+        {
+            return GetReportResult(request);
+        }
+
+        [HttpPost]
+        [Route("generate_xlsx")]
+        public ActionResult<string> GenerateXlsxReport(OrderReportRequestModel filter)
+        {
+            var results = GetReportResult(filter);
+            return Path.GetFileName(GenerateExcel(results));
+        }
+
+        [HttpPost]
+        [Route("share")]
+        public ActionResult<bool> ShareReport(ShareOrderReportModel shareReportModel)
+        {
+            List<AttachmentModel> attachments = new List<AttachmentModel>();
+            if (shareReportModel.FileSendType == 1)//pdf only
+            {
+                string pdfFile = GeneratePdfReport(shareReportModel.Content);
+                AttachmentModel attachment = new AttachmentModel();
+                attachment.OriginalFileName = Path.GetFileName(pdfFile);
+                attachment.PhysicalPath = pdfFile;
+                attachments.Add(attachment);
+            }
+            else if (shareReportModel.FileSendType == 2)//only xlsx
+            {
+                var results = GetReportResult(shareReportModel);
+                string xlsxFile = GenerateExcel(results);
+                AttachmentModel attachment = new AttachmentModel();
+                attachment.OriginalFileName = Path.GetFileName(xlsxFile);
+                attachment.PhysicalPath = xlsxFile;
+                attachments.Add(attachment);
+            }
+            else if (shareReportModel.FileSendType == 3)//both
+            {
+                string pdfFile = GeneratePdfReport(shareReportModel.Content);
+                AttachmentModel attachment = new AttachmentModel();
+                attachment.OriginalFileName = Path.GetFileName(pdfFile);
+                attachment.PhysicalPath = pdfFile;
+                attachments.Add(attachment);
+                var results = GetReportResult(shareReportModel);
+                string xlsxFile = GenerateExcel(results);
+                AttachmentModel attachment2 = new AttachmentModel();
+                attachment2.OriginalFileName = Path.GetFileName(xlsxFile);
+                attachment2.PhysicalPath = xlsxFile;
+                attachments.Add(attachment2);
+            }
+            MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, $"{_configuration["SystemName"]} Ordrerapport", string.Empty, attachments);
+            return true;
+        }
+
+        #region Privatemethods
+
+        private int getNumber()
+        {
+            int numStarts = 10000;
+
+            var allRecords = _dBRepository.GetAll();
+            if (allRecords != null && allRecords.Count > 0)
+            {
+                numStarts = allRecords.Max(x => x.Number ?? numStarts);
+            }
+
+            numStarts = numStarts + 1;
+
+            return numStarts;
+        }
+
+       /* private Order syncToSharePoint(Order obj)
+        {
+            if (string.IsNullOrEmpty(obj.SharePoint_Id))
+            {
+                string orderNumber = string.Empty;
+                if(obj.Number != null)
+                {
+                    orderNumber = obj.Number.ToString();
+                }
+                var sPFolder = _sharePointServices.FindOrCreateFolder(userId, null, orderNumber);
+                if (sPFolder != null)
+                {
+                    obj.SharePoint_Link = sPFolder.WebUrl;
+                    obj.SharePoint_Id = sPFolder.Id;
+                    _dBRepository.Update(obj);
+                }
+            }
+            return obj;
+        }
+        */
+
+        private List<OrderReportResult> GetReportResult(OrderReportRequestModel request)
+        {
+            List<OrderReportResult> results = new List<OrderReportResult>();
+            var getAllOrders = _dBRepository.GetAll();
+            var getAllProducts = _productRepo.GetAll();
+            if (request != null)
+            {
+                if (request.Customers != null && request.Customers.Count > 0)
+                {
+                    getAllOrders = getAllOrders.Where(x => request.Customers.Contains(x.CustomerId)).ToList();
+                }
+                if (request.Status != null && request.Status.Count > 0)
+                {
+                    getAllOrders = getAllOrders.Where(x => x.Status != null && request.Status.Contains((int)x.Status)).ToList();
+                }
+                if (request.StartDate != null)
+                {
+                    getAllOrders = getAllOrders.Where(x => x.Created_On >= request.StartDate).ToList();
+                }
+                if (request.EndDate != null)
+                {
+                    getAllOrders = getAllOrders.Where(x => x.Created_On <= request.EndDate).ToList();
+                }
+                if(request.Category_Id != null && request.Category_Id != 0)
+                {
+                    getAllOrders = getAllOrders.Where(x => x.Category_Id == request.Category_Id).ToList();
+                }
+                if (request.Type_Id != null && request.Type_Id != 0)
+                {
+                    getAllOrders = getAllOrders.Where(x => x.Type_Id == request.Type_Id).ToList();
+                }
+            }
+            //var getAllOrderProducts = _orderProductRepo.GetAll();
+            var getAllHours = _hoursRepo.GetAll();
+            var workTypes = _workTypesRepository.GetAll();
+            var allInvoices = _invoiceRepository.GetAll();
+            var allInvoiceItems = _invoiceItemRepository.GetAll();
+            var allCustomers = _customerRepository.GetAll();
+            var productTaxes = _productTaxRepository.GetAll();
+            var orderOverviewItems = _orderOverviewRepository.GetAll();
+
+            if (getAllOrders != null)
+            {
+                foreach (var order in getAllOrders)
+                {
+                    decimal materialCost = 0;
+
+                    OrderReportResult reportItem = new OrderReportResult();
+                    reportItem.Id = order.Id;
+                    reportItem.Name = order.Name;
+                    reportItem.Number = order.Number.ToString();
+                    reportItem.StartDate = order.StartDate != null ? order.StartDate.Value : (DateTime?)null;
+                    reportItem.EndDate = order.EndDate != null ? order.EndDate.Value : (DateTime?)null;
+
+                    reportItem.Status = order.Status ?? 0;
+                    reportItem.Responsible_Id = order.Responsible_Id;
+                    reportItem.SharePoint_Id = order.SharePoint_Id;
+                    reportItem.ProjectLead_Id = order.ProjectLead_Id;
+                    reportItem.Participant = order.Participant;
+
+
+                    decimal discount = 0;
+                    var customerObj = allCustomers.FirstOrDefault(x => x.Id == order.CustomerId);
+                    if(customerObj != null)
+                    {
+                        reportItem.Customer_Name = customerObj.Name;
+                        if(customerObj.Hours_Discount_Rate != null)
+                        {
+                            discount = (decimal)customerObj.Hours_Discount_Rate;
+                        }
+                    }
+
+                    reportItem.Products = new List<ProductView>();
+                    //// Get All The Product Details By Order
+                    //{
+                    //    var getOrderProducts = getAllOrderProducts.Where(x => x.OrderId == order.Id).ToList();
+                    //    if (getOrderProducts != null)
+                    //    {
+                    //        foreach (var orderProduct in getOrderProducts)
+                    //        {
+                    //            ProductView productView = new ProductView();
+                    //            var getProduct = getAllProducts.Find(x => x.Id == orderProduct.ProductId);
+                    //            if (getProduct != null)
+                    //            {
+                    //                productView.Id = getProduct.Id;
+                    //                productView.Number = getProduct.Number;
+                    //                productView.Name = getProduct.Name;
+                    //            }
+                    //            else
+                    //            {
+                    //                productView.Name = orderProduct.Product_Text;
+                    //            }
+                    //            productView.Qty = orderProduct.Qty;
+                    //            productView.Used = orderProduct.DateUsed;
+                    //            var prodPrice = orderProduct.Price ?? 0;
+                    //            productView.Price = (decimal)prodPrice;
+                    //            var prodCost = orderProduct.Cost ?? 0;
+                    //            productView.Cost = (decimal)prodCost;
+                    //            materialCost = materialCost + productView.Cost * (decimal)productView.Qty;
+                    //            reportItem.Products.Add(productView);
+
+                    //            decimal uninvoicedCost = 0;
+                    //            decimal uninvoicedQty = 0;
+                    //            var invoiceItemObj = allInvoiceItems.FirstOrDefault(x => x.Id == orderProduct.Invoice_Item_Id);
+                    //            if (invoiceItemObj == null)
+                    //            {
+                    //                uninvoicedQty = (decimal)productView.Qty;
+                    //                uninvoicedCost = uninvoicedQty * (decimal)productView.Cost;
+                    //            }
+                    //            //if(invoiceItemObj != null)
+                    //            //{
+                    //            //    decimal invoicedQty = invoiceItemObj.Qty ?? 0;
+                    //            //    uninvoicedQty = (decimal)orderProduct.Qty - invoicedQty;
+                    //            //    uninvoicedCost = uninvoicedQty * (decimal)productView.Cost;
+                    //            //}
+                    //            //else
+                    //            //{
+                    //            //    uninvoicedQty = (decimal)productView.Qty;
+                    //            //    uninvoicedCost = uninvoicedQty * (decimal)productView.Cost;
+                    //            //}
+                    //            reportItem.Total_Uninvoiced_Cost = reportItem.Total_Uninvoiced_Cost + uninvoicedCost;
+                    //        }
+                    //    }
+                    //}
+
+                    //get from orderoverview
+                    {
+                        var getOrderProducts = orderOverviewItems.Where(x => x.Order_Id == order.Id 
+                        && x.Entry_Type != Constants.ORDER_OVERVIEW_ENTRY_TYPE_HOUR 
+                        && x.Entry_Type != Constants.ORDER_OVERVIEW_ENTRY_TYPE_INVOICE).ToList();
+                        if (getOrderProducts != null)
+                        {
+                            foreach (var orderProduct in getOrderProducts)
+                            {
+                                ProductView productView = new ProductView();
+                                
+                                productView.Id = orderProduct.Product_Id ?? 0;
+                                productView.Number = orderProduct.Number;
+                                productView.Name = orderProduct.Description;
+                                var qty = orderProduct.Qty ?? 0;
+                                productView.Qty = (float)qty;
+                                productView.Used = orderProduct.Created_On;
+                                var prodPrice = orderProduct.Base_Price ?? 0;
+                                productView.Price = (decimal)prodPrice;
+                                var prodCost = orderProduct.Net_Price ?? 0;
+                                productView.Cost = (decimal)prodCost;
+                                if (orderProduct.Parent_Row == null)
+                                {
+                                    materialCost = materialCost + productView.Cost * (decimal)productView.Qty;
+                                }
+                                
+                                reportItem.Products.Add(productView);
+
+                                decimal uninvoicedCost = 0;
+                                if (orderProduct.Invoice_Id == null && orderProduct.Invoice_Item_Id == null)
+                                {
+                                    uninvoicedCost = orderProduct.Cost ?? 0;
+                                }
+                                reportItem.Total_Uninvoiced_Cost = reportItem.Total_Uninvoiced_Cost + uninvoicedCost;
+                            }
+                        }
+                    }
+                    reportItem.MaterialCost = materialCost;
+                    // Get Total Hours Involved On An Order
+                    reportItem.TotalHours = 0;
+
+                    List<int> overviewHoursIds = new List<int>();
+                    var getOverviewOrderHours = orderOverviewItems.Where(x => x.Order_Id == order.Id && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_HOUR).ToList();
+                    if (getOverviewOrderHours != null)
+                    {
+                        foreach (var hour in getOverviewOrderHours)
+                        {
+                            overviewHoursIds.Add(hour.Entry_Id);
+
+                            var getHours = (decimal)hour.Qty;
+                            reportItem.TotalHours += getHours;
+
+                            reportItem.HoursCost += hour.Cost ?? 0;
+                            decimal uninvoicedCost = 0;
+                            if (hour.Invoice_Id == null && hour.Invoice_Item_Id == null)
+                            {
+                                uninvoicedCost = hour.Cost ?? 0;
+                            }
+                            reportItem.Total_Uninvoiced_Cost = reportItem.Total_Uninvoiced_Cost + uninvoicedCost;
+                        }
+                    }
+
+                    var getOrderHours = getAllHours.Where(x => x.Order_Id == order.Id && !overviewHoursIds.Contains(x.Id)).ToList();
+                    if (getOrderHours != null)
+                    {
+                        foreach (var hour in getOrderHours)
+                        {
+                            var getHours = (decimal) hour.Amount;
+                            reportItem.TotalHours += getHours;
+
+                            decimal workTypeCost = 0;
+                            if(hour.Work_Id != null)
+                            {
+                                var workTypeObj = workTypes.FirstOrDefault(x => x.Id == hour.Work_Id);
+                                if (workTypeObj != null && workTypeObj.Price != null)
+                                {
+                                    workTypeCost = (decimal)workTypeObj.Price;
+                                }
+                            }
+                            reportItem.HoursCost += getHours * workTypeCost; 
+                            decimal uninvoicedCost = 0;
+                            decimal uninvoicedQty = 0;
+                            var invoiceItemObj = allInvoiceItems.FirstOrDefault(x => x.Hour_Ref_Id == hour.Id);
+                            if (invoiceItemObj == null)
+                            {
+                                uninvoicedQty = getHours;
+                                uninvoicedCost = getHours * workTypeCost;
+                            }
+                            //if (invoiceItemObj != null)
+                            //{
+                            //    decimal invoicedQty = invoiceItemObj.Qty ?? 0;
+                            //    uninvoicedQty = getHours - invoicedQty;
+                            //    uninvoicedCost = uninvoicedQty * workTypeCost;
+                            //}
+                            //else
+                            //{
+                            //    uninvoicedQty = getHours;
+                            //    uninvoicedCost = getHours * workTypeCost;
+                            //}
+                            reportItem.Total_Uninvoiced_Cost = reportItem.Total_Uninvoiced_Cost + uninvoicedCost;
+                        }
+                    }
+
+                    
+
+                    reportItem.Total_Cost = materialCost + reportItem.HoursCost;
+
+                    //total invoiced
+                    var invoices = allInvoices.Where(x => x.Order_Id == order.Id && x.Status == Constants.INVOICE_STATUS_COMPLETED);
+                    foreach (var invoice in invoices)
+                    {
+                        var invoiceItems = allInvoiceItems.Where(x => x.Invoice_Id == invoice.Id);
+                        reportItem.Invoiced_Excl_Vat = reportItem.Invoiced_Excl_Vat + (invoice.Total_Sum.GetValueOrDefault());
+                        reportItem.Invoiced_Incl_Vat = reportItem.Invoiced_Incl_Vat + (invoice.Grand_Total.GetValueOrDefault());
+                    }
+                    reportItem.Total_Db = reportItem.Invoiced_Excl_Vat - reportItem.Total_Cost;
+                    results.Add(reportItem);
+                }
+            }
+            return results;
+        }
+
+        private string GenerateExcel(List<OrderReportResult> records)
+        {
+            string tempDir = CommonHelper.GetTempFolderPath();
+            string filePath = tempDir + "Rapport_Ordreoversikt_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
+            FileInfo file = new FileInfo(filePath);
+            using (ExcelPackage package = new ExcelPackage(file))
+            {
+                ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("Rapport");
+                int row = 0;
+                row++;
+                worksheet.Cells[$"A{row}"].Value = "Nummer";
+                worksheet.Cells[$"B{row}"].Value = "Navn";
+                worksheet.Cells[$"C{row}"].Value = "Startdato";
+                worksheet.Cells[$"D{row}"].Value = "Sluttdato";
+                worksheet.Cells[$"E{row}"].Value = "Status";
+                worksheet.Cells[$"F{row}"].Value = "Timer logget";
+                worksheet.Cells[$"G{row}"].Value = "Timekostnad";
+                worksheet.Cells[$"H{row}"].Value = "Materialkostnad";
+                worksheet.Cells[$"I{row}"].Value = "Faktura eks. MVA";
+                worksheet.Cells[$"J{row}"].Value = "Faktura ink. MVA";
+                worksheet.Cells[$"K{row}"].Value = "Total ufakturert kostnad";
+                worksheet.Cells[$"L{row}"].Value = "Total kostnad";
+                worksheet.Cells[$"M{row}"].Value = "Total DB";
+                foreach (var item in records)
+                {
+                    row++;
+                    worksheet.Cells[$"A{row}"].Value = item.Number;
+                    worksheet.Cells[$"A{row}"].AutoFitColumns();
+                    worksheet.Cells[$"B{row}"].Value = item.Customer_Name;
+                    worksheet.Cells[$"B{row}"].AutoFitColumns();
+                    worksheet.Cells[$"C{row}"].Value = item.StartDate != null ? Convert.ToDateTime(item.StartDate).ToString("dd.MM.yyyy") : string.Empty;
+                    worksheet.Cells[$"C{row}"].AutoFitColumns();
+                    worksheet.Cells[$"D{row}"].Value = item.EndDate != null ? Convert.ToDateTime(item.EndDate).ToString("dd.MM.yyyy") : string.Empty;
+                    worksheet.Cells[$"D{row}"].AutoFitColumns();
+                    worksheet.Cells[$"E{row}"].Value = CommonHelper.GetOrderStatus(item.Status ?? 0);
+                    worksheet.Cells[$"E{row}"].AutoFitColumns();
+                    {
+                        var value = Math.Round(item.TotalHours, 2);
+                        if(value != 0)
+                        {
+                            worksheet.Cells[$"F{row}"].Value = value;
+                            worksheet.Cells[$"F{row}"].AutoFitColumns();
+                            worksheet.Cells[$"F{row}"].Style.Numberformat.Format = "# ###.00";
+                        }
+                        
+                    }
+                    {
+                        var value = Math.Round(item.HoursCost, 2);
+                        if(value != 0)
+                        {
+                            worksheet.Cells[$"G{row}"].Value = value;
+                            worksheet.Cells[$"G{row}"].AutoFitColumns();
+                            worksheet.Cells[$"G{row}"].Style.Numberformat.Format = "# ###.00";
+                        }
+                    }
+                    {
+                        var value = Math.Round(item.MaterialCost, 2);
+                        if(value != 0)
+                        {
+                            worksheet.Cells[$"H{row}"].Value = value;
+                            worksheet.Cells[$"H{row}"].AutoFitColumns();
+                            worksheet.Cells[$"H{row}"].Style.Numberformat.Format = "# ###.00";
+                        }
+                    }
+                    {
+                        var value = Math.Round(item.Invoiced_Excl_Vat, 2);
+                        if(value != 0)
+                        {
+                            worksheet.Cells[$"I{row}"].Value = value;
+                            worksheet.Cells[$"I{row}"].AutoFitColumns();
+                            worksheet.Cells[$"I{row}"].Style.Numberformat.Format = "# ###.00";
+                        }
+                        
+                    }
+                    {
+                        var value = Math.Round(item.Invoiced_Incl_Vat, 2);
+                        if(value != 0)
+                        {
+                            worksheet.Cells[$"J{row}"].Value = value;
+                            worksheet.Cells[$"J{row}"].AutoFitColumns();
+                            worksheet.Cells[$"J{row}"].Style.Numberformat.Format = "# ###.00";
+                        }
+                    }
+                    {
+                        var value = Math.Round(item.Total_Uninvoiced_Cost, 2);
+                        if(value != 0)
+                        {
+                            worksheet.Cells[$"K{row}"].Value = value;
+                            worksheet.Cells[$"K{row}"].AutoFitColumns();
+                            worksheet.Cells[$"K{row}"].Style.Numberformat.Format = "# ###.00";
+                        }
+                    }
+                    {
+                        var value = Math.Round(item.Total_Cost, 2);
+                        if(value != 0)
+                        {
+                            worksheet.Cells[$"L{row}"].Value = value;
+                            worksheet.Cells[$"L{row}"].AutoFitColumns();
+                            worksheet.Cells[$"L{row}"].Style.Numberformat.Format = "# ###.00";
+                        }
+                        
+                    }
+                    {
+                        var value = Math.Round(item.Total_Db, 2);
+                        if(value != 0)
+                        {
+                            worksheet.Cells[$"M{row}"].Value = value;
+                            worksheet.Cells[$"M{row}"].AutoFitColumns();
+                            worksheet.Cells[$"M{row}"].Style.Numberformat.Format = "# ###.00";
+                        }
+                        
+                    }
+                    
+
+                    var orderCell = worksheet.Cells[$"A{row}:M{row}"];
+                    Color colFromHex = ColorTranslator.FromHtml("#ffbac0");
+                    orderCell.Style.Fill.PatternType = ExcelFillStyle.Solid;
+                    orderCell.Style.Fill.BackgroundColor.SetColor(colFromHex);
+
+                    /*row++;
+                    var productCell = worksheet.Cells[$"A{row}:B{row}"];
+                    productCell.Merge = true;
+                    worksheet.Cells[$"A{row}"].Value = "Product";
+                    var qtyCell = worksheet.Cells[$"C{row}:D{row}"];
+                    qtyCell.Merge = true;
+                    worksheet.Cells[$"C{row}"].Value = "Qty";
+                    var dateCell = worksheet.Cells[$"E{row}:F{row}"];
+                    dateCell.Merge = true;
+                    worksheet.Cells[$"E{row}"].Value = "Date Used";
+                    foreach (var product in item.Products)
+                    {
+                        row++;
+                        var productValue = worksheet.Cells[$"A{row}:B{row}"];
+                        productValue.Merge = true;
+                        worksheet.Cells[$"A{row}"].Value = product.Name;
+                        worksheet.Cells[$"A{row}"].AutoFitColumns();
+                        var qtyValue = worksheet.Cells[$"C{row}:D{row}"];
+                        qtyValue.Merge = true;
+                        worksheet.Cells[$"C{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(Math.Round(product.Qty, 2));
+                        worksheet.Cells[$"C{row}"].AutoFitColumns();
+                        var dateValue = worksheet.Cells[$"E{row}:F{row}"];
+                        dateValue.Merge = true;
+                        worksheet.Cells[$"E{row}"].Value = product.Used != null ? Convert.ToDateTime(product.Used).ToString("dd.MM.yyyy") : string.Empty;
+                        worksheet.Cells[$"E{row}"].AutoFitColumns();
+                    }*/
+                }
+                package.Save();
+            }
+            return filePath;
+        }
+
+        private string GeneratePdfReport(string content)
+        {
+            string tempDir = CommonHelper.GetTempFolderPath();
+            string filePath = tempDir + "Rapport_Ordre_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm") + ".pdf";
+
+            string htmlContent = CommonHelper.Base64Decode(content);
+            PdfConvert.Convert(new PdfConversionSettings
+            {
+                Title = $"{_configuration["SystemName"]} Rapport",
+                Content = htmlContent,
+                OutputPath = filePath,
+                PdfToolPath = _configuration["WkHtmlExePath"]
+            });
+
+            return filePath;
+        }
+
+        #endregion
+    }
+}

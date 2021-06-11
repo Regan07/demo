@@ -1,0 +1,27 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Text;
+
+namespace Avalia.Urdal.DTO
+{
+    public class BuildingPaginationModel
+    {
+        public int Id { get; set; }
+
+        public string Address { get; set; }
+
+        public string Short_Name { get; set; }
+
+        public string Zip { get; set; }
+
+        public string City { get; set; }
+
+        public string Comment { get; set; }
+
+        public int? Visits_Qty_Year { get; set; }
+
+        public float? Hours_Per_Visit { get; set; }
+        public string Customer_Name { get; set; }
+        public int? CustomerId { get; set; }
+    }
+}

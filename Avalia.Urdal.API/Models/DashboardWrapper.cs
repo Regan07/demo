@@ -1,0 +1,39 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+
+namespace Avalia.Urdal.API.Models
+{
+    public class DashboardWrapper
+    {
+        public List<DashboardChartResult> TurnOverThisMonth { get; set; }
+    }
+
+    public class DashboardChartResult
+    {
+        public string Name { get; set; }
+        public decimal Value { get; set; }
+    }
+
+    public class DashboardOrderFilter
+    {
+        public int View { get; set; }
+        public DateTime? StartDate { get; set; }
+        public DateTime? EndDate { get; set; }
+    }
+
+    public class DashboardWidetResult
+    {
+        public int TotalCustomers { get; set; }
+        public int TotalOrders { get; set; }
+        public double TotalHours { get; set; }
+        public int TotalUnAssignedOrders { get; set; }
+    }
+
+    public class BarChart
+    {
+        public List<string> Labels { get; set; }
+        public List<object> Values { get; set; }
+    }
+}

@@ -1,0 +1,213 @@
+﻿using Avalia.Urdal.DAL.Models;
+using Microsoft.SharePoint.Client;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+
+namespace Avalia.Urdal.API.Models
+{
+    public class SharePointWrapper
+    {
+    }
+
+    public class SharePointSearchModel
+    {
+        public string term { get; set; }
+        public string path { get; set; }
+        public bool onlyDocument { get; set; }
+    }
+
+    public class SharePointBaseFolderAndFields
+    {
+        public SharePointFolder BaseFolder { get; set; }
+        public List<SharePointField> Fields { get; set; }
+    }
+
+    public class SharePointDocumentsAndFields
+    {
+        public List<SharePointDocument> Documents { get; set; }
+        public List<SharePointField> Fields { get; set; }
+    }
+
+    public class SharePointItemsAndFields
+    {
+        public List<SharePointItem> Items { get; set; }
+        public List<SharePointField> Fields { get; set; }
+    }
+
+    public class SharePointMultiDocumentsAndFields
+    {
+        public SharePointMultiFolderDocuments SharePointMultiFolderDocuments { get; set; }
+        public List<SharePointField> Fields { get; set; }
+    }
+
+    public class SharePointMultiItemsAndFields
+    {
+        public SharePointMultiFolderItems SharePointMultiFolderItems { get; set; }
+        public List<SharePointField> Fields { get; set; }
+    }
+
+    public class SharePointMultiFolderDocuments
+    {
+        public List<SharePointDocument> ParentFolderDocuments { get; set; }
+        public List<SharePointFolderDocuments> ChildrenFolderDocuments { get; set; }
+    }
+
+    public class SharePointMultiFolderItems
+    {
+        public List<SharePointItem> ParentFolderItems { get; set; }
+        public List<SharePointFolderItems> ChildrenFolderItems { get; set; }
+    }
+
+    public class SharePointFolderItems
+    {
+        public string Folder_Name { get; set; }
+        public string Folder_Id { get; set; }
+        public List<SharePointItem> Items { get; set; }
+        
+    }
+
+    public class SharePointFolderAndFilesCollection
+    {
+        public string Id { get; set; }
+        public string Parent_Name { get; set; }
+        public FolderCollection Folders { get; set; }
+        public FileCollection Files { get; set; }
+    }
+
+    public class SharePointFolderDocuments
+    {
+        public string Folder_Name { get; set; }
+        public List<SharePointDocument> Documents { get; set; }
+    }
+
+    public class SharePointFolder
+    {
+        public string Id { get; set; }
+        public string Name { get; set; }
+        public string WebUrl { get; set; }
+        public int ChildCount { get; set; }
+
+        public string Path { get; set; }
+    }
+
+    public class SharePointDocument : SharePointFolder
+    {
+        public string Mimetype { get; set; }
+        public int? Header_Footer_Id { get; set; }
+        public List<SharePointProperty> Properties { get; set; }
+    }
+
+    public class SharePointItem
+    {
+        public string Id { get; set; }
+        public string Name { get; set; }
+        public string WebUrl { get; set; }
+        public int ChildCount { get; set; }
+
+        public string Path { get; set; }
+        public string Mimetype { get; set; }
+        public int? Header_Footer_Id { get; set; }
+        public List<SharePointProperty> Properties { get; set; }
+
+        public bool Is_Document { get; set; }
+    }
+
+    public class SharePointDocumentVersion
+    {
+        public string CheckInComment { get; set; }
+        public DateTime Modified_On { get; set; }
+        public string ModifiedBy { get; set; }
+        public string VersionLabel { get; set; }
+        public int Size { get; set; }
+        public string Url { get; set; }
+        public string Version_Number { get; set; }
+    }
+
+    public class SharePointInstancePerUser
+    {
+        public int User_Id { get; set; }
+        public ClientContext ClientContext { get; set; }
+        public List List { get; set; }
+        public string BaseUrl { get; set; }
+        public string Crm_Base_Folder_Id { get; set; }
+    }
+
+    public class SharePointField
+    {
+        public string Name { get; set; }
+        public string Title { get; set; }
+        public int Type { get; set; }
+        public List<string> Choices { get; set; }
+        public List<SharePointUser> Users { get; set; }
+    }
+
+    public class SharePointFoldersAndFields
+    {
+        public List<SharePointFolder> Folders { get; set; }
+        public List<SharePointField> Fields { get; set; }
+    }
+
+    public class SharePointUser
+    {
+        public int Id { get; set; }
+        public string Name { get; set; }
+        public string Email { get; set; }
+    }
+
+    public class SharePointProperty
+    {
+        public string Name { get; set; }
+        public object Value { get; set; }
+    }
+
+    public class SharePointSearchResult
+    {
+        public string Title { get; set; }
+        public string Path { get; set; }
+        public string Mimetype { get; set; }
+        public bool IsDocument { get; set; }
+        public string WebUrl { get; set; }
+        public DateTime LastModifiedTime { get; set; }
+    }
+
+    public class SharePointRootFoldersAndContentTypes
+    {
+        public List<SharePointFolder> RootFolders { get; set; }
+        public List<SharePointIdAndNameModel> ContentTypes { get; set; }
+    }
+
+    public class SharePointPropertySaveModel
+    {
+        public int Type { get; set; }
+        public string Name { get; set; }
+        public string Value { get; set; }
+        public string Label { get; set; }
+    }
+
+    public class SharePointUpdateMetaDataModel
+    {
+        public string parent_id { get; set; }
+        public string properties { get; set; }
+    }
+
+    public class SharePointCreateFolder
+    {
+        public string Parent_Id { get; set; }
+        public string Name { get; set; }
+    }
+
+    public class SharePointSite
+    {
+        public string Id { get; set; }
+        public string Title { get; set; }
+        public string Url { get; set; }
+    }
+
+    public class SharePointIdAndNameModel
+    {
+        public string Id { get; set; }
+        public string Name { get; set; }
+    }
+}

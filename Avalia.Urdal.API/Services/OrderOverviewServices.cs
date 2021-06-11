@@ -1,0 +1,1109 @@
+﻿using Avalia.Urdal.API.Helpers;
+using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.Models;
+using Dapper;
+using Microsoft.Extensions.Configuration;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+
+namespace Avalia.Urdal.API.Services
+{
+    public class OrderOverviewServices : IOrderOverviewServices
+    {
+        private readonly IConfiguration _configuration;
+        private readonly IDBRepository<Order> _ordersRepository;
+        private readonly IDBRepository<Customer> _customersRepository;
+        private readonly IDBRepository<OrderProduct> _orderProductsRepository;
+        private readonly IDBRepository<Hour> _hoursRepository;
+        private readonly IDBRepository<Invoice> _invoicesRepository;
+        private readonly IDBRepository<InvoiceItem> _invoiceItemsRepository;
+        private readonly IDBRepository<Product> _productsRepository;
+        private readonly IDBRepository<User> _usersRepository;
+        private readonly IDBRepository<WorkType> _workTypesRepository;
+        private readonly IDBRepository<ProductUnit> _unitsRepository;
+        private readonly IDBRepository<OrderOverview> _orderOverviewRepository;
+        private readonly IDBRepository<ProductTax> _productTaxRepository;
+
+        public OrderOverviewServices(
+            IConfiguration configuration,
+            IDBRepository<Order> ordersRepository,
+            IDBRepository<Customer> customersRepository,
+            IDBRepository<OrderProduct> orderProductsRepository,
+            IDBRepository<Hour> hoursRepository,
+            IDBRepository<Invoice> invoicesRepository,
+            IDBRepository<InvoiceItem> invoiceItemsRepository,
+            IDBRepository<Product> productsRepository,
+            IDBRepository<User> usersRepository,
+            IDBRepository<WorkType> workTypesRepository,
+            IDBRepository<ProductUnit> unitsRepository,
+            IDBRepository<OrderOverview> orderOverviewRepository,
+            IDBRepository<ProductTax> productTaxRepository)
+        {
+            _configuration = configuration;
+            _ordersRepository = ordersRepository;
+            _customersRepository = customersRepository;
+            _orderProductsRepository = orderProductsRepository;
+            _hoursRepository = hoursRepository;
+            _invoicesRepository = invoicesRepository;
+            _invoiceItemsRepository = invoiceItemsRepository;
+            _productsRepository = productsRepository;
+            _usersRepository = usersRepository;
+            _workTypesRepository = workTypesRepository;
+            _unitsRepository = unitsRepository;
+            _orderOverviewRepository = orderOverviewRepository;
+            _productTaxRepository = productTaxRepository;
+        }
+
+        public List<OrderOverview> GetOverView(int order_id)
+        {
+            return _orderOverviewRepository.GetMultiple(x => x.Order_Id == order_id).OrderBy(x => x.Order_Index).ToList();
+        }
+
+        public List<ProductViewModel> GetView(int order_id)
+        {
+            List<ProductViewModel> viewModels = new List<ProductViewModel>();
+            var users = _usersRepository.GetAll();
+            var products = _productsRepository.GetAll();
+            var workTypes = _workTypesRepository.GetAll();
+            var invoiceItems = _invoiceItemsRepository.GetAll();
+            var invoices = _invoicesRepository.GetMultiple(x => x.Order_Id == order_id);
+            var orderProducts = _orderProductsRepository.GetMultiple(x => x.OrderId == order_id);
+            var units = _unitsRepository.GetAll();
+            var order = _ordersRepository.GetSingle(x => x.Id == order_id);
+            if (order == null)
+            {
+                order = new Order();
+            }
+            var customerObj = _customersRepository.GetSingle(x => x.Id == order.CustomerId);
+            if (customerObj != null)
+            {
+                if (customerObj.Company_Id != null)
+                {
+                    customerObj = _customersRepository.GetSingle(x => x.Id == customerObj.Company_Id);
+                }
+            }
+            foreach (var item in orderProducts)
+            {
+                ProductViewModel productViewModel = new ProductViewModel();
+                productViewModel.Id = item.Id;
+                productViewModel.Is_Product = true;
+                if (item.ProductId != null && item.ProductId != 0)
+                {
+                    var productObj = products.FirstOrDefault(x => x.Id == item.ProductId);
+                    if (productObj != null)
+                    {
+                        productViewModel.Product_Id = productObj.Id;
+                        productViewModel.Number = productObj.Number;
+                        productViewModel.Name = productObj.Name;
+                    }
+                }
+                else
+                {
+                    productViewModel.Name = item.Product_Text;
+                }
+                productViewModel.Comments = string.Empty;
+                productViewModel.Date = item.DateUsed;
+                var userObj = users.FirstOrDefault(x => x.Id == item.UserId);
+                if (userObj != null)
+                {
+                    productViewModel.User = userObj.Initial;
+                }
+                var invoiceItemObj = invoiceItems.FirstOrDefault(x => x.Id == item.Invoice_Item_Id);
+                if (invoiceItemObj != null)
+                {
+                    var unitObj = units.FirstOrDefault(x => x.Id == invoiceItemObj.Unit_Id);
+                    if (unitObj != null)
+                    {
+                        productViewModel.Unit = unitObj.Name;
+                    }
+                    productViewModel.Amount = invoiceItemObj.Entered_Qty != null ? (decimal)invoiceItemObj.Entered_Qty : 0;
+                    productViewModel.To_Invoice = invoiceItemObj.Qty != null ? (decimal)invoiceItemObj.Qty : 0;
+                    productViewModel.Cost = invoiceItemObj.Net_Price != null ? (decimal)invoiceItemObj.Net_Price : 0;
+                    productViewModel.Total_Cost = invoiceItemObj.Cost != null ? (decimal)invoiceItemObj.Cost : 0;
+                    productViewModel.Sale_Price = invoiceItemObj.Base_Price != null ? (decimal)invoiceItemObj.Base_Price : 0;
+                    productViewModel.Discount = invoiceItemObj.Discount != null ? (decimal)invoiceItemObj.Discount : 0;
+                    productViewModel.Total = invoiceItemObj.Price != null ? (decimal)invoiceItemObj.Price : 0;
+                    productViewModel.DG = invoiceItemObj.DG != null ? (decimal)invoiceItemObj.DG : 0;
+                }
+                else
+                {
+                    productViewModel.Unit = "Stk";
+                    productViewModel.Amount = (decimal)item.Qty;
+                    productViewModel.To_Invoice = (decimal)item.Qty;
+                    productViewModel.Cost = item.Cost != null ? (decimal)item.Cost : 0;
+                    productViewModel.Total_Cost = productViewModel.Amount * productViewModel.Cost;
+                    productViewModel.Sale_Price = item.Price != null ? (decimal)item.Price : 0;
+                    if (customerObj.Supply_Discount_Rate != null)
+                    {
+                        productViewModel.Discount = (decimal)customerObj.Supply_Discount_Rate;
+                    }
+                    else
+                    {
+                        productViewModel.Discount = 0;
+                    }
+                    productViewModel.Total = productViewModel.To_Invoice * productViewModel.Sale_Price;
+                    var DB = productViewModel.Total - productViewModel.Total_Cost;
+                    var totalSale = productViewModel.Total;
+                    if (totalSale == 0)
+                    {
+                        totalSale = 1;
+                    }
+                    var DG = (decimal)DB * 100 / totalSale;
+                    productViewModel.DG = DG;
+                }
+
+
+                var invoiceObj = invoices.FirstOrDefault(x => x.Id == item.Invoice_Id);
+                if (invoiceObj != null)
+                {
+                    productViewModel.Invoice_Id = invoiceObj.Id;
+                    if (invoiceObj.Number != null)
+                    {
+                        productViewModel.Invoiced = invoiceObj.Number.Value.ToString();
+                    }
+                    //else
+                    //{
+                    //    productViewModel.Invoiced = "Utkast";
+                    //}
+                }
+                viewModels.Add(productViewModel);
+            }
+
+            //get hours
+            {
+
+                var hours = _hoursRepository.GetMultiple(x => x.Order_Id == order_id);
+                foreach (var item in hours)
+                {
+                    ProductViewModel productViewModel = new ProductViewModel();
+                    productViewModel.Id = item.Id;
+                    productViewModel.Is_Hour = true;
+
+                    var workTypeObj = workTypes.FirstOrDefault(x => x.Id == item.Work_Id);
+                    if (workTypeObj == null)
+                    {
+                        workTypeObj = new WorkType();
+                    }
+                    productViewModel.Number = workTypeObj.Number;
+                    productViewModel.Name = workTypeObj.Name;
+                    productViewModel.Comments = item.Comments;
+                    productViewModel.Date = item.Start_Date;
+                    var userObj = users.FirstOrDefault(x => x.Id == item.User_Id);
+                    if (userObj != null)
+                    {
+                        productViewModel.User = userObj.Initial;
+                    }
+                    var invoiceItemObj = invoiceItems.FirstOrDefault(x => x.Hour_Ref_Id == item.Id);
+                    if (invoiceItemObj != null)
+                    {
+                        var unitObj = units.FirstOrDefault(x => x.Id == invoiceItemObj.Unit_Id);
+                        if (unitObj != null)
+                        {
+                            productViewModel.Unit = unitObj.Name;
+                        }
+                        productViewModel.Amount = invoiceItemObj.Entered_Qty != null ? (decimal)invoiceItemObj.Entered_Qty : 0;
+                        productViewModel.To_Invoice = invoiceItemObj.Qty != null ? (decimal)invoiceItemObj.Qty : 0;
+                        productViewModel.Cost = invoiceItemObj.Net_Price != null ? (decimal)invoiceItemObj.Net_Price : 0;
+                        productViewModel.Total_Cost = invoiceItemObj.Cost != null ? (decimal)invoiceItemObj.Cost : 0;
+                        productViewModel.Sale_Price = invoiceItemObj.Base_Price != null ? (decimal)invoiceItemObj.Base_Price : 0;
+                        productViewModel.Discount = invoiceItemObj.Discount != null ? (decimal)invoiceItemObj.Discount : 0;
+                        productViewModel.Total = invoiceItemObj.Price != null ? (decimal)invoiceItemObj.Price : 0;
+                        productViewModel.DG = invoiceItemObj.DG != null ? (decimal)invoiceItemObj.DG : 0;
+                    }
+                    else
+                    {
+                        productViewModel.Unit = "T";
+                        productViewModel.Amount = item.Amount != null ? (decimal)item.Amount : 0;
+                        productViewModel.To_Invoice = item.To_Invoice != null ? (decimal)item.To_Invoice : 0;
+                        productViewModel.Cost = workTypeObj.Price != null ? (decimal)workTypeObj.Price : 0;
+                        productViewModel.Total_Cost = productViewModel.Amount * productViewModel.Cost;
+                        productViewModel.Sale_Price = workTypeObj.Sale_Price != null ? (decimal)workTypeObj.Sale_Price : 0;
+                        if (customerObj.Hours_Discount_Rate != null)
+                        {
+                            productViewModel.Discount = (decimal)customerObj.Hours_Discount_Rate;
+                        }
+                        else
+                        {
+                            productViewModel.Discount = 0;
+                        }
+                        productViewModel.Total = productViewModel.To_Invoice * productViewModel.Sale_Price;
+                        var DB = productViewModel.Total - productViewModel.Total_Cost;
+                        var totalSale = productViewModel.Total;
+                        if (totalSale == 0)
+                        {
+                            totalSale = 1;
+                        }
+                        var DG = (decimal)DB * 100 / totalSale;
+                        productViewModel.DG = DG;
+                    }
+
+                    var invoiceObj = invoices.FirstOrDefault(x => x.Id == item.Invoice_Id);
+                    if (invoiceObj != null)
+                    {
+                        productViewModel.Invoice_Id = invoiceObj.Id;
+                        if (invoiceObj.Number != null)
+                        {
+                            productViewModel.Invoiced = invoiceObj.Number.Value.ToString();
+                        }
+                        //else
+                        //{
+                        //    productViewModel.Invoiced = "Utkast";
+                        //}
+                    }
+                    viewModels.Add(productViewModel);
+                }
+            }
+
+            //akonto invoices
+            {
+                var akontoInvoices = invoices.Where(x => x.Is_Akonto != null && (bool)x.Is_Akonto);
+                foreach (var invoice in akontoInvoices)
+                {
+                    var currentInvoiceItems = invoiceItems.Where(x => x.Invoice_Id == invoice.Id && x.Is_Akonto != null && (bool)x.Is_Akonto);
+                    foreach (var item in currentInvoiceItems)
+                    {
+                        ProductViewModel productViewModel = new ProductViewModel();
+                        productViewModel.Id = item.Id;
+                        productViewModel.Is_Akonto = true;
+                        productViewModel.Number = item.Number;
+                        productViewModel.Name = item.Description;
+                        productViewModel.Comments = item.Comments;
+                        productViewModel.Date = invoice.Invoice_Date;
+                        var userObj = users.FirstOrDefault(x => x.Id == invoice.Modified_By);
+                        if (userObj != null)
+                        {
+                            productViewModel.User = userObj.Initial;
+                        }
+                        var unitObj = units.FirstOrDefault(x => x.Id == item.Unit_Id);
+                        if (unitObj != null)
+                        {
+                            productViewModel.Unit = unitObj.Name;
+                        }
+                        productViewModel.Amount = item.Entered_Qty != null ? (decimal)item.Entered_Qty : 0;
+                        productViewModel.To_Invoice = item.Qty != null ? (decimal)item.Qty : 0;
+                        productViewModel.Cost = item.Net_Price != null ? (decimal)item.Net_Price : 0;
+                        productViewModel.Total_Cost = item.Cost != null ? (decimal)item.Cost : 0;
+                        productViewModel.Sale_Price = item.Base_Price != null ? (decimal)item.Base_Price : 0;
+                        productViewModel.Discount = item.Discount != null ? (decimal)item.Discount : 0;
+                        productViewModel.Total = item.Price != null ? (decimal)item.Price : 0;
+                        productViewModel.DG = item.DG != null ? (decimal)item.DG : 0;
+
+                        //make the value negative
+                        productViewModel.Cost = productViewModel.Cost * -1;
+                        productViewModel.Total_Cost = productViewModel.Total_Cost * -1;
+                        productViewModel.Sale_Price = productViewModel.Sale_Price * -1;
+                        productViewModel.Total = productViewModel.Total * -1;
+
+                        productViewModel.Invoice_Id = invoice.Id;
+                        if (invoice.Number != null)
+                        {
+                            productViewModel.Invoiced = invoice.Number.Value.ToString();
+                        }
+                        //else
+                        //{
+                        //    productViewModel.Invoiced = "Utkast";
+                        //}
+                        viewModels.Add(productViewModel);
+                    }
+                }
+            }
+
+            return viewModels;
+        }
+
+        public void AddOrUpdateFromProduct(List<OrderProduct> orderProducts)
+        {
+
+            if (orderProducts != null && orderProducts.Count > 0)
+            {
+                int orderId = orderProducts.FirstOrDefault().OrderId;
+                var orderOverviews = _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderId);
+
+                foreach (var orderProduct in orderProducts)
+                {
+                    orderId = orderProduct.OrderId;
+                    OrderOverview orderOverview = orderOverviews.FirstOrDefault(x => x.Entry_Id == orderProduct.Id && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT);
+                    if (orderOverview == null)
+                    {
+                        orderOverview = new OrderOverview();
+                    }
+                    orderOverview.Order_Id = (int)orderProduct.OrderId;
+                    orderOverview.Entry_Id = orderProduct.Id;
+                    orderOverview.Entry_Type = Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT;
+                    var productObj = _productsRepository.GetSingle(x => x.Id == orderProduct.ProductId);
+                    decimal productTax = 0;
+                    if (productObj != null)
+                    {
+                        orderOverview.Product_Id = productObj.Id;
+                        orderOverview.Is_Rate = productObj.Is_Rate;
+                        orderOverview.Number = productObj.Number;
+                        orderOverview.Description = productObj.Name;
+
+                        productTax = productObj.Tax ?? 0;
+
+                        var unitObj = _unitsRepository.GetSingle(x => x.Id == productObj.UnitId);
+                        if (unitObj != null)
+                        {
+                            orderOverview.Unit_Id = unitObj.Id;
+                        }
+
+                        var taxObj = _productTaxRepository.GetSingle(x => x.Id == productObj.ProductTax_Id);
+                        if (taxObj != null)
+                        {
+                            orderOverview.Vat = (decimal)taxObj.Percentage;
+                        }
+                        else
+                        {
+                            orderOverview.Vat = 25;
+                        }
+                    }
+                    else
+                    {
+                        orderOverview.Description = orderProduct.Product_Text;
+                        var productUnitId = _configuration.GetValue<int>("Stk_Unit_Id");
+                        orderOverview.Unit_Id = productUnitId;
+                        orderOverview.Vat = 25;
+                    }
+
+                    orderOverview.Comments = orderProduct.Comments;
+                    orderOverview.Qty = (decimal)orderProduct.Qty;
+                    orderOverview.Entered_Qty = orderOverview.Qty;
+                    orderOverview.To_Invoice = (decimal)orderProduct.Qty;
+                    orderOverview.Net_Price = orderProduct.Cost != null ? (decimal)orderProduct.Cost : 0;
+                    orderOverview.Base_Price = orderProduct.Price != null ? (decimal)orderProduct.Price : 0;
+                    //if it is not a rate then set discount #8869
+                    if (orderOverview.Is_Rate == null || !(bool)orderOverview.Is_Rate)
+                    {
+                        var customerObj = getInvoiceCustomer(orderOverview.Order_Id);
+                        if (customerObj.Supply_Discount_Rate != null)
+                        {
+                            orderOverview.Discount = (decimal)customerObj.Supply_Discount_Rate;
+                        }
+                        else
+                        {
+                            orderOverview.Discount = 0;
+                        }
+                    }
+                    else
+                    {
+                        orderOverview.Discount = 0;
+                    }
+                    orderOverview.Cost = orderOverview.Qty * orderOverview.Net_Price;
+
+                    decimal salePrice = orderOverview.Base_Price ?? 0;
+                    decimal qty = orderOverview.Qty ?? 0;
+                    decimal vat = orderOverview.Vat ?? 0;
+                    if (vat != 0)
+                    {
+                        vat = vat / 100;
+                    }
+
+                    //new calculation from front-end logic
+                    var sumExVat = qty * salePrice * (1 - orderOverview.Discount / 100);
+                    var sumIncVat = sumExVat * (1 + vat);
+                    var sumVat = sumExVat * vat;
+                    orderOverview.Sum_Ex_Vat = sumExVat;
+                    orderOverview.Price = sumIncVat;
+                    if (orderOverview.Cost != null)
+                    {
+                        orderOverview.DB = orderOverview.Sum_Ex_Vat - orderOverview.Cost;
+                    }
+                    if (orderOverview.DB != null)
+                    {
+                        if (sumExVat == 0)
+                        {
+                            sumExVat = 1;
+                        }
+                        orderOverview.DG = orderOverview.DB * 100 / sumExVat;
+                    }
+                    orderOverview.Created_On = orderProduct.DateUsed;
+                    orderOverview.Created_By = orderProduct.UserId;
+                    orderOverview.Modified_On = DateTime.Now;
+                    orderOverview.Modified_By = orderProduct.UserId;
+                    if (orderOverview.Id == 0)
+                    {
+                        orderOverview.Order_Index = Int32.MaxValue;
+                        orderOverview = _orderOverviewRepository.Add(orderOverview);
+
+                        //set order
+                        SetOrderIndexForNewRows(orderOverview);
+
+                        orderOverviews.Add(orderOverview);
+                    }
+                    else
+                    {
+                        orderOverview = _orderOverviewRepository.Update(orderOverview);
+                    }
+
+                    if (productTax > 0)
+                    {
+                        //add productTaxRow
+                        addOrUpdateProductTaxRow(orderOverview, productTax);
+                    }
+
+                }
+                //set order index
+                //SetOrderIndex(orderOverviews);
+            }
+        }
+
+        public void AddOrUpdateFromDrainFill(DrainFill orderProduct, string userInitial, int sysNr, string equipmentNumber, int orderId)
+        {
+            float filledQty = 0;
+            if(orderProduct.DrainFillType == null || orderProduct.DrainFillType == 0)
+            {
+                orderProduct.DrainFillType = Constants.DRAINFILL_TYPE_RETURN;
+            }
+            if(orderProduct.DrainFillType == Constants.DRAINFILL_TYPE_REUSE)
+            {
+                filledQty = orderProduct.FillQty - orderProduct.DrainQty;
+            }
+            else if(orderProduct.DrainFillType == Constants.DRAINFILL_TYPE_RETURN)
+            {
+                filledQty = orderProduct.FillQty;
+            }
+
+            if (filledQty > 0)
+            {
+                var orderOverviews = _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderId);
+                int entryType = Constants.ORDER_OVERVIEW_ENTRY_TYPE_DRAINFILL;
+                OrderOverview orderOverview = orderOverviews.FirstOrDefault(x => x.Entry_Id == orderProduct.Id && x.Entry_Type == entryType);
+                if (orderOverview == null)
+                {
+                    orderOverview = new OrderOverview();
+                }
+                orderOverview.Order_Id = orderId;
+                orderOverview.Entry_Id = orderProduct.Id;
+                orderOverview.Entry_Type = entryType;
+                var productObj = _productsRepository.GetSingle(x => x.Id == orderProduct.FillProductId);
+                decimal productTax = 0;
+                if (productObj != null)
+                {
+                    orderOverview.Product_Id = productObj.Id;
+                    orderOverview.Is_Rate = productObj.Is_Rate;
+                    orderOverview.Number = productObj.Number;
+                    orderOverview.Description = productObj.Name;
+                    orderOverview.Net_Price = productObj.NetPrice != null ? (decimal)productObj.NetPrice : 0;
+                    productTax = productObj.Tax ?? 0;
+
+                    var unitObj = _unitsRepository.GetSingle(x => x.Id == productObj.UnitId);
+                    if (unitObj != null)
+                    {
+                        orderOverview.Unit_Id = unitObj.Id;
+                    }
+
+                    var taxObj = _productTaxRepository.GetSingle(x => x.Id == productObj.ProductTax_Id);
+                    if (taxObj != null)
+                    {
+                        orderOverview.Vat = (decimal)taxObj.Percentage;
+                    }
+                    else
+                    {
+                        orderOverview.Vat = 25;
+                    }
+                }
+                else
+                {
+                    var productUnitId = _configuration.GetValue<int>("Stk_Unit_Id");
+                    orderOverview.Unit_Id = productUnitId;
+                    orderOverview.Vat = 25;
+                }
+                string comments = $"({userInitial}) ({orderProduct.DateOn.ToString("dd.MM.yyyy")}), Sys.Id:{sysNr}, Anleggsnr:{equipmentNumber}. {orderProduct.Comments}";
+                orderOverview.Comments = comments;
+
+                orderOverview.Qty = (decimal)filledQty;
+                orderOverview.Entered_Qty = orderOverview.Qty;
+                orderOverview.To_Invoice = (decimal)filledQty;
+
+                orderOverview.Base_Price = (decimal)orderProduct.FillPrice;
+                //if it is not a rate then set discount #8869
+                if (orderOverview.Is_Rate == null || !(bool)orderOverview.Is_Rate)
+                {
+                    var customerObj = getInvoiceCustomer(orderOverview.Order_Id);
+                    if (customerObj.Supply_Discount_Rate != null)
+                    {
+                        orderOverview.Discount = (decimal)customerObj.Supply_Discount_Rate;
+                    }
+                    else
+                    {
+                        orderOverview.Discount = 0;
+                    }
+                }
+                else
+                {
+                    orderOverview.Discount = 0;
+                }
+                orderOverview.Cost = orderOverview.Qty * orderOverview.Net_Price;
+
+                decimal salePrice = orderOverview.Base_Price ?? 0;
+                decimal qty = orderOverview.Qty ?? 0;
+                decimal vat = orderOverview.Vat ?? 0;
+                if (vat != 0)
+                {
+                    vat = vat / 100;
+                }
+
+                //new calculation from front-end logic
+                var sumExVat = qty * salePrice * (1 - orderOverview.Discount / 100);
+                var sumIncVat = sumExVat * (1 + vat);
+                var sumVat = sumExVat * vat;
+                orderOverview.Sum_Ex_Vat = sumExVat;
+                orderOverview.Price = sumIncVat;
+                if (orderOverview.Cost != null)
+                {
+                    orderOverview.DB = orderOverview.Sum_Ex_Vat - orderOverview.Cost;
+                }
+                if (orderOverview.DB != null)
+                {
+                    if (sumExVat == 0)
+                    {
+                        sumExVat = 1;
+                    }
+                    orderOverview.DG = orderOverview.DB * 100 / sumExVat;
+                }
+                orderOverview.Created_On = orderProduct.DateOn;
+                orderOverview.Created_By = orderProduct.UserId;
+                orderOverview.Modified_On = DateTime.Now;
+                orderOverview.Modified_By = orderProduct.UserId;
+                if (orderOverview.Id == 0)
+                {
+                    orderOverview.Order_Index = Int32.MaxValue;
+                    orderOverview = _orderOverviewRepository.Add(orderOverview);
+
+                    //set order
+                    SetOrderIndexForNewRows(orderOverview);
+
+                    orderOverviews.Add(orderOverview);
+                }
+                else
+                {
+                    orderOverview = _orderOverviewRepository.Update(orderOverview);
+                }
+
+                if (productTax > 0)
+                {
+                    //add productTaxRow
+                    addOrUpdateProductTaxRow(orderOverview, productTax);
+                }
+
+                //set order index
+                // SetOrderIndex(orderOverviews);
+            }
+        }
+
+
+        private void addOrUpdateProductTaxRow(OrderOverview orderOverview, decimal tax)
+        {
+            var obj = _orderOverviewRepository.GetSingle(x => x.RelatedTaxProductRowId != null && x.RelatedTaxProductRowId == orderOverview.Id);
+            if (obj == null)
+            {
+                obj = new OrderOverview();
+                obj.Description = "Statlig kuldemedieavgift";
+            }
+            obj.Order_Id = orderOverview.Order_Id;
+            obj.Entry_Id = orderOverview.Entry_Id;
+            obj.Entry_Type = orderOverview.Entry_Type;
+            obj.IsTaxRow = true;
+            obj.RelatedTaxProductRowId = orderOverview.Id;
+            obj.Qty = orderOverview.Qty;
+
+            obj.Entered_Qty = orderOverview.Qty;
+            obj.To_Invoice = (decimal)orderOverview.Qty;
+            obj.Net_Price = tax;
+            obj.Base_Price = tax;
+            obj.Discount = orderOverview.Discount;
+            obj.Cost = obj.Qty * obj.Net_Price;
+
+            decimal salePrice = obj.Base_Price ?? 0;
+            decimal qty = obj.Qty ?? 0;
+            obj.Vat = 0;
+            decimal vat = obj.Vat ?? 0;
+            if (vat != 0)
+            {
+                vat = vat / 100;
+            }
+
+            //new calculation from front-end logic
+            var sumExVat = qty * salePrice;//* (1 - obj.Discount / 100)
+            var sumIncVat = sumExVat * (1 + vat);
+            obj.Sum_Ex_Vat = sumExVat;
+            obj.Price = sumIncVat;
+            obj.DB = 0;
+            obj.DG = 0;
+            obj.Created_On = orderOverview.Created_On;
+            obj.Created_By = orderOverview.Created_By;
+            obj.Modified_On = orderOverview.Modified_On;
+            obj.Modified_By = orderOverview.Modified_By;
+            if (obj.Id == 0)
+            {
+                _orderOverviewRepository.Add(obj);
+            }
+            else
+            {
+                _orderOverviewRepository.Update(obj);
+            }
+        }
+
+        public void AdddOrUpdateFromHour(List<Hour> hours)
+        {
+            hours = hours.Where(x => x.Order_Id != null && x.Order_Id != 0).ToList();
+            if (hours != null && hours.Count > 0)
+            {
+                int orderId = (int)hours.FirstOrDefault().Order_Id;
+                var orderOverviews = _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderId);
+                foreach (var hour in hours)
+                {
+                    OrderOverview orderOverview = orderOverviews.FirstOrDefault(x => x.Entry_Id == hour.Id && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_HOUR);
+                    if (orderOverview == null)
+                    {
+                        if (hour.State == Constants.HOUR_STATE_APPROVED)
+                        {
+                            orderOverview = new OrderOverview();
+                            orderOverview.Order_Id = (int)hour.Order_Id;
+                            orderOverview.Entry_Id = hour.Id;
+                            orderOverview.Entry_Type = Constants.ORDER_OVERVIEW_ENTRY_TYPE_HOUR;
+                            var workTypeObj = _workTypesRepository.GetSingle(x => x.Id == hour.Work_Id);
+                            if (workTypeObj == null)
+                            {
+                                workTypeObj = new WorkType();
+                            }
+
+                            orderOverview.Number = workTypeObj.Number;
+                            orderOverview.Description = workTypeObj.Name;
+                            string comments = string.Empty;
+                            string initial = string.Empty;
+                            var userObj = _usersRepository.GetSingle(x => x.Id == hour.User_Id);
+                            if (userObj != null)
+                            {
+                                initial = userObj.Initial;// CommonHelper.GetInitialFromName(userObj.Name);
+                                comments = $"({initial})";
+                            }
+                            if (hour.Start_Date != null)
+                            {
+                                comments = comments + $" ({hour.Start_Date.Value.ToString("dd.MM.yyyy")})";
+                            }
+                            comments = comments + $" {hour.Comments}";
+                            orderOverview.Comments = comments;
+                            orderOverview.Qty = hour.Amount != null ? (decimal)hour.Amount : 0;
+                            orderOverview.Entered_Qty = orderOverview.Qty;
+                            orderOverview.To_Invoice = hour.To_Invoice != null ? (decimal)hour.To_Invoice : 0;
+                            orderOverview.Net_Price = workTypeObj.Price != null ? (decimal)workTypeObj.Price : 0;
+
+                            orderOverview.Base_Price = workTypeObj.Sale_Price != null ? (decimal)workTypeObj.Sale_Price : 0;
+                            orderOverview.Unit_Id = _configuration.GetValue<int>("Hours_Unit_Id");
+                            var customerObj = getInvoiceCustomer(orderOverview.Order_Id);
+                            if (customerObj.Hours_Discount_Rate != null)
+                            {
+                                orderOverview.Discount = (decimal)customerObj.Hours_Discount_Rate;
+                            }
+                            else
+                            {
+                                orderOverview.Discount = 0;
+                            }
+                            orderOverview.Cost = orderOverview.Qty * orderOverview.Net_Price;
+                            orderOverview.Vat = 25;
+                            decimal salePrice = orderOverview.Base_Price ?? 0;
+                            decimal qty = orderOverview.To_Invoice ?? 0;
+                            decimal vat = orderOverview.Vat ?? 0;
+                            if (vat != 0)
+                            {
+                                vat = vat / 100;
+                            }
+
+                            //new calculation from front-end logic
+                            var sumExVat = qty * salePrice * (1 - orderOverview.Discount / 100);
+                            var sumIncVat = sumExVat * (1 + vat);
+                            var sumVat = sumExVat * vat;
+                            orderOverview.Sum_Ex_Vat = sumExVat;
+                            orderOverview.Price = sumIncVat;
+                            if (orderOverview.Cost != null)
+                            {
+                                orderOverview.DB = orderOverview.Sum_Ex_Vat - orderOverview.Cost;
+                            }
+                            if (orderOverview.DB != null)
+                            {
+                                if (sumExVat == 0)
+                                {
+                                    sumExVat = 1;
+                                }
+                                orderOverview.DG = orderOverview.DB * 100 / sumExVat;
+                            }
+                            orderOverview.Created_On = hour.Start_Date;
+                            orderOverview.Created_By = hour.User_Id;
+                            orderOverview.Modified_On = DateTime.Now;
+                            orderOverview.Modified_By = hour.User_Id;
+                            orderOverview.Order_Index = Int32.MaxValue;
+
+                            orderOverview = _orderOverviewRepository.Add(orderOverview);
+
+                            //set order
+                            SetOrderIndexForNewRows(orderOverview);
+
+                            orderOverviews.Add(orderOverview);
+                        }
+                    }
+                    else
+                    {
+                        if (hour.State != Constants.HOUR_STATE_APPROVED)
+                        {
+                            _orderOverviewRepository.Delete(orderOverview);
+                            orderOverviews.Remove(orderOverview);
+                        }
+                        else
+                        {
+                            orderOverview.Created_On = hour.Start_Date;
+                            orderOverview.Created_By = hour.User_Id;
+                            orderOverview.Modified_On = DateTime.Now;
+                            orderOverview.Modified_By = hour.User_Id;
+                            orderOverview.To_Invoice = hour.To_Invoice != null ? (decimal)hour.To_Invoice : 0;
+                            _orderOverviewRepository.Update(orderOverview);
+                        }
+                    }
+                }
+                //set order index
+                //SetOrderIndex(orderOverviews);
+            }
+
+        }
+
+        public void AddFromInvoiceItems(List<InvoiceItem> invoiceItems)
+        {
+            if (invoiceItems != null && invoiceItems.Count > 0)
+            {
+                var invoiceObj = _invoicesRepository.GetSingle(x => x.Id == invoiceItems.FirstOrDefault().Invoice_Id);
+                if (invoiceObj != null && invoiceObj.Type == Constants.INVOICE_TYPE_INVOICE
+                    && invoiceObj.Is_Akonto != null && (bool)invoiceObj.Is_Akonto)
+                {
+                    //copy only akonto rows
+                    var orderOverviews = _orderOverviewRepository.GetMultiple(x => x.Order_Id == invoiceObj.Order_Id);
+
+                    invoiceItems = invoiceItems.Where(x => x.Is_Akonto != null && (bool)x.Is_Akonto).ToList();
+                    foreach (var item in invoiceItems)
+                    {
+                        OrderOverview orderOverview = orderOverviews.FirstOrDefault(x => x.Entry_Id == item.Id && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_INVOICE);
+                        if (orderOverview == null)
+                        {
+                            orderOverview = new OrderOverview();
+
+                            orderOverview.Order_Id = (int)invoiceObj.Order_Id;
+                            orderOverview.Entry_Id = item.Id;
+                            orderOverview.Entry_Type = Constants.ORDER_OVERVIEW_ENTRY_TYPE_INVOICE;
+                            orderOverview.Number = item.Number;
+                            orderOverview.Description = item.Description;
+                            orderOverview.Unit_Id = item.Unit_Id;
+
+                            orderOverview.Vat = item.Vat;
+                            orderOverview.Comments = item.Comments;
+                            orderOverview.Qty = (decimal)item.Qty;
+                            orderOverview.To_Invoice = (decimal)item.Qty;
+                            orderOverview.Net_Price = item.Net_Price;
+                            orderOverview.Base_Price = item.Base_Price * -1;
+                            //if (item.Base_Price < 0)
+                            //{
+
+                            //}
+                            //else
+                            //{
+                            //    orderOverview.Base_Price = item.Base_Price;
+                            //}
+
+                            orderOverview.Discount = item.Discount;
+                            orderOverview.Cost = item.Cost;
+                            orderOverview.Sum_Ex_Vat = item.Sum_Ex_Vat * -1;
+                            orderOverview.Price = item.Price * -1;
+                            orderOverview.DB = item.DB;
+                            orderOverview.DG = 0;// item.DG;
+                            orderOverview.Is_Akonto = item.Is_Akonto;
+                            orderOverview.Is_Parent_Row = item.Is_Parent_Row;
+
+                            orderOverview.Parent_Row = item.Parent_Row;
+                            orderOverview.Is_Hour_Or_UsedProduct = item.Is_Hour_Or_UsedProduct;
+                            orderOverview.Entered_Qty = item.Entered_Qty;
+
+                            orderOverview.Invoice_Id = invoiceObj.Id;
+                            orderOverview.Order_Index = 0;
+                            orderOverview = _orderOverviewRepository.Add(orderOverview);
+                            orderOverview.Created_On = DateTime.Now;
+                            orderOverview.Created_By = invoiceObj.Modified_By;
+                            orderOverview.Modified_On = DateTime.Now;
+                            orderOverview.Modified_By = invoiceObj.Modified_By;
+                            orderOverviews.Add(orderOverview);
+
+                            //set order
+                            SetOrderIndexForNewRows(orderOverview);
+                        }
+                    }
+                    //set order index
+                    //SetOrderIndex(orderOverviews);
+                }
+            }
+        }
+
+        private Customer getInvoiceCustomer(int order_id)
+        {
+            var order = _ordersRepository.GetSingle(x => x.Id == order_id);
+            if (order == null)
+            {
+                order = new Order();
+            }
+            var customerObj = _customersRepository.GetSingle(x => x.Id == order.CustomerId);
+            if (customerObj != null)
+            {
+                if (customerObj.Company_Id != null)
+                {
+                    customerObj = _customersRepository.GetSingle(x => x.Id == customerObj.Company_Id);
+                }
+            }
+            if (customerObj == null)
+            {
+                customerObj = new Customer();
+            }
+            return customerObj;
+        }
+
+        public void SetOrderIndexForNewRows(OrderOverview item)
+        {
+            var records = _orderOverviewRepository.GetMultiple(x => x.Id != item.Id && x.Order_Id == item.Order_Id).OrderBy(x => x.Order_Index).ToList();
+
+
+            if (item.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_INVOICE)
+            {
+                var index = records.FindLastIndex(x => x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_INVOICE);
+                index++;
+                records.Insert(index, item);
+            }
+            else if (item.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_HOUR || (item.Is_Rate != null && (bool)item.Is_Rate))
+            {
+                //hours & rate products
+                var createdDate = item.Created_On.Value;
+                int index = -1;
+                if(item.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_HOUR)
+                {
+                    index = records.FindLastIndex(x => (x.Parent_Row == null || x.Parent_Row == 0)
+                                              && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_HOUR
+                                             && x.Created_On.Value <= createdDate
+                                              );
+                    var ratesIndex = records.FindLastIndex(x => (x.Parent_Row == null || x.Parent_Row == 0)
+                                             && (x.Is_Rate != null && (bool)x.Is_Rate)
+                                            && x.Created_On.Value < createdDate
+                                              );
+                    if(index < ratesIndex)
+                    {
+                        index = ratesIndex;
+                    }
+                }
+                else if(item.Is_Rate != null && (bool)item.Is_Rate)
+                {
+                    index = records.FindLastIndex(x => (x.Parent_Row == null || x.Parent_Row == 0)
+                                              &&  (x.Is_Rate != null && (bool)x.Is_Rate)
+                                             && x.Created_On.Value <= createdDate
+                                              );
+                    var hoursIndex = records.FindLastIndex(x => (x.Parent_Row == null || x.Parent_Row == 0)
+                                              && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_HOUR
+                                             && x.Created_On.Value <= createdDate
+                                              );
+                    if(index < hoursIndex)
+                    {
+                        index = hoursIndex;
+                    }
+                }
+
+                var invoicesIndex = records.FindLastIndex(x => x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_INVOICE);
+                if (index < invoicesIndex)
+                {
+                    index = invoicesIndex;
+                }
+                index++;
+                records.Insert(index, item);
+            }
+            else if (item.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT && (item.Is_Rate == null || !(bool)item.Is_Rate))
+            {
+                var createdDate = item.Created_On.Value;
+                var index = records.FindLastIndex(x => (x.Parent_Row == null || x.Parent_Row == 0)
+                                                   && (x.Is_Rate == null || !(bool)x.Is_Rate)
+                                                   && (x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT
+                                                   || x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_DRAINFILL
+                                                   || x.Entry_Type == 0)
+                                                   && x.Created_On.Value <= createdDate);
+
+                var hoursAndRatesindex = records.FindLastIndex(x => (x.Parent_Row == null || x.Parent_Row == 0)
+                                          && (x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_HOUR
+                                                || (x.Is_Rate != null && (bool)x.Is_Rate))
+                                          );
+
+                if (index < hoursAndRatesindex)
+                {
+                    index = hoursAndRatesindex;
+                }
+
+                var invoicesindex = records.FindLastIndex(x => x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_INVOICE);
+
+                if (index < invoicesindex)
+                {
+                    index = invoicesindex;
+                }
+
+                index++;
+                records.Insert(index, item);
+            }
+
+            int orderIndex = 1;
+            foreach (var record in records)
+            {
+                record.Order_Index = orderIndex;
+                _orderOverviewRepository.Update(record);
+                orderIndex++;
+            }
+        }
+
+        private void reOrderHoursAndRates(List<OrderOverview> records, int lastIndex)
+        {
+            //hours & rate products
+            var rows = records.Where(x => (x.Parent_Row == null || x.Parent_Row == 0)
+                                       && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_HOUR
+                                       || (x.Is_Rate != null && (bool)x.Is_Rate)).OrderBy(x => x.Created_By).ThenBy(x => x.Order_Index).ToList();
+
+            int orderIndex = lastIndex++;
+            var hoursRows = rows.Where(x => x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_HOUR).ToList();
+            var rateRows = rows.Where(x => x.Is_Rate != null && (bool)x.Is_Rate).ToList();
+            var combinedRows = hoursRows;
+            combinedRows.AddRange(rateRows);
+            combinedRows = combinedRows.OrderBy(x => x.Created_By).ThenBy(x => x.Order_Index).ToList();
+            foreach (var item in combinedRows)
+            {
+                item.Order_Index = orderIndex;
+                _orderOverviewRepository.Update(item);
+                orderIndex++;
+            }
+            reOrderProducts(records, orderIndex);
+        }
+
+        private void reOrderProducts(List<OrderOverview> records, int lastIndex)
+        {
+            var rows = records.Where(x => (x.Parent_Row == null || x.Parent_Row == 0)
+                                            && (x.Is_Rate == null || !(bool)x.Is_Rate)
+                                            && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT
+                                            || x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_DRAINFILL
+                                            || x.Entry_Type == 0).OrderBy(x => x.Created_By).ThenBy(x => x.Order_Index).ToList();
+            int orderIndex = lastIndex++;
+            foreach (var item in rows)
+            {
+                item.Order_Index = orderIndex;
+                _orderOverviewRepository.Update(item);
+                orderIndex++;
+                if (item.Is_Parent_Row != null && (bool)item.Is_Parent_Row)
+                {
+                    var childRows = records.Where(x => x.Parent_Row == item.Id).OrderBy(x => x.Order_Index).ToList();
+                    if (childRows != null)
+                    {
+                        foreach (var childItem in childRows)
+                        {
+                            childItem.Order_Index = orderIndex;
+                            _orderOverviewRepository.Update(childItem);
+                            orderIndex++;
+                        }
+                    }
+                }
+            }
+        }
+
+        public void SetOrderIndex(List<OrderOverview> records)
+        {
+            if (records != null)
+            {
+                int orderIndex = 1;
+                {
+                    var rows = records.Where(x => x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_INVOICE).OrderBy(x => x.Order_Index).ToList();
+                    foreach (var item in rows)
+                    {
+                        item.Order_Index = orderIndex;
+                        _orderOverviewRepository.Update(item);
+                        orderIndex++;
+                    }
+                }
+
+                {
+                    //hours & rate products
+                    var rows = records.Where(x => (x.Parent_Row == null || x.Parent_Row == 0)
+                                               && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_HOUR
+                                               || (x.Is_Rate != null && (bool)x.Is_Rate)).OrderBy(x => x.Order_Index).ThenBy(x => x.Created_On).ToList();
+
+                    var hoursRows = rows.Where(x => x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_HOUR).ToList();
+                    var rateRows = rows.Where(x => x.Is_Rate != null && (bool)x.Is_Rate).ToList();
+                    var combinedRows = hoursRows;
+                    combinedRows.AddRange(rateRows);
+                    combinedRows = combinedRows.OrderBy(x => x.Order_Index).ThenBy(x => x.Created_On).ToList();
+                    foreach (var item in combinedRows)
+                    {
+                        item.Order_Index = orderIndex;
+                        _orderOverviewRepository.Update(item);
+                        orderIndex++;
+                    }
+                }
+
+                {
+                    //products
+                    var rows = records.Where(x => (x.Parent_Row == null || x.Parent_Row == 0)
+                                                    && (x.Is_Rate == null || !(bool)x.Is_Rate)
+                                                    && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT
+                                                    || x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_DRAINFILL
+                                                    || x.Entry_Type == 0).OrderBy(x => x.Order_Index).ThenBy(x => x.Created_On).ToList();
+                    foreach (var item in rows)
+                    {
+                        item.Order_Index = orderIndex;
+                        _orderOverviewRepository.Update(item);
+                        orderIndex++;
+                        if (item.Is_Parent_Row != null && (bool)item.Is_Parent_Row)
+                        {
+                            var childRows = records.Where(x => x.Parent_Row == item.Id).OrderBy(x => x.Order_Index).ToList();
+                            if (childRows != null)
+                            {
+                                foreach (var childItem in childRows)
+                                {
+                                    childItem.Order_Index = orderIndex;
+                                    _orderOverviewRepository.Update(childItem);
+                                    orderIndex++;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        public List<ProductViewModel> UpdateFromView(List<ProductViewModel> models)
+        {
+            foreach (var item in models)
+            {
+                if (item.Is_Product)
+                {
+
+                }
+                else if (item.Is_Hour)
+                {
+
+                }
+                else if (item.Is_Akonto)
+                {
+
+                }
+            }
+            return models;
+        }
+
+        private void updateProduct(ProductViewModel model)
+        {
+            var obj = _orderProductsRepository.GetById(model.Id);
+            if (obj != null)
+            {
+                obj.Qty = (float)model.Amount;
+                obj.Cost = (float)model.Cost;
+                //obj.
+            }
+        }
+    }
+}

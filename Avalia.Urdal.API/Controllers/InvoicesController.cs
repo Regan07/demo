@@ -1,0 +1,850 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Text;
+using System.Text.RegularExpressions;
+using System.Threading.Tasks;
+using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.API.Helpers;
+using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO;
+using Dapper;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Configuration;
+using Newtonsoft.Json;
+using ProcessDrive.Libs.PDOData;
+using ProcessDrive.Libs.PDOData.Models;
+using Shark.PdfConvert;
+
+namespace Avalia.Urdal.API.Controllers
+{
+    [Authorize]
+    [ServiceFilter(typeof(WebVersionCheckingFilter))]
+    [Route("api/[controller]")]
+    [ApiController]
+    public class InvoicesController : ControllerBase
+    {
+        private readonly IDBRepository<Invoice> _dBRepository;
+        private readonly IInvoiceServices _invoiceServices;
+        private readonly IHostingEnvironment _hostingEnvironment;
+        private readonly IDBRepository<InvoiceItem> _invoiceItemRepository;
+        private readonly IDBRepository<Hour> _hoursRepository;
+        private readonly IDBRepository<OrderProduct> _orderProductRepository;
+        private readonly IDBRepository<Customer> _customerRepository;
+        private readonly IDBRepository<EquipmentChecklist> _equipmentChecklistRepository;
+        private readonly IDBRepository<InvoiceChecklist> _invoiceChecklistRepository;
+        private readonly IDBRepository<OrderOverview> _orderOverviewRepository;
+        private readonly IDBRepository<InvoiceActivity> _invoiceActivitiesRepository;
+        private readonly IConfiguration _configuration;
+        private readonly IAuthServices _authServices;
+
+        public InvoicesController(IDBRepository<Invoice> dBRepository,
+            IInvoiceServices invoiceServices,
+            IHostingEnvironment hostingEnvironment,
+            IDBRepository<InvoiceItem> invoiceItemRepository,
+            IDBRepository<Hour> hoursRepository,
+            IDBRepository<OrderProduct> orderProductRepository,
+            IDBRepository<Customer> customerRepository,
+            IDBRepository<EquipmentChecklist> equipmentChecklistRepository,
+            IDBRepository<InvoiceChecklist> invoiceChecklistRepository,
+            IDBRepository<OrderOverview> orderOverviewRepository,
+            IDBRepository<InvoiceActivity> invoiceActivitiesRepository,
+            IConfiguration configuration,
+            IAuthServices authServices)
+        {
+            _dBRepository = dBRepository;
+            _invoiceServices = invoiceServices;
+            _hostingEnvironment = hostingEnvironment;
+            _invoiceItemRepository = invoiceItemRepository;
+            _hoursRepository = hoursRepository;
+            _orderProductRepository = orderProductRepository;
+            _customerRepository = customerRepository;
+            _equipmentChecklistRepository = equipmentChecklistRepository;
+            _invoiceChecklistRepository = invoiceChecklistRepository;
+            _orderOverviewRepository = orderOverviewRepository;
+            _invoiceActivitiesRepository = invoiceActivitiesRepository;
+            _configuration = configuration;
+            _authServices = authServices;
+        }
+
+        [HttpGet]
+        public ActionResult<List<Invoice>> Get()
+        {
+            return _dBRepository.GetAll().OrderBy(x => x.Invoice_Date).ToList();
+        }
+
+        [HttpGet("{id}")]
+        public ActionResult<Invoice> Get(int id)
+        {
+            var obj = _dBRepository.GetSingle(x => x.Id == id);
+            if (obj != null)
+            {
+                return obj;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpPost]
+        [Route("query")]
+        public ActionResult<dynamic> Query([FromServices] IPDOData<Invoice> pDOData, PDOQuery query)//, Query query
+        {
+            var result = pDOData.Run(query);
+            return result;
+        }
+
+        [HttpGet]
+        [Route("get_kid_number")]
+        public ActionResult<string> GetKidNumber(
+            [FromServices]IDBRepository<Customer> customerRepository,
+            string invoice_number, int customer_id)
+        {
+            string customerAccNumber = string.Empty;
+            var customerObj = customerRepository.GetSingle(x => x.Id == customer_id);
+            if(customerObj != null && customerObj.Custom_Number != null)
+            {
+                customerAccNumber = customerObj.Custom_Number.ToString();
+            }
+            return _invoiceServices.CreateInvoiceKIDNumber(invoice_number, customerAccNumber);
+        }
+
+        [HttpPost]
+        public ActionResult<Invoice> Post(
+            [FromServices] IAuthServices authServices,
+            [FromServices]IDBRepository<Order> _ordersRepository,
+            Invoice obj)
+        {
+            obj.Modified_By = authServices.GetUserId();
+            obj.Modified_On = DateTime.Now;
+            var newObj = _dBRepository.Add(obj);
+            if (newObj.Status == Constants.INVOICE_STATUS_COMPLETED 
+                && (newObj.Number == null || newObj.Number == 0))
+            {
+                if (newObj.Completed_Date == null)
+                {
+                    newObj.Completed_Date = DateTime.Now;
+                }
+                newObj.Number = GetInvoiceOrCreditNoteNumber();
+                _dBRepository.Update(newObj);
+            }
+
+            //when invoice is created, if order is in controlled state, then change it to invoiced
+            if (obj.Type == Constants.INVOICE_TYPE_INVOICE && obj.Status == Constants.INVOICE_STATUS_COMPLETED)
+            {
+                var orderObj = _ordersRepository.GetById(obj.Order_Id);
+                if(orderObj != null && orderObj.Status == Constants.CUSTOMER_ORDER_STATE_CONTROLLED)
+                {
+                    orderObj.Status = Constants.CUSTOMER_ORDER_STATE_INVOICED;
+                    _ordersRepository.Update(orderObj);
+                }
+            }
+
+            //when creditnote is created, if order is in invoiced state, then change it to invoiced
+            if (obj.Type == Constants.INVOICE_TYPE_CREDITNOTE && obj.Status == Constants.INVOICE_STATUS_COMPLETED)
+            {
+                var orderObj = _ordersRepository.GetById(obj.Order_Id);
+                if (orderObj != null && orderObj.Status == Constants.CUSTOMER_ORDER_STATE_INVOICED)
+                {
+                    orderObj.Status = Constants.CUSTOMER_ORDER_STATE_CONTROLLED;
+                    _ordersRepository.Update(orderObj);
+                }
+            }
+
+            if (obj.Type == Constants.INVOICE_TYPE_CREDITNOTE 
+                && obj.Status == Constants.INVOICE_STATUS_COMPLETED && obj.Invoice_Ref != null)
+            { 
+                //when credit note is created, delete the respective akonto rows from overview
+                removedOverviewAkontoRowsWhenCreditNoteIsCreated((int)newObj.Invoice_Ref);
+
+                //if it is credit note, then release shopbox entries of its respective invoice
+                releaseInvoicedHours((int)obj.Invoice_Ref);
+            }
+
+            if(obj.Type == Constants.INVOICE_TYPE_CREDITNOTE && obj.Invoice_Ref != null)
+            {
+                //set invoice as has_creditnote
+                var refInvoiceObj = _dBRepository.GetSingle(x => x.Id == obj.Invoice_Ref);
+                if(refInvoiceObj != null)
+                {
+                    refInvoiceObj.Has_CreditNote = true;
+                    _dBRepository.Update(refInvoiceObj);
+                }
+            }
+
+            return newObj;
+        }
+
+        [HttpPost]
+        [Route("create_invoice_with_items")]
+        public ActionResult<Invoice> CreateInvoiceWithItems(
+            [FromServices] IAuthServices authServices,
+            [FromServices] IDBRepository<Order> _ordersRepository,
+            InvoiceSaveModel invoiceSaveModel
+            )
+        {
+            var obj = invoiceSaveModel.Invoice;
+            obj.Modified_By = authServices.GetUserId();
+            obj.Modified_On = DateTime.Now;
+            var newObj = _dBRepository.Add(obj);
+            if (newObj.Status == Constants.INVOICE_STATUS_COMPLETED
+                && (newObj.Number == null || newObj.Number == 0))
+            {
+                if (newObj.Completed_Date == null)
+                {
+                    newObj.Completed_Date = DateTime.Now;
+                }
+                newObj.Number = GetInvoiceOrCreditNoteNumber();
+                newObj = _dBRepository.Update(newObj);
+            }
+
+            //when invoice is created, if order is in controlled state, then change it to invoiced
+            if (newObj.Type == Constants.INVOICE_TYPE_INVOICE && newObj.Status == Constants.INVOICE_STATUS_COMPLETED)
+            {
+                var orderObj = _ordersRepository.GetById(newObj.Order_Id);
+                if (orderObj != null && orderObj.Status == Constants.CUSTOMER_ORDER_STATE_CONTROLLED)
+                {
+                    orderObj.Status = Constants.CUSTOMER_ORDER_STATE_INVOICED;
+                    _ordersRepository.Update(orderObj);
+                }
+            }
+
+            //when creditnote is created, if order is in invoiced state, then change it to invoiced
+            if (newObj.Type == Constants.INVOICE_TYPE_CREDITNOTE && newObj.Status == Constants.INVOICE_STATUS_COMPLETED)
+            {
+                var orderObj = _ordersRepository.GetById(newObj.Order_Id);
+                if (orderObj != null && orderObj.Status == Constants.CUSTOMER_ORDER_STATE_INVOICED)
+                {
+                    orderObj.Status = Constants.CUSTOMER_ORDER_STATE_CONTROLLED;
+                    _ordersRepository.Update(orderObj);
+                }
+            }
+
+            int orderIndex = 0;
+            foreach (var item in invoiceSaveModel.InvoiceItems)
+            {
+                orderIndex++;
+                item.Item.Order_Index = orderIndex;
+                item.Item.Invoice_Id = newObj.Id;
+                var itemObj = _invoiceItemRepository.Add(item.Item);
+                if(item.ChildItems != null && item.ChildItems.Count > 0)
+                {
+                    foreach (var childItem in item.ChildItems)
+                    {
+                        orderIndex++;
+                        childItem.Order_Index = orderIndex;
+                        childItem.Invoice_Id = newObj.Id;
+                        childItem.Parent_Row = itemObj.Id;
+                        _invoiceItemRepository.Add(childItem);
+                    }
+                }
+            }
+
+            if (newObj.Type == Constants.INVOICE_TYPE_CREDITNOTE
+                && newObj.Status == Constants.INVOICE_STATUS_COMPLETED && newObj.Invoice_Ref != null)
+            {
+                //when credit note is created, delete the respective akonto rows from overview
+                removedOverviewAkontoRowsWhenCreditNoteIsCreated((int)newObj.Invoice_Ref);
+
+                //if it is credit note, then release shopbox entries of its respective invoice
+                releaseInvoicedHours((int)newObj.Invoice_Ref);
+            }
+
+            return newObj;
+        }
+
+        [HttpGet]
+        [Route("copy_invoice/{id}")]
+        public ActionResult<bool> Post(
+            [FromServices] IAuthServices authServices, int id)
+        {
+            bool isCopied = false;
+            var invoiceObj = _dBRepository.GetSingle(x => x.Id == id);
+            var allInvoiceItems = _invoiceItemRepository.GetMultiple(x => x.Invoice_Id == id);
+            invoiceObj.Id = 0;
+            invoiceObj.Status = Constants.INVOICE_STATUS_DRAFT;
+            invoiceObj.Number = null;
+            invoiceObj.Exported_For_Uni = false;
+            invoiceObj.Modified_On = DateTime.Now;
+            invoiceObj.Modified_By = authServices.GetUserId();
+            invoiceObj.Has_CreditNote = false;
+            invoiceObj.Completion_Type = null;
+            var newObj = _dBRepository.Add(invoiceObj);
+            if (newObj != null)
+            {
+                isCopied = true;
+                var parentRecords = allInvoiceItems.Where(x => x.Is_Parent_Row != null && (bool)x.Is_Parent_Row).ToList();
+                foreach (var item in parentRecords)
+                {
+                    int itemId = item.Id;
+                    var newInvoiceItem = item;
+                    newInvoiceItem.Invoice_Id = newObj.Id;
+                    newInvoiceItem.Id = 0;
+                    newInvoiceItem = _invoiceItemRepository.Add(newInvoiceItem);
+                    if(newInvoiceItem != null)
+                    {
+                        var childRecords = allInvoiceItems.Where(x => x.Parent_Row != null && x.Parent_Row == itemId);
+                        if(childRecords != null)
+                        {
+                            foreach (var childRecord in childRecords)
+                            {
+                                var newChildInvoiceItem = childRecord;
+                                newChildInvoiceItem.Invoice_Id = newObj.Id;
+                                newChildInvoiceItem.Id = 0;
+                                newChildInvoiceItem.Parent_Row = newInvoiceItem.Id;
+                                newChildInvoiceItem = _invoiceItemRepository.Add(newChildInvoiceItem);
+                            }
+                        }
+                    }
+                }
+                var otherRecords = allInvoiceItems.Where(x => (x.Is_Parent_Row == null || !(bool)x.Is_Parent_Row) 
+                                                && (x.Parent_Row == null || x.Parent_Row == 0));
+
+                if (otherRecords != null)
+                {
+                    foreach (var item in otherRecords)
+                    {
+                        item.Invoice_Id = newObj.Id;
+                        item.Id = 0;
+                        var newInvoiceItemObj = _invoiceItemRepository.Add(item);
+                    }
+                }
+            }
+            return isCopied;
+        }
+
+        [HttpPut("{id}")]
+        public ActionResult<Invoice> Put(
+            [FromServices] IAuthServices authServices,
+            [FromServices] IDBRepository<Order> _ordersRepository,
+            int id, [FromBody] Dictionary<string, object> parameters,
+            string report_base64)
+        {
+            var obj = _dBRepository.GetSingle(x => x.Id == id);
+            if (obj != null)
+            {
+                var newObj = _dBRepository.Update(obj, parameters);
+                newObj.Modified_On = DateTime.Now;
+                newObj.Modified_By = authServices.GetUserId();
+                newObj = _dBRepository.Update(newObj);
+                if(newObj.Status == Constants.INVOICE_STATUS_COMPLETED 
+                    && (newObj.Number == null || newObj.Number == 0))
+                {
+                    if(newObj.Completed_Date == null)
+                    {
+                        newObj.Completed_Date = DateTime.Now;
+                    }
+                    newObj.Number = GetInvoiceOrCreditNoteNumber();
+                    newObj = _dBRepository.Update(newObj);
+                }
+
+                //when invoice is created, if order is in controlled state, then change it to invoiced
+                if (newObj.Type == Constants.INVOICE_TYPE_INVOICE && newObj.Status == Constants.INVOICE_STATUS_COMPLETED)
+                {
+                    var orderObj = _ordersRepository.GetById(newObj.Order_Id);
+                    if (orderObj != null && orderObj.Status == Constants.CUSTOMER_ORDER_STATE_CONTROLLED)
+                    {
+                        orderObj.Status = Constants.CUSTOMER_ORDER_STATE_INVOICED;
+                        _ordersRepository.Update(orderObj);
+                    }
+                }
+
+                //when creditnote is created, if order is in invoiced state, then change it to invoiced
+                if (newObj.Type == Constants.INVOICE_TYPE_CREDITNOTE && newObj.Status == Constants.INVOICE_STATUS_COMPLETED)
+                {
+                    var orderObj = _ordersRepository.GetById(newObj.Order_Id);
+                    if (orderObj != null && orderObj.Status == Constants.CUSTOMER_ORDER_STATE_INVOICED)
+                    {
+                        orderObj.Status = Constants.CUSTOMER_ORDER_STATE_CONTROLLED;
+                        _ordersRepository.Update(orderObj);
+                    }
+                }
+
+                if (newObj.Type == Constants.INVOICE_TYPE_CREDITNOTE
+                && newObj.Status == Constants.INVOICE_STATUS_COMPLETED && newObj.Invoice_Ref != null)
+                {
+                    //when credit note is created, delete the respective akonto rows from overview
+                    removedOverviewAkontoRowsWhenCreditNoteIsCreated((int)newObj.Invoice_Ref);
+
+                    //if it is credit note, then release shopbox entries of its respective invoice
+                    releaseInvoicedHours((int)newObj.Invoice_Ref);
+                }
+
+                return newObj;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpPost]
+        [Route("create_invoice_from_order/{order_id}")]
+        public ActionResult<Invoice> Create_Invoice(int order_id, bool include_hours_and_products)
+        {
+            return _invoiceServices.CreateInvoiceFromOrderOverview(order_id, include_hours_and_products);
+        }
+
+        [HttpGet]
+        [Route("can_create_akonto_invoice/{order_id}")]
+        public ActionResult<bool> CanCreateAkontoInvoice(int order_id)
+        {
+            var invoices = _dBRepository.GetMultiple(x => x.Order_Id == order_id && (x.Is_Akonto == null || !(bool)x.Is_Akonto));
+            if(invoices != null && invoices.Count > 0)
+            {
+                return false;
+            }
+            else
+            {
+                return true;
+            }
+        }
+
+        [HttpGet]
+        [Route("can_create_invoice/{order_id}")]
+        public ActionResult<bool> CanCreateInvoice(int order_id)
+        {
+            return _invoiceServices.CanCreateInvoice(order_id);
+        }
+        
+
+        [HttpPost]
+        [Route("create_akonto_invoice/{order_id}")]
+        public ActionResult<Invoice> CreateAkontoInvoice(int order_id)
+        {
+            return _invoiceServices.CreateAkontoInvoice(order_id);
+        }
+
+        [HttpPost]
+        [Route("export_for_uni")]
+        public ActionResult<string> ExportForVisma(MultipleIntIds ids)
+        {
+            if(ids != null && ids.ids != null && ids.ids.Count > 0)
+            {
+                return System.IO.Path.GetFileName(_invoiceServices.ExportToUni(ids.ids));
+            }
+            return NotFound();
+        }
+
+        [HttpPost]
+        [Route("generate_ehf")]
+        public ActionResult<bool> GenerateEHF([FromServices]IDBProcedureRepository procedureRepo,
+            [FromServices] IEHFServices iEHFServices,
+            InvoiceParams invoiceParams)
+        {
+            string webRootPath = _hostingEnvironment.WebRootPath;
+
+            var parameters = new DynamicParameters();
+            parameters.Add("@invoice_id", invoiceParams.Id);
+            string tempDir = CommonHelper.GetTempFolderPath();
+            string pdfPath = Path.Combine(tempDir, invoiceParams.Attachment_FileName);
+            if(System.IO.File.Exists(pdfPath))
+            {
+                invoiceParams.AttachmentContent = CommonHelper.ConvertFileToBase64(pdfPath);
+            }
+
+            var recordsCount = procedureRepo.GetInvoiceEHFResult(parameters);
+
+            if (recordsCount != null)
+            {
+                iEHFServices.GenerateEHFInvoiceReport(webRootPath, recordsCount, invoiceParams);
+
+                //add share activity
+                if(recordsCount.InvoiceEHF != null)
+                {
+                    string subject = $"FakturaNr.:{recordsCount.InvoiceEHF.Number}";
+                    addInvoiceSendActivity(invoiceParams.Id, Constants.INVOICE_COMPLETION_TYPE_SAVE_AND_EHF, subject, null);
+                }
+                
+            }
+            return true;
+        }
+
+        [HttpGet]
+        [Route("download/{id}")]
+        public async Task<IActionResult> Download(int id, string fileName)//file name
+        {
+            string tempDir = CommonHelper.GetTempFolderPath();
+            string filePath = tempDir + fileName;
+            if (!System.IO.File.Exists(filePath))
+            {
+                return Content("File not exists!");
+            }
+
+            var memory = new MemoryStream();
+            using (var stream = new FileStream(filePath, FileMode.Open))
+            {
+                await stream.CopyToAsync(memory);
+            }
+            memory.Position = 0;
+            string mimeType = MimeTypeMap.GetMimeType(Path.GetExtension(filePath));
+            return File(memory, mimeType, Path.GetFileName(filePath));
+        }
+
+        [HttpPost]
+        [Route("share/{invoice_id}")]
+        public ActionResult<bool> Share([FromServices] ISmtpConfiguration _smtpConfiguration,
+            [FromServices] IDBRepository<InvoiceSetting> invoiceSettingRepository,
+            [FromServices] IDBRepository<InvoiceAttachment> invoiceAttachmentRepository,
+            ShareAttachment share, int invoice_id)
+        {
+            string webRootPath = _hostingEnvironment.WebRootPath;
+            string tempDir = CommonHelper.GetTempFolderPath();
+            string filePath = tempDir + share.FileName;
+            if (!System.IO.File.Exists(filePath))
+            {
+                return false;
+            }
+            List<AttachmentModel> attachments = new List<AttachmentModel>();
+            AttachmentModel attachment = new AttachmentModel();
+            attachment.OriginalFileName = Path.GetFileName(filePath);
+            if (!string.IsNullOrEmpty(share.VisibleFileName))
+            {
+                attachment.OriginalFileName = share.VisibleFileName;
+            }
+
+            attachment.PhysicalPath = filePath;
+            attachments.Add(attachment);
+            string body = string.Empty;
+            string getBody = string.Empty;
+            if (!string.IsNullOrEmpty(share.Body))
+            {
+                body = share.Body;
+                getBody = Regex.Replace(body, @"\r\n?|\n", "<br />");
+            }
+            string fromAddress = _smtpConfiguration.From;
+            var settingObj = invoiceSettingRepository.GetSingle(x => x.Id != 0);
+            if (settingObj != null && !string.IsNullOrEmpty(settingObj.From_Email))
+            {
+                fromAddress = settingObj.From_Email;
+            }
+            MailSender.SendMail(_smtpConfiguration, fromAddress, share.To, share.Cc, share.Bcc, share.Subject, getBody, attachments);
+            //add share activity
+            addInvoiceSendActivity(invoice_id, Constants.INVOICE_COMPLETION_TYPE_SAVE_AND_SEND, share.Subject, share.To);
+            return true;
+        }
+
+        [HttpDelete("{id}")]
+        public ActionResult<bool> Delete(
+            int id)
+        {
+            var obj = _dBRepository.GetSingle(x => x.Id == id);
+            if (obj != null)
+            {
+                if(obj.Status == Constants.INVOICE_STATUS_COMPLETED)
+                {
+                    throw new Exception("Invoice cannot be deleted!");
+                }
+                
+                var deleted = _dBRepository.Delete(obj);
+                _invoiceItemRepository.DeleteMultiple(x => x.Invoice_Id == obj.Id);
+
+                //release invoiced entries
+                releaseInvoicedHours(obj.Id);
+
+                //if it is credit note, release invoice
+                checkIfCreditNoteAndReleaseInvoice(obj);
+
+                return deleted;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpDelete]
+        [Route("delete_multiple")]
+        public ActionResult<bool> DeleteMultiple(
+            MultipleIntIds ids)
+        {
+            if (ids != null && ids.ids != null)
+            {
+                var invoices = _dBRepository.GetMultiple(x => ids.ids.Contains(x.Id));
+                foreach (var obj in invoices)
+                {
+                    if (obj.Status == Constants.INVOICE_STATUS_COMPLETED)
+                    {
+                        throw new Exception("Invoice cannot be deleted!");
+                    }
+
+                    var deleted = _dBRepository.Delete(obj);
+                    _invoiceItemRepository.DeleteMultiple(x => x.Invoice_Id == obj.Id);
+
+                    releaseInvoicedHours(obj.Id);
+
+                    //if it is credit note, release invoice
+                    checkIfCreditNoteAndReleaseInvoice(obj);
+                }
+                return true;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpPost]
+        [Route("generate_pdf/{id}")]
+        public ActionResult<string> GeneratePdf(int id, HtmlContentModel htmlContent,
+            [FromServices]IDBRepository<CommonSetting> settingsRepository,
+            [FromServices]IDBRepository<OrderChecklist> orderChecklistRepository,
+            [FromServices] IPdfMergerServices pdfMergerServices,
+            [FromServices] ISharePointServices sharePointServices,
+            [FromServices] IAuthServices authServices)
+        {
+            var getSettingsData = settingsRepository.GetSingle(x => x.Id != 0);
+            string pdfPath = GeneratePdfReport(id, htmlContent.Content, htmlContent.FileName, getSettingsData);
+
+            var checklists = _invoiceChecklistRepository.GetMultiple(x => x.Invoice_Id == id);
+            var equipmentChecklists = _equipmentChecklistRepository.GetAll();
+            var orderChecklists = orderChecklistRepository.GetAll();
+            if (checklists != null && checklists.Count > 0)
+            {
+                var tempPath = CommonHelper.GetTempFolderPath();
+                string filesLocation = tempPath + $"invoice_{id}/";
+                if (!Directory.Exists(filesLocation))
+                {
+                    Directory.CreateDirectory(filesLocation);
+                }
+                if(System.IO.File.Exists(Path.Combine(filesLocation, Path.GetFileName(pdfPath))))
+                {
+                    System.IO.File.Delete(Path.Combine(filesLocation, Path.GetFileName(pdfPath)));
+                }
+                System.IO.File.Copy(pdfPath, Path.Combine(filesLocation, Path.GetFileName(pdfPath)));
+                var userId = authServices.GetUserId();
+                foreach (var item in checklists)
+                {
+                    string docSharePointId = null;
+                    var equipmentChecklistObj = equipmentChecklists.FirstOrDefault(x => x.Form_Id == item.Form_Id && x.Checklist_Id == item.Checklist_Id);
+
+                    if (equipmentChecklistObj != null && !string.IsNullOrEmpty(equipmentChecklistObj.SharePoint_Id))
+                    {
+                        docSharePointId = equipmentChecklistObj.SharePoint_Id;
+                    }
+                    else
+                    {
+                        var orderChecklistObj = orderChecklists.FirstOrDefault(x => x.Form_Id == item.Form_Id && x.Checklist_Id == item.Checklist_Id);
+                        if(orderChecklistObj != null && !string.IsNullOrEmpty(orderChecklistObj.SharePoint_Id))
+                        {
+                            docSharePointId = orderChecklistObj.SharePoint_Id;
+                        }
+                    }
+                    if (!string.IsNullOrEmpty(docSharePointId)) 
+                    { 
+                        var filePath = sharePointServices.DownloadFile(userId, docSharePointId);
+                        if (System.IO.File.Exists(filePath))
+                        {
+                            string destFilePath = Path.Combine(filesLocation, Path.GetFileName(filePath));
+                            if (System.IO.File.Exists(destFilePath))
+                            {
+                                System.IO.File.Delete(destFilePath);
+                            }
+                            System.IO.File.Copy(filePath, destFilePath);
+                        }
+                    }
+                }
+                
+                pdfPath = pdfMergerServices.MergeDocuments(filesLocation, Path.GetFileName(pdfPath));
+            }
+            return Path.GetFileName(pdfPath);
+        }
+
+        private string GeneratePdfReport(int invoiceId, string content, string fileName, CommonSetting generalSetting)
+        {
+            string tempDir = CommonHelper.GetTempFolderPath();
+            string reportFileName = "Rapport_Faktura_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm") + ".pdf";
+            if (!string.IsNullOrEmpty(fileName))
+            {
+                reportFileName = fileName;
+            }
+            string filePath = tempDir + reportFileName;
+
+            if (System.IO.File.Exists(filePath))
+            {
+                System.IO.File.Delete(filePath);
+            }
+
+            string htmlContent = CommonHelper.Base64Decode(content);
+            PdfConvert pdfConvert = new PdfConvert();
+
+            var headerTemplateFile = _hostingEnvironment.WebRootPath + "/InvoicePDFTemplates/PdfHeaderTemplate.txt";
+            var headerText = string.Empty;
+            //Read License template file 
+            using (var sr = new StreamReader(headerTemplateFile, Encoding.UTF8))
+            {
+                headerText = sr.ReadToEnd();
+            }
+            var invoiceObj = _dBRepository.GetSingle(x => x.Id == invoiceId);
+            string invoiceNumber = string.Empty;
+            string dueDate = string.Empty;
+            string comments = string.Empty;
+            if (invoiceObj != null)
+            {
+                invoiceNumber = invoiceObj.Number.ToString();
+                comments = invoiceObj.Comments;
+                if (invoiceObj.Due_Date != null)
+                {
+                    dueDate = invoiceObj.Due_Date.Value.ToString("dd.MM.yyyy");
+                }
+            }
+            headerText = headerText.Replace("{{invoice_number}}", invoiceNumber);
+            headerText = headerText.Replace("{{invoice_due_date}}", dueDate);
+
+            // GET KID Number
+            string customerAccNumber = string.Empty;
+            var customerObj = _customerRepository.GetSingle(x => x.Id == invoiceObj.Customer_Id);
+            if (customerObj != null && customerObj.Custom_Number != null)
+            {
+                customerAccNumber = customerObj.Custom_Number.ToString();
+            }
+
+            string kidNumber = _invoiceServices.CreateInvoiceKIDNumber(invoiceNumber, customerAccNumber);
+
+            var footerTemplateFile = _hostingEnvironment.WebRootPath + "/InvoicePDFTemplates/PdfFooterTemplate.txt";
+            var footerText = string.Empty;
+            //Read License template file 
+            using (var sr = new StreamReader(footerTemplateFile, Encoding.UTF8))
+            {
+                footerText = sr.ReadToEnd();
+            }
+            if (generalSetting == null)
+            {
+                generalSetting = new CommonSetting();
+            }
+
+            // Get invoice total
+            footerText = footerText.Replace("{{comments}}", comments);
+            footerText = footerText.Replace("{{standard_invoice_text}}", generalSetting.Standard_Invoice_Text);
+            footerText = footerText.Replace("{{phone}}", generalSetting.ContactTelephone);
+            footerText = footerText.Replace("{{company_information}}", generalSetting.Company_Information);
+            footerText = footerText.Replace("{{post_address}}", generalSetting.Post_Address);
+            footerText = footerText.Replace("{{email}}", generalSetting.ContactEmail);
+            footerText = footerText.Replace("{{vat}}", generalSetting.VAT);
+            footerText = footerText.Replace("{{account_number}}", generalSetting.Financial_Payment_Identifier);
+            footerText = footerText.Replace("{{due_date}}", dueDate);
+            footerText = footerText.Replace("{{invoiceTotal}}", invoiceObj.Grand_Total != null ? CommonHelper.FormatNumberToNorwegianFormat((double)invoiceObj.Grand_Total.Value) : "");
+            footerText = footerText.Replace("{{kidNumber}}", kidNumber);
+            footerText = footerText.Replace("{{organization_number}}", generalSetting.OrganizationNumber);
+
+            PdfConvert.Convert(new PdfConversionSettings
+            {
+                Title = $"{_configuration["SystemName"]} Rapport",
+                Content = htmlContent,
+                OutputPath = filePath,
+                PdfToolPath = _configuration["WkHtmlExePath"],
+                PageHeaderHtml = headerText,
+                PageFooterHtml = footerText
+            });
+
+            return filePath;
+        }
+
+        private void checkIfCreditNoteAndReleaseInvoice(Invoice obj)
+        {
+            if(obj.Type == Constants.INVOICE_TYPE_CREDITNOTE && obj.Invoice_Ref != null)
+            {
+                var refObj = _dBRepository.GetSingle(x => x.Id == obj.Invoice_Ref);
+                if(refObj != null)
+                {
+                    refObj.Has_CreditNote = false;
+                    _dBRepository.Update(refObj);
+                }
+            }
+        }
+
+        private int GetInvoiceOrCreditNoteNumber()
+        {
+            int numStarts = 20000;
+            
+            var allRecords = _dBRepository.GetAll();
+            if (allRecords != null && allRecords.Count > 0)
+            {
+                numStarts = allRecords.Max(x =>x.Number ?? numStarts);
+            }
+
+            numStarts = numStarts + 1;
+
+            return numStarts;
+        }
+
+        private void releaseInvoicedHours(int invoiceId)
+        {
+            releaseOverviewRecords(invoiceId);
+            releaseHours(invoiceId);
+            releaseProducts(invoiceId);
+        }
+
+        private void releaseOverviewRecords(int invoiceId)
+        {
+            var records = _orderOverviewRepository.GetMultiple(x => x.Invoice_Id == invoiceId);
+            foreach (var item in records)
+            {
+                item.Invoice_Id = null;
+                item.Invoice_Item_Id = null;
+                _orderOverviewRepository.Update(item);
+            }
+        }
+
+        private void removedOverviewAkontoRowsWhenCreditNoteIsCreated(int invoiceId)
+        {
+            var invoiceObj = _dBRepository.GetSingle(x => x.Id == invoiceId);
+            if(invoiceObj != null && invoiceObj.Is_Akonto !=null && (bool)invoiceObj.Is_Akonto)
+            {
+                var records = _orderOverviewRepository.GetMultiple(x => x.Invoice_Id == invoiceId && x.Is_Akonto != null && (bool)x.Is_Akonto);
+                if (records != null)
+                {
+                    foreach (var item in records)
+                    {
+                        _orderOverviewRepository.Delete(item);
+                    }
+                }
+            }
+        }
+
+        private void releaseHours(int invoiceId)
+        {
+            var hours = _hoursRepository.GetMultiple(x => x.Invoice_Id != null && x.Invoice_Id == invoiceId);
+            foreach (var item in hours)
+            {
+                item.Invoice_Id = null;
+                _hoursRepository.Update(item);
+            }
+        }
+
+        private void releaseProducts(int invoiceId)
+        {
+            var orderProducts = _orderProductRepository.GetMultiple(x => x.Invoice_Id != null && x.Invoice_Id == invoiceId);
+            foreach (var item in orderProducts)
+            {
+                item.Invoice_Id = null;
+                item.Invoice_Item_Id = null;
+                _orderProductRepository.Update(item);
+            }
+        }
+
+        private void addInvoiceSendActivity(int invoiceId, int type, string subject, List<string> recipients)
+        {
+            InvoiceActivity invoiceActivity = new InvoiceActivity();
+            invoiceActivity.Date_On = DateTime.Now;
+            invoiceActivity.Invoice_Id = invoiceId;
+            invoiceActivity.Subject = subject;
+            invoiceActivity.Type = type;
+            invoiceActivity.UserId = _authServices.GetUserId();
+            if(recipients != null)
+            {
+                invoiceActivity.Recepient = JsonConvert.SerializeObject(recipients);
+            }
+            
+            _invoiceActivitiesRepository.Add(invoiceActivity);
+        }
+    }
+}

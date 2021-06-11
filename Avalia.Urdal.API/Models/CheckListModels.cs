@@ -1,0 +1,33 @@
+﻿using Avalia.Urdal.DAL.Models;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+
+namespace Avalia.Urdal.API.Models
+{
+    public class CheckListModels
+    {
+    }
+
+    public class CheckListTemplate
+    {
+        public int Id { get; set; }
+        public int Module { get; set; }
+        public string Name { get; set; }
+        public string JsonContent { get; set; }
+        public int Status { get; set; }
+    }
+
+     public class EquipmentCheckListView
+     {
+         public string Json_Template { get; set; }
+     }
+
+    public class ChecklistSaveModel<T>
+    {
+        public T Checklist { get; set; }
+        public string Html_Content { get; set; }
+    }
+
+}

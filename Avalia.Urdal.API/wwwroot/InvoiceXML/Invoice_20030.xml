@@ -1,0 +1,195 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<CreditNote xmlns="urn:oasis:names:specification:ubl:schema:xsd:CreditNote-2" xmlns:cac="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2" xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2">
+  <cbc:CustomizationID>urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0</cbc:CustomizationID>
+  <cbc:ProfileID>urn:fdc:peppol.eu:2017:poacc:billing:01:1.0</cbc:ProfileID>
+  <cbc:ID>20030</cbc:ID>
+  <cbc:IssueDate>2020-10-26</cbc:IssueDate>
+  <cbc:TaxPointDate>2020-10-26</cbc:TaxPointDate>
+  <cbc:CreditNoteTypeCode>381</cbc:CreditNoteTypeCode>
+  <cbc:DocumentCurrencyCode>NOK</cbc:DocumentCurrencyCode>
+  <cbc:BuyerReference>Test</cbc:BuyerReference>
+  <cac:InvoicePeriod>
+    <cbc:StartDate>2020-10-26</cbc:StartDate>
+    <cbc:EndDate>2020-11-05</cbc:EndDate>
+  </cac:InvoicePeriod>
+  <cac:AdditionalDocumentReference>
+    <cbc:ID>Invoice</cbc:ID>
+    <cac:Attachment>
+      <cbc:EmbeddedDocumentBinaryObject mimeCode="application/pdf" filename="Invoice_20030.pdf">PCFET0NUWVBFIGh0bWw+CjxodG1sPgogIDxoZWFkPgogICAgPG1ldGEgY29udGVudD0idGV4dC9odG1sOyBjaGFyc2V0PXV0Zi04IiBodHRwLWVxdWl2PSJDb250ZW50LVR5cGUiLz4KICAgIDxsaW5rIHJlbD0ic3R5bGVzaGVldCIgaHJlZj0iaHR0cHM6Ly9tYXhjZG4uYm9vdHN0cmFwY2RuLmNvbS9ib290c3RyYXAvMy40LjEvY3NzL2Jvb3RzdHJhcC5taW4uY3NzIj4KICAgIDxzdHlsZT4KICAgIC5mb290ZXIgewogICAgICBwb3NpdGlvbjogZml4ZWQ7CiAgICAgIGxlZnQ6IDA7CiAgICAgIGJvdHRvbTogMDsKICAgICAgd2lkdGg6IDEwMCU7CiAgICAgIHRleHQtYWxpZ246IGNlbnRlcjsKICAgIH0KICAgIHRib2R5IHRyIHsgcGFnZS1icmVhay1pbnNpZGU6YXZvaWQ7fQogICAgdGJvZHkgdHIgdGQgeyB3b3JkLWJyZWFrOiBicmVhay13b3JkO30KICAgIDwvc3R5bGU+CiAgPC9oZWFkPgogIDxib2R5PgogIDxkaXYgY2xhc3M9ImNvbnRhaW5lci1mbHVpZCI+CiAgICA8ZGl2IGNsYXNzPSJyb3ciPgogICAgPGRpdiBjbGFzcz0iY29sLXhzLTYiPgogICAgPGRpdiBjbGFzcz0iY29sLXhzLTEyIj4KICAgICAgPGJyPgogICAgICA8ZGl2IGNsYXNzPSJjb2wteHMtMTIiPgogICAgICAgIDxoND5BVkFMSUEgQVM8L2g0PgogICAgICA8L2Rpdj4KICAgICAgPGRpdiBjbGFzcz0iY29sLXhzLTEyIj4KICAgICAgMXN0CiAgICAgIDwvZGl2PgogICAgICA8ZGl2IGNsYXNzPSJjb2wteHMtMTIiPgogICAgICAKICAgICAgPC9kaXY+CiAgICAgIDxkaXYgY2xhc3M9ImNvbC14cy0xMiI+CiAgICAgIDM0MzQKICAgIDwvZGl2PgogICAgPGRpdiBjbGFzcz0iY29sLXhzLTEyIj4KICAgIE9zbG8KICAgIDwvZGl2PgogICAgPGRpdiBjbGFzcz0iY29sLXhzLTEyIj4KICAgIE5vcndheQogICAgPC9kaXY+CiAgICAgIDxkaXYgY2xhc3M9ImNsZWFyZml4Ij48L2Rpdj4KICAgIDwvZGl2PgogIDwvZGl2PgogIDxkaXYgY2xhc3M9ImNvbC14cy02Ij4KICAgIDxkaXYgY2xhc3M9InJvdyI+PGJyPjwvZGl2PgogICAgPGRpdiBjbGFzcz0iY29sLXhzLTUiPgogICAgICA8c3Ryb25nPktyZWRpdHQgbm90YXQ6PC9zdHJvbmc+CiAgICA8L2Rpdj4KICAgIDxkaXYgY2xhc3M9ImNvbC14cy03Ij4KICAgICAgMjAwMzAKICAgIDwvZGl2PgogICAgPGRpdiBjbGFzcz0iY2xlYXJmaXgiPjwvZGl2PgogICAgPGRpdiBjbGFzcz0iY29sLXhzLTUiPgogICAgICA8c3Ryb25nPkludm9pY2UgbnVtYmVyOjwvc3Ryb25nPgogICAgPC9kaXY+CiAgICA8ZGl2IGNsYXNzPSJjb2wteHMtNyI+CiAgICAgIDIwMDI5CiAgICA8L2Rpdj4KICAgIDxkaXYgY2xhc3M9ImNsZWFyZml4Ij48L2Rpdj4KICAgIDxkaXYgY2xhc3M9ImNvbC14cy01Ij4KICAgICAgPHN0cm9uZz5JbnZvaWNlZCBEYXRlOjwvc3Ryb25nPgogICAgPC9kaXY+CiAgICA8ZGl2IGNsYXNzPSJjb2wteHMtNyI+CiAgICAgIDI2LjEwLjIwMjAKICAgIDwvZGl2PgogICAgPGRpdiBjbGFzcz0iY2xlYXJmaXgiPjwvZGl2PgogICAgPGRpdiBjbGFzcz0iY29sLXhzLTUiPgogICAgICA8c3Ryb25nPkt1bmRlbnVtbWVyOjwvc3Ryb25nPgogICAgPC9kaXY+CiAgICA8ZGl2IGNsYXNzPSJjb2wteHMtNyI+CiAgICAyMjEwMjAyMAogIDwvZGl2PgogIDxkaXYgY2xhc3M9ImNsZWFyZml4Ij4KICA8L2Rpdj4KICA8ZGl2IGNsYXNzPSJjb2wteHMtNSI+CiAgPHN0cm9uZz5PcmRyZW5yOjwvc3Ryb25nPgogIDwvZGl2PgogIDxkaXYgY2xhc3M9ImNvbC14cy03Ij4KICAgIDEyMTcKICA8L2Rpdj4KICAgIDxkaXYgY2xhc3M9ImNsZWFyZml4Ij48L2Rpdj4KICAgIDxkaXYgY2xhc3M9ImNvbC14cy01Ij4KICAgIDxzdHJvbmc+IE91ciBSZWZlcmVuY2U6PC9zdHJvbmc+CiAgICA8L2Rpdj4KICAgIDxkaXYgY2xhc3M9ImNvbC14cy03Ij4KICAgICAgICA8YnI+CiAgICA8L2Rpdj4KICAgIDxkaXYgY2xhc3M9ImNsZWFyZml4Ij48L2Rpdj4KICAgIDxkaXYgY2xhc3M9ImNvbC14cy01Ij4KICAgICA8c3Ryb25nPiBZb3VyIFJlZmVyZW5jZTo8L3N0cm9uZz4KICAgIDwvZGl2PgogICAgPGRpdiBjbGFzcz0iY29sLXhzLTciPgogICAgICBUZXN0CiAgICA8L2Rpdj4KICAgIDxkaXYgY2xhc3M9ImNsZWFyZml4Ij48L2Rpdj4KICA8L2Rpdj4KICAgICAgPGRpdiBjbGFzcz0iY29sLXhzLTEyIj4KICAgICAgPGJyPgogICAgICA8c3Ryb25nPkJlc2tyaXZlbHNlIDogPC9zdHJvbmc+QXNzaWdubWVudCBUZXh0CiAgICA8L2Rpdj4KICAgIDxkaXYgY2xhc3M9ImNvbC14cy0xMiI+CiAgICAgIDxicj4KICAgICAgPHN0cm9uZz5VdGbDuHJ0IDogPC9zdHJvbmc+VGFza3MgcGVyZm9ybWVkCiAgICA8L2Rpdj4gCiAgICAgIDxkaXYgY2xhc3M9ImNvbC14cy0xMiI+CiAgICAgIDx0YWJsZSBjbGFzcz0idGFibGUgdGFibGUtY29uZGVuc2VkIiAgc3R5bGU9IndpZHRoOiAxMDAlIj4KICAgICAgICA8dGJvZHk+CiAgICAgICAgICA8dHI+CiAgICAgICAgICAgIDx0aCBjbGFzcz0idGgtZm9udHNpemUiIHdpZHRoPSIxMCUiPlByb2R1Y3Q8L3RoPjx0aCBjbGFzcz0idGgtZm9udHNpemUiIHdpZHRoPSIzNyUiPkRlc2NyaXB0aW9uPC90aD48dGggY2xhc3M9InRoLWZvbnRzaXplIHRleHQtcmlnaHQiIHdpZHRoPSI3JSI+UXR5PC90aD48dGggY2xhc3M9InRoLWZvbnRzaXplIiB3aWR0aD0iNyUiPlVuaXQ8L3RoPjx0aCBjbGFzcz0idGgtZm9udHNpemUgdGV4dC1yaWdodCIgd2lkdGg9IjclIj5TYWxlcyBQcmljZTwvdGg+PHRoIGNsYXNzPSJ0aC1mb250c2l6ZSB0ZXh0LXJpZ2h0IiB3aWR0aD0iOSUiPkVrcyBWQVQ8L3RoPjx0aCBjbGFzcz0idGgtZm9udHNpemUgdGV4dC1yaWdodCIgd2lkdGg9IjclIj5WQVQ8L3RoPjx0aCBjbGFzcz0idGgtZm9udHNpemUgdGV4dC1yaWdodCIgd2lkdGg9IjEwJSI+SW5jIFZBVDwvdGg+CiAgICAgICAgICA8L3RyPgogICAgICAgICAgPHRyPjx0ZCBjbGFzcz0idGgtZm9udHNpemUiIHN0eWxlPSJib3JkZXItdG9wOm5vbmU7Ij40MDc8L3RkPjx0ZCBjbGFzcz0idGgtZm9udHNpemUiIHN0eWxlPSJib3JkZXItdG9wOm5vbmU7Ij5UaWxsZWdnIGZvciBSLTQwN0M8L3RkPjx0ZCBjbGFzcz0idGgtZm9udHNpemUgdGV4dC1yaWdodCIgc3R5bGU9ImJvcmRlci10b3A6bm9uZTsiPi0xMiw4OTwvdGQ+PHRkIGNsYXNzPSJ0aC1mb250c2l6ZSIgc3R5bGU9ImJvcmRlci10b3A6bm9uZTsiPktHPC90ZD48dGQgY2xhc3M9InRoLWZvbnRzaXplIHRleHQtcmlnaHQiIHN0eWxlPSJib3JkZXItdG9wOm5vbmU7Ij45NjUsMDA8L3RkPjx0ZCBjbGFzcz0idGgtZm9udHNpemUgdGV4dC1yaWdodCIgc3R5bGU9ImJvcmRlci10b3A6bm9uZTsiPi0xMjAwMyw0OTwvdGQ+PHRkIGNsYXNzPSJ0aC1mb250c2l6ZSB0ZXh0LXJpZ2h0IiBzdHlsZT0iYm9yZGVyLXRvcDpub25lOyI+MjU8L3RkPjx0ZCBjbGFzcz0idGgtZm9udHNpemUgdGV4dC1yaWdodCIgc3R5bGU9ImJvcmRlci10b3A6bm9uZTsiPi0xNTU0OCw1NjwvdGQ+PC90cj48dHI+PHRkIGNsYXNzPSJ0aC1mb250c2l6ZSIgc3R5bGU9ImJvcmRlci10b3A6bm9uZTsiPjUxOTwvdGQ+PHRkIGNsYXNzPSJ0aC1mb250c2l6ZSIgc3R5bGU9ImJvcmRlci10b3A6bm9uZTsiPjA2MDhUVCA0NVg2MG1tIEVuZGVkZWtzZWw8L3RkPjx0ZCBjbGFzcz0idGgtZm9udHNpemUgdGV4dC1yaWdodCIgc3R5bGU9ImJvcmRlci10b3A6bm9uZTsiPi0xMCwwMDwvdGQ+PHRkIGNsYXNzPSJ0aC1mb250c2l6ZSIgc3R5bGU9ImJvcmRlci10b3A6bm9uZTsiPlNUSzwvdGQ+PHRkIGNsYXNzPSJ0aC1mb250c2l6ZSB0ZXh0LXJpZ2h0IiBzdHlsZT0iYm9yZGVyLXRvcDpub25lOyI+MzIsMDA8L3RkPjx0ZCBjbGFzcz0idGgtZm9udHNpemUgdGV4dC1yaWdodCIgc3R5bGU9ImJvcmRlci10b3A6bm9uZTsiPi0zMDgsODA8L3RkPjx0ZCBjbGFzcz0idGgtZm9udHNpemUgdGV4dC1yaWdodCIgc3R5bGU9ImJvcmRlci10b3A6bm9uZTsiPjI1PC90ZD48dGQgY2xhc3M9InRoLWZvbnRzaXplIHRleHQtcmlnaHQiIHN0eWxlPSJib3JkZXItdG9wOm5vbmU7Ij4tNDAwLDAwPC90ZD48L3RyPjx0cj48dGQgY2xhc3M9InRoLWZvbnRzaXplIiBzdHlsZT0iYm9yZGVyLXRvcDpub25lOyI+NTMyPC90ZD48dGQgY2xhc3M9InRoLWZvbnRzaXplIiBzdHlsZT0iYm9yZGVyLXRvcDpub25lOyI+RWx3aXMgYXJiZWlkc2xhbXBlIDE4VyAwOTgxMTg8L3RkPjx0ZCBjbGFzcz0idGgtZm9udHNpemUgdGV4dC1yaWdodCIgc3R5bGU9ImJvcmRlci10b3A6bm9uZTsiPi0xMCwwMDwvdGQ+PHRkIGNsYXNzPSJ0aC1mb250c2l6ZSIgc3R5bGU9ImJvcmRlci10b3A6bm9uZTsiPlNUSzwvdGQ+PHRkIGNsYXNzPSJ0aC1mb250c2l6ZSB0ZXh0LXJpZ2h0IiBzdHlsZT0iYm9yZGVyLXRvcDpub25lOyI+OTk1LDAwPC90ZD48dGQgY2xhc3M9InRoLWZvbnRzaXplIHRleHQtcmlnaHQiIHN0eWxlPSJib3JkZXItdG9wOm5vbmU7Ij4tOTYwMSw3NTwvdGQ+PHRkIGNsYXNzPSJ0aC1mb250c2l6ZSB0ZXh0LXJpZ2h0IiBzdHlsZT0iYm9yZGVyLXRvcDpub25lOyI+MjU8L3RkPjx0ZCBjbGFzcz0idGgtZm9udHNpemUgdGV4dC1yaWdodCIgc3R5bGU9ImJvcmRlci10b3A6bm9uZTsiPi0xMjQzNyw1MDwvdGQ+PC90cj4KICAgICAgICA8L3Rib2R5PgogICAgICA8L3RhYmxlPgogICAgPC9kaXY+CiAgICA8ZGl2IGNsYXNzPSJjb2wteHMtNiI+PC9kaXY+CiAgICA8ZGl2IGNsYXNzPSJjb2wteHMtNiI+CiAgICAgIDx0YWJsZSBzdHlsZT0id2lkdGg6IDc1JSIgY2xhc3M9InB1bGwtcmlnaHQiPgogICAgICA8dGhlYWQgY2xhc3M9ImJvdHRvbV9ib3JkZXIiPgogICAgICA8L3RoZWFkPgogICAgICA8dGJvZHk+CiAgICAgICAgPHRyPgogICAgICAgICAgPHRoIGNvbHNwYW49IjIiPgogICAgICAgICAgICA8aHIgc3R5bGU9Im1hcmdpbjogNHB4IiAvPgogICAgICAgICAgPC90aD4KICAgICAgICA8L3RyPgogICAgICAgIDx0cj4KICAgICAgICAgIDx0aCB3aWR0aD0iNzUlIj5TdW06PC90aD4KICAgICAgICAgIDx0ZCB3aWR0aD0iMjUlIiBjbGFzcz0idGV4dC1yaWdodCI+LTIxOTE0LDA0PC90ZD4KICAgICAgICA8L3RyPgogICAgICAgIDx0cj4KICAgICAgICAgIDx0aD5NVkE6PC90aD4KICAgICAgICAgIDx0ZCBjbGFzcz0idGV4dC1yaWdodCI+LTU0NzgsNTE8L3RkPgogICAgICAgIDwvdHI+CiAgICAgICAgPHRyIHN0eWxlPSJtYXJnaW4tdG9wOiA1JTsiPgogICAgICAgIDx0aD5BdnJ1bmQ6PC90aD4KICAgICAgICA8dGQgY2xhc3M9InRleHQtcmlnaHQiPgogICAgICAgIDwvdGQ+CiAgICAgIDwvdHI+CiAgICAgICAgPHRyPgogICAgICAgICAgPHRoPkZha3R1cmEgdG90YWwgaW5rbDwvdGg+CiAgICAgICAgICA8dGQgY2xhc3M9InRleHQtcmlnaHQiPi0yNzM5MywwMDwvdGQ+CiAgICAgICAgPC90cj4KICAgICAgICA8L3Rib2R5PgogICAgICA8L3RhYmxlPgogICAgPC9kaXY+CiAgICA8ZGl2IGNsYXNzPSJjb2wteHMtMTIiPgogICAgICA8Yj5CZXRhbGluZ3NiZXRpbmdlbHNlcjogTmV0IDEwIGRhZ2VyIG1lZCBmb3JmYWxsIGRlbiAwNS4xMS4yMDIwPC9iPgogICAgPC9kaXY+CiAgICA8L2Rpdj4KICA8L2Rpdj4KPC9ib2R5Pgo8L2h0bWw+</cbc:EmbeddedDocumentBinaryObject>
+    </cac:Attachment>
+  </cac:AdditionalDocumentReference>
+  <cac:AccountingSupplierParty>
+    <cac:Party>
+      <cbc:EndpointID schemeID="0192">913515595</cbc:EndpointID>
+      <cac:PartyIdentification>
+        <cbc:ID schemeID="0192">913515595</cbc:ID>
+      </cac:PartyIdentification>
+      <cac:PartyName>
+        <cbc:Name>ProcessDrive</cbc:Name>
+      </cac:PartyName>
+      <cac:PostalAddress>
+        <cbc:StreetName>1st</cbc:StreetName>
+        <cbc:CityName>Olsvik</cbc:CityName>
+        <cbc:PostalZone>5184</cbc:PostalZone>
+        <cac:Country>
+          <cbc:IdentificationCode>NO</cbc:IdentificationCode>
+        </cac:Country>
+      </cac:PostalAddress>
+      <cac:PartyTaxScheme>
+        <cbc:CompanyID>NO913515595MVA</cbc:CompanyID>
+        <cac:TaxScheme>
+          <cbc:ID>VAT</cbc:ID>
+        </cac:TaxScheme>
+      </cac:PartyTaxScheme>
+      <cac:PartyTaxScheme>
+        <cbc:CompanyID>Foretaksregisteret</cbc:CompanyID>
+        <cac:TaxScheme>
+          <cbc:ID>TAX</cbc:ID>
+        </cac:TaxScheme>
+      </cac:PartyTaxScheme>
+      <cac:PartyLegalEntity>
+        <cbc:RegistrationName>ProcessDrive</cbc:RegistrationName>
+        <cbc:CompanyID schemeID="0192">913515595</cbc:CompanyID>
+      </cac:PartyLegalEntity>
+      <cac:Contact>
+        <cbc:Name>Ruban</cbc:Name>
+        <cbc:Telephone>5633 3340</cbc:Telephone>
+        <cbc:ElectronicMail>ruban@avalia.no</cbc:ElectronicMail>
+      </cac:Contact>
+    </cac:Party>
+  </cac:AccountingSupplierParty>
+  <cac:AccountingCustomerParty>
+    <cac:Party>
+      <cbc:EndpointID schemeID="0192">913515595</cbc:EndpointID>
+      <cac:PartyIdentification>
+        <cbc:ID>913515595</cbc:ID>
+      </cac:PartyIdentification>
+      <cac:PartyName>
+        <cbc:Name>AVALIA AS</cbc:Name>
+      </cac:PartyName>
+      <cac:PostalAddress>
+        <cbc:StreetName>1st</cbc:StreetName>
+        <cbc:CityName>Oslo</cbc:CityName>
+        <cbc:PostalZone>3434</cbc:PostalZone>
+        <cac:Country>
+          <cbc:IdentificationCode>NO</cbc:IdentificationCode>
+        </cac:Country>
+      </cac:PostalAddress>
+      <cac:PartyTaxScheme>
+        <cbc:CompanyID>NO913515595MVA</cbc:CompanyID>
+        <cac:TaxScheme>
+          <cbc:ID>VAT</cbc:ID>
+        </cac:TaxScheme>
+      </cac:PartyTaxScheme>
+      <cac:PartyLegalEntity>
+        <cbc:RegistrationName>AVALIA AS</cbc:RegistrationName>
+        <cbc:CompanyID schemeID="0192">913515595</cbc:CompanyID>
+      </cac:PartyLegalEntity>
+      <cac:Contact>
+        <cbc:Name>AVALIA AS</cbc:Name>
+        <cbc:ElectronicMail>pavithra@processdrive.com</cbc:ElectronicMail>
+      </cac:Contact>
+    </cac:Party>
+  </cac:AccountingCustomerParty>
+  <cac:PaymentMeans>
+    <cbc:PaymentMeansCode>30</cbc:PaymentMeansCode>
+    <cbc:PaymentID>2003000221020202</cbc:PaymentID>
+    <cac:PayeeFinancialAccount>
+      <cbc:ID>52610522351</cbc:ID>
+    </cac:PayeeFinancialAccount>
+  </cac:PaymentMeans>
+  <cac:PaymentMeans>
+    <cbc:PaymentMeansCode>30</cbc:PaymentMeansCode>
+    <cbc:PaymentID>2003000221020202</cbc:PaymentID>
+    <cac:PayeeFinancialAccount>
+      <cbc:ID>DNBANOKKXXX</cbc:ID>
+      <cac:FinancialInstitutionBranch>
+        <cbc:ID>DNBANOKKXXX</cbc:ID>
+      </cac:FinancialInstitutionBranch>
+    </cac:PayeeFinancialAccount>
+  </cac:PaymentMeans>
+  <cac:PaymentTerms>
+    <cbc:Note>10 dager</cbc:Note>
+  </cac:PaymentTerms>
+  <cac:TaxTotal>
+    <cbc:TaxAmount currencyID="NOK">5478.51</cbc:TaxAmount>
+    <cac:TaxSubtotal>
+      <cbc:TaxableAmount currencyID="NOK">21914.04</cbc:TaxableAmount>
+      <cbc:TaxAmount currencyID="NOK">5478.51</cbc:TaxAmount>
+      <cac:TaxCategory>
+        <cbc:ID>S</cbc:ID>
+        <cbc:Percent>25</cbc:Percent>
+        <cac:TaxScheme>
+          <cbc:ID>VAT</cbc:ID>
+        </cac:TaxScheme>
+      </cac:TaxCategory>
+    </cac:TaxSubtotal>
+  </cac:TaxTotal>
+  <cac:LegalMonetaryTotal>
+    <cbc:LineExtensionAmount currencyID="NOK">21914.04</cbc:LineExtensionAmount>
+    <cbc:TaxExclusiveAmount currencyID="NOK">21914.04</cbc:TaxExclusiveAmount>
+    <cbc:TaxInclusiveAmount currencyID="NOK">27392.55</cbc:TaxInclusiveAmount>
+    <cbc:AllowanceTotalAmount currencyID="NOK">0</cbc:AllowanceTotalAmount>
+    <cbc:ChargeTotalAmount currencyID="NOK">0.00</cbc:ChargeTotalAmount>
+    <cbc:PrepaidAmount currencyID="NOK">0</cbc:PrepaidAmount>
+    <cbc:PayableRoundingAmount currencyID="NOK">-0.45</cbc:PayableRoundingAmount>
+    <cbc:PayableAmount currencyID="NOK">27392.00</cbc:PayableAmount>
+  </cac:LegalMonetaryTotal>
+  <cac:CreditNoteLine>
+    <cbc:ID xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2">1</cbc:ID>
+    <cbc:CreditedQuantity xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2" unitCode="KGM">12.89</cbc:CreditedQuantity>
+    <cbc:LineExtensionAmount currencyID="NOK">12003.49</cbc:LineExtensionAmount>
+    <cac:Item xmlns:cac="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2" xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2">
+      <cbc:Name>Tillegg for R-407C</cbc:Name>
+      <cac:ClassifiedTaxCategory>
+        <cbc:ID>S</cbc:ID>
+        <cbc:Percent>25</cbc:Percent>
+        <cac:TaxScheme>
+          <cbc:ID>VAT</cbc:ID>
+        </cac:TaxScheme>
+      </cac:ClassifiedTaxCategory>
+    </cac:Item>
+    <cac:Price xmlns:cac="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2" xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2">
+      <cbc:PriceAmount currencyID="NOK">12003.49</cbc:PriceAmount>
+      <cbc:BaseQuantity>12.89</cbc:BaseQuantity>
+    </cac:Price>
+  </cac:CreditNoteLine>
+  <cac:CreditNoteLine>
+    <cbc:ID xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2">2</cbc:ID>
+    <cbc:CreditedQuantity xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2" unitCode="STK">10</cbc:CreditedQuantity>
+    <cbc:LineExtensionAmount currencyID="NOK">308.80</cbc:LineExtensionAmount>
+    <cac:Item xmlns:cac="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2" xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2">
+      <cbc:Name>0608TT 45X60mm Endedeksel</cbc:Name>
+      <cac:ClassifiedTaxCategory>
+        <cbc:ID>S</cbc:ID>
+        <cbc:Percent>25</cbc:Percent>
+        <cac:TaxScheme>
+          <cbc:ID>VAT</cbc:ID>
+        </cac:TaxScheme>
+      </cac:ClassifiedTaxCategory>
+    </cac:Item>
+    <cac:Price xmlns:cac="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2" xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2">
+      <cbc:PriceAmount currencyID="NOK">308.80</cbc:PriceAmount>
+      <cbc:BaseQuantity>10</cbc:BaseQuantity>
+    </cac:Price>
+  </cac:CreditNoteLine>
+  <cac:CreditNoteLine>
+    <cbc:ID xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2">3</cbc:ID>
+    <cbc:CreditedQuantity xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2" unitCode="STK">10</cbc:CreditedQuantity>
+    <cbc:LineExtensionAmount currencyID="NOK">9601.75</cbc:LineExtensionAmount>
+    <cac:Item xmlns:cac="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2" xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2">
+      <cbc:Name>Elwis arbeidslampe 18W 098118</cbc:Name>
+      <cac:ClassifiedTaxCategory>
+        <cbc:ID>S</cbc:ID>
+        <cbc:Percent>25</cbc:Percent>
+        <cac:TaxScheme>
+          <cbc:ID>VAT</cbc:ID>
+        </cac:TaxScheme>
+      </cac:ClassifiedTaxCategory>
+    </cac:Item>
+    <cac:Price xmlns:cac="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2" xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2">
+      <cbc:PriceAmount currencyID="NOK">9601.75</cbc:PriceAmount>
+      <cbc:BaseQuantity>10</cbc:BaseQuantity>
+    </cac:Price>
+  </cac:CreditNoteLine>
+</CreditNote>

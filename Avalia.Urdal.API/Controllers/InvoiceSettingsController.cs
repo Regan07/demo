@@ -1,0 +1,50 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.Models;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+
+namespace Avalia.Urdal.API.Controllers
+{
+    [ServiceFilter(typeof(WebVersionCheckingFilter))]
+    [Route("api/[controller]")]
+    [ApiController]
+    public class InvoiceSettingsController : ControllerBase
+    {
+        private readonly IDBRepository<InvoiceSetting> _dBRepository;
+        public InvoiceSettingsController(IDBRepository<InvoiceSetting> dBRepository)
+        {
+            _dBRepository = dBRepository;
+        }
+
+        [HttpGet]
+        public ActionResult<InvoiceSetting> Get()
+        {
+            var obj = _dBRepository.GetSingle(x => x.Id != 0);
+            if (obj == null)
+            {
+                obj = new InvoiceSetting();
+            }
+            return obj;
+        }
+
+        [HttpPost]
+        public ActionResult<InvoiceSetting> Post(InvoiceSetting obj)
+        {
+            var existingObj = _dBRepository.GetSingle(x => x.Id != 0);
+            if (existingObj == null)
+            {
+                return _dBRepository.Add(obj);
+            }
+            else
+            {
+                obj.Id = existingObj.Id;
+                return _dBRepository.Update(obj);
+            }
+        }
+    }
+}

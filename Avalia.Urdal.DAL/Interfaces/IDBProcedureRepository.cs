@@ -1,0 +1,41 @@
+﻿using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO;
+using Dapper;
+using System;
+using System.Collections.Generic;
+using System.Text;
+
+namespace Avalia.Urdal.DAL.Interfaces
+{
+    public interface IDBProcedureRepository
+    {
+        List<HourDetailModel> GetHoursWithFilters(DynamicParameters parameters);
+        int GetOrdersPaginationCount(DynamicParameters parameters);
+        List<OrderPaginationModel> PaginateOrders(DynamicParameters parameters);
+        int GetOrdersPaginationCountForPwa(DynamicParameters parameters);
+        List<OrderPaginationModel> PaginateOrdersForPwa(DynamicParameters parameters);
+        int GetProductsPaginationCount(DynamicParameters parameters);
+        List<ProductPaginationModel> PaginateProducts(DynamicParameters parameters);
+        List<OrdersInEquipment> GetOrdersInEquipment(DynamicParameters parameters);
+        List<HoursInDetail> GetHoursWithFiltersInDetails(DynamicParameters parameters);
+        List<HoursInDetail> GetHoursWithFiltersForReport(DynamicParameters parameters);
+        List<UniMicroReportViewModel> GetExternalReportViewModels();
+
+        int GeEquipmentsPaginationCount(DynamicParameters parameters);
+        List<EquipmentPaginationModel> PaginateEquipments(DynamicParameters parameters);
+        int GeCustomerEquipmentsPaginationCount(DynamicParameters parameters);
+        List<EquipmentPaginationModel> PaginateCustomerEquipments(DynamicParameters parameters);
+
+        int GeOrderEquipmentsPaginationCount(DynamicParameters parameters);
+        List<EquipmentPaginationModel> PaginateOrderEquipments(DynamicParameters parameters);
+        int GetBuildingPaginationCount(DynamicParameters parameters);
+        List<BuildingPaginationModel> PaginateBuildings(DynamicParameters parameters);
+
+        InvoiceResultEHF GetInvoiceEHFResult(DynamicParameters parameters);
+        List<OrderPaginationModel> GetMyOrders(DynamicParameters parameters);
+        List<OrderPaginationModel> GetMyOrdersWithGlobalState(DynamicParameters parameters);
+        List<OrderPaginationModel> GetOrders(DynamicParameters parameters);
+        List<OrderPaginationModelWithCompleted> GetMyOrdersIncludingCompleted(DynamicParameters parameters);
+        List<OrderOverviewViewModel> GetOrderOverviewView(DynamicParameters parameters);
+    }
+}

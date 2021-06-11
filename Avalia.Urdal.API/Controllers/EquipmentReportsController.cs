@@ -1,0 +1,108 @@
+﻿using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.API.Helpers;
+using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services.Interfaces;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Configuration;
+using Shark.PdfConvert;
+
+namespace Avalia.Urdal.API.Controllers
+{
+    [ServiceFilter(typeof(WebVersionCheckingFilter))]
+    [Route("api/[controller]")]
+    [ApiController]
+    public class EquipmentReportsController : ControllerBase
+    {
+        private readonly IConfiguration _configuration;
+        private readonly ISmtpConfiguration _smtpConfiguration;
+        private readonly IEquipmentReportServices _equipmentReportServices;
+        public EquipmentReportsController(
+            IConfiguration configuration,
+            ISmtpConfiguration smtpConfiguration,
+            IEquipmentReportServices equipmentReportServices)
+        {
+            _configuration = configuration;
+            _smtpConfiguration = smtpConfiguration;
+            _equipmentReportServices = equipmentReportServices;
+        }
+
+        [HttpPost]
+        [Route("get_overall_report")]
+        public ActionResult<List<EquipmentOverAllReportResult>> GetOverAllReport(EquipmentOverAllReportFilter filter)
+        {
+            return _equipmentReportServices.GetEquipmentOverAllReports(filter);
+        }
+
+        [HttpPost]
+        [Route("generate_overall_report_excel")]
+        public ActionResult<string> GenerateOverallReportExcel(EquipmentOverAllReportFilter filter)
+        {
+            var records = _equipmentReportServices.GetEquipmentOverAllReports(filter);
+            var filePath = _equipmentReportServices.GenerateOverallReportExcel(records);
+            return Path.GetFileName(filePath);
+        }
+
+        [HttpPost]
+        [Route("share_overall_report")]
+        public ActionResult<bool> ShareReport(EquipmentOverAllReportShareModel shareReportModel)
+        {
+            List<AttachmentModel> attachments = new List<AttachmentModel>();
+            if (shareReportModel.FileSendType == 1)//pdf only
+            {
+                string pdfFile = GeneratePdfReport(shareReportModel.Content);
+                AttachmentModel attachment = new AttachmentModel();
+                attachment.OriginalFileName = Path.GetFileName(pdfFile);
+                attachment.PhysicalPath = pdfFile;
+                attachments.Add(attachment);
+            }
+            else if (shareReportModel.FileSendType == 2)//only xlsx
+            {
+                var records = _equipmentReportServices.GetEquipmentOverAllReports(shareReportModel);
+                string xlsxFile = _equipmentReportServices.GenerateOverallReportExcel(records);
+                AttachmentModel attachment = new AttachmentModel();
+                attachment.OriginalFileName = Path.GetFileName(xlsxFile);
+                attachment.PhysicalPath = xlsxFile;
+                attachments.Add(attachment);
+            }
+            else if (shareReportModel.FileSendType == 3)//both
+            {
+                string pdfFile = GeneratePdfReport(shareReportModel.Content);
+                AttachmentModel attachment = new AttachmentModel();
+                attachment.OriginalFileName = Path.GetFileName(pdfFile);
+                attachment.PhysicalPath = pdfFile;
+                attachments.Add(attachment);
+                var records = _equipmentReportServices.GetEquipmentOverAllReports(shareReportModel);
+                string xlsxFile = _equipmentReportServices.GenerateOverallReportExcel(records);
+                AttachmentModel attachment2 = new AttachmentModel();
+                attachment2.OriginalFileName = Path.GetFileName(xlsxFile);
+                attachment2.PhysicalPath = xlsxFile;
+                attachments.Add(attachment2);
+            }
+            MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, $"{_configuration["SystemName"]} Timerrapport", string.Empty, attachments);
+            return true;
+        }
+
+        private string GeneratePdfReport(string content)
+        {
+            string tempDir = CommonHelper.GetTempFolderPath();
+            string filePath = tempDir + "Rapport_Anlegg_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm") + ".pdf";
+
+            string htmlContent = CommonHelper.Base64Decode(content);
+            PdfConvert.Convert(new PdfConversionSettings
+            {
+                Title = $"{_configuration["SystemName"]} Rapport",
+                Content = htmlContent,
+                OutputPath = filePath,
+                PdfToolPath = _configuration["WkHtmlExePath"]
+            });
+
+            return filePath;
+        }
+    }
+}

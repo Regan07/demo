@@ -1,0 +1,133 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+
+namespace Avalia.Urdal.API.Models
+{
+    public static class Constants
+    {
+        //Auth elements
+        public static string USERNAME = "user_username";
+        public static string ID = "user_id";
+        public static string PERMISSIONS = "user_permissions";
+        public static string DEPARTMENT = "user_department";
+        public static string IS_ADMIN = "is_admin";
+        public static string USER_ROLE = "user_role";
+
+        //HOURS elements
+        public static string HOUR_TYPE_WORKING = "working";
+        public static string HOUR_TYPE_NON_WORKING = "non_working";
+
+        public static string HOUR_STATE_NOT_DELIVERED = "not_delivered";
+        public static string HOUR_STATE_DELIVERED = "delivered";
+        public static string HOUR_STATE_NOT_APPROVED = "not_approved";
+        public static string HOUR_STATE_APPROVED = "approved";
+
+        //Offer elements
+        public static string OFFER_STATE_DRAFT = "draft";
+        public static string OFFER_STATE_NEW = "new";
+        public static string OFFER_STATE_SENT = "sent";
+        public static string OFFER_STATE_ACCEPTED = "accepted";
+        public static string OFFER_STATE_NOT_ACCEPTED = "not_accepted";
+
+
+        //Order elements
+        public static string ORDER_STATE_DRAFT = "draft";
+        public static string ORDER_STATE_ORDERED = "ordered";
+        public static string ORDER_STATE_IN_PROGRESS = "inprogress";
+        public static string ORDER_STATE_PARTIALLY_RECEIVED = "partiallyreceived";
+        public static string ORDER_STATE_RECEIVED = "received";
+        public static string ORDER_STATE_ARCHIVED = "archived";
+
+        public static string ORDER_TYPE_SUPPLIER = "supplier";
+        public static string ORDER_TYPE_ADJUSTMENT = "adjustment";
+
+        public static string ORDER_PRIORITY_MEDIUM = "medium";
+        public static string ORDER_PRIORITY_LOW = "low";
+        public static string ORDER_PRIORITY_HIGH = "high";
+
+        //CCSheet elements
+        public static string CCSHEET_STATE_ON_GOING = "ongoing";
+        public static string CCSHEET_STATE_COMPLETED = "completed";
+
+        //Project Sales Volume stages
+        public static string PROJECT_SALE_STAGE_BASIS = "basis";
+        public static string PROJECT_SALE_STAGE_DESIGN = "design";
+        public static string PROJECT_SALE_STAGE_PRODUCTION = "production";
+        public static string PROJECT_SALE_STAGE_DELIVERY = "delivery";
+        public static string PROJECT_SALE_STAGE_BILLING = "billing";
+
+        //Hours Distributive by types
+        public static int DISTRIBUTIVE_BY_M2 = 1;
+        public static int DISTRIBUTIVE_BY_HOUR = 2;
+
+        //Offer probabilities
+        public static int PROBABILITY_0_25 = 1;
+        public static int PROBABILITY_25_50 = 2;
+        public static int PROBABILITY_50_75 = 3;
+        public static int PROBABILITY_75_100 = 4;
+        public static int PROBABILITY_ACCEPTED = 5;
+
+        //Periods // 1- this month, 2- this quarter, 3-next quarter, 4- next 6 months, 5 - next year
+        public static int PERIOD_THIS_MONTH = 1;
+        public static int PERIOD_THIS_QUARTER = 2;
+        public static int PERIOD_NEXT_QUARTER = 3;
+        public static int PERIOD_NEXT_SIX_MONTHS = 4;
+        public static int PERIOD_NEXT_YEAR = 5;
+
+        //INVOICE ACTIONS
+        public static string INVOICE_ACTION_LOCKED = "locked";
+        public static string INVOICE_ACTION_UNLOCKED = "unlocked";
+        public static string INVOICE_ACTION_GENERATED = "generated";
+        public static string INVOICE_ACTION_DOWNLOADED = "downloaded";
+        public static string INVOICE_ACTION_SHARED = "shared";
+
+        //Dashboard view types
+        public static int DASHBOARD_ORDER_VIEW_BY_DAY = 1;
+        public static int DASHBOARD_ORDER_VIEW_BY_WEEK = 2;
+        public static int DASHBOARD_ORDER_VIEW_BY_MONTH = 3;
+        public static int DASHBOARD_ORDER_VIEW_BY_YEAR = 4;
+
+        //User ROLE
+        public static int USER_ROLE_ADMIN = 1;
+        public static int USER_ROLE_OFFICE = 2;
+        public static int USER_ROLE_TECHNICIAN = 3;
+
+        //unimicro report statuses
+        public static int INTEGRATION_REPORT_STATUS_PENDING = 1;
+        public static int INTEGRATION_REPORT_STATUS_SENT = 2;
+
+        //Invoice type
+        public static int INVOICE_TYPE_INVOICE = 1;
+        public static int INVOICE_TYPE_CREDITNOTE = 2;
+
+        public static string INVOICE_STATUS_DRAFT = "draft";
+        public static string INVOICE_STATUS_COMPLETED = "completed";
+
+        public static int INVOICE_COMPLETION_TYPE_DRAFT = 1;
+        public static int INVOICE_COMPLETION_TYPE_SAVE_AND_DOWNLOAD = 2;
+        public static int INVOICE_COMPLETION_TYPE_SAVE_AND_EHF = 3;
+        public static int INVOICE_COMPLETION_TYPE_SAVE_AND_SEND = 4;
+
+        public const int CUSTOMER_ORDER_STATE_TO_BE_ASSIGNED = 1;
+        public const int CUSTOMER_ORDER_STATE_ONGOING = 2;
+        public const int CUSTOMER_ORDER_STATE_COMPLETED = 3;
+        public const int CUSTOMER_ORDER_STATE_CONTROLLED = 4;
+        public const int CUSTOMER_ORDER_STATE_INVOICED = 5;
+
+        public static int CHECKLIST_STATUS_NOT_COMPLETED = 1;
+        public static int CHECKLIST_STATUS_COMPLETED = 2;
+
+        //order overview entry type
+        public static int ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT = 1;
+        public static int ORDER_OVERVIEW_ENTRY_TYPE_HOUR = 2;
+        public static int ORDER_OVERVIEW_ENTRY_TYPE_INVOICE = 3;
+        public static int ORDER_OVERVIEW_ENTRY_TYPE_DRAINFILL = 4;
+
+        public static int DRAINFILL_TYPE_REUSE = 1;
+        public static int DRAINFILL_TYPE_RETURN = 2;
+
+        
+    }
+}

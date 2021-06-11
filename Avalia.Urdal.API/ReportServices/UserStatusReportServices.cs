@@ -1,0 +1,381 @@
+﻿using Avalia.Urdal.API.Helpers;
+using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.ReportServices.Interfaces;
+using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.Models;
+using Dapper;
+using Microsoft.Extensions.Configuration;
+using OfficeOpenXml;
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+
+namespace Avalia.Urdal.API.ReportServices
+{
+    public class UserStatusReportServices : IUserStatusReportServices
+    {
+        private readonly IDBProcedureRepository _dBProcedureRepository;
+        private readonly IDBRepository<Holiday> _holidaysRepository;
+        private readonly IDBRepository<User> _usersRepository;
+        private readonly IDBRepository<OrderOverview> _orderOverviewsRepository;
+        private readonly IDBRepository<WorkType> _workTypesRepository;
+        private readonly IDBRepository<AbsenceType> _absenceTypesRepository;
+
+        private readonly IConfiguration _configuration;
+
+        public UserStatusReportServices(IDBProcedureRepository dBProcedureRepository,
+            IDBRepository<Holiday> holidaysRepository,
+            IDBRepository<User> usersRepository,
+            IDBRepository<OrderOverview> orderOverviewsRepository,
+            IDBRepository<WorkType> workTypesRepository,
+            IDBRepository<AbsenceType> absenceTypesRepository,
+            IConfiguration configuration)
+        {
+            _dBProcedureRepository = dBProcedureRepository;
+            _holidaysRepository = holidaysRepository;
+            _usersRepository = usersRepository;
+            _orderOverviewsRepository = orderOverviewsRepository;
+            _workTypesRepository = workTypesRepository;
+            _absenceTypesRepository = absenceTypesRepository;
+            _configuration = configuration;
+        }
+
+        public List<EmployeeStatusReportResult> GetReport(EmployeeStatusReportFilter filter)
+        {
+            List<EmployeeStatusReportResult> result = new List<EmployeeStatusReportResult>();
+            var holidays = _holidaysRepository.GetMultiple(x => x.Date >= filter.StartDate.Date && x.Date <= filter.TillDate.Date);
+
+            DateTime[] govHolidays = holidays.Select(x => x.Date).ToArray();
+            int totalWorkingDays = CommonHelper.CountWorkingDays(filter.StartDate, filter.TillDate, govHolidays.ToArray());
+
+            DynamicParameters parameters = new DynamicParameters();
+            var paramStart = CommonHelper.GetSQLDateTime(filter.StartDate);
+            var paramEnd = CommonHelper.GetSQLDateTime(filter.TillDate);
+            string employees = string.Empty;
+            if (filter.Employees != null && filter.Employees.Count > 0)
+            {
+                employees = string.Join(',', filter.Employees);
+            }
+
+            parameters.Add("@fromdate", paramStart);
+            parameters.Add("@tilldate", paramEnd);
+            parameters.Add("@employees", employees);
+            parameters.Add("@type", string.Empty);
+            parameters.Add("@state", string.Empty);
+            parameters.Add("@orders", string.Empty);
+            parameters.Add("@customers", string.Empty);
+
+            var nonBillableWorkTypes = _workTypesRepository.GetMultiple(x => x.IsBillable == null || !(bool)x.IsBillable);
+            var nonBillableWorkTypesIds = nonBillableWorkTypes.Select(x => x.Id).ToList();
+
+            var absenceTypes = _absenceTypesRepository.GetMultiple(x => x.Active != null && (bool)x.Active);
+            var sickLeaveTypeIds = absenceTypes.Where(x => x.Type == 1).Select(x => x.Id).ToList();
+            var timeOffIds = absenceTypes.Where(x => x.Type == 2).Select(x => x.Id).ToList();//time off
+
+            var hours = _dBProcedureRepository.GetHoursWithFiltersForReport(parameters);
+
+            var rates = _orderOverviewsRepository.GetMultiple(x => x.Product_Id != null && x.Is_Rate != null && (bool)x.Is_Rate
+                                            && x.Created_On >= filter.StartDate && x.Created_On <= filter.TillDate);
+
+            var users = _usersRepository.GetAll();
+            if (filter.Employees != null && filter.Employees.Count > 0)
+            {
+                users = users.Where(x => filter.Employees.Contains(x.Id)).ToList();
+            }
+
+            foreach (var user in users)
+            {
+                var employeeHours = hours.Where(x => x.User_Id == user.Id).ToList();
+                EmployeeStatusReportResult employeeStatus = new EmployeeStatusReportResult();
+                employeeStatus.DateRun = DateTime.Now;
+                employeeStatus.FromDate = filter.StartDate;
+                employeeStatus.TillDate = filter.TillDate;
+                employeeStatus.TotalWorkingDays = totalWorkingDays;
+                employeeStatus.UserId = user.Id;
+                employeeStatus.EmployeeName = user.Name;
+                float normalWorkingHours = _configuration.GetValue<float>("NormalWorkingHours");
+                employeeStatus.TotalWorkingHours = totalWorkingDays * normalWorkingHours;
+
+                employeeStatus.Hours = new List<EmployeeStatusReportPerEntry>();
+                employeeStatus.NonbillableHours = new List<EmployeeStatusReportPerEntry>();
+                employeeStatus.SickLeaves = new List<EmployeeStatusReportPerEntry>();
+                employeeStatus.TimeOffs = new List<EmployeeStatusReportPerEntry>();
+                employeeStatus.Rates = new List<EmployeeStatusReportPerEntry>();
+
+                if (employeeHours != null && employeeHours.Count > 0)
+                {
+                    {
+                        var workingHours = employeeHours.Where(x => x.Type == Constants.HOUR_TYPE_WORKING && x.Work_Id != null && !nonBillableWorkTypesIds.Contains((int)x.Work_Id))
+                                                .OrderBy(x =>x.WorkTypeNumber).ToList();
+
+                        var groupedByList = workingHours.GroupBy(x => x.Work_Id);
+                        foreach (var item in groupedByList)
+                        {
+                            var firstRecord = item.FirstOrDefault();
+                            EmployeeStatusReportPerEntry employeeStatusReportPerEntry = new EmployeeStatusReportPerEntry();
+                            employeeStatusReportPerEntry.Name = firstRecord.WorkTypeName;
+                            employeeStatusReportPerEntry.Number = firstRecord.WorkTypeNumber;
+                            employeeStatusReportPerEntry.Qty = item.Sum(x => x.Amount ?? 0);
+                            employeeStatusReportPerEntry.ToInvoice = item.Sum(x => x.To_Invoice ?? 0);
+                            employeeStatus.Hours.Add(employeeStatusReportPerEntry);
+                        }
+                    }
+
+                    {
+                        var nonBillableHours = employeeHours.Where(x => x.Type == Constants.HOUR_TYPE_WORKING && x.Work_Id != null && nonBillableWorkTypesIds.Contains((int)x.Work_Id)).OrderBy(x =>x.WorkTypeNumber).ToList();
+                        var groupedByList = nonBillableHours.GroupBy(x => x.Work_Id);
+                        foreach (var item in groupedByList)
+                        {
+                            var firstRecord = item.FirstOrDefault();
+                            EmployeeStatusReportPerEntry employeeStatusReportPerEntry = new EmployeeStatusReportPerEntry();
+                            employeeStatusReportPerEntry.Name = firstRecord.WorkTypeName;
+                            employeeStatusReportPerEntry.Number = firstRecord.WorkTypeNumber;
+                            employeeStatusReportPerEntry.Qty = item.Sum(x => x.Amount ?? 0);
+                            employeeStatusReportPerEntry.ToInvoice = item.Sum(x => x.To_Invoice ?? 0);
+                            employeeStatus.NonbillableHours.Add(employeeStatusReportPerEntry);
+                        }
+                    }
+
+                    var nonWorkingHours = employeeHours.Where(x => x.Type == Constants.HOUR_TYPE_NON_WORKING).ToList();
+                    if (nonWorkingHours != null && nonWorkingHours.Count > 0)
+                    {
+
+                        {
+                            var sickleaves = nonWorkingHours.Where(x => x.AbsenceType_Id != null && sickLeaveTypeIds.Contains((int)x.AbsenceType_Id)).ToList();
+                            var groupedByList = sickleaves.GroupBy(x => x.AbsenceType_Id);
+                            foreach (var item in groupedByList)
+                            {
+                                var firstRecord = item.FirstOrDefault();
+                                EmployeeStatusReportPerEntry employeeStatusReportPerEntry = new EmployeeStatusReportPerEntry();
+                                employeeStatusReportPerEntry.Name = firstRecord.AbsenceTypeName;
+                                employeeStatusReportPerEntry.Number = string.Empty;
+                                employeeStatusReportPerEntry.Qty = item.Sum(x => x.Amount ?? 0);
+                                employeeStatusReportPerEntry.ToInvoice = item.Sum(x => x.To_Invoice ?? 0);
+                                employeeStatus.SickLeaves.Add(employeeStatusReportPerEntry);
+                            }
+                        }
+
+                        {
+                            var timeOffRecords = nonWorkingHours.Where(x => x.AbsenceType_Id != null && timeOffIds.Contains((int)x.AbsenceType_Id)).ToList();
+                            var groupedByList = timeOffRecords.GroupBy(x => x.AbsenceType_Id);
+                            foreach (var item in groupedByList)
+                            {
+                                var firstRecord = item.FirstOrDefault();
+                                EmployeeStatusReportPerEntry employeeStatusReportPerEntry = new EmployeeStatusReportPerEntry();
+                                employeeStatusReportPerEntry.Name = firstRecord.AbsenceTypeName;
+                                employeeStatusReportPerEntry.Number = string.Empty;
+                                employeeStatusReportPerEntry.Qty = item.Sum(x => x.Amount ?? 0);
+                                employeeStatusReportPerEntry.ToInvoice = item.Sum(x => x.To_Invoice ?? 0);
+                                employeeStatus.TimeOffs.Add(employeeStatusReportPerEntry);
+                            }
+                        }
+                    }
+                }
+
+
+                {
+                    var records = rates.Where(x => x.Created_By == user.Id).OrderBy(x =>x.Number).ToList();
+                    var groupedByList = records.GroupBy(x => x.Product_Id);
+                    foreach (var item in groupedByList)
+                    {
+                        var firstRecord = item.FirstOrDefault();
+                        EmployeeStatusReportPerEntry employeeStatusReportPerEntry = new EmployeeStatusReportPerEntry();
+                        employeeStatusReportPerEntry.Name = firstRecord.Description;
+                        employeeStatusReportPerEntry.Number = firstRecord.Number;
+                        var qty = item.Sum(x => x.Qty ?? 0);
+                        employeeStatusReportPerEntry.Qty = (float)qty;
+                        var toInvoice = item.Sum(x => x.To_Invoice ?? 0);
+                        employeeStatusReportPerEntry.ToInvoice = (float)toInvoice;
+                        employeeStatus.Rates.Add(employeeStatusReportPerEntry);
+                    }
+                }
+
+
+                result.Add(employeeStatus);
+            }
+
+
+            return result;
+        }
+
+        public string GenerateExcel(EmployeeStatusReportFilter filter)
+        {
+            var records = GetReport(filter);
+
+            string tempDir = CommonHelper.GetTempFolderPath();
+            string filePath = tempDir + "Rapport_Timeføring_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
+            FileInfo file = new FileInfo(filePath);
+            using (ExcelPackage package = new ExcelPackage(file))
+            {
+                // add a new worksheet to the empty workbook
+                ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("Rapport");
+                int row = 0;
+                foreach (var record in records)
+                {
+                    row++;
+                    worksheet.Cells[$"A{row}"].Value = "Ansatt";
+                    worksheet.Cells[$"A{row}"].Style.Font.Bold = true;
+                    worksheet.Cells[$"B{row}"].Value = record.EmployeeName;
+                    worksheet.Cells[$"B{row}"].Style.Font.Bold = true;
+
+                    row++;
+                    worksheet.Cells[$"A{row}"].Value = "Dato";
+                    worksheet.Cells[$"B{row}"].Value = record.DateRun.ToString("dd.MM.yyyy");
+                    row++;
+                    worksheet.Cells[$"A{row}"].Value = "Periode";
+                    worksheet.Cells[$"B{row}"].Value = $"{record.FromDate.ToString("dd.MM.yyyy")}-{record.TillDate.ToString("dd.MM.yyyy")}";
+                    row++;
+                    worksheet.Cells[$"A{row}"].Value = "Antall arbeidsdager";
+                    worksheet.Cells[$"B{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(record.TotalWorkingDays);
+                    row++;
+                    worksheet.Cells[$"A{row}"].Value = "Antall arbeidstimer";
+                    worksheet.Cells[$"B{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(record.TotalWorkingHours);
+
+                    row++;
+                    worksheet.Cells[$"A{row}"].Value = "Nummer";
+                    worksheet.Cells[$"A{row}"].Style.Font.Bold = true;
+                    worksheet.Cells[$"B{row}"].Value = "Navn";
+                    worksheet.Cells[$"B{row}"].Style.Font.Bold = true;
+                    worksheet.Cells[$"C{row}"].Value = "Timer";
+                    worksheet.Cells[$"C{row}"].Style.Font.Bold = true;
+                    worksheet.Cells[$"D{row}"].Value = "Faktura";
+                    worksheet.Cells[$"D{row}"].Style.Font.Bold = true;
+
+                    if (record.TotalWorkingHours == 0)
+                    {
+                        record.TotalWorkingHours = 1;
+                    }
+
+                    //working hours
+                    {
+                        row++;
+                        worksheet.Cells[$"A{row}"].Value = "Fakturerbar tid";
+                        var hours = record.Hours ?? new List<EmployeeStatusReportPerEntry>();
+                        foreach (var item in hours)
+                        {
+                            row++;
+                            worksheet.Cells[$"A{row}"].Value = item.Number;
+                            worksheet.Cells[$"B{row}"].Value = item.Name;
+                            worksheet.Cells[$"C{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(item.Qty);
+                            worksheet.Cells[$"D{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(item.ToInvoice);
+                        }
+                        row++;
+                        worksheet.Cells[$"A{row}"].Value = "Fakturerbart totalt";
+                        var getTotalWorkPercentage = (hours.Sum(x => x.Qty) / record.TotalWorkingHours) * 100;
+                        worksheet.Cells[$"B{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(getTotalWorkPercentage);
+                        worksheet.Cells[$"C{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(hours.Sum(x => x.Qty));
+                        worksheet.Cells[$"D{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(hours.Sum(x => x.ToInvoice));
+                    }
+
+                    //nobillable hours
+                    {
+                        row++;
+                        worksheet.Cells[$"A{row}"].Value = "Ikke fakturerbar tid";
+                        var hours = record.NonbillableHours ?? new List<EmployeeStatusReportPerEntry>();
+                        var workHours = record.Hours ?? new List<EmployeeStatusReportPerEntry>();
+                        foreach (var item in hours)
+                        {
+                            row++;
+                            worksheet.Cells[$"A{row}"].Value = item.Number;
+                            worksheet.Cells[$"B{row}"].Value = item.Name;
+                            worksheet.Cells[$"C{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(item.Qty);
+                            worksheet.Cells[$"D{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(item.ToInvoice);
+                        }
+                        row++;
+                        worksheet.Cells[$"A{row}"].Value = "Ikke fakturerbart totalt";
+                        var getTotalNonbillablePercentage = (hours.Sum(x => x.Qty) / record.TotalWorkingHours) * 100;
+                        worksheet.Cells[$"B{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(getTotalNonbillablePercentage);
+                        worksheet.Cells[$"C{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(hours.Sum(x => x.Qty));
+                        worksheet.Cells[$"D{row}"].Value = "";
+                        row++;
+                        worksheet.Cells[$"A{row}"].Value = "Totalt arbeid";
+                        var getWorkHours = (workHours.Sum(x => x.Qty) / record.TotalWorkingHours) * 100;
+                        var getNonBillableHours = (hours.Sum(x => x.Qty) / record.TotalWorkingHours) * 100;
+                        worksheet.Cells[$"B{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(getWorkHours + getNonBillableHours);
+                        worksheet.Cells[$"C{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(workHours.Sum(x => x.Qty) + hours.Sum(x => x.Qty));
+                        worksheet.Cells[$"D{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(workHours.Sum(x => x.ToInvoice));
+                    }
+
+                    //sick leave
+                    {
+                        row++;
+                        worksheet.Cells[$"A{row}"].Value = "Sykdom";
+                        var hours = record.SickLeaves ?? new List<EmployeeStatusReportPerEntry>();
+                        foreach (var item in hours)
+                        {
+                            row++;
+                            worksheet.Cells[$"A{row}"].Value = item.Number;
+                            worksheet.Cells[$"B{row}"].Value = item.Name;
+                            worksheet.Cells[$"C{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(item.Qty);
+                            worksheet.Cells[$"D{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(item.ToInvoice);
+                        }
+                        row++;
+                        worksheet.Cells[$"A{row}"].Value = "Sykdom totalt";
+                        var getSickLeavePercentage = (hours.Sum(x => x.Qty) / record.TotalWorkingHours) * 100;
+                        worksheet.Cells[$"B{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(getSickLeavePercentage);
+                        worksheet.Cells[$"C{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(hours.Sum(x => x.Qty));
+                        worksheet.Cells[$"D{row}"].Value = "";
+                    }
+
+                    //timeoff hours
+                    {
+                        row++;
+                        worksheet.Cells[$"A{row}"].Value = "Ferie/Fri";
+                        var hours = record.TimeOffs ?? new List<EmployeeStatusReportPerEntry>();
+                        foreach (var item in hours)
+                        {
+                            row++;
+                            worksheet.Cells[$"A{row}"].Value = item.Number;
+                            worksheet.Cells[$"B{row}"].Value = item.Name;
+                            worksheet.Cells[$"C{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(item.Qty);
+                            worksheet.Cells[$"D{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(item.ToInvoice);
+                        }
+                        row++;
+                        worksheet.Cells[$"A{row}"].Value = "Ikke fakturerbart totalt";
+                        var getTimeOffPercentage = (hours.Sum(x => x.Qty) / record.TotalWorkingHours) * 100;
+                        worksheet.Cells[$"B{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(getTimeOffPercentage);
+                        worksheet.Cells[$"C{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(hours.Sum(x => x.Qty));
+                        worksheet.Cells[$"D{row}"].Value = "";
+                    }
+
+                    row++;
+                    var nonBillableHours = record.NonbillableHours ?? new List<EmployeeStatusReportPerEntry>();
+                    var sickLeaveHours = record.SickLeaves ?? new List<EmployeeStatusReportPerEntry>();
+                    var timeOffHours = record.TimeOffs ?? new List<EmployeeStatusReportPerEntry>();
+                    var getTotalHours = nonBillableHours.Sum(x => x.Qty) + sickLeaveHours.Sum(x => x.Qty) + timeOffHours.Sum(x => x.Qty);
+                    var totalPercentage = (getTotalHours / record.TotalWorkingHours) * 100;
+                    worksheet.Cells[$"A{row}"].Value = "Registrert tid";
+                    worksheet.Cells[$"B{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(totalPercentage);
+                    worksheet.Cells[$"C{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(getTotalHours);
+                    row++;
+                    worksheet.Cells[$"A{row}"].Value = "Diff. I arb.timer";
+                    worksheet.Cells[$"C{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(getTotalHours - record.TotalWorkingHours);
+                    row++;
+                    worksheet.Cells[$"A{row}"].Value = "Diff. I dager";
+                    worksheet.Cells[$"C{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat((getTotalHours - record.TotalWorkingHours) / 7.5);
+
+                    //rates
+                    {
+                        row++;
+                        worksheet.Cells[$"A{row}"].Value = "Ikke i timeberegning";
+                        var rates = record.Rates ?? new List<EmployeeStatusReportPerEntry>();
+                        foreach (var item in rates)
+                        {
+                            row++;
+                            worksheet.Cells[$"A{row}"].Value = item.Number;
+                            worksheet.Cells[$"B{row}"].Value = item.Name;
+                            worksheet.Cells[$"C{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(Convert.ToDouble(item.Qty));
+                            worksheet.Cells[$"D{row}"].Value = "";
+                        }
+                        row++;
+                    }
+
+                }
+                package.Save(); //Save the workbook.
+            }
+            return filePath;
+        }
+    }
+}

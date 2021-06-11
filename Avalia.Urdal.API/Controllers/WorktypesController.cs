@@ -1,0 +1,135 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.API.Models;
+using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.Models;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using ProcessDrive.Libs.PDOData;
+using ProcessDrive.Libs.PDOData.Models;
+
+namespace Avalia.Urdal.API.Controllers
+{
+    [ServiceFilter(typeof(WebVersionCheckingFilter))]
+    [Route("api/[controller]")]
+    [ApiController]
+    public class WorktypesController : ControllerBase
+    {
+        private readonly IDBRepository<WorkType> _commonManipulations;
+        public WorktypesController(IDBRepository<WorkType> commonManipulations)
+        {
+            _commonManipulations = commonManipulations;
+        }
+
+        [HttpGet]
+        public ActionResult<List<WorkType>> Get()
+        {
+            return _commonManipulations.GetAll().OrderBy(x => x.Name).ToList();
+        }
+
+        [HttpGet("{id}")]
+        public ActionResult<WorkType> Get(int id)
+        {
+            var obj = _commonManipulations.GetSingle(x => x.Id == id);
+            if (obj != null)
+            {
+                return obj;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpPost]
+        [Route("query")]
+        public ActionResult<dynamic> Query([FromServices] IPDOData<WorkType> pDOData, PDOQuery query)//, Query query
+        {
+            var result = pDOData.Run(query);
+            return result;
+        }
+
+        [HttpPost]
+        public ActionResult<WorkType> Post(WorkType obj)
+        {
+            var allExistingObjs = _commonManipulations.GetAll();
+            if(allExistingObjs.Any(x =>x.Number == obj.Number))
+            {
+                throw new Exception("Arbeidstype med samme nummer eksisterer allerede!");
+            }
+            var newObj = _commonManipulations.Add(obj);
+            UpdateDefaultListItem(newObj);
+            return newObj;
+        }
+
+        [HttpPut("{id}")]
+        public ActionResult<WorkType> Put(int id, WorkType obj)
+        {
+            var allExistingObjs = _commonManipulations.GetAll();
+            if (allExistingObjs.Any(x => x.Id != id && x.Number == obj.Number))
+            {
+                throw new Exception("Arbeidstype med samme nummer eksisterer allerede!");
+            }
+            var existingObj = _commonManipulations.GetSingle(x => x.Id == id);
+            if (obj != null)
+            {
+                obj.Id = existingObj.Id;
+                var newObj = _commonManipulations.Update(obj);
+                UpdateDefaultListItem(newObj);
+                return newObj;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpDelete("{id}")]
+        public ActionResult<bool> Delete(int id)
+        {
+            var obj = _commonManipulations.GetSingle(x => x.Id == id);
+            if (obj != null)
+            {
+                return _commonManipulations.Delete(obj);
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpDelete]
+        [Route("delete_multiple")]
+        public ActionResult<bool> DeleteMultiple(MultipleIntIds ids)
+        {
+            if (ids != null && ids.ids != null)
+            {
+                return _commonManipulations.DeleteMultiple(x => ids.ids.Contains(x.Id));
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        private void UpdateDefaultListItem(WorkType obj)
+        {
+            if (obj.IsDefault != null && (bool)obj.IsDefault)
+            {
+                var allRecords = _commonManipulations.GetMultiple(x => x.IsDefault != null && (bool)x.IsDefault);
+                foreach (var item in allRecords)
+                {
+                    if (item.Id != obj.Id)
+                    {
+                        var param = new Dictionary<string, object>();
+                        param.Add(nameof(item.IsDefault).ToLower(), false);
+                        _commonManipulations.Update(item, param);
+                    }
+                }
+            }
+        }
+    }
+}

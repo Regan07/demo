@@ -1,0 +1,254 @@
+﻿using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Net.Http.Headers;
+using System.Threading.Tasks;
+using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.API.Helpers;
+using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.Models;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Newtonsoft.Json;
+using ProcessDrive.Libs.PDOData;
+using ProcessDrive.Libs.PDOData.Models;
+
+namespace Avalia.Urdal.API.Controllers
+{
+    [Authorize]
+    [ServiceFilter(typeof(WebVersionCheckingFilter))]
+    [Route("api/[controller]")]
+    [ApiController]
+    public class DocumentTemplatesController : ControllerBase
+    {
+        private readonly IDBRepository<DocumentTemplate> _dBRepository;
+        private readonly IDBRepository<SharePointSetting> _sharePointSettingRepo;
+        private readonly ISharePointServices _sharePointServices;
+
+        public DocumentTemplatesController(IDBRepository<DocumentTemplate> dBRepository,
+            IDBRepository<SharePointSetting> sharePointSettingRepo,
+            ISharePointServices sharePointServices)
+        {
+            _dBRepository = dBRepository;
+            _sharePointSettingRepo = sharePointSettingRepo;
+            _sharePointServices = sharePointServices;
+        }
+
+        [HttpGet]
+        public ActionResult<List<DocumentTemplate>> Get()
+        {
+            return _dBRepository.GetAll().OrderBy(x =>x.Name).ToList();
+        }
+
+        [HttpGet]
+        [Route("get_by_module/{module_id}")]
+        public ActionResult<List<DocumentTemplate>> GetByModule(int module_id)
+        {
+            return _dBRepository.GetMultiple(x => x.Module == module_id);
+        }
+
+
+        [HttpGet("{id}")]
+        public ActionResult<DocumentTemplate> Get(int id)
+        {
+            var obj = _dBRepository.GetSingle(x => x.Id == id);
+            if (obj != null)
+            {
+                return obj;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpPost]
+        [Route("query")]
+        public ActionResult<dynamic> Query([FromServices] IPDOData<DocumentTemplate> pDOData, PDOQuery query)//, Query query
+        {
+            var result = pDOData.Run(query);
+            return result;
+        }
+
+
+        [HttpPost, DisableRequestSizeLimit]
+        public async Task<ActionResult<DocumentTemplate>> Post(
+            [FromServices]ISharePointServices sharePointServices,
+            [FromServices]IAuthServices autheServices)
+        {
+            DocumentTemplate obj = new DocumentTemplate();
+
+            var files = Request.Form.Files;
+
+            int module_id = 0;
+            string name = string.Empty;
+
+            if (Request.Form.ContainsKey("module_id"))
+            {
+                module_id = Convert.ToInt32(Request.Form["module_id"]);
+            }
+            if (Request.Form.ContainsKey("name"))
+            {
+                name = Request.Form["name"];
+            }
+
+            if (files != null && files.Count > 0)
+            {
+                var file = files[0];
+                string storagePath = CommonHelper.GetTempFolderPath();
+
+                if (file.Length > 0)
+                {
+                    string fileName = ContentDispositionHeaderValue.Parse(file.ContentDisposition).FileName.Trim('"');
+                    string fullPath = Path.Combine(storagePath, name + Path.GetExtension(fileName));
+                    using (var stream = new FileStream(fullPath, FileMode.Create))
+                    {
+                        await file.CopyToAsync(stream);
+                    }
+                    int userId = autheServices.GetUserId();
+                    string sharePointId = getSharePointId(userId);
+                    var spDoc = sharePointServices.UploadFile(userId, sharePointId, new List<string> { fullPath }, new Dictionary<string, string>());
+                    if (spDoc != null && spDoc.Count > 0)
+                    {
+                        obj.SharePoint_Id = spDoc[0].Id;
+                        obj.Module = module_id;
+                        obj.Name = name;
+                        obj.SharePoint_Link = spDoc[0].WebUrl;
+                        var newObj = _dBRepository.Add(obj);
+                        return newObj;
+                    }
+                    else
+                    {
+                        throw new Exception("No document created in SharePoint!");
+                    }
+                }
+            }
+            return null;
+        }
+
+        [HttpPut("{id}")]
+        public ActionResult<DocumentTemplate> Put(int id, DocumentTemplate obj)
+        {
+            var existingObj = _dBRepository.GetSingle(x => x.Id == id);
+            if (existingObj != null)
+            {
+                obj.Id = id;
+                var newObj = _dBRepository.Update(obj);
+                return newObj;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpDelete("{id}")]
+        public ActionResult<bool> Delete(int id)
+        {
+            var existingObj = _dBRepository.GetSingle(x => x.Id == id);
+            if (existingObj != null)
+            {
+                return _dBRepository.Delete(existingObj);
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpDelete]
+        [Route("delete_multiple")]
+        public ActionResult<bool> DeleteMultiple(MultipleIntIds ids)
+        {
+            if (ids != null && ids.ids != null)
+            {
+                return _dBRepository.DeleteMultiple(x => ids.ids.Contains(x.Id));
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpGet]
+        [Route("get_template_variables")]
+        public ActionResult<TemplateVariablesView> GetTemplateVariables(
+            [FromServices]IAuthServices authServices,
+            [FromServices]IHostingEnvironment hostingEnvironment,
+            int module)
+        {
+            TemplateVariablesView templateVariablesView = new TemplateVariablesView();
+            int userId = authServices.GetUserId();
+            templateVariablesView.SharePointFields =  _sharePointServices.GetAllFields(userId);
+
+            var placeHoldersPath = Path.Combine(hostingEnvironment.WebRootPath, "DocumentTemplatePlaceholders");
+            string moduleName = string.Empty;
+            if (module == 1)//Orders
+            {
+                moduleName = nameof(Order);
+            }
+            else if(module == 2)//Customer
+            {
+                moduleName = nameof(Customer);
+            }
+            else if(module == 3)//Equipment
+            {
+                moduleName = nameof(Equipment);
+            }
+            string filePath = Path.Combine(placeHoldersPath, moduleName + ".txt");
+            if (System.IO.File.Exists(filePath))
+            {
+                var fileContent = System.IO.File.ReadAllText(filePath);
+                if (!string.IsNullOrEmpty(fileContent))
+                {
+                    if(fileContent.Contains("\r"))
+                    {
+                        fileContent = fileContent.Replace("\r", string.Empty);
+                    }
+                    if (fileContent.Contains("\n"))
+                    {
+                        fileContent = fileContent.Replace("\n", string.Empty);
+                    }
+                    var variables = JsonConvert.DeserializeObject<List<SharePointField>>(fileContent);
+                    templateVariablesView.ModuleFields = variables;
+                }
+            }
+            else
+            {
+                throw new Exception("No such file found: " + filePath);
+            }
+            return templateVariablesView;
+        }
+
+        private string getSharePointId(int userId)
+        {
+            string sharepointId = null;
+            var sharePointSetting = _sharePointSettingRepo.GetSingle(x => x.Id != 0);
+            
+            if (sharePointSetting != null)
+            {
+                if (string.IsNullOrEmpty(sharePointSetting.Document_Template_Folder_Id))
+                {
+                    var sPFolder = _sharePointServices.FindOrCreateFolder(userId, null, "DocumentTemplates");
+                    if (sPFolder != null)
+                    {
+                        sharePointSetting.Document_Template_Folder_Id = sPFolder.Id;
+                        _sharePointSettingRepo.Update(sharePointSetting);
+                    }
+                }
+
+                sharepointId = sharePointSetting.Document_Template_Folder_Id;
+            }
+            if (string.IsNullOrEmpty(sharepointId))
+            {
+                throw new Exception("The module is not synced to SharePoint!");
+            }
+            return sharepointId;
+        }
+    }
+}

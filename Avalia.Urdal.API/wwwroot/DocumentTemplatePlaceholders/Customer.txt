@@ -1,0 +1,16 @@
+﻿[
+{"title":"Navn","name":"Name"},
+{"title":"E-post","name":"Email"},
+{"title":"Telefonnummer","name":"Phone"},
+{"title":"Nettsted","name":"Website"},
+{"title":"Organisasjonsnummer","name":"OrganizationNumber"},
+{"title":"Industri","name":"Industry"},
+{"title":"Betalingsbetingelser","name":"PaymentTerm"},
+{"title":"Betalingsmetode","name":"PaymentMethod"},
+{"title":"MVA","name":"Vat"},
+{"title":"Rabatt timer","name":"Hours_Discount_Rate"},
+{"title":"Rabatt varer","name":"Supply_Discount_Rate"},
+{"title":"Beskrivelse","name":"Description"},
+{"title":"Kundenavn","name":"Custom_Number"},
+{"title":"Avtalenummer","name":"Agreement_Number"}
+]

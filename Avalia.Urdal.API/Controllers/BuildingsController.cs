@@ -1,0 +1,350 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO;
+using Dapper;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using ProcessDrive.Libs.PDOData;
+using ProcessDrive.Libs.PDOData.Models;
+using static Avalia.Urdal.API.Models.PaginationWrapper;
+
+namespace Avalia.Urdal.API.Controllers
+{
+    [ServiceFilter(typeof(WebVersionCheckingFilter))]
+    [Route("api/[controller]")]
+    [ApiController]
+    public class BuildingsController : ControllerBase
+    {
+        private readonly IDBRepository<Building> _dBRepository;
+        private readonly IDBRepository<BuildingHistory> _buildingHistoriesRepository;
+        private readonly IDBRepository<Equipment> _equipmentRepository;
+        private readonly IDBRepository<OrderBuilding> _orderBuildingsRepository;
+
+        public BuildingsController(IDBRepository<Building> dBRepository,
+            IDBRepository<BuildingHistory> buildingHistoriesRepository,
+            IDBRepository<Equipment> equipmentRepository,
+            IDBRepository<OrderBuilding> orderBuildingsRepository)
+        {
+            _dBRepository = dBRepository;
+            _buildingHistoriesRepository = buildingHistoriesRepository;
+            _equipmentRepository = equipmentRepository;
+            _orderBuildingsRepository = orderBuildingsRepository;
+        }
+
+        [HttpGet]
+        public ActionResult<List<Building>> Get()
+        {
+            return _dBRepository.GetAll().OrderBy(x => x.Short_Name).ToList();
+        }
+
+        [HttpGet("{id}")]
+        public ActionResult<Building> Get(int id)
+        {
+            var obj = _dBRepository.GetSingle(x => x.Id == id);
+            if (obj != null)
+            {
+                return obj;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpGet]
+        [Route("get_by_customer/{customer_id}")]
+        public ActionResult<List<Building>> GetByCustomer(
+            [FromServices]IDBRepository<CustomerBuilding> customerBuildingRepo,
+            int customer_id)
+        {
+            var customerBuildings = customerBuildingRepo.GetMultiple(x => x.Customer_Id == customer_id);
+            var buildingIds = customerBuildings.Select(x => x.Building_Id);
+            return _dBRepository.GetMultiple(x => buildingIds.Contains(x.Id)).OrderBy(x => x.Short_Name).ToList();
+        }
+
+        [HttpGet]
+        [Route("get_unrelated_by_customer/{customer_id}")]
+        public ActionResult<List<Building>> GetUnrelatedByCustomer(
+            [FromServices]IDBRepository<CustomerBuilding> customerBuildingRepo,
+            int customer_id)
+        {
+            var customerBuildings = customerBuildingRepo.GetMultiple(x => x.Customer_Id == customer_id);
+            var buildingIds = customerBuildings.Select(x => x.Building_Id);
+            return _dBRepository.GetMultiple(x => !buildingIds.Contains(x.Id)).OrderBy(x => x.Short_Name).ToList();
+        }
+
+        [HttpGet]
+        [Route("get_unrelated/{order_id}")]
+        public ActionResult<List<Building>> GetUnrelated(
+            [FromServices]IDBRepository<OrderBuilding> orderBuildingsRepo,
+            [FromServices]IDBRepository<CustomerBuilding> customerBuildingRepo,
+            [FromServices]IDBRepository<Order> ordersRepo,
+            int order_id)
+        {
+            List<Building> buildings = new List<Building>();
+            var orderObj = ordersRepo.GetSingle(x => x.Id == order_id);
+            if (orderObj != null && orderObj.CustomerId != 0)
+            {
+                var customerBuildings = customerBuildingRepo.GetMultiple(x => x.Customer_Id == orderObj.CustomerId);
+                var buildingIds = customerBuildings.Select(x => x.Building_Id).ToList();
+
+                var relatedObjs = orderBuildingsRepo.GetMultiple(x => x.Order_Id == order_id);
+                if (relatedObjs != null && relatedObjs.Count > 0)
+                {
+                    var relatedIds = relatedObjs.Select(x => x.Building_Id);
+                    
+                    buildings = _dBRepository.GetMultiple(x => buildingIds.Contains(x.Id) && !relatedIds.Contains(x.Id));
+                } else
+                {
+                    buildings = _dBRepository.GetMultiple(x => buildingIds.Contains(x.Id));
+                }
+            }
+            return buildings;
+        }
+
+        [HttpGet]
+        [Route("get_unrelated_by_order_and_equipments/{order_id}")]
+        public ActionResult<List<Building>> GetUnrelatedByOrderAndEquipments(
+            [FromServices]IDBRepository<Equipment> equipmentsRepo,
+            [FromServices]IDBRepository<CustomerBuilding> customerBuildingRepo,
+            [FromServices]IDBRepository<Order> ordersRepo,
+            [FromServices]IDBRepository<OrderEquipment> orderEquipmentsRepository,
+            int order_id)
+        {
+            List<Building> buildings = new List<Building>();
+            var orderObj = ordersRepo.GetSingle(x => x.Id == order_id);
+            if (orderObj != null && orderObj.CustomerId != 0)
+            {
+                var customerBuildings = customerBuildingRepo.GetMultiple(x => x.Customer_Id == orderObj.CustomerId);
+                var buildingIds = customerBuildings.Select(x => x.Building_Id).ToList();
+                var orderEquipments = orderEquipmentsRepository.GetMultiple(x => x.Order_Id == orderObj.Id);
+                var orderEquipmentIds = orderEquipments.Select(x => x.Equipment_Id).ToList();
+                var equipments = equipmentsRepo.GetMultiple(x => orderEquipmentIds.Contains(x.Id));
+                if (equipments != null && equipments.Count > 0)
+                {
+                    var relatedIds = equipments.Select(x => x.Building_Id);
+                    buildings = _dBRepository.GetMultiple(x => buildingIds.Contains(x.Id) && !relatedIds.Contains(x.Id));
+                }
+                else
+                {
+                    buildings = _dBRepository.GetMultiple(x => buildingIds.Contains(x.Id));
+                }
+            }
+            return buildings;
+        }
+
+        [HttpGet]
+        [Route("get_histories/{id}")]
+        public ActionResult<List<BuildingHistory>> GetBuildingHistories(
+            int id
+            )
+        {
+            return _buildingHistoriesRepository.GetMultiple(x => x.Building_Id == id);
+        }
+
+        [HttpPost]
+        [Route("query")]
+        public ActionResult<dynamic> Query([FromServices] IPDOData<Building> pDOData, PDOQuery query)//, Query query
+        {
+            var result = pDOData.Run(query);
+            return result;
+        }
+
+        [HttpPost]
+        [Route("query_history")]
+        public ActionResult<dynamic> QueryHistory([FromServices] IPDOData<BuildingHistory> pDOData, PDOQuery query)//, Query query
+        {
+            var result = pDOData.Run(query);
+            return result;
+        }
+
+        [HttpPost]
+        [Route("paginate_filter")]
+        public ActionResult<PaginationResponse<BuildingPaginationModel>> PaginateAndFilter(
+            [FromServices] IDBProcedureRepository dBProcedureRepository,
+            PaginationRequest paginationRequest)
+        {
+            int start = 0;
+            int length = 10;
+            string searchTerm = string.Empty;
+
+            int sortOrder = 0;//0 - ASC , 1 - DESC
+            if (paginationRequest.descending)
+            {
+                sortOrder = 1;
+            }
+
+            start = paginationRequest.page;
+            length = paginationRequest.rowsPerPage;
+
+            if (!string.IsNullOrEmpty(paginationRequest.search))
+            {
+                searchTerm = paginationRequest.search;
+            }
+
+            DynamicParameters parameters = new DynamicParameters();
+            parameters.Add("@search", searchTerm);
+            PaginationResponse<BuildingPaginationModel> productsPaginationResult = new PaginationResponse<BuildingPaginationModel>();
+            productsPaginationResult.total = dBProcedureRepository.GetBuildingPaginationCount(parameters);
+
+            if (length < 0)
+            {
+                length = productsPaginationResult.total;
+            }
+
+            if (length == 0)
+            {
+                length = 1;//for safety
+            }
+
+            int offset = (start * length) - length;
+            if (offset < 0)
+            {
+                offset = 0;
+            }
+
+            parameters.Add("@offset", offset);
+            parameters.Add("@limit", length);
+
+            parameters.Add("@sortcolumn", paginationRequest.sortBy);
+            parameters.Add("@order", sortOrder);
+
+            productsPaginationResult.items = dBProcedureRepository.PaginateBuildings(parameters);
+            return productsPaginationResult;
+        }
+
+        [HttpPost]
+        public ActionResult<Building> Post(
+            [FromServices] ISharePointFolderServices sharePointFolderServices,
+            Building obj)
+        {
+            var newObj = _dBRepository.Add(obj);
+            newObj = sharePointFolderServices.SyncBuildingFolder(newObj);
+            
+            //addBuildingHistory(newObj);
+            return newObj;
+        }
+
+        [HttpPost]
+        [Route("check_for_duplication")]
+        public ActionResult<bool> CheckDuplication(Building obj)
+        {
+            string address = obj.Address != null ? obj.Address.ToLower() : string.Empty;
+            string zip = obj.Zip != null ? obj.Zip.ToLower() : string.Empty;
+            string city = obj.City != null ? obj.City.ToLower() : string.Empty;
+            var buildingObj = _dBRepository.GetSingle(x => x.Id != obj.Id && x.Address != null &&
+                                    x.Zip != null && x.City != null && x.Address.ToLower() == address
+                                    && x.Zip.ToLower() == zip && x.City.ToLower() == city);
+            if(buildingObj != null)
+            {
+                return true;
+            }
+            return false;
+        }
+
+        [HttpPut("{id}")]
+        public ActionResult<Building> Put(
+            [FromServices] ISharePointFolderServices sharePointFolderServices,
+            int id, [FromBody] Dictionary<string, object> parameters)
+        {
+            var obj = _dBRepository.GetSingle(x => x.Id == id);
+            if (obj != null)
+            {
+                //int customerId = obj.Customer_Id;
+                
+                var newObj = _dBRepository.Update(obj, parameters);
+                newObj = sharePointFolderServices.SyncBuildingFolder(newObj);
+                /* if(customerId != newObj.Customer_Id)
+                 {
+                     addBuildingHistory(newObj);
+                 }*/
+
+                return newObj;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpDelete("{id}")]
+        public ActionResult<bool> Delete(int id)
+        {
+            var obj = _dBRepository.GetSingle(x => x.Id == id);
+            if (obj != null)
+            {
+                canDeleteBuilding(obj);
+                return _dBRepository.Delete(obj);
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpDelete]
+        [Route("delete_multiple")]
+        public ActionResult<bool> DeleteMultiple(MultipleIntIds ids)
+        {
+            if (ids != null && ids.ids != null)
+            {
+                var objs = _dBRepository.GetMultiple(x => ids.ids.Contains(x.Id));
+                foreach (var obj in objs)
+                {
+                    canDeleteBuilding(obj);
+                    _dBRepository.Delete(obj);
+                }
+                return true;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        #region Private_Method
+
+
+        private bool canDeleteBuilding(Building building)
+        {
+            var equipments = _equipmentRepository.GetMultiple(x => x.Building_Id != null && x.Building_Id == building.Id);
+            if(equipments != null && equipments.Count > 0)
+            {
+                throw new Exception("Building is in use!");
+            }
+
+            var orders = _orderBuildingsRepository.GetMultiple(x => x.Building_Id == building.Id);
+            if(orders != null && orders.Count > 0)
+            {
+                throw new Exception("Building is in use!");
+            }
+            return true;
+        }
+
+
+        /*private void addBuildingHistory(Building building)
+        {
+            BuildingHistory history = new BuildingHistory();
+            history.Building_Id = building.Id;
+            history.Customer_Id = building.Customer_Id;
+            history.Date_Changed_On = DateTime.Now;
+            _buildingHistoriesRepository.Add(history);
+
+            //change the customer in all equipments
+            var equipments = _equipmentRepository.GetMultiple(x => x.Building_Id != null && x.Building_Id == building.Id);
+            foreach (var item in equipments)
+            {
+                item.Customer_Id = building.Customer_Id;
+                _equipmentRepository.Update(item);
+            }
+        }*/
+        #endregion
+    }
+}

@@ -1,0 +1,447 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using AutoMapper;
+using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.API.Helpers;
+using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO;
+using Dapper;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using ProcessDrive.Libs.PDOData;
+using ProcessDrive.Libs.PDOData.Models;
+using static Avalia.Urdal.API.Models.PaginationWrapper;
+
+namespace Avalia.Urdal.API.Controllers
+{
+    [Authorize]
+    [ServiceFilter(typeof(WebVersionCheckingFilter))]
+    [Route("api/[controller]")]
+    [ApiController]
+    public class EquipmentsController : ControllerBase
+    {
+        private readonly IDBRepository<Equipment> _dBRepository;
+        private readonly IMapper _mapper;
+        public EquipmentsController(IDBRepository<Equipment> dBRepository,
+            IMapper mapper)
+        {
+            _dBRepository = dBRepository;
+            _mapper = mapper;
+        }
+
+        [HttpGet]
+        public ActionResult<List<Equipment>> Get()
+        {
+            return _dBRepository.GetAll().OrderBy(x => x.Number).ToList();
+        }
+
+        [HttpGet("{id}")]
+        public ActionResult<Equipment> Get(int id)
+        {
+            var obj = _dBRepository.GetSingle(x => x.Id == id);
+            if (obj != null)
+            {
+                return obj;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpGet]
+        [Route("get_with_building/{id}")]
+        public ActionResult<EquipmentViewWithBuilding> GetWithBuilding(
+            [FromServices]IDBRepository<BuildingContact> _contactBuildingRepository,
+            [FromServices]IDBRepository<Building> _buildingRepository,
+            int id)
+        {
+            var obj = _dBRepository.GetSingle(x => x.Id == id);
+            if (obj != null)
+            {
+                EquipmentViewWithBuilding model = new EquipmentViewWithBuilding();
+                model = _mapper.Map<EquipmentViewWithBuilding>(obj);
+                var building = _buildingRepository.GetSingle(x => x.Id == model.Building_Id);
+                model.Building = building;
+                return model;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpGet]
+        [Route("get_unrelated/{order_id}")]
+        public ActionResult<List<EquipmentViewModel>> GetUnrelated(
+            [FromServices]IDBRepository<Order> _orderRepository,
+            [FromServices]IDBRepository<OrderEquipment> orderEquipmentsRepo,
+            [FromServices]IDBRepository<EquipmentModel> equipmentModelRepo,
+            [FromServices]IDBRepository<EquipmentFabricate> equipmentFabricateRepo,
+            int order_id)
+        {
+            List<EquipmentViewModel> equipmentsResult = new List<EquipmentViewModel>();
+            var orderObj = _orderRepository.GetSingle(x => x.Id == order_id);
+            if (orderObj != null)
+            {
+                var models = equipmentModelRepo.GetAll();
+                var fabricates = equipmentFabricateRepo.GetAll();
+                var equipments = new List<Equipment>();
+                var relatedObjs = orderEquipmentsRepo.GetMultiple(x => x.Order_Id == order_id);
+                if (relatedObjs != null && relatedObjs.Count > 0)
+                {
+                    var relatedIds = relatedObjs.Select(x => x.Equipment_Id);
+                    equipments = _dBRepository.GetMultiple(x => !relatedIds.Contains(x.Id) &&
+                    x.Customer_Id != null && x.Customer_Id == orderObj.CustomerId);
+                }
+                else
+                {
+                    equipments = _dBRepository.GetMultiple(x => x.Customer_Id != null && x.Customer_Id == orderObj.CustomerId);
+                }
+                foreach (var item in equipments)
+                {
+                    EquipmentViewModel model = new EquipmentViewModel();
+                    model = _mapper.Map<EquipmentViewModel>(item);
+                    var modelObj = models.FirstOrDefault(x => x.Id == item.Model_Id);
+                    if (modelObj != null)
+                    {
+                        model.Model_Name = modelObj.Name;
+                    }
+                    var fabObj = fabricates.FirstOrDefault(x => x.Id == item.Fabricate_Id);
+                    if (fabObj != null)
+                    {
+                        model.Fabricate_Name = fabObj.Name;
+                    }
+                    equipmentsResult.Add(model);
+                }
+
+            }
+
+            return equipmentsResult;
+        }
+
+        [HttpGet]
+        [Route("get_by_order/{order_id}")]
+        public ActionResult<List<EquipmentViewWithChecklists>> GetEquipmentsWithChecklists(
+            [FromServices]IDBRepository<EquipmentChecklist> equipmentChecklistsRepo,
+            [FromServices]IDBRepository<User> usersRepository,
+            [FromServices] IDBProcedureRepository dBProcedureRepository,
+            int order_id, string search_term)
+        {
+            List<EquipmentViewWithChecklists> result = new List<EquipmentViewWithChecklists>();
+            var users = usersRepository.GetAll();
+            var orderChecklists = equipmentChecklistsRepo.GetMultiple(x => x.Order_Id == order_id);
+
+            int sortOrder = 0;//0 - ASC , 1 - DESC
+            if (search_term == null)
+            {
+                search_term = string.Empty;
+            }
+            DynamicParameters parameters = new DynamicParameters();
+            parameters.Add("@search", search_term);
+
+            parameters.Add("@order_id", order_id);
+
+
+            parameters.Add("@offset", 0);
+            parameters.Add("@limit", Int32.MaxValue);
+
+            parameters.Add("@sortcolumn", "number");
+            parameters.Add("@order", sortOrder);
+            var equipments = dBProcedureRepository.PaginateOrderEquipments(parameters);
+
+            foreach (var item in equipments)
+            {
+                EquipmentViewWithChecklists equipmentViewWithChecklists = new EquipmentViewWithChecklists();
+
+                equipmentViewWithChecklists.Equipment = item;
+                equipmentViewWithChecklists.Checklists = new List<EquipmentChecklistViewModel>();
+
+                //get all checklists
+                var equipmentChecklists = orderChecklists.Where(x => x.Equipment_Id == item.Id);
+
+                foreach (var checklistItem in equipmentChecklists)
+                {
+                    EquipmentChecklistViewModel checklist = new EquipmentChecklistViewModel();
+                    checklist.Checklist_Id = checklistItem.Checklist_Id;
+                    checklist.Form_Id = checklistItem.Form_Id;
+                    checklist.Id = checklistItem.Id;
+                    checklist.Name = checklistItem.Name;
+                    checklist.Equipment_Id = checklistItem.Equipment_Id;
+                    checklist.Updated_On = checklistItem.Updated_On;
+                    checklist.Updated_By = checklistItem.Updated_By ?? 0;
+                    checklist.Status = checklistItem.Status ?? 0;
+                    checklist.SharePoint_Id = checklistItem.SharePoint_Id;
+                    checklist.Order_Id = checklistItem.Order_Id ?? 0;
+                    checklist.IncludeFillAndDrain = checklistItem.IncludeFillAndDrain;
+                    var userobj = users.FirstOrDefault(x => x.Id == checklistItem.Updated_By);
+                    if (userobj != null)
+                    {
+                        checklist.Updated_By_Name = userobj.Name;
+                        checklist.Updated_By_Initial = userobj.Initial;
+                    }
+
+                    equipmentViewWithChecklists.Checklists.Add(checklist);
+                }
+
+                result.Add(equipmentViewWithChecklists);
+            }
+            return result;
+        }
+
+        [HttpGet]
+        [Route("get_by_barcode/{code}")]
+        public ActionResult<Equipment> GetByBarcode(string code)
+        {
+            if (!string.IsNullOrEmpty(code))
+            {
+                var orderObj = _dBRepository.GetSingle(x => x.Barcode == code);
+                if (orderObj != null) return orderObj;
+                else return null;
+            }
+            else return null;
+        }
+
+        [HttpPost]
+        [Route("query")]
+        public ActionResult<dynamic> Query([FromServices] IPDOData<Equipment> pDOData, PDOQuery query)//, Query query
+        {
+            var result = pDOData.Run(query);
+            return result;
+        }
+
+        [HttpPost]
+        [Route("paginate_filter")]
+        public ActionResult<PaginationResponse<EquipmentPaginationModel>> PaginateAndFilter(
+            [FromServices] IDBProcedureRepository dBProcedureRepository,
+            EquipmentPaginationRequest paginationRequest)
+        {
+            int start = 0;
+            int length = 10;
+            string searchTerm = string.Empty;
+
+            int sortOrder = 0;//0 - ASC , 1 - DESC
+            if (paginationRequest.descending)
+            {
+                sortOrder = 1;
+            }
+
+            start = paginationRequest.page;
+            length = paginationRequest.rowsPerPage;
+
+            if (!string.IsNullOrEmpty(paginationRequest.search))
+            {
+                searchTerm = paginationRequest.search;
+            }
+
+            DynamicParameters parameters = new DynamicParameters();
+            parameters.Add("@search", searchTerm);
+            PaginationResponse<EquipmentPaginationModel> productsPaginationResult = new PaginationResponse<EquipmentPaginationModel>();
+            if (paginationRequest.Order_Id != null && paginationRequest.Order_Id != 0)
+            {
+                parameters.Add("@order_id", paginationRequest.Order_Id);
+                productsPaginationResult.total = dBProcedureRepository.GeOrderEquipmentsPaginationCount(parameters);
+            }
+            else if (paginationRequest.Customer_Id != null && paginationRequest.Customer_Id != 0)
+            {
+                parameters.Add("@customer_id", paginationRequest.Customer_Id);
+                productsPaginationResult.total = dBProcedureRepository.GeCustomerEquipmentsPaginationCount(parameters);
+            }
+            else
+            {
+                parameters.Add("@fromdate", paginationRequest.From_Date != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.From_Date) : "1950-01-01 00:00:00");//take last 20 years if date is null
+                parameters.Add("@tilldate", paginationRequest.To_Date != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.To_Date) : "9999-01-01 00:00:00");//"9999-01-01 00:00:00"//CommonHelper.GetSQLDateTime(DateTime.Now)
+                parameters.Add("@buildingid", paginationRequest.Building_Id != null ? (int)paginationRequest.Building_Id : 0);
+                parameters.Add("@plannedfilter", paginationRequest.PlannedFilter ?? 0);
+
+                productsPaginationResult.total = dBProcedureRepository.GeEquipmentsPaginationCount(parameters);
+            }
+
+            if (length <= 0)
+            {
+                length = productsPaginationResult.total;
+            }
+
+            if (length == 0)
+            {
+                length = 1;//for safety
+            }
+
+            int offset = (start * length) - length;
+            if (offset < 0)
+            {
+                offset = 0;
+            }
+
+            parameters.Add("@offset", offset);
+            parameters.Add("@limit", length);
+
+            parameters.Add("@sortcolumn", paginationRequest.sortBy);
+            parameters.Add("@order", sortOrder);
+            if (paginationRequest.Order_Id != null && paginationRequest.Order_Id != 0)
+            {
+                productsPaginationResult.items = dBProcedureRepository.PaginateOrderEquipments(parameters);
+            }
+            else if (paginationRequest.Customer_Id != null && paginationRequest.Customer_Id != 0)
+            {
+                productsPaginationResult.items = dBProcedureRepository.PaginateCustomerEquipments(parameters);
+            }
+            else
+            {
+                productsPaginationResult.items = dBProcedureRepository.PaginateEquipments(parameters);
+            }
+
+            return productsPaginationResult;
+        }
+
+        [HttpPost]
+        public ActionResult<Equipment> Post(
+            [FromServices] ISharePointFolderServices sharePointFolderServices,
+            [FromServices]IDBRepository<CustomerBuilding> customerBuildingRepository,
+            Equipment obj)
+        {
+            var newObj = _dBRepository.Add(obj);
+
+            //sync to sharepoint
+            newObj = sharePointFolderServices.SyncEquipmentFolder(newObj);
+            _dBRepository.Update(newObj);
+
+            //check for customer building existense
+            if (newObj.Building_Id != null && newObj.Customer_Id != null)
+            {
+                var customerBuilding = customerBuildingRepository.GetSingle(x => x.Customer_Id == newObj.Customer_Id
+                                && x.Building_Id == newObj.Building_Id);
+                if (customerBuilding == null)
+                {
+                    customerBuilding = new CustomerBuilding();
+                    customerBuilding.Building_Id = (int)newObj.Building_Id;
+                    customerBuilding.Customer_Id = (int)newObj.Customer_Id;
+                    customerBuildingRepository.Add(customerBuilding);
+                }
+            }
+
+            return newObj;
+        }
+
+        [HttpPost]
+        [Route("clean_up_sharepoint_folders")]
+        public ActionResult<bool> CleanUpSharePointFolders(
+            [FromServices] ISharePointFolderServices sharePointFolderServices,
+            [FromServices] ISharePointServices sharePointServices,
+            [FromServices] IAuthServices authServices,
+            [FromServices]ILoggerManager logger
+            )
+        {
+
+            var allEquipments = _dBRepository.GetAll();
+            var userId = authServices.GetUserId();
+
+            foreach (var item in allEquipments)
+            {
+                try
+                {
+
+                    item.SharePoint_Id = null;
+                    item.SharePoint_Link = null;
+                    var newObj = sharePointFolderServices.SyncEquipmentFolder(item);
+                    _dBRepository.Update(newObj);
+                }
+                catch (Exception ex)
+                {
+                    logger.LogError(ex.ToString());
+                }
+            }
+            return true;
+        }
+
+        [HttpPut("{id}")]
+        public ActionResult<Equipment> Put(
+            [FromServices] ISharePointFolderServices sharePointFolderServices,
+            [FromServices]IDBRepository<CustomerBuilding> customerBuildingRepository,
+            int id, [FromBody] Dictionary<string, object> parameters)
+        {
+            var obj = _dBRepository.GetSingle(x => x.Id == id);
+            if (obj != null)
+            {
+                var newObj = _dBRepository.Update(obj, parameters);
+                //check for customer building existense
+                if (newObj.Building_Id != null && newObj.Customer_Id != null)
+                {
+                    var customerBuilding = customerBuildingRepository.GetSingle(x => x.Customer_Id == newObj.Customer_Id
+                                    && x.Building_Id == newObj.Building_Id);
+                    if (customerBuilding == null)
+                    {
+                        customerBuilding = new CustomerBuilding();
+                        customerBuilding.Building_Id = (int)newObj.Building_Id;
+                        customerBuilding.Customer_Id = (int)newObj.Customer_Id;
+                        customerBuildingRepository.Add(customerBuilding);
+                    }
+                }
+                //sync to sharepoint
+                newObj = sharePointFolderServices.SyncEquipmentFolder(newObj);
+
+                return newObj;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpDelete("{id}")]
+        public ActionResult<bool> Delete(
+            [FromServices] IDBRepository<OrderEquipment> orderEquipmentRepo,
+            int id)
+        {
+            var orderEquipments = orderEquipmentRepo.GetMultiple(x => x.Equipment_Id == id);
+            if (orderEquipments != null && orderEquipments.Count > 0)
+            {
+                throw new Exception("Cannot delete! Equipment is used in Orders.");
+            }
+
+            var obj = _dBRepository.GetSingle(x => x.Id == id);
+            if (obj != null)
+            {
+                return _dBRepository.Delete(obj);
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpDelete]
+        [Route("delete_multiple")]
+        public ActionResult<bool> DeleteMultiple(
+            [FromServices] IDBRepository<OrderEquipment> orderEquipmentRepo,
+            MultipleIntIds ids)
+        {
+            if (ids != null && ids.ids != null)
+            {
+                var objs = _dBRepository.GetMultiple(x => ids.ids.Contains(x.Id));
+                foreach (var obj in objs)
+                {
+                    var orderEquipments = orderEquipmentRepo.GetMultiple(x => x.Equipment_Id == obj.Id);
+                    if (orderEquipments != null && orderEquipments.Count > 0)
+                    {
+                        throw new Exception("Cannot delete! Equipment is used in Orders.");
+                    }
+
+                    _dBRepository.Delete(obj);
+                }
+                return true;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+    }
+}

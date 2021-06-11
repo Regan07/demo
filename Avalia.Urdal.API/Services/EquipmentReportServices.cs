@@ -1,0 +1,236 @@
+﻿using Avalia.Urdal.API.Helpers;
+using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.Models;
+using Newtonsoft.Json;
+using OfficeOpenXml;
+using OfficeOpenXml.Style;
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+
+namespace Avalia.Urdal.API.Services
+{
+    public class EquipmentReportServices : IEquipmentReportServices
+    {
+        private readonly IDBRepository<Equipment> _equipmentRepository;
+        private readonly IDBRepository<Customer> _customerRepository;
+        private readonly IDBRepository<Building> _buildingRepository;
+        private readonly IDBRepository<Order> _orderRepository;
+        private readonly IDBRepository<OrderEquipment> _orderEquipmentRepository;
+        private readonly IDBRepository<User> _userRepository;
+
+        public EquipmentReportServices(IDBRepository<Equipment> equipmentRepository,
+            IDBRepository<Customer> customerRepository,
+            IDBRepository<Building> buildingRepository,
+            IDBRepository<Order> orderRepository,
+            IDBRepository<OrderEquipment> orderEquipmentRepository,
+            IDBRepository<User> userRepository)
+        {
+            _equipmentRepository = equipmentRepository;
+            _customerRepository = customerRepository;
+            _buildingRepository = buildingRepository;
+            _orderRepository = orderRepository;
+            _orderEquipmentRepository = orderEquipmentRepository;
+            _userRepository = userRepository;
+        }
+
+        public List<EquipmentOverAllReportResult> GetEquipmentOverAllReports(EquipmentOverAllReportFilter filter)
+        {
+            List<EquipmentOverAllReportResult> equipmentOverAllReportResults = new List<EquipmentOverAllReportResult>();
+            var allEquipments = _equipmentRepository.GetAll();
+            var allOrders = _orderRepository.GetAll();
+            var allBuildings = _buildingRepository.GetAll();
+            var allCustomers = _customerRepository.GetAll();
+            var allOrderEquipments = _orderEquipmentRepository.GetAll();
+            var allUsers = _userRepository.GetAll();
+            if (filter != null)
+            {
+                if(filter.Customer_Id != 0)
+                {
+                    allOrders = allOrders.Where(x => x.CustomerId == filter.Customer_Id).ToList();
+                    allEquipments = allEquipments.Where(x => x.Customer_Id != null && x.Customer_Id == filter.Customer_Id).ToList();
+
+                }
+
+                if(filter.Building_Id != 0)
+                {
+                    allEquipments = allEquipments.Where(x => x.Building_Id != null && x.Building_Id == filter.Building_Id).ToList();
+                }
+
+                if(filter.Show_Not_Planned != null && (bool)filter.Show_Not_Planned)
+                {
+                    allOrders = allOrders.Where(x => x.StartDate == null).ToList();
+                }
+                else
+                {
+                    if (filter.Start != null)
+                    {
+                        allOrders = allOrders.Where(x => x.StartDate >= filter.Start).ToList();
+                    }
+
+                    if (filter.End != null)
+                    {
+                        allOrders = allOrders.Where(x => x.StartDate <= filter.End).ToList();
+                    }
+                }
+                
+            }
+
+            foreach (var item in allEquipments)
+            {
+                EquipmentOverAllReportResult reportResult = new EquipmentOverAllReportResult();
+                reportResult.Equipment = item;
+                var buildingObj = allBuildings.FirstOrDefault(x => x.Id == item.Building_Id);
+                if(buildingObj != null)
+                {
+                    reportResult.Building_Name = $"{buildingObj.Short_Name}, {buildingObj.Address}";
+                }
+                var customerObj = allCustomers.FirstOrDefault(x => x.Id == item.Customer_Id);
+                if(customerObj != null)
+                {
+                    reportResult.Customer_Name = customerObj.Name;
+                }
+                var currentEquipmentOrderIds = allOrderEquipments.Where(x => x.Equipment_Id == item.Id).Select(x =>x.Order_Id);
+                var orderObjs = allOrders.Where(x => currentEquipmentOrderIds.Contains(x.Id)).OrderByDescending(x => x.StartDate);
+                if(orderObjs != null && orderObjs.Count() > 0)
+                {
+                    var orderObj = orderObjs.FirstOrDefault();
+                    reportResult.Order_Name = orderObj.Number != null ? orderObj.Number.ToString() : string.Empty;
+
+                    reportResult.OrderId = orderObj.Id;
+                    reportResult.Status = orderObj.Status ?? 0;
+                    reportResult.Responsible_Id = orderObj.Responsible_Id;
+                    reportResult.SharePoint_Id = orderObj.SharePoint_Id;
+                    reportResult.ProjectLead_Id = orderObj.ProjectLead_Id;
+                    reportResult.Participant = orderObj.Participant;
+
+                    reportResult.Last_Service_Date = orderObj.StartDate;
+
+                    string technicians = string.Empty;
+                    if(orderObj.Responsible_Id != null)
+                    {
+                        var responsibleObj = allUsers.FirstOrDefault(x => x.Id == orderObj.Responsible_Id);
+                        if (responsibleObj != null)
+                        {
+                            if (!string.IsNullOrEmpty(responsibleObj.Initial))
+                            {
+                                technicians = responsibleObj.Initial;
+                            }
+                            else
+                            {
+                                technicians = CommonHelper.GetInitialFromName(responsibleObj.Name);
+                            }
+                        }
+                    }
+                    
+                    if(!string.IsNullOrEmpty(orderObj.Participant))
+                    {
+                        string initial = string.Empty;
+                        var participants = JsonConvert.DeserializeObject<List<int>>(orderObj.Participant);
+                        if(participants != null && participants.Count > 0)
+                        {
+                            var participantObj = allUsers.FirstOrDefault(x => x.Id == participants[0]);
+                            if (participantObj != null)
+                            {
+                                if (!string.IsNullOrEmpty(participantObj.Initial))
+                                {
+                                    initial = participantObj.Initial;
+                                }
+                                else
+                                {
+                                    initial = CommonHelper.GetInitialFromName(participantObj.Name);
+                                }
+
+                                if (!string.IsNullOrEmpty(technicians))
+                                {
+                                    technicians = technicians + " " + initial;
+                                }
+                                else
+                                {
+                                    technicians = initial;
+                                }
+                            }
+                        }
+                    }
+                    reportResult.Technicians = technicians;
+
+                    equipmentOverAllReportResults.Add(reportResult);
+                }
+                
+            }
+            return equipmentOverAllReportResults;
+        }
+
+        public string GenerateOverallReportExcel(List<EquipmentOverAllReportResult> records)
+        {
+            string tempDir = CommonHelper.GetTempFolderPath();
+            string filePath = tempDir + "Rapport_Anleggsoversikt_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
+            FileInfo file = new FileInfo(filePath);
+            using (ExcelPackage package = new ExcelPackage(file))
+            {
+                // add a new worksheet to the empty workbook
+                ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("Rapport");
+
+                int row = 0;
+
+                //Headers
+                row++;
+                worksheet.Cells[$"A{row}"].Value = "Anleggsnr";
+                worksheet.Cells[$"A{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"B{row}"].Value = "Serienummer";
+                worksheet.Cells[$"B{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"C{row}"].Value = "Strekkode";
+                worksheet.Cells[$"C{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"D{row}"].Value = "Utstyrsmaskin";
+                worksheet.Cells[$"D{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"E{row}"].Value = "Kundenavn";
+                worksheet.Cells[$"E{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"F{row}"].Value = "Bygning";
+                worksheet.Cells[$"F{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"G{row}"].Value = "Ordre Nr.";
+                worksheet.Cells[$"G{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"H{row}"].Value = "Siste servicedato";
+                worksheet.Cells[$"H{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"I{row}"].Value = "Teknikere";
+                worksheet.Cells[$"I{row}"].Style.Font.Bold = true;
+
+                foreach (var item in records)
+                {
+
+                    row++;
+                    worksheet.Cells[$"A{row}"].Value = item.Equipment.Number;
+                    worksheet.Cells[$"A{row}"].AutoFitColumns();
+                    worksheet.Cells[$"B{row}"].Value = item.Equipment.Serial_Number;
+                    worksheet.Cells[$"B{row}"].AutoFitColumns();
+                    worksheet.Cells[$"C{row}"].Value = item.Equipment.Barcode;
+                    worksheet.Cells[$"C{row}"].AutoFitColumns();
+
+                    worksheet.Cells[$"D{row}"].Value = item.Equipment.Machine;
+                    worksheet.Cells[$"D{row}"].AutoFitColumns();
+                    //Date
+                    worksheet.Cells[$"E{row}"].Value = item.Customer_Name;
+                    worksheet.Cells[$"E{row}"].AutoFitColumns();
+                    //Amount 
+                    worksheet.Cells[$"F{row}"].Value = item.Building_Name;
+                    worksheet.Cells[$"F{row}"].AutoFitColumns();
+                    //Faktura 
+                    worksheet.Cells[$"G{row}"].Value = item.Order_Name;
+                    worksheet.Cells[$"G{row}"].AutoFitColumns();
+                    //Break
+                    worksheet.Cells[$"H{row}"].Value = item.Last_Service_Date != null ? item.Last_Service_Date.Value.ToString("dd.MM.yyyy") : string.Empty;
+                    worksheet.Cells[$"H{row}"].AutoFitColumns();
+
+                    worksheet.Cells[$"I{row}"].Value = item.Technicians;
+                    worksheet.Cells[$"I{row}"].AutoFitColumns();
+                }
+                package.Save(); //Save the workbook.
+            }
+            return filePath;
+        }
+    }
+}

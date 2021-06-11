@@ -1,0 +1,35 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+
+namespace Avalia.Urdal.API.Models
+{
+    public class ProductViewModel
+    {
+        public bool Is_Hour { get; set; }
+        public bool Is_Product { get; set; }
+        public bool Is_Akonto { get; set; }
+        
+        public int Id { get; set; }
+        public int? Product_Id { get; set; }
+        public string Number { get; set; }
+        public string Name { get; set; }
+        public string Comments { get; set; }
+        public DateTime? Date { get; set; }
+        public string User { get; set; }
+        public string Unit { get; set; }
+        public decimal Amount { get; set; }
+        public decimal To_Invoice { get; set; }
+        public decimal Cost { get; set; }
+        public decimal Total_Cost { get; set; }
+        public decimal Sale_Price { get; set; }
+        public decimal Discount { get; set; }
+        public decimal Total { get; set; }
+        public decimal DG { get; set; }
+        public string Invoiced { get; set; }
+        public int Invoice_Id { get; set; }
+        public int? Order_Index { get; set; }
+        public bool? Is_Excluded { get; set; }
+    }
+}

@@ -1,0 +1,147 @@
+﻿using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+
+namespace Avalia.Urdal.API.Models
+{
+    public class OrderHourReport
+    {
+    }
+
+    public class HourReportsByWorkType
+    {
+        public int OrderId { get; set; }
+        public string OrderNumber { get; set; }
+        public string CustomerName { get; set; }
+        public string WorkTypeName { get; set; }
+        public string SharePoint_Id { get; set; }
+        public int? Responsible_Id { get; set; }
+        public string Participant { get; set; }
+        public int? ProjectLead_Id { get; set; }
+        public int? Status { get; set; }
+        // public string OrderName { get; set; }
+        public List<HoursInDetail> Hours { get; set; }
+    }
+
+    public class HourReportsByOrder
+    {
+        public int OrderId { get; set; }
+        public string OrderNumber { get; set; }
+        public string CustomerName { get; set; }
+        public string SharePoint_Id { get; set; }
+        public int? Responsible_Id { get; set; }
+        public string Participant { get; set; }
+        public int? ProjectLead_Id { get; set; }
+        public int? Status { get; set; }
+        // public string OrderName { get; set; }
+        public List<HoursInDetail> Hours { get; set; }
+    }
+
+    public class HourReportsByEmployee
+    {
+        public int EmployeeId { get; set; }
+        public string EmployeeName { get; set; }
+        public List<HourReportsByWorkType> Orders { get; set; }
+    }
+
+    public class HourReportsByCustomer
+    {
+        public int CustomerId { get; set; }
+        public string CustomerName { get; set; }
+        public List<HourReportsByWorkType> Orders { get; set; }
+    }
+
+    public class OrderReportRequestModel
+    {
+        public List<int> Customers { get; set; }
+        public DateTime? StartDate { get; set; }
+        public DateTime? EndDate { get; set; }
+        public List<int> Status { get; set; }
+        public int? Category_Id { get; set; }
+        public int? Type_Id { get; set; }
+    }
+
+    public class OrderReportResult
+    {
+        public int Id { get; set; }
+        public string Number { get; set; }
+        public string Name { get; set; }
+
+        public string SharePoint_Id { get; set; }
+        public int? Responsible_Id { get; set; }
+        public string Participant { get; set; }
+        public int? ProjectLead_Id { get; set; }
+        public int? Status { get; set; }
+
+        public string Customer_Name { get; set; }
+        public DateTime? StartDate { get; set; }
+        public DateTime? EndDate { get; set; }
+        public decimal TotalHours { get; set; }
+        public decimal HoursCost { get; set; }
+        public decimal MaterialCost { get; set; }
+        public decimal Invoiced_Excl_Vat { get; set; }
+        public decimal Invoiced_Incl_Vat { get; set; }
+        public decimal Total_Uninvoiced_Cost { get; set; }
+        public decimal Total_Cost { get; set; }
+        public decimal Total_Db { get; set; }
+        public List<ProductView> Products { get; set; }
+    }
+
+    public class OrderProductRequest
+    {
+        public List<int> Products { get; set; }
+        public List<int> ProductTypes { get; set; }
+        public int Customer { get; set; }
+        public int Order { get; set; }
+        public DateTime? Start { get; set; }
+        public DateTime? End { get; set; }
+    }
+
+    public class OrderProductReportResultView
+    {
+        public List<OrderProductReportResult> OrderProducts { get; set; }
+        public float Total_UsedQty { get; set; }
+        public float? Total_Cost { get; set; }
+        public float? Total_Sale_Price { get; set; }
+        public float? Total_Db { get; set; }
+    }
+
+    public class OrderProductReportResult
+    {
+        public int Id { get; set; }
+        public string CustomerName { get; set; }
+        public int OrderId { get; set; }
+        public string OrderNumber { get; set; }
+        public string OrderName { get; set; }
+
+        public string SharePoint_Id { get; set; }
+        public int? Responsible_Id { get; set; }
+        public string Participant { get; set; }
+        public int? ProjectLead_Id { get; set; }
+        public int? Status { get; set; }
+
+        public string ProductNumber { get; set; }
+        public string ProductName { get; set; }
+        public string ProductType { get; set; }
+        public float UsedQty { get; set; }
+        public DateTime? UsedDate { get; set; }
+        public string UsedBy { get; set; }
+        public float? Cost { get; set; }
+        public float? Sale_Price { get; set; }
+        public float? Db { get; set; }
+    }
+
+    public class ProductView
+    {
+        public int Id { get; set; }
+        public string Number { get; set; }
+        public string Name { get; set; }
+        public float Qty { get; set; }
+        public DateTime? Used { get; set; }
+        public decimal Price { get; set; }
+        public decimal Cost { get; set; }
+    }
+}

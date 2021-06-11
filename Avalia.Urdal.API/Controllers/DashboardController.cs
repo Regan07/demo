@@ -1,0 +1,141 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services;
+using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO;
+using Dapper;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+
+namespace Avalia.Urdal.API.Controllers
+{
+    [Authorize]
+    [ServiceFilter(typeof(WebVersionCheckingFilter))]
+    [Route("api/[controller]")]
+    [ApiController]
+    public class DashboardController : ControllerBase
+    {
+        private readonly IDashboardServices _dashboardServices;
+        private readonly IAuthServices _authServices;
+        public DashboardController(IDashboardServices dashboardServices,
+            IAuthServices authServices)
+        {
+            _dashboardServices = dashboardServices;
+            _authServices = authServices;
+        }
+
+        [HttpGet]
+        [Route("get_widgets_data")]
+        public ActionResult<DashboardWidetResult> GetDashboardWidgets(bool fromPwa = false)
+        {
+            return _dashboardServices.GetDashboardData(fromPwa);
+        }
+
+        [HttpGet]
+        [Route("get_dashboard_resultsets")]
+        public ActionResult<DashboardWrapper> GetDashboard()
+        {
+            return _dashboardServices.GetDashboard();
+        }
+
+        [HttpPost]
+        [Route("get_orders")]
+        public ActionResult<BarChart> GetOrders(DashboardOrderFilter filter)
+        {
+            return _dashboardServices.GetOrderData(filter);
+        }
+
+        [HttpGet]
+        [Route("homepage_search")]
+        public ActionResult<HomePageSearchResult> SearchOnHomePage(
+            [FromServices] IDBProcedureRepository dBProcedureRepository,
+            [FromServices] IDBRepository<Equipment> equipmentRepository,
+            [FromServices]IDBRepository<User> _usersRepository,
+            string search_term, bool fromPwa = false)
+        {
+            HomePageSearchResult searchResult = new HomePageSearchResult();
+
+            //get orders
+            {
+               
+                int sortOrder = 0;//0 - ASC , 1 - DESC
+                
+                int length = 5;
+
+                if (search_term == null)
+                {
+                    search_term = string.Empty;
+                }
+
+                DynamicParameters parameters = new DynamicParameters();
+                parameters.Add("@customerid", 0);
+                parameters.Add("@responsibleid", "");
+                parameters.Add("@projectleadid", 0);
+                parameters.Add("@typeid", 0);
+                parameters.Add("@search", search_term);
+
+                int offset = 0;
+
+                parameters.Add("@offset", offset);
+                parameters.Add("@limit", length);
+
+                parameters.Add("@sortcolumn", "id");
+                parameters.Add("@order", sortOrder);
+                string status = string.Empty;
+                //restrict controlled & invoiced status orders to technician
+                //var userObj = _usersRepository.GetSingle(x => x.Id == _authServices.GetUserId());
+                //if (userObj != null && userObj.Role_Id == Constants.USER_ROLE_TECHNICIAN)
+                //{
+                //    status = $"{Constants.CUSTOMER_ORDER_STATE_TO_BE_ASSIGNED}," +
+                //        $"{Constants.CUSTOMER_ORDER_STATE_ONGOING},{Constants.CUSTOMER_ORDER_STATE_COMPLETED}";
+                //}
+
+                parameters.Add("@status", status);
+
+                var items = new List<OrderPaginationModel>();
+                //if (fromPwa)
+                //{
+                //    var userId = _authServices.GetUserId();
+                //    parameters.Add("@user_id", userId);
+                //    items = dBProcedureRepository.PaginateOrdersForPwa(parameters);
+                //}
+                //else
+                //{
+                // as per #8397 the homepage search should bring all orders
+                items = dBProcedureRepository.PaginateOrders(parameters);
+                //}
+                
+                if(items != null && items.Count > 0)
+                {
+                    searchResult.Module = 1;//Order
+                    searchResult.Id = items.FirstOrDefault().Id;
+                    return searchResult;
+                }
+            }
+
+            //get equipments
+            {
+                search_term = search_term.ToLower();
+                var equipments = equipmentRepository.GetMultiple(x => (x.Barcode !=  null && x.Barcode.ToLower().Contains(search_term)) 
+                                                                    || (x.Number != null && x.Number.ToLower().Contains(search_term)) 
+                                                                    || (x.Serial_Number != null && x.Serial_Number.ToLower().Contains(search_term)) 
+                                                                );
+                if(equipments != null && equipments.Count > 0)
+                {
+                    searchResult.Module = 2;//Equipment
+                    searchResult.Id = equipments.FirstOrDefault().Id;
+                    return searchResult;
+                }
+            }
+
+            return searchResult;
+        }
+    }
+}

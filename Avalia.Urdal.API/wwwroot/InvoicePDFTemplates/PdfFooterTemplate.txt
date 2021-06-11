@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+        <script>
+        function setFooter() {
+          var vars={};
+          var x=document.location.search.substring(1).split('&');
+          for (var i in x) {var z=x[i].split('=',2);vars[z[0]] = unescape(z[1]);}
+          var x=['topage','page'];
+          for (var i in x) {
+            var y = document.getElementsByClassName(x[i]);
+            for (var j=0; j<y.length; ++j) y[j].textContent = vars[x[i]];
+
+			if(vars['page'] > 1){ 
+                document.getElementById("firstPage").style.display = "none";
+            }
+          }
+        }
+
+        </script>
+        <style>
+        	html {
+              font-family: 'Roboto', sans-serif;
+    		  font-size: 14px;
+    		}
+            .borderbottom {
+              border-bottom: 1px solid !important;
+            }
+            .bordertop {
+              border-top: 1px solid !important;
+            }
+            .bottom_border {
+              border-bottom: 0.5px solid black;
+            }
+        </style>
+    </head>
+    <body onload="setFooter()">
+		<form id="firstPage">
+            <table align="center" border="0" cellpadding="4" cellspacing="0" class="table table-hover custom-table rep-style border-none" height="10px" width="100%">
+                <tr class="border-none">
+                    <td align="left" class="border-none" valign="top" width="100%">
+                        <span>{{standard_invoice_text}}</span>
+                    </td>
+                </tr>
+            </table>
+            <table align="center" border="0" cellpadding="4" cellspacing="0" class="table bordertop table-bordered table-hover custom-table rep-style" height="20px" width="100%">
+                <tbody>
+                  <tr width="100%">
+                  <td width="20%"><b>Forfallsdato:</b></td>
+                  <td width="20%">{{due_date}}</td>
+                  <td width="20%"><b>Konto:</b></td>
+                  <td width="20%">{{account_number}}</td>
+                  </tr>
+                  <tr width="100%">
+                  <td width="20%"><b>Fakturabeløp:</b></td>
+                  <td width="20%">{{invoiceTotal}} NOK</td>
+                  <td width="20%"><b>KID:</b></td>
+                  <td width="20%">{{kidNumber}}</td>
+                  </tr>
+              </tbody>
+            </table>
+            <table align="center" border="0" cellpadding="1" cellspacing="0" class="table bordertop table-bordered table-hover custom-table rep-style" width="100%">
+                <tbody>
+                    <tr width="100%" >
+                    <td width="20%"><b>Besøksadresse:</b></td>
+                    <td width="20%"><b>Postadresse:</b></td>
+                    <td width="20%"><b>Telefonnummer:</b></td>
+                    <td width="20%">{{phone}}</td>
+                    </tr>
+                    <tr width="100%">
+                    <td width="20%" style="white-space: pre-line;" rowspan="4">{{company_information}}</td>
+                    <td width="20%" style="white-space: pre-line;" rowspan="4">{{post_address}}</td>
+                    </tr>
+                    <tr width="100%">
+                    <td width="20%"><b>E-post:</b></td>
+                    <td width="20%">{{email}}</td>
+                    </tr>
+                    <tr width="100%">
+                    <td width="20%"><b>Org.nr:</b></td>
+                    <td width="20%">{{organization_number}}</td>
+                    </tr>
+			    </tbody>
+            </table>
+         </form>
+	</body>
+</html>

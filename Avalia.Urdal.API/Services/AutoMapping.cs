@@ -1,0 +1,29 @@
+﻿using AutoMapper;
+using Avalia.Urdal.API.Models;
+using Avalia.Urdal.DAL.Models;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+
+namespace Avalia.Urdal.API.Services
+{
+    public class AutoMapping : Profile
+    {
+        public AutoMapping()
+        {
+            CreateMap<Equipment, EquipmentViewModel>();
+            CreateMap<Equipment, EquipmentViewWithBuilding>();
+            CreateMap<Invoice, InvoiceHistory>();
+            CreateMap<InvoiceItem, InvoiceItemHistory>();
+            CreateMap<InvoiceHistory, InvoiceHistoryView>();
+            CreateMap<InvoiceItemHistory, InvoiceItemHistoryView>();
+            CreateMap<OrderOverview, InvoiceItem>();
+            CreateMap<InvoiceItem, OrderOverview>();
+            CreateMap<InvoiceActivity, InvoiceActivityReportResult>();
+            CreateMap<User, EmployeeViewModel>();
+            CreateMap<DrainFill, DrainFillHistory>();
+            CreateMap<DrainFill, DrainFillViewModel>();
+        }
+    }
+}

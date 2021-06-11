@@ -1,0 +1,20 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Text;
+
+namespace Avalia.Urdal.DTO
+{
+    public class OrderHourReportFilter
+    {
+        public int Type { get; set; } //(1=per project, 2=per activities, 3=per customer)
+        public List<int> Orders { get; set; }
+        public List<int> Customers { get; set; }
+        public bool ShowOnlySum { get; set; }
+        public List<int> Employees { get; set; }
+        public DateTime? From { get; set; }
+        public DateTime? Till { get; set; }
+        public List<int> WorkTypes { get; set; }
+        public List<string> Status { get; set; }//'not_delivered', 'delivered', 'not_approved', 'approved'
+        public string VisibleFileName { get; set; }
+    }
+}

@@ -1,0 +1,41 @@
+﻿using Avalia.Urdal.DAL.Models;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+
+namespace Avalia.Urdal.API.Models
+{
+    public class OrderEquipmentChecklist : EquipmentChecklistViewModel
+    {
+        public string Equipment_SharePoint_Id { get; set; }
+    }
+
+    public class EquipmentChecklistViewModel
+    {
+        public int Id { get; set; }
+        public int Equipment_Id { get; set; }
+        public string Equipment_Name { get; set; }
+        public string Equipment_Number { get; set; }
+        public string Equipment_Serial_Number { get; set; }
+        public string Equipment_Barcode { get; set; }
+        public string Equipment_Model_Name { get; set; }
+        public string Equipment_Fabricate_Name { get; set; }
+        public string Checklist_Id { get; set; }
+        public string Name { get; set; }
+        public string Form_Id { get; set; }
+        public DateTime? Updated_On { get; set; }
+        public int Updated_By { get; set; }
+        public string Updated_By_Name { get; set; }
+        public string Updated_By_Initial { get; set; }
+        public int Status { get; set; }
+        public string SharePoint_Id { get; set; }
+
+        public int? Order_Number { get; set; }
+        public int Order_Id { get; set; }
+
+        public bool? IncludeFillAndDrain { get; set; }
+        public DrainFillViewModel DrainFill { get; set; }
+    }
+
+}

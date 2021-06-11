@@ -1,0 +1,881 @@
+﻿using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.API.Helpers;
+using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.Models;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Configuration;
+using OfficeOpenXml;
+using ProcessDrive.Libs.PDOData;
+using ProcessDrive.Libs.PDOData.Models;
+using Shark.PdfConvert;
+
+namespace Avalia.Urdal.API.Controllers
+{
+    [Authorize]
+    [ServiceFilter(typeof(WebVersionCheckingFilter))]
+    [Route("api/[controller]")]
+    [ApiController]
+    public class OrderProductsController : ControllerBase
+    {
+        private readonly IDBRepository<OrderProduct> _dBRepository;
+        private readonly IDBRepository<Product> _productRepository;
+        private readonly IDBRepository<ProductType> _productTypeRepository;
+        private readonly IDBRepository<Customer> _customerRepository;
+        private readonly IDBRepository<User> _userRepository;
+        private readonly IDBRepository<Order> _orderRepository;
+        private readonly IDBRepository<InvoiceItem> _invoiceItemRepository;
+        private readonly IDBRepository<OrderOverview> _orderOverviewRepository;
+        private readonly IConfiguration _configuration;
+        private readonly ISmtpConfiguration _smtpConfiguration;
+        private readonly IAuthServices _authServices;
+        public OrderProductsController(IDBRepository<OrderProduct> dBRepository,
+            IDBRepository<Product> productRepository,
+            IDBRepository<ProductType> productTypeRepository,
+            IDBRepository<Customer> customerRepository,
+            IDBRepository<User> userRepository,
+            IDBRepository<Order> orderRepository,
+            IDBRepository<InvoiceItem> invoiceItemRepository,
+            IDBRepository<OrderOverview> orderOverviewRepository,
+            IConfiguration configuration,
+            ISmtpConfiguration smtpConfiguration,
+            IAuthServices authServices)
+        {
+            _dBRepository = dBRepository;
+            _productRepository = productRepository;
+            _productTypeRepository = productTypeRepository;
+            _customerRepository = customerRepository;
+            _userRepository = userRepository;
+            _orderRepository = orderRepository;
+            _invoiceItemRepository = invoiceItemRepository;
+            _orderOverviewRepository = orderOverviewRepository;
+            _configuration = configuration;
+            _smtpConfiguration = smtpConfiguration;
+            _authServices = authServices;
+        }
+
+        [HttpGet]
+        public ActionResult<List<OrderProduct>> Get()
+        {
+            return _dBRepository.GetAll();
+        }
+
+        [HttpGet("{id}")]
+        public ActionResult<OrderProduct> Get(int id)
+        {
+            var obj = _dBRepository.GetSingle(x => x.Id == id);
+            if (obj != null)
+            {
+                return obj;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpPost]
+        [Route("query")]
+        public ActionResult<dynamic> Query([FromServices] IPDOData<OrderProduct> pDOData, PDOQuery query)//, Query query
+        {
+            var result = pDOData.Run(query);
+            return result;
+        }
+
+        [HttpGet]
+        [Route("products_available_for_invoice/{order_id}")]
+        public ActionResult<bool> ProductsAvailForInvoice(
+            [FromServices]IDBRepository<OrderOverview> orderOverviewRepository,
+            int order_id)
+        {
+            var records = orderOverviewRepository.GetMultiple(x => x.Order_Id == order_id &&
+            x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT &&
+            (x.Invoice_Id == null || x.Invoice_Id == 0));
+            if(records != null && records.Count > 0)
+            {
+                return true;
+            }
+            return false;
+        }
+
+        [HttpPost]
+        public ActionResult<OrderProduct> Post(
+            [FromServices]IOrderOverviewServices orderOverviewServices,
+            OrderProduct obj)
+        {
+            obj.UserId = _authServices.GetUserId();
+            var newObj = _dBRepository.Add(obj);
+
+            orderOverviewServices.AddOrUpdateFromProduct(new List<OrderProduct> { newObj });
+
+            return newObj;
+        }
+
+        [HttpPut("{id}")]
+        public ActionResult<OrderProduct> Put(
+            [FromServices]IOrderOverviewServices orderOverviewServices,
+            int id, OrderProduct orderProduct)
+        {
+            var obj = _dBRepository.GetSingle(x => x.Id == id);
+            if (obj != null)
+            {
+                orderProduct.Id = obj.Id;
+                orderProduct.UserId = _authServices.GetUserId();
+                var newObj = _dBRepository.Update(orderProduct);
+
+                orderOverviewServices.AddOrUpdateFromProduct(new List<OrderProduct> { newObj });
+
+                return newObj;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpPost]
+        [Route("bulk_save/{id}")]
+        public ActionResult<bool> BulkUpdate(
+            [FromServices]IOrderOverviewServices orderOverviewServices,
+            int id, [FromBody] List<OrderProduct> list)
+        {
+            if (list != null)
+            {
+                
+                for (int i = 0; i < list.Count; i++)
+                {
+                    list[i].OrderId = id;
+                    list[i].UserId = _authServices.GetUserId();
+                    if (list[i].Id != 0)
+                    {
+                        list[i] = _dBRepository.Update(list[i]);
+                    }
+                    else
+                    {
+                        list[i] = _dBRepository.Add(list[i]);
+                    }
+                }
+                orderOverviewServices.AddOrUpdateFromProduct(list);
+            }
+            return true;
+        }
+
+        [HttpDelete("{id}")]
+        public ActionResult<bool> Delete(int id)
+        {
+            var obj = _dBRepository.GetSingle(x => x.Id == id);
+            if (obj != null)
+            {
+                _dBRepository.Delete(obj);
+
+                var overViewObj = _orderOverviewRepository.GetSingle(x => x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT && x.Entry_Id == obj.Id);
+                if(overViewObj != null)
+                {
+                    _orderOverviewRepository.Delete(overViewObj);
+                }
+                return true;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpDelete]
+        [Route("delete_multiple")]
+        public ActionResult<bool> DeleteMultiple(MultipleIntIds ids)
+        {
+            if (ids != null && ids.ids != null)
+            {
+                var objs = _dBRepository.GetMultiple(x => ids.ids.Contains(x.Id));
+                foreach (var obj in objs)
+                {
+                    _dBRepository.Delete(obj);
+
+                    var overViewObj = _orderOverviewRepository.GetSingle(x => x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT && x.Entry_Id == obj.Id);
+                    if (overViewObj != null)
+                    {
+                        _orderOverviewRepository.Delete(overViewObj);
+                    }
+                }
+
+                return true;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpPost]
+        [Route("generate_report")]
+        public ActionResult<OrderProductReportResultView> GetReports(OrderProductRequest request)
+        {
+            return GetOrderProductReportResultView(request);
+        }
+
+        [HttpPost]
+        [Route("generate_report_per_employee")]
+        public ActionResult<List<ProductUsagePerEmployeeReportResult>> GetReportsPerEmployee(ProductUsagePerEmployeeReportFilter request)
+        {
+            return GetProductUsagePerEmployeeReportResult(request);
+        }
+
+        [HttpPost]
+        [Route("generate_xlsx")]
+        public ActionResult<string> GenerateXlsxReport(OrderProductRequest filter)
+        {
+            var results = GetReportResult(filter);
+            return Path.GetFileName(GenerateExcel(results));
+        }
+
+        [HttpPost]
+        [Route("generate_xlsx_report_per_employee")]
+        public ActionResult<string> GenerateXlsxReportPerEmployee(ProductUsagePerEmployeeReportFilter filter)
+        {
+            var results = GetProductUsagePerEmployeeReportResult(filter);
+            return Path.GetFileName(GenerateExcelForProductUsage(results));
+        }
+
+        [HttpPost]
+        [Route("share")]
+        public ActionResult<bool> ShareReport(ShareProductReportModel shareReportModel)
+        {
+            List<AttachmentModel> attachments = new List<AttachmentModel>();
+            if (shareReportModel.FileSendType == 1)//pdf only
+            {
+                string pdfFile = GeneratePdfReport(shareReportModel.Content);
+                AttachmentModel attachment = new AttachmentModel();
+                attachment.OriginalFileName = Path.GetFileName(pdfFile);
+                attachment.PhysicalPath = pdfFile;
+                attachments.Add(attachment);
+            }
+            else if (shareReportModel.FileSendType == 2)//only xlsx
+            {
+                var results = GetReportResult(shareReportModel.Request);
+                string xlsxFile = GenerateExcel(results);
+                AttachmentModel attachment = new AttachmentModel();
+                attachment.OriginalFileName = Path.GetFileName(xlsxFile);
+                attachment.PhysicalPath = xlsxFile;
+                attachments.Add(attachment);
+            }
+            else if (shareReportModel.FileSendType == 3)//both
+            {
+                string pdfFile = GeneratePdfReport(shareReportModel.Content);
+                AttachmentModel attachment = new AttachmentModel();
+                attachment.OriginalFileName = Path.GetFileName(pdfFile);
+                attachment.PhysicalPath = pdfFile;
+                attachments.Add(attachment);
+                var results = GetReportResult(shareReportModel.Request);
+                string xlsxFile = GenerateExcel(results);
+                AttachmentModel attachment2 = new AttachmentModel();
+                attachment2.OriginalFileName = Path.GetFileName(xlsxFile);
+                attachment2.PhysicalPath = xlsxFile;
+                attachments.Add(attachment2);
+            }
+            MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, $"{_configuration["SystemName"]} Ordrerapport", string.Empty, attachments);
+            return true;
+        }
+
+        [HttpPost]
+        [Route("share_per_employee_report")]
+        public ActionResult<bool> SharePerEmployeeReport(ShareProductUsagePerEmployeeReportModel shareReportModel)
+        {
+            List<AttachmentModel> attachments = new List<AttachmentModel>();
+            if (shareReportModel.FileSendType == 1)//pdf only
+            {
+                string pdfFile = GeneratePdfReport(shareReportModel.Content);
+                AttachmentModel attachment = new AttachmentModel();
+                attachment.OriginalFileName = Path.GetFileName(pdfFile);
+                attachment.PhysicalPath = pdfFile;
+                attachments.Add(attachment);
+            }
+            else if (shareReportModel.FileSendType == 2)//only xlsx
+            {
+                var results = GetProductUsagePerEmployeeReportResult(shareReportModel.Request);
+                string xlsxFile = GenerateExcelForProductUsage(results);
+                AttachmentModel attachment = new AttachmentModel();
+                attachment.OriginalFileName = Path.GetFileName(xlsxFile);
+                attachment.PhysicalPath = xlsxFile;
+                attachments.Add(attachment);
+            }
+            else if (shareReportModel.FileSendType == 3)//both
+            {
+                string pdfFile = GeneratePdfReport(shareReportModel.Content);
+                AttachmentModel attachment = new AttachmentModel();
+                attachment.OriginalFileName = Path.GetFileName(pdfFile);
+                attachment.PhysicalPath = pdfFile;
+                attachments.Add(attachment);
+                var results = GetProductUsagePerEmployeeReportResult(shareReportModel.Request);
+                string xlsxFile = GenerateExcelForProductUsage(results);
+                AttachmentModel attachment2 = new AttachmentModel();
+                attachment2.OriginalFileName = Path.GetFileName(xlsxFile);
+                attachment2.PhysicalPath = xlsxFile;
+                attachments.Add(attachment2);
+            }
+            MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, $"{_configuration["SystemName"]} Ordrerapport", string.Empty, attachments);
+            return true;
+        }
+
+        private OrderProductReportResultView GetOrderProductReportResultView(OrderProductRequest request)
+        {
+            OrderProductReportResultView view = new OrderProductReportResultView();
+            var orderProducts = GetReportResult(request);
+            view.OrderProducts = orderProducts;
+            view.Total_Cost = orderProducts.Sum(x => x.Cost);
+            view.Total_Sale_Price = orderProducts.Sum(x => x.Sale_Price);
+            view.Total_Db = orderProducts.Sum(x => x.Db);
+            view.Total_UsedQty = orderProducts.Sum(x => x.UsedQty);
+            return view;
+        }
+
+        private List<OrderProductReportResult> GetReportResult(OrderProductRequest request)
+        {
+            List<OrderProductReportResult> result = new List<OrderProductReportResult>();
+
+            var getAllOrders = _orderRepository.GetAll();
+            var getAllCustomers = _customerRepository.GetAll();
+            var getAllProducts = _productRepository.GetAll();
+            var getAllUsers = _userRepository.GetAll();
+            //var getAllOrderProducts = _dBRepository.GetAll();
+            var getAllInvoiceItems = _invoiceItemRepository.GetAll();
+            var orderOverviewItems = _orderOverviewRepository.GetMultiple(x => x.Entry_Type == 0 || x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT);
+
+            if (request != null)
+            {
+                if (request.Products != null && request.Products.Count > 0)
+                {
+                  //  getAllOrderProducts = getAllOrderProducts.Where(x => x.ProductId != null && request.Products.Contains((int)x.ProductId)).ToList();
+                    orderOverviewItems = orderOverviewItems.Where(x => x.Product_Id != null && request.Products.Contains((int)x.Product_Id)).ToList();
+                }
+                if(request.ProductTypes != null && request.ProductTypes.Count > 0)
+                {
+                    var productTypesProducts = _productRepository.GetMultiple(x => x.TypeId != null && request.ProductTypes.Contains(x.TypeId ?? 0)).Select(x =>x.Id).ToList();
+                    orderOverviewItems = orderOverviewItems.Where(x => x.Product_Id != null && productTypesProducts.Contains((int)x.Product_Id)).ToList();
+                }
+                if (request.Order != 0)
+                {
+                  //  getAllOrderProducts = getAllOrderProducts.Where(x => x.OrderId == request.Order).ToList();
+                    orderOverviewItems = orderOverviewItems.Where(x => x.Order_Id == request.Order).ToList();
+                }
+                if (request.Customer != 0)
+                {
+                    var customerOrders = getAllOrders.Where(x => x.CustomerId == request.Customer);
+                    var orderIds = customerOrders.Select(x => x.Id);
+                  //  getAllOrderProducts = getAllOrderProducts.Where(x => orderIds.Contains(x.OrderId)).ToList();
+                    orderOverviewItems = orderOverviewItems.Where(x => orderIds.Contains(x.Order_Id)).ToList();
+                }
+
+                if(request.Start != null)
+                {
+                  //  getAllOrderProducts = getAllOrderProducts.Where(x => x.DateUsed != null && x.DateUsed >= request.Start).ToList();
+                    orderOverviewItems = orderOverviewItems.Where(x => x.Created_On != null && x.Created_On >= request.Start).ToList();
+                }
+
+                if (request.End != null)
+                {
+                   // getAllOrderProducts = getAllOrderProducts.Where(x => x.DateUsed != null && x.DateUsed <= request.End).ToList();
+                    orderOverviewItems = orderOverviewItems.Where(x => x.Created_On != null && x.Created_On <= request.End).ToList();
+                }
+            }
+            
+            //if (getAllOrderProducts != null)
+            //{
+            //    foreach (var orderProduct in getAllOrderProducts)
+            //    {
+            //        var getOrder = getAllOrders.Find(x => x.Id == orderProduct.OrderId);
+            //        Customer getCustomer = null;
+            //        if(getOrder != null)
+            //        {
+            //            getCustomer = getAllCustomers.Find(x => x.Id == getOrder.CustomerId);
+            //        }
+                    
+            //        var getProduct = getAllProducts.Find(x => x.Id == orderProduct.ProductId);
+            //        var getUser = getAllUsers.Find(x => x.Id == orderProduct.UserId);
+
+            //        OrderProductReportResult orderResult = new OrderProductReportResult();
+            //        orderResult.Id = orderProduct.Id;
+            //        orderResult.OrderName = getOrder != null ? getOrder.Name : string.Empty;
+            //        orderResult.OrderNumber = getOrder != null ? getOrder.Number.ToString() : string.Empty;
+            //        orderResult.CustomerName = getCustomer != null ? getCustomer.Name : string.Empty;
+            //        orderResult.ProductName = getProduct != null ? getProduct.Name : orderProduct.Product_Text;
+            //        orderResult.ProductNumber = getProduct != null ? getProduct.Number : string.Empty;
+            //        orderResult.UsedBy = getUser != null ? getUser.Name : string.Empty;
+            //        orderResult.UsedDate = orderProduct.DateUsed;
+            //        orderResult.UsedQty = orderProduct.Qty;
+            //        orderResult.Cost = orderProduct.Qty * orderProduct.Cost;
+            //        orderResult.Sale_Price = orderProduct.Qty * orderProduct.Price;
+            //        if(orderProduct.Invoice_Item_Id != null)
+            //        {
+            //            var invoiceItemObj = getAllInvoiceItems.FirstOrDefault(x => x.Id == orderProduct.Invoice_Item_Id);
+            //            if(invoiceItemObj != null)
+            //            {
+            //                orderResult.Db = (float)invoiceItemObj.DB;
+            //            }
+            //        }
+                    
+            //        if(orderResult.Db == null)
+            //        {
+            //            orderResult.Db = orderResult.Sale_Price - orderResult.Cost;
+            //        }
+                    
+            //        result.Add(orderResult);
+            //    }
+            //}
+
+            if(orderOverviewItems != null)
+            {
+                var productTypes = _productTypeRepository.GetAll();
+                foreach (var orderProduct in orderOverviewItems)
+                {
+                    var getOrder = getAllOrders.Find(x => x.Id == orderProduct.Order_Id);
+                    Customer getCustomer = null;
+                    if (getOrder != null)
+                    {
+                        getCustomer = getAllCustomers.Find(x => x.Id == getOrder.CustomerId);
+                    }
+
+                    var getUser = getAllUsers.Find(x => x.Id == orderProduct.Created_By);
+
+                    OrderProductReportResult orderResult = new OrderProductReportResult();
+                    orderResult.Id = orderProduct.Id;
+                    orderResult.OrderName = getOrder != null ? getOrder.Name : string.Empty;
+                    orderResult.OrderNumber = getOrder != null ? getOrder.Number.ToString() : string.Empty;
+
+                    if(getOrder != null)
+                    {
+                        orderResult.OrderId = getOrder.Id;
+                        orderResult.Status = getOrder.Status ?? 0;
+                        orderResult.Responsible_Id = getOrder.Responsible_Id;
+                        orderResult.SharePoint_Id = getOrder.SharePoint_Id;
+                        orderResult.ProjectLead_Id = getOrder.ProjectLead_Id;
+                        orderResult.Participant = getOrder.Participant;
+                    }
+                    
+
+                    orderResult.CustomerName = getCustomer != null ? getCustomer.Name : string.Empty;
+                    orderResult.ProductName =  orderProduct.Description;
+                    orderResult.ProductNumber = orderProduct.Number;
+
+                    var productObj = getAllProducts.FirstOrDefault(x => x.Id == orderProduct.Product_Id);
+                    if(productObj != null)
+                    {
+                        var productType = productTypes.FirstOrDefault(x => x.Id == productObj.TypeId);
+                        if(productType != null)
+                        {
+                            orderResult.ProductType = productType.Name;
+                        }
+                    }
+
+                    orderResult.UsedBy = getUser != null ? getUser.Name : string.Empty;
+                    orderResult.UsedDate = orderProduct.Created_On;
+                    var qty = orderProduct.Qty ?? 0;
+                    orderResult.UsedQty = (float)qty;
+                    var cost = orderProduct.Net_Price ?? 0;
+                    orderResult.Cost = (float)qty * (float)cost;
+                    var price = orderProduct.Base_Price ?? 0;
+                    orderResult.Sale_Price = (float)qty * (float)price;
+                    var db = orderProduct.DB ?? 0;
+                    orderResult.Db = (float)db;
+
+                    result.Add(orderResult);
+                }
+            }
+
+            return result;
+        }
+
+
+        private List<ProductUsagePerEmployeeReportResult> GetProductUsagePerEmployeeReportResult(ProductUsagePerEmployeeReportFilter request)
+        {
+            List<ProductUsagePerEmployeeReportResult> result = new List<ProductUsagePerEmployeeReportResult>();
+
+            var getAllProducts = _productRepository.GetAll();
+            var getAllUsers = _userRepository.GetAll();
+            //var getAllOrderProducts = _dBRepository.GetAll();
+            var getAllInvoiceItems = _invoiceItemRepository.GetAll();
+            var orderOverviewItems = _orderOverviewRepository.GetMultiple(x => x.Entry_Type == 0 || x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT);
+
+            if (request != null)
+            {
+                if(request.Employees != null && request.Employees.Count > 0)
+                {
+                    orderOverviewItems = orderOverviewItems.Where(x => x.Created_By != null && request.Employees.Contains(x.Created_By ?? 0)).ToList();
+                }
+                if (request.Products != null && request.Products.Count > 0)
+                {
+                    orderOverviewItems = orderOverviewItems.Where(x => x.Product_Id != null && request.Products.Contains((int)x.Product_Id)).ToList();
+                }
+                if (request.ProductTypes != null && request.ProductTypes.Count > 0)
+                {
+                    var productTypesProducts = _productRepository.GetMultiple(x => x.TypeId != null && request.ProductTypes.Contains(x.TypeId ?? 0)).Select(x => x.Id).ToList();
+                    orderOverviewItems = orderOverviewItems.Where(x => x.Product_Id != null && productTypesProducts.Contains((int)x.Product_Id)).ToList();
+                }
+                
+                if (request.Start != null)
+                {
+                    orderOverviewItems = orderOverviewItems.Where(x => x.Created_On != null && x.Created_On >= request.Start).ToList();
+                }
+
+                if (request.End != null)
+                {
+                    orderOverviewItems = orderOverviewItems.Where(x => x.Created_On != null && x.Created_On <= request.End).ToList();
+                }
+            }
+
+            if (orderOverviewItems != null)
+            {
+                var productTypes = _productTypeRepository.GetAll();
+                var groupedByEmployeeList = orderOverviewItems.GroupBy(x => x.Created_By);
+                foreach (var groupedByEmployee in groupedByEmployeeList)
+                {
+                    string employeeName = string.Empty;
+                    var userObj = getAllUsers.FirstOrDefault(x => x.Id == groupedByEmployee.Key);
+                    if (userObj != null)
+                    {
+                        employeeName = userObj.Name;
+                    }
+                    ProductUsagePerEmployeeReportResult resultPerEmployee = new ProductUsagePerEmployeeReportResult();
+                    resultPerEmployee.EmployeeName = employeeName;
+                    resultPerEmployee.Products = new List<ProductUsageReportPerProduct>();
+
+                    var groupedByProductList = groupedByEmployee.GroupBy(x => x.Number);
+                    foreach (var groupedByProduct in groupedByProductList)
+                    {
+                        ProductUsageReportPerProduct reportPerProduct = new ProductUsageReportPerProduct();
+                        var firstRecord = groupedByProduct.FirstOrDefault(); 
+                        reportPerProduct.ProductNumber = firstRecord.Number;
+                        if(string.IsNullOrEmpty(firstRecord.Number))
+                        {
+                            reportPerProduct.ProductName = "Mangler varenr";
+                        }
+                        else
+                        {
+                            reportPerProduct.ProductName = firstRecord.Description;
+                        }
+
+                        var productObj = getAllProducts.FirstOrDefault(x => x.Id == firstRecord.Product_Id);
+                        if (productObj != null)
+                        {
+                           var productType = productTypes.FirstOrDefault(x => x.Id == productObj.TypeId);
+                            if (productType != null)
+                            {
+                                reportPerProduct.ProductType = productType.Name;
+                            }
+                        }
+
+                        decimal qty = 0;
+                        decimal costPrice = 0;
+                        decimal salePrice = 0;
+                        decimal db = 0;
+                        foreach (var orderProduct in groupedByProduct)
+                        {
+                            var qtyVal = orderProduct.Qty ?? 0;
+                            var cost = orderProduct.Net_Price ?? 0;
+                            costPrice = costPrice + (qtyVal * cost);
+                            var price = orderProduct.Base_Price ?? 0;
+                            salePrice = salePrice + (qtyVal * price);
+                            var dbVal = orderProduct.DB ?? 0;
+                            db = db + dbVal;
+                            qty = qty + qtyVal;
+                        }
+                        reportPerProduct.UsedQty = (float)qty;
+                        reportPerProduct.Cost = (float)costPrice;
+                        reportPerProduct.Sale_Price = (float)salePrice;
+                        reportPerProduct.Db = (float)db;
+
+                        resultPerEmployee.Products.Add(reportPerProduct);
+                    }
+
+                    resultPerEmployee.TotalQty = resultPerEmployee.Products.Sum(x => x.UsedQty);
+                    resultPerEmployee.TotalCost = resultPerEmployee.Products.Sum(x => x.Cost ?? 0);
+                    resultPerEmployee.TotalSalePrice = resultPerEmployee.Products.Sum(x => x.Sale_Price ?? 0);
+                    resultPerEmployee.TotalDb = resultPerEmployee.Products.Sum(x => x.Db ?? 0);
+                    result.Add(resultPerEmployee);
+                }
+            }
+            return result;
+        }
+
+        private string GenerateExcel(List<OrderProductReportResult> records)
+        {
+            string tempDir = CommonHelper.GetTempFolderPath();
+            string filePath = tempDir + "Rapport_Vareforbruk_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
+            FileInfo file = new FileInfo(filePath);
+            using (ExcelPackage package = new ExcelPackage(file))
+            {
+                ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("Rapport");
+                int row = 0;
+                row++;
+                worksheet.Cells[$"A{row}"].Value = "Kunde";
+                worksheet.Cells[$"B{row}"].Value = "Ordre";
+                worksheet.Cells[$"C{row}"].Value = "Produkt";
+                worksheet.Cells[$"D{row}"].Value = "Antall brukt";
+                worksheet.Cells[$"E{row}"].Value = "Kost";
+                worksheet.Cells[$"F{row}"].Value = "Salgspris";
+                worksheet.Cells[$"G{row}"].Value = "DB";
+                worksheet.Cells[$"H{row}"].Value = "Brukt av";
+                worksheet.Cells[$"I{row}"].Value = "Dato";
+
+                foreach (var item in records)
+                {
+                    row++;
+                    worksheet.Cells[$"A{row}"].Value = item.CustomerName;
+                    worksheet.Cells[$"A{row}"].AutoFitColumns();
+                    worksheet.Cells[$"B{row}"].Value = $"{item.OrderNumber}";
+                    worksheet.Cells[$"B{row}"].AutoFitColumns();
+                    string productName = item.ProductName;
+                    if (!string.IsNullOrEmpty(item.ProductNumber))
+                    {
+                        productName = $"{item.ProductNumber} - {item.ProductName}";
+                    }
+                    worksheet.Cells[$"C{row}"].Value = productName;
+                    worksheet.Cells[$"C{row}"].AutoFitColumns();
+                    {
+                        var value = Math.Round(item.UsedQty, 2);
+                        if(value != 0)
+                        {
+                            worksheet.Cells[$"D{row}"].Value = value;
+                            worksheet.Cells[$"D{row}"].AutoFitColumns();
+                            worksheet.Cells[$"D{row}"].Style.Numberformat.Format = "# ###.00";
+                        }
+                        
+                    }
+                    {
+                        var value = Math.Round(item.Cost ?? 0, 2);
+                        if(value != 0)
+                        {
+                            worksheet.Cells[$"E{row}"].Value = value;
+                            worksheet.Cells[$"E{row}"].AutoFitColumns();
+                            worksheet.Cells[$"E{row}"].Style.Numberformat.Format = "# ###.00";
+                        }
+                    }
+                    {
+                        var value = Math.Round(item.Sale_Price ?? 0, 2);
+                        if(value != 0)
+                        {
+                            worksheet.Cells[$"F{row}"].Value = value;
+                            worksheet.Cells[$"F{row}"].AutoFitColumns();
+                            worksheet.Cells[$"F{row}"].Style.Numberformat.Format = "# ###.00";
+                        }
+                       
+                    }
+                    {
+                        var value = Math.Round(item.Db ?? 0, 2);
+                        if(value != 0)
+                        {
+                            worksheet.Cells[$"G{row}"].Value = value;
+                            worksheet.Cells[$"G{row}"].AutoFitColumns();
+                            worksheet.Cells[$"G{row}"].Style.Numberformat.Format = "# ###.00";
+                        }
+                        
+                    }
+                   
+                    worksheet.Cells[$"H{row}"].Value = item.UsedBy;
+                    worksheet.Cells[$"H{row}"].AutoFitColumns();
+                    worksheet.Cells[$"I{row}"].Value = item.UsedDate != null ? Convert.ToDateTime(item.UsedDate).ToString("dd.MM.yyyy") : string.Empty;
+                    worksheet.Cells[$"I{row}"].AutoFitColumns();
+                }
+                row++;
+                {
+                    var value = Math.Round(records.Sum(x => x.UsedQty), 2);
+                    if(value != 0)
+                    {
+                        worksheet.Cells[$"D{row}"].Value = value;
+                        worksheet.Cells[$"D{row}"].AutoFitColumns();
+                        worksheet.Cells[$"D{row}"].Style.Font.Bold = true;
+                        worksheet.Cells[$"D{row}"].Style.Numberformat.Format = "# ###.00";
+                    }
+                    
+                }
+                {
+                    var value = Math.Round(records.Sum(x => x.Cost ?? 0), 2);
+                    if(value != 0)
+                    {
+                        worksheet.Cells[$"E{row}"].Value = value;
+                        worksheet.Cells[$"E{row}"].AutoFitColumns();
+                        worksheet.Cells[$"E{row}"].Style.Font.Bold = true;
+                        worksheet.Cells[$"E{row}"].Style.Numberformat.Format = "# ###.00";
+                    }
+                    
+                }
+                {
+                    var value = Math.Round(records.Sum(x => x.Sale_Price ?? 0), 2);
+                    if(value != 0)
+                    {
+                        worksheet.Cells[$"F{row}"].Value = value;
+                        worksheet.Cells[$"F{row}"].AutoFitColumns();
+                        worksheet.Cells[$"F{row}"].Style.Font.Bold = true;
+                        worksheet.Cells[$"F{row}"].Style.Numberformat.Format = "# ###.00";
+                    }
+                    
+                }
+                {
+                    var value = Math.Round(records.Sum(x => x.Db ?? 0), 2);
+                    if(value != 0)
+                    {
+                        worksheet.Cells[$"G{row}"].Value = value;
+                        worksheet.Cells[$"G{row}"].AutoFitColumns();
+                        worksheet.Cells[$"G{row}"].Style.Font.Bold = true;
+                        worksheet.Cells[$"G{row}"].Style.Numberformat.Format = "# ###.00";
+                    }
+                    
+                }
+                
+
+                package.Save();
+            }
+            return filePath;
+        }
+
+        private string GenerateExcelForProductUsage(List<ProductUsagePerEmployeeReportResult> records)
+        {
+            string tempDir = CommonHelper.GetTempFolderPath();
+            string filePath = tempDir + "Rapport_Vareforbruk_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
+            FileInfo file = new FileInfo(filePath);
+            using (ExcelPackage package = new ExcelPackage(file))
+            {
+                ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("Rapport");
+                int row = 0;
+                row++;
+                worksheet.Cells[$"A{row}"].Value = "Brukt av";
+                worksheet.Cells[$"B{row}"].Value = "Vareforbruk Nummer";
+                worksheet.Cells[$"C{row}"].Value = "Vareforbruk";
+                worksheet.Cells[$"D{row}"].Value = "Produkttype";
+                worksheet.Cells[$"E{row}"].Value = "Antall brukt";
+                worksheet.Cells[$"F{row}"].Value = "Kost";
+                worksheet.Cells[$"G{row}"].Value = "Salgspris";
+                worksheet.Cells[$"H{row}"].Value = "DB";
+
+                foreach (var record in records)
+                {
+                    if(record.Products != null && record.Products.Count > 0)
+                    {
+                        foreach (var item in record.Products)
+                        {
+                            row++;
+                            worksheet.Cells[$"A{row}"].Value = record.EmployeeName;
+                            worksheet.Cells[$"A{row}"].AutoFitColumns();
+                            worksheet.Cells[$"B{row}"].Value = $"{item.ProductNumber}";
+                            worksheet.Cells[$"B{row}"].AutoFitColumns();
+                            worksheet.Cells[$"C{row}"].Value = item.ProductName;
+                            worksheet.Cells[$"C{row}"].AutoFitColumns();
+                            worksheet.Cells[$"D{row}"].Value = item.ProductType;
+                            worksheet.Cells[$"D{row}"].AutoFitColumns();
+
+                            {
+                                var value = Math.Round(item.UsedQty, 2);
+                                if (value != 0)
+                                {
+                                    worksheet.Cells[$"E{row}"].Value = value;
+                                    worksheet.Cells[$"E{row}"].AutoFitColumns();
+                                    worksheet.Cells[$"E{row}"].Style.Numberformat.Format = "# ###.00";
+                                }
+
+                            }
+                            {
+                                var value = Math.Round(item.Cost ?? 0, 2);
+                                if (value != 0)
+                                {
+                                    worksheet.Cells[$"F{row}"].Value = value;
+                                    worksheet.Cells[$"F{row}"].AutoFitColumns();
+                                    worksheet.Cells[$"F{row}"].Style.Numberformat.Format = "# ###.00";
+                                }
+                            }
+                            {
+                                var value = Math.Round(item.Sale_Price ?? 0, 2);
+                                if (value != 0)
+                                {
+                                    worksheet.Cells[$"G{row}"].Value = value;
+                                    worksheet.Cells[$"G{row}"].AutoFitColumns();
+                                    worksheet.Cells[$"G{row}"].Style.Numberformat.Format = "# ###.00";
+                                }
+
+                            }
+                            {
+                                var value = Math.Round(item.Db ?? 0, 2);
+                                if (value != 0)
+                                {
+                                    worksheet.Cells[$"H{row}"].Value = value;
+                                    worksheet.Cells[$"H{row}"].AutoFitColumns();
+                                    worksheet.Cells[$"H{row}"].Style.Numberformat.Format = "# ###.00";
+                                }
+
+                            }
+                        }
+                        //total
+                        row++;
+                        worksheet.Cells[$"D{row}"].Value = "Total:";
+
+                        {
+                            var value = Math.Round(record.Products.Sum(x => x.UsedQty), 2);
+                            if (value != 0)
+                            {
+                                worksheet.Cells[$"E{row}"].Value = value;
+                                worksheet.Cells[$"E{row}"].AutoFitColumns();
+                                worksheet.Cells[$"E{row}"].Style.Numberformat.Format = "# ###.00";
+                            }
+
+                        }
+                        {
+                            var value = Math.Round(record.Products.Sum(x => x.Cost ?? 0), 2);
+                            if (value != 0)
+                            {
+                                worksheet.Cells[$"F{row}"].Value = value;
+                                worksheet.Cells[$"F{row}"].AutoFitColumns();
+                                worksheet.Cells[$"F{row}"].Style.Numberformat.Format = "# ###.00";
+                            }
+                        }
+                        {
+                            var value = Math.Round(record.Products.Sum(x => x.Sale_Price ?? 0), 2);
+                            if (value != 0)
+                            {
+                                worksheet.Cells[$"G{row}"].Value = value;
+                                worksheet.Cells[$"G{row}"].AutoFitColumns();
+                                worksheet.Cells[$"G{row}"].Style.Numberformat.Format = "# ###.00";
+                            }
+
+                        }
+                        {
+                            var value = Math.Round(record.Products.Sum(x => x.Db ?? 0), 2);
+                            if (value != 0)
+                            {
+                                worksheet.Cells[$"H{row}"].Value = value;
+                                worksheet.Cells[$"H{row}"].AutoFitColumns();
+                                worksheet.Cells[$"H{row}"].Style.Numberformat.Format = "# ###.00";
+                            }
+
+                        }
+                    }
+                }
+                package.Save();
+            }
+            return filePath;
+        }
+
+        private string GeneratePdfReport(string content)
+        {
+            string tempDir = CommonHelper.GetTempFolderPath();
+            string filePath = tempDir + "Rapport_Vareforbruk_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm") + ".pdf";
+
+            string htmlContent = CommonHelper.Base64Decode(content);
+            PdfConvert.Convert(new PdfConversionSettings
+            {
+                Title = $"{_configuration["SystemName"]} Rapport",
+                Content = htmlContent,
+                OutputPath = filePath,
+                PdfToolPath = _configuration["WkHtmlExePath"]
+            });
+
+            return filePath;
+        }
+    }
+}

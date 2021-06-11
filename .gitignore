@@ -1,0 +1,12 @@
+﻿################################################################################
+# This .gitignore file was automatically created by Microsoft(R) Visual Studio.
+################################################################################
+
+/.vs
+/Avalia.Urdal.API/obj
+/Avalia.Urdal.API/bin
+/Avalia.Urdal.DAL/obj
+/Avalia.Urdal.DAL/bin
+/Avalia.Urdal.DTO/obj
+/Avalia.Urdal.DTO/bin
+/Avalia.Urdal.API/Properties

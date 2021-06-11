@@ -1,0 +1,15 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+
+namespace Avalia.Urdal.API.Models
+{
+    public class SharePointFolderNames : ISharePointFolderNames
+    {
+        public string CustomerFolder { get; set; }
+        public string OrderFolder { get; set; }
+        public string EquipmentFolder { get; set; }
+        //public string FacilitiesFolder { get; set; }
+    }
+}

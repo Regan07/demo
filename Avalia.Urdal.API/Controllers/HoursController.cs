@@ -1,0 +1,376 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Threading.Tasks;
+using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.API.Helpers;
+using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO;
+using Dapper;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using ProcessDrive.Libs.PDOData;
+using ProcessDrive.Libs.PDOData.Models;
+
+namespace Avalia.Urdal.API.Controllers
+{
+    [Authorize]
+    [ServiceFilter(typeof(WebVersionCheckingFilter))]
+    [Route("api/[controller]")]
+    [ApiController]
+    public class HoursController : ControllerBase
+    {
+        private readonly IDBRepository<Hour> _dBRepository;
+        private readonly IDBProcedureRepository _dBProcedureManipulations;
+        private readonly IAuthServices _authServices;
+        public HoursController(IDBRepository<Hour> commonManipulations,
+             IDBProcedureRepository dBProcedureManipulations,
+             IAuthServices authServices)
+        {
+            _dBRepository = commonManipulations;
+            _dBProcedureManipulations = dBProcedureManipulations;
+            _authServices = authServices;
+        }
+
+        [HttpGet]
+        public ActionResult<List<Hour>> Get()
+        {
+            return _dBRepository.GetAll().OrderBy(x =>x.Start_Date).ToList();
+        }
+
+        [HttpGet("{id}")]
+        public ActionResult<Hour> Get(int id)
+        {
+            var obj = _dBRepository.GetSingle(x => x.Id == id);
+            if (obj != null)
+            {
+                return obj;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpGet]
+        [Route("get_filter_dates/{order_id}")]
+        public ActionResult<HourStartEndDateFilter> GetFilterDates(
+            [FromServices] IDBRepository<Order> ordersRepository,
+            int order_id)
+        {
+            HourStartEndDateFilter result = new HourStartEndDateFilter();
+            DateTime now = DateTime.Now;
+            var startDate = new DateTime(now.Year, now.Month, 1);
+            var endDate = startDate.AddMonths(1).AddDays(-1);
+            result.Start_Date = startDate;
+            result.End_Date = endDate;
+
+            var orderObj = ordersRepository.GetSingle(x => x.Id == order_id);
+            if(orderObj != null)
+            {
+                var hours = _dBRepository.GetMultiple(x => x.Order_Id == order_id && x.Start_Date != null);
+                if(hours != null && hours.Count > 0)
+                {
+                    var firstLoggedDateObj = hours.OrderBy(x => x.Start_Date).FirstOrDefault();
+                    if(orderObj.StartDate != null && orderObj.StartDate.Value.Date < firstLoggedDateObj.Start_Date.Value.Date)
+                    {
+                        result.Start_Date = orderObj.StartDate.Value.Date;
+                    }
+                    else
+                    {
+                        result.Start_Date = firstLoggedDateObj.Start_Date.Value.Date;
+                    }
+
+                    var lastLoggedDateObj = hours.OrderByDescending(x => x.Start_Date).FirstOrDefault();
+                    if (endDate < lastLoggedDateObj.Start_Date.Value.Date)
+                    {
+                        result.End_Date = endDate;
+                    }
+                    else
+                    {
+                        result.End_Date = lastLoggedDateObj.Start_Date.Value.Date;
+                    }
+                }
+                else
+                {
+                    result.Start_Date = orderObj.StartDate != null ? (DateTime)orderObj.StartDate : startDate;
+                    result.End_Date = orderObj.EndDate != null ? (DateTime)orderObj.EndDate : endDate;
+                }
+            }
+            return result;
+        }
+
+        [HttpPost]
+        [Route("filter")]
+        public ActionResult<List<HourDetailModel>> Filter(HoursFilter filter)
+        {
+            Context context = _authServices.GetContext();
+            List<HourDetailModel> hours = new List<HourDetailModel>();
+            var parameters = new DynamicParameters();
+            parameters.Add("@type", filter.Type ?? string.Empty);
+            parameters.Add("@state", filter.State ?? string.Empty);
+            parameters.Add("@fromdate", filter.Start != null ? CommonHelper.GetSQLDateTime((DateTime)filter.Start) : CommonHelper.GetSQLDateTime(DateTime.Now.AddYears(-20)));//take last 20 years if date is null
+            parameters.Add("@tilldate", filter.End != null ? CommonHelper.GetSQLDateTime((DateTime)filter.End) : CommonHelper.GetSQLDateTime(DateTime.Now.AddYears(1)));//add 1 year if date is null
+
+            string orders = string.Empty;
+            if (filter.Orders != null && filter.Orders.Count > 0)
+            {
+                orders = string.Join(',', filter.Orders);
+            }
+            parameters.Add("@orders", orders);
+
+            string employees = string.Empty;
+            if (filter.Users != null && filter.Users.Count > 0)
+            {
+                employees = string.Join(',', filter.Users);
+            }
+            parameters.Add("@employees", employees);
+
+
+            hours = _dBProcedureManipulations.GetHoursWithFilters(parameters);
+
+            return hours;
+        }
+
+        [HttpPost]
+        [Route("query")]
+        public ActionResult<dynamic> Query([FromServices] IPDOData<Hour> pDOData, PDOQuery query)//, Query query
+        {
+            var result = pDOData.Run(query);
+            return result;
+        }
+
+        [HttpGet]
+        [Route("not_delivered_or_approved_hours_available/{order_id}")]
+        public ActionResult<bool> FindIfHoursAvailable(int order_id)
+        {
+            var hours = _dBRepository.GetMultiple(x => x.Order_Id != null && x.Order_Id == order_id &&
+                        x.Invoice_Id == null &&
+                        (x.State == null || x.State == Constants.HOUR_STATE_NOT_DELIVERED ||
+                        x.State == Constants.HOUR_STATE_DELIVERED));
+            if(hours != null && hours.Count > 0)
+            {
+                return true;
+            }
+            return false;
+        }
+
+        [HttpPost]
+        public ActionResult<Hour> Post(
+            [FromServices]IOrderOverviewServices orderOverviewServices,
+            Hour obj)
+        {
+            obj.Updated_At = DateTime.Now;
+            obj.Updated_By = _authServices.GetUserId();
+            if(obj.User_Id == null || obj.User_Id == 0)
+            {
+                throw new Exception("Hour entry can not be added without user.");
+            }
+            var newObj = _dBRepository.Add(obj);
+
+            //sync to order overview
+            if(newObj.State == Constants.HOUR_STATE_APPROVED)
+            {
+                orderOverviewServices.AdddOrUpdateFromHour(new List<Hour>() { newObj });
+            }
+            
+
+            return newObj;
+           /* if (obj.Type == Constants.HOUR_TYPE_WORKING)
+            {
+                
+            }
+            else if (obj.Type == Constants.HOUR_TYPE_NON_WORKING)
+            {
+                return AddAbsenceHours(obj);
+            }
+            return null;*/
+        }
+
+        [HttpPut("{id}")]
+        public ActionResult<Hour> Put(
+            [FromServices]IOrderOverviewServices orderOverviewServices,
+            int id, [FromBody] Dictionary<string, object> parameters)
+        {
+            var obj = _dBRepository.GetSingle(x => x.Id == id);
+            if (obj != null)
+            {
+                var newObj = _dBRepository.Update(obj, parameters);
+                newObj.Updated_At = DateTime.Now;
+                newObj.Updated_By = _authServices.GetUserId();
+                if (newObj.User_Id == null || newObj.User_Id == 0)
+                {
+                    throw new Exception("Hour entry can not be added without user.");
+                }
+
+                newObj = _dBRepository.Update(newObj);
+
+                //sync to order overview
+                orderOverviewServices.AdddOrUpdateFromHour(new List<Hour>() { newObj });
+
+                return newObj;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpPut]
+        [Route("bulk_update")]
+        public ActionResult<List<Hour>> BulkUpdate(
+            [FromServices]IOrderOverviewServices orderOverviewServices,
+            BulkUpdate bulkUpdate)
+        {
+            List<Hour> result = new List<Hour>();
+            var parameters = bulkUpdate.parameters;
+            var ids = bulkUpdate.ids;
+            if (parameters != null && parameters.Count > 0 && ids != null && ids.Count > 0)
+            {
+                var objs = _dBRepository.GetMultiple(x => ids.Contains(x.Id));
+                objs = objs.Select(obj => { obj.Updated_At = DateTime.Now; return obj; }).ToList();
+                foreach (var obj in objs)
+                {
+                    if (obj.User_Id == null || obj.User_Id == 0)
+                    {
+                        throw new Exception("Hour entry can not be added without user.");
+                    }
+                }
+                result = _dBRepository.UpdateMultiple(objs, parameters);
+            }
+
+            //sync to order overview
+            Task.Run(() => orderOverviewServices.AdddOrUpdateFromHour(result));
+
+            return result;
+        }
+
+        [HttpDelete("{id}")]
+        public ActionResult<bool> Delete(
+            [FromServices]IDBRepository<OrderOverview> orderOverviewRepository,
+            int id)
+        {
+            var obj = _dBRepository.GetSingle(x => x.Id == id);
+            if (obj != null)
+            {
+                // RemoveAbsenceHours(obj);
+                _dBRepository.Delete(obj);
+                //delete overview entry
+                var overviewObj = orderOverviewRepository.GetSingle(x => x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_HOUR && x.Entry_Id == obj.Id);
+                if(overviewObj != null)
+                {
+                    orderOverviewRepository.Delete(overviewObj);
+                }
+
+                return true;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpDelete]
+        [Route("delete_multiple")]
+        public ActionResult<bool> DeleteMultiple(
+            [FromServices]IDBRepository<OrderOverview> orderOverviewRepository,
+            MultipleIntIds ids)
+        {
+            if (ids != null && ids.ids != null)
+            {
+                var objs = _dBRepository.GetMultiple(x => ids.ids.Contains(x.Id));
+                foreach (var obj in objs)
+                {
+                    _dBRepository.Delete(obj);
+                    //delete overview entry
+                    var overviewObj = orderOverviewRepository.GetSingle(x => x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_HOUR && x.Entry_Id == obj.Id);
+                    if (overviewObj != null)
+                    {
+                        orderOverviewRepository.Delete(overviewObj);
+                    }
+                }
+                return true;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        private Hour AddAbsenceHours(Hour hour)
+        {
+            if(hour.Start_Date != null && hour.End_Date != null)
+            {
+                DateTime start = (DateTime) hour.Start_Date;
+                DateTime end = (DateTime) hour.End_Date;
+                hour.End_Date = start;
+                var parentObj = _dBRepository.Add(hour);
+                
+                if ((end - start).TotalDays > 0)
+                {
+                    List<DateTime> listOfDays = CommonHelper.GetAllBetweenDates(start, end);
+                    foreach (var day in listOfDays)
+                    {
+                        Hour newHours = CommonHelper.Clone(hour);
+                        newHours.Parent_Id = parentObj.Id;
+                        newHours.Id = 0;
+                        newHours.Start_Date = day;
+                        newHours.End_Date = day;
+                        _dBRepository.Add(newHours);
+                    }
+                }
+                return parentObj;
+            }
+            
+            return null;
+        }
+
+        /*private bool UpdateAbsenceHours(Hour hour, Dictionary<string, object> parameters)
+        {
+            if (hour != null)
+            {
+                var getStartDate = DateTime.Parse(parameters["start_date"].ToString(), CultureInfo.InvariantCulture);
+                var getEndDate = DateTime.Parse(parameters["end_date"].ToString(), CultureInfo.InvariantCulture);
+                if (hour.Start_Date == getStartDate)
+                // var getAllAbsenceHours = _dBRepository.GetMultiple(x => x.Type == Constants.HOUR_TYPE_NON_WORKING).ToList();
+                if (hour.Start_Date != hour.End_Date)
+                {
+
+                }
+            }
+            return true;
+        }*/
+
+        private bool RemoveAbsenceHours(Hour hour)
+        {
+            if (hour != null)
+            {
+                var getAllAbsenceHours = _dBRepository.GetMultiple(x => x.Type == Constants.HOUR_TYPE_NON_WORKING).ToList();
+                if (hour.Parent_Id == null)
+                {
+                    var getAllHours = getAllAbsenceHours.FindAll(x => x.Parent_Id == hour.Id).ToList();
+                    foreach (var getHour in getAllHours)
+                    {
+                        _dBRepository.Delete(getHour);
+                    }
+                }
+                else if (hour.Parent_Id != null)
+                {
+                    var getAllHours = getAllAbsenceHours.FindAll(x => x.Parent_Id == hour.Parent_Id).ToList();
+                    var getParentObj = getAllAbsenceHours.Find(x => x.Id == hour.Parent_Id);
+                    if (getParentObj != null) _dBRepository.Delete(getParentObj);
+                    foreach (var getHour in getAllHours)
+                    {
+                        _dBRepository.Delete(getHour);
+                    }
+                }
+            }
+            return true;
+        }
+    }
+}

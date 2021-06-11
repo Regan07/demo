@@ -1,0 +1,313 @@
+﻿using Avalia.Urdal.API.Models;
+using Newtonsoft.Json;
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Text.RegularExpressions;
+using System.Threading.Tasks;
+
+namespace Avalia.Urdal.API.Helpers
+{
+    public static class CommonHelper
+    {
+        public static decimal Truncate(decimal d, byte decimals)
+        {
+            decimal r = Math.Round(d, decimals);
+            if (d > 0 && r > d)
+            {
+                return r - new decimal(1, 0, 0, false, decimals);
+            }
+            else if (d < 0 && r < d)
+            {
+                return r + new decimal(1, 0, 0, false, decimals);
+            }
+            return r;
+        }
+
+        public static string GetSQLDateTime(DateTime date)
+        {
+            string sqlFormattedDate = date.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
+            return sqlFormattedDate;
+        }
+
+        public static int GetIso8601WeekOfYear(DateTime time)
+        {
+            DayOfWeek day = CultureInfo.InvariantCulture.Calendar.GetDayOfWeek(time);
+            if (day >= DayOfWeek.Monday && day <= DayOfWeek.Wednesday)
+            {
+                time = time.AddDays(3);
+            }
+
+            // Return the week of our adjusted day
+            return CultureInfo.InvariantCulture.Calendar.GetWeekOfYear(time, CalendarWeekRule.FirstFourDayWeek, DayOfWeek.Monday);
+        }
+
+        public static List<DateTime> GetAllBetweenDates(DateTime start, DateTime end)
+        {
+            var dates = new List<DateTime>();
+
+            for (var dt = start; dt <= end; dt = dt.AddDays(1))
+            {
+                dates.Add(dt);
+            }
+            return dates;
+        }
+
+        public static T Clone<T>(this T source)
+        {
+            var serialized = JsonConvert.SerializeObject(source);
+            return JsonConvert.DeserializeObject<T>(serialized);
+        }
+
+        //Delete all older report files
+        public static void DeleteTempFiles(string dirPath, DateTime olderThan, string specificFile)
+        {
+            if (string.IsNullOrEmpty(dirPath))
+            {
+                dirPath = GetTempFolderPath();
+            }
+            try
+            {
+                string[] files = Directory.GetFiles(dirPath);
+
+                foreach (string file in files)
+                {
+                    FileInfo fi = new FileInfo(file);
+                    if (fi.LastAccessTime < olderThan)
+                        fi.Delete();
+                }
+            }
+            catch (Exception ex)
+            {
+
+            }
+
+            if (!string.IsNullOrEmpty(specificFile))
+            {
+                try
+                {
+                    if (File.Exists(specificFile))
+                    {
+                        File.Delete(specificFile);
+                    }
+                }
+                catch (Exception ex)
+                {
+
+                }
+            }
+        }
+
+        public static string GetTempFolderPath()
+        {
+            string tempPath = "c:/Temp/";
+            if (!Directory.Exists(tempPath))
+            {
+                Directory.CreateDirectory(tempPath);
+            }
+            return tempPath;
+        }
+
+        public static string Base64Decode(string base64EncodedData)
+        {
+            var base64EncodedBytes = System.Convert.FromBase64String(base64EncodedData);
+            return System.Text.Encoding.UTF8.GetString(base64EncodedBytes);
+        }
+
+        public static string ConvertFileToBase64(string filePath)
+        {
+            byte[] imageArray = System.IO.File.ReadAllBytes(filePath);
+            string base64Representation = Convert.ToBase64String(imageArray);
+            return base64Representation;
+        }
+
+        public static int GetRandomNumber()
+        {
+            Random random = new Random();
+            return random.Next(0, 100000);
+        }
+
+        public static string GenerateCode()
+        {
+            string alphabets = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+            string small_alphabets = "abcdefghijklmnopqrstuvwxyz";
+            string numbers = "1234567890";
+
+            string characters = numbers;
+            characters += alphabets + small_alphabets + numbers;
+            int length = 7;
+            string otp = string.Empty;
+            for (int i = 0; i < length; i++)
+            {
+                string character = string.Empty;
+                do
+                {
+                    int index = new Random().Next(0, characters.Length);
+                    character = characters[index].ToString(CultureInfo.InvariantCulture);
+                } while (otp.IndexOf(character) != -1);
+                otp += character;
+            }
+            return otp;
+        }
+
+        public static string FormatNumberToNorwegianFormat(double value)
+        {
+            string formatted = string.Empty;
+            if (value != 0)
+            {
+                var nfi = (NumberFormatInfo)CultureInfo.InvariantCulture.NumberFormat.Clone();
+                nfi.NumberGroupSeparator = " ";
+                formatted = value.ToString("#,0.00", nfi);
+                formatted = formatted.Replace('.', ',');
+            }
+            return formatted;
+        }
+
+        public static string GetHourStateString(string state)
+        {
+            string stateText = "";
+            if (string.IsNullOrEmpty(state))
+            {
+                return string.Empty;
+            }
+
+            if (state.Equals(Constants.HOUR_STATE_NOT_DELIVERED))
+            {
+                stateText = "Ikke levert";
+            }
+            else if (state.Equals(Constants.HOUR_STATE_DELIVERED))
+            {
+                stateText = "levert";
+            }
+            else if (state.Equals(Constants.HOUR_STATE_NOT_APPROVED))
+            {
+                stateText = "Ikke godkjent";
+            }
+            else if (state.Equals(Constants.HOUR_STATE_APPROVED))
+            {
+                stateText = "Godkjent";
+            }
+            return stateText;
+        }
+
+        public static string GetOrderStatus(int state)
+        {
+            string stateText = "";
+            if (state <= 0)
+            {
+                return string.Empty;
+            }
+
+            if (state == 1)
+            {
+                stateText = "Venter på tildeling";
+            }
+            else if (state == 2)
+            {
+                stateText = "I gang";
+            }
+            else if (state == 3)
+            {
+                stateText = "Ferdig";
+            }
+            else if (state == 4)
+            {
+                stateText = "Kontrollert";
+            }
+            else if (state == 5)
+            {
+                stateText = "Fakturert";
+            }
+            return stateText;
+        }
+
+        public static string GetExcelColumnName(int columnNumber)
+        {
+            int dividend = columnNumber;
+            string columnName = String.Empty;
+            int modulo;
+
+            while (dividend > 0)
+            {
+                modulo = (dividend - 1) % 26;
+                columnName = Convert.ToChar(65 + modulo).ToString() + columnName;
+                dividend = (int)((dividend - modulo) / 26);
+            }
+
+            return columnName;
+        }
+
+        public static bool IsValidEmail(string email)
+        {
+            try
+            {
+                var addr = new System.Net.Mail.MailAddress(email);
+                return addr.Address == email;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        public static Dictionary<string, TValue> ToDictionary<TValue>(object obj)
+        {
+            var json = JsonConvert.SerializeObject(obj);
+            var dictionary = JsonConvert.DeserializeObject<Dictionary<string, TValue>>(json);
+            return dictionary;
+        }
+
+        public static string GetInitialFromName(string nameString)
+        {
+            Regex initials = new Regex(@"(\b[a-zA-Z])[a-zA-Z]* ?");
+            string init = initials.Replace(nameString, "$1");
+            return init;
+        }
+
+        public static int CountWorkingDays(DateTime firstDay, DateTime lastDay, params DateTime[] bankHolidays)
+        {
+            firstDay = firstDay.Date;
+            lastDay = lastDay.Date;
+            if (firstDay > lastDay)
+                throw new ArgumentException("Incorrect last day " + lastDay);
+
+            TimeSpan span = lastDay - firstDay;
+            int businessDays = span.Days + 1;
+            int fullWeekCount = businessDays / 7;
+            // find out if there are weekends during the time exceedng the full weeks
+            if (businessDays > fullWeekCount * 7)
+            {
+                // we are here to find out if there is a 1-day or 2-days weekend
+                // in the time interval remaining after subtracting the complete weeks
+                int firstDayOfWeek = (int)firstDay.DayOfWeek;
+                int lastDayOfWeek = (int)lastDay.DayOfWeek;
+                if (lastDayOfWeek < firstDayOfWeek)
+                    lastDayOfWeek += 7;
+                if (firstDayOfWeek <= 6)
+                {
+                    if (lastDayOfWeek >= 7)// Both Saturday and Sunday are in the remaining time interval
+                        businessDays -= 2;
+                    else if (lastDayOfWeek >= 6)// Only Saturday is in the remaining time interval
+                        businessDays -= 1;
+                }
+                else if (firstDayOfWeek <= 7 && lastDayOfWeek >= 7)// Only Sunday is in the remaining time interval
+                    businessDays -= 1;
+            }
+
+            // subtract the weekends during the full weeks in the interval
+            businessDays -= fullWeekCount + fullWeekCount;
+
+            // subtract the number of bank holidays during the time interval
+            foreach (DateTime bankHoliday in bankHolidays)
+            {
+                DateTime bh = bankHoliday.Date;
+                if (firstDay <= bh && bh <= lastDay)
+                    --businessDays;
+            }
+
+            return businessDays;
+        }
+    }
+}

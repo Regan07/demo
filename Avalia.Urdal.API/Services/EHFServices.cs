@@ -1,0 +1,424 @@
+﻿using Avalia.Urdal.API.Helpers;
+using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO;
+using Microsoft.Extensions.Configuration;
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Net;
+using System.Threading.Tasks;
+using System.Xml;
+using System.Xml.Linq;
+
+namespace Avalia.Urdal.API.Services
+{
+    public class EHFServices : IEHFServices
+    {   
+        XNamespace cacXmlns = "urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2";
+        XNamespace cbcXmlns = "urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2";
+        private readonly IFTPConfiguration _ftpServerConfiguration;
+        private readonly IInvoiceServices _invoiceServices;
+        private readonly ILoggerManager _logger;
+        private readonly ISmtpConfiguration _smtpConfiguration;
+        private readonly IConfiguration _configuration;
+
+        public EHFServices(IFTPConfiguration ftpServerConfiguration, 
+            IInvoiceServices invoiceServices,
+            ILoggerManager logger,
+            ISmtpConfiguration smtpConfiguration,
+            IConfiguration configuration)
+        {
+            _ftpServerConfiguration = ftpServerConfiguration;
+            _invoiceServices = invoiceServices;
+            _logger = logger;
+            _smtpConfiguration = smtpConfiguration;
+            _configuration = configuration;
+        }
+        
+
+        public bool GenerateEHFInvoiceReport(string filePath, InvoiceResultEHF getInvoice, InvoiceParams invoiceParams)
+        {
+            try
+            {
+                string nameSpace = string.Empty;
+                string rootNode = string.Empty;
+                string typeCode = string.Empty;
+                string typeCodeValue = string.Empty;
+                string paymentCode = string.Empty;
+                //convert all negative numbers to positive
+                getInvoice.GetInvoiceMVA = Math.Abs(getInvoice.GetInvoiceMVA ?? 0);
+                getInvoice.GetInvoiceSumExVat = Math.Abs(getInvoice.GetInvoiceSumExVat ?? 0);
+                if (getInvoice.InvoiceEHF != null)
+                {
+                    getInvoice.InvoiceEHF.Rounding_Value = Math.Abs(getInvoice.InvoiceEHF.Rounding_Value ?? 0);
+                    getInvoice.InvoiceEHF.Total_Sum = Math.Abs(getInvoice.InvoiceEHF.Total_Sum ?? 0);
+                }
+
+                List<XElement> taxElements = new List<XElement>();
+                if (getInvoice.ListOfInvoiceItemEHF != null)
+                {
+                    foreach (var item in getInvoice.ListOfInvoiceItemEHF)
+                    {
+                        item.Price = Math.Abs(item.Price ?? 0);
+                        item.Qty = Math.Abs(item.Qty ?? 0);
+                        item.Sum_Ex_Vat = Math.Abs(item.Sum_Ex_Vat ?? 0);
+                        item.Vat = Math.Abs(item.Vat ?? 0);
+                    }
+
+                    var getGroupedProducts = getInvoice.ListOfInvoiceItemEHF.GroupBy(x => x.Vat);
+                    taxElements.Add(new XElement(cbcXmlns + "TaxAmount", new XAttribute("currencyID", "NOK"), Math.Abs(getInvoice.GetInvoiceMVA.Value).ToString("0.00", CultureInfo.InvariantCulture)));
+                    foreach (var taxTag in getGroupedProducts)
+                    {
+                        var getPrice = Math.Abs(taxTag.Sum(x => x.Sum_Ex_Vat ?? 0));
+                        var getMVAAmount = (getPrice * taxTag.Key) / 100;
+                        string taxCode = "S";
+                        if(taxTag.Key == 0)
+                        {
+                            taxCode = "E";
+                        }
+                        taxElements.Add(new XElement(cacXmlns + "TaxSubtotal",
+                            getInvoice.GetInvoiceSumExVat != null ? new XElement(cbcXmlns + "TaxableAmount", new XAttribute("currencyID", "NOK"), getPrice.ToString("0.00", CultureInfo.InvariantCulture)) : null,
+                            getInvoice.GetInvoiceMVA != null ? new XElement(cbcXmlns + "TaxAmount", new XAttribute("currencyID", "NOK"), getMVAAmount.Value.ToString("0.00", CultureInfo.InvariantCulture)) : null,
+                            new XElement(cacXmlns + "TaxCategory",
+                                new XElement(cbcXmlns + "ID", taxCode),
+                                new XElement(cbcXmlns + "Percent", taxTag.Key),
+                                taxCode == "E" ? new XElement(cbcXmlns + "TaxExemptionReason", "MVA fritt") : null,
+                                new XElement(cacXmlns + "TaxScheme",
+                                    new XElement(cbcXmlns + "ID", "VAT")
+                                )
+                            )));
+                    }
+                }
+
+                var getTaxTags = taxElements.ToArray();
+
+                if (invoiceParams.Type == 1)
+                {
+                    nameSpace = "Invoice-2";
+                    rootNode = "Invoice";
+                    typeCode = "InvoiceTypeCode";
+                    typeCodeValue = "380";
+                    paymentCode = "31";
+                }
+                else if (invoiceParams.Type == 2)
+                {
+                    nameSpace = "CreditNote-2";
+                    rootNode = "CreditNote";
+                    typeCode = "CreditNoteTypeCode";
+                    typeCodeValue = "381";
+                    paymentCode = "30";
+                }
+                decimal sumExVat = (decimal)getInvoice.GetInvoiceSumExVat;
+                sumExVat = CommonHelper.Truncate((decimal)sumExVat, 2);
+                decimal sumMva = getInvoice.GetInvoiceMVA.Value;
+                sumMva = CommonHelper.Truncate((decimal)sumMva, 2);
+                var getTotalAmount = Math.Round(sumExVat + sumMva, 2);
+               // string getTotalOfInvoice = getInvoice.GetInvoiceSumExVat + getInvoice.GetInvoiceMVA != null ? (getInvoice.GetInvoiceSumExVat + getInvoice.GetInvoiceMVA).Value.ToString("0.00", CultureInfo.InvariantCulture) : null;
+                string paymentAutoCode = _invoiceServices.CreateInvoiceKIDNumber(getInvoice.InvoiceEHF.Number, getInvoice.InvoiceEHF.Custom_Number != null ? getInvoice.InvoiceEHF.Custom_Number.ToString() : string.Empty);
+                XNamespace rootXmlns = $"urn:oasis:names:specification:ubl:schema:xsd:{nameSpace}";
+                XmlWriterSettings settings = new XmlWriterSettings();
+                settings.Indent = true;
+                string fileName = getInvoice.InvoiceEHF.Number != null ? getInvoice.InvoiceEHF.Number : DateTime.Now.ToString("dd_MM_yyyy_HH_mm_ss");
+                string xmlFile = $"{filePath}/InvoiceXML/Invoice_{fileName}.xml";
+                XmlDocument doc = new XmlDocument();
+                XElement root = new XElement(rootXmlns + rootNode,
+                    new XAttribute("xmlns", $"urn:oasis:names:specification:ubl:schema:xsd:{nameSpace}"),
+                    new XAttribute(XNamespace.Xmlns + "cac", cacXmlns.NamespaceName),
+                    new XAttribute(XNamespace.Xmlns + "cbc", cbcXmlns.NamespaceName),
+                    new XElement(cbcXmlns + "CustomizationID", "urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0"),
+                    new XElement(cbcXmlns + "ProfileID", "urn:fdc:peppol.eu:2017:poacc:billing:01:1.0"),
+                    !string.IsNullOrEmpty(getInvoice.InvoiceEHF.Number) ? new XElement(cbcXmlns + "ID", getInvoice.InvoiceEHF.Number) : null,
+                    getInvoice.InvoiceEHF.Invoice_Date != null ? new XElement(cbcXmlns + "IssueDate", getInvoice.InvoiceEHF.Invoice_Date.Value.ToString("yyyy-MM-dd")) : null,
+                    (invoiceParams.Type == 1 && getInvoice.InvoiceEHF.Due_Date != null) ? new XElement(cbcXmlns + "DueDate", getInvoice.InvoiceEHF.Due_Date.Value.ToString("yyyy-MM-dd")) : null,
+                    (invoiceParams.Type == 2 && getInvoice.InvoiceEHF.Invoice_Date != null) ? new XElement(cbcXmlns + "TaxPointDate", getInvoice.InvoiceEHF.Invoice_Date.Value.ToString("yyyy-MM-dd")) : null,
+                    new XElement(cbcXmlns + typeCode, typeCodeValue),
+                    new XElement(cbcXmlns + "DocumentCurrencyCode", "NOK"),
+                    !string.IsNullOrEmpty(getInvoice.InvoiceEHF.Your_Contact) ? new XElement(cbcXmlns + "AccountingCost", getInvoice.InvoiceEHF.Your_Contact) : null,
+                    !string.IsNullOrEmpty(getInvoice.InvoiceEHF.Your_Reference) ? new XElement(cbcXmlns + "BuyerReference", getInvoice.InvoiceEHF.Your_Reference) : null,
+                    new XElement(cacXmlns + "InvoicePeriod",
+                        getInvoice.InvoiceEHF.Invoice_Date != null ? new XElement(cbcXmlns + "StartDate", getInvoice.InvoiceEHF.Invoice_Date.Value.ToString("yyyy-MM-dd")) : null,
+                        getInvoice.InvoiceEHF.Due_Date != null ? new XElement(cbcXmlns + "EndDate", getInvoice.InvoiceEHF.Due_Date.Value.ToString("yyyy-MM-dd")) : null
+                    ),
+                    //OrderRef
+                    new XElement(cacXmlns + "OrderReference",
+                            new XElement(cbcXmlns + "ID", getInvoice.InvoiceEHF.Order_Number)
+                        ),
+                    invoiceParams.Type == 2 && !string.IsNullOrEmpty(getInvoice.InvoiceEHF.Ref_Invoice_Number) ? new XElement(cacXmlns + "BillingReference",
+                            new XElement(cacXmlns + "InvoiceDocumentReference",
+                                new XElement(cbcXmlns + "ID", getInvoice.InvoiceEHF.Ref_Invoice_Number)
+                            )
+                        ) : null,
+                    //ContractDocumentReference
+                    !string.IsNullOrEmpty(getInvoice.InvoiceEHF.Your_Contact) ? new XElement(cacXmlns + "ContractDocumentReference",
+                            new XElement(cbcXmlns + "ID", getInvoice.InvoiceEHF.Your_Contact)
+                        ) : null,
+                    !string.IsNullOrEmpty(invoiceParams.AttachmentContent) ? new XElement(cacXmlns + "AdditionalDocumentReference",
+                       new XElement(cbcXmlns + "ID", "Invoice"),
+                       new XElement(cacXmlns + "Attachment",
+                            new XElement(cbcXmlns + "EmbeddedDocumentBinaryObject", new XAttribute("mimeCode", "application/pdf"), new XAttribute("filename", $"Invoice_{getInvoice.InvoiceEHF.Number}.pdf"), invoiceParams.AttachmentContent)
+                        )
+                    ) : null,
+                    new XElement(cacXmlns + "AccountingSupplierParty",
+                        new XElement(cacXmlns + "Party",
+                            !string.IsNullOrEmpty(getInvoice.Settings.OrganizationNumber) ? new XElement(cbcXmlns + "EndpointID", new XAttribute("schemeID", "0192"), getInvoice.Settings.OrganizationNumber.Trim()) : null,
+                            !string.IsNullOrEmpty(getInvoice.Settings.OrganizationNumber) ? new XElement(cacXmlns + "PartyIdentification",
+                                new XElement(cbcXmlns + "ID", new XAttribute("schemeID", "0192"), getInvoice.Settings.OrganizationNumber.Trim())
+                                ) : null,
+                            !string.IsNullOrEmpty(getInvoice.Settings.PartyName) ? new XElement(cacXmlns + "PartyName",
+                                new XElement(cbcXmlns + "Name", getInvoice.Settings.PartyName)
+                                ) : null,
+                            new XElement(cacXmlns + "PostalAddress",
+                                !string.IsNullOrEmpty(getInvoice.Settings.StreetName) ? new XElement(cbcXmlns + "StreetName", getInvoice.Settings.StreetName) : null,
+                                !string.IsNullOrEmpty(getInvoice.Settings.CityName) ? new XElement(cbcXmlns + "CityName", getInvoice.Settings.CityName) : null,
+                                !string.IsNullOrEmpty(getInvoice.Settings.PostalZone) ? new XElement(cbcXmlns + "PostalZone", getInvoice.Settings.PostalZone) : null,
+                                new XElement(cacXmlns + "Country",
+                                    new XElement(cbcXmlns + "IdentificationCode", "NO")
+                                    )
+                                ),
+                            new XElement(cacXmlns + "PartyTaxScheme",
+                                !string.IsNullOrEmpty(getInvoice.Settings.OrganizationNumber) ? new XElement(cbcXmlns + "CompanyID", $"NO{getInvoice.Settings.OrganizationNumber.Trim()}MVA") : null,
+                                new XElement(cacXmlns + "TaxScheme",
+                                    new XElement(cbcXmlns + "ID", "VAT")
+                                )
+                            ),
+                            new XElement(cacXmlns + "PartyTaxScheme",
+                                new XElement(cbcXmlns + "CompanyID", "Foretaksregisteret"),
+                                new XElement(cacXmlns + "TaxScheme",
+                                    new XElement(cbcXmlns + "ID", "TAX")
+                                )
+                            ),
+                            new XElement(cacXmlns + "PartyLegalEntity",
+                                !string.IsNullOrEmpty(getInvoice.Settings.PartyName) ? new XElement(cbcXmlns + "RegistrationName", getInvoice.Settings.PartyName) : null,
+                                !string.IsNullOrEmpty(getInvoice.Settings.OrganizationNumber) ? new XElement(cbcXmlns + "CompanyID", new XAttribute("schemeID", "0192"), getInvoice.Settings.OrganizationNumber.Trim()) : null
+                            ),
+                            new XElement(cacXmlns + "Contact",
+                                !string.IsNullOrEmpty(getInvoice.Settings.ContactName) ? new XElement(cbcXmlns + "Name", getInvoice.Settings.ContactName) : null,
+                                !string.IsNullOrEmpty(getInvoice.Settings.ContactTelephone) ? new XElement(cbcXmlns + "Telephone", getInvoice.Settings.ContactTelephone) : null,
+                                !string.IsNullOrEmpty(getInvoice.Settings.ContactEmail) ? new XElement(cbcXmlns + "ElectronicMail", getInvoice.Settings.ContactEmail) : null
+                            )
+                         )
+                    ),
+                    new XElement(cacXmlns + "AccountingCustomerParty",
+                        new XElement(cacXmlns + "Party",
+                            !string.IsNullOrEmpty(getInvoice.InvoiceEHF.CustomerVAT
+                            ) ? new XElement(cbcXmlns + "EndpointID", new XAttribute("schemeID", "0192"), getInvoice.InvoiceEHF.CustomerVAT.Trim()) : null,
+                            !string.IsNullOrEmpty(getInvoice.InvoiceEHF.Customer_Number) ? new XElement(cacXmlns + "PartyIdentification",
+                                new XElement(cbcXmlns + "ID", getInvoice.InvoiceEHF.Customer_Number.Trim())
+                            ) : null,
+                            !string.IsNullOrEmpty(getInvoice.InvoiceEHF.CompanyName) ? new XElement(cacXmlns + "PartyName",
+                                new XElement(cbcXmlns + "Name", getInvoice.InvoiceEHF.CompanyName)
+                            ) : null,
+                            new XElement(cacXmlns + "PostalAddress",
+                                !string.IsNullOrEmpty(getInvoice.InvoiceEHF.Address) ? new XElement(cbcXmlns + "StreetName", getInvoice.InvoiceEHF.Address) : null,
+                                !string.IsNullOrEmpty(getInvoice.InvoiceEHF.City) ? new XElement(cbcXmlns + "CityName", getInvoice.InvoiceEHF.City) : null,
+                                !string.IsNullOrEmpty(getInvoice.InvoiceEHF.Post) ? new XElement(cbcXmlns + "PostalZone", getInvoice.InvoiceEHF.Post) : null,
+                                new XElement(cacXmlns + "Country",
+                                    new XElement(cbcXmlns + "IdentificationCode", "NO")
+                                )
+                            ),
+                            !string.IsNullOrEmpty(getInvoice.InvoiceEHF.CustomerVAT) ? new XElement(cacXmlns + "PartyTaxScheme",
+                                new XElement(cbcXmlns + "CompanyID", $"NO{getInvoice.InvoiceEHF.CustomerVAT.Trim()}MVA"),
+                                new XElement(cacXmlns + "TaxScheme",
+                                    new XElement(cbcXmlns + "ID", "VAT")
+                                )
+                            ) : null,
+                            new XElement(cacXmlns + "PartyLegalEntity",
+                                !string.IsNullOrEmpty(getInvoice.InvoiceEHF.CompanyName) ? new XElement(cbcXmlns + "RegistrationName", getInvoice.InvoiceEHF.CompanyName) : null,
+                                !string.IsNullOrEmpty(getInvoice.InvoiceEHF.CustomerVAT) ? new XElement(cbcXmlns + "CompanyID", new XAttribute("schemeID", "0192"), getInvoice.InvoiceEHF.CustomerVAT.Trim()) : null
+                            ),
+                            new XElement(cacXmlns + "Contact",
+                                !string.IsNullOrEmpty(getInvoice.InvoiceEHF.CompanyName) ? new XElement(cbcXmlns + "Name", getInvoice.InvoiceEHF.CompanyName) : null,
+                                !string.IsNullOrEmpty(getInvoice.InvoiceEHF.Phone) ? new XElement(cbcXmlns + "Telephone", getInvoice.InvoiceEHF.Phone) : null,
+                                !string.IsNullOrEmpty(getInvoice.InvoiceEHF.Email) ? new XElement(cbcXmlns + "ElectronicMail", getInvoice.InvoiceEHF.Email) : null
+                            )
+                        )
+                    ),
+                    new XElement(cacXmlns + "PaymentMeans",
+                        new XElement(cbcXmlns + "PaymentMeansCode", paymentCode),
+                        !string.IsNullOrEmpty(paymentAutoCode) ? new XElement(cbcXmlns + "PaymentID", paymentAutoCode) : null,
+                        new XElement(cacXmlns + "PayeeFinancialAccount",
+                            !string.IsNullOrEmpty(getInvoice.Settings.Financial_Payment_Identifier) ? new XElement(cbcXmlns + "ID", getInvoice.Settings.Financial_Payment_Identifier) : null
+                        )
+                    ),
+                    new XElement(cacXmlns + "PaymentMeans",
+                        new XElement(cbcXmlns + "PaymentMeansCode", paymentCode),
+                        !string.IsNullOrEmpty(paymentAutoCode) ? new XElement(cbcXmlns + "PaymentID", paymentAutoCode) : null,
+                        new XElement(cacXmlns + "PayeeFinancialAccount",
+                            !string.IsNullOrEmpty(getInvoice.Settings.Financial_Payment_Identifier_International) ? new XElement(cbcXmlns + "ID", getInvoice.Settings.Financial_Payment_Identifier_International) : null,
+                            new XElement(cacXmlns + "FinancialInstitutionBranch",
+                                !string.IsNullOrEmpty(getInvoice.Settings.Financial_Institution_Branch) ? new XElement(cbcXmlns + "ID", getInvoice.Settings.Financial_Institution_Branch) : null
+                            )
+                        )
+                    ),
+                    getInvoice.InvoiceEHF.Payment_Term != null ? new XElement(cacXmlns + "PaymentTerms",
+                        new XElement(cbcXmlns + "Note", $"{getInvoice.InvoiceEHF.Payment_Term} dager")
+                    ) : null,
+                    new XElement(cacXmlns + "TaxTotal", getTaxTags),
+                    new XElement(cacXmlns + "LegalMonetaryTotal",
+                        getInvoice.GetInvoiceSumExVat != null ? new XElement(cbcXmlns + "LineExtensionAmount", new XAttribute("currencyID", "NOK"), sumExVat.ToString("0.00", CultureInfo.InvariantCulture)) : null,
+                        getInvoice.GetInvoiceSumExVat != null ? new XElement(cbcXmlns + "TaxExclusiveAmount", new XAttribute("currencyID", "NOK"), sumExVat.ToString("0.00", CultureInfo.InvariantCulture)) : null,
+                        getInvoice.GetInvoiceSumExVat + getInvoice.GetInvoiceMVA != null ? new XElement(cbcXmlns + "TaxInclusiveAmount", new XAttribute("currencyID", "NOK"), getTotalAmount.ToString("0.00", CultureInfo.InvariantCulture)) : null,
+                        new XElement(cbcXmlns + "AllowanceTotalAmount", new XAttribute("currencyID", "NOK"), "0"),
+                        new XElement(cbcXmlns + "ChargeTotalAmount", new XAttribute("currencyID", "NOK"), "0.00"),
+                        new XElement(cbcXmlns + "PrepaidAmount", new XAttribute("currencyID", "NOK"), "0"),
+                        getInvoice.InvoiceEHF.Rounding_Value != null ? new XElement(cbcXmlns + "PayableRoundingAmount", new XAttribute("currencyID", "NOK"), "-0." + getTotalAmount.ToString("0.00", CultureInfo.InvariantCulture).Split('.')[1]) : null,
+                        getInvoice.GetInvoiceSumExVat + getInvoice.GetInvoiceMVA != null ? new XElement(cbcXmlns + "PayableAmount", new XAttribute("currencyID", "NOK"), Math.Floor(getTotalAmount).ToString("0.00", CultureInfo.InvariantCulture)) : null
+                    ),
+                    GetInvoiceLines(getInvoice.ListOfInvoiceItemEHF, invoiceParams.Type)
+                );
+                doc.LoadXml(root.ToString());
+                XmlElement xmlContent = doc.DocumentElement;
+                using (XmlWriter writer = XmlWriter.Create(xmlFile, settings))
+                {
+                    xmlContent.WriteTo(writer);
+                    writer.Flush();
+                }
+                UploadToFtp(xmlFile);
+                return true;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex.ToString());
+                var supportTeams = _configuration.GetSection("SupportTeams").Get<List<string>>();
+                string subject = "Invent: EHF generation failed!";
+                string mailBody = $"Hi, the EHF genereation for the invoice {getInvoice.InvoiceEHF.Number} failed with " +
+                    $"following error: <br/> {ex.ToString()}";
+                MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From,
+                    supportTeams, null, null, subject, mailBody, null);
+                return false;
+            }
+        }
+
+        public bool UploadToFtp(string filePath)
+        {
+            using (var client = new WebClient())
+            {
+                client.Credentials = new NetworkCredential(_ftpServerConfiguration.Username, _ftpServerConfiguration.Password);
+                client.BaseAddress = _ftpServerConfiguration.Address;
+                client.UploadFile(Path.GetFileName(filePath), WebRequestMethods.Ftp.UploadFile, filePath); //since the baseaddress
+                return true;
+            }
+        }
+
+        private List<XElement> GetInvoiceLines(List<InvoiceItemEHF> invoiceItemEHFs, int type)
+        {
+            string lineValue = string.Empty;
+            string invoicedQuantity = string.Empty;
+            if (type == 1)
+            {
+                lineValue = "InvoiceLine";
+                invoicedQuantity = "InvoicedQuantity";
+            }
+            else
+            {
+                lineValue = "CreditNoteLine";
+                invoicedQuantity = "CreditedQuantity";
+            }
+            List<XElement> listOfElements = new List<XElement>();
+            int count = 1;
+            foreach (var invoiceItem in invoiceItemEHFs)
+            {
+                var vat = invoiceItem.Vat ?? 0;
+                string taxCode = "S";
+                if (vat == 0)
+                {
+                    taxCode = "E";
+                }
+                listOfElements.Add(new XElement(cacXmlns + lineValue,
+                    new XElement(cbcXmlns + "ID", new XAttribute(XNamespace.Xmlns + "cbc", cbcXmlns.NamespaceName), count),
+                    invoiceItem.Qty != null ? new XElement(cbcXmlns + invoicedQuantity, new XAttribute(XNamespace.Xmlns + "cbc", cbcXmlns.NamespaceName), !string.IsNullOrEmpty(invoiceItem.UnitName) ? new XAttribute("unitCode", GetUnitValue(invoiceItem.UnitName)) : new XAttribute("unitCode", "STK"), invoiceItem.Qty) : null,
+                    invoiceItem.Sum_Ex_Vat != null ? new XElement(cbcXmlns + "LineExtensionAmount", new XAttribute("currencyID", "NOK"), invoiceItem.Sum_Ex_Vat.Value.ToString("0.00", CultureInfo.InvariantCulture)) : null,
+                    
+                    new XElement(cacXmlns + "Item", new XAttribute(XNamespace.Xmlns + "cac", cacXmlns.NamespaceName), new XAttribute(XNamespace.Xmlns + "cbc", cbcXmlns.NamespaceName),
+                        !string.IsNullOrEmpty(invoiceItem.Comments) ? new XElement(cbcXmlns + "Description", invoiceItem.Comments) : null,
+                        !string.IsNullOrEmpty(invoiceItem.ProductDescription) ? new XElement(cbcXmlns + "Name", invoiceItem.ProductDescription.Trim()) : null,
+
+                        !string.IsNullOrEmpty(invoiceItem.Number) ? new XElement(cacXmlns + "SellersItemIdentification",
+                                new XElement(cbcXmlns + "ID",  invoiceItem.Number)
+                            ) : null,
+
+                        new XElement(cacXmlns + "ClassifiedTaxCategory",
+                                new XElement(cbcXmlns + "ID", taxCode),
+                                new XElement(cbcXmlns + "Percent", vat),
+                                new XElement(cacXmlns + "TaxScheme",
+                                    new XElement(cbcXmlns + "ID", "VAT")
+                                )
+                            )
+                        ),
+                    new XElement(cacXmlns + "Price", new XAttribute(XNamespace.Xmlns + "cac", cacXmlns.NamespaceName), new XAttribute(XNamespace.Xmlns + "cbc", cbcXmlns.NamespaceName),
+                        invoiceItem.Sum_Ex_Vat != null ? new XElement(cbcXmlns + "PriceAmount", new XAttribute("currencyID", "NOK"), invoiceItem.Sum_Ex_Vat.Value.ToString("0.00", CultureInfo.InvariantCulture)) : null,
+                        invoiceItem.Qty != null ? new XElement(cbcXmlns + "BaseQuantity", invoiceItem.Qty) : null)
+                    )
+                );
+                count++;
+            }
+            return listOfElements;
+        }
+
+        private string GetUnitValue(string unitName)
+        {
+            string getUnit = string.Empty;
+            try
+            {
+                if (!string.IsNullOrEmpty(unitName))
+                {
+                    unitName = unitName.ToLower();
+                    switch (unitName)
+                    {
+                        case "meter":
+                        case "meters":
+                        case "mtr":
+                            getUnit = "MTR";
+                            break;
+                        case "kilogram":
+                        case "kilograms":
+                        case "kg":
+                        case "kgm":
+                            getUnit = "KGM";
+                            break;
+                        case "square metre":
+                        case "square metres":
+                        case "squaremetres":
+                        case "squaremetre":
+                        case "MTK":
+                            getUnit = "MTK";
+                            break;
+                        case "hour":
+                        case "hours":
+                        case "hur":
+                        case "time":
+                        case "timer":
+                            getUnit = "HUR";
+                            break;
+                        case "piece":
+                        case "pieces":
+                        case "pcs":
+                        case "c62":
+                        case "stk":
+                        case "kr":
+                            getUnit = "STK";
+                            break;
+                        case "litre":
+                        case "litres":
+                        case "ltr":
+                        case "liter":
+                            getUnit = "LTR";
+                            break;
+                        default:
+                            getUnit = "STK";
+                            break;
+                    }
+                }
+                return getUnit;
+            }
+            catch (Exception ex)
+            {
+                return string.Empty;
+            }
+        }
+    }
+}
