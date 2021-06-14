@@ -540,9 +540,7 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
-        public ActionResult<Order> Post(
-           // [FromServices]ISharePointFolderServices sharePointFolderServices,
-            Order obj)
+        public ActionResult<Order> Post([FromServices]ISharePointFolderServices sharePointFolderServices, Order obj)
         {
 
             obj = validateResponsibleStatus(obj);
@@ -582,7 +580,7 @@ namespace Avalia.Urdal.API.Controllers
             obj.Created_On = DateTime.Now;
             obj.Number = getNumber();
             //sync to sharepoint
-            // obj = sharePointFolderServices.SyncOrderFolder(obj); //commenting as asked in task 8670, to create only during doc uploading
+            obj = sharePointFolderServices.SyncOrderFolder(obj); //commenting as asked in task 8670, to create only during doc uploading
 
             //var userObj = _usersRepository.GetById(userId);
             if (obj.Status == Constants.CUSTOMER_ORDER_STATE_TO_BE_ASSIGNED || obj.Status == null)

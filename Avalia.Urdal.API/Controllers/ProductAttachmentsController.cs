@@ -95,7 +95,8 @@ namespace Avalia.Urdal.API.Controllers
                 for (int i = 0; i < files.Count; i++)
                 {
                     var file = files[i];
-                    string storagePath = _configuration["FilesStorageLocation"];
+                    string storagePath = Path.Combine(_configuration["FilesStorageLocation"], "products");
+
                     if (!Directory.Exists(storagePath))
                     {
                         Directory.CreateDirectory(storagePath);

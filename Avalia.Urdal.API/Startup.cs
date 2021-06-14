@@ -150,6 +150,9 @@ namespace Avalia.Urdal.API
             services.AddScoped<IDBRepository<Customer>, DBRepository<Customer>>();
             services.AddScoped<IPDOData<Customer>, PDOData<Customer>>();
 
+            services.AddScoped<IDBRepository<ChemicalList>, DBRepository<ChemicalList>>();
+            services.AddScoped<IPDOData<ChemicalList>, PDOData<ChemicalList>>();
+
             services.AddScoped<IDBRepository<CustomerIndustry>, DBRepository<CustomerIndustry>>();
             services.AddScoped<IPDOData<CustomerIndustry>, PDOData<CustomerIndustry>>();
 
@@ -161,6 +164,9 @@ namespace Avalia.Urdal.API
 
             services.AddScoped<IDBRepository<Customer>, DBRepository<Customer>>();
             services.AddScoped<IPDOData<Customer>, PDOData<Customer>>();
+
+            services.AddScoped<IDBRepository<Expertise>, DBRepository<Expertise>>();
+            services.AddScoped<IPDOData<Expertise>, PDOData<Expertise>>();
 
             services.AddScoped<IDBRepository<Equipment>, DBRepository<Equipment>>();
             services.AddScoped<IPDOData<Equipment>, PDOData<Equipment>>();
