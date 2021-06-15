@@ -151,7 +151,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] ISharePointServices sharePointServices,
             int id, [FromBody] List<OrderProduct> list)
         {
-            string storagePath =  Path.Combine(_configuration["FilesStorageLocation"], "products");
+            string storagePath =  Path.Combine(_configuration["FilesStorageLocation"], "Product_Attachments");
             string tempStoragePath = CommonHelper.GetTempFolderPath();
             if (list != null)
             {

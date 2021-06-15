@@ -736,6 +736,35 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string FileGuid { get; set; }
     }
 
+
+    /// <summary>
+    /// A class which represents the ExpertiseAttachment table.
+    /// </summary>
+    [Table("ExpertiseAttachment", Schema = "dbo")]
+    public partial class ExpertiseAttachment
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int ExpertiseId { get; set; }
+        public virtual string FileOriginalName { get; set; }
+        public virtual string FileGuid { get; set; }
+    }
+
+
+    /// <summary>
+    /// A class which represents the ChemicalListAttachment table.
+    /// </summary>
+    [Table("ChemicalListAttachment", Schema = "dbo")]
+    public partial class ChemicalListAttachment
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int ChemicalListId { get; set; }
+        public virtual string FileOriginalName { get; set; }
+        public virtual string FileGuid { get; set; }
+    }
     /// <summary>
     /// A class which represents the CustomerEquipment table.
     /// </summary>

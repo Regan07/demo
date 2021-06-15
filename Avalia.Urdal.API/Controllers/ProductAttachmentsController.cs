@@ -1,4 +1,5 @@
-﻿using Avalia.Urdal.API.Helpers;
+﻿using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Microsoft.AspNetCore.Mvc;
@@ -12,7 +13,7 @@ using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
 {
-    /*[ServiceFilter(typeof(WebVersionCheckingFilter))]*/
+    [ServiceFilter(typeof(WebVersionCheckingFilter))]
     [Route("api/[controller]")]
     [ApiController]
     public class ProductAttachmentsController : ControllerBase
@@ -62,7 +63,7 @@ namespace Avalia.Urdal.API.Controllers
             var obj = _commonManipulations.GetSingle(x => x.Id == id);
             if (obj != null)
             {
-                string storagePath = _configuration["FilesStorageLocation"];
+                string storagePath = Path.Combine(_configuration["FilesStorageLocation"], "Product_Attachments");
                 string filePath = Path.Combine(storagePath, obj.FileGuid);
                 if (!System.IO.File.Exists(filePath))
                 {
@@ -95,7 +96,7 @@ namespace Avalia.Urdal.API.Controllers
                 for (int i = 0; i < files.Count; i++)
                 {
                     var file = files[i];
-                    string storagePath = Path.Combine(_configuration["FilesStorageLocation"], "products");
+                    string storagePath = Path.Combine(_configuration["FilesStorageLocation"], "Product_Attachments");
 
                     if (!Directory.Exists(storagePath))
                     {
@@ -127,7 +128,7 @@ namespace Avalia.Urdal.API.Controllers
             var obj = _commonManipulations.GetSingle(x => x.Id == id);
             if (obj != null)
             {
-                string storagePath = _configuration["FilesStorageLocation"];
+                string storagePath = Path.Combine(_configuration["FilesStorageLocation"], "Product_Attachments");
                 string fullPath = Path.Combine(storagePath, obj.FileGuid);
                 if (System.IO.File.Exists(fullPath))
                 {
