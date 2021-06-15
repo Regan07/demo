@@ -1,17 +1,11 @@
 ﻿using System;
-using System.Collections.Generic;
 using System.IO;
-using System.Linq;
-using System.Threading.Tasks;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.HttpsPolicy;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Razor;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
 using NLog;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
@@ -110,6 +104,7 @@ namespace Avalia.Urdal.API
             services.AddSingleton<IFTPConfiguration>(Configuration.GetSection("FTPConfiguration").Get<FTPConfiguration>());
             services.AddSingleton<ISharePointFolderNames>(Configuration.GetSection("SharePointFolderNames").Get<SharePointFolderNames>());
             services.AddSingleton<IHolidayAPIConfiguration>(Configuration.GetSection("HolidayAPIConfiguration").Get<HolidayAPIConfiguration>());
+            services.AddSingleton<IPowerOfficeConfiguration>(Configuration.GetSection("PowerOfficeConfiguration").Get<PowerOfficeConfiguration>());
 
             services.AddSingleton<ISharePointServices, SharePointServices>();
 
@@ -134,12 +129,16 @@ namespace Avalia.Urdal.API
             services.AddScoped<IOrderOverviewServices, OrderOverviewServices>();
             services.AddScoped<IHolidaysServices, HolidaysServices>();
             services.AddScoped<IUserStatusReportServices, UserStatusReportServices>();
+            services.AddScoped<IPowerOfficeServices, PowerOfficeServices>();
             //db entities
 
             services.AddScoped<IDBProcedureRepository, DBProcedureRepository>();
 
             services.AddScoped<IDBRepository<DAL.Models.Contact>, DBRepository<DAL.Models.Contact>>();
             services.AddScoped<IPDOData<DAL.Models.Contact>, PDOData<DAL.Models.Contact>>();
+
+            services.AddScoped<IDBRepository<ContactAddress>, DBRepository<ContactAddress>>();
+            services.AddScoped<IPDOData<ContactAddress>, PDOData<ContactAddress>>();
 
             services.AddScoped<IDBRepository<CustomerAddress>, DBRepository<CustomerAddress>>();
             services.AddScoped<IPDOData<CustomerAddress>, PDOData<CustomerAddress>>();

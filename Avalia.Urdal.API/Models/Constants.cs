@@ -128,6 +128,13 @@ namespace Avalia.Urdal.API.Models
         public static int DRAINFILL_TYPE_REUSE = 1;
         public static int DRAINFILL_TYPE_RETURN = 2;
 
-        
+        public static int PO_ENV_DEMO = 1;
+        public static int PO_ENV_TEST = 2;
+        public static int PO_ENV_PRODUCTION = 3;
+
+        public static int CUSTOMER_TYPE_PRIVATE = 1;
+        public static int CUSTOMER_TYPE_BUSINESS = 2;
+
+
     }
 }

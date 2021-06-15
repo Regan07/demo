@@ -177,6 +177,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool Is_Rate { get; set; }
         public virtual decimal? Tax { get; set; }
         public virtual bool IsDatasheetIncluded { get; set; }
+        public virtual string External_Id { get; set; }
     }
 
     /// <summary>
@@ -627,6 +628,31 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Note { get; set; }
         public virtual int? Position { get; set; }
         public virtual bool? IsActive { get; set; }
+        public virtual int? Customer_Type { get; set; }
+        public virtual string External_Id { get; set; }
+        public virtual string Web { get; set; }
+    }
+
+
+    /// <summary>
+    /// A class which represents the ContactAddress table.
+    /// </summary>
+    [Table("ContactAddress", Schema = "dbo")]
+    public partial class ContactAddress
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int Contact_Id { get; set; }
+        public virtual int Type { get; set; }
+        public virtual string Address1 { get; set; }
+        public virtual string Address2 { get; set; }
+        public virtual string Post { get; set; }
+        public virtual string City { get; set; }
+        public virtual string Municipality { get; set; }
+        public virtual string Country { get; set; }
+        public virtual bool? IsDefault { get; set; }
+
     }
 
     /// <summary>
@@ -1055,6 +1081,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual decimal? DG_Percentage { get; set; }
         public virtual bool? Is_Akonto { get; set; }
         public virtual decimal? DG_Sum { get; set; }
+        public virtual string External_Id { get; set; }
     }
 
     /// <summary>
@@ -1169,6 +1196,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? Is_Hour_Or_UsedProduct { get; set; }
         public virtual string Number { get; set; }
         public virtual bool? Is_Akonto { get; set; }
+        public virtual string External_Id { get; set; }
     }
 
     /// <summary>

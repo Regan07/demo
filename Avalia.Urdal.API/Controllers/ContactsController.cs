@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Microsoft.AspNetCore.Http;
@@ -19,9 +20,15 @@ namespace Avalia.Urdal.API.Controllers
     public class ContactsController : ControllerBase
     {
         private readonly IDBRepository<Contact> _dBRepository;
-        public ContactsController(IDBRepository<Contact> dBRepository)
+        private readonly IPowerOfficeServices _powerOfficeServices;
+        private readonly ILoggerManager _loggerManager;
+        public ContactsController(IDBRepository<Contact> dBRepository,
+            IPowerOfficeServices powerOfficeServices,
+            ILoggerManager loggerManager)
         {
+            _powerOfficeServices = powerOfficeServices;
             _dBRepository = dBRepository;
+            _loggerManager = loggerManager;
         }
 
         [HttpGet]
@@ -63,6 +70,8 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         public ActionResult<Contact> Post(Contact obj)
         {
+            var newContactObj = _powerOfficeServices.CreateCustomer(obj);
+            obj.External_Id = newContactObj.Id.ToString();
             var newObj = _dBRepository.Add(obj);
             return newObj;
         }
@@ -74,11 +83,43 @@ namespace Avalia.Urdal.API.Controllers
             if (obj != null)
             {
                 var newObj = _dBRepository.Update(obj, parameters);
+                GoApi.Party.Customer customerObj = _powerOfficeServices.UpdateCustomer(newObj);
+                if (customerObj != null && string.IsNullOrEmpty(newObj.External_Id))
+                {
+                    newObj.External_Id = customerObj.Id.ToString();
+                    newObj = _dBRepository.Update(newObj, new Dictionary<string, object>());
+                }
                 return newObj;
             }
             else
             {
                 return NotFound();
+            }
+        }
+
+        [HttpPost]
+        [Route("sync_to_po")]
+        public ActionResult<bool> SyncToPowerOffice()
+        {
+            Task.Run(() => syncAllUnSyncedToPO());
+            return true;
+        }
+
+        private void syncAllUnSyncedToPO()
+        {
+            var contacts = _dBRepository.GetMultiple(x => string.IsNullOrEmpty(x.External_Id));
+            foreach (var obj in contacts)
+            {
+                try
+                {
+                    var newContactObj = _powerOfficeServices.CreateCustomer(obj);
+                    obj.External_Id = newContactObj.Id.ToString();
+                    var newObj = _dBRepository.Update(obj, new Dictionary<string, object>());
+                }
+                catch (Exception ex)
+                {
+                    _loggerManager.LogError($"syncAllUnSyncedToPO() - {obj.FirstName ?? "" + obj.LastName ?? "" } : " + ex.ToString());
+                }
             }
         }
 
@@ -88,6 +129,7 @@ namespace Avalia.Urdal.API.Controllers
             var obj = _dBRepository.GetSingle(x => x.Id == id);
             if (obj != null)
             {
+                _powerOfficeServices.DeleteCustomer(obj);
                 return _dBRepository.Delete(obj);
             }
             else
@@ -102,7 +144,17 @@ namespace Avalia.Urdal.API.Controllers
         {
             if (ids != null && ids.ids != null)
             {
-                return _dBRepository.DeleteMultiple(x => ids.ids.Contains(x.Id));
+                var contacts = _dBRepository.GetMultiple(x => ids.ids.Contains(x.Id));
+                if (contacts != null && contacts.Count > 0)
+                {
+                    _powerOfficeServices.DeleteCustomers(contacts);
+                    _dBRepository.DeleteMultiple(x => ids.ids.Contains(x.Id));
+                    return true;
+                }   
+                else
+                {
+                    return NotFound();
+                }
             }
             else
             {
