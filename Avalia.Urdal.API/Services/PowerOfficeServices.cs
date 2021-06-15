@@ -88,15 +88,15 @@ namespace Avalia.Urdal.API.Services
             return RemoveProducts(products).Result;
         }
 
-        /*public OutgoingInvoice AddInvoice(Invoice invoice)
+        public OutgoingInvoice AddInvoice(Invoice invoice)
         {
             return CreateInvoice(invoice).Result;
-        }*/
+        }
 
-        /*public OutgoingInvoice UpdateInvoice(Invoice invoice)
+        public OutgoingInvoice UpdateInvoice(Invoice invoice)
         {
             return EditInovice(invoice).Result;
-        }*/
+        }
 
         public bool DeleteInvoice(Invoice invoice)
         {
@@ -108,11 +108,11 @@ namespace Avalia.Urdal.API.Services
             return RemoveInvoices(invoices).Result;
         }
 
-        /*public List<InvoiceItem> AddInvoiceItems(string invoiceId, List<InvoiceItem> invoiceItems)
+        public List<InvoiceItem> AddInvoiceItems(string invoiceId, List<InvoiceItem> invoiceItems)
         {
             return CreateInvoiceItem(invoiceId, invoiceItems).Result;
         }
-*/
+
         public bool DeleteInvoiceItem(Invoice invoice, long itemId)
         {
             return RemoveInvoiceItem(invoice, itemId).Result;

@@ -107,7 +107,7 @@ namespace Avalia.Urdal.API.Services
                 var customerObj = _companyRepository.GetSingle(x => x.Id == order.CustomerId);
                 if (customerObj != null)
                 {
-                    if (customerObj.Company_Id != null)
+                    if (customerObj.Company_Id != null && customerObj.Company_Id != 0)
                     {
                         customerObj = _companyRepository.GetSingle(x => x.Id == customerObj.Company_Id);
                     }

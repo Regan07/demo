@@ -121,10 +121,23 @@ namespace Avalia.Urdal.API.Controllers
         public ActionResult<Invoice> Post(
             [FromServices] IAuthServices authServices,
             [FromServices]IDBRepository<Order> _ordersRepository,
+            [FromServices] IPowerOfficeServices powerOfficeServices,
             Invoice obj)
         {
-            obj.Modified_By = authServices.GetUserId();
+            int userId = authServices.GetUserId();
+            obj.Modified_By = userId;
             obj.Modified_On = DateTime.Now;
+            if (obj != null)
+            {
+                Invoice invoice = new Invoice();
+                invoice.Modified_By = userId;
+                invoice.Modified_On = DateTime.Now;
+                var powerOfficeInvoice = powerOfficeServices.AddInvoice(invoice);
+                if (powerOfficeInvoice != null)
+                {
+                    invoice.External_Id = powerOfficeInvoice.Id.ToString();
+                }
+            }
             var newObj = _dBRepository.Add(obj);
             if (newObj.Status == Constants.INVOICE_STATUS_COMPLETED 
                 && (newObj.Number == null || newObj.Number == 0))
@@ -159,8 +172,7 @@ namespace Avalia.Urdal.API.Controllers
                 }
             }
 
-            if (obj.Type == Constants.INVOICE_TYPE_CREDITNOTE 
-                && obj.Status == Constants.INVOICE_STATUS_COMPLETED && obj.Invoice_Ref != null)
+            if (obj.Type == Constants.INVOICE_TYPE_CREDITNOTE && obj.Status == Constants.INVOICE_STATUS_COMPLETED && obj.Invoice_Ref != null)
             { 
                 //when credit note is created, delete the respective akonto rows from overview
                 removedOverviewAkontoRowsWhenCreditNoteIsCreated((int)newObj.Invoice_Ref);

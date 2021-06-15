@@ -21,11 +21,11 @@ namespace Avalia.Urdal.API.Services.Interfaces
         bool DeleteProduct(Product product);
         bool DeleteProducts(List<Product> products);
 
-        /*OutgoingInvoice AddInvoice(Invoice invoice);*/
-        /*OutgoingInvoice UpdateInvoice(Invoice invoice);*/
+        OutgoingInvoice AddInvoice(Invoice invoice);
+        OutgoingInvoice UpdateInvoice(Invoice invoice);
         bool DeleteInvoice(Invoice invoice);
         bool DeleteInvoices(List<Invoice> invoices);
-        /*List<InvoiceItem> AddInvoiceItems(string invoiceId, List<InvoiceItem> invoiceItems);*/
+        List<InvoiceItem> AddInvoiceItems(string invoiceId, List<InvoiceItem> invoiceItems);
         bool DeleteInvoiceItem(Invoice invoice, long itemId);
     }
 }
