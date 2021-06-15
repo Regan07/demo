@@ -163,10 +163,13 @@ namespace Avalia.Urdal.API.Controllers
                     var productObj = _productRepository.GetSingle(x => x.Id == list[i].ProductId);
                     if (productObj.IsDatasheetIncluded)
                     {
-                        var productAttachmentObj = _productAttachmentRepository.GetSingle(x => x.Id == list[i].ProductId);
+                        var productAttachmentObj = _productAttachmentRepository.GetSingle(x => x.ProductId == list[i].ProductId);
                         string sourcefullPath = Path.Combine(storagePath, productAttachmentObj.FileGuid);
                         string tempFilePath = System.IO.Path.Combine(tempStoragePath, productAttachmentObj.FileOriginalName);
-                        System.IO.File.Copy(sourcefullPath, tempFilePath, true);
+                        if (System.IO.File.Exists(sourcefullPath))
+                        {
+                            System.IO.File.Copy(sourcefullPath, tempFilePath, true);
+                        }
                         string sharePointId = _orderRepository.GetSingle(x => x.Id == list[i].OrderId).SharePoint_Id ?? "";
                         var spDoc = sharePointServices.UploadFile(list[i].UserId, sharePointId, new List<string> { tempFilePath }, new Dictionary<string, string>());
                         /*if (spDoc != null)
