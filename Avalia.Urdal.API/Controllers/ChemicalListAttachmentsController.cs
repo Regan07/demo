@@ -89,6 +89,20 @@ namespace Avalia.Urdal.API.Controllers
         [Route("upload/{chemical_list_id}")]
         public async Task<ActionResult<List<ChemicalListAttachment>>> Upload(int chemical_list_id)//chemical List id
         {
+            var oldChemicalListAttachments = _commonManipulations.GetMultiple(x => x.ChemicalListId == chemical_list_id);
+            string storagePath = Path.Combine(_configuration["FilesStorageLocation"], "Product_Attachments");
+            if (oldChemicalListAttachments.Count > 0)
+            {
+                foreach (var obj in oldChemicalListAttachments)
+                {
+                    string fullPath = Path.Combine(storagePath, obj.FileGuid);
+                    if (System.IO.File.Exists(fullPath))
+                    {
+                        System.IO.File.Delete(fullPath);
+                    }
+                }
+                _commonManipulations.DeleteMultiple(x => x.ChemicalListId == chemical_list_id);
+            }
             List<ChemicalListAttachment> addedAttachments = new List<ChemicalListAttachment>();
             var files = Request.Form.Files;
             if (files != null && files.Count > 0)
@@ -96,8 +110,6 @@ namespace Avalia.Urdal.API.Controllers
                 for (int i = 0; i < files.Count; i++)
                 {
                     var file = files[i];
-                    string storagePath = Path.Combine(_configuration["FilesStorageLocation"], "Chemical_List_Attachments");
-
                     if (!Directory.Exists(storagePath))
                     {
                         Directory.CreateDirectory(storagePath);

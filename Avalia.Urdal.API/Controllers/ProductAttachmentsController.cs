@@ -42,10 +42,10 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
-        [Route("get_attachments/{id}")]
-        public ActionResult<List<ProductAttachment>> GetByOrder(int id)//productId
+        [Route("get_attachments/{productid}")]
+        public ActionResult<List<ProductAttachment>> GetByOrder(int productid)
         {
-            var obj = _commonManipulations.GetMultiple(x => x.ProductId == id);
+            var obj = _commonManipulations.GetMultiple(x => x.ProductId == productid);
             if (obj != null)
             {
                 return obj;
@@ -86,9 +86,23 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost, DisableRequestSizeLimit]
-        [Route("upload/{id}")]
-        public async Task<ActionResult<List<ProductAttachment>>> Upload(int id)//order id
+        [Route("upload/{productid}")]
+        public async Task<ActionResult<List<ProductAttachment>>> Upload(int productid)
         {
+            var oldProductAttachments = _commonManipulations.GetMultiple(x => x.ProductId == productid);
+            string storagePath = Path.Combine(_configuration["FilesStorageLocation"], "Product_Attachments");
+            if (oldProductAttachments.Count > 0)
+            {
+                foreach (var obj in oldProductAttachments)
+                {
+                    string fullPath = Path.Combine(storagePath, obj.FileGuid);
+                    if (System.IO.File.Exists(fullPath))
+                    {
+                        System.IO.File.Delete(fullPath);
+                    }
+                }
+                _commonManipulations.DeleteMultiple(x => x.ProductId == productid);
+            }
             List<ProductAttachment> addedAttachments = new List<ProductAttachment>();
             var files = Request.Form.Files;
             if (files != null && files.Count > 0)
@@ -96,8 +110,6 @@ namespace Avalia.Urdal.API.Controllers
                 for (int i = 0; i < files.Count; i++)
                 {
                     var file = files[i];
-                    string storagePath = Path.Combine(_configuration["FilesStorageLocation"], "Product_Attachments");
-
                     if (!Directory.Exists(storagePath))
                     {
                         Directory.CreateDirectory(storagePath);
@@ -112,7 +124,7 @@ namespace Avalia.Urdal.API.Controllers
                             await file.CopyToAsync(stream);
                         }
                         ProductAttachment orderAttachment = new ProductAttachment();
-                        orderAttachment.ProductId = id;
+                        orderAttachment.ProductId = productid;
                         orderAttachment.FileGuid = newFileName;
                         orderAttachment.FileOriginalName = fileName;
                         addedAttachments.Add(_commonManipulations.Add(orderAttachment));

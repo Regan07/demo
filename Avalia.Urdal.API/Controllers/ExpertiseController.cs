@@ -1,13 +1,12 @@
-﻿using System;
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
+using System.IO;
 using System.Linq;
-using System.Threading.Tasks;
 using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Configuration;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
 
@@ -19,8 +18,14 @@ namespace Avalia.Urdal.API.Controllers
     public class ExpertiseController : ControllerBase
     {
         private readonly IDBRepository<Expertise> _dBRepository;
-        public ExpertiseController(IDBRepository<Expertise> dBRepository)
+        private readonly IDBRepository<ExpertiseAttachment> _expertiseAttachmentRepository;
+        private readonly IConfiguration _configuration;
+        public ExpertiseController(IDBRepository<Expertise> dBRepository,
+            IDBRepository<ExpertiseAttachment> expertiseAttachmentRepository,
+            IConfiguration configuration)
         {
+            _configuration = configuration;
+            _expertiseAttachmentRepository = expertiseAttachmentRepository;
             _dBRepository = dBRepository;
         }
 
@@ -80,6 +85,7 @@ namespace Avalia.Urdal.API.Controllers
             var obj = _dBRepository.GetSingle(x => x.Id == id);
             if (obj != null)
             {
+                _expertiseAttachmentRepository.DeleteMultiple(x => x.ExpertiseId == id);
                 return _dBRepository.Delete(obj);
             }
             else
@@ -94,6 +100,20 @@ namespace Avalia.Urdal.API.Controllers
         {
             if (ids != null && ids.ids != null)
             {
+                var expertiseAttachments = _expertiseAttachmentRepository.GetMultiple(x => ids.ids.Contains(x.ExpertiseId));
+                string storagePath = Path.Combine(_configuration["FilesStorageLocation"], "Expertise_Attachments");
+                if (expertiseAttachments.Count > 0)
+                {
+                    foreach(var obj in expertiseAttachments)
+                    {
+                        string fullPath = Path.Combine(storagePath, obj.FileGuid);
+                        if (System.IO.File.Exists(fullPath))
+                        {
+                            System.IO.File.Delete(fullPath);
+                        }
+                    }
+                    _expertiseAttachmentRepository.DeleteMultiple(x => ids.ids.Contains(x.ExpertiseId));
+                }
                 return _dBRepository.DeleteMultiple(x => ids.ids.Contains(x.Id));
             }
             else

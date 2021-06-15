@@ -18,6 +18,7 @@ using static Avalia.Urdal.API.Models.PaginationWrapper;
 using Avalia.Urdal.DTO;
 using System.Diagnostics;
 using Avalia.Urdal.API.Filters;
+using Microsoft.Extensions.Configuration;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -28,8 +29,15 @@ namespace Avalia.Urdal.API.Controllers
     {
         private readonly IDBRepository<Product> _dBRepository;
         private readonly IPowerOfficeServices _powerOfficeServices;
-        public ProductsController(IDBRepository<Product> dBRepository, IPowerOfficeServices powerOfficeServices)
+        private readonly IDBRepository<ProductAttachment> _productAttachmentRepository;
+        private readonly IConfiguration _configuration;
+        public ProductsController(IDBRepository<Product> dBRepository,
+            IPowerOfficeServices powerOfficeServices,
+            IDBRepository<ProductAttachment> productAttachmentRepository,
+            IConfiguration configuration)
         {
+            _configuration = configuration;
+            _productAttachmentRepository = productAttachmentRepository;
             _dBRepository = dBRepository;
             _powerOfficeServices = powerOfficeServices;
         }
@@ -187,6 +195,7 @@ namespace Avalia.Urdal.API.Controllers
                 if (products != null && products.Count > 0)
                 {
                     _powerOfficeServices.DeleteProducts(products);
+                    _productAttachmentRepository.GetMultiple(x => ids.ids.Contains(x.ProductId));
                     _dBRepository.DeleteMultiple(x => ids.ids.Contains(x.Id));
                     return true;
                 }
