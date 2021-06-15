@@ -267,17 +267,17 @@ namespace Avalia.Urdal.API.Services
         #endregion ContactHandlers
 
         #region InvoiceHandlers
-        /*private async Task<OutgoingInvoice> CreateInvoice(Invoice invoice)//, OutgoingInvoiceStatus status
+        private async Task<OutgoingInvoice> CreateInvoice(Invoice invoice)//, OutgoingInvoiceStatus status
         {
             var api = await Authenticate();
             var customerList = api.Customer.Get().ToList();
             OutgoingInvoice outgoingInvoice = new OutgoingInvoice();
-            outgoingInvoice.Status = GetOutgoingInvoiceStatus(invoice.Status ?? 0);
+            /*outgoingInvoice.Status = GetOutgoingInvoiceStatus(invoice.Status ?? 0);*/
             var contactObj = _contactManipulations.GetSingle(x => x.Id == invoice.Customer_Id); // contactId changed into customerId
-            if(contactObj != null)
+            if (contactObj != null)
             {
                 var customerObj = customerList.FirstOrDefault(x => x.Id.ToString() == contactObj.External_Id);
-                if(customerObj != null)
+                if (customerObj != null)
                 {
                     var customerCode = customerObj.Code;
                     outgoingInvoice.CustomerCode = customerCode ?? 0;
@@ -290,26 +290,26 @@ namespace Avalia.Urdal.API.Services
             }
 
             return api.OutgoingInvoice.Save(outgoingInvoice);
-        }*/
+        }
 
-        /*private async Task<OutgoingInvoice> EditInovice(Invoice invoice)
+        private async Task<OutgoingInvoice> EditInovice(Invoice invoice)
         {
             var api = await Authenticate();
             var getInvoice = api.OutgoingInvoice.Get(new Guid(invoice.External_Id));
-            getInvoice.Status = GetOutgoingInvoiceStatus(invoice.Status ?? 0);
+           /* getInvoice.Status = GetOutgoingInvoiceStatus(invoice.Status);*/
             var contactObj = _contactManipulations.GetSingle(x => x.Id == invoice.Customer_Id);  // contactId changed into customerId
             if (contactObj != null)
             {
                 var customerList = api.Customer.Get().ToList();
                 var customerObj = customerList.FirstOrDefault(x => x.Id.ToString() == contactObj.External_Id);
-                if(customerObj != null)
+                if (customerObj != null)
                 {
                     var customerCode = customerObj.Code;
                     getInvoice.CustomerCode = customerCode ?? 0;
                 }
             }
             return api.OutgoingInvoice.Save(getInvoice);
-        }*/
+        }
 
         private async Task<bool> RemoveInvoice(Invoice invoice)
         {
@@ -341,7 +341,7 @@ namespace Avalia.Urdal.API.Services
         #endregion InvoiceHandlers
 
         #region InvoiceItemsHandlers
-        /*private async Task<List<InvoiceItem>> CreateInvoiceItem(string invoiceId, List<InvoiceItem> items)
+        private async Task<List<InvoiceItem>> CreateInvoiceItem(string invoiceId, List<InvoiceItem> items)
         {
             var api = await Authenticate();
             OutgoingInvoice outgoingInvoice = api.OutgoingInvoice.Get(new Guid(invoiceId));
@@ -387,11 +387,11 @@ namespace Avalia.Urdal.API.Services
                         outgoingInvoice = api.OutgoingInvoice.Save(outgoingInvoice);
                         itemIndex++;
                         //set external id to item
-                        item.External_Id = (int)outgoingInvoice.OutgoingInvoiceLines[itemIndex - 1].Id;
+                        //item.External_Id = (int)outgoingInvoice.OutgoingInvoiceLines[itemIndex - 1].Id;
                     }
                     else
                     {
-                        OutgoingInvoiceLine invoiceItem = outgoingInvoice.OutgoingInvoiceLines.FirstOrDefault(x => x.Id == item.External_Id);
+                        OutgoingInvoiceLine invoiceItem = outgoingInvoice.OutgoingInvoiceLines.FirstOrDefault(x => x.Id.ToString() == item.External_Id); // ToString Method
                         if (invoiceItem != null)
                         {
                             var productObj = products.FirstOrDefault(x => x.Id == item.Product_Id);
@@ -442,7 +442,7 @@ namespace Avalia.Urdal.API.Services
                             itemIndex++;
 
                             //set external id to item
-                            item.External_Id = (int)outgoingInvoice.OutgoingInvoiceLines[itemIndex - 1].Id;
+                            //item.External_Id = (int)outgoingInvoice.OutgoingInvoiceLines[itemIndex - 1].Id;
                         }
                     }
                 }
@@ -451,7 +451,7 @@ namespace Avalia.Urdal.API.Services
 
             return items;
         }
-*/
+
         private async Task<bool> RemoveInvoiceItem(Invoice invoice, long itemId)
         {
             var api = await Authenticate();

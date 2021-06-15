@@ -42,10 +42,10 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
-        [Route("get_attachments/{Experise_id}")]
-        public ActionResult<List<ExpertiseAttachment>> GetByExpertise(int id)//ExperiseId
+        [Route("get_attachments/{expertiseid}")]
+        public ActionResult<List<ExpertiseAttachment>> GetByExpertise(int expertiseid)//ExperiseId
         {
-            var obj = _commonManipulations.GetMultiple(x => x.ExpertiseId == id);
+            var obj = _commonManipulations.GetMultiple(x => x.ExpertiseId == expertiseid);
             if (obj != null)
             {
                 return obj;
@@ -86,8 +86,8 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost, DisableRequestSizeLimit]
-        [Route("upload/{Expertise_id}")]
-        public async Task<ActionResult<List<ExpertiseAttachment>>> Upload(int id)//Expertise id
+        [Route("upload/{expertiseid}")]
+        public async Task<ActionResult<List<ExpertiseAttachment>>> Upload(int expertiseid)//Expertise id
         {
             List<ExpertiseAttachment> addedAttachments = new List<ExpertiseAttachment>();
             var files = Request.Form.Files;
@@ -111,11 +111,11 @@ namespace Avalia.Urdal.API.Controllers
                         {
                             await file.CopyToAsync(stream);
                         }
-                        ExpertiseAttachment orderAttachment = new ExpertiseAttachment();
-                        orderAttachment.ExpertiseId = id;
-                        orderAttachment.FileGuid = newFileName;
-                        orderAttachment.FileOriginalName = fileName;
-                        addedAttachments.Add(_commonManipulations.Add(orderAttachment));
+                        ExpertiseAttachment expertiseAttachment = new ExpertiseAttachment();
+                        expertiseAttachment.ExpertiseId = expertiseid;
+                        expertiseAttachment.FileGuid = newFileName;
+                        expertiseAttachment.FileOriginalName = fileName;
+                        addedAttachments.Add(_commonManipulations.Add(expertiseAttachment));
                     }
                 }
             }

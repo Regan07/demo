@@ -42,10 +42,10 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
-        [Route("get_attachments/{ChemicalList_id}")]
-        public ActionResult<List<ChemicalListAttachment>> GetByOrder(int id)//chemicalListId
+        [Route("get_attachments/{chemical_list_id}")]
+        public ActionResult<List<ChemicalListAttachment>> GetByOrder(int chemical_list_id)//chemicalListId
         {
-            var obj = _commonManipulations.GetMultiple(x => x.ChemicalListId == id);
+            var obj = _commonManipulations.GetMultiple(x => x.ChemicalListId == chemical_list_id);
             if (obj != null)
             {
                 return obj;
@@ -86,8 +86,8 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost, DisableRequestSizeLimit]
-        [Route("upload/{ChemicalList_id}")]
-        public async Task<ActionResult<List<ChemicalListAttachment>>> Upload(int id)//chemical List id
+        [Route("upload/{chemical_list_id}")]
+        public async Task<ActionResult<List<ChemicalListAttachment>>> Upload(int chemical_list_id)//chemical List id
         {
             List<ChemicalListAttachment> addedAttachments = new List<ChemicalListAttachment>();
             var files = Request.Form.Files;
@@ -112,7 +112,7 @@ namespace Avalia.Urdal.API.Controllers
                             await file.CopyToAsync(stream);
                         }
                         ChemicalListAttachment orderAttachment = new ChemicalListAttachment();
-                        orderAttachment.ChemicalListId = id;
+                        orderAttachment.ChemicalListId = chemical_list_id;
                         orderAttachment.FileGuid = newFileName;
                         orderAttachment.FileOriginalName = fileName;
                         addedAttachments.Add(_commonManipulations.Add(orderAttachment));
