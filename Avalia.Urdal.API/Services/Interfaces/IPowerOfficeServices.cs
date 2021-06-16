@@ -11,11 +11,12 @@ namespace Avalia.Urdal.API.Services.Interfaces
     public interface IPowerOfficeServices
     {
         bool TestPO();
-        GoApi.Party.Customer CreateCustomer(Contact contact);
-        GoApi.Party.Customer UpdateCustomer(Contact contact);
-        bool DeleteCustomer(Contact contact);
-        bool DeleteCustomers(List<Contact> contacts);
+        GoApi.Party.Customer CreateCustomer(DAL.Models.Customer customer);
+        GoApi.Party.Customer UpdateCustomer(DAL.Models.Customer customer);
+        bool DeleteCustomer(DAL.Models.Customer customer);
+        bool DeleteCustomers(List<DAL.Models.Customer> customer);
         bool ReadProducts();
+        bool checkProductNumberExist(int productnumber);
         GoApi.Products.Product CreateProduct(Product product);
         GoApi.Products.Product UpdateProduct(Product product);
         bool DeleteProduct(Product product);

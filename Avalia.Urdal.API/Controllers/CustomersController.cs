@@ -23,13 +23,19 @@ namespace Avalia.Urdal.API.Controllers
     {
         private readonly IDBRepository<Customer> _dBRepository;
         private readonly IDBRepository<Order> _ordersRepository;
+        private readonly ILoggerManager _loggerManager;
+        private readonly IPowerOfficeServices _powerOfficeServices;
         private readonly IDBRepository<CustomerBuilding> _buildingsRepository;
         private readonly IDBRepository<Equipment> _equipmentsRepository;
         public CustomersController(IDBRepository<Customer> dBRepository,
             IDBRepository<Order> ordersRepository,
+            IPowerOfficeServices powerOfficeServices,
             IDBRepository<CustomerBuilding> buildingsRepository,
-            IDBRepository<Equipment> equipmentsRepository)
+            IDBRepository<Equipment> equipmentsRepository,
+            ILoggerManager loggerManager)
         {
+            _loggerManager = loggerManager;
+            _powerOfficeServices = powerOfficeServices;
             _dBRepository = dBRepository;
             _ordersRepository = ordersRepository;
             _buildingsRepository = buildingsRepository;
@@ -79,7 +85,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         public ActionResult<Customer> Post(
             [FromServices] ISharePointFolderServices sharePointFolderServices,
-            Customer obj)
+            DAL.Models.Customer obj)
         {
             //sync to sharepoint
             if (obj.Custom_Number == null || obj.Custom_Number == 0)
@@ -88,7 +94,9 @@ namespace Avalia.Urdal.API.Controllers
             }
                 
             obj = sharePointFolderServices.SyncCustomerFolder(obj);
-            
+            // sync to power office
+            var newContactObj = _powerOfficeServices.CreateCustomer(obj);
+            obj.External_Id = newContactObj.Id.ToString();
             var newObj = _dBRepository.Add(obj);
 
             
@@ -112,6 +120,12 @@ namespace Avalia.Urdal.API.Controllers
                 }
 
                 //sync to sharepoint
+                GoApi.Party.Customer customerObj = _powerOfficeServices.UpdateCustomer(newObj);
+                if (customerObj != null && string.IsNullOrEmpty(newObj.External_Id))
+                {
+                    newObj.External_Id = customerObj.Id.ToString();
+                    newObj = _dBRepository.Update(newObj, new Dictionary<string, object>());
+                }
                 newObj = sharePointFolderServices.SyncCustomerFolder(newObj);
 
                 return newObj;
@@ -119,6 +133,31 @@ namespace Avalia.Urdal.API.Controllers
             else
             {
                 return NotFound();
+            }
+        }
+        [HttpPost]
+        [Route("sync_to_po")]
+        public ActionResult<bool> SyncToPowerOffice()
+        {
+            Task.Run(() => syncAllUnSyncedToPO());
+            return true;
+        }
+
+        private void syncAllUnSyncedToPO()
+        {
+            var contacts = _dBRepository.GetMultiple(x => string.IsNullOrEmpty(x.External_Id));
+            foreach (var obj in contacts)
+            {
+                try
+                {
+                    var newContactObj = _powerOfficeServices.CreateCustomer(obj);
+                    obj.External_Id = newContactObj.Id.ToString();
+                    _dBRepository.Update(obj, new Dictionary<string, object>());
+                }
+                catch (Exception ex)
+                {
+                    _loggerManager.LogError($"syncAllUnSyncedToPO() - {obj.Name ?? "" } : " + ex.ToString());
+                }
             }
         }
 
@@ -132,6 +171,7 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     throw new Exception("Customer is in use!");
                 }
+                _powerOfficeServices.DeleteCustomer(obj);
                 return _dBRepository.Delete(obj);
             }
             else
@@ -146,8 +186,8 @@ namespace Avalia.Urdal.API.Controllers
         {
             if (ids != null && ids.ids != null)
             {
-                var objs = _dBRepository.GetMultiple(x => ids.ids.Contains(x.Id));
-                foreach (var obj in objs)
+                var customers = _dBRepository.GetMultiple(x => ids.ids.Contains(x.Id));
+                foreach (var obj in customers)
                 {
                     if(!canDeleteCustomer(obj))
                     {
@@ -155,6 +195,7 @@ namespace Avalia.Urdal.API.Controllers
                     }
                     _dBRepository.Delete(obj);
                 }
+                _powerOfficeServices.DeleteCustomers(customers);
                 return true;
             }
             else

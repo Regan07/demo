@@ -37,6 +37,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<InvoiceItem> _invoiceItemRepository;
         private readonly IDBRepository<Hour> _hoursRepository;
         private readonly IDBRepository<OrderProduct> _orderProductRepository;
+        private readonly IDBRepository<Product> _productRepository;
         private readonly IDBRepository<Customer> _customerRepository;
         private readonly IDBRepository<EquipmentChecklist> _equipmentChecklistRepository;
         private readonly IDBRepository<InvoiceChecklist> _invoiceChecklistRepository;
@@ -44,13 +45,16 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<InvoiceActivity> _invoiceActivitiesRepository;
         private readonly IConfiguration _configuration;
         private readonly IAuthServices _authServices;
+        private readonly IPowerOfficeServices _powerOfficeServices;
 
         public InvoicesController(IDBRepository<Invoice> dBRepository,
             IInvoiceServices invoiceServices,
+            IPowerOfficeServices powerOfficeServices,
             IHostingEnvironment hostingEnvironment,
             IDBRepository<InvoiceItem> invoiceItemRepository,
             IDBRepository<Hour> hoursRepository,
             IDBRepository<OrderProduct> orderProductRepository,
+            IDBRepository<Product> productRepository,
             IDBRepository<Customer> customerRepository,
             IDBRepository<EquipmentChecklist> equipmentChecklistRepository,
             IDBRepository<InvoiceChecklist> invoiceChecklistRepository,
@@ -61,10 +65,12 @@ namespace Avalia.Urdal.API.Controllers
         {
             _dBRepository = dBRepository;
             _invoiceServices = invoiceServices;
+            _powerOfficeServices = powerOfficeServices;
             _hostingEnvironment = hostingEnvironment;
             _invoiceItemRepository = invoiceItemRepository;
             _hoursRepository = hoursRepository;
             _orderProductRepository = orderProductRepository;
+            _productRepository = productRepository;
             _customerRepository = customerRepository;
             _equipmentChecklistRepository = equipmentChecklistRepository;
             _invoiceChecklistRepository = invoiceChecklistRepository;
@@ -347,8 +353,9 @@ namespace Avalia.Urdal.API.Controllers
                     var powerOfficeInvoice = powerOfficeServices.AddInvoice(invoice);
                     if (powerOfficeInvoice != null)
                     {
-                        invoice.External_Id = powerOfficeInvoice.Id.ToString();
+                        newObj.External_Id = powerOfficeInvoice.Id.ToString();
                     }
+                    saveInvoiceItemsInPowerOffice(newObj.Id, invoice.Order_Id, newObj);
                 }
                 newObj.Modified_On = DateTime.Now;
                 newObj.Modified_By = authServices.GetUserId();
@@ -560,8 +567,12 @@ namespace Avalia.Urdal.API.Controllers
                     throw new Exception("Invoice cannot be deleted!");
                 }
                 
+
                 var deleted = _dBRepository.Delete(obj);
                 _invoiceItemRepository.DeleteMultiple(x => x.Invoice_Id == obj.Id);
+
+                // Delete From power office
+                _powerOfficeServices.DeleteInvoice(obj);
 
                 //release invoiced entries
                 releaseInvoicedHours(obj.Id);
@@ -579,8 +590,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpDelete]
         [Route("delete_multiple")]
-        public ActionResult<bool> DeleteMultiple(
-            MultipleIntIds ids)
+        public ActionResult<bool> DeleteMultiple(MultipleIntIds ids)
         {
             if (ids != null && ids.ids != null)
             {
@@ -592,8 +602,11 @@ namespace Avalia.Urdal.API.Controllers
                         throw new Exception("Invoice cannot be deleted!");
                     }
 
+
                     var deleted = _dBRepository.Delete(obj);
                     _invoiceItemRepository.DeleteMultiple(x => x.Invoice_Id == obj.Id);
+                    
+                    _powerOfficeServices.DeleteInvoice(obj);
 
                     releaseInvoicedHours(obj.Id);
 
@@ -861,6 +874,57 @@ namespace Avalia.Urdal.API.Controllers
             }
             
             _invoiceActivitiesRepository.Add(invoiceActivity);
+        }
+
+        private void saveInvoiceItemsInPowerOffice (int invoiceId, int orderId, Invoice invoice)
+        {
+            var products = _productRepository.GetAll();
+
+            List<InvoiceItem> invoiceItems = new List<InvoiceItem>();
+            // x.OrderId == orderId && (x.Invoice_Id == null || x.Invoice_Id == 0) && (x.Invoice_Item_Id == null || x.Invoice_Item_Id == 0)
+            var orderProducts = _orderProductRepository.GetMultiple(x => x.OrderId == orderId && x.Invoice_Id == invoiceId);
+            foreach (var item in orderProducts)
+            {
+                InvoiceItem invoiceItem = new InvoiceItem();
+                /*invoiceItem.Discount = item.Discount;*/
+                invoiceItem.Invoice_Id = invoiceId;
+                /*invoiceItem.IsFreeText = item.IsFreeText;*/
+
+                var productObj = products.FirstOrDefault(x => x.Id == item.ProductId);
+                if (productObj != null)
+                {
+                    invoiceItem.Number = productObj.Number;
+                    if (string.IsNullOrEmpty(item.Product_Text))
+                    {
+                        //invoiceItem.Discount = (int)productObj.Discount ?? 0; // these line added for replace line no 881
+                        item.Product_Text = productObj.Name;
+                    }
+                }
+                invoiceItem.Price = (int)item.Price;
+                invoiceItem.Description = item.Product_Text;
+                invoiceItem.Product_Id = item.ProductId;
+                invoiceItem.Qty = (int)item.Qty;
+                /*invoiceItem.Sum_Ex_Vat = item.Sum_Ex_Vat;*/
+                /*invoiceItem.Total_Sum = (int)item.Total_Sum;*/
+                /*invoiceItem.Vat = item.Vat;*/
+
+                invoiceItem = _invoiceItemRepository.Add(invoiceItem);
+                invoiceItems.Add(invoiceItem);
+
+                item.Invoice_Id = invoiceId;
+                item.Invoice_Item_Id = invoiceItem.Id;
+                _orderProductRepository.Update(item);
+            }
+
+            //sync to poweroffice
+            var savedItems = _powerOfficeServices.AddInvoiceItems(invoice.External_Id, invoiceItems);
+            if (savedItems != null)
+            {
+                foreach (var item in savedItems)
+                {
+                    _invoiceItemRepository.Update(item);
+                }
+            }
         }
     }
 }

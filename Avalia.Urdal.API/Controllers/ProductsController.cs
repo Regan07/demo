@@ -63,6 +63,14 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
+        [Route("check_is_product_number_available")]
+        public bool checkProductNumberIsUsed(int productnumber)
+        {
+            var result = _powerOfficeServices.checkProductNumberExist(productnumber);
+            return result;
+        }
+
+        [HttpGet]
         [Route("get_gastype_products")]
         public ActionResult<List<Product>> GetGasTypeProducts(
             [FromServices]IDBRepository<ProductType> productTypesRepository

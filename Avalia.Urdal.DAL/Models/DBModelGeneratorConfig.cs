@@ -627,9 +627,9 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Note { get; set; }
         public virtual int? Position { get; set; }
         public virtual bool? IsActive { get; set; }
-        public virtual int? Customer_Type { get; set; }
+        /*public virtual int? Customer_Type { get; set; }
         public virtual string External_Id { get; set; }
-        public virtual string Web { get; set; }
+        public virtual string Web { get; set; }*/
     }
 
 
@@ -686,6 +686,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? Contact_Id { get; set; }
         public virtual string Invoice_Email { get; set; }
         public virtual float? BeltsDiscount { get; set; }
+        public virtual string External_Id { get; set; }
+        public virtual int? Customer_Type { get; set; }
     }
 
     /// <summary>
