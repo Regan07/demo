@@ -121,23 +121,11 @@ namespace Avalia.Urdal.API.Controllers
         public ActionResult<Invoice> Post(
             [FromServices] IAuthServices authServices,
             [FromServices]IDBRepository<Order> _ordersRepository,
-            [FromServices] IPowerOfficeServices powerOfficeServices,
             Invoice obj)
         {
             int userId = authServices.GetUserId();
             obj.Modified_By = userId;
             obj.Modified_On = DateTime.Now;
-            if (obj != null)
-            {
-                Invoice invoice = new Invoice();
-                invoice.Modified_By = userId;
-                invoice.Modified_On = DateTime.Now;
-                var powerOfficeInvoice = powerOfficeServices.AddInvoice(invoice);
-                if (powerOfficeInvoice != null)
-                {
-                    invoice.External_Id = powerOfficeInvoice.Id.ToString();
-                }
-            }
             var newObj = _dBRepository.Add(obj);
             if (newObj.Status == Constants.INVOICE_STATUS_COMPLETED 
                 && (newObj.Number == null || newObj.Number == 0))
@@ -336,6 +324,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPut("{id}")]
         public ActionResult<Invoice> Put(
             [FromServices] IAuthServices authServices,
+            [FromServices] IPowerOfficeServices powerOfficeServices,
             [FromServices] IDBRepository<Order> _ordersRepository,
             int id, [FromBody] Dictionary<string, object> parameters,
             string report_base64)
@@ -343,12 +332,28 @@ namespace Avalia.Urdal.API.Controllers
             var obj = _dBRepository.GetSingle(x => x.Id == id);
             if (obj != null)
             {
+                bool isCompletionType = obj.Completion_Type != null ? true : false;
+
                 var newObj = _dBRepository.Update(obj, parameters);
+                if (!isCompletionType)
+                {
+                    Invoice invoice = new Invoice();
+                    invoice.Modified_By = authServices.GetUserId();
+                    invoice.Modified_On = DateTime.Now;
+                    invoice.Order_Id = newObj.Order_Id;
+                    invoice.Status = newObj.Status;
+                    invoice.Invoice_Date = newObj.Invoice_Date;
+                    invoice.Customer_Id = newObj.Customer_Id;
+                    var powerOfficeInvoice = powerOfficeServices.AddInvoice(invoice);
+                    if (powerOfficeInvoice != null)
+                    {
+                        invoice.External_Id = powerOfficeInvoice.Id.ToString();
+                    }
+                }
                 newObj.Modified_On = DateTime.Now;
                 newObj.Modified_By = authServices.GetUserId();
                 newObj = _dBRepository.Update(newObj);
-                if(newObj.Status == Constants.INVOICE_STATUS_COMPLETED 
-                    && (newObj.Number == null || newObj.Number == 0))
+                if(newObj.Status == Constants.INVOICE_STATUS_COMPLETED  && (newObj.Number == null || newObj.Number == 0))
                 {
                     if(newObj.Completed_Date == null)
                     {
@@ -380,8 +385,7 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
 
-                if (newObj.Type == Constants.INVOICE_TYPE_CREDITNOTE
-                && newObj.Status == Constants.INVOICE_STATUS_COMPLETED && newObj.Invoice_Ref != null)
+                if (newObj.Type == Constants.INVOICE_TYPE_CREDITNOTE && newObj.Status == Constants.INVOICE_STATUS_COMPLETED && newObj.Invoice_Ref != null)
                 {
                     //when credit note is created, delete the respective akonto rows from overview
                     removedOverviewAkontoRowsWhenCreditNoteIsCreated((int)newObj.Invoice_Ref);

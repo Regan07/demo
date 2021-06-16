@@ -23,14 +23,17 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<DAL.Models.Product> _productManipulations;
         private readonly IDBRepository<DAL.Models.ProductUnit> _unitManipulations;
         private readonly IDBRepository<Contact> _contactManipulations;
+        private readonly IDBRepository<DAL.Models.Customer> _customerManipulations;
         private readonly IDBRepository<ContactAddress> _contactAddressManipulations;
         private readonly IConfiguration _configuration;
         public PowerOfficeServices(IPowerOfficeConfiguration powerOfficeConfiguration,
             IDBRepository<DAL.Models.Product> productManipulations,
             IDBRepository<Contact> contactManipulations,
+            IDBRepository<DAL.Models.Customer> customerManipulations,
             IDBRepository<ContactAddress> contactAddressManipulations,
             IConfiguration configuration)
         {
+            _customerManipulations = customerManipulations;
             _powerOfficeConfiguration = powerOfficeConfiguration;
             _productManipulations = productManipulations;
             _contactManipulations = contactManipulations;
@@ -272,7 +275,7 @@ namespace Avalia.Urdal.API.Services
             var api = await Authenticate();
             var customerList = api.Customer.Get().ToList();
             OutgoingInvoice outgoingInvoice = new OutgoingInvoice();
-            /*outgoingInvoice.Status = GetOutgoingInvoiceStatus(invoice.Status ?? 0);*/
+            outgoingInvoice.Status = GetOutgoingInvoiceStatus(invoice.Status);
             var contactObj = _contactManipulations.GetSingle(x => x.Id == invoice.Customer_Id); // contactId changed into customerId
             if (contactObj != null)
             {
@@ -296,8 +299,8 @@ namespace Avalia.Urdal.API.Services
         {
             var api = await Authenticate();
             var getInvoice = api.OutgoingInvoice.Get(new Guid(invoice.External_Id));
-           /* getInvoice.Status = GetOutgoingInvoiceStatus(invoice.Status);*/
-            var contactObj = _contactManipulations.GetSingle(x => x.Id == invoice.Customer_Id);  // contactId changed into customerId
+            getInvoice.Status = GetOutgoingInvoiceStatus(invoice.Status);
+            var contactObj = _contactManipulations.GetSingle(x => x.Id == invoice.Customer_Id);  // contactId changed into customerId // contact manipulation changed into customer manipulation
             if (contactObj != null)
             {
                 var customerList = api.Customer.Get().ToList();
@@ -536,21 +539,21 @@ namespace Avalia.Urdal.API.Services
         }
         #endregion ProductHandlers
 
-        private OutgoingInvoiceStatus GetOutgoingInvoiceStatus(int invoiceStatus)
+        private OutgoingInvoiceStatus GetOutgoingInvoiceStatus(string invoiceStatus)
         {
             OutgoingInvoiceStatus status = new OutgoingInvoiceStatus();
             switch (invoiceStatus)
             {
-                case 0:
+                case "draft":
                     status = OutgoingInvoiceStatus.Draft;
                     break;
-                case 1:
+                case "approved":
                     status = OutgoingInvoiceStatus.Approved;
                     break;
-                case 2:
+                case "sent":
                     status = OutgoingInvoiceStatus.Sent;
                     break;
-                case 3:
+                case "paid":
                     status = OutgoingInvoiceStatus.Paid;
                     break;
                 default:
