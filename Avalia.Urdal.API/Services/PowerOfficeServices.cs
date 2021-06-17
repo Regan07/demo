@@ -386,7 +386,7 @@ namespace Avalia.Urdal.API.Services
                             invoiceItem.LineType = VoucherLineType.Text;
                         }
                         
-                        invoiceItem.UnitPrice = item.Price != null ? (decimal)item.Price : 0;
+                        invoiceItem.UnitPrice = item.Base_Price != null ? (decimal)item.Base_Price : 0; // Price Changed into Base_Price
                         invoiceItem.Quantity = item.Qty != null ? (decimal)item.Qty : 0;
                         invoiceItem.DiscountPercent = item.Discount != null ? (decimal)item.Discount/100 : 0;
                                 
