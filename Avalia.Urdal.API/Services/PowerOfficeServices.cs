@@ -304,6 +304,7 @@ namespace Avalia.Urdal.API.Services
             var api = await Authenticate();
             var getInvoice = api.OutgoingInvoice.Get(new Guid(invoice.External_Id));
             getInvoice.Status = GetOutgoingInvoiceStatus(invoice.Status);
+            getInvoice.PaymentTerms = invoice.Payment_Term != null ? invoice.Payment_Term : getInvoice.PaymentTerms;
             var contactObj = _customerManipulations.GetSingle(x => x.Id == invoice.Customer_Id);  // contactId changed into customerId
             if (contactObj != null)
             {

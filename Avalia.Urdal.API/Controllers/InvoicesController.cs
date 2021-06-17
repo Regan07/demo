@@ -360,7 +360,13 @@ namespace Avalia.Urdal.API.Controllers
                 newObj.Modified_On = DateTime.Now;
                 newObj.Modified_By = authServices.GetUserId();
                 newObj = _dBRepository.Update(newObj);
-                if(newObj.Status == Constants.INVOICE_STATUS_COMPLETED  && (newObj.Number == null || newObj.Number == 0))
+                
+                if (isCompletionType && newObj.Status == Constants.INVOICE_STATUS_DRAFT)
+                {
+                    // sync to power office
+                    powerOfficeServices.UpdateInvoice(newObj);
+                }
+                if (newObj.Status == Constants.INVOICE_STATUS_COMPLETED  && (newObj.Number == null || newObj.Number == 0))
                 {
                     if(newObj.Completed_Date == null)
                     {
@@ -368,6 +374,9 @@ namespace Avalia.Urdal.API.Controllers
                     }
                     newObj.Number = GetInvoiceOrCreditNoteNumber();
                     newObj = _dBRepository.Update(newObj);
+
+                    // sync to power office
+                    powerOfficeServices.UpdateInvoice(newObj);
                 }
 
                 //when invoice is created, if order is in controlled state, then change it to invoiced
