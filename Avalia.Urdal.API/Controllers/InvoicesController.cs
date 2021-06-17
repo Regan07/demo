@@ -882,42 +882,41 @@ namespace Avalia.Urdal.API.Controllers
 
             List<InvoiceItem> invoiceItems = new List<InvoiceItem>();
             // x.OrderId == orderId && (x.Invoice_Id == null || x.Invoice_Id == 0) && (x.Invoice_Item_Id == null || x.Invoice_Item_Id == 0)
-            var orderProducts = _orderProductRepository.GetMultiple(x => x.OrderId == orderId && x.Invoice_Id == invoiceId);
-            foreach (var item in orderProducts)
+            var storedInvoiceItems = _invoiceItemRepository.GetMultiple(x => x.Invoice_Id == invoiceId);
+            /*foreach (var item in storedInvoiceItems)
             {
                 InvoiceItem invoiceItem = new InvoiceItem();
-                /*invoiceItem.Discount = item.Discount;*/
+                invoiceItem.Discount = item.Discount;
                 invoiceItem.Invoice_Id = invoiceId;
-                /*invoiceItem.IsFreeText = item.IsFreeText;*/
+                *//*invoiceItem.IsFreeText = item.IsFreeText;*//*
 
-                var productObj = products.FirstOrDefault(x => x.Id == item.ProductId);
+                var productObj = products.FirstOrDefault(x => x.Id == item.Product_Id);
                 if (productObj != null)
                 {
                     invoiceItem.Number = productObj.Number;
-                    if (string.IsNullOrEmpty(item.Product_Text))
+                    *//*if (string.IsNullOrEmpty(item.Product_Text))
                     {
-                        //invoiceItem.Discount = (int)productObj.Discount ?? 0; // these line added for replace line no 881
                         item.Product_Text = productObj.Name;
-                    }
+                    }*//*
                 }
                 invoiceItem.Price = (int)item.Price;
-                invoiceItem.Description = item.Product_Text;
-                invoiceItem.Product_Id = item.ProductId;
+                invoiceItem.Description = item.Description;
+                invoiceItem.Product_Id = item.Product_Id;
                 invoiceItem.Qty = (int)item.Qty;
-                /*invoiceItem.Sum_Ex_Vat = item.Sum_Ex_Vat;*/
-                /*invoiceItem.Total_Sum = (int)item.Total_Sum;*/
-                /*invoiceItem.Vat = item.Vat;*/
+                invoiceItem.Sum_Ex_Vat = item.Sum_Ex_Vat;
+                *//*invoiceItem.Total_Sum = (int)item.Total_Sum;*//*
+                invoiceItem.Vat = item.Vat;
 
-                invoiceItem = _invoiceItemRepository.Add(invoiceItem);
-                invoiceItems.Add(invoiceItem);
+                *//*invoiceItem = _invoiceItemRepository.Add(invoiceItem);
+                invoiceItems.Add(invoiceItem);*/
 
-                item.Invoice_Id = invoiceId;
-                item.Invoice_Item_Id = invoiceItem.Id;
-                _orderProductRepository.Update(item);
-            }
+                /*item.Invoice_Id = invoiceId;*/
+                /*item.Invoice_Item_Id = invoiceItem.Id;*/
+                /*_invoiceItemRepository.Update(item);*//*
+            }*/
 
             //sync to poweroffice
-            var savedItems = _powerOfficeServices.AddInvoiceItems(invoice.External_Id, invoiceItems);
+            var savedItems = _powerOfficeServices.AddInvoiceItems(invoice.External_Id, storedInvoiceItems);
             if (savedItems != null)
             {
                 foreach (var item in savedItems)
