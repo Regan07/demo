@@ -254,6 +254,9 @@ namespace Avalia.Urdal.API
             services.AddScoped<IDBRepository<OrderType>, DBRepository<OrderType>>();
             services.AddScoped<IPDOData<OrderType>, PDOData<OrderType>>();
 
+            services.AddScoped<IDBRepository<ExpertiseType>, DBRepository<ExpertiseType>>();
+            services.AddScoped<IPDOData<ExpertiseType>, PDOData<ExpertiseType>>();
+
             services.AddScoped<IDBRepository<DocumentTemplate>, DBRepository<DocumentTemplate>>();
             services.AddScoped<IPDOData<DocumentTemplate>, PDOData<DocumentTemplate>>();
 

@@ -89,20 +89,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("upload/{productid}")]
         public async Task<ActionResult<List<ProductAttachment>>> Upload(int productid)
         {
-            var oldProductAttachments = _commonManipulations.GetMultiple(x => x.ProductId == productid);
             string storagePath = Path.Combine(_configuration["FilesStorageLocation"], "Product_Attachments");
-            if (oldProductAttachments.Count > 0)
-            {
-                foreach (var obj in oldProductAttachments)
-                {
-                    string fullPath = Path.Combine(storagePath, obj.FileGuid);
-                    if (System.IO.File.Exists(fullPath))
-                    {
-                        System.IO.File.Delete(fullPath);
-                    }
-                }
-                _commonManipulations.DeleteMultiple(x => x.ProductId == productid);
-            }
             List<ProductAttachment> addedAttachments = new List<ProductAttachment>();
             var files = Request.Form.Files;
             if (files != null && files.Count > 0)

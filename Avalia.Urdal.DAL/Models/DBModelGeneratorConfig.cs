@@ -150,6 +150,20 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the ExpertiseType table.
+    /// </summary>
+    [Table("ExpertiseType", Schema = "dbo")]
+    public partial class ExpertiseType
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual bool? IsActive { get; set; }
+        public virtual bool? IsDefault { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the Product table.
     /// </summary>
     [Table("Product", Schema = "dbo")]
