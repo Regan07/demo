@@ -163,14 +163,17 @@ namespace Avalia.Urdal.API.Controllers
                     var productObj = _productRepository.GetSingle(x => x.Id == list[i].ProductId);
                     if (productObj.IsDatasheetIncluded)
                     {
-                        var productAttachmentObj = _productAttachmentRepository.GetSingle(x => x.ProductId == list[i].ProductId);
-                        string sourcefullPath = Path.Combine(storagePath, productAttachmentObj.FileGuid);
-                        string tempFilePath = System.IO.Path.Combine(tempStoragePath, productAttachmentObj.FileOriginalName);
-                        if (System.IO.File.Exists(sourcefullPath))
+                        var productAttachmentsObj = _productAttachmentRepository.GetMultiple(x => x.ProductId == list[i].ProductId);
+                        for (int j = 0; j < productAttachmentsObj.Count; j++)
                         {
-                            System.IO.File.Copy(sourcefullPath, tempFilePath, true);
-                            string sharePointId = _orderRepository.GetSingle(x => x.Id == list[i].OrderId).SharePoint_Id ?? "";
-                            var spDoc = sharePointServices.UploadFile(list[i].UserId, sharePointId, new List<string> { tempFilePath }, new Dictionary<string, string>());
+                            string sourcefullPath = Path.Combine(storagePath, productAttachmentsObj[j].FileGuid);
+                            string tempFilePath = System.IO.Path.Combine(tempStoragePath, productAttachmentsObj[j].FileOriginalName);
+                            if (System.IO.File.Exists(sourcefullPath))
+                            {
+                                System.IO.File.Copy(sourcefullPath, tempFilePath, true);
+                                string sharePointId = _orderRepository.GetSingle(x => x.Id == list[i].OrderId).SharePoint_Id ?? "";
+                                var spDoc = sharePointServices.UploadFile(list[i].UserId, sharePointId, new List<string> { tempFilePath }, new Dictionary<string, string>());
+                            }
                         }
                     }
                     if (list[i].Id != 0)
