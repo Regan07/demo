@@ -89,7 +89,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("upload/{chemical_list_id}")]
         public async Task<ActionResult<List<ChemicalListAttachment>>> Upload(int chemical_list_id)//chemical List id
         {
-            string storagePath = Path.Combine(_configuration["FilesStorageLocation"], "Product_Attachments");
+            string storagePath = Path.Combine(_configuration["FilesStorageLocation"], "Chemical_List_Attachments");
             List<ChemicalListAttachment> addedAttachments = new List<ChemicalListAttachment>();
             var files = Request.Form.Files;
             if (files != null && files.Count > 0)
