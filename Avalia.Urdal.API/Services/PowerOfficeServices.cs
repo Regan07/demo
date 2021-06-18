@@ -70,7 +70,7 @@ namespace Avalia.Urdal.API.Services
         {
             return GetProducts().Result;
         }
-        public bool checkProductNumberExist(int productnumber)
+        public bool checkProductNumberExist(string productnumber)
         {
             return checkProductNumberIsExist(productnumber).Result;
         }
@@ -485,10 +485,10 @@ namespace Avalia.Urdal.API.Services
             return true;
         }
 
-        private async Task<bool> checkProductNumberIsExist(int productnumber)
+        private async Task<bool> checkProductNumberIsExist(string productnumber)
         {
             var api = await Authenticate();
-            var productList = api.Product.Get().ToList().FirstOrDefault(x => x.Code == productnumber.ToString());
+            var productList = api.Product.Get().ToList().FirstOrDefault(x => x.Code == productnumber);
             if (productList == null)
             {
                 return true;

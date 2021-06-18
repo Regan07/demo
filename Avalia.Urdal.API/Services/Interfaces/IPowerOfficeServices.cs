@@ -16,7 +16,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         bool DeleteCustomer(DAL.Models.Customer customer);
         bool DeleteCustomers(List<DAL.Models.Customer> customer);
         bool ReadProducts();
-        bool checkProductNumberExist(int productnumber);
+        bool checkProductNumberExist(string productnumber);
         GoApi.Products.Product CreateProduct(Product product);
         GoApi.Products.Product UpdateProduct(Product product);
         bool DeleteProduct(Product product);
