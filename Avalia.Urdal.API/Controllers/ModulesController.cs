@@ -26,7 +26,7 @@ namespace Avalia.Urdal.API.Controllers
             [HttpGet]
             public ActionResult<List<Modules>> Get()
             {
-                return _commonManipulations.GetAll().OrderBy(x => x.Name).ToList();
+                return _commonManipulations.GetAll().ToList();
             }
 
             [HttpGet("{id}")]

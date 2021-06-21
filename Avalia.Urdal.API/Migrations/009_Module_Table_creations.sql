@@ -1,6 +1,6 @@
 ﻿CREATE TABLE[dbo].[Modules](
 	[Id][int] IDENTITY(1, 1) NOT NULL,
-	[Name] [varchar] (100) NOT NULL,
+	[Name] [varchar] (100) NULL,
 	[Type] [int] NOT NULL,
 	[IsEnabled] [bit] NOT NULL,
 	[Path] [varchar](600) NULL,
