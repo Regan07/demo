@@ -4,7 +4,7 @@
 	[Type] [int] NOT NULL,
 	[IsEnabled] [bit] NOT NULL,
 	[Path] [varchar](600) NULL,
-	[Url] [varchar](400) NOT NULL,
+	[Url] [varchar](400) NULL,
  CONSTRAINT[PK_Modules] PRIMARY KEY CLUSTERED 
 (
 	[Id] ASC
