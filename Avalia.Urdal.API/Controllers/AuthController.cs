@@ -29,12 +29,15 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<User> _commonManipulations;
         private readonly IDBRepository<SharePointCredential> _sharePointCredential;
         private readonly IDBRepository<CommonSetting> _commonSettingRepo;
+        private readonly IDBRepository<Modules> _modulesRepo;
 
         public AuthController(IConfiguration configuration,
             IDBRepository<User> commonManipulations,
             IDBRepository<SharePointCredential> sharePointCredential,
+            IDBRepository<Modules> modulesRepo,
             IDBRepository<CommonSetting> commonSettingRepo)
         {
+            _modulesRepo = modulesRepo;
             _configuration = configuration;
             _commonManipulations = commonManipulations;
             _sharePointCredential = sharePointCredential;
@@ -159,6 +162,8 @@ namespace Avalia.Urdal.API.Controllers
                     commonSetting = new CommonSetting();
                 }
 
+                var modules = _modulesRepo.GetAll();
+
                 //sync norwegian holidays 
                 Task.Run(() => holidaysServices.SyncHolidays("nor"));
 
@@ -171,7 +176,8 @@ namespace Avalia.Urdal.API.Controllers
                     user.UserName,
                     user.IsAdmin,
                     user.Role_Id,
-                    commonSetting
+                    commonSetting,
+                    modules
                 });
             }
             return BadRequest();
