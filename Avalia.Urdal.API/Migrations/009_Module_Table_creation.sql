@@ -3,8 +3,10 @@
 	[Name] [varchar] (100) NULL,
 	[Type] [int] NOT NULL,
 	[IsEnabled] [bit] NOT NULL,
-	[Path] [varchar](600) NULL,
-	[Url] [varchar](400) NULL,
+	[Path] [varchar](max) NULL,
+	[Url] [varchar](max) NULL,
+	[Icon] varchar(100) NULL,
+    [ModuleId] varchar(100) NULL,
  CONSTRAINT[PK_Modules] PRIMARY KEY CLUSTERED 
 (
 	[Id] ASC
