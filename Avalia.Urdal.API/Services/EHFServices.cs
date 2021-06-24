@@ -284,7 +284,7 @@ namespace Avalia.Urdal.API.Services
             {
                 _logger.LogError(ex.ToString());
                 var supportTeams = _configuration.GetSection("SupportTeams").Get<List<string>>();
-                string subject = "Invent: EHF generation failed!";
+                string subject = "Urdal: EHF generation failed!";
                 string mailBody = $"Hi, the EHF genereation for the invoice {getInvoice.InvoiceEHF.Number} failed with " +
                     $"following error: <br/> {ex.ToString()}";
                 MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From,
