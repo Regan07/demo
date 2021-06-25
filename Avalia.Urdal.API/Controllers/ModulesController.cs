@@ -104,7 +104,7 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             [HttpPost]
-            [Route("bulk_save/{id}")]
+            [Route("bulk_save")]
             public ActionResult<bool> BulkUpdate([FromBody] List<Modules> list)
             {
                 if (list != null)
