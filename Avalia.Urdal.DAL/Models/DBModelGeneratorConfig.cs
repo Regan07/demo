@@ -161,6 +161,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Name { get; set; }
         public virtual bool IsEnabled { get; set; }
         public virtual int Type { get; set; }
+        public virtual int Order { get; set; }
         public virtual string Path { get; set; }
         public virtual string Url { get; set; }
         public virtual string ModuleId { get; set; }
@@ -359,6 +360,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Order_Base_Folder_Id { get; set; }
         public virtual string Customer_Base_Folder_Id { get; set; }
         public virtual string Equipment_Base_Folder_Id { get; set; }
+        public virtual string Hse_Base_Folder_Id { get; set; }
         public virtual string UserName { get; set; }
         public virtual string Password { get; set; }
     }
@@ -1040,6 +1042,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Location { get; set; }
         public virtual string Risks { get; set; }
         public virtual string Note { get; set; }
+        public virtual string SharePoint_Link { get; set; }
+        public virtual string SharePoint_Id { get; set; }
     }
 
     /// <summary>
@@ -1074,6 +1078,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? Expires { get; set; }
         public virtual DateTime? Notification { get; set; }
         public virtual string HourNr { get; set; }
+        public virtual string SharePoint_Link { get; set; }
+        public virtual string SharePoint_Id { get; set; }
     }
 
     /// <summary>
