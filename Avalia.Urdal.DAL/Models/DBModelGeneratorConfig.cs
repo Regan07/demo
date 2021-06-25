@@ -161,7 +161,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Name { get; set; }
         public virtual bool IsEnabled { get; set; }
         public virtual int Type { get; set; }
-        public virtual int Order { get; set; }
+        public virtual int Order_No { get; set; }
         public virtual string Path { get; set; }
         public virtual string Url { get; set; }
         public virtual string ModuleId { get; set; }
