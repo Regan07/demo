@@ -103,8 +103,29 @@ namespace Avalia.Urdal.API.Controllers
                 }
             }
 
-            /*private void UpdateDefaultListItem(OrderType obj)
+            [HttpPost]
+            [Route("bulk_save/{id}")]
+            public ActionResult<bool> BulkUpdate([FromBody] List<Modules> list)
             {
-            }*/
-        }
+                if (list != null)
+                {
+                    for (int i = 0; i < list.Count; i++)
+                    {
+                        if (list[i].Id != 0)
+                        {
+                            _commonManipulations.Update(list[i]);
+                        }
+                        else
+                        {
+                        _commonManipulations.Add(list[i]);
+                        }
+                    }
+                }
+                return true;
+            }
+
+        /*private void UpdateDefaultListItem(OrderType obj)
+        {
+        }*/
+    }
 }
