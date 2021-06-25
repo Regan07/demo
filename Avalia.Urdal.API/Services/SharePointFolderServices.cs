@@ -93,6 +93,13 @@ namespace Avalia.Urdal.API.Services
             return obj;
         }
 
+
+        public string findHseBaseFolderId ()
+        {
+            var moduleFolderId = getHseBaseFolder();
+            return moduleFolderId;
+        }
+
         public ChemicalList SyncChemicalListFolder(ChemicalList obj)
         {
             if (string.IsNullOrEmpty(obj.SharePoint_Id))
@@ -101,6 +108,26 @@ namespace Avalia.Urdal.API.Services
                 if (obj.Name != null)
                 {
                     name = obj.Name;
+                }
+                var moduleFolderId = getHseBaseFolder();
+                var sPFolder = _sharePointServices.FindOrCreateFolder(userId, moduleFolderId, name);
+                if (sPFolder != null)
+                {
+                    obj.SharePoint_Link = sPFolder.WebUrl;
+                    obj.SharePoint_Id = sPFolder.Id;
+                }
+            }
+            return obj;
+        }
+
+        public Expertise SyncExpertiseFolder(Expertise obj)
+        {
+            if (string.IsNullOrEmpty(obj.SharePoint_Id))
+            {
+                string name = string.Empty;
+                if (obj.Title != null)
+                {
+                    name = obj.Title;
                 }
                 var moduleFolderId = getHseBaseFolder();
                 var sPFolder = _sharePointServices.FindOrCreateFolder(userId, moduleFolderId, name);

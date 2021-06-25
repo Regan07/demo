@@ -12,5 +12,8 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Customer SyncCustomerFolder(Customer obj);
         Equipment SyncEquipmentFolder(Equipment obj);
         Building SyncBuildingFolder(Building obj);
+        ChemicalList SyncChemicalListFolder(ChemicalList obj);
+        Expertise SyncExpertiseFolder(Expertise obj);
+        string findHseBaseFolderId();
     }
 }

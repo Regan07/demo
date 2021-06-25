@@ -259,7 +259,9 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices]ISharePointFolderServices sharePointFolderServices,
             [FromServices]IDBRepository<Order> _orderRepo,
             [FromServices]IDBRepository<Customer> _customerRepo,
-            [FromServices]IDBRepository<Equipment> _equipmentRepo
+            [FromServices]IDBRepository<Equipment> _equipmentRepo,
+            [FromServices] IDBRepository<ChemicalList> _chemicalListRepo,
+            [FromServices] IDBRepository<Expertise> _expertiseRepo
             )
         {
             string parentId = string.Empty;
@@ -307,6 +309,30 @@ namespace Avalia.Urdal.API.Controllers
                                 parentId = obj.SharePoint_Id;
                             }
                         }
+                        else if (module == 4)//ChemicalList
+                        {
+                            var obj = _chemicalListRepo.GetSingle(x => x.Id == recordId);
+                            if (obj != null)
+                            {
+                                obj = sharePointFolderServices.SyncChemicalListFolder(obj);
+                                _chemicalListRepo.Update(obj);
+                                parentId = obj.SharePoint_Id;
+                            }
+                        }
+                        else if (module == 5)//Expertise
+                        {
+                            var obj = _expertiseRepo.GetSingle(x => x.Id == recordId);
+                            if (obj != null)
+                            {
+                                obj = sharePointFolderServices.SyncExpertiseFolder(obj);
+                                _expertiseRepo.Update(obj);
+                                parentId = obj.SharePoint_Id;
+                            }
+                        }
+                        else if (module == 6)// HSE
+                        {
+                            parentId = sharePointFolderServices.findHseBaseFolderId();
+                        }    
                     }
                 }
             }
