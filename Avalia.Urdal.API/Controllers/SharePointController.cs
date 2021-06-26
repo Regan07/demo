@@ -24,12 +24,15 @@ namespace Avalia.Urdal.API.Controllers
     public class SharePointController : ControllerBase
     {
         private readonly ISharePointServices _sharePointServices;
+        private readonly ISharePointFolderServices _sharePointFolderServices;
         private readonly IAuthServices _authServices;
         private int userId = 0;
 
         public SharePointController(ISharePointServices sharePointServices,
+            ISharePointFolderServices sharePointFolderServices,
             IAuthServices authServices)
         {
+            _sharePointFolderServices = sharePointFolderServices;
             _sharePointServices = sharePointServices;
             _authServices = authServices;
             userId = _authServices.GetUserId();
@@ -217,6 +220,49 @@ namespace Avalia.Urdal.API.Controllers
                 result.SharePointMultiFolderItems = _sharePointServices.GetMultiFoldersItems(userId, customerObj.SharePoint_Id, equipmentdSpIds);
             }
             result.Fields = _sharePointServices.GetSelectedFields(userId);
+            return result;
+        }
+
+        [HttpGet]
+        [Route("get_expertise_documents_and_fields/{id}")]
+        public ActionResult<List<SharePointItem>> GetExpertiseDocumentsAndFields(
+            [FromServices] IDBRepository<Expertise> expertiseRepository,
+            int id)
+        {
+            List<SharePointItem> result = new List<SharePointItem>();
+            var expertiseObj = expertiseRepository.GetSingle(x => x.Id == id);
+            if (expertiseObj != null && !string.IsNullOrEmpty(expertiseObj.SharePoint_Id))
+            {
+                result = _sharePointServices.GetFolderItems(userId, expertiseObj.SharePoint_Id);
+            }
+            return result;
+        }
+
+        [HttpGet]
+        [Route("get_chemicallist_documents_and_fields/{id}")]
+        public ActionResult<List<SharePointItem>> GetChemicalListDocumentsAndFields(
+            [FromServices] IDBRepository<ChemicalList> chemicalListRepository,
+            int id)
+        {
+            List<SharePointItem> result = new List<SharePointItem>();
+            var expertiseObj = chemicalListRepository.GetSingle(x => x.Id == id);
+            if (expertiseObj != null && !string.IsNullOrEmpty(expertiseObj.SharePoint_Id))
+            {
+                result = _sharePointServices.GetFolderItems(userId, expertiseObj.SharePoint_Id);
+            }
+            return result;
+        }
+
+        [HttpGet]
+        [Route("get_hse_documents_and_fields")]
+        public ActionResult<List<SharePointItem>> GetHSeDocumentsAndFields()
+        {
+            List<SharePointItem> result = new List<SharePointItem>();
+            var baseFolderId = _sharePointFolderServices.findHseBaseFolderId();
+            if (baseFolderId != null && !string.IsNullOrEmpty(baseFolderId))
+            {
+                result = _sharePointServices.GetFolderItems(userId, baseFolderId);
+            }
             return result;
         }
 

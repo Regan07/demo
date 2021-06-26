@@ -27,7 +27,7 @@ namespace Avalia.Urdal.API.Controllers
             _configuration = configuration;
         }
 
-        [HttpGet("{id}")]
+        /*[HttpGet("{id}")]
         public ActionResult<ExpertiseAttachment> Get(int id)
         {
             var obj = _commonManipulations.GetSingle(x => x.Id == id);
@@ -139,6 +139,6 @@ namespace Avalia.Urdal.API.Controllers
             {
                 return NotFound();
             }
-        }
+        }*/
     }
 }

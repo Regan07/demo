@@ -27,7 +27,7 @@ namespace Avalia.Urdal.API.Controllers
             _configuration = configuration;
         }
 
-        [HttpGet("{id}")]
+        /*[HttpGet("{id}")]
         public ActionResult<ChemicalListAttachment> Get(int id)
         {
             var obj = _commonManipulations.GetSingle(x => x.Id == id);
@@ -40,8 +40,8 @@ namespace Avalia.Urdal.API.Controllers
                 return NotFound();
             }
         }
-
-        [HttpGet]
+*/
+        /*[HttpGet]
         [Route("get_attachments/{chemical_list_id}")]
         public ActionResult<List<ChemicalListAttachment>> GetByOrder(int chemical_list_id)//chemicalListId
         {
@@ -54,9 +54,9 @@ namespace Avalia.Urdal.API.Controllers
             {
                 return NotFound();
             }
-        }
+        }*/
 
-        [HttpGet]
+        /*[HttpGet]
         [Route("download/{id}")]
         public async Task<IActionResult> Download(int id)//file name
         {
@@ -139,6 +139,6 @@ namespace Avalia.Urdal.API.Controllers
             {
                 return NotFound();
             }
-        }
+        }*/
     }
 }
