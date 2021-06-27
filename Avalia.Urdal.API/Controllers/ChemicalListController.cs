@@ -143,7 +143,7 @@ namespace Avalia.Urdal.API.Controllers
                 if (file.Length > 0)
                 {
                     string fileName = ContentDispositionHeaderValue.Parse(file.ContentDisposition).FileName.Trim('"');
-                    string fullPath = Path.Combine(storagePath, name + Path.GetExtension(fileName));
+                    string fullPath = Path.Combine(storagePath, fileName);
                     using (var stream = new FileStream(fullPath, FileMode.Create))
                     {
                         await file.CopyToAsync(stream);
