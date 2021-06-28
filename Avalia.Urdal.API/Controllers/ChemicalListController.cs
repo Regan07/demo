@@ -102,23 +102,23 @@ namespace Avalia.Urdal.API.Controllers
             {
                 supplierid = Convert.ToInt32(Request.Form["supplierid"]);
             }
-            if (Request.Form.ContainsKey("actfra"))
+            if (Request.Form.ContainsKey("actfra") != null)
             {
                 actfra = DateTime.ParseExact(Request.Form["actfra"], "MM.dd.yyyy", null).ToUniversalTime();
             }
-            if (Request.Form.ContainsKey("acttil"))
+            if (Request.Form.ContainsKey("acttil") != null)
             {
                 acttil = DateTime.ParseExact(Request.Form["acttil"], "MM.dd.yyyy", null).ToUniversalTime();
             }
-            if (Request.Form.ContainsKey("location"))
+            if (Request.Form.ContainsKey("location") != null)
             {
                 location = Request.Form["location"];
             }
-            if (Request.Form.ContainsKey("risks"))
+            if (Request.Form.ContainsKey("risks") != null)
             {
                 risks = Request.Form["risks"];
             }
-            if (Request.Form.ContainsKey("note"))
+            if (Request.Form.ContainsKey("note") != null)
             {
                 note = Request.Form["note"];
             }
