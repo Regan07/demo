@@ -98,19 +98,19 @@ namespace Avalia.Urdal.API.Controllers
             {
                 expertise_type = Convert.ToInt32(Request.Form["expertisetype"]);
             }
-            if (Request.Form.ContainsKey("acheived") != null)
+            if (Request.Form.ContainsKey("acheived") && !string.IsNullOrEmpty(Request.Form["acheived"]))
             {
                 acheived = DateTime.ParseExact(Request.Form["acheived"], "MM.dd.yyyy", null).ToUniversalTime();
             }
-            if (Request.Form.ContainsKey("expires") != null)
+            if (Request.Form.ContainsKey("expires") && !string.IsNullOrEmpty(Request.Form["expires"]))
             {
                 expires = DateTime.ParseExact(Request.Form["expires"], "MM.dd.yyyy", null).ToUniversalTime();
             }
-            if (Request.Form.ContainsKey("notification") != null)
+            if (Request.Form.ContainsKey("notification") && !string.IsNullOrEmpty(Request.Form["notification"]))
             {
                 notification = DateTime.ParseExact(Request.Form["notification"], "MM.dd.yyyy", null).ToUniversalTime();
             }
-            if (Request.Form.ContainsKey("hournr") != null)
+            if (Request.Form.ContainsKey("hournr") && !string.IsNullOrEmpty(Request.Form["hournr"]))
             {
                 hournr = Request.Form["hournr"];
             }
@@ -118,7 +118,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 title = Request.Form["title"];
             }
-            if (Request.Form.ContainsKey("description") != null)
+            if (Request.Form.ContainsKey("description") && !string.IsNullOrEmpty(Request.Form["description"]))
             {
                 description = Request.Form["description"];
             }

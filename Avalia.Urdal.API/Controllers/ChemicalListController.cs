@@ -85,52 +85,36 @@ namespace Avalia.Urdal.API.Controllers
 
             var files = Request.Form.Files;
 
-            string name = string.Empty;
-            int supplierid = 0;
-            DateTime actfra = new DateTime();
-            DateTime acttil = new DateTime();
-            string location = string.Empty;
-            string risks = string.Empty;
-            string note = string.Empty;
-
-            
             if (Request.Form.ContainsKey("name"))
             {
-                name = Request.Form["name"];
+                obj.Name = Request.Form["name"];
             }
             if (Request.Form.ContainsKey("supplierid"))
             {
-                supplierid = Convert.ToInt32(Request.Form["supplierid"]);
+                obj.SupplierId = Convert.ToInt32(Request.Form["supplierid"]);
             }
-            if (Request.Form.ContainsKey("actfra") != null)
+            if (Request.Form.ContainsKey("actfra") && !string.IsNullOrEmpty(Request.Form["actfra"]))
             {
-                actfra = DateTime.ParseExact(Request.Form["actfra"], "MM.dd.yyyy", null).ToUniversalTime();
+                obj.ActFra = DateTime.ParseExact(Request.Form["actfra"], "MM.dd.yyyy", null).ToUniversalTime();
             }
-            if (Request.Form.ContainsKey("acttil") != null)
+            if (Request.Form.ContainsKey("acttil") && !string.IsNullOrEmpty(Request.Form["acttil"]))
             {
-                acttil = DateTime.ParseExact(Request.Form["acttil"], "MM.dd.yyyy", null).ToUniversalTime();
+                obj.ActTil = DateTime.ParseExact(Request.Form["acttil"], "MM.dd.yyyy", null).ToUniversalTime();
             }
-            if (Request.Form.ContainsKey("location") != null)
+            if (Request.Form.ContainsKey("location") && !string.IsNullOrEmpty(Request.Form["location"]))
             {
-                location = Request.Form["location"];
+                obj.Location = Request.Form["location"];
             }
-            if (Request.Form.ContainsKey("risks") != null)
+            if (Request.Form.ContainsKey("risks") && !string.IsNullOrEmpty(Request.Form["risks"]))
             {
-                risks = Request.Form["risks"];
+                obj.Risks = Request.Form["risks"];
             }
-            if (Request.Form.ContainsKey("note") != null)
+            if (Request.Form.ContainsKey("note") && !string.IsNullOrEmpty(Request.Form["note"]))
             {
-                note = Request.Form["note"];
+                obj.Note = Request.Form["note"];
             }
 
             //sync to sharepoint
-            obj.Name = name;
-            obj.SupplierId = supplierid;
-            obj.ActFra = actfra;
-            obj.ActTil = acttil;
-            obj.Location = location;
-            obj.Risks = risks;
-            obj.Note = note;
 
             obj = _sharePointFolderServices.SyncChemicalListFolder(obj);
             _dBRepository.Add(obj);
