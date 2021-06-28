@@ -79,60 +79,42 @@ namespace Avalia.Urdal.API.Controllers
 
             var files = Request.Form.Files;
 
-            int userid = 0;
-            int expertise_type = 0;
-            DateTime acheived = new DateTime();
-            DateTime expires = new DateTime();
-            DateTime notification = new DateTime();
-            string hournr = string.Empty;
-            string title = string.Empty;
-            string description = string.Empty;
-
            /* CultureInfo provider = CultureInfo.InvariantCulture;*/
 
             if (Request.Form.ContainsKey("userid"))
             {
-                userid = Convert.ToInt32(Request.Form["userid"]);
+                obj.UserId = Convert.ToInt32(Request.Form["userid"]);
             }
             if (Request.Form.ContainsKey("expertisetype"))
             {
-                expertise_type = Convert.ToInt32(Request.Form["expertisetype"]);
+                obj.ExpertiseType = Convert.ToInt32(Request.Form["expertisetype"]);
             }
             if (Request.Form.ContainsKey("acheived") && !string.IsNullOrEmpty(Request.Form["acheived"]))
             {
-                acheived = DateTime.ParseExact(Request.Form["acheived"], "MM.dd.yyyy", null).ToUniversalTime();
+                obj.Achieved = DateTime.ParseExact(Request.Form["acheived"], "MM.dd.yyyy", null).ToUniversalTime();
             }
             if (Request.Form.ContainsKey("expires") && !string.IsNullOrEmpty(Request.Form["expires"]))
             {
-                expires = DateTime.ParseExact(Request.Form["expires"], "MM.dd.yyyy", null).ToUniversalTime();
+                obj.Expires = DateTime.ParseExact(Request.Form["expires"], "MM.dd.yyyy", null).ToUniversalTime();
             }
             if (Request.Form.ContainsKey("notification") && !string.IsNullOrEmpty(Request.Form["notification"]))
             {
-                notification = DateTime.ParseExact(Request.Form["notification"], "MM.dd.yyyy", null).ToUniversalTime();
+                obj.Notification = DateTime.ParseExact(Request.Form["notification"], "MM.dd.yyyy", null).ToUniversalTime();
             }
             if (Request.Form.ContainsKey("hournr") && !string.IsNullOrEmpty(Request.Form["hournr"]))
             {
-                hournr = Request.Form["hournr"];
+                obj.HourNr = Request.Form["hournr"];
             }
             if (Request.Form.ContainsKey("title"))
             {
-                title = Request.Form["title"];
+                obj.Title = Request.Form["title"];
             }
             if (Request.Form.ContainsKey("description") && !string.IsNullOrEmpty(Request.Form["description"]))
             {
-                description = Request.Form["description"];
+                obj.Description = Request.Form["description"];
             }
 
             //sync to sharepoint
-            obj.Title = title;
-            obj.UserId = userid;
-            obj.Expires = expires;
-            obj.Achieved = acheived;
-            obj.HourNr = hournr;
-            obj.Title = title;
-            obj.Notification = notification;
-            obj.Description = description;
-            obj.ExpertiseType = expertise_type;
 
             obj = _sharePointFolderServices.SyncExpertiseFolder(obj);
             _dBRepository.Add(obj);
