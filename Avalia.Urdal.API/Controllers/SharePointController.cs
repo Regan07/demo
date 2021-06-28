@@ -224,46 +224,12 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
-        [Route("get_expertise_documents_and_fields/{id}")]
-        public ActionResult<List<SharePointItem>> GetExpertiseDocumentsAndFields(
-            [FromServices] IDBRepository<Expertise> expertiseRepository,
-            int id)
-        {
-            List<SharePointItem> result = new List<SharePointItem>();
-            var expertiseObj = expertiseRepository.GetSingle(x => x.Id == id);
-            if (expertiseObj != null && !string.IsNullOrEmpty(expertiseObj.SharePoint_Id))
-            {
-                result = _sharePointServices.GetFolderItems(userId, expertiseObj.SharePoint_Id);
-            }
-            return result;
-        }
-
-        [HttpGet]
-        [Route("get_chemicallist_documents_and_fields/{id}")]
-        public ActionResult<List<SharePointItem>> GetChemicalListDocumentsAndFields(
-            [FromServices] IDBRepository<ChemicalList> chemicalListRepository,
-            int id)
-        {
-            List<SharePointItem> result = new List<SharePointItem>();
-            var expertiseObj = chemicalListRepository.GetSingle(x => x.Id == id);
-            if (expertiseObj != null && !string.IsNullOrEmpty(expertiseObj.SharePoint_Id))
-            {
-                result = _sharePointServices.GetFolderItems(userId, expertiseObj.SharePoint_Id);
-            }
-            return result;
-        }
-
-        [HttpGet]
-        [Route("get_hse_documents_and_fields")]
-        public ActionResult<List<SharePointItem>> GetHSeDocumentsAndFields()
+        [Route("get_hse_base_folder_sharepointid")]
+        public string GetHSeDocumentsAndFields()
         {
             List<SharePointItem> result = new List<SharePointItem>();
             var baseFolderId = _sharePointFolderServices.findHseBaseFolderId();
-            if (baseFolderId != null && !string.IsNullOrEmpty(baseFolderId))
-            {
-                result = _sharePointServices.GetFolderItems(userId, baseFolderId);
-            }
-            return result;
+            return baseFolderId;
         }
 
         [HttpGet]
