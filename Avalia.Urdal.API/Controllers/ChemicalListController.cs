@@ -56,9 +56,6 @@ namespace Avalia.Urdal.API.Controllers
             var obj = _dBRepository.GetSingle(x => x.Id == id);
             if (obj != null)
             {
-                //sync to sharepoint
-                obj = sharePointFolderServices.SyncChemicalListFolder(obj);
-
                 return obj;
             }
             else
@@ -154,15 +151,23 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPut("{id}")]
-        public ActionResult<ChemicalList> Put(int id, [FromServices] ISharePointFolderServices sharePointFolderServices, [FromBody] Dictionary<string, object> parameters)
+        public ActionResult<ChemicalList> Put(int id, [FromServices] IAuthServices authServices, [FromBody] Dictionary<string, object> parameters)
         {
             var obj = _dBRepository.GetSingle(x => x.Id == id);
             if (obj != null)
             {
+                string oldTitle = obj.Name;
                 var newObj = _dBRepository.Update(obj, parameters);
+                if (!string.IsNullOrEmpty(obj.SharePoint_Id))
+                {
+                    newObj = _sharePointFolderServices.SyncChemicalListFolder(newObj);
+                }
+                else if (oldTitle != newObj.Name)
+                {
+                    var userId = authServices.GetUserId();
+                    _sharePointServices.RenameFolder(userId, newObj.SharePoint_Id, newObj.Name);
+                }
 
-                //sync to sharepoint
-                obj = sharePointFolderServices.SyncChemicalListFolder(obj);
 
                 return newObj;
             }
@@ -192,20 +197,6 @@ namespace Avalia.Urdal.API.Controllers
         {
             if (ids != null && ids.ids != null)
             {
-                var expertiseAttachments = _chemicalListAttachmentRepository.GetMultiple(x => ids.ids.Contains(x.ChemicalListId));
-                string storagePath = Path.Combine(_configuration["FilesStorageLocation"], "Chemical_List_Attachments");
-                if (expertiseAttachments.Count > 0)
-                {
-                    foreach (var obj in expertiseAttachments)
-                    {
-                        string fullPath = Path.Combine(storagePath, obj.FileGuid);
-                        if (System.IO.File.Exists(fullPath))
-                        {
-                            System.IO.File.Delete(fullPath);
-                        }
-                    }
-                    _chemicalListAttachmentRepository.DeleteMultiple(x => ids.ids.Contains(x.ChemicalListId));
-                }
                 return _dBRepository.DeleteMultiple(x => ids.ids.Contains(x.Id));
             }
             else

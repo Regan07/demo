@@ -26,14 +26,17 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<Expertise> _dBRepository;
         private readonly IDBRepository<ExpertiseAttachment> _expertiseAttachmentRepository;
         private readonly ISharePointFolderServices _sharePointFolderServices;
+        private readonly ISharePointServices _sharePointServices;
         private readonly IConfiguration _configuration;
         public ExpertiseController(IDBRepository<Expertise> dBRepository,
             ISharePointFolderServices sharePointFolderServices,
+            ISharePointServices sharePointServices,
             IDBRepository<ExpertiseAttachment> expertiseAttachmentRepository,
             IConfiguration configuration)
         {
             _configuration = configuration;
             _sharePointFolderServices = sharePointFolderServices;
+            _sharePointServices = sharePointServices;
             _expertiseAttachmentRepository = expertiseAttachmentRepository;
             _dBRepository = dBRepository;
         }
@@ -45,14 +48,11 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet("{id}")]
-        public ActionResult<Expertise> Get([FromServices] ISharePointFolderServices sharePointFolderServices, int id)
+        public ActionResult<Expertise> Get(int id)
         {
             var obj = _dBRepository.GetSingle(x => x.Id == id);
             if (obj != null)
             {
-                //sync to sharepoint
-                obj = sharePointFolderServices.SyncExpertiseFolder(obj);
-
                 return obj;
             }
             else
@@ -70,9 +70,7 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost, DisableRequestSizeLimit]
-        public async Task<ActionResult<Expertise>> Post(
-            [FromServices] ISharePointServices sharePointServices,
-            [FromServices] IAuthServices autheServices)
+        public async Task<ActionResult<Expertise>> Post([FromServices] IAuthServices autheServices)
         {
             Expertise obj = new Expertise();
             ExpertiseAttachment attachmentObj = new ExpertiseAttachment();
@@ -134,7 +132,7 @@ namespace Avalia.Urdal.API.Controllers
                     }
                     int userId = autheServices.GetUserId();
                     string sharePointId = obj.SharePoint_Id;
-                    var spDoc = sharePointServices.UploadFile(userId, sharePointId, new List<string> { fullPath }, new Dictionary<string, string>());
+                    var spDoc = _sharePointServices.UploadFile(userId, sharePointId, new List<string> { fullPath }, new Dictionary<string, string>());
                     if (spDoc != null && spDoc.Count > 0)
                     {
                         attachmentObj.FileGuid = "";
@@ -164,13 +162,23 @@ namespace Avalia.Urdal.API.Controllers
         }*/
 
         [HttpPut("{id}")]
-        public ActionResult<Expertise> Put(int id, [FromServices] ISharePointFolderServices sharePointFolderServices, [FromBody] Dictionary<string, object> parameters)
+        public ActionResult<Expertise> Put(int id, [FromServices] IAuthServices authServices,
+                 [FromBody] Dictionary<string, object> parameters)
         {
             var obj = _dBRepository.GetSingle(x => x.Id == id);
             if (obj != null)
             {
+                string oldTitle = obj.Title;
                 var newObj = _dBRepository.Update(obj, parameters);
-                newObj = sharePointFolderServices.SyncExpertiseFolder(newObj);
+                if (!string.IsNullOrEmpty(obj.SharePoint_Id))
+                {
+                    newObj = _sharePointFolderServices.SyncExpertiseFolder(newObj);
+                }
+                else if (oldTitle != newObj.Title)
+                {
+                    var userId = authServices.GetUserId();
+                    _sharePointServices.RenameFolder(userId, newObj.SharePoint_Id, newObj.Title);
+                }
                 return newObj;
             }
             else
@@ -185,7 +193,6 @@ namespace Avalia.Urdal.API.Controllers
             var obj = _dBRepository.GetSingle(x => x.Id == id);
             if (obj != null)
             {
-                _expertiseAttachmentRepository.DeleteMultiple(x => x.ExpertiseId == id);
                 return _dBRepository.Delete(obj);
             }
             else
@@ -200,20 +207,6 @@ namespace Avalia.Urdal.API.Controllers
         {
             if (ids != null && ids.ids != null)
             {
-                var expertiseAttachments = _expertiseAttachmentRepository.GetMultiple(x => ids.ids.Contains(x.ExpertiseId));
-                string storagePath = Path.Combine(_configuration["FilesStorageLocation"], "Expertise_Attachments");
-                if (expertiseAttachments.Count > 0)
-                {
-                    foreach(var obj in expertiseAttachments)
-                    {
-                        string fullPath = Path.Combine(storagePath, obj.FileGuid);
-                        if (System.IO.File.Exists(fullPath))
-                        {
-                            System.IO.File.Delete(fullPath);
-                        }
-                    }
-                    _expertiseAttachmentRepository.DeleteMultiple(x => ids.ids.Contains(x.ExpertiseId));
-                }
                 return _dBRepository.DeleteMultiple(x => ids.ids.Contains(x.Id));
             }
             else
