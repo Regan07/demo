@@ -89,9 +89,9 @@ namespace Avalia.Urdal.API.Controllers
             {
                 obj.ExpertiseType = Convert.ToInt32(Request.Form["expertisetype"]);
             }
-            if (Request.Form.ContainsKey("acheived") && !string.IsNullOrEmpty(Request.Form["acheived"]))
+            if (Request.Form.ContainsKey("achieved") && !string.IsNullOrEmpty(Request.Form["achieved"]))
             {
-                obj.Achieved = DateTime.ParseExact(Request.Form["acheived"], "MM.dd.yyyy", null).ToUniversalTime();
+                obj.Achieved = DateTime.ParseExact(Request.Form["achieved"], "MM.dd.yyyy", null).ToUniversalTime();
             }
             if (Request.Form.ContainsKey("expires") && !string.IsNullOrEmpty(Request.Form["expires"]))
             {
