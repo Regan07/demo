@@ -72,82 +72,15 @@ namespace Avalia.Urdal.API.Controllers
             return result;
         }
 
-        [HttpPost, DisableRequestSizeLimit]
-        public async Task<ActionResult<ChemicalList>> Post(
-            [FromServices] ISharePointServices sharePointServices,
-            [FromServices] IAuthServices autheServices)
+
+        [HttpPost]
+        public ActionResult<ChemicalList> Post([FromServices] ISharePointFolderServices sharePointFolderServices, ChemicalList obj)
         {
-            ChemicalList obj = new ChemicalList();
-            ChemicalListAttachment attachmentObj = new ChemicalListAttachment();
-
-            var files = Request.Form.Files;
-
-            if (Request.Form.ContainsKey("name"))
-            {
-                obj.Name = Request.Form["name"];
-            }
-            if (Request.Form.ContainsKey("supplierid"))
-            {
-                obj.SupplierId = Convert.ToInt32(Request.Form["supplierid"]);
-            }
-            if (Request.Form.ContainsKey("actfra") && !string.IsNullOrEmpty(Request.Form["actfra"]))
-            {
-                obj.ActFra = DateTime.ParseExact(Request.Form["actfra"], "MM.dd.yyyy", null).ToUniversalTime();
-            }
-            if (Request.Form.ContainsKey("acttil") && !string.IsNullOrEmpty(Request.Form["acttil"]))
-            {
-                obj.ActTil = DateTime.ParseExact(Request.Form["acttil"], "MM.dd.yyyy", null).ToUniversalTime();
-            }
-            if (Request.Form.ContainsKey("location") && !string.IsNullOrEmpty(Request.Form["location"]))
-            {
-                obj.Location = Request.Form["location"];
-            }
-            if (Request.Form.ContainsKey("risks") && !string.IsNullOrEmpty(Request.Form["risks"]))
-            {
-                obj.Risks = Request.Form["risks"];
-            }
-            if (Request.Form.ContainsKey("note") && !string.IsNullOrEmpty(Request.Form["note"]))
-            {
-                obj.Note = Request.Form["note"];
-            }
-
             //sync to sharepoint
+            obj = sharePointFolderServices.SyncChemicalListFolder(obj);
 
-            obj = _sharePointFolderServices.SyncChemicalListFolder(obj);
-            _dBRepository.Add(obj);
-
-            if (files != null && files.Count > 0)
-            {
-                var file = files[0];
-                string storagePath = CommonHelper.GetTempFolderPath();
-
-                if (file.Length > 0)
-                {
-                    string fileName = ContentDispositionHeaderValue.Parse(file.ContentDisposition).FileName.Trim('"');
-                    string fullPath = Path.Combine(storagePath, fileName);
-                    using (var stream = new FileStream(fullPath, FileMode.Create))
-                    {
-                        await file.CopyToAsync(stream);
-                    }
-                    int userId = autheServices.GetUserId();
-                    string sharePointId = obj.SharePoint_Id;
-                    var spDoc = sharePointServices.UploadFile(userId, sharePointId, new List<string> { fullPath }, new Dictionary<string, string>());
-                    if (spDoc != null && spDoc.Count > 0)
-                    {
-                        attachmentObj.FileGuid = string.Empty;
-                        attachmentObj.ChemicalListId = obj.Id;
-                        attachmentObj.FileOriginalName = fileName;
-                        attachmentObj.SharePoint_Id = spDoc[0].Id;
-                        attachmentObj.SharePoint_Link = spDoc[0].WebUrl;
-                        _chemicalListAttachmentRepository.Add(attachmentObj);
-                    }
-                    else
-                    {
-                        throw new Exception("No document created in SharePoint!");
-                    }
-                }
-            }
-            return obj;
+            var newObj = _dBRepository.Add(obj);
+            return newObj;
         }
 
         [HttpPut("{id}")]
