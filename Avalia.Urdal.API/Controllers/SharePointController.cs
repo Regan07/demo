@@ -231,7 +231,7 @@ namespace Avalia.Urdal.API.Controllers
             var baseFolderId = _sharePointFolderServices.findHseBaseFolderId();
             return baseFolderId;
         }
-
+         
         [HttpGet]
         [Route("get_document_versions/{id}")]
         public ActionResult<List<SharePointDocumentVersion>> GetDocumentVersions(string id)

@@ -102,13 +102,13 @@ namespace Avalia.Urdal.API.Services
 
         public ChemicalList SyncChemicalListFolder(ChemicalList obj)
         {
+            string name = string.Empty;
+            if (obj.Name != null)
+            {
+                name = obj.Name;
+            }
             if (string.IsNullOrEmpty(obj.SharePoint_Id))
             {
-                string name = string.Empty;
-                if (obj.Name != null)
-                {
-                    name = obj.Name;
-                }
                 var moduleFolderId = getHseBaseFolder();
                 var sPFolder = _sharePointServices.FindOrCreateFolder(userId, moduleFolderId, name);
                 if (sPFolder != null)
@@ -116,19 +116,23 @@ namespace Avalia.Urdal.API.Services
                     obj.SharePoint_Link = sPFolder.WebUrl;
                     obj.SharePoint_Id = sPFolder.Id;
                 }
+            }
+            else if (!string.IsNullOrEmpty(obj.SharePoint_Id))
+            {
+                _sharePointServices.RenameFolder(userId, obj.SharePoint_Id, name);
             }
             return obj;
         }
 
         public Expertise SyncExpertiseFolder(Expertise obj)
         {
+            string name = string.Empty;
+            if (obj.Title != null)
+            {
+                name = obj.Title;
+            }
             if (string.IsNullOrEmpty(obj.SharePoint_Id))
             {
-                string name = string.Empty;
-                if (obj.Title != null)
-                {
-                    name = obj.Title;
-                }
                 var moduleFolderId = getHseBaseFolder();
                 var sPFolder = _sharePointServices.FindOrCreateFolder(userId, moduleFolderId, name);
                 if (sPFolder != null)
@@ -137,6 +141,10 @@ namespace Avalia.Urdal.API.Services
                     obj.SharePoint_Id = sPFolder.Id;
                 }
             }
+            else if (!string.IsNullOrEmpty(obj.SharePoint_Id))
+            {
+                _sharePointServices.RenameFolder(userId, obj.SharePoint_Id, name);
+            } 
             return obj;
         }
 
