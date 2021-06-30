@@ -69,89 +69,8 @@ namespace Avalia.Urdal.API.Controllers
             return result;
         }
 
-        [HttpPost, DisableRequestSizeLimit]
-        public async Task<ActionResult<Expertise>> Post([FromServices] IAuthServices autheServices)
-        {
-            Expertise obj = new Expertise();
-            ExpertiseAttachment attachmentObj = new ExpertiseAttachment();
 
-            var files = Request.Form.Files;
-
-           /* CultureInfo provider = CultureInfo.InvariantCulture;*/
-
-            if (Request.Form.ContainsKey("userid"))
-            {
-                obj.UserId = Convert.ToInt32(Request.Form["userid"]);
-            }
-            if (Request.Form.ContainsKey("expertisetype"))
-            {
-                obj.ExpertiseType = Convert.ToInt32(Request.Form["expertisetype"]);
-            }
-            if (Request.Form.ContainsKey("achieved") && !string.IsNullOrEmpty(Request.Form["achieved"]))
-            {
-                obj.Achieved = DateTime.ParseExact(Request.Form["achieved"], "MM.dd.yyyy", null).ToUniversalTime();
-            }
-            if (Request.Form.ContainsKey("expires") && !string.IsNullOrEmpty(Request.Form["expires"]))
-            {
-                obj.Expires = DateTime.ParseExact(Request.Form["expires"], "MM.dd.yyyy", null).ToUniversalTime();
-            }
-            if (Request.Form.ContainsKey("notification") && !string.IsNullOrEmpty(Request.Form["notification"]))
-            {
-                obj.Notification = DateTime.ParseExact(Request.Form["notification"], "MM.dd.yyyy", null).ToUniversalTime();
-            }
-            if (Request.Form.ContainsKey("hournr") && !string.IsNullOrEmpty(Request.Form["hournr"]))
-            {
-                obj.HourNr = Request.Form["hournr"];
-            }
-            if (Request.Form.ContainsKey("title"))
-            {
-                obj.Title = Request.Form["title"];
-            }
-            if (Request.Form.ContainsKey("description") && !string.IsNullOrEmpty(Request.Form["description"]))
-            {
-                obj.Description = Request.Form["description"];
-            }
-
-            //sync to sharepoint
-
-            obj = _sharePointFolderServices.SyncExpertiseFolder(obj);
-            _dBRepository.Add(obj);
-
-            if (files != null && files.Count > 0)
-            {
-                var file = files[0];
-                string storagePath = CommonHelper.GetTempFolderPath();
-
-                if (file.Length > 0)
-                {
-                    string fileName = ContentDispositionHeaderValue.Parse(file.ContentDisposition).FileName.Trim('"');
-                    string fullPath = Path.Combine(storagePath, fileName);
-                    using (var stream = new FileStream(fullPath, FileMode.Create))
-                    {
-                        await file.CopyToAsync(stream);
-                    }
-                    int userId = autheServices.GetUserId();
-                    string sharePointId = obj.SharePoint_Id;
-                    var spDoc = _sharePointServices.UploadFile(userId, sharePointId, new List<string> { fullPath }, new Dictionary<string, string>());
-                    if (spDoc != null && spDoc.Count > 0)
-                    {
-                        attachmentObj.FileGuid = "";
-                        attachmentObj.ExpertiseId = obj.Id;
-                        attachmentObj.FileOriginalName = fileName;
-                        attachmentObj.SharePoint_Id = spDoc[0].Id;
-                        attachmentObj.SharePoint_Link = spDoc[0].WebUrl;
-                        _expertiseAttachmentRepository.Add(attachmentObj);
-                    }
-                    else
-                    {
-                        throw new Exception("No document created in SharePoint!");
-                    }
-                }
-            }
-            return obj;
-        }
-
-        /*[HttpPost]
+        [HttpPost]
         public ActionResult<Expertise> Post([FromServices] ISharePointFolderServices sharePointFolderServices, Expertise obj)
         {
             //sync to sharepoint
@@ -159,7 +78,7 @@ namespace Avalia.Urdal.API.Controllers
 
             var newObj = _dBRepository.Add(obj);
             return newObj;
-        }*/
+        }
 
         [HttpPut("{id}")]
         public ActionResult<Expertise> Put(int id, [FromServices] IAuthServices authServices,
