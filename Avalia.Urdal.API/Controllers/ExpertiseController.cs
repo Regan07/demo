@@ -89,11 +89,11 @@ namespace Avalia.Urdal.API.Controllers
             {
                 string oldTitle = obj.Title;
                 var newObj = _dBRepository.Update(obj, parameters);
-                if (!string.IsNullOrEmpty(obj.SharePoint_Id))
+                if (string.IsNullOrEmpty(obj.SharePoint_Id))
                 {
                     newObj = _sharePointFolderServices.SyncExpertiseFolder(newObj);
                 }
-                else if (oldTitle != newObj.Title)
+                else if (oldTitle != newObj.Title && !string.IsNullOrEmpty(newObj.SharePoint_Id))
                 {
                     var userId = authServices.GetUserId();
                     _sharePointServices.RenameFolder(userId, newObj.SharePoint_Id, newObj.Title);
