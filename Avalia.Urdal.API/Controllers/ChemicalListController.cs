@@ -91,9 +91,10 @@ namespace Avalia.Urdal.API.Controllers
             {
                 string oldTitle = obj.Name;
                 var newObj = _dBRepository.Update(obj, parameters);
-                if (string.IsNullOrEmpty(obj.SharePoint_Id))
+                if (string.IsNullOrEmpty(newObj.SharePoint_Id))
                 {
                     newObj = _sharePointFolderServices.SyncChemicalListFolder(newObj);
+                    newObj = _dBRepository.Update(newObj);
                 }
                 else if (oldTitle != newObj.Name && !string.IsNullOrEmpty(newObj.SharePoint_Id))
                 {
