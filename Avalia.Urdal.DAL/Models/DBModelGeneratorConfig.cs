@@ -361,6 +361,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Customer_Base_Folder_Id { get; set; }
         public virtual string Equipment_Base_Folder_Id { get; set; }
         public virtual string Hse_Base_Folder_Id { get; set; }
+        public virtual string ChemicalList_Base_Folder_Id { get; set; }
+        public virtual string Expertise_Base_Folder_Id { get; set; }
         public virtual string UserName { get; set; }
         public virtual string Password { get; set; }
     }

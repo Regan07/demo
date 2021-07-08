@@ -11,6 +11,8 @@ namespace Avalia.Urdal.API.Models
         public string OrderFolder { get; set; }
         public string EquipmentFolder { get; set; }
         public string HseFolder { get; set; }
+        public string ChemicalListFolder { get; set; }
+        public string ExpertiseFolder { get; set; }
         //public string FacilitiesFolder { get; set; }
     }
 }

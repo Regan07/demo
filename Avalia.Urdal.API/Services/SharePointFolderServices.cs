@@ -109,7 +109,7 @@ namespace Avalia.Urdal.API.Services
                 {
                     name = obj.Name;
                 }
-                var moduleFolderId = getHseBaseFolder();
+                var moduleFolderId = getChemicalListFolder();
                 var sPFolder = _sharePointServices.FindOrCreateFolder(userId, moduleFolderId, name);
                 if (sPFolder != null)
                 {
@@ -129,7 +129,7 @@ namespace Avalia.Urdal.API.Services
                 {
                     name = obj.Title;
                 }
-                var moduleFolderId = getHseBaseFolder();
+                var moduleFolderId = getExpertiseFolder();
                 var sPFolder = _sharePointServices.FindOrCreateFolder(userId, moduleFolderId, name);
                 if (sPFolder != null)
                 {
@@ -270,11 +270,7 @@ namespace Avalia.Urdal.API.Services
 
         private string getHseBaseFolder()
         {
-            var setting = _sharePointSettingRepository.GetSingle(x => x.Id != 0);
-            if (setting == null)
-            {
-                throw new Exception("SharePoint setting is missing!");
-            }
+            var setting = getSharepointSetting();
 
             if (string.IsNullOrEmpty(setting.Hse_Base_Folder_Id))
             {
@@ -288,6 +284,43 @@ namespace Avalia.Urdal.API.Services
             var moduleFolderId = setting.Hse_Base_Folder_Id;
             return moduleFolderId;
         }
+
+        private string getChemicalListFolder()
+        {
+            var setting = getSharepointSetting();
+
+            if (string.IsNullOrEmpty(setting.ChemicalList_Base_Folder_Id))
+            {
+                var parentId = getHseBaseFolder();
+                var sPFolder = _sharePointServices.FindOrCreateFolder(userId, parentId, _sharePointFolderNames.ChemicalListFolder);
+                if (sPFolder != null)
+                {
+                    setting.ChemicalList_Base_Folder_Id = sPFolder.Id;
+                    _sharePointSettingRepository.Update(setting);
+                }
+            }
+            var moduleFolderId = setting.ChemicalList_Base_Folder_Id;
+            return moduleFolderId;
+        }
+
+        private string getExpertiseFolder()
+        {
+            var setting = getSharepointSetting();
+
+            if (string.IsNullOrEmpty(setting.Expertise_Base_Folder_Id))
+            {
+                var parentId = getHseBaseFolder();
+                var sPFolder = _sharePointServices.FindOrCreateFolder(userId, parentId, _sharePointFolderNames.ExpertiseFolder);
+                if (sPFolder != null)
+                {
+                    setting.Expertise_Base_Folder_Id = sPFolder.Id;
+                    _sharePointSettingRepository.Update(setting);
+                }
+            }
+            var moduleFolderId = setting.Expertise_Base_Folder_Id;
+            return moduleFolderId;
+        }
+
 
         private string getEquipmentBaseFolder()
         {
@@ -309,5 +342,17 @@ namespace Avalia.Urdal.API.Services
             var moduleFolderId = setting.Equipment_Base_Folder_Id;
             return moduleFolderId;
         }
-    }
+
+        private SharePointSetting getSharepointSetting()
+        {
+            var setting = _sharePointSettingRepository.GetSingle(x => x.Id != 0);
+            if (setting == null)
+            {
+                throw new Exception("SharePoint setting is missing!");
+            } else
+            {
+                return setting;
+            }
+        }
+     }
 }
