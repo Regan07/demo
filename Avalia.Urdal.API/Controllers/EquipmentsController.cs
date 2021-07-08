@@ -385,7 +385,7 @@ namespace Avalia.Urdal.API.Controllers
                 }
                 //sync to sharepoint
                 newObj = sharePointFolderServices.SyncEquipmentFolder(newObj);
-
+                _dBRepository.Update(newObj);
                 return newObj;
             }
             else
