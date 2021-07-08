@@ -333,7 +333,6 @@ namespace Avalia.Urdal.API.Controllers
         [Route("clean_up_sharepoint_folders")]
         public ActionResult<bool> CleanUpSharePointFolders(
             [FromServices] ISharePointFolderServices sharePointFolderServices,
-            [FromServices] ISharePointServices sharePointServices,
             [FromServices] IAuthServices authServices,
             [FromServices]ILoggerManager logger
             )

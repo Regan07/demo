@@ -339,6 +339,17 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int User_Id { get; set; }
         public virtual string Username { get; set; }
         public virtual string Password { get; set; }
+        public virtual string AccessToken { get; set; }
+
+        public virtual DateTime? AccessTokenExpiresAt { get; set; }
+
+        public virtual string RefreshToken { get; set; }
+
+        public virtual string PWAAccessToken { get; set; }
+
+        public virtual DateTime? PWAAccessTokenExpiresAt { get; set; }
+
+        public virtual string PWARefreshToken { get; set; }
     }
 
     /// <summary>
@@ -365,6 +376,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Expertise_Base_Folder_Id { get; set; }
         public virtual string UserName { get; set; }
         public virtual string Password { get; set; }
+        public virtual string SiteId { get; set; }
+        public virtual string AccessToken { get; set; }
     }
 
     /// <summary>

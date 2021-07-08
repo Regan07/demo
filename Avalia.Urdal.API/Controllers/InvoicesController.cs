@@ -636,7 +636,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices]IDBRepository<CommonSetting> settingsRepository,
             [FromServices]IDBRepository<OrderChecklist> orderChecklistRepository,
             [FromServices] IPdfMergerServices pdfMergerServices,
-            [FromServices] ISharePointServices sharePointServices,
+            [FromServices] ISharePointGraphServices sharePointGraphServices,
             [FromServices] IAuthServices authServices)
         {
             var getSettingsData = settingsRepository.GetSingle(x => x.Id != 0);
@@ -658,7 +658,7 @@ namespace Avalia.Urdal.API.Controllers
                     System.IO.File.Delete(Path.Combine(filesLocation, Path.GetFileName(pdfPath)));
                 }
                 System.IO.File.Copy(pdfPath, Path.Combine(filesLocation, Path.GetFileName(pdfPath)));
-                var userId = authServices.GetUserId();
+                var userId = authServices.GetUserId().ToString();
                 foreach (var item in checklists)
                 {
                     string docSharePointId = null;
@@ -678,7 +678,7 @@ namespace Avalia.Urdal.API.Controllers
                     }
                     if (!string.IsNullOrEmpty(docSharePointId)) 
                     { 
-                        var filePath = sharePointServices.DownloadFile(userId, docSharePointId);
+                        var filePath = sharePointGraphServices.DownloadFile(userId, docSharePointId);
                         if (System.IO.File.Exists(filePath))
                         {
                             string destFilePath = Path.Combine(filesLocation, Path.GetFileName(filePath));

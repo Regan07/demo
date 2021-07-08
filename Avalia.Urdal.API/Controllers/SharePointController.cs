@@ -23,17 +23,17 @@ namespace Avalia.Urdal.API.Controllers
     [ApiController]
     public class SharePointController : ControllerBase
     {
-        private readonly ISharePointServices _sharePointServices;
+        private readonly ISharePointGraphServices _sharePointGraphServices;
         private readonly ISharePointFolderServices _sharePointFolderServices;
         private readonly IAuthServices _authServices;
         private int userId = 0;
 
-        public SharePointController(ISharePointServices sharePointServices,
+        public SharePointController(ISharePointGraphServices sharePointGraphServices,
             ISharePointFolderServices sharePointFolderServices,
             IAuthServices authServices)
         {
             _sharePointFolderServices = sharePointFolderServices;
-            _sharePointServices = sharePointServices;
+            _sharePointGraphServices = sharePointGraphServices;
             _authServices = authServices;
             userId = _authServices.GetUserId();
 
@@ -45,7 +45,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("test_sp")]
         public ActionResult<List<SharePointFolder>> TestSP()
         {
-            _sharePointServices.GetAllFields(userId);
+            _sharePointGraphServices.GetAllFields();
             return null;
             //sharePointServices.Authenticate();
             //return _sharePointServices.GetChildrenFolders(userId, "36873f92-e303-4891-b82f-4c1cec728dea");
@@ -60,7 +60,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("get_all_fields")]
         public ActionResult<List<SharePointField>> GetFields()
         {
-            return _sharePointServices.GetAllFields(userId);
+            return _sharePointGraphServices.GetAllFields();
         }
 
         /* [HttpGet]
@@ -75,8 +75,8 @@ namespace Avalia.Urdal.API.Controllers
         public ActionResult<SharePointBaseFolderAndFields> GetBaseFolder()
         {
             SharePointBaseFolderAndFields result = new SharePointBaseFolderAndFields();
-            result.BaseFolder = _sharePointServices.GetBaseFolder(userId);
-            result.Fields = _sharePointServices.GetSelectedFields(userId);
+            result.BaseFolder = _sharePointGraphServices.GetBaseFolder();
+            result.Fields = _sharePointGraphServices.GetSelectedFields();
             return result;
         }
 
@@ -84,28 +84,28 @@ namespace Avalia.Urdal.API.Controllers
         [Route("get_root_folders")]
         public ActionResult<List<SharePointFolder>> GetRootFolders()
         {
-            return _sharePointServices.GetRootFolders(userId);
+            return _sharePointGraphServices.GetRootFolders();
         }
 
         [HttpGet]
         [Route("get_sites")]
         public ActionResult<List<SharePointSite>> GetSites()
         {
-            return _sharePointServices.GetSites(userId);
+            return _sharePointGraphServices.GetSites();
         }
 
         [HttpGet]
         [Route("get_children_folders/{id}")]
         public ActionResult<List<SharePointFolder>> GetFolders(string id)
         {
-            return _sharePointServices.GetChildrenFolders(userId, id);
+            return _sharePointGraphServices.GetChildrenFolders(id);
         }
 
         [HttpGet]
         [Route("get_users")]
         public ActionResult<List<SharePointUser>> GetUsers()
         {
-            return _sharePointServices.GetUsers(userId); ;
+            return _sharePointGraphServices.GetUsers(); ;
         }
 
         [HttpGet]
@@ -116,7 +116,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             var allUsers = userRepository.GetMultiple(x =>x.Is_Employee != null && (bool)x.Is_Employee);
             var usernames = allUsers.Select(x => x.UserName);
-            var spUsers = _sharePointServices.GetUsers(userId);
+            var spUsers = _sharePointGraphServices.GetUsers();
             if(usernames != null && usernames.Count() > 0)
             {
                 spUsers = spUsers.Where(x => !usernames.Contains(x.Email)).ToList();
@@ -133,14 +133,14 @@ namespace Avalia.Urdal.API.Controllers
             {
                 return new List<SharePointDocument>();
             }
-            return _sharePointServices.GetChildrenDocuments(userId, id);
+            return _sharePointGraphServices.GetChildrenDocuments(id);
         }
 
         [HttpGet]
         [Route("get_all_folder_items/{id}")]
         public ActionResult<List<SharePointItem>> GetAllFolderItems(string id)
         {
-            return _sharePointServices.GetFolderItems(userId, id);
+            return _sharePointGraphServices.GetFolderItems(id);
         }
 
         [HttpGet]
@@ -148,8 +148,8 @@ namespace Avalia.Urdal.API.Controllers
         public ActionResult<SharePointItemsAndFields> GetAllFolderItemsAndFields(string id)
         {
             SharePointItemsAndFields result = new SharePointItemsAndFields();
-            result.Items = _sharePointServices.GetFolderItems(userId, id);
-            result.Fields = _sharePointServices.GetSelectedFields(userId);
+            result.Items = _sharePointGraphServices.GetFolderItems(id);
+            result.Fields = _sharePointGraphServices.GetSelectedFields();
             return result;
         }
 
@@ -157,7 +157,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("get_subfolder_items/{id}")]
         public ActionResult<List<SharePointItem>> GetSubfolderFolderItems(string id)
         {
-            return _sharePointServices.GetFolderItems(userId, id);
+            return _sharePointGraphServices.GetFolderItems(id);
         }
 
         [HttpGet]
@@ -165,8 +165,8 @@ namespace Avalia.Urdal.API.Controllers
         public ActionResult<SharePointDocumentsAndFields> GetDocumentsAndFields(string id)
         {
             SharePointDocumentsAndFields result = new SharePointDocumentsAndFields();
-            result.Documents = _sharePointServices.GetChildrenDocuments(userId, id);
-            result.Fields = _sharePointServices.GetSelectedFields(userId);
+            result.Documents = _sharePointGraphServices.GetChildrenDocuments(id);
+            result.Fields = _sharePointGraphServices.GetSelectedFields();
             return result;
         }
 
@@ -193,10 +193,10 @@ namespace Avalia.Urdal.API.Controllers
                         equipmentdSpIds = equipments.Select(x => x.SharePoint_Id).ToList();
                     }
                 }
-                result.SharePointMultiFolderItems = _sharePointServices.GetMultiFoldersItems(userId, orderObj.SharePoint_Id, equipmentdSpIds);
+                result.SharePointMultiFolderItems = _sharePointGraphServices.GetMultiFoldersItems(orderObj.SharePoint_Id, equipmentdSpIds);
             }
             
-            result.Fields = _sharePointServices.GetSelectedFields(userId);
+            result.Fields = _sharePointGraphServices.GetSelectedFields();
             return result;
         }
 
@@ -217,9 +217,9 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     equipmentdSpIds = equipments.Select(x => x.SharePoint_Id).ToList();
                 }
-                result.SharePointMultiFolderItems = _sharePointServices.GetMultiFoldersItems(userId, customerObj.SharePoint_Id, equipmentdSpIds);
+                result.SharePointMultiFolderItems = _sharePointGraphServices.GetMultiFoldersItems(customerObj.SharePoint_Id, equipmentdSpIds);
             }
-            result.Fields = _sharePointServices.GetSelectedFields(userId);
+            result.Fields = _sharePointGraphServices.GetSelectedFields();
             return result;
         }
 
@@ -236,7 +236,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("get_document_versions/{id}")]
         public ActionResult<List<SharePointDocumentVersion>> GetDocumentVersions(string id)
         {
-            return _sharePointServices.GetDocumentVersions(userId, id);
+            return _sharePointGraphServices.GetDocumentVersions(id);
         }
 
         [HttpPost]
@@ -254,14 +254,14 @@ namespace Avalia.Urdal.API.Controllers
                 }
             }
 
-            return _sharePointServices.CreateFolder(userId, model.Parent_Id, model.Name);
+            return _sharePointGraphServices.CreateFolder(model.Parent_Id, model.Name);
         }
 
         [HttpPut]
         [Route("rename")]
         public ActionResult<bool> Rename(SharePointFolder model)
         {
-            return _sharePointServices.RenameFolder(userId, model.Id, model.Name);
+            return _sharePointGraphServices.RenameFolder(model.Id, model.Name);
         }
 
         [HttpPost, DisableRequestSizeLimit]
@@ -355,7 +355,7 @@ namespace Avalia.Urdal.API.Controllers
             var formProperties = parsePropertiesFromForm(Request);
 
             //prepare sharepoint properties
-            Dictionary<string, string> properties = prepareSharePointProperties(setting, formProperties);
+            Dictionary<string, object> properties = prepareSharePointProperties(setting, formProperties);
 
             List<string> uploadedFiles = new List<string>();
             var files = Request.Form.Files;
@@ -384,7 +384,7 @@ namespace Avalia.Urdal.API.Controllers
                 }
             }
 
-            return _sharePointServices.UploadFile(userId, parentId, uploadedFiles, properties);
+            return _sharePointGraphServices.UploadFile(parentId, uploadedFiles, properties);
         }
 
         [HttpPost, DisableRequestSizeLimit]
@@ -424,7 +424,7 @@ namespace Avalia.Urdal.API.Controllers
             var formProperties = parsePropertiesFromForm(Request);
 
             //prepare sharepoint properties
-            Dictionary<string, string> properties = prepareSharePointProperties(setting, formProperties);
+            Dictionary<string, object> properties = prepareSharePointProperties(setting, formProperties);
 
             List<string> uploadedFiles = new List<string>();
             var files = Request.Form.Files;
@@ -439,13 +439,13 @@ namespace Avalia.Urdal.API.Controllers
                 }
                 if (file.Length > 0)
                 {
-                    string filePath = _sharePointServices.GetFilePath(userId, documentId);
+                    string filePath = _sharePointGraphServices.GetFilePath(documentId);
                     using (var stream = new FileStream(filePath, FileMode.Create))
                     {
                         await file.CopyToAsync(stream);
                     }
 
-                    return _sharePointServices.UploadFileVersion(userId, parentId, filePath, properties);
+                    return _sharePointGraphServices.UploadFileVersion(parentId, filePath, properties);
                 }
             }
             return null;
@@ -466,7 +466,7 @@ namespace Avalia.Urdal.API.Controllers
             var templateObj = templatesRepo.GetSingle(x => x.Id == template_id);
             if (templateObj != null && !string.IsNullOrEmpty(templateObj.SharePoint_Id))
             {
-                var filePath = _sharePointServices.DownloadFile(userId, templateObj.SharePoint_Id);
+                var filePath = _sharePointGraphServices.DownloadFile(templateObj.SharePoint_Id);
 
                 //do the template filling action here
                 var record = orderRepository.GetSingle(x => x.Id == parent_id);
@@ -495,8 +495,8 @@ namespace Avalia.Urdal.API.Controllers
 
                 //upload the file now
                 var setting = sharePointSettingRepo.GetSingle(x => x.Id != 0);
-                Dictionary<string, string> sp_properties = PrepareSharePointProperties(setting, properties);
-                var uploadedFiles = _sharePointServices.UploadFile(userId, sharepointId, new List<string> { filePath }, sp_properties);
+                Dictionary<string, object> sp_properties = PrepareSharePointProperties(setting, properties);
+                var uploadedFiles = _sharePointGraphServices.UploadFile(sharepointId, new List<string> { filePath }, sp_properties);
                 if (uploadedFiles != null && uploadedFiles.Count > 0)
                 {
                     return uploadedFiles[0];
@@ -527,7 +527,7 @@ namespace Avalia.Urdal.API.Controllers
             var templateObj = templatesRepo.GetSingle(x => x.Id == template_id);
             if (templateObj != null && !string.IsNullOrEmpty(templateObj.SharePoint_Id))
             {
-                var filePath = _sharePointServices.DownloadFile(userId, templateObj.SharePoint_Id);
+                var filePath = _sharePointGraphServices.DownloadFile(templateObj.SharePoint_Id);
 
                 //do the template filling action here
                 var record = customerRepository.GetSingle(x => x.Id == parent_id);
@@ -556,8 +556,8 @@ namespace Avalia.Urdal.API.Controllers
 
                 //upload the file now
                 var setting = sharePointSettingRepo.GetSingle(x => x.Id != 0);
-                Dictionary<string, string> sp_properties = PrepareSharePointProperties(setting, properties);
-                var uploadedFiles = _sharePointServices.UploadFile(userId, sharepointId, new List<string> { filePath }, sp_properties);
+                Dictionary<string, object> sp_properties = PrepareSharePointProperties(setting, properties);
+                var uploadedFiles = _sharePointGraphServices.UploadFile(sharepointId, new List<string> { filePath }, sp_properties);
                 if (uploadedFiles != null && uploadedFiles.Count > 0)
                 {
                     return uploadedFiles[0];
@@ -588,10 +588,10 @@ namespace Avalia.Urdal.API.Controllers
             var templateObj = templatesRepo.GetSingle(x => x.Id == template_id);
             if (templateObj != null && !string.IsNullOrEmpty(templateObj.SharePoint_Id))
             {
-                var filePath = _sharePointServices.DownloadFile(userId, templateObj.SharePoint_Id);
+                var filePath = _sharePointGraphServices.DownloadFile(templateObj.SharePoint_Id);
                 //upload the file now
                 var setting = sharePointSettingRepo.GetSingle(x => x.Id != 0);
-                Dictionary<string, string> sp_properties = PrepareSharePointProperties(setting, properties);
+                Dictionary<string, object> sp_properties = PrepareSharePointProperties(setting, properties);
 
                 //do the template filling action here
                 var record = equipmentRepository.GetSingle(x => x.Id == parent_id);
@@ -620,7 +620,7 @@ namespace Avalia.Urdal.API.Controllers
                     sharepointId = record.SharePoint_Id;
                 }
                 
-                var uploadedFiles = _sharePointServices.UploadFile(userId, sharepointId, new List<string> { filePath }, sp_properties);
+                var uploadedFiles = _sharePointGraphServices.UploadFile(sharepointId, new List<string> { filePath }, sp_properties);
                 if (uploadedFiles != null && uploadedFiles.Count > 0)
                 {
                     return uploadedFiles[0];
@@ -652,9 +652,9 @@ namespace Avalia.Urdal.API.Controllers
                 parameters = JsonConvert.DeserializeObject<List<SharePointPropertySaveModel>>(model.properties);
             }
             //prepare sharepoint properties
-            Dictionary<string, string> properties = prepareSharePointProperties(setting, parameters);
+            Dictionary<string, object> properties = prepareSharePointProperties(setting, parameters);
 
-            SharePointDocument sharePointDoc = _sharePointServices.UpdateDocumentMetaData(userId, id, properties);
+            SharePointDocument sharePointDoc = _sharePointGraphServices.UpdateDocumentMetaData(id, properties);
 
             return sharePointDoc;
         }
@@ -663,7 +663,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("download/{id}")]
         public ActionResult<string> Download(string id)//file id
         {
-            string filePath = _sharePointServices.DownloadFile(userId, id);
+            string filePath = _sharePointGraphServices.DownloadFile(id);
             return Path.GetFileName(filePath);
         }
 
@@ -671,28 +671,29 @@ namespace Avalia.Urdal.API.Controllers
         [Route("delete/{id}")]
         public ActionResult<bool> Delete(string id)
         {
-            return _sharePointServices.Delete(userId, id);
+            return _sharePointGraphServices.Delete(id);
         }
 
         [HttpPost]
         [Route("search")]
         public ActionResult<List<SharePointSearchResult>> Search(SharePointSearchModel searchModel)
         {
-            return _sharePointServices.Search(userId, searchModel.term, searchModel.path, searchModel.onlyDocument);
+            return _sharePointGraphServices.Search(searchModel.term, searchModel.path, searchModel.onlyDocument);
         }
 
         [HttpGet]
         [Route("get_recent_modified_documents")]
         public ActionResult<List<SharePointSearchResult>> GetRecentlyModifiedDocuments()
         {
-            return _sharePointServices.GetRecentlyEditedDocuments(userId);
+            int limit = 10;
+            return _sharePointGraphServices.GetRecentlyEditedDocuments(limit);
         }
 
         #region PrivateMethods
 
-        private Dictionary<string, string> PrepareSharePointProperties(SharePointSetting setting, Dictionary<string, string> parameters)
+        private Dictionary<string, object> PrepareSharePointProperties(SharePointSetting setting, Dictionary<string, string> parameters)
         {
-            Dictionary<string, string> properties = new Dictionary<string, string>();
+            Dictionary<string, object> properties = new Dictionary<string, object>();
             if (parameters != null && setting != null && !string.IsNullOrEmpty(setting.Properties))
             {
                 List<string> sp_properties = JsonConvert.DeserializeObject<List<string>>(setting.Properties);
@@ -715,9 +716,9 @@ namespace Avalia.Urdal.API.Controllers
             return properties;
         }
 
-        private Dictionary<string, string> prepareSharePointProperties(SharePointSetting setting, List<SharePointPropertySaveModel> formProperties)
+        private Dictionary<string, object> prepareSharePointProperties(SharePointSetting setting, List<SharePointPropertySaveModel> formProperties)
         {
-            Dictionary<string, string> properties = new Dictionary<string, string>();
+            Dictionary<string, object> properties = new Dictionary<string, object>();
 
             if (setting != null && !string.IsNullOrEmpty(setting.Properties))
             {

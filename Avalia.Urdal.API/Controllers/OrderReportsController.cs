@@ -200,7 +200,7 @@ namespace Avalia.Urdal.API.Controllers
         public ActionResult<string> GenerateConfirmationOrderReportPdf(
            int id, HtmlContentModel model, bool include_checklists,
             [FromServices] IPdfMergerServices pdfMergerServices,
-            [FromServices] ISharePointServices sharePointServices)
+            [FromServices] ISharePointGraphServices sharePointGraphServices)
         {
             string tempDir = CommonHelper.GetTempFolderPath();
             string reportFileName = "Rapport_Ordre_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm") + ".pdf";
@@ -272,7 +272,7 @@ namespace Avalia.Urdal.API.Controllers
 
                         if (!string.IsNullOrEmpty(docSharePointId))
                         {
-                            var filePath = sharePointServices.DownloadFile(userId, docSharePointId);
+                            var filePath = sharePointGraphServices.DownloadFile(docSharePointId);
                             if (System.IO.File.Exists(filePath))
                             {
                                 string destFilePath = Path.Combine(filesLocation, Path.GetFileName(filePath));
@@ -291,7 +291,7 @@ namespace Avalia.Urdal.API.Controllers
 
                         if (!string.IsNullOrEmpty(docSharePointId))
                         {
-                            var filePath = sharePointServices.DownloadFile(userId, docSharePointId);
+                            var filePath = sharePointGraphServices.DownloadFile(docSharePointId);
                             if (System.IO.File.Exists(filePath))
                             {
                                 string destFilePath = Path.Combine(filesLocation, Path.GetFileName(filePath));

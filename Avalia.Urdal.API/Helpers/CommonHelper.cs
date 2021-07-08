@@ -309,5 +309,12 @@ namespace Avalia.Urdal.API.Helpers
 
             return businessDays;
         }
+
+        public static string ExtractTextBetweenTwoString(string text, string startString, string endString)
+        {
+            int start = text.IndexOf(startString) + 1;
+            int end = text.IndexOf(endString, start);
+            return text.Substring(start, end - start);
+        }
     }
 }

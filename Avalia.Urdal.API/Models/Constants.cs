@@ -14,6 +14,7 @@ namespace Avalia.Urdal.API.Models
         public static string DEPARTMENT = "user_department";
         public static string IS_ADMIN = "is_admin";
         public static string USER_ROLE = "user_role";
+        public static string FROM_PWA = "from_pwa";
 
         //HOURS elements
         public static string HOUR_TYPE_WORKING = "working";

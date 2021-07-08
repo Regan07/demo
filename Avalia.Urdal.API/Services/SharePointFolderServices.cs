@@ -11,7 +11,7 @@ namespace Avalia.Urdal.API.Services
 {
     public class SharePointFolderServices : ISharePointFolderServices
     {
-        private readonly ISharePointServices _sharePointServices;
+        private readonly ISharePointGraphServices _sharePointGraphServices;
         private readonly IAuthServices _authServices;
         private readonly ISharePointFolderNames _sharePointFolderNames;
         private readonly IDBRepository<SharePointSetting> _sharePointSettingRepository;
@@ -23,7 +23,7 @@ namespace Avalia.Urdal.API.Services
 
         private int userId = 0;
 
-        public SharePointFolderServices(ISharePointServices sharePointServices,
+        public SharePointFolderServices(ISharePointGraphServices sharePointGraphServices,
             IAuthServices authServices,
             ISharePointFolderNames sharePointFolderNames,
             IDBRepository<SharePointSetting> sharePointSettingRepository,
@@ -33,7 +33,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<EquipmentModel> equipmentModelRepository,
             IDBRepository<Building> buildingsRepository)
         {
-            _sharePointServices = sharePointServices;
+            _sharePointGraphServices = sharePointGraphServices;
             _authServices = authServices;
             _sharePointFolderNames = sharePointFolderNames;
             _sharePointSettingRepository = sharePointSettingRepository;
@@ -60,10 +60,10 @@ namespace Avalia.Urdal.API.Services
                 var customerObj = _customerRepository.GetById(obj.CustomerId);
                 customerObj = SyncCustomerFolder(customerObj);
 
-                var orderFolder = _sharePointServices.FindOrCreateFolder(userId, customerObj.SharePoint_Id, _sharePointFolderNames.OrderFolder);//create order folder inside of customer folder and create current order folder
+                var orderFolder = _sharePointGraphServices.FindOrCreateFolder(customerObj.SharePoint_Id, _sharePointFolderNames.OrderFolder);//create order folder inside of customer folder and create current order folder
                 var moduleFolderId = orderFolder.Id;
 
-                var sPFolder = _sharePointServices.FindOrCreateFolder(userId, moduleFolderId, orderNumber);
+                var sPFolder = _sharePointGraphServices.FindOrCreateFolder(moduleFolderId, orderNumber);
                 if (sPFolder != null)
                 {
                     obj.SharePoint_Link = sPFolder.WebUrl;
@@ -83,7 +83,7 @@ namespace Avalia.Urdal.API.Services
                     name = obj.Name;
                 }
                 var moduleFolderId = getCustomerBaseFolder();
-                var sPFolder = _sharePointServices.FindOrCreateFolder(userId, moduleFolderId, name);
+                var sPFolder = _sharePointGraphServices.FindOrCreateFolder(moduleFolderId, name);
                 if (sPFolder != null)
                 {
                     obj.SharePoint_Link = sPFolder.WebUrl;
@@ -110,7 +110,7 @@ namespace Avalia.Urdal.API.Services
                     name = obj.Name;
                 }
                 var moduleFolderId = getChemicalListFolder();
-                var sPFolder = _sharePointServices.FindOrCreateFolder(userId, moduleFolderId, name);
+                var sPFolder = _sharePointGraphServices.FindOrCreateFolder(moduleFolderId, name);
                 if (sPFolder != null)
                 {
                     obj.SharePoint_Link = sPFolder.WebUrl;
@@ -130,7 +130,7 @@ namespace Avalia.Urdal.API.Services
                     name = obj.Title;
                 }
                 var moduleFolderId = getExpertiseFolder();
-                var sPFolder = _sharePointServices.FindOrCreateFolder(userId, moduleFolderId, name);
+                var sPFolder = _sharePointGraphServices.FindOrCreateFolder(moduleFolderId, name);
                 if (sPFolder != null)
                 {
                     obj.SharePoint_Link = sPFolder.WebUrl;
@@ -168,7 +168,7 @@ namespace Avalia.Urdal.API.Services
                     {
                         buildingObj = SyncBuildingFolder(buildingObj);//get buildings sharepoint id and create equipment inside of it
                         string buildingFolderId = buildingObj.SharePoint_Id;
-                        var sPFolder = _sharePointServices.FindOrCreateFolder(userId, buildingFolderId, name);
+                        var sPFolder = _sharePointGraphServices.FindOrCreateFolder(buildingFolderId, name);
                         if (sPFolder != null)
                         {
                             obj.SharePoint_Link = sPFolder.WebUrl;
@@ -225,7 +225,7 @@ namespace Avalia.Urdal.API.Services
                 }
                 
                 var moduleFolderId = getEquipmentBaseFolder();
-                var sPFolder = _sharePointServices.FindOrCreateFolder(userId, moduleFolderId, name);
+                var sPFolder = _sharePointGraphServices.FindOrCreateFolder(moduleFolderId, name);
                 if (sPFolder != null)
                 {
                     obj.SharePoint_Link = sPFolder.WebUrl;
@@ -238,7 +238,7 @@ namespace Avalia.Urdal.API.Services
 
         private string getUniqueEquipmentName(string name, string moduleFolderId, int index)
         {
-            var sPFolder = _sharePointServices.FindFolder(userId, moduleFolderId, name);
+            var sPFolder = _sharePointGraphServices.FindFolder(moduleFolderId, name);
             if(sPFolder != null)
             {
                 index++;
@@ -257,7 +257,7 @@ namespace Avalia.Urdal.API.Services
            
             if (string.IsNullOrEmpty(setting.Customer_Base_Folder_Id))
             {
-                var sPFolder = _sharePointServices.FindOrCreateFolder(userId, null, _sharePointFolderNames.CustomerFolder);
+                var sPFolder = _sharePointGraphServices.FindOrCreateFolder(null, _sharePointFolderNames.CustomerFolder);
                 if (sPFolder != null)
                 {
                     setting.Customer_Base_Folder_Id = sPFolder.Id;
@@ -274,7 +274,7 @@ namespace Avalia.Urdal.API.Services
 
             if (string.IsNullOrEmpty(setting.Hse_Base_Folder_Id))
             {
-                var sPFolder = _sharePointServices.FindOrCreateFolder(userId, null, _sharePointFolderNames.HseFolder);
+                var sPFolder = _sharePointGraphServices.FindOrCreateFolder(null, _sharePointFolderNames.HseFolder);
                 if (sPFolder != null)
                 {
                     setting.Hse_Base_Folder_Id = sPFolder.Id;
@@ -292,7 +292,7 @@ namespace Avalia.Urdal.API.Services
             if (string.IsNullOrEmpty(setting.ChemicalList_Base_Folder_Id))
             {
                 var parentId = getHseBaseFolder();
-                var sPFolder = _sharePointServices.FindOrCreateFolder(userId, parentId, _sharePointFolderNames.ChemicalListFolder);
+                var sPFolder = _sharePointGraphServices.FindOrCreateFolder(parentId, _sharePointFolderNames.ChemicalListFolder);
                 if (sPFolder != null)
                 {
                     setting.ChemicalList_Base_Folder_Id = sPFolder.Id;
@@ -310,7 +310,7 @@ namespace Avalia.Urdal.API.Services
             if (string.IsNullOrEmpty(setting.Expertise_Base_Folder_Id))
             {
                 var parentId = getHseBaseFolder();
-                var sPFolder = _sharePointServices.FindOrCreateFolder(userId, parentId, _sharePointFolderNames.ExpertiseFolder);
+                var sPFolder = _sharePointGraphServices.FindOrCreateFolder(parentId, _sharePointFolderNames.ExpertiseFolder);
                 if (sPFolder != null)
                 {
                     setting.Expertise_Base_Folder_Id = sPFolder.Id;
@@ -332,7 +332,7 @@ namespace Avalia.Urdal.API.Services
 
             if (string.IsNullOrEmpty(setting.Equipment_Base_Folder_Id))
             {
-                var sPFolder = _sharePointServices.FindOrCreateFolder(userId, null, _sharePointFolderNames.EquipmentFolder);
+                var sPFolder = _sharePointGraphServices.FindOrCreateFolder(null, _sharePointFolderNames.EquipmentFolder);
                 if (sPFolder != null)
                 {
                     setting.Equipment_Base_Folder_Id = sPFolder.Id;
