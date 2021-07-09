@@ -8,7 +8,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
 {
     public interface ISecondarySharePointGraphServices
     {
-        SharePointSite GetSiteId(string accessToken, string baseUrl, string siteUrl);
+        SharePointSiteModel GetSiteId(string accessToken, string baseUrl, string siteUrl);
         Microsoft.Graph.User GetCurrentUser(string accessToken);
         void GetCurrentUserMemberOf(string accessToken);
         List<SharePointIdAndNameModel> GetLists(string accessToken, string _siteId);

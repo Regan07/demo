@@ -65,7 +65,7 @@ namespace Avalia.Urdal.API.Models
         public string Folder_Name { get; set; }
         public string Folder_Id { get; set; }
         public List<SharePointItem> Items { get; set; }
-        
+
     }
 
     public class SharePointFolderAndFilesCollection
@@ -202,6 +202,18 @@ namespace Avalia.Urdal.API.Models
     {
         public string Parent_Id { get; set; }
         public string Name { get; set; }
+    }
+
+    public class SharePointSiteModel
+    {
+        public string id { get; set; }
+        public string displayName { get; set; }
+    }
+
+    public class SharePointSiteWithAccessToken
+    {
+        public string AccessToken { get; set; }
+        public SharePointSiteModel Site { get; set; }
     }
 
     public class SharePointSite

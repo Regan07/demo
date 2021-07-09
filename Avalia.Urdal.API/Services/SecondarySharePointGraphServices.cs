@@ -26,7 +26,7 @@ namespace Avalia.Urdal.API.Services
             _graphAPIConfiguration = graphAPIConfiguration;
         }
 
-        public SharePointSite GetSiteId(string accessToken, string baseUrl, string siteUrl)
+        public SharePointSiteModel GetSiteId(string accessToken, string baseUrl, string siteUrl)
         {
             if (baseUrl.Contains("//"))
             {
@@ -35,7 +35,7 @@ namespace Avalia.Urdal.API.Services
 
             string url = string.Format(_graphAPIConfiguration.GraphUrlToGetSite, baseUrl, siteUrl);
             string response = MakeGETRequest(url, accessToken);
-            return JsonConvert.DeserializeObject<SharePointSite>(response);
+            return JsonConvert.DeserializeObject<SharePointSiteModel>(response);
         }
 
         public Microsoft.Graph.User GetCurrentUser(string accessToken)
