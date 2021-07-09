@@ -27,11 +27,11 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<ChemicalListAttachment> _chemicalListAttachmentRepository;
         private readonly IDBRepository<SharePointSetting> _sharePointSettingRepo;
         private readonly IConfiguration _configuration;
-        private readonly ISharePointServices _sharePointServices;
+        private readonly ISharePointGraphServices _sharePointGraphServices;
         private readonly ISharePointFolderServices _sharePointFolderServices;
         public ChemicalListController(IDBRepository<ChemicalList> dBRepository,
             IDBRepository<ChemicalListAttachment> chemicalListAttachmentRepository,
-            ISharePointServices sharePointServices,
+            ISharePointGraphServices sharePointGraphServices,
             ISharePointFolderServices sharePointFolderServices,
             IDBRepository<SharePointSetting> sharePointSettingRepo,
             IConfiguration configuration)
@@ -40,7 +40,7 @@ namespace Avalia.Urdal.API.Controllers
             _chemicalListAttachmentRepository = chemicalListAttachmentRepository;
             _dBRepository = dBRepository;
             _sharePointSettingRepo = sharePointSettingRepo;
-            _sharePointServices = sharePointServices;
+            _sharePointGraphServices = sharePointGraphServices;
             _sharePointFolderServices = sharePointFolderServices;
         }
 
@@ -99,7 +99,7 @@ namespace Avalia.Urdal.API.Controllers
                 else if (oldTitle != newObj.Name && !string.IsNullOrEmpty(newObj.SharePoint_Id))
                 {
                     var userId = authServices.GetUserId();
-                    _sharePointServices.RenameFolder(userId, newObj.SharePoint_Id, newObj.Name);
+                    _sharePointGraphServices.RenameFolder(newObj.SharePoint_Id, newObj.Name);
                 }
 
 

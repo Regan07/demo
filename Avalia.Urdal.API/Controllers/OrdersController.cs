@@ -49,6 +49,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<User> _usersRepository;
         private readonly IDBRepository<OrderOverview> _orderOverviewRepository;
         private readonly IDBRepository<OrderParticipantStatu> _orderParticipantStatusRepository;
+        private readonly ISharePointFolderServices _sharePointFolderServices;
 
         private int userId = 0;
         public OrdersController(IDBRepository<Order> dBRepository,
@@ -65,6 +66,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<ProductTax> productTaxRepository,
             IDBRepository<User> usersRepository,
             IDBRepository<OrderOverview> orderOverviewRepository,
+            ISharePointFolderServices sharePointFolderServices,
             IDBRepository<OrderParticipantStatu> orderParticipantStatusRepository)
         {
             _dBRepository = dBRepository;
@@ -80,6 +82,7 @@ namespace Avalia.Urdal.API.Controllers
             _customerRepository = customerRepository;
             _productTaxRepository = productTaxRepository;
             _usersRepository = usersRepository;
+            _sharePointFolderServices = sharePointFolderServices;
             _orderOverviewRepository = orderOverviewRepository;
             _orderParticipantStatusRepository = orderParticipantStatusRepository;
 
@@ -98,6 +101,13 @@ namespace Avalia.Urdal.API.Controllers
             var obj = _dBRepository.GetSingle(x => x.Id == id);
             if (obj != null)
             {
+                //sync to sharepoint
+                if (string.IsNullOrEmpty(obj.SharePoint_Id))
+                {
+                    obj = _sharePointFolderServices.SyncOrderFolder(obj);
+                    _dBRepository.Update(obj);
+                }
+
                 return obj;
             }
             else
@@ -540,7 +550,7 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
-        public ActionResult<Order> Post([FromServices]ISharePointFolderServices sharePointFolderServices, Order obj)
+        public ActionResult<Order> Post(Order obj)
         {
 
             obj = validateResponsibleStatus(obj);
@@ -580,8 +590,8 @@ namespace Avalia.Urdal.API.Controllers
             obj.Created_On = DateTime.Now;
             obj.Number = getNumber();
             //sync to sharepoint
-            obj = sharePointFolderServices.SyncOrderFolder(obj); //commenting as asked in task 8670, to create only during doc uploading
-
+            obj = _sharePointFolderServices.SyncOrderFolder(obj); //commenting as asked in task 8670, to create only during doc uploading
+            
             //var userObj = _usersRepository.GetById(userId);
             if (obj.Status == Constants.CUSTOMER_ORDER_STATE_TO_BE_ASSIGNED || obj.Status == null)
             { 
@@ -673,9 +683,7 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPut("{id}")]
-        public ActionResult<Order> Put(
-            //[FromServices]ISharePointFolderServices sharePointFolderServices,
-            int id, Order order)
+        public ActionResult<Order> Put(int id, Order order)
         {
             var obj = _dBRepository.GetSingle(x => x.Id == id);
             if (obj != null)
@@ -715,7 +723,10 @@ namespace Avalia.Urdal.API.Controllers
                 order.Created_By = obj.Created_By;
 
                 //sync to sharepoint
-               // order = sharePointFolderServices.SyncOrderFolder(order);
+                if (string.IsNullOrEmpty(order.SharePoint_Id))
+                {
+                    order = _sharePointFolderServices.SyncOrderFolder(order);
+                }
 
                 var newObj = _dBRepository.Update(order);
                 
@@ -815,9 +826,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("update_status/{id}")]
-        public ActionResult<Order> UpdateStatus(
-            //[FromServices]ISharePointFolderServices sharePointFolderServices,
-            int id, int status)
+        public ActionResult<Order> UpdateStatus(int id, int status)
         {
             var order = _dBRepository.GetSingle(x => x.Id == id);
             if(order != null)
@@ -854,7 +863,10 @@ namespace Avalia.Urdal.API.Controllers
                 }
 
                 //sync to sharepoint
-               // order = sharePointFolderServices.SyncOrderFolder(order);
+               if (string.IsNullOrEmpty(order.SharePoint_Id))
+               {
+                    order = _sharePointFolderServices.SyncOrderFolder(order);
+               }
 
                 var newObj = _dBRepository.Update(order);
 

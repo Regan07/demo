@@ -24,6 +24,12 @@ namespace Avalia.Urdal.API.Services
             return name;
         }
 
+        public string GetFromPwa()
+        {
+            var value = _httpContextAccessor.HttpContext.User.FindFirst(Constants.FROM_PWA)?.Value;
+            return value;
+        }
+
         public int GetUserId()
         {
             int userId = 0;

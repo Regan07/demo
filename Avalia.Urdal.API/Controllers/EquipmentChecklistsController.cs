@@ -273,7 +273,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<Order> orderRepository,
             [FromServices] IDBRepository<User> userRepository,
             [FromServices] ISharePointFolderServices sharePointFolderServices,
-            [FromServices] ISharePointServices sharePointServices,
+            [FromServices] ISharePointGraphServices sharePointGraphServices,
             [FromServices]IOrderOverviewServices orderOverviewServices,
             int id, ChecklistSaveModel<EquipmentChecklist> checklistSaveModel)
         {
@@ -319,7 +319,7 @@ namespace Avalia.Urdal.API.Controllers
                         filename = filename + "-" + obj.Name;
                         if (!string.IsNullOrEmpty(newObj.SharePoint_Id))
                         {
-                            string filePath = sharePointServices.GetFilePath(userId, newObj.SharePoint_Id);
+                            string filePath = sharePointGraphServices.GetFilePath(newObj.SharePoint_Id);
                             filename = System.IO.Path.GetFileNameWithoutExtension(filePath);
                         }
                         var pdfFile = GeneratePdfReport(new HtmlContentModel
@@ -331,14 +331,14 @@ namespace Avalia.Urdal.API.Controllers
                         {
                             equipmentObj = sharePointFolderServices.SyncEquipmentFolder(equipmentObj);
                             string subFolderName = "Checklists";
-                            var checklistFolder = sharePointServices.FindOrCreateFolder(userId, equipmentObj.SharePoint_Id, subFolderName);
+                            var checklistFolder = sharePointGraphServices.FindOrCreateFolder(equipmentObj.SharePoint_Id, subFolderName);
                             if (!string.IsNullOrEmpty(newObj.SharePoint_Id))
                             {
-                                sharePointServices.UploadFileVersion(userId, checklistFolder.Id, pdfFile, new Dictionary<string, string>());
+                                sharePointGraphServices.UploadFileVersion(checklistFolder.Id, pdfFile, new Dictionary<string, object>());
                             }
                             else
                             {
-                                var uploadedFile = sharePointServices.UploadFile(userId, checklistFolder.Id, new List<string> { pdfFile }, new Dictionary<string, string>());
+                                var uploadedFile = sharePointGraphServices.UploadFile(checklistFolder.Id, new List<string> { pdfFile }, new Dictionary<string, object>());
                                 if(uploadedFile != null && uploadedFile.Count > 0)
                                 {
                                     newObj.SharePoint_Id = uploadedFile[0].Id;

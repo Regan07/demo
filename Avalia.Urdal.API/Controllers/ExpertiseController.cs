@@ -26,17 +26,17 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<Expertise> _dBRepository;
         private readonly IDBRepository<ExpertiseAttachment> _expertiseAttachmentRepository;
         private readonly ISharePointFolderServices _sharePointFolderServices;
-        private readonly ISharePointServices _sharePointServices;
+        private readonly ISharePointGraphServices _sharePointGraphServices;
         private readonly IConfiguration _configuration;
         public ExpertiseController(IDBRepository<Expertise> dBRepository,
             ISharePointFolderServices sharePointFolderServices,
-            ISharePointServices sharePointServices,
+            ISharePointGraphServices sharePointGraphServices,
             IDBRepository<ExpertiseAttachment> expertiseAttachmentRepository,
             IConfiguration configuration)
         {
             _configuration = configuration;
             _sharePointFolderServices = sharePointFolderServices;
-            _sharePointServices = sharePointServices;
+            _sharePointGraphServices = sharePointGraphServices;
             _expertiseAttachmentRepository = expertiseAttachmentRepository;
             _dBRepository = dBRepository;
         }
@@ -97,7 +97,7 @@ namespace Avalia.Urdal.API.Controllers
                 else if (oldTitle != newObj.Title && !string.IsNullOrEmpty(newObj.SharePoint_Id))
                 {
                     var userId = authServices.GetUserId();
-                    _sharePointServices.RenameFolder(userId, newObj.SharePoint_Id, newObj.Title);
+                    _sharePointGraphServices.RenameFolder(newObj.SharePoint_Id, newObj.Title);
                 }
                 return newObj;
             }

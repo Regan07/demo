@@ -11,5 +11,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
         int GetUserId();
         string GetUserName();
         Context GetContext();
+        string GetFromPwa();
     }
 }

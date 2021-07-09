@@ -107,6 +107,7 @@ namespace Avalia.Urdal.API.Models
         public int ChildCount { get; set; }
 
         public string Path { get; set; }
+        public string DownloadUrl { get; set; }
         public string Mimetype { get; set; }
         public int? Header_Footer_Id { get; set; }
         public List<SharePointProperty> Properties { get; set; }
@@ -120,7 +121,7 @@ namespace Avalia.Urdal.API.Models
         public DateTime Modified_On { get; set; }
         public string ModifiedBy { get; set; }
         public string VersionLabel { get; set; }
-        public int Size { get; set; }
+        public long Size { get; set; }
         public string Url { get; set; }
         public string Version_Number { get; set; }
     }
@@ -141,6 +142,8 @@ namespace Avalia.Urdal.API.Models
         public int Type { get; set; }
         public List<string> Choices { get; set; }
         public List<SharePointUser> Users { get; set; }
+        public bool Required { get; set; }
+        public bool ReadOnly { get; set; }
     }
 
     public class SharePointFoldersAndFields
@@ -151,7 +154,7 @@ namespace Avalia.Urdal.API.Models
 
     public class SharePointUser
     {
-        public int Id { get; set; }
+        public string Id { get; set; }
         public string Name { get; set; }
         public string Email { get; set; }
     }
@@ -170,6 +173,9 @@ namespace Avalia.Urdal.API.Models
         public bool IsDocument { get; set; }
         public string WebUrl { get; set; }
         public DateTime LastModifiedTime { get; set; }
+        public string ParentFolderName { get; set; }
+        public string ParentFolderUrl { get; set; }
+        public string ParentFolderId { get; set; }
     }
 
     public class SharePointRootFoldersAndContentTypes
@@ -209,5 +215,43 @@ namespace Avalia.Urdal.API.Models
     {
         public string Id { get; set; }
         public string Name { get; set; }
+    }
+
+    public enum SharePointFieldType
+    {
+        Invalid = 0,
+        Integer = 1,
+        Text = 2,
+        Note = 3,
+        DateTime = 4,
+        Counter = 5,
+        Choice = 6,
+        Lookup = 7,
+        Boolean = 8,
+        Number = 9,
+        Currency = 10,
+        URL = 11,
+        Computed = 12,
+        Threading = 13,
+        Guid = 14,
+        MultiChoice = 15,
+        GridChoice = 16,
+        Calculated = 17,
+        File = 18,
+        Attachments = 19,
+        User = 20,
+        Recurrence = 21,
+        CrossProjectLink = 22,
+        ModStat = 23,
+        Error = 24,
+        ContentTypeId = 25,
+        PageSeparator = 26,
+        ThreadIndex = 27,
+        WorkflowStatus = 28,
+        AllDayEvent = 29,
+        WorkflowEventType = 30,
+        Geolocation = 31,
+        OutcomeChoice = 32,
+        MaxItems = 33
     }
 }

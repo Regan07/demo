@@ -21,10 +21,19 @@ namespace Avalia.Urdal.API.Controllers
     public class SharePointSettingController : ControllerBase
     {
         private readonly IDBRepository<SharePointSetting> _dBRepository;
+        private readonly IDBRepository<SharePointCredential> _sharepointCredRepository;
+        private readonly IAuthServices _authServices;
+        private readonly IGraphAPIConfiguration _graphAPIConfiguration;
 
         public SharePointSettingController(
+            IAuthServices authServices,
+            IGraphAPIConfiguration graphAPIConfiguration,
+            IDBRepository<SharePointCredential> sharepointCredRepository,
             IDBRepository<SharePointSetting> dBRepository)
         {
+            _authServices = authServices;
+            _sharepointCredRepository = sharepointCredRepository;
+            _graphAPIConfiguration = graphAPIConfiguration;
             _dBRepository = dBRepository;
         }
 
@@ -103,28 +112,27 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         [Route("get_lists")]
         public ActionResult<List<SharePointIdAndNameModel>> GetLists(
-            [FromServices]ISharePointServices sharePointServices,
+            [FromServices] ISharePointGraphServices sharePointGraphServices,
             SharePointSetting sharePointSetting)
         {
-            return sharePointServices.GetLists(sharePointSetting,
-                sharePointSetting.UserName, sharePointSetting.Password);
+            /*return sharePointGraphServices.GetLists(sharePointSetting,
+                sharePointSetting.UserName, sharePointSetting.Password);*/
+            return sharePointGraphServices.GetLists();
         }
 
         [Authorize]
         [HttpPost]
         [Route("get_root_folders")]
         public ActionResult<SharePointRootFoldersAndContentTypes> GetRoot(
-            [FromServices]ISharePointServices sharePointServices,
+            [FromServices] ISecondarySharePointGraphServices secondarySharePointGraphServices,
             SharePointSetting sharePointSetting)
         {
             SharePointRootFoldersAndContentTypes result = new SharePointRootFoldersAndContentTypes();
-
-            var sharePointInstance = sharePointServices.InitializeSP(sharePointSetting, 
-                sharePointSetting.UserName, sharePointSetting.Password);
-            var folders = sharePointServices.GetRootFolders(sharePointInstance);
+            var accessToken = getAccessToken(sharePointSetting);
+            var folders = secondarySharePointGraphServices.GetRootFolders(accessToken, sharePointSetting.SiteId, sharePointSetting.List_Name);
 
             result.RootFolders = folders;
-            result.ContentTypes = sharePointServices.GetContentTypes(sharePointInstance);
+            result.ContentTypes = null;
             return result;
         }
 
@@ -132,17 +140,52 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         [Route("get_children_folders_and_fields")]
         public ActionResult<SharePointFoldersAndFields> GetChildren(
-            [FromServices] ISharePointServices sharePointServices,
+            [FromServices] ISecondarySharePointGraphServices secondarySharePointGraphServices,
             SharePointSetting sharePointSetting)
         {
-            var sharePointInstance = sharePointServices.InitializeSP(sharePointSetting,
-                sharePointSetting.UserName, sharePointSetting.Password);
+            var accessToken = getAccessToken(sharePointSetting);
             var folders = new List<SharePointFolder>();// sharePointServices.GetChildrenFolders(sharePointInstance, sharePointSetting.Hse_Base_Folder_Id);
-            var fields = sharePointServices.GetAllFields(sharePointInstance, sharePointSetting.ContentType);
+            var fields = secondarySharePointGraphServices.GetAllFields(accessToken, sharePointSetting.SiteId, sharePointSetting.List_Name);
             SharePointFoldersAndFields sharePointFoldersAndFields = new SharePointFoldersAndFields();
             sharePointFoldersAndFields.Folders = folders;
             sharePointFoldersAndFields.Fields = fields;
             return sharePointFoldersAndFields;
+        }
+
+        private string getAccessToken(SharePointSetting sharePointSetting)
+        {
+            var userId = _authServices.GetUserId();
+            var currentUserTokenObj = _sharepointCredRepository.GetSingle(x => x.User_Id == userId);
+            if (currentUserTokenObj != null && !string.IsNullOrEmpty(currentUserTokenObj.AccessToken))
+            {
+                if (currentUserTokenObj.AccessTokenExpiresAt <= DateTime.Now)
+                {
+                    string clientId = _graphAPIConfiguration.ClientId;
+                    string secretKey = _graphAPIConfiguration.SecretKey;
+                    string callBackUrl = _graphAPIConfiguration.CallbackUrl;
+                    string scopes = _graphAPIConfiguration.Scopes;
+                    string url = _graphAPIConfiguration.MSTokenCreationUrl;
+
+                    var authResult = GraphTokenHelper.GetAccessTokenWithRefreshToken(url, clientId, secretKey, currentUserTokenObj.RefreshToken, callBackUrl, scopes);
+                    if (authResult != null && !string.IsNullOrEmpty(authResult.AccessToken))
+                    {
+
+                        var expiresIn = DateTime.Now.AddSeconds(authResult.ExpiresIn).AddMinutes(-5);//adding -5 mins for safety
+                        currentUserTokenObj.AccessToken = authResult.AccessToken;
+                        currentUserTokenObj.RefreshToken = authResult.RefreshToken;
+                        currentUserTokenObj.AccessTokenExpiresAt = expiresIn;
+                        _sharepointCredRepository.Update(currentUserTokenObj);
+
+                        return currentUserTokenObj.AccessToken;
+                    }
+                }
+                else
+                {
+                    return currentUserTokenObj.AccessToken;
+                }
+            }
+
+            return sharePointSetting.AccessToken;
         }
 
     }

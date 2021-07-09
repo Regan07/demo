@@ -105,8 +105,9 @@ namespace Avalia.Urdal.API
             services.AddSingleton<ISharePointFolderNames>(Configuration.GetSection("SharePointFolderNames").Get<SharePointFolderNames>());
             services.AddSingleton<IHolidayAPIConfiguration>(Configuration.GetSection("HolidayAPIConfiguration").Get<HolidayAPIConfiguration>());
             services.AddSingleton<IPowerOfficeConfiguration>(Configuration.GetSection("PowerOfficeConfiguration").Get<PowerOfficeConfiguration>());
+            services.AddSingleton<IGraphAPIConfiguration>(Configuration.GetSection("GraphAPIConfig").Get<GraphAPIConfiguration>());
 
-            services.AddSingleton<ISharePointServices, SharePointServices>();
+            // services.AddSingleton<ISharePointServices, SharePointServices>();
 
             services.AddSingleton<IDBRepository<SharePointSetting>, DBRepository<SharePointSetting>>();
             services.AddSingleton<IPDOData<SharePointSetting>, PDOData<SharePointSetting>>();
@@ -130,6 +131,8 @@ namespace Avalia.Urdal.API
             services.AddScoped<IHolidaysServices, HolidaysServices>();
             services.AddScoped<IUserStatusReportServices, UserStatusReportServices>();
             services.AddScoped<IPowerOfficeServices, PowerOfficeServices>();
+            services.AddScoped<ISharePointGraphServices, SharePointGraphServices>();
+            services.AddScoped<ISecondarySharePointGraphServices, SecondarySharePointGraphServices>();
             //db entities
 
             services.AddScoped<IDBProcedureRepository, DBProcedureRepository>();
