@@ -521,15 +521,15 @@ namespace Avalia.Urdal.API.Services
                     new LargeFileUploadTask<DriveItem>(uploadSession, fileStream, maxSliceSize);
 
                 // Create a callback that is invoked after each slice is uploaded
-                IProgress<long> progress = new Progress<long>(prog =>
-                {
-                    Console.WriteLine($"Uploaded {prog} bytes of {fileStream.Length} bytes");
-                });
+                //IProgress<long> progress = new Progress<long>(prog =>
+                //{
+                //    Console.WriteLine($"Uploaded {prog} bytes of {fileStream.Length} bytes");
+                //});
 
                 try
                 {
                     // Upload the file
-                    var uploadResult = fileUploadTask.UploadAsync(progress).Result;
+                    var uploadResult = fileUploadTask.UploadAsync().Result;
 
                     if (uploadResult.UploadSucceeded)
                     {
