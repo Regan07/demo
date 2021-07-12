@@ -26,15 +26,15 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IGraphAPIConfiguration _graphAPIConfiguration;
 
         public SharePointSettingController(
-            IAuthServices authServices,
-            IGraphAPIConfiguration graphAPIConfiguration,
+            IDBRepository<SharePointSetting> dBRepository,
             IDBRepository<SharePointCredential> sharepointCredRepository,
-            IDBRepository<SharePointSetting> dBRepository)
+            IAuthServices authServices,
+            IGraphAPIConfiguration graphAPIConfiguration)
         {
-            _authServices = authServices;
-            _sharepointCredRepository = sharepointCredRepository;
-            _graphAPIConfiguration = graphAPIConfiguration;
             _dBRepository = dBRepository;
+            _graphAPIConfiguration = graphAPIConfiguration;
+            _sharepointCredRepository = sharepointCredRepository;
+            _authServices = authServices;
         }
 
         [Authorize]
@@ -44,7 +44,7 @@ namespace Avalia.Urdal.API.Controllers
             var obj = _dBRepository.GetSingle(x => x.Id != 0);
             if (obj != null)
             {
-                obj.Password = EncryptDecryptHelper.Decrypt(obj.Password);
+                //obj.Password = EncryptDecryptHelper.Decrypt(obj.Password);
                 return obj;
             }
             else
@@ -83,26 +83,30 @@ namespace Avalia.Urdal.API.Controllers
             if (obj == null)
             {
                 obj = new SharePointSetting();
-                obj.UserName = sharePointSetting.UserName;
-                obj.Password = EncryptDecryptHelper.Encrypt(sharePointSetting.Password);
+                //obj.UserName = sharePointSetting.UserName;
+                //obj.Password = EncryptDecryptHelper.Encrypt(sharePointSetting.Password);
                 obj.BaseUrl = sharePointSetting.BaseUrl;
                 obj.SiteUrl = sharePointSetting.SiteUrl;
+                obj.SiteId = sharePointSetting.SiteId;
                 obj.List_Name = sharePointSetting.List_Name;
                 obj.Crm_Base_Folder_Id = sharePointSetting.Crm_Base_Folder_Id;
                 obj.Properties = sharePointSetting.Properties;
                 obj.ContentType = sharePointSetting.ContentType;
+                obj.AccessToken = sharePointSetting.AccessToken;
                 obj = _dBRepository.Add(obj);
             }
             else
             {
-                obj.UserName = sharePointSetting.UserName;
-                obj.Password = EncryptDecryptHelper.Encrypt(sharePointSetting.Password);
+                // obj.UserName = sharePointSetting.UserName;
+                // obj.Password = EncryptDecryptHelper.Encrypt(sharePointSetting.Password);
                 obj.BaseUrl = sharePointSetting.BaseUrl;
                 obj.SiteUrl = sharePointSetting.SiteUrl;
+                obj.SiteId = sharePointSetting.SiteId;
                 obj.List_Name = sharePointSetting.List_Name;
                 obj.Crm_Base_Folder_Id = sharePointSetting.Crm_Base_Folder_Id;
                 obj.Properties = sharePointSetting.Properties;
                 obj.ContentType = sharePointSetting.ContentType;
+                obj.AccessToken = sharePointSetting.AccessToken;
                 _dBRepository.Update(obj);
             }
             return obj;
@@ -112,24 +116,24 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         [Route("get_lists")]
         public ActionResult<List<SharePointIdAndNameModel>> GetLists(
-            [FromServices] ISharePointGraphServices sharePointGraphServices,
+            [FromServices]ISecondarySharePointGraphServices sharePointServices,
             SharePointSetting sharePointSetting)
         {
-            /*return sharePointGraphServices.GetLists(sharePointSetting,
-                sharePointSetting.UserName, sharePointSetting.Password);*/
-            return sharePointGraphServices.GetLists();
+            var accessToken = getAccessToken(sharePointSetting);
+            return sharePointServices.GetLists(accessToken, sharePointSetting.SiteId);
         }
 
         [Authorize]
         [HttpPost]
         [Route("get_root_folders")]
         public ActionResult<SharePointRootFoldersAndContentTypes> GetRoot(
-            [FromServices] ISecondarySharePointGraphServices secondarySharePointGraphServices,
+            [FromServices]ISecondarySharePointGraphServices sharePointServices,
             SharePointSetting sharePointSetting)
         {
             SharePointRootFoldersAndContentTypes result = new SharePointRootFoldersAndContentTypes();
+
             var accessToken = getAccessToken(sharePointSetting);
-            var folders = secondarySharePointGraphServices.GetRootFolders(accessToken, sharePointSetting.SiteId, sharePointSetting.List_Name);
+            var folders = sharePointServices.GetRootFolders(accessToken, sharePointSetting.SiteId, sharePointSetting.List_Name);
 
             result.RootFolders = folders;
             result.ContentTypes = null;
@@ -140,12 +144,12 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         [Route("get_children_folders_and_fields")]
         public ActionResult<SharePointFoldersAndFields> GetChildren(
-            [FromServices] ISecondarySharePointGraphServices secondarySharePointGraphServices,
+            [FromServices] ISecondarySharePointGraphServices sharePointServices,
             SharePointSetting sharePointSetting)
         {
             var accessToken = getAccessToken(sharePointSetting);
             var folders = new List<SharePointFolder>();// sharePointServices.GetChildrenFolders(sharePointInstance, sharePointSetting.Hse_Base_Folder_Id);
-            var fields = secondarySharePointGraphServices.GetAllFields(accessToken, sharePointSetting.SiteId, sharePointSetting.List_Name);
+            var fields = sharePointServices.GetAllFields(accessToken, sharePointSetting.SiteId, sharePointSetting.List_Name);
             SharePointFoldersAndFields sharePointFoldersAndFields = new SharePointFoldersAndFields();
             sharePointFoldersAndFields.Folders = folders;
             sharePointFoldersAndFields.Fields = fields;

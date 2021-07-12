@@ -8,7 +8,7 @@ Alter table [SharePointCredential]
 alter column [PWARefreshToken] varchar(max);
 
 Alter table [SharePointCredential]
-alter column [RefreshTokenn] varchar(max);
+alter column [RefreshToken] varchar(max);
 
 
 Alter table [SharePointSetting]
