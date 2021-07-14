@@ -58,16 +58,7 @@ namespace Avalia.Urdal.DAL
 
         public T GetSingle(Func<T, bool> condition)
         {
-            try
-            {
-                return _con.Find<T>().FirstOrDefault(condition);
-            }
-            catch
-            {
-                _con.Open();
-                return _con.Find<T>().FirstOrDefault(condition);
-            }
-            //return _con.Find<T>().FirstOrDefault(condition);
+            return _con.Find<T>().FirstOrDefault(condition);
         }
 
         public T GetSingle(string condition)
