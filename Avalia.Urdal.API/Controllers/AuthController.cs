@@ -202,6 +202,11 @@ namespace Avalia.Urdal.API.Controllers
 
                 var commonSetting = _commonSettingRepo.GetSingle(x => x.Id != 0);
                 var modules = _modulesRepo.GetSingle(x => x.Id != 0);
+                if (modules == null)
+                {
+                    modules = new Modules();
+                }
+
                 if (commonSetting == null)
                 {
                     commonSetting = new CommonSetting();
