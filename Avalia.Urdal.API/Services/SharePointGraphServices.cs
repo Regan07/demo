@@ -533,7 +533,7 @@ namespace Avalia.Urdal.API.Services
 
                     if (uploadResult.UploadSucceeded)
                     {
-                        Console.WriteLine($"Upload complete, item ID: {uploadResult.ItemResponse.Id}");
+                       // Console.WriteLine($"Upload complete, item ID: {uploadResult.ItemResponse.Id}");
                         return uploadResult.ItemResponse;
                     }
                     else

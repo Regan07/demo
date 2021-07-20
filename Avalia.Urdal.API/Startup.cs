@@ -363,10 +363,20 @@ namespace Avalia.Urdal.API
 
             // Enable middleware to serve swagger-ui (HTML, JS, CSS, etc.), 
             // specifying the Swagger JSON endpoint.
-            app.UseSwaggerUI(c =>
+            if (env.IsStaging())
             {
-                c.SwaggerEndpoint("/swagger/v1/swagger.json", "Urdal API");
-            });
+                app.UseSwaggerUI(c =>
+                {
+                    c.SwaggerEndpoint("/urdalapi/swagger/v1/swagger.json", $"Urdal API ({env.EnvironmentName})");
+                });
+            }
+            else
+            {
+                app.UseSwaggerUI(c =>
+                {
+                    c.SwaggerEndpoint("/swagger/v1/swagger.json", $"Urdal API ({env.EnvironmentName})");
+                });
+            }
 
             app.UseHttpsRedirection();
             app.UseCors("CORS");
