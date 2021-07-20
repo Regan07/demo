@@ -109,12 +109,6 @@ namespace Avalia.Urdal.API
 
             // services.AddSingleton<ISharePointServices, SharePointServices>();
 
-            services.AddSingleton<IDBRepository<SharePointSetting>, DBRepository<SharePointSetting>>();
-            services.AddSingleton<IPDOData<SharePointSetting>, PDOData<SharePointSetting>>();
-
-            services.AddSingleton<IDBRepository<SharePointCredential>, DBRepository<SharePointCredential>>();
-            services.AddSingleton<IPDOData<SharePointCredential>, PDOData<SharePointCredential>>();
-
             services.AddScoped<WebVersionCheckingFilter>();
 
             //scoped services
@@ -136,6 +130,12 @@ namespace Avalia.Urdal.API
             //db entities
 
             services.AddScoped<IDBProcedureRepository, DBProcedureRepository>();
+
+            services.AddScoped<IDBRepository<SharePointSetting>, DBRepository<SharePointSetting>>();
+            services.AddScoped<IPDOData<SharePointSetting>, PDOData<SharePointSetting>>();
+
+            services.AddScoped<IDBRepository<SharePointCredential>, DBRepository<SharePointCredential>>();
+            services.AddScoped<IPDOData<SharePointCredential>, PDOData<SharePointCredential>>();
 
             services.AddScoped<IDBRepository<DAL.Models.Contact>, DBRepository<DAL.Models.Contact>>();
             services.AddScoped<IPDOData<DAL.Models.Contact>, PDOData<DAL.Models.Contact>>();
