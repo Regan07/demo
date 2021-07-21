@@ -2,14 +2,14 @@ name: test_env_ci_cd
 
 on:
   push:
-    branches: [ master ]
+    branches: [ test ]
   pull_request:
-    branches: [ master ]
+    branches: [ test ]
 
 jobs:
   build:
 
-    runs-on: pd-hosted
+    runs-on: [ pd-hosted, self-hosted ]
 
     steps:
     - uses: actions/checkout@v2
