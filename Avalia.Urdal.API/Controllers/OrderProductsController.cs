@@ -28,6 +28,7 @@ namespace Avalia.Urdal.API.Controllers
     {
         private readonly IDBRepository<OrderProduct> _dBRepository;
         private readonly IDBRepository<Product> _productRepository;
+        private readonly IDBRepository<ProductAttachment> _productAttachmentRepository;
         private readonly IDBRepository<ProductType> _productTypeRepository;
         private readonly IDBRepository<Customer> _customerRepository;
         private readonly IDBRepository<User> _userRepository;
@@ -39,6 +40,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IAuthServices _authServices;
         public OrderProductsController(IDBRepository<OrderProduct> dBRepository,
             IDBRepository<Product> productRepository,
+            IDBRepository<ProductAttachment> productAttachmentRepository,
             IDBRepository<ProductType> productTypeRepository,
             IDBRepository<Customer> customerRepository,
             IDBRepository<User> userRepository,
@@ -51,6 +53,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             _dBRepository = dBRepository;
             _productRepository = productRepository;
+            _productAttachmentRepository = productAttachmentRepository;
             _productTypeRepository = productTypeRepository;
             _customerRepository = customerRepository;
             _userRepository = userRepository;
@@ -145,8 +148,11 @@ namespace Avalia.Urdal.API.Controllers
         [Route("bulk_save/{id}")]
         public ActionResult<bool> BulkUpdate(
             [FromServices]IOrderOverviewServices orderOverviewServices,
+            [FromServices] ISharePointGraphServices sharePointGraphServices,
             int id, [FromBody] List<OrderProduct> list)
         {
+            string storagePath =  Path.Combine(_configuration["FilesStorageLocation"], "Product_Attachments");
+            string tempStoragePath = CommonHelper.GetTempFolderPath();
             if (list != null)
             {
                 
@@ -154,6 +160,22 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     list[i].OrderId = id;
                     list[i].UserId = _authServices.GetUserId();
+                    var productObj = _productRepository.GetSingle(x => x.Id == list[i].ProductId);
+                    if (productObj.IsDatasheetIncluded)
+                    {
+                        var productAttachmentsObj = _productAttachmentRepository.GetMultiple(x => x.ProductId == list[i].ProductId);
+                        for (int j = 0; j < productAttachmentsObj.Count; j++)
+                        {
+                            string sourcefullPath = Path.Combine(storagePath, productAttachmentsObj[j].FileGuid);
+                            string tempFilePath = System.IO.Path.Combine(tempStoragePath, productAttachmentsObj[j].FileOriginalName);
+                            if (System.IO.File.Exists(sourcefullPath))
+                            {
+                                System.IO.File.Copy(sourcefullPath, tempFilePath, true);
+                                string sharePointId = _orderRepository.GetSingle(x => x.Id == list[i].OrderId).SharePoint_Id ?? "";
+                                var spDoc = sharePointGraphServices.UploadFile(sharePointId, new List<string> { tempFilePath }, new Dictionary<string, object>());
+                            }
+                        }
+                    }
                     if (list[i].Id != 0)
                     {
                         list[i] = _dBRepository.Update(list[i]);

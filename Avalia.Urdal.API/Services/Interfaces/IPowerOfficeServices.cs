@@ -1,0 +1,32 @@
+﻿using Avalia.Urdal.DAL.Models;
+using GoApi.Invoices;
+using GoApi.Party;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+
+namespace Avalia.Urdal.API.Services.Interfaces
+{
+    public interface IPowerOfficeServices
+    {
+        bool TestPO();
+        GoApi.Party.Customer CreateCustomer(DAL.Models.Customer customer);
+        GoApi.Party.Customer UpdateCustomer(DAL.Models.Customer customer);
+        bool DeleteCustomer(DAL.Models.Customer customer);
+        bool DeleteCustomers(List<DAL.Models.Customer> customer);
+        bool ReadProducts();
+        bool checkProductNumberExist(string productnumber);
+        GoApi.Products.Product CreateProduct(Product product);
+        GoApi.Products.Product UpdateProduct(Product product);
+        bool DeleteProduct(Product product);
+        bool DeleteProducts(List<Product> products);
+
+        OutgoingInvoice AddInvoice(Invoice invoice);
+        OutgoingInvoice UpdateInvoice(Invoice invoice);
+        bool DeleteInvoice(Invoice invoice);
+        bool DeleteInvoices(List<Invoice> invoices);
+        List<InvoiceItem> AddInvoiceItems(string invoiceId, List<InvoiceItem> invoiceItems);
+        bool DeleteInvoiceItem(Invoice invoice, long itemId);
+    }
+}

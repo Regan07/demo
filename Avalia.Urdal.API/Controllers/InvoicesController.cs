@@ -37,6 +37,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<InvoiceItem> _invoiceItemRepository;
         private readonly IDBRepository<Hour> _hoursRepository;
         private readonly IDBRepository<OrderProduct> _orderProductRepository;
+        private readonly IDBRepository<Product> _productRepository;
         private readonly IDBRepository<Customer> _customerRepository;
         private readonly IDBRepository<EquipmentChecklist> _equipmentChecklistRepository;
         private readonly IDBRepository<InvoiceChecklist> _invoiceChecklistRepository;
@@ -44,13 +45,16 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<InvoiceActivity> _invoiceActivitiesRepository;
         private readonly IConfiguration _configuration;
         private readonly IAuthServices _authServices;
+        private readonly IPowerOfficeServices _powerOfficeServices;
 
         public InvoicesController(IDBRepository<Invoice> dBRepository,
             IInvoiceServices invoiceServices,
+            IPowerOfficeServices powerOfficeServices,
             IHostingEnvironment hostingEnvironment,
             IDBRepository<InvoiceItem> invoiceItemRepository,
             IDBRepository<Hour> hoursRepository,
             IDBRepository<OrderProduct> orderProductRepository,
+            IDBRepository<Product> productRepository,
             IDBRepository<Customer> customerRepository,
             IDBRepository<EquipmentChecklist> equipmentChecklistRepository,
             IDBRepository<InvoiceChecklist> invoiceChecklistRepository,
@@ -61,10 +65,12 @@ namespace Avalia.Urdal.API.Controllers
         {
             _dBRepository = dBRepository;
             _invoiceServices = invoiceServices;
+            _powerOfficeServices = powerOfficeServices;
             _hostingEnvironment = hostingEnvironment;
             _invoiceItemRepository = invoiceItemRepository;
             _hoursRepository = hoursRepository;
             _orderProductRepository = orderProductRepository;
+            _productRepository = productRepository;
             _customerRepository = customerRepository;
             _equipmentChecklistRepository = equipmentChecklistRepository;
             _invoiceChecklistRepository = invoiceChecklistRepository;
@@ -123,7 +129,8 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices]IDBRepository<Order> _ordersRepository,
             Invoice obj)
         {
-            obj.Modified_By = authServices.GetUserId();
+            int userId = authServices.GetUserId();
+            obj.Modified_By = userId;
             obj.Modified_On = DateTime.Now;
             var newObj = _dBRepository.Add(obj);
             if (newObj.Status == Constants.INVOICE_STATUS_COMPLETED 
@@ -159,8 +166,7 @@ namespace Avalia.Urdal.API.Controllers
                 }
             }
 
-            if (obj.Type == Constants.INVOICE_TYPE_CREDITNOTE 
-                && obj.Status == Constants.INVOICE_STATUS_COMPLETED && obj.Invoice_Ref != null)
+            if (obj.Type == Constants.INVOICE_TYPE_CREDITNOTE && obj.Status == Constants.INVOICE_STATUS_COMPLETED && obj.Invoice_Ref != null)
             { 
                 //when credit note is created, delete the respective akonto rows from overview
                 removedOverviewAkontoRowsWhenCreditNoteIsCreated((int)newObj.Invoice_Ref);
@@ -324,6 +330,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPut("{id}")]
         public ActionResult<Invoice> Put(
             [FromServices] IAuthServices authServices,
+            [FromServices] IPowerOfficeServices powerOfficeServices,
             [FromServices] IDBRepository<Order> _ordersRepository,
             int id, [FromBody] Dictionary<string, object> parameters,
             string report_base64)
@@ -331,12 +338,35 @@ namespace Avalia.Urdal.API.Controllers
             var obj = _dBRepository.GetSingle(x => x.Id == id);
             if (obj != null)
             {
+                bool isCompletionType = obj.Completion_Type != null ? true : false;
+
                 var newObj = _dBRepository.Update(obj, parameters);
+                if (!isCompletionType)
+                {
+                    Invoice invoice = new Invoice();
+                    invoice.Modified_By = authServices.GetUserId();
+                    invoice.Modified_On = DateTime.Now;
+                    invoice.Order_Id = newObj.Order_Id;
+                    invoice.Status = newObj.Status;
+                    invoice.Invoice_Date = newObj.Invoice_Date;
+                    invoice.Customer_Id = newObj.Customer_Id;
+                    var powerOfficeInvoice = powerOfficeServices.AddInvoice(invoice);
+                    if (powerOfficeInvoice != null)
+                    {
+                        newObj.External_Id = powerOfficeInvoice.Id.ToString();
+                    }
+                    saveInvoiceItemsInPowerOffice(newObj.Id, invoice.Order_Id, newObj);
+                }
                 newObj.Modified_On = DateTime.Now;
                 newObj.Modified_By = authServices.GetUserId();
                 newObj = _dBRepository.Update(newObj);
-                if(newObj.Status == Constants.INVOICE_STATUS_COMPLETED 
-                    && (newObj.Number == null || newObj.Number == 0))
+                
+                if (isCompletionType && newObj.Status == Constants.INVOICE_STATUS_DRAFT)
+                {
+                    // sync to power office
+                    powerOfficeServices.UpdateInvoice(newObj);
+                }
+                if (newObj.Status == Constants.INVOICE_STATUS_COMPLETED  && (newObj.Number == null || newObj.Number == 0))
                 {
                     if(newObj.Completed_Date == null)
                     {
@@ -344,6 +374,9 @@ namespace Avalia.Urdal.API.Controllers
                     }
                     newObj.Number = GetInvoiceOrCreditNoteNumber();
                     newObj = _dBRepository.Update(newObj);
+
+                    // sync to power office
+                    powerOfficeServices.UpdateInvoice(newObj);
                 }
 
                 //when invoice is created, if order is in controlled state, then change it to invoiced
@@ -368,8 +401,7 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
 
-                if (newObj.Type == Constants.INVOICE_TYPE_CREDITNOTE
-                && newObj.Status == Constants.INVOICE_STATUS_COMPLETED && newObj.Invoice_Ref != null)
+                if (newObj.Type == Constants.INVOICE_TYPE_CREDITNOTE && newObj.Status == Constants.INVOICE_STATUS_COMPLETED && newObj.Invoice_Ref != null)
                 {
                     //when credit note is created, delete the respective akonto rows from overview
                     removedOverviewAkontoRowsWhenCreditNoteIsCreated((int)newObj.Invoice_Ref);
@@ -544,8 +576,12 @@ namespace Avalia.Urdal.API.Controllers
                     throw new Exception("Invoice cannot be deleted!");
                 }
                 
+
                 var deleted = _dBRepository.Delete(obj);
                 _invoiceItemRepository.DeleteMultiple(x => x.Invoice_Id == obj.Id);
+
+                // Delete From power office
+                _powerOfficeServices.DeleteInvoice(obj);
 
                 //release invoiced entries
                 releaseInvoicedHours(obj.Id);
@@ -563,8 +599,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpDelete]
         [Route("delete_multiple")]
-        public ActionResult<bool> DeleteMultiple(
-            MultipleIntIds ids)
+        public ActionResult<bool> DeleteMultiple(MultipleIntIds ids)
         {
             if (ids != null && ids.ids != null)
             {
@@ -576,8 +611,11 @@ namespace Avalia.Urdal.API.Controllers
                         throw new Exception("Invoice cannot be deleted!");
                     }
 
+
                     var deleted = _dBRepository.Delete(obj);
                     _invoiceItemRepository.DeleteMultiple(x => x.Invoice_Id == obj.Id);
+                    
+                    _powerOfficeServices.DeleteInvoice(obj);
 
                     releaseInvoicedHours(obj.Id);
 
@@ -598,7 +636,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices]IDBRepository<CommonSetting> settingsRepository,
             [FromServices]IDBRepository<OrderChecklist> orderChecklistRepository,
             [FromServices] IPdfMergerServices pdfMergerServices,
-            [FromServices] ISharePointServices sharePointServices,
+            [FromServices] ISharePointGraphServices sharePointGraphServices,
             [FromServices] IAuthServices authServices)
         {
             var getSettingsData = settingsRepository.GetSingle(x => x.Id != 0);
@@ -620,7 +658,7 @@ namespace Avalia.Urdal.API.Controllers
                     System.IO.File.Delete(Path.Combine(filesLocation, Path.GetFileName(pdfPath)));
                 }
                 System.IO.File.Copy(pdfPath, Path.Combine(filesLocation, Path.GetFileName(pdfPath)));
-                var userId = authServices.GetUserId();
+                var userId = authServices.GetUserId().ToString();
                 foreach (var item in checklists)
                 {
                     string docSharePointId = null;
@@ -640,7 +678,7 @@ namespace Avalia.Urdal.API.Controllers
                     }
                     if (!string.IsNullOrEmpty(docSharePointId)) 
                     { 
-                        var filePath = sharePointServices.DownloadFile(userId, docSharePointId);
+                        var filePath = sharePointGraphServices.DownloadFile(userId, docSharePointId);
                         if (System.IO.File.Exists(filePath))
                         {
                             string destFilePath = Path.Combine(filesLocation, Path.GetFileName(filePath));
@@ -845,6 +883,56 @@ namespace Avalia.Urdal.API.Controllers
             }
             
             _invoiceActivitiesRepository.Add(invoiceActivity);
+        }
+
+        private void saveInvoiceItemsInPowerOffice (int invoiceId, int orderId, Invoice invoice)
+        {
+            var products = _productRepository.GetAll();
+
+            List<InvoiceItem> invoiceItems = new List<InvoiceItem>();
+            // x.OrderId == orderId && (x.Invoice_Id == null || x.Invoice_Id == 0) && (x.Invoice_Item_Id == null || x.Invoice_Item_Id == 0)
+            var storedInvoiceItems = _invoiceItemRepository.GetMultiple(x => x.Invoice_Id == invoiceId);
+            /*foreach (var item in storedInvoiceItems)
+            {
+                InvoiceItem invoiceItem = new InvoiceItem();
+                invoiceItem.Discount = item.Discount;
+                invoiceItem.Invoice_Id = invoiceId;
+                *//*invoiceItem.IsFreeText = item.IsFreeText;*//*
+
+                var productObj = products.FirstOrDefault(x => x.Id == item.Product_Id);
+                if (productObj != null)
+                {
+                    invoiceItem.Number = productObj.Number;
+                    *//*if (string.IsNullOrEmpty(item.Product_Text))
+                    {
+                        item.Product_Text = productObj.Name;
+                    }*//*
+                }
+                invoiceItem.Price = (int)item.Price;
+                invoiceItem.Description = item.Description;
+                invoiceItem.Product_Id = item.Product_Id;
+                invoiceItem.Qty = (int)item.Qty;
+                invoiceItem.Sum_Ex_Vat = item.Sum_Ex_Vat;
+                *//*invoiceItem.Total_Sum = (int)item.Total_Sum;*//*
+                invoiceItem.Vat = item.Vat;
+
+                *//*invoiceItem = _invoiceItemRepository.Add(invoiceItem);
+                invoiceItems.Add(invoiceItem);*/
+
+                /*item.Invoice_Id = invoiceId;*/
+                /*item.Invoice_Item_Id = invoiceItem.Id;*/
+                /*_invoiceItemRepository.Update(item);*//*
+            }*/
+
+            //sync to poweroffice
+            var savedItems = _powerOfficeServices.AddInvoiceItems(invoice.External_Id, storedInvoiceItems);
+            if (savedItems != null)
+            {
+                foreach (var item in savedItems)
+                {
+                    _invoiceItemRepository.Update(item);
+                }
+            }
         }
     }
 }

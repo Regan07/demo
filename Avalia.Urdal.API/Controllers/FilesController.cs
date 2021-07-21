@@ -78,8 +78,8 @@ namespace Avalia.Urdal.API.Controllers
             {
                 body = share.Body;
             }
-            MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, share.To, share.Cc, share.Bcc, share.Subject, body, attachments);
-            return true;
+            var result = MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, share.To, share.Cc, share.Bcc, share.Subject, body, attachments);
+            return result;
         }
 
         private string GeneratePdfReport(HtmlContentModel contentModel)

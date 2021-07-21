@@ -1,4 +1,4 @@
-﻿using Avalia.Urdal.API.Models;
+﻿/*using Avalia.Urdal.API.Models;
 using Avalia.Urdal.DAL.Models;
 using System;
 using System.Collections.Generic;
@@ -46,3 +46,4 @@ namespace Avalia.Urdal.API.Services.Interfaces
         List<SharePointSearchResult> GetRecentlyEditedDocuments(int userId);
     }
 }
+*/

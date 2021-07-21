@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Microsoft.AspNetCore.Http;
@@ -63,6 +64,8 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         public ActionResult<Contact> Post(Contact obj)
         {
+            /*var newContactObj = _powerOfficeServices.CreateCustomer(obj);
+            obj.External_Id = newContactObj.Id.ToString();*/
             var newObj = _dBRepository.Add(obj);
             return newObj;
         }
@@ -74,6 +77,7 @@ namespace Avalia.Urdal.API.Controllers
             if (obj != null)
             {
                 var newObj = _dBRepository.Update(obj, parameters);
+                
                 return newObj;
             }
             else
@@ -81,6 +85,8 @@ namespace Avalia.Urdal.API.Controllers
                 return NotFound();
             }
         }
+
+        
 
         [HttpDelete("{id}")]
         public ActionResult<bool> Delete(int id)
@@ -102,7 +108,16 @@ namespace Avalia.Urdal.API.Controllers
         {
             if (ids != null && ids.ids != null)
             {
-                return _dBRepository.DeleteMultiple(x => ids.ids.Contains(x.Id));
+                var contacts = _dBRepository.GetMultiple(x => ids.ids.Contains(x.Id));
+                if (contacts != null && contacts.Count > 0)
+                {
+                    _dBRepository.DeleteMultiple(x => ids.ids.Contains(x.Id));
+                    return true;
+                }   
+                else
+                {
+                    return NotFound();
+                }
             }
             else
             {

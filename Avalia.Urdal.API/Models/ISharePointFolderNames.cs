@@ -10,6 +10,9 @@ namespace Avalia.Urdal.API.Models
         string CustomerFolder { get; set; }
         string OrderFolder { get; set; }
         string EquipmentFolder { get; set; }
+        string HseFolder { get; set; }
+        string ChemicalListFolder { get; set; }
+        string ExpertiseFolder { get; set; }
         //string FacilitiesFolder { get; set; }
     }
 }

@@ -29,12 +29,15 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<User> _commonManipulations;
         private readonly IDBRepository<SharePointCredential> _sharePointCredential;
         private readonly IDBRepository<CommonSetting> _commonSettingRepo;
+        private readonly IDBRepository<Modules> _modulesRepo;
 
         public AuthController(IConfiguration configuration,
             IDBRepository<User> commonManipulations,
             IDBRepository<SharePointCredential> sharePointCredential,
+            IDBRepository<Modules> modulesRepo,
             IDBRepository<CommonSetting> commonSettingRepo)
         {
+            _modulesRepo = modulesRepo;
             _configuration = configuration;
             _commonManipulations = commonManipulations;
             _sharePointCredential = sharePointCredential;
@@ -42,19 +45,55 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [AllowAnonymous]
+        [HttpGet]
+        [Route("get_sharepoint_auth_url")]
+        public ActionResult<SharePointAuthUrlResponse> GetSpAuthUrl(
+            [FromServices] IGraphAPIConfiguration graphAPIConfiguration,
+            [FromServices] IDBRepository<SharePointSetting> sharePointSettingRepository,
+            bool fromPwa = false)
+        {
+            SharePointAuthUrlResponse response = new SharePointAuthUrlResponse();
+
+            var sharePointSetting = sharePointSettingRepository.GetSingle(x => x.Id != 0);
+            if (sharePointSetting != null && !string.IsNullOrEmpty(sharePointSetting.BaseUrl))
+            {
+                response.SharePointConfigDone = true;
+                string clientId = graphAPIConfiguration.ClientId;
+                string callBackUrl = graphAPIConfiguration.CallbackUrl;
+                if (fromPwa)
+                {
+                    callBackUrl = graphAPIConfiguration.CallbackUrlPWA;
+                }
+                string scopes = graphAPIConfiguration.Scopes;
+                string sharepointUrl = sharePointSetting.BaseUrl;
+                string url = graphAPIConfiguration.MSLoginUrl;
+                var authUrl = $"{url}?client_id={clientId}&response_type=code&redirect_uri={callBackUrl}" +
+                    $"&response_mode=query&scope={scopes}&state={Guid.NewGuid().ToString()}";
+                response.Url = authUrl;
+            }
+            else
+            {
+                response.SharePointConfigDone = false;
+            }
+            return response;
+        }
+
+        [AllowAnonymous]
         [HttpPost]
         public ActionResult Post(
-            [FromServices]ISharePointServices sharePointServices,
+            [FromServices]ISecondarySharePointGraphServices sharePointGraphServices,
             [FromServices]IHolidaysServices holidaysServices,
+            [FromServices] IGraphAPIConfiguration graphAPIConfiguration,
             LoginModel login)
         {
-            
+
             string superAdminUsername = "superadmin";
             string superAdminPassword = "Admin123!";
             int superAdminId = -100;
             if (ModelState.IsValid)
             {
                 User user = null;
+                OAuthTokenResponse authResult = null;
                 List<int> permissionIds = new List<int>();
                 if (login.UserName.Equals(superAdminUsername) && login.Password.Equals(superAdminPassword))
                 {
@@ -67,52 +106,58 @@ namespace Avalia.Urdal.API.Controllers
                 }
                 else
                 {
-                    login.UserName = login.UserName.ToLower();
-                    //validate email address
-                    if (!CommonHelper.IsValidEmail(login.UserName))
+
+                    string clientId = graphAPIConfiguration.ClientId;
+                    string secretKey = graphAPIConfiguration.SecretKey;
+                    string callBackUrl = graphAPIConfiguration.CallbackUrl;
+
+                    if (login.FromPwa)
                     {
-                        throw new Exception("Invalid username or password!");
+                        callBackUrl = graphAPIConfiguration.CallbackUrlPWA;
                     }
 
-                    var hashedPassword = EncryptDecryptHelper.Encrypt(login.Password);
-                    int foundUserId = 0;
-                    var foundUserObj = _commonManipulations.GetSingle(x => x.UserName != null && x.UserName.Equals(login.UserName) && x.Password != null && x.Password.Equals(hashedPassword));
-                    if (foundUserObj != null)
-                    {
-                        foundUserId = foundUserObj.Id;
-                    }
+                    string scopes = graphAPIConfiguration.Scopes;
+                    string url = graphAPIConfiguration.MSTokenCreationUrl;
 
-                    //validate by pin
-                    Microsoft.SharePoint.Client.User sp_user = sharePointServices.Authenticate(foundUserId, login.UserName, login.Password);
+                    authResult = GraphTokenHelper.GetAccessTokenWithAuthorizationCode(url, clientId, secretKey, login.Code, callBackUrl, scopes);
+
+                    var sp_user = sharePointGraphServices.GetCurrentUser(authResult.AccessToken);
+
                     //validate by password
                     if (sp_user != null)
                     {
-                        user = _commonManipulations.GetSingle(x => x.UserName != null && x.UserName.Equals(login.UserName));
+                        user = _commonManipulations.GetSingle(x => x.UserName != null && x.UserName.Equals(sp_user.UserPrincipalName));
                         if (user == null)
                         {
                             user = new User();
-                            user.Email = sp_user.Email;
-                            user.Name = sp_user.Title;
-                            user.UserName = login.UserName;
-                            user.IsAdmin = sp_user.IsSiteAdmin;
-                            user.Password = hashedPassword;
-                            if (sp_user.IsSiteAdmin)
+                            user.Email = sp_user.Mail;
+                            user.Name = sp_user.DisplayName;
+                            user.UserName = sp_user.UserPrincipalName;
+                            bool isAdmin = false;
+                            var allUsers = _commonManipulations.GetAll();
+                            if (allUsers == null || allUsers.Count == 0)
+                            {
+                                isAdmin = true;
+                            }
+                            user.IsAdmin = isAdmin;
+                            user.Password = null;
+                            if (user.IsAdmin != null && (bool)user.IsAdmin)
                             {
                                 user.Role_Id = 1;
                             }
-                            
+
                             user.Initial = CommonHelper.GetInitialFromName(user.Name);
                             user.Is_Active = true;
                             user = _commonManipulations.Add(user);
                         }
                         else
                         {
-                           // user.Email = sp_user.Email;
-                           // user.Name = sp_user.Title;
+                            // user.Email = sp_user.Email;
+                            // user.Name = sp_user.Title;
                             //user.UserName = login.UserName;
                             //user.Role_Id = 1;
                             //user.IsAdmin = sp_user.IsSiteAdmin;
-                            user.Password = hashedPassword;
+                            user.Password = null;
                             _commonManipulations.Update(user);
                         }
                     }
@@ -123,9 +168,10 @@ namespace Avalia.Urdal.API.Controllers
                     return Unauthorized();
                 }
                 //save or update sp creds to our db
-                if (user.Id != superAdminId)
+                if (user.Id != superAdminId && authResult != null)
                 {
-                    MakeSureSharePointCreds(user);
+                    var expiresIn = DateTime.Now.AddSeconds(authResult.ExpiresIn).AddMinutes(-5);//adding -5 mins for safety
+                    MakeSureSharePointCreds(user, authResult.AccessToken, authResult.RefreshToken, expiresIn, login.FromPwa);
                 }
                 string roleid = string.Empty;
                 if (user.Role_Id != null)
@@ -139,6 +185,7 @@ namespace Avalia.Urdal.API.Controllers
                     new Claim(Constants.ID, user.Id.ToString()),
                     new Claim(Constants.IS_ADMIN, user.IsAdmin.ToString()),
                     new Claim(Constants.USER_ROLE, roleid),
+                    new Claim(Constants.FROM_PWA, login.FromPwa.ToString()),
                     new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
                 };
 
@@ -154,7 +201,9 @@ namespace Avalia.Urdal.API.Controllers
                 );
 
                 var commonSetting = _commonSettingRepo.GetSingle(x => x.Id != 0);
-                if(commonSetting == null)
+                var modules = _modulesRepo.GetAll();
+                
+                if (commonSetting == null)
                 {
                     commonSetting = new CommonSetting();
                 }
@@ -171,28 +220,55 @@ namespace Avalia.Urdal.API.Controllers
                     user.UserName,
                     user.IsAdmin,
                     user.Role_Id,
-                    commonSetting
+                    commonSetting,
+                    modules
                 });
             }
             return BadRequest();
         }
 
-
-        private void MakeSureSharePointCreds(User user)
+        private void MakeSureSharePointCreds(
+            User user, string accessToken, string refreshToken, DateTime accessTokenExpiresAt, bool fromPwa)
         {
             var obj = _sharePointCredential.GetSingle(x => x.User_Id == user.Id);
             if (obj == null)
             {
                 obj = new SharePointCredential();
                 obj.User_Id = user.Id;
-                obj.Username = user.UserName;
-                obj.Password = user.Password;
+                obj.Username = string.Empty;
+                obj.Password = string.Empty;
+                if (fromPwa)
+                {
+                    obj.PWAAccessToken = accessToken;
+                    obj.PWARefreshToken = refreshToken;
+                    obj.PWAAccessTokenExpiresAt = accessTokenExpiresAt;
+                }
+                else
+                {
+                    obj.AccessToken = accessToken;
+                    obj.RefreshToken = refreshToken;
+                    obj.AccessTokenExpiresAt = accessTokenExpiresAt;
+                }
+
                 _sharePointCredential.Add(obj);
             }
             else
             {
-                obj.Username = user.UserName;
-                obj.Password = user.Password;
+                obj.Username = string.Empty;
+                obj.Password = string.Empty;
+                if (fromPwa)
+                {
+                    obj.PWAAccessToken = accessToken;
+                    obj.PWARefreshToken = refreshToken;
+                    obj.PWAAccessTokenExpiresAt = accessTokenExpiresAt;
+                }
+                else
+                {
+                    obj.AccessToken = accessToken;
+                    obj.RefreshToken = refreshToken;
+                    obj.AccessTokenExpiresAt = accessTokenExpiresAt;
+                }
+
                 _sharePointCredential.Update(obj);
             }
         }

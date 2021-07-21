@@ -28,15 +28,15 @@ namespace Avalia.Urdal.API.Controllers
     {
         private readonly IDBRepository<DocumentTemplate> _dBRepository;
         private readonly IDBRepository<SharePointSetting> _sharePointSettingRepo;
-        private readonly ISharePointServices _sharePointServices;
+        private readonly ISharePointGraphServices _sharePointGraphServices;
 
         public DocumentTemplatesController(IDBRepository<DocumentTemplate> dBRepository,
             IDBRepository<SharePointSetting> sharePointSettingRepo,
-            ISharePointServices sharePointServices)
+            ISharePointGraphServices sharePointGraphServices)
         {
             _dBRepository = dBRepository;
             _sharePointSettingRepo = sharePointSettingRepo;
-            _sharePointServices = sharePointServices;
+            _sharePointGraphServices = sharePointGraphServices;
         }
 
         [HttpGet]
@@ -77,9 +77,7 @@ namespace Avalia.Urdal.API.Controllers
 
 
         [HttpPost, DisableRequestSizeLimit]
-        public async Task<ActionResult<DocumentTemplate>> Post(
-            [FromServices]ISharePointServices sharePointServices,
-            [FromServices]IAuthServices autheServices)
+        public async Task<ActionResult<DocumentTemplate>> Post([FromServices]IAuthServices autheServices)
         {
             DocumentTemplate obj = new DocumentTemplate();
 
@@ -112,7 +110,7 @@ namespace Avalia.Urdal.API.Controllers
                     }
                     int userId = autheServices.GetUserId();
                     string sharePointId = getSharePointId(userId);
-                    var spDoc = sharePointServices.UploadFile(userId, sharePointId, new List<string> { fullPath }, new Dictionary<string, string>());
+                    var spDoc = _sharePointGraphServices.UploadFile(sharePointId, new List<string> { fullPath }, new Dictionary<string, object>());
                     if (spDoc != null && spDoc.Count > 0)
                     {
                         obj.SharePoint_Id = spDoc[0].Id;
@@ -184,7 +182,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             TemplateVariablesView templateVariablesView = new TemplateVariablesView();
             int userId = authServices.GetUserId();
-            templateVariablesView.SharePointFields =  _sharePointServices.GetAllFields(userId);
+            templateVariablesView.SharePointFields = _sharePointGraphServices.GetAllFields();
 
             var placeHoldersPath = Path.Combine(hostingEnvironment.WebRootPath, "DocumentTemplatePlaceholders");
             string moduleName = string.Empty;
@@ -234,7 +232,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 if (string.IsNullOrEmpty(sharePointSetting.Document_Template_Folder_Id))
                 {
-                    var sPFolder = _sharePointServices.FindOrCreateFolder(userId, null, "DocumentTemplates");
+                    var sPFolder = _sharePointGraphServices.FindOrCreateFolder(null, "DocumentTemplates");
                     if (sPFolder != null)
                     {
                         sharePointSetting.Document_Template_Folder_Id = sPFolder.Id;

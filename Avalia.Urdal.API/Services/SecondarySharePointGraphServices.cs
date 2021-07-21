@@ -1,0 +1,228 @@
+﻿using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services.Interfaces;
+using Microsoft.Graph;
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Net;
+using System.Net.Http.Headers;
+using System.Threading.Tasks;
+using Newtonsoft.Json;
+
+namespace Avalia.Urdal.API.Services
+{
+    public class SecondarySharePointGraphServices : ISecondarySharePointGraphServices
+    {
+
+        private readonly ILoggerManager _logger;
+        private readonly IGraphAPIConfiguration _graphAPIConfiguration;
+
+        private string _field_Name = "FileLeafRef";
+        public SecondarySharePointGraphServices(ILoggerManager logger,
+            IGraphAPIConfiguration graphAPIConfiguration)
+        {
+            _logger = logger;
+            _graphAPIConfiguration = graphAPIConfiguration;
+        }
+
+        public SharePointSiteModel GetSiteId(string accessToken, string baseUrl, string siteUrl)
+        {
+            if (baseUrl.Contains("//"))
+            {
+                baseUrl = baseUrl.Split("//")[1];
+            }
+
+            string url = string.Format(_graphAPIConfiguration.GraphUrlToGetSite, baseUrl, siteUrl);
+            string response = MakeGETRequest(url, accessToken);
+            return JsonConvert.DeserializeObject<SharePointSiteModel>(response);
+        }
+
+        public Microsoft.Graph.User GetCurrentUser(string accessToken)
+        {
+            var authProvider = new DelegateAuthenticationProvider(
+            (requestMessage) =>
+            {
+                requestMessage.Headers.Authorization = new AuthenticationHeaderValue("bearer", accessToken);
+                return Task.FromResult(0);
+            });
+            var _graphClient = new GraphServiceClient(authProvider);
+            var user = _graphClient.Me.Request().GetAsync().Result;
+
+            //        var directoryRoles = _graphClient.DirectoryRoles
+            //.Request()
+            //.GetAsync().Result;
+
+            return user;
+        }
+
+        public void GetCurrentUserMemberOf(string accessToken)
+        {
+            var authProvider = new DelegateAuthenticationProvider(
+            (requestMessage) =>
+            {
+                requestMessage.Headers.Authorization = new AuthenticationHeaderValue("bearer", accessToken);
+                return Task.FromResult(0);
+            });
+            var _graphClient = new GraphServiceClient(authProvider);
+            var memberOf = _graphClient.Me.MemberOf.Request().GetAsync().Result;
+
+        }
+
+        public List<SharePointIdAndNameModel> GetLists(string accessToken, string _siteId)
+        {
+            var authProvider = new DelegateAuthenticationProvider(
+            (requestMessage) =>
+            {
+                requestMessage.Headers.Authorization = new AuthenticationHeaderValue("bearer", accessToken);
+                return Task.FromResult(0);
+            });
+            var _graphClient = new GraphServiceClient(authProvider);
+            List<SharePointIdAndNameModel> listsResult = new List<SharePointIdAndNameModel>();
+            var lists = _graphClient.Sites[_siteId].Lists.Request().GetAsync().Result;
+            if (lists != null)
+            {
+                foreach (var item in lists)
+                {
+                    SharePointIdAndNameModel list = new SharePointIdAndNameModel();
+                    list.Id = item.Id;
+                    list.Name = item.Name;
+                    listsResult.Add(list);
+                }
+            }
+            return listsResult;
+        }
+
+        public List<SharePointFolder> GetRootFolders(string accessToken, string _siteId, string _listId)
+        {
+            var authProvider = new DelegateAuthenticationProvider(
+            (requestMessage) =>
+            {
+                requestMessage.Headers.Authorization = new AuthenticationHeaderValue("bearer", accessToken);
+                return Task.FromResult(0);
+            });
+            var _graphClient = new GraphServiceClient(authProvider);
+            List<SharePointFolder> sharePointFolders = new List<SharePointFolder>();
+            var rootItems = _graphClient.Sites[_siteId].Lists[_listId].Drive.Root.Children.Request().GetAsync().Result.Where(x => x.Folder != null);
+            if (rootItems != null)
+            {
+                foreach (var item in rootItems)
+                {
+                    if (item.Folder != null)
+                    {
+                        sharePointFolders.Add(mapFolderToModel(item));
+                    }
+                }
+            }
+            return sharePointFolders;
+        }
+
+        public List<SharePointField> GetAllFields(string accessToken, string _siteId, string _listId)//incomplete
+        {
+            var authProvider = new DelegateAuthenticationProvider(
+            (requestMessage) =>
+            {
+                requestMessage.Headers.Authorization = new AuthenticationHeaderValue("bearer", accessToken);
+                return Task.FromResult(0);
+            });
+            var _graphClient = new GraphServiceClient(authProvider);
+            List<SharePointField> fields = new List<SharePointField>();
+            var columns = _graphClient.Sites[_siteId].Lists[_listId].Columns.Request().GetAsync().Result;
+            if (columns != null)
+            {
+                foreach (var item in columns)
+                {
+                    if ((item.Hidden == null || !(bool)item.Hidden))//(item.ReadOnly == null || !(bool)item.ReadOnly) && 
+                    {
+                        SharePointField field = new SharePointField();
+                        field.Name = item.Name;
+                        field.Title = item.DisplayName;
+                        field.Required = item.Required ?? false;
+                        field.ReadOnly = item.ReadOnly ?? false;
+                        if (field.Name == _field_Name)
+                        {
+                            field.Type = (int)SharePointFieldType.Text;
+                        }
+                        if (item.Choice != null && item.Choice.Choices != null)
+                        {
+                            field.Type = (int)SharePointFieldType.Choice;
+                            field.Choices = item.Choice.Choices.ToList();
+                        }
+                        if (item.Boolean != null)
+                        {
+                            field.Type = (int)SharePointFieldType.Boolean;
+                        }
+                        else if (item.Number != null)
+                        {
+                            field.Type = (int)SharePointFieldType.Number;
+                        }
+                        else if (item.PersonOrGroup != null)
+                        {
+                            field.Type = (int)SharePointFieldType.User;
+                        }
+                        else if (item.Text != null)
+                        {
+                            field.Type = (int)SharePointFieldType.Text;
+                        }
+                        else if (item.Lookup != null)
+                        {
+                            field.Type = (int)SharePointFieldType.Lookup;
+                        }
+                        else if (item.DateTime != null)
+                        {
+                            field.Type = (int)SharePointFieldType.DateTime;
+                        }
+                        if (field.Type != 0)
+                        {
+                            fields.Add(field);
+                        }
+                    }
+
+                }
+            }
+            return fields;
+        }
+
+        private SharePointFolder mapFolderToModel(DriveItem folder)
+        {
+            SharePointFolder sharePointFolder = new SharePointFolder();
+            sharePointFolder.Id = folder.Id;
+            sharePointFolder.Name = folder.Name;
+            sharePointFolder.WebUrl = folder.WebUrl;
+            if (folder.Folder != null)
+            {
+                sharePointFolder.ChildCount = folder.Folder.ChildCount ?? 0;
+            }
+            return sharePointFolder;
+        }
+
+        private string MakeGETRequest(string url, string accessToken)
+        {
+            try
+            {
+                HttpWebRequest request = (HttpWebRequest)WebRequest.Create(url);
+                if (!string.IsNullOrEmpty(accessToken))
+                {
+                    request.Headers.Add("authorization", $"Bearer {accessToken}");
+                }
+                using (HttpWebResponse response = (HttpWebResponse)request.GetResponse())
+                using (Stream stream = response.GetResponseStream())
+                using (StreamReader reader = new StreamReader(stream))
+                {
+                    return reader.ReadToEnd();
+                }
+            }
+            catch (WebException ex)
+            {
+                var resp = new StreamReader(ex.Response.GetResponseStream()).ReadToEnd();
+                string errorMsg = ex.Message;
+                if (!string.IsNullOrEmpty(resp))
+                {
+                    _logger.LogError(resp);
+
+                }
+                throw new Exception("Api error: " + errorMsg);
+            }
+        }
+    }
+}

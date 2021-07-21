@@ -1,17 +1,11 @@
 ﻿using System;
-using System.Collections.Generic;
 using System.IO;
-using System.Linq;
-using System.Threading.Tasks;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.HttpsPolicy;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Razor;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
 using NLog;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
@@ -110,14 +104,10 @@ namespace Avalia.Urdal.API
             services.AddSingleton<IFTPConfiguration>(Configuration.GetSection("FTPConfiguration").Get<FTPConfiguration>());
             services.AddSingleton<ISharePointFolderNames>(Configuration.GetSection("SharePointFolderNames").Get<SharePointFolderNames>());
             services.AddSingleton<IHolidayAPIConfiguration>(Configuration.GetSection("HolidayAPIConfiguration").Get<HolidayAPIConfiguration>());
+            services.AddSingleton<IPowerOfficeConfiguration>(Configuration.GetSection("PowerOfficeConfiguration").Get<PowerOfficeConfiguration>());
+            services.AddSingleton<IGraphAPIConfiguration>(Configuration.GetSection("GraphAPIConfig").Get<GraphAPIConfiguration>());
 
-            services.AddSingleton<ISharePointServices, SharePointServices>();
-
-            services.AddSingleton<IDBRepository<SharePointSetting>, DBRepository<SharePointSetting>>();
-            services.AddSingleton<IPDOData<SharePointSetting>, PDOData<SharePointSetting>>();
-
-            services.AddSingleton<IDBRepository<SharePointCredential>, DBRepository<SharePointCredential>>();
-            services.AddSingleton<IPDOData<SharePointCredential>, PDOData<SharePointCredential>>();
+            // services.AddSingleton<ISharePointServices, SharePointServices>();
 
             services.AddScoped<WebVersionCheckingFilter>();
 
@@ -134,12 +124,24 @@ namespace Avalia.Urdal.API
             services.AddScoped<IOrderOverviewServices, OrderOverviewServices>();
             services.AddScoped<IHolidaysServices, HolidaysServices>();
             services.AddScoped<IUserStatusReportServices, UserStatusReportServices>();
+            services.AddScoped<IPowerOfficeServices, PowerOfficeServices>();
+            services.AddScoped<ISharePointGraphServices, SharePointGraphServices>();
+            services.AddScoped<ISecondarySharePointGraphServices, SecondarySharePointGraphServices>();
             //db entities
 
             services.AddScoped<IDBProcedureRepository, DBProcedureRepository>();
 
+            services.AddScoped<IDBRepository<SharePointSetting>, DBRepository<SharePointSetting>>();
+            services.AddScoped<IPDOData<SharePointSetting>, PDOData<SharePointSetting>>();
+
+            services.AddScoped<IDBRepository<SharePointCredential>, DBRepository<SharePointCredential>>();
+            services.AddScoped<IPDOData<SharePointCredential>, PDOData<SharePointCredential>>();
+
             services.AddScoped<IDBRepository<DAL.Models.Contact>, DBRepository<DAL.Models.Contact>>();
             services.AddScoped<IPDOData<DAL.Models.Contact>, PDOData<DAL.Models.Contact>>();
+
+            services.AddScoped<IDBRepository<ContactAddress>, DBRepository<ContactAddress>>();
+            services.AddScoped<IPDOData<ContactAddress>, PDOData<ContactAddress>>();
 
             services.AddScoped<IDBRepository<CustomerAddress>, DBRepository<CustomerAddress>>();
             services.AddScoped<IPDOData<CustomerAddress>, PDOData<CustomerAddress>>();
@@ -149,6 +151,9 @@ namespace Avalia.Urdal.API
 
             services.AddScoped<IDBRepository<Customer>, DBRepository<Customer>>();
             services.AddScoped<IPDOData<Customer>, PDOData<Customer>>();
+
+            services.AddScoped<IDBRepository<ChemicalList>, DBRepository<ChemicalList>>();
+            services.AddScoped<IPDOData<ChemicalList>, PDOData<ChemicalList>>();
 
             services.AddScoped<IDBRepository<CustomerIndustry>, DBRepository<CustomerIndustry>>();
             services.AddScoped<IPDOData<CustomerIndustry>, PDOData<CustomerIndustry>>();
@@ -161,6 +166,9 @@ namespace Avalia.Urdal.API
 
             services.AddScoped<IDBRepository<Customer>, DBRepository<Customer>>();
             services.AddScoped<IPDOData<Customer>, PDOData<Customer>>();
+
+            services.AddScoped<IDBRepository<Expertise>, DBRepository<Expertise>>();
+            services.AddScoped<IPDOData<Expertise>, PDOData<Expertise>>();
 
             services.AddScoped<IDBRepository<Equipment>, DBRepository<Equipment>>();
             services.AddScoped<IPDOData<Equipment>, PDOData<Equipment>>();
@@ -188,6 +196,15 @@ namespace Avalia.Urdal.API
 
             services.AddScoped<IDBRepository<Product>, DBRepository<Product>>();
             services.AddScoped<IPDOData<Product>, PDOData<Product>>();
+
+            services.AddScoped<IDBRepository<ProductAttachment>, DBRepository<ProductAttachment>>();
+            services.AddScoped<IPDOData<ProductAttachment>, PDOData<ProductAttachment>>();
+
+            services.AddScoped<IDBRepository<ExpertiseAttachment>, DBRepository<ExpertiseAttachment>>();
+            services.AddScoped<IPDOData<ExpertiseAttachment>, PDOData<ExpertiseAttachment>>();
+
+            services.AddScoped<IDBRepository<ChemicalListAttachment>, DBRepository<ChemicalListAttachment>>();
+            services.AddScoped<IPDOData<ChemicalListAttachment>, PDOData<ChemicalListAttachment>>();
 
             services.AddScoped<IDBRepository<ProductGroup>, DBRepository<ProductGroup>>();
             services.AddScoped<IPDOData<ProductGroup>, PDOData<ProductGroup>>();
@@ -239,6 +256,12 @@ namespace Avalia.Urdal.API
 
             services.AddScoped<IDBRepository<OrderType>, DBRepository<OrderType>>();
             services.AddScoped<IPDOData<OrderType>, PDOData<OrderType>>();
+
+            services.AddScoped<IDBRepository<ExpertiseType>, DBRepository<ExpertiseType>>();
+            services.AddScoped<IPDOData<ExpertiseType>, PDOData<ExpertiseType>>();
+
+            services.AddScoped<IDBRepository<Modules>, DBRepository<Modules>>();
+            services.AddScoped<IPDOData<Modules>, PDOData<Modules>>();
 
             services.AddScoped<IDBRepository<DocumentTemplate>, DBRepository<DocumentTemplate>>();
             services.AddScoped<IPDOData<DocumentTemplate>, PDOData<DocumentTemplate>>();
@@ -340,10 +363,20 @@ namespace Avalia.Urdal.API
 
             // Enable middleware to serve swagger-ui (HTML, JS, CSS, etc.), 
             // specifying the Swagger JSON endpoint.
-            app.UseSwaggerUI(c =>
+            if (env.IsStaging())
             {
-                c.SwaggerEndpoint("/swagger/v1/swagger.json", "Urdal API");
-            });
+                app.UseSwaggerUI(c =>
+                {
+                    c.SwaggerEndpoint("/urdalapi/swagger/v1/swagger.json", $"Urdal API ({env.EnvironmentName})");
+                });
+            }
+            else
+            {
+                app.UseSwaggerUI(c =>
+                {
+                    c.SwaggerEndpoint("/swagger/v1/swagger.json", $"Urdal API ({env.EnvironmentName})");
+                });
+            }
 
             app.UseHttpsRedirection();
             app.UseCors("CORS");

@@ -18,6 +18,7 @@ using static Avalia.Urdal.API.Models.PaginationWrapper;
 using Avalia.Urdal.DTO;
 using System.Diagnostics;
 using Avalia.Urdal.API.Filters;
+using Microsoft.Extensions.Configuration;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -27,9 +28,18 @@ namespace Avalia.Urdal.API.Controllers
     public class ProductsController : ControllerBase
     {
         private readonly IDBRepository<Product> _dBRepository;
-        public ProductsController(IDBRepository<Product> dBRepository)
+        private readonly IPowerOfficeServices _powerOfficeServices;
+        private readonly IDBRepository<ProductAttachment> _productAttachmentRepository;
+        private readonly IConfiguration _configuration;
+        public ProductsController(IDBRepository<Product> dBRepository,
+            IPowerOfficeServices powerOfficeServices,
+            IDBRepository<ProductAttachment> productAttachmentRepository,
+            IConfiguration configuration)
         {
+            _configuration = configuration;
+            _productAttachmentRepository = productAttachmentRepository;
             _dBRepository = dBRepository;
+            _powerOfficeServices = powerOfficeServices;
         }
 
         [HttpGet]
@@ -50,6 +60,14 @@ namespace Avalia.Urdal.API.Controllers
             {
                 return NotFound();
             }
+        }
+
+        [HttpGet]
+        [Route("check_is_product_number_available")]
+        public bool checkProductNumberIsUsed(string productnumber)
+        {
+            var result = _powerOfficeServices.checkProductNumberExist(productnumber);
+            return result;
         }
 
         [HttpGet]
@@ -133,6 +151,8 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         public ActionResult<Product> Post(Product obj)
         {
+            var newProductId = _powerOfficeServices.CreateProduct(obj);
+            obj.External_Id = newProductId.Id.ToString();
             var newObj = _dBRepository.Add(obj);
             return newObj;
         }
@@ -144,6 +164,12 @@ namespace Avalia.Urdal.API.Controllers
             if (obj != null)
             {
                 var newObj = _dBRepository.Update(obj, parameters);
+                var productObj = _powerOfficeServices.UpdateProduct(obj);
+                if (productObj != null && string.IsNullOrEmpty(newObj.External_Id))
+                {
+                    newObj.External_Id = productObj.Id.ToString();
+                    newObj = _dBRepository.Update(newObj, new Dictionary<string, object>());
+                }
                 return newObj;
             }
             else
@@ -158,6 +184,7 @@ namespace Avalia.Urdal.API.Controllers
             var obj = _dBRepository.GetById(id);
             if (obj != null)
             {
+                _powerOfficeServices.DeleteProduct(obj);
                 return _dBRepository.Delete(obj);
             }
             else
@@ -172,7 +199,18 @@ namespace Avalia.Urdal.API.Controllers
         {
             if (ids != null && ids.ids != null)
             {
-                return _dBRepository.DeleteMultiple(x => ids.ids.Contains(x.Id));
+                var products = _dBRepository.GetMultiple(x => ids.ids.Contains(x.Id));
+                if (products != null && products.Count > 0)
+                {
+                    _powerOfficeServices.DeleteProducts(products);
+                    _productAttachmentRepository.GetMultiple(x => ids.ids.Contains(x.ProductId));
+                    _dBRepository.DeleteMultiple(x => ids.ids.Contains(x.Id));
+                    return true;
+                }
+                else
+                {
+                    return NotFound();
+                }
             }
             else
             {

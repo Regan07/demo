@@ -27,7 +27,7 @@
                             TAKKER FOR BESTILLING, OVERSENDER ORDREBEKREFTELSE FOR BESTILLINGSKONTROLL.
                             EVENTUELLE PRISER ER EKS. MOMS.
                             TIDSPUNKT FOR UTFØRELSE MÅ SEES PÅ SOM VEILEDENDE.
-                            INVENT AS HAR SALGSPANT I LEVERTE VARER TIL DE ER FULLT UT BETALT.
+                            URDAL AS HAR SALGSPANT I LEVERTE VARER TIL DE ER FULLT UT BETALT.
                         </span>
                         <br />
                     </td>
