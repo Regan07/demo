@@ -9,7 +9,7 @@ on:
 jobs:
   build:
 
-    runs-on: pd-hosted
+    runs-on: [ pd-hosted, self-hosted ]
 
     steps:
     - uses: actions/checkout@v2
