@@ -41,21 +41,6 @@ namespace Avalia.Urdal.API.Services
             return userId;
         }
 
-        public List<int> GetPermissions()
-        {
-            List<int> permissions = new List<int>();
-            try
-            {
-                var permissionsStr = _httpContextAccessor.HttpContext.User.FindFirst(Constants.PERMISSIONS)?.Value;
-                if (!string.IsNullOrEmpty(permissionsStr))
-                {
-                    permissions = JsonConvert.DeserializeObject<List<int>>(permissionsStr);
-                }
-            }
-            catch (Exception ex) { }
-            return permissions;
-        }
-
         public Context GetContext()
         {
             Context context = new Context();
