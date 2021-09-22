@@ -161,7 +161,7 @@ namespace Avalia.Urdal.API.Controllers
                     list[i].OrderId = id;
                     list[i].UserId = _authServices.GetUserId();
                     var productObj = _productRepository.GetSingle(x => x.Id == list[i].ProductId);
-                    if (productObj.IsDatasheetIncluded)
+                    if (productObj != null && productObj.IsDatasheetIncluded)
                     {
                         var productAttachmentsObj = _productAttachmentRepository.GetMultiple(x => x.ProductId == list[i].ProductId);
                         for (int j = 0; j < productAttachmentsObj.Count; j++)
