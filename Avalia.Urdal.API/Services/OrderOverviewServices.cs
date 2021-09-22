@@ -9,6 +9,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using System.Xml;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -1093,6 +1094,74 @@ namespace Avalia.Urdal.API.Services
                 }
             }
             return models;
+        }
+
+        public bool ImportFromEHFXml(int orderId, string filePath)
+        {
+            XmlReaderSettings settings = new XmlReaderSettings();
+            settings.IgnoreWhitespace = true;
+
+            XmlDocument document = new XmlDocument();
+            document.Load(filePath);
+
+            List<OrderProduct> orderProducts = new List<OrderProduct>();
+            var nodes = document.GetElementsByTagName("cac:InvoiceLine");
+            if (nodes != null && nodes.Count > 0)
+            {
+                foreach (XmlNode parentNode in nodes)
+                {
+                    OrderProduct orderProduct = new OrderProduct();
+                    orderProduct.OrderId = orderId;
+                    foreach (XmlNode node in parentNode.ChildNodes)
+                    {
+                        float value = 0;
+                        switch (node.Name)
+                        {
+                            case "cbc:InvoicedQuantity":
+                                if (float.TryParse(node.InnerText, out value))
+                                {
+                                    orderProduct.Qty = value;
+                                }
+                                break;
+                            case "cbc:LineExtensionAmount":
+                                if (float.TryParse(node.InnerText, out value))
+                                {
+                                    float price = (float)Math.Round(value / orderProduct.Qty, 2);
+                                    orderProduct.Cost = price;
+                                    orderProduct.Price = price;
+                                }
+                                break;
+                            case "cac:Item":
+                                if (node.HasChildNodes)
+                                {
+                                    foreach (XmlNode item in node.ChildNodes)
+                                    {
+                                        if (item.Name == "cbc:Description")
+                                        {
+                                            orderProduct.Comments = item.InnerText;
+                                        }
+                                        else if (item.Name == "cbc:Name")
+                                        {
+                                            orderProduct.Product_Text = item.InnerText;
+                                        }
+                                    }
+                                }
+                                break;
+                            default:
+                                break;
+                        }
+
+                    }
+                    orderProducts.Add(orderProduct);
+                }
+            }
+
+            //import into orderoverview
+            if(orderProducts.Count > 0)
+            {
+                AddOrUpdateFromProduct(orderProducts);
+            }
+            return true;
         }
 
         private void updateProduct(ProductViewModel model)
