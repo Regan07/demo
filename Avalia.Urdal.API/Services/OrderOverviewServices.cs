@@ -7,6 +7,7 @@ using Dapper;
 using Microsoft.Extensions.Configuration;
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Xml;
@@ -1096,7 +1097,7 @@ namespace Avalia.Urdal.API.Services
             return models;
         }
 
-        public bool ImportFromEHFXml(int orderId, string filePath)
+        public bool ImportFromEHFXml(int orderId, string filePath, int userId)
         {
             XmlReaderSettings settings = new XmlReaderSettings();
             settings.IgnoreWhitespace = true;
@@ -1112,19 +1113,31 @@ namespace Avalia.Urdal.API.Services
                 {
                     OrderProduct orderProduct = new OrderProduct();
                     orderProduct.OrderId = orderId;
+                    orderProduct.DateUsed = DateTime.Now;
+                    orderProduct.UserId = userId;
                     foreach (XmlNode node in parentNode.ChildNodes)
                     {
                         float value = 0;
                         switch (node.Name)
                         {
                             case "cbc:InvoicedQuantity":
-                                if (float.TryParse(node.InnerText, out value))
+                                if (float.TryParse(node.InnerText, NumberStyles.Any, CultureInfo.InvariantCulture, out value))
+                                {
+                                    orderProduct.Qty = value;
+                                }
+                                else if (float.TryParse(node.InnerText, NumberStyles.Float, CultureInfo.InvariantCulture, out value))
                                 {
                                     orderProduct.Qty = value;
                                 }
                                 break;
                             case "cbc:LineExtensionAmount":
-                                if (float.TryParse(node.InnerText, out value))
+                                if (float.TryParse(node.InnerText, NumberStyles.Any, CultureInfo.InvariantCulture, out value))
+                                {
+                                    float price = (float)Math.Round(value / orderProduct.Qty, 2);
+                                    orderProduct.Cost = price;
+                                    orderProduct.Price = price;
+                                }
+                                else if (float.TryParse(node.InnerText, NumberStyles.Float, CultureInfo.InvariantCulture, out value))
                                 {
                                     float price = (float)Math.Round(value / orderProduct.Qty, 2);
                                     orderProduct.Cost = price;
@@ -1152,6 +1165,7 @@ namespace Avalia.Urdal.API.Services
                         }
 
                     }
+                    orderProduct = _orderProductsRepository.Add(orderProduct);
                     orderProducts.Add(orderProduct);
                 }
             }

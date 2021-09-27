@@ -18,6 +18,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
         //void SetOrderIndex(List<OrderOverview> orderOverviews);
         void  SetOrderIndexForNewRows(OrderOverview orderOverview);
 
-        bool ImportFromEHFXml(int orderId, string filePath);
+        bool ImportFromEHFXml(int orderId, string filePath, int userId);
     }
 }

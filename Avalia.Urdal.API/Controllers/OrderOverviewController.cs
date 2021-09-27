@@ -219,7 +219,7 @@ namespace Avalia.Urdal.API.Controllers
             if (Request.Form.ContainsKey("order_id"))
             {
                 int orderId = Convert.ToInt32(Request.Form["order_id"]);
-                _orderOverviewServices.ImportFromEHFXml(orderId, fullPath);
+                _orderOverviewServices.ImportFromEHFXml(orderId, fullPath, _authServices.GetUserId());
             }
             else
             {
