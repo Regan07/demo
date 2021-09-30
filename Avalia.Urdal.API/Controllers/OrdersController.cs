@@ -4,6 +4,7 @@ using System.Drawing;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Net.Http.Headers;
 using System.Threading;
 using System.Threading.Tasks;
 using Avalia.Urdal.API.Filters;
@@ -1006,6 +1007,48 @@ namespace Avalia.Urdal.API.Controllers
                 return NotFound();
             }
         }
+
+        [HttpPost]
+        [Route("export")]
+        public ActionResult<string> Export([FromServices]IOrderServices orderServices,
+            OrderExportFilter model)
+        {
+            var filePath = orderServices.ExportOrdersAsXlsx(model);
+            return Path.GetFileName(filePath);
+        }
+
+        [HttpPost, DisableRequestSizeLimit]
+        [Route("import_from_excel")]
+        public async Task<ActionResult<bool>> ImportExcel([FromServices] IOrderServices orderServices)
+        {
+            var files = Request.Form.Files;
+            if (files != null && files.Count > 0)
+            {
+                for (int i = 0; i < files.Count; i++)
+                {
+                    var file = files[i];
+                    string storagePath = CommonHelper.GetTempFolderPath();
+                    if (!Directory.Exists(storagePath))
+                    {
+                        Directory.CreateDirectory(storagePath);
+                    }
+                    if (file.Length > 0)
+                    {
+                        string fileName = ContentDispositionHeaderValue.Parse(file.ContentDisposition).FileName.Trim('"');
+                        string newFileName = Guid.NewGuid() + Path.GetExtension(fileName);
+                        string fullPath = Path.Combine(storagePath, newFileName);
+                        using (var stream = new FileStream(fullPath, FileMode.Create))
+                        {
+                            await file.CopyToAsync(stream);
+                        }
+
+                        orderServices.ImportOrders(fullPath);
+                    }
+                }
+            }
+            return true;
+        }
+
 
         #region Private_Methods
 

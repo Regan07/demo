@@ -316,5 +316,23 @@ namespace Avalia.Urdal.API.Helpers
             int end = text.IndexOf(endString, start);
             return text.Substring(start, end - start);
         }
+
+        public static DateTime? ParseStringToDate(string strVal)
+        {
+            DateTime dateTime;
+            string[] validformats = new[] { "dd.MM.yyyy", "dd.MM.yyyy HH:mm:ss", "yyyy-MM-ddTHH:mm:ss", "yyyy-MM-ddTHH:mm:ss.fffffff", "yyyy-MM-ddTHH:mm:ss.fffffffK" };
+
+            CultureInfo provider = CultureInfo.InvariantCulture;
+
+            if (DateTime.TryParseExact(strVal, validformats, provider,
+                                        DateTimeStyles.None, out dateTime))
+            {
+                return dateTime;
+            }
+            else
+            {
+                return null;
+            }
+        }
     }
 }

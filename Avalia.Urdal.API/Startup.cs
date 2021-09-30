@@ -127,6 +127,7 @@ namespace Avalia.Urdal.API
             services.AddScoped<IPowerOfficeServices, PowerOfficeServices>();
             services.AddScoped<ISharePointGraphServices, SharePointGraphServices>();
             services.AddScoped<ISecondarySharePointGraphServices, SecondarySharePointGraphServices>();
+            services.AddScoped<IOrderServices, OrderServices>();
             //db entities
 
             services.AddScoped<IDBProcedureRepository, DBProcedureRepository>();
