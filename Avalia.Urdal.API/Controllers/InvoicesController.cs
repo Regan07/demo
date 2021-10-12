@@ -347,7 +347,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IPowerOfficeServices powerOfficeServices,
             [FromServices] IDBRepository<Order> _ordersRepository,
             int id, [FromBody] Dictionary<string, object> parameters,
-            string report_base64)
+            string fileName)
         {
             var obj = _dBRepository.GetSingle(x => x.Id == id);
             if (obj != null)
@@ -364,12 +364,12 @@ namespace Avalia.Urdal.API.Controllers
                     invoice.Status = newObj.Status;
                     invoice.Invoice_Date = newObj.Invoice_Date;
                     invoice.Customer_Id = newObj.Customer_Id;
-                    var powerOfficeInvoice = powerOfficeServices.AddInvoice(invoice);
-                    if (powerOfficeInvoice != null)
-                    {
-                        newObj.External_Id = powerOfficeInvoice.Id.ToString();
-                    }
-                    saveInvoiceItemsInPowerOffice(newObj.Id, invoice.Order_Id, newObj);
+                    // var powerOfficeInvoice = powerOfficeServices.AddInvoice(invoice);
+                    // if (powerOfficeInvoice != null)
+                    // {
+                    //     newObj.External_Id = powerOfficeInvoice.Id.ToString();
+                    // }
+                    // saveInvoiceItemsInPowerOffice(newObj.Id, invoice.Order_Id, newObj);
                 }
                 var userId = _authServices.GetUserId();
                 var userObj = _usersRepository.GetSingle(x => x.Id == userId);
@@ -385,7 +385,7 @@ namespace Avalia.Urdal.API.Controllers
                 if (isCompletionType && newObj.Status == Constants.INVOICE_STATUS_DRAFT)
                 {
                     // sync to power office
-                    powerOfficeServices.UpdateInvoice(newObj);
+                    // powerOfficeServices.UpdateInvoice(newObj);
                 }
                 if (newObj.Status == Constants.INVOICE_STATUS_COMPLETED && (newObj.Number == null || newObj.Number == 0))
                 {
@@ -397,7 +397,7 @@ namespace Avalia.Urdal.API.Controllers
                     newObj = _dBRepository.Update(newObj);
 
                     // sync to power office
-                    powerOfficeServices.UpdateInvoice(newObj);
+                    // powerOfficeServices.UpdateInvoice(newObj);
                 }
 
                 //when invoice is created, if order is in controlled state, then change it to invoiced
@@ -429,6 +429,20 @@ namespace Avalia.Urdal.API.Controllers
 
                     //if it is credit note, then release shopbox entries of its respective invoice
                     releaseInvoicedHours((int)newObj.Invoice_Ref);
+                }
+
+                // sync the journal to PowerOffice when the invoice is completed!
+                if (newObj.Status == Constants.INVOICE_STATUS_COMPLETED && !string.IsNullOrEmpty(fileName))
+                {
+                    string tempDir = CommonHelper.GetTempFolderPath();
+                    string filePath = tempDir + fileName;
+                    if (!System.IO.File.Exists(filePath))
+                    {
+                        return Content("File not exists!");
+                    }
+                    byte[] bytes = System.IO.File.ReadAllBytes(filePath);
+                    string base64Content = Convert.ToBase64String(bytes);
+                    powerOfficeServices.AddJournal(newObj, base64Content);
                 }
 
                 return newObj;
