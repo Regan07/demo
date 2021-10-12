@@ -621,15 +621,18 @@ namespace Avalia.Urdal.API.Services
             var supplierList = api.Supplier.Get().ToList();
             JournalEntryVoucher journalEntry = new JournalEntryVoucher();
             var fileName = "Faktura";
+            decimal grandTotal = 0;
             if (invoice.Type == Constants.INVOICE_TYPE_INVOICE)
             {
                 journalEntry.InvoiceNo = invoice.Number.ToString();
                 journalEntry.VoucherType = JournalEntryVoucherType.SupplierInvoice;
+                grandTotal = invoice.Grand_Total ?? 0;
             } else if (invoice.Type == Constants.INVOICE_TYPE_CREDITNOTE)
             {
                 journalEntry.CreditNoteNo = invoice.Number.ToString();
                 journalEntry.VoucherType = JournalEntryVoucherType.SupplierCreditNote;
                 fileName = "Kreditnota";
+                grandTotal = Math.Abs(invoice.Grand_Total ?? 0);
             }
             journalEntry.CurrencyCode = "NOK";
             journalEntry.DueDate = invoice.Due_Date;
@@ -643,7 +646,7 @@ namespace Avalia.Urdal.API.Services
                     journalEntry.SupplierCode = supplierCode ?? 0;
                 }
             }
-            journalEntry.TotalAmount = invoice.Grand_Total;
+            journalEntry.TotalAmount = grandTotal;
             journalEntry.VoucherDate = DateTime.Now;
             if (settings.Count > 0 && settings[0] != null)
             {
