@@ -29,12 +29,12 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<User> _commonManipulations;
         private readonly IDBRepository<SharePointCredential> _sharePointCredential;
         private readonly IDBRepository<CommonSetting> _commonSettingRepo;
-        private readonly IDBRepository<Modules> _modulesRepo;
+        private readonly IDBRepository<Module> _modulesRepo;
 
         public AuthController(IConfiguration configuration,
             IDBRepository<User> commonManipulations,
             IDBRepository<SharePointCredential> sharePointCredential,
-            IDBRepository<Modules> modulesRepo,
+            IDBRepository<Module> modulesRepo,
             IDBRepository<CommonSetting> commonSettingRepo)
         {
             _modulesRepo = modulesRepo;

@@ -128,6 +128,7 @@ namespace Avalia.Urdal.API
             services.AddScoped<ISharePointGraphServices, SharePointGraphServices>();
             services.AddScoped<ISecondarySharePointGraphServices, SecondarySharePointGraphServices>();
             services.AddScoped<IOrderServices, OrderServices>();
+            services.AddScoped<IHtmlToPdfConverter, HtmlToPdfConverter>();
             //db entities
 
             services.AddScoped<IDBProcedureRepository, DBProcedureRepository>();
@@ -261,8 +262,8 @@ namespace Avalia.Urdal.API
             services.AddScoped<IDBRepository<ExpertiseType>, DBRepository<ExpertiseType>>();
             services.AddScoped<IPDOData<ExpertiseType>, PDOData<ExpertiseType>>();
 
-            services.AddScoped<IDBRepository<Modules>, DBRepository<Modules>>();
-            services.AddScoped<IPDOData<Modules>, PDOData<Modules>>();
+            services.AddScoped<IDBRepository<Module>, DBRepository<Module>>();
+            services.AddScoped<IPDOData<Module>, PDOData<Module>>();
 
             services.AddScoped<IDBRepository<DocumentTemplate>, DBRepository<DocumentTemplate>>();
             services.AddScoped<IPDOData<DocumentTemplate>, PDOData<DocumentTemplate>>();

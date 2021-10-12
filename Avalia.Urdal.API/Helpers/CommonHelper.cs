@@ -320,7 +320,7 @@ namespace Avalia.Urdal.API.Helpers
         public static DateTime? ParseStringToDate(string strVal)
         {
             DateTime dateTime;
-            string[] validformats = new[] { "dd.MM.yyyy", "dd.MM.yyyy HH:mm:ss", "yyyy-MM-ddTHH:mm:ss", "yyyy-MM-ddTHH:mm:ss.fffffff", "yyyy-MM-ddTHH:mm:ss.fffffffK" };
+            string[] validformats = new[] { "dd.MM.yyyy", "dd.MM.yy", "dd.MM.yyyy HH:mm:ss", "yyyy-MM-ddTHH:mm:ss", "yyyy-MM-ddTHH:mm:ss.fffffff", "yyyy-MM-ddTHH:mm:ss.fffffffK" };
 
             CultureInfo provider = CultureInfo.InvariantCulture;
 

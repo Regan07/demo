@@ -21,6 +21,7 @@ namespace Avalia.Urdal.API.Services
 {
     public class InvoiceServices : IInvoiceServices
     {
+        private readonly IAuthServices _authServices;
         private readonly IDBRepository<Invoice> _invoiceRepository;
         private readonly IDBRepository<InvoiceItem> _invoiceItemRepository;
         private readonly IDBRepository<InvoiceHistory> _invoiceHistoryRepository;
@@ -37,9 +38,12 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Contact> _contactsRepository;
         private readonly IDBRepository<ProductUnit> _unitsRepository;
         private readonly IDBRepository<OrderOverview> _orderOverviewRepository;
+        private readonly IDBRepository<CommonSetting> _commonSettingsRepository;
         private readonly IMapper _mapper;
         private readonly IConfiguration _configuration;
-        public InvoiceServices(IDBRepository<Invoice> invoiceRepository,
+        public InvoiceServices(
+            IAuthServices authServices,
+            IDBRepository<Invoice> invoiceRepository,
             IDBRepository<InvoiceItem> invoiceItemRepository,
             IDBRepository<InvoiceHistory> invoiceHistoryRepository,
             IDBRepository<InvoiceItemHistory> invoiceItemHistoryRepository,
@@ -55,10 +59,12 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Contact> contactsRepository,
             IDBRepository<ProductUnit> unitsRepository,
             IDBRepository<OrderOverview> orderOverviewRepository,
+            IDBRepository<CommonSetting> commonSettingsRepository,
             IMapper mapper,
             IConfiguration configuration
            )
         {
+            _authServices = authServices;
             _invoiceRepository = invoiceRepository;
             _invoiceItemRepository = invoiceItemRepository;
             _invoiceHistoryRepository = invoiceHistoryRepository;
@@ -75,6 +81,7 @@ namespace Avalia.Urdal.API.Services
             _contactsRepository = contactsRepository;
             _unitsRepository = unitsRepository;
             _orderOverviewRepository = orderOverviewRepository;
+            _commonSettingsRepository = commonSettingsRepository;
             _mapper = mapper;
             _configuration = configuration;
         }
@@ -96,6 +103,7 @@ namespace Avalia.Urdal.API.Services
                     return invoice;
                 }
                 invoice.Order_Id = order_id;
+                invoice.OrderCustomer_Id = order.CustomerId;
                 invoice.Your_Reference = order.Your_Reference;
                 invoice.Type = Constants.INVOICE_TYPE_INVOICE;
                 invoice.Invoice_Date = DateTime.Now;
@@ -107,12 +115,46 @@ namespace Avalia.Urdal.API.Services
                 var customerObj = _companyRepository.GetSingle(x => x.Id == order.CustomerId);
                 if (customerObj != null)
                 {
+                    invoice.OrderCustomerData = JsonConvert.SerializeObject(customerObj);
+                    invoice.OrderCustomerName = customerObj.Name;
+
                     if (customerObj.Company_Id != null && customerObj.Company_Id != 0)
                     {
                         customerObj = _companyRepository.GetSingle(x => x.Id == customerObj.Company_Id);
                     }
+                    if (customerObj == null)
+                    {
+                        customerObj = new Customer();
+                    }
                     invoice.Customer_Id = customerObj.Id;
+                    invoice.CustomerData = JsonConvert.SerializeObject(customerObj);
+                    invoice.CustomerName = customerObj.Name;
+                    invoice.CustomerSupplyDiscountRate = customerObj.Supply_Discount_Rate;
                 }
+                else
+                {
+                    invoice.OrderCustomerData = JsonConvert.SerializeObject(new Customer());
+                    invoice.CustomerData = JsonConvert.SerializeObject(new Customer());
+                }
+
+                //take and set the address
+                var customerAddress = _customerAddressRepository.GetSingle(x => x.Customer_Id == invoice.Customer_Id &&
+                                            x.IsDefault != null && (bool)x.IsDefault);
+                if (customerAddress == null)
+                {
+                    customerAddress = _customerAddressRepository.GetSingle(x => x.Customer_Id == invoice.Customer_Id);
+                }
+                if (customerAddress == null)
+                {
+                    customerAddress = new CustomerAddress();
+                }
+                invoice.CustomerAddressData = JsonConvert.SerializeObject(customerAddress);
+
+                if (customerObj == null)
+                {
+                    customerObj = new Customer();
+                }
+
                 int? defaultPaymentTerms = orderPaymentTerm != 0 ? orderPaymentTerm : (customerObj.PaymentTerm ?? 0);
                 invoice.Payment_Term = defaultPaymentTerms;
                 invoice.Due_Date = DateTime.Now.AddDays(defaultPaymentTerms ?? 0);
@@ -125,34 +167,49 @@ namespace Avalia.Urdal.API.Services
                         invoice.Your_Contact = $"{contactObj.FirstName} {contactObj.LastName}";
                     }
                 }
-
-                if (customerObj == null)
+                var userId = _authServices.GetUserId();
+                var userObj = _usersRepository.GetSingle(x => x.Id == userId);
+                if (userObj != null)
                 {
-                    customerObj = new Customer();
+                    invoice.CreatedBy = userId;
+                    invoice.Modified_By = userId;
+                    invoice.CreatedByName = userObj.Name;
+                    invoice.CreatedByInitial = userObj.Initial;
+                    invoice.ModifiedByName = userObj.Name;
+                    invoice.ModifiedByInitial = userObj.Initial;
                 }
-
                 invoice.Modified_On = DateTime.Now;
+                invoice.CreatedOn = DateTime.Now;
+
+                //set commonsetting data
+                var commonSetting = _commonSettingsRepository.GetSingle(x => x.Id != 0);
+                if (commonSetting == null)
+                {
+                    commonSetting = new CommonSetting();
+                }
+                invoice.CommonSettingData = JsonConvert.SerializeObject(commonSetting);
 
                 invoice = _invoiceRepository.Add(invoice);
                 decimal totalSum = 0;
                 decimal mva = 0;
 
                 List<InvoiceItem> invoiceItems = new List<InvoiceItem>();
-
+                var allUnits = _unitsRepository.GetAll();
+                var allProducts = _productRepository.GetAll();
                 //add akonto rows
 
                 //check if a normal invoice is created already, if yes dont consider the akonto rows, because those rows must
                 //have been used already
                 var normalInvoices = _invoiceRepository.GetMultiple(x => x.Id != invoice.Id && x.Order_Id == order_id
                 && x.Type == Constants.INVOICE_TYPE_INVOICE
-                && (x.Has_CreditNote == null || !(bool)x.Has_CreditNote)
-                && (x.Is_Akonto == null || !(bool)x.Is_Akonto));
+                && (x.Has_CreditNote == null || (x.Has_CreditNote != null && !(bool)x.Has_CreditNote))
+                && (x.Is_Akonto == null || (x.Is_Akonto != null && !(bool)x.Is_Akonto)));
 
                 if (normalInvoices == null || normalInvoices.Count == 0)
                 {
                     var akontoInvoices = _invoiceRepository.GetMultiple(x => x.Order_Id == order_id
                 && x.Type == Constants.INVOICE_TYPE_INVOICE
-                && (x.Has_CreditNote == null || !(bool)x.Has_CreditNote)
+                && (x.Has_CreditNote == null || (x.Has_CreditNote != null && !(bool)x.Has_CreditNote))
                 && x.Is_Akonto != null && (bool)x.Is_Akonto);
                     var allInvoiceItems = _invoiceItemRepository.GetMultiple(x => x.Is_Akonto != null && (bool)x.Is_Akonto);
                     foreach (var akontoInvoice in akontoInvoices)
@@ -171,6 +228,19 @@ namespace Avalia.Urdal.API.Services
 
                             invoiceItem.Discount = item.Discount;
                             invoiceItem.Unit_Id = item.Unit_Id;
+                            var unitObj = allUnits.FirstOrDefault(x => x.Id == item.Unit_Id);
+                            if (unitObj != null)
+                            {
+                                invoiceItem.ProductUnitName = unitObj.Name;
+                            }
+                            if (item.Product_Id != null && item.Product_Id != 0)
+                            {
+                                var productObj = allProducts.FirstOrDefault(x => x.Id == item.Product_Id);
+                                if (productObj != null)
+                                {
+                                    invoiceItem.ProductNumber = productObj.Number;
+                                }
+                            }
 
                             invoiceItem.Vat = item.Vat;
                             if (item.Base_Price < 0)
@@ -209,7 +279,7 @@ namespace Avalia.Urdal.API.Services
 
                     var orderOverviews = _orderOverviewRepository.GetMultiple(x => x.Order_Id == order_id
                                                     && (x.Invoice_Id == null || x.Invoice_Id == 0)
-                                                    && (x.Is_Excluded == null || !(bool)x.Is_Excluded)
+                                                    && (x.Is_Excluded == null || (x.Is_Excluded != null && !(bool)x.Is_Excluded))
                                                     ).OrderBy(x => x.Order_Index).ToList();
 
                     Dictionary<int, int> parentRows = new Dictionary<int, int>();
@@ -220,6 +290,21 @@ namespace Avalia.Urdal.API.Services
                         invoiceItem.Qty = item.To_Invoice ?? 0;
                         invoiceItem.Is_Hour_Or_UsedProduct = true;
                         invoiceItem.Invoice_Id = invoice.Id;
+
+                        var unitObj = allUnits.FirstOrDefault(x => x.Id == item.Unit_Id);
+                        if (unitObj != null)
+                        {
+                            invoiceItem.ProductUnitName = unitObj.Name;
+                        }
+
+                        if (item.Product_Id != null && item.Product_Id != 0)
+                        {
+                            var productObj = allProducts.FirstOrDefault(x => x.Id == item.Product_Id);
+                            if (productObj != null)
+                            {
+                                invoiceItem.ProductNumber = productObj.Number;
+                            }
+                        }
 
                         //update the respective hour or product entry
                         if (item.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_HOUR)
@@ -279,9 +364,9 @@ namespace Avalia.Urdal.API.Services
 
                 //add history
                 AddInvoiceHistory(invoice, invoiceItems);
-                
+
             }
-            catch(Exception ex)
+            catch (Exception ex)
             {
                 releaseEntriesFromInvoiceOnCreationFailed(invoice);
                 throw new Exception("Invoice creation failed due to following error :" + ex.Message);
@@ -299,7 +384,7 @@ namespace Avalia.Urdal.API.Services
                 _invoiceItemRepository.DeleteMultiple(x => x.Invoice_Id == invoice.Id);
 
                 var invoiceHistoryObj = _invoiceHistoryRepository.GetSingle(x => x.Invoice_Id == invoice.Id);
-                if(invoiceHistoryObj != null)
+                if (invoiceHistoryObj != null)
                 {
                     _invoiceHistoryRepository.Delete(invoiceHistoryObj);
                     _invoiceItemHistoryRepository.DeleteMultiple(x => x.InvoiceHistory_Id == invoiceHistoryObj.Id);
@@ -308,7 +393,7 @@ namespace Avalia.Urdal.API.Services
                 int order_id = invoice.Order_Id;
                 var orderHours = _hoursRepository.GetMultiple(x => x.Order_Id == order_id);
                 var orderProducts = _orderProductRepository.GetMultiple(x => x.OrderId == order_id);
-                var orderOverviews = _orderOverviewRepository.GetMultiple(x =>x.Invoice_Id == invoice.Id);
+                var orderOverviews = _orderOverviewRepository.GetMultiple(x => x.Invoice_Id == invoice.Id);
 
                 foreach (var item in orderOverviews)
                 {
@@ -347,7 +432,7 @@ namespace Avalia.Urdal.API.Services
         {
             var orderOverviews = _orderOverviewRepository.GetMultiple(x => x.Order_Id == order_id
                                                 && (x.Invoice_Id == null || x.Invoice_Id == 0)
-                                                && (x.Is_Excluded == null || !(bool)x.Is_Excluded)
+                                                && (x.Is_Excluded == null || (x.Is_Excluded != null && !(bool)x.Is_Excluded))
                                                 ).OrderBy(x => x.Order_Index).ToList();
             if (orderOverviews != null && orderOverviews.Count > 0)
             {
@@ -358,20 +443,20 @@ namespace Avalia.Urdal.API.Services
             //have been used already
             var normalInvoices = _invoiceRepository.GetMultiple(x => x.Order_Id == order_id
             && x.Type == Constants.INVOICE_TYPE_INVOICE
-            && (x.Has_CreditNote == null || !(bool)x.Has_CreditNote)
-            && (x.Is_Akonto == null || !(bool)x.Is_Akonto));
+            && (x.Has_CreditNote == null || (x.Has_CreditNote != null && !(bool)x.Has_CreditNote))
+            && (x.Is_Akonto == null || (x.Is_Akonto != null && !(bool)x.Is_Akonto)));
 
             if (normalInvoices == null || normalInvoices.Count == 0)
             {
                 var akontoInvoices = _invoiceRepository.GetMultiple(x => x.Order_Id == order_id
             && x.Type == Constants.INVOICE_TYPE_INVOICE
-            && (x.Has_CreditNote == null || !(bool)x.Has_CreditNote)
+            && (x.Has_CreditNote == null || (x.Has_CreditNote != null && !(bool)x.Has_CreditNote))
             && x.Is_Akonto != null && (bool)x.Is_Akonto);
                 var allInvoiceItems = _invoiceItemRepository.GetMultiple(x => x.Is_Akonto != null && (bool)x.Is_Akonto);
                 foreach (var akontoInvoice in akontoInvoices)
                 {
                     var akontoRows = allInvoiceItems.Where(x => x.Invoice_Id == akontoInvoice.Id && x.Is_Akonto != null && (bool)x.Is_Akonto);
-                    if(akontoRows != null && akontoRows.Count() > 0)
+                    if (akontoRows != null && akontoRows.Count() > 0)
                     {
                         return true;
                     }
@@ -379,423 +464,6 @@ namespace Avalia.Urdal.API.Services
             }
 
             return false;
-        }
-
-        public Invoice CreateInvoiceFromOrder(int order_id, bool include_hours_and_products)
-        {
-            Invoice invoice = new Invoice();
-            var order = _orderRepository.GetSingle(x => x.Id == order_id);
-            if (order == null)
-            {
-                return invoice;
-            }
-            invoice.Order_Id = order_id;
-            invoice.Your_Reference = order.Your_Reference;
-            invoice.Type = Constants.INVOICE_TYPE_INVOICE;
-            invoice.Invoice_Date = DateTime.Now;
-            invoice.Status = Constants.INVOICE_STATUS_DRAFT;
-            int defaultPaymentTerms = 10;
-            invoice.Payment_Term = defaultPaymentTerms;//10 days by default
-            invoice.Due_Date = DateTime.Now.AddDays(defaultPaymentTerms);
-            invoice.Comments = order.Description;
-            invoice.Tasks_Performed = order.Tasks_Performed;
-            var customerObj = _companyRepository.GetSingle(x => x.Id == order.CustomerId);
-            if (customerObj != null)
-            {
-                if (customerObj.Company_Id != null)
-                {
-                    customerObj = _companyRepository.GetSingle(x => x.Id == customerObj.Company_Id);
-                }
-                invoice.Customer_Id = customerObj.Id;
-            }
-            if (order.Contact_Id != null)
-            {
-                var contactObj = _contactsRepository.GetSingle(x => x.Id == order.Contact_Id);
-                if (contactObj != null)
-                {
-                    invoice.Your_Contact = $"{contactObj.FirstName} {contactObj.LastName}";
-                }
-            }
-
-            if (customerObj == null)
-            {
-                customerObj = new Customer();
-            }
-
-            invoice.Modified_On = DateTime.Now;
-
-            invoice = _invoiceRepository.Add(invoice);
-            decimal totalSum = 0;
-            decimal mva = 0;
-
-            List<InvoiceItem> invoiceItems = new List<InvoiceItem>();
-
-            //add akonto rows
-
-            //check if a normal invoice is created already, if yes dont consider the akonto rows, because those rows must
-            //have been used already
-            var normalInvoices = _invoiceRepository.GetMultiple(x => x.Id != invoice.Id && x.Order_Id == order_id
-            && x.Type == Constants.INVOICE_TYPE_INVOICE
-            && (x.Has_CreditNote == null || !(bool)x.Has_CreditNote)
-            && (x.Is_Akonto == null || !(bool)x.Is_Akonto));
-
-            if (normalInvoices == null || normalInvoices.Count == 0)
-            {
-                var akontoInvoices = _invoiceRepository.GetMultiple(x => x.Order_Id == order_id
-            && x.Type == Constants.INVOICE_TYPE_INVOICE
-            && (x.Has_CreditNote == null || !(bool)x.Has_CreditNote)
-            && x.Is_Akonto != null && (bool)x.Is_Akonto);
-                var allInvoiceItems = _invoiceItemRepository.GetMultiple(x => x.Is_Akonto != null && (bool)x.Is_Akonto);
-                foreach (var akontoInvoice in akontoInvoices)
-                {
-                    var akontoRows = allInvoiceItems.Where(x => x.Invoice_Id == akontoInvoice.Id && x.Is_Akonto != null && (bool)x.Is_Akonto);
-                    foreach (var item in akontoRows)
-                    {
-                        InvoiceItem invoiceItem = new InvoiceItem();
-                        invoiceItem.Is_Akonto = item.Is_Akonto;
-                        invoiceItem.Invoice_Id = invoice.Id;
-                        invoiceItem.Qty = item.Qty;
-                        invoiceItem.Entered_Qty = invoiceItem.Qty;
-                        invoiceItem.Description = item.Description;
-                        invoiceItem.Number = item.Number;
-                        invoiceItem.Comments = item.Comments;
-
-                        invoiceItem.Discount = item.Discount;
-                        invoiceItem.Unit_Id = item.Unit_Id;
-
-                        invoiceItem.Vat = item.Vat;
-                        invoiceItem.Base_Price = item.Base_Price * -1;
-                        invoiceItem.Net_Price = item.Net_Price ?? 0;
-
-                        invoiceItem.Sum_Ex_Vat = item.Sum_Ex_Vat * -1;
-                        invoiceItem.Price = item.Price * -1;
-                        invoiceItem.Cost = item.Cost;
-                        invoiceItem.DB = item.DB;//keeping it positive on request by Vitali #8298
-                        invoiceItem.DG = 0;//keeping it 0 on request by Vitali #8298
-
-                        invoiceItem = _invoiceItemRepository.Add(invoiceItem);
-                        invoiceItems.Add(invoiceItem);
-                        var sumExVAT = (invoiceItem.Sum_Ex_Vat != null ? (decimal)invoiceItem.Sum_Ex_Vat : 0);
-                        totalSum = totalSum + sumExVAT;
-                        mva = mva + (decimal)(sumExVAT * invoiceItem.Vat / 100);
-                    }
-                }
-            }
-
-            //add used products
-            if (include_hours_and_products)
-            {
-                var usedProducts = _orderProductRepository.GetMultiple(x => x.OrderId == order_id && x.Invoice_Id == null);
-                if (usedProducts != null && usedProducts.Count > 0)
-                {
-                    var allProducts = _productRepository.GetAll();
-                    var productTaxes = _productTaxRepository.GetAll();
-                    var allUnits = _unitsRepository.GetAll();
-                    {
-                        var productsWithIds = usedProducts.Where(x => x.ProductId != null && x.ProductId != 0).ToList();
-                        var productIds = productsWithIds.Select(x => x.ProductId);
-                        var currentProducts = allProducts.Where(x => productIds.Contains(x.Id)).OrderBy(x => x.Number);
-
-                        foreach (var productObj in currentProducts)
-                        {
-                            var item = productsWithIds.Where(x => x.ProductId == productObj.Id);
-                            var itemObj = item.FirstOrDefault();
-                            int productId = productObj.Id;
-                            InvoiceItem invoiceItem = new InvoiceItem();
-                            invoiceItem.Is_Hour_Or_UsedProduct = true;
-                            invoiceItem.Invoice_Id = invoice.Id;
-                            invoiceItem.Qty = (decimal)item.Sum(x => x.Qty);
-                            invoiceItem.Entered_Qty = invoiceItem.Qty;
-                            if (customerObj.Supply_Discount_Rate != null)
-                            {
-                                invoiceItem.Discount = (decimal)customerObj.Supply_Discount_Rate;
-                            }
-                            else
-                            {
-                                invoiceItem.Discount = 0;
-                            }
-
-                            invoiceItem.Vat = 25;
-                            invoiceItem.Base_Price = 0;
-                            if (itemObj.Price != null)
-                            {
-                                invoiceItem.Base_Price = (decimal)itemObj.Price;
-                            }
-                            invoiceItem.Net_Price = 0;
-                            if (itemObj.Cost != null)
-                            {
-                                invoiceItem.Net_Price = (decimal)itemObj.Cost;
-                            }
-
-                            invoiceItem.Product_Id = productObj.Id;
-                            invoiceItem.Number = productObj.Number;
-                            invoiceItem.Description = productObj.Name;
-
-                            var taxObj = productTaxes.FirstOrDefault(x => x.Id == productObj.ProductTax_Id);
-                            if (taxObj != null)
-                            {
-                                invoiceItem.Vat = (decimal)taxObj.Percentage;
-                            }
-                            var unitObj = allUnits.FirstOrDefault(x => x.Id == productObj.UnitId);
-                            if (unitObj != null)
-                            {
-                                invoiceItem.Unit_Id = unitObj.Id;
-                            }
-                            decimal salePrice = invoiceItem.Base_Price ?? 0;
-                            decimal qty = invoiceItem.Qty ?? 0;
-                            decimal vat = invoiceItem.Vat ?? 0;
-                            if (vat != 0)
-                            {
-                                vat = vat / 100;
-                            }
-                            var sumExVat = (decimal)qty * salePrice * (1 - invoiceItem.Discount / 100);
-                            var sumIncVat = (decimal)sumExVat * (1 + vat);
-                            var sumVat = (decimal)sumExVat * vat;
-                            invoiceItem.Sum_Ex_Vat = (decimal)sumExVat;
-                            // invoiceItem.Vat = sumVat;
-                            invoiceItem.Price = (decimal)sumIncVat;
-                            if (invoiceItem.Net_Price != null && invoiceItem.Entered_Qty != null)
-                            {
-                                invoiceItem.Cost = (decimal)invoiceItem.Net_Price * invoiceItem.Entered_Qty;
-                            }
-                            if (invoiceItem.Cost != null)
-                            {
-                                invoiceItem.DB = invoiceItem.Sum_Ex_Vat - invoiceItem.Cost;
-                            }
-                            if (invoiceItem.DB != null)
-                            {
-                                if (sumExVat == 0)
-                                {
-                                    sumExVat = 1;
-                                }
-                                invoiceItem.DG = (decimal)invoiceItem.DB * 100 / sumExVat;
-                            }
-
-                            //_logger.LogInfo(JsonConvert.SerializeObject(invoiceItem));
-                            invoiceItem = _invoiceItemRepository.Add(invoiceItem);
-                            invoiceItems.Add(invoiceItem);
-
-                            foreach (var singletem in item)
-                            {
-                                singletem.Invoice_Id = invoice.Id;
-                                singletem.Invoice_Item_Id = invoiceItem.Id;
-                                _orderProductRepository.Update(singletem);
-                            }
-
-                            totalSum = totalSum + (decimal)invoiceItem.Sum_Ex_Vat;
-                            mva = mva + (decimal)(invoiceItem.Sum_Ex_Vat * invoiceItem.Vat / 100);
-                        }
-                    }
-
-                    {
-                        //from free text products
-                        var productsWithoutIds = usedProducts.Where(x => x.ProductId == null || x.ProductId == 0);
-                        productsWithoutIds = productsWithoutIds.OrderBy(x => x.Product_Text).ToList();
-                        var groupedByProductList = productsWithoutIds.GroupBy(x => x.Product_Text.ToLower());
-
-                        foreach (var item in groupedByProductList)
-                        {
-                            var itemObj = item.FirstOrDefault();
-                            InvoiceItem invoiceItem = new InvoiceItem();
-                            invoiceItem.Is_Hour_Or_UsedProduct = true;
-                            invoiceItem.Invoice_Id = invoice.Id;
-                            invoiceItem.Qty = (decimal)item.Sum(x => x.Qty);
-                            invoiceItem.Entered_Qty = invoiceItem.Qty;
-                            invoiceItem.Description = itemObj.Product_Text;
-
-                            if (customerObj.Supply_Discount_Rate != null)
-                            {
-                                invoiceItem.Discount = (decimal)customerObj.Supply_Discount_Rate;
-                            }
-                            else
-                            {
-                                invoiceItem.Discount = 0;
-                            }
-
-                            invoiceItem.Vat = 25;
-                            invoiceItem.Base_Price = 0;
-                            if (itemObj.Price != null)
-                            {
-                                invoiceItem.Base_Price = (decimal)itemObj.Price;
-                            }
-                            invoiceItem.Net_Price = 0;
-                            if (itemObj.Cost != null)
-                            {
-                                invoiceItem.Net_Price = (decimal)itemObj.Cost;
-                            }
-                            var productUnitId = _configuration.GetValue<int>("Stk_Unit_Id");
-                            invoiceItem.Unit_Id = productUnitId;
-                            decimal salePrice = invoiceItem.Base_Price ?? 0;
-                            decimal qty = invoiceItem.Qty ?? 0;
-                            decimal vat = invoiceItem.Vat ?? 0;
-                            if (vat != 0)
-                            {
-                                vat = vat / 100;
-                            }
-
-                            //new calculation from front-end logic
-                            var sumExVat = qty * salePrice * (1 - invoiceItem.Discount / 100);
-                            var sumIncVat = sumExVat * (1 + vat);
-                            var sumVat = sumExVat * vat;
-                            invoiceItem.Sum_Ex_Vat = sumExVat;
-                            //invoiceItem.Vat = sumVat;
-                            invoiceItem.Price = sumIncVat;
-                            if (invoiceItem.Net_Price != null && invoiceItem.Entered_Qty != null)
-                            {
-                                invoiceItem.Cost = invoiceItem.Net_Price * invoiceItem.Entered_Qty;
-                            }
-                            if (invoiceItem.Cost != null)
-                            {
-                                invoiceItem.DB = invoiceItem.Sum_Ex_Vat - invoiceItem.Cost;
-                            }
-                            if (invoiceItem.DB != null)
-                            {
-                                if (sumExVat == 0)
-                                {
-                                    sumExVat = 1;
-                                }
-                                invoiceItem.DG = invoiceItem.DB * 100 / sumExVat;
-                            }
-
-
-                            //_logger.LogInfo(JsonConvert.SerializeObject(invoiceItem));
-                            invoiceItem = _invoiceItemRepository.Add(invoiceItem);
-                            invoiceItems.Add(invoiceItem);
-
-                            foreach (var singletem in item)
-                            {
-                                singletem.Invoice_Id = invoice.Id;
-                                singletem.Invoice_Item_Id = invoiceItem.Id;
-                                _orderProductRepository.Update(singletem);
-                            }
-
-                            totalSum = totalSum + (decimal)invoiceItem.Sum_Ex_Vat;
-                            mva = mva + (decimal)(invoiceItem.Sum_Ex_Vat * invoiceItem.Vat / 100);
-                        }
-                    }
-                }
-
-                //Invoice hours
-                var hours = _hoursRepository.GetMultiple(x => x.Work_Id != null && x.Type == Constants.HOUR_TYPE_WORKING && x.Order_Id != null && x.Order_Id == order_id
-                                                        && x.State == Constants.HOUR_STATE_APPROVED && x.Invoice_Id == null);
-                if (hours != null && hours.Count > 0)
-                {
-                    var allWorkTypes = _workTypeRepository.GetAll();
-                    var users = _usersRepository.GetAll();
-                    hours = hours.OrderBy(x => x.Start_Date).ToList();
-                    // var groupedByWorkTypeList = hours.GroupBy(x => x.Work_Id);
-                    foreach (var hour in hours)
-                    {
-                        var workTypeObj = allWorkTypes.FirstOrDefault(x => x.Id == hour.Work_Id);
-                        if (workTypeObj != null)
-                        {
-                            InvoiceItem invoiceItem = new InvoiceItem();
-                            invoiceItem.Is_Hour_Or_UsedProduct = true;
-                            invoiceItem.Hour_Ref_Id = hour.Id;
-                            invoiceItem.Invoice_Id = invoice.Id;
-                            invoiceItem.Entered_Qty = 0;
-                            if (hour.Amount != null)
-                            {
-                                invoiceItem.Entered_Qty = (decimal)hour.Amount;
-                            }
-                            invoiceItem.Qty = 0;
-                            if (hour.To_Invoice != null)
-                            {
-                                invoiceItem.Qty = (decimal)hour.To_Invoice;
-                            }
-                            invoiceItem.Discount = 0;
-                            if (customerObj.Hours_Discount_Rate != null)
-                            {
-                                invoiceItem.Discount = (decimal)customerObj.Hours_Discount_Rate;
-                            }
-                            invoiceItem.Number = workTypeObj.Number;
-                            invoiceItem.Description = workTypeObj.Name;
-                            invoiceItem.Vat = 25;
-                            invoiceItem.Net_Price = 0;
-                            if (workTypeObj.Price != null)
-                            {
-                                invoiceItem.Net_Price = (decimal)workTypeObj.Price;
-                            }
-                            invoiceItem.Base_Price = 0;
-                            if (workTypeObj.Sale_Price != null)
-                            {
-                                invoiceItem.Base_Price = (decimal)workTypeObj.Sale_Price;
-                            }
-
-                            var hoursUnitId = _configuration.GetValue<int>("Hours_Unit_Id");
-                            invoiceItem.Unit_Id = hoursUnitId;
-
-                            decimal salePrice = invoiceItem.Base_Price ?? 0;
-                            decimal qty = invoiceItem.Qty ?? 0;
-                            decimal vat = invoiceItem.Vat ?? 0;
-                            if (vat != 0)
-                            {
-                                vat = vat / 100;
-                            }
-
-                            //new calculation from front-end logic
-                            var sumExVat = qty * salePrice * (1 - invoiceItem.Discount / 100);
-                            var sumIncVat = sumExVat * (1 + vat);
-                            var sumVat = sumExVat * vat;
-                            invoiceItem.Sum_Ex_Vat = sumExVat;
-                            //invoiceItem.Vat = sumVat;
-                            invoiceItem.Price = sumIncVat;
-                            if (invoiceItem.Net_Price != null && invoiceItem.Entered_Qty != null)
-                            {
-                                invoiceItem.Cost = invoiceItem.Net_Price * invoiceItem.Entered_Qty;
-                            }
-                            if (invoiceItem.Cost != null)
-                            {
-                                invoiceItem.DB = invoiceItem.Sum_Ex_Vat - invoiceItem.Cost;
-                            }
-                            if (invoiceItem.DB != null)
-                            {
-                                if (sumExVat == 0)
-                                {
-                                    sumExVat = 1;
-                                }
-                                invoiceItem.DG = invoiceItem.DB * 100 / sumExVat;
-                            }
-
-                            string comments = string.Empty;
-                            string initial = string.Empty;
-                            var userObj = users.FirstOrDefault(x => x.Id == hour.User_Id);
-                            if (userObj != null)
-                            {
-                                initial = userObj.Initial;
-                                comments = $"({initial})";
-                            }
-                            if (hour.Start_Date != null)
-                            {
-                                comments = comments + $" ({hour.Start_Date.Value.ToString("dd.MM.yyyy")})";
-                            }
-                            comments = comments + $" {hour.Comments}";
-                            invoiceItem.Comments = comments;
-
-                            //_logger.LogInfo(JsonConvert.SerializeObject(invoiceItem));
-                            invoiceItem = _invoiceItemRepository.Add(invoiceItem);
-                            invoiceItems.Add(invoiceItem);
-
-                            hour.Invoice_Id = invoice.Id;
-                            _hoursRepository.Update(hour);
-
-                            totalSum = totalSum + (decimal)invoiceItem.Sum_Ex_Vat;
-                            mva = mva + (decimal)(invoiceItem.Sum_Ex_Vat * invoiceItem.Vat / 100);
-                        }
-                    }
-                }
-            }
-
-
-
-            decimal grandTotal = CommonHelper.Truncate(totalSum + mva, 0);
-            invoice.Grand_Total = grandTotal;
-            invoice = _invoiceRepository.Update(invoice);
-
-            //add history
-            AddInvoiceHistory(invoice, invoiceItems);
-
-            return invoice;
         }
 
         public Invoice CreateAkontoInvoice(int order_id)
@@ -808,6 +476,7 @@ namespace Avalia.Urdal.API.Services
             }
             invoice.Is_Akonto = true;
             invoice.Order_Id = order_id;
+            invoice.OrderCustomer_Id = order.CustomerId;
             invoice.Your_Reference = order.Your_Reference;
             invoice.Type = Constants.INVOICE_TYPE_INVOICE;
             invoice.Invoice_Date = DateTime.Now;
@@ -817,12 +486,36 @@ namespace Avalia.Urdal.API.Services
             var customerObj = _companyRepository.GetSingle(x => x.Id == order.CustomerId);
             if (customerObj != null)
             {
-                if (customerObj.Company_Id != null)
+                invoice.OrderCustomerData = JsonConvert.SerializeObject(customerObj);
+                invoice.OrderCustomerName = customerObj.Name;
+
+                if (customerObj.Company_Id != null && customerObj.Company_Id != 0)
                 {
                     customerObj = _companyRepository.GetSingle(x => x.Id == customerObj.Company_Id);
                 }
+                if (customerObj == null)
+                {
+                    customerObj = new Customer();
+                }
                 invoice.Customer_Id = customerObj.Id;
+                invoice.CustomerData = JsonConvert.SerializeObject(customerObj);
+                invoice.CustomerName = customerObj.Name;
+                invoice.CustomerSupplyDiscountRate = customerObj.Supply_Discount_Rate;
             }
+
+            //take and set the address
+            var customerAddress = _customerAddressRepository.GetSingle(x => x.Customer_Id == invoice.Customer_Id &&
+                                        x.IsDefault != null && (bool)x.IsDefault);
+            if (customerAddress == null)
+            {
+                customerAddress = _customerAddressRepository.GetSingle(x => x.Customer_Id == invoice.Customer_Id);
+            }
+            if (customerAddress == null)
+            {
+                customerAddress = new CustomerAddress();
+            }
+            invoice.CustomerAddressData = JsonConvert.SerializeObject(customerAddress);
+
             var orderPaymentTerm = order.Payment_Term ?? 0;
             int defaultPaymentTerms = orderPaymentTerm != 0 ? orderPaymentTerm : (customerObj.PaymentTerm ?? 0);
             invoice.Payment_Term = defaultPaymentTerms;
@@ -842,7 +535,27 @@ namespace Avalia.Urdal.API.Services
                 customerObj = new Customer();
             }
 
+            var userId = _authServices.GetUserId();
+            var userObj = _usersRepository.GetSingle(x => x.Id == userId);
+            if (userObj != null)
+            {
+                invoice.CreatedBy = userId;
+                invoice.Modified_By = userId;
+                invoice.CreatedByName = userObj.Name;
+                invoice.CreatedByInitial = userObj.Initial;
+                invoice.ModifiedByName = userObj.Name;
+                invoice.ModifiedByInitial = userObj.Initial;
+            }
             invoice.Modified_On = DateTime.Now;
+            invoice.CreatedOn = DateTime.Now;
+
+            //set commonsetting data
+            var commonSetting = _commonSettingsRepository.GetSingle(x => x.Id != 0);
+            if (commonSetting == null)
+            {
+                commonSetting = new CommonSetting();
+            }
+            invoice.CommonSettingData = JsonConvert.SerializeObject(commonSetting);
 
             invoice = _invoiceRepository.Add(invoice);
 
@@ -854,12 +567,16 @@ namespace Avalia.Urdal.API.Services
             invoiceItem.Description = "Akonto";
             invoiceItem.Qty = 1;
             invoiceItem.Entered_Qty = 1;
-            invoiceItem.Unit_Id = 1;//set stk unit type here
             invoiceItem.Cost = 0;
             invoiceItem.Net_Price = 0;
             invoiceItem.Vat = 25;
             var stkUnitId = _configuration.GetValue<int>("Stk_Unit_Id");
             invoiceItem.Unit_Id = stkUnitId;
+            var unitObj = _unitsRepository.GetSingle(x => x.Id == invoiceItem.Unit_Id);
+            if (unitObj != null)
+            {
+                invoiceItem.ProductUnitName = unitObj.Name;
+            }
 
             _invoiceItemRepository.Add(invoiceItem);
 
@@ -882,17 +599,12 @@ namespace Avalia.Urdal.API.Services
                 var invoiceObj = _invoiceRepository.GetSingle(x => x.Id == invoice_id);
                 if (invoiceObj != null)
                 {
-                    var customer = _companyRepository.GetSingle(x => x.Id == invoiceObj.Customer_Id);
+                    var customer = JsonConvert.DeserializeObject<Customer>(invoiceObj.CustomerData);
                     if (customer == null)
                     {
                         customer = new Customer();
                     }
-                    var customerAddress = _customerAddressRepository.GetSingle(x => x.Customer_Id == customer.Id &&
-                        x.IsDefault != null && (bool)x.IsDefault);
-                    if (customerAddress == null)
-                    {
-                        customerAddress = _customerAddressRepository.GetSingle(x => x.Customer_Id == customer.Id);
-                    }
+                    var customerAddress = JsonConvert.DeserializeObject<CustomerAddress>(invoiceObj.CustomerAddressData);
                     if (customerAddress == null)
                     {
                         customerAddress = new CustomerAddress();
@@ -1068,7 +780,13 @@ namespace Avalia.Urdal.API.Services
             {
                 customerAccNo = customerAccNo.Substring(0, customerAccLength);
             }
-            invoiceNumber = invoiceNumber + "00" + customerAccNo;//as informed by Vitali
+            int invoiceNumLength = 6;
+            invoiceNumber = invoiceNumber.PadLeft(invoiceNumLength, '0');
+            if (invoiceNumber.Length > invoiceNumLength)
+            {
+                invoiceNumber = invoiceNumber.Substring(0, invoiceNumLength);
+            }
+            invoiceNumber = customerAccNo + invoiceNumber;//as informed by Vitali on 30.8.2021, task#11795
 
             var value = checkKidDigit(invoiceNumber);
             invoiceNumber = invoiceNumber + value;

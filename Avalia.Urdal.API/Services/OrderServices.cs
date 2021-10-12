@@ -3,6 +3,7 @@ using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Newtonsoft.Json;
 using OfficeOpenXml;
 using System;
 using System.Collections.Generic;
@@ -165,6 +166,14 @@ namespace Avalia.Urdal.API.Services
                 {
                     order.Number = getOrderNumber(allOrders);
                 }
+                else
+                {
+                    var orderObj = allOrders.FirstOrDefault(x => x.Id == order.Id);
+                    if(orderObj != null)
+                    {
+                        order.Number = orderObj.Number;
+                    }
+                }
 
                 if (order.Status == null || order.Status == 0)
                 {
@@ -195,6 +204,14 @@ namespace Avalia.Urdal.API.Services
                     {
                         order.Status = Constants.CUSTOMER_ORDER_STATE_TO_BE_ASSIGNED;
                     }
+                }
+
+                if (order.Status == Constants.CUSTOMER_ORDER_STATE_ONGOING && order.Responsible_Id != null && order.Responsible_Id != 0)
+                {
+                    OrderStateModel orderStateModel = new OrderStateModel();
+                    orderStateModel.userid = order.Responsible_Id ?? 0;
+                    orderStateModel.state = Constants.CUSTOMER_ORDER_STATE_ONGOING;
+                    order.Responsible_Status = JsonConvert.SerializeObject(orderStateModel);
                 }
 
                 if (order.Id == 0)
@@ -302,7 +319,7 @@ namespace Avalia.Urdal.API.Services
                         {
                             //EndDate
                             var value = cells[$"G{row}"].Text;
-                            order.StartDate = CommonHelper.ParseStringToDate(value);
+                            order.EndDate = CommonHelper.ParseStringToDate(value);
                         }
 
                         {

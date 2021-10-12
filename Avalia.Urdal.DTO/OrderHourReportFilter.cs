@@ -14,7 +14,11 @@ namespace Avalia.Urdal.DTO
         public DateTime? From { get; set; }
         public DateTime? Till { get; set; }
         public List<int> WorkTypes { get; set; }
+        public List<int> AbsenceTypes { get; set; }
         public List<string> Status { get; set; }//'not_delivered', 'delivered', 'not_approved', 'approved'
         public string VisibleFileName { get; set; }
+
+        public bool ShowInvoiceGreaterThanHours { get; set; }
+        public bool ShowInvoiceLessThanHours { get; set; }
     }
 }

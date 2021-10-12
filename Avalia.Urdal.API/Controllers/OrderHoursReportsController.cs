@@ -126,7 +126,7 @@ namespace Avalia.Urdal.API.Controllers
                 filter.Orders = orders.Select(x => x.Id).ToList();
             }
             var hours = FilterHours(filter);
-            var groupedByOrders = hours.GroupBy(x => x.Work_Id);
+            var groupedByOrders = hours.GroupBy(x => x.Order_Id);
             foreach (var item in groupedByOrders)
             {
                 var orderObj = item.FirstOrDefault();
@@ -177,39 +177,79 @@ namespace Avalia.Urdal.API.Controllers
                     resultPerEmployee.EmployeeName = userObj.Name;
                     resultPerEmployee.Orders = new List<HourReportsByWorkType>();
 
-                    var groupedByOrderList = groupedByEmployee.GroupBy(x => x.Work_Id);
-                    foreach (var item in groupedByOrderList)
-                    {
-                        HourReportsByWorkType hourRecord = new HourReportsByWorkType();
-                        var orderObj = item.FirstOrDefault();
-                        if (orderObj != null)
+                    {//prepare working records
+                        var recordsWithWorkType = groupedByEmployee.Where(x => x.Work_Id != null && x.Work_Id != 0).ToList();
+                        var groupedByOrderList = recordsWithWorkType.GroupBy(x => x.Work_Id);
+                        foreach (var item in groupedByOrderList)
                         {
-                            hourRecord.WorkTypeName = orderObj.WorkTypeName;
-                            if (orderObj.Order_Id != null)
+                            HourReportsByWorkType hourRecord = new HourReportsByWorkType();
+                            var orderObj = item.FirstOrDefault();
+                            if (orderObj != null)
                             {
-                                hourRecord.OrderId = orderObj.Order_Id ?? 0;
-                                hourRecord.OrderNumber = orderObj.OrderNumber;
-                                hourRecord.CustomerName = orderObj.CustomerName;
+                                hourRecord.WorkTypeName = orderObj.WorkTypeName;
+                                if (orderObj.Order_Id != null)
+                                {
+                                    hourRecord.OrderId = orderObj.Order_Id ?? 0;
+                                    hourRecord.OrderNumber = orderObj.OrderNumber;
+                                    hourRecord.CustomerName = orderObj.CustomerName;
 
-                                hourRecord.SharePoint_Id = orderObj.SharePoint_Id;
-                                hourRecord.Responsible_Id = orderObj.Responsible_Id;
-                                hourRecord.ProjectLead_Id = orderObj.ProjectLead_Id;
-                                hourRecord.Participant = orderObj.Participant;
-                                hourRecord.Status = orderObj.Status;
+                                    hourRecord.SharePoint_Id = orderObj.SharePoint_Id;
+                                    hourRecord.Responsible_Id = orderObj.Responsible_Id;
+                                    hourRecord.ProjectLead_Id = orderObj.ProjectLead_Id;
+                                    hourRecord.Participant = orderObj.Participant;
+                                    hourRecord.Status = orderObj.Status;
+
+                                }
+                                else
+                                {
+                                    //must be non-working
+                                    hourRecord.OrderNumber = "Ikke fakturerbar tid";
+                                    hourRecord.CustomerName = string.Empty;
+                                }
+
+                                hourRecord.Hours = item.ToList();
+                                resultPerEmployee.Orders.Add(hourRecord);
 
                             }
-                            else
-                            {
-                                //must be non-working
-                                hourRecord.OrderNumber = "Ikke fakturerbar tid";
-                                hourRecord.CustomerName = string.Empty;
-                            }
-
-                            hourRecord.Hours = item.ToList();
-                            resultPerEmployee.Orders.Add(hourRecord);
-
                         }
                     }
+
+                    {//prepare non-working records
+                        var recordsWithAbcenseType = groupedByEmployee.Where(x => x.AbsenceType_Id != null && x.AbsenceType_Id != 0).ToList();
+                        var groupedByOrderList = recordsWithAbcenseType.GroupBy(x => x.AbsenceType_Id);
+                        foreach (var item in groupedByOrderList)
+                        {
+                            HourReportsByWorkType hourRecord = new HourReportsByWorkType();
+                            var orderObj = item.FirstOrDefault();
+                            if (orderObj != null)
+                            {
+                                hourRecord.WorkTypeName = orderObj.AbsenceTypeName;
+                                if (orderObj.Order_Id != null)
+                                {
+                                    hourRecord.OrderId = orderObj.Order_Id ?? 0;
+                                    hourRecord.OrderNumber = orderObj.OrderNumber;
+                                    hourRecord.CustomerName = orderObj.CustomerName;
+
+                                    hourRecord.SharePoint_Id = orderObj.SharePoint_Id;
+                                    hourRecord.Responsible_Id = orderObj.Responsible_Id;
+                                    hourRecord.ProjectLead_Id = orderObj.ProjectLead_Id;
+                                    hourRecord.Participant = orderObj.Participant;
+                                    hourRecord.Status = orderObj.Status;
+
+                                }
+                                else
+                                {
+                                    //must be non-working
+                                    hourRecord.OrderNumber = "Ikke fakturerbar tid";
+                                    hourRecord.CustomerName = string.Empty;
+                                }
+
+                                hourRecord.Hours = item.ToList();
+                                resultPerEmployee.Orders.Add(hourRecord);
+                            }
+                        }
+                    }
+
                     report.Add(resultPerEmployee);
                 }
             }
@@ -392,7 +432,32 @@ namespace Avalia.Urdal.API.Controllers
             {
                 hours = hours.Where(x => filter.WorkTypes.Contains(x.Work_Id ?? 0)).ToList();
             }
+
+            if (includeNonWorking && filter.AbsenceTypes != null && filter.AbsenceTypes.Count > 0)
+            {
+                hours = hours.Where(x => filter.AbsenceTypes.Contains(x.AbsenceType_Id ?? 0)).ToList();
+            }
+
             hours = hours.OrderByDescending(x => x.Start_Date).ToList();
+
+            if (filter.ShowInvoiceGreaterThanHours && filter.ShowInvoiceLessThanHours)
+            {
+                hours = hours.Where(x => (x.Amount != null && x.To_Invoice != null && x.To_Invoice > x.Amount)
+                                        || (x.Amount != null && x.To_Invoice != null && x.To_Invoice < x.Amount)).ToList();
+            }
+            else
+            {
+                if (filter.ShowInvoiceGreaterThanHours)
+                {
+                    hours = hours.Where(x => x.Amount != null && x.To_Invoice != null && x.To_Invoice > x.Amount).ToList();
+                }
+
+                if (filter.ShowInvoiceLessThanHours)
+                {
+                    hours = hours.Where(x => x.Amount != null && x.To_Invoice != null && x.To_Invoice < x.Amount).ToList();
+                }
+            }
+
 
             return hours;
         }

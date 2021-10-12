@@ -25,22 +25,30 @@ namespace Avalia.Urdal.API.HoursReport
                 ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("Rapport");
 
                 //First add the headers
-                worksheet.Cells["A1"].Value = "Arbeidstype";
+                worksheet.Cells["A1"].Value = "Ordre";
                 worksheet.Cells["A1"].Style.Font.Bold = true;
-                worksheet.Cells["B1"].Value = "Sum timer";
+                worksheet.Cells["B1"].Value = "Totalt";
                 worksheet.Cells["B1"].Style.Font.Bold = true;
-
+                worksheet.Cells["C1"].Value = "Faktura";
+                worksheet.Cells["C1"].Style.Font.Bold = true;
                 int row = 2;
                 foreach (var item in records)
                 {
-                    worksheet.Cells[$"A{row}"].Value = $"{item.WorkTypeName}";// {item.OrderName}
+                    worksheet.Cells[$"A{row}"].Value = $"{item.OrderNumber}";// {item.OrderName}
                     worksheet.Cells[$"A{row}"].AutoFitColumns();
                     var sumVal = Math.Round(item.Hours.Sum(x => x.Amount) ?? 0, 2);
-                    if(sumVal != 0)
+                    if (sumVal != 0)
                     {
                         worksheet.Cells[$"B{row}"].Value = sumVal;
                         worksheet.Cells[$"B{row}"].AutoFitColumns();
                         worksheet.Cells[$"B{row}"].Style.Numberformat.Format = "# ###.00";
+                    }
+                    var invoiceVal = Math.Round(item.Hours.Sum(x => x.To_Invoice) ?? 0, 2);
+                    if (invoiceVal != 0)
+                    {
+                        worksheet.Cells[$"C{row}"].Value = invoiceVal;
+                        worksheet.Cells[$"C{row}"].AutoFitColumns();
+                        worksheet.Cells[$"C{row}"].Style.Numberformat.Format = "# ###.00";
                     }
 
                     row++;
@@ -82,6 +90,10 @@ namespace Avalia.Urdal.API.HoursReport
                 worksheet.Cells[$"H{row}"].Style.Font.Bold = true;
                 worksheet.Cells[$"I{row}"].Value = "Kommentarer";
                 worksheet.Cells[$"I{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"J{row}"].Value = "Oppdatert";
+                worksheet.Cells[$"J{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"K{row}"].Value = "Avvik faktura";
+                worksheet.Cells[$"K{row}"].Style.Font.Bold = true;
 
                 foreach (var item in records)
                 {
@@ -90,7 +102,7 @@ namespace Avalia.Urdal.API.HoursReport
                     {
                         row++;
                         //Order
-                        worksheet.Cells[$"A{row}"].Value =  string.IsNullOrEmpty(item.WorkTypeName) ? string.Empty : item.WorkTypeName;
+                        worksheet.Cells[$"A{row}"].Value = string.IsNullOrEmpty(hour.WorkTypeName) ? string.Empty : hour.WorkTypeName;
                         worksheet.Cells[$"A{row}"].AutoFitColumns();
                         //Customer
                         worksheet.Cells[$"B{row}"].Value = string.IsNullOrEmpty(item.CustomerName) ? string.Empty : item.CustomerName;
@@ -133,6 +145,24 @@ namespace Avalia.Urdal.API.HoursReport
                         worksheet.Cells[$"I{row}"].Value = hour.Comments;
                         worksheet.Cells[$"I{row}"].Style.WrapText = true;
                         worksheet.Cells[$"I{row}"].AutoFitColumns();
+
+                        string updatedBy = hour.UpdatedByInitial;
+                        if (string.IsNullOrEmpty(updatedBy))
+                        {
+                            updatedBy = hour.CreatedByInitial;
+                        }
+                        //updatedBy
+                        worksheet.Cells[$"J{row}"].Value = updatedBy ?? string.Empty;
+                        worksheet.Cells[$"J{row}"].AutoFitColumns();
+
+                        //invoicedsetby
+                        string invoicedSetBy = string.Empty;
+                        if (hour.Amount != hour.To_Invoice)
+                        {
+                            invoicedSetBy = hour.InvoiceSetByInitial;
+                        }
+                        worksheet.Cells[$"K{row}"].Value = invoicedSetBy ?? string.Empty;
+                        worksheet.Cells[$"K{row}"].AutoFitColumns();
                     }
 
                     ////SUM

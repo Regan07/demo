@@ -114,7 +114,7 @@ namespace Avalia.Urdal.API.Controllers
                         
                     }
                     Customer invoiceTo = null;
-                    if(customerObj.Company_Id != null)
+                    if(customerObj.Company_Id != null && customerObj.Company_Id != 0)
                     {
                         invoiceTo = _customersRepository.GetSingle(x => x.Id == customerObj.Company_Id);
                     }
@@ -198,7 +198,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         [Route("generate_confirmation_oder_report_pdf/{id}")]
         public ActionResult<string> GenerateConfirmationOrderReportPdf(
-           int id, HtmlContentModel model, bool include_checklists,
+           int id, HtmlContentModel model, bool include_checklists, bool? isOverview,
             [FromServices] IPdfMergerServices pdfMergerServices,
             [FromServices] ISharePointGraphServices sharePointGraphServices)
         {
@@ -231,6 +231,13 @@ namespace Avalia.Urdal.API.Controllers
             {
                 footerText = sr.ReadToEnd();
             }
+            string orderText = "TAKKER FOR BESTILLING, OVERSENDER ORDREBEKREFTELSE FOR BESTILLINGSKONTROLL. \n EVENTUELLE PRISER ER EKS. MOMS. \n TIDSPUNKT FOR UTFØRELSE MÅ SEES PÅ SOM VEILEDENDE. \n INVENT AS HAR SALGSPANT I LEVERTE VARER TIL DE ER FULLT UT BETALT.";
+            if (isOverview != null && (bool)isOverview)
+            {
+                orderText = "Takker for bestilling, oversender fakturagrunnlag for utført arbeid og materiell. \n Invent AS har salgspant i leverte varer til de er fullt utbetalt.";
+
+            }
+            footerText = footerText.Replace("{{order_text}}", orderText);
             footerText = footerText.Replace("{{phone}}", generalSetting.ContactTelephone);
             footerText = footerText.Replace("{{company_information}}", generalSetting.Company_Information);
             footerText = footerText.Replace("{{post_address}}", generalSetting.Post_Address);
@@ -265,7 +272,6 @@ namespace Avalia.Urdal.API.Controllers
                         System.IO.File.Delete(Path.Combine(filesLocation, Path.GetFileName(pdfPath)));
                     }
                     System.IO.File.Copy(pdfPath, Path.Combine(filesLocation, Path.GetFileName(pdfPath)));
-                    var userId = _authServices.GetUserId();
                     foreach (var item in orderChecklists)
                     {
                         string docSharePointId = item.SharePoint_Id;

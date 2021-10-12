@@ -106,7 +106,7 @@ namespace Avalia.Urdal.API.HoursReport
                             worksheet.Cells[$"E{row}"].AutoFitColumns();
                             worksheet.Cells[$"E{row}"].Style.Numberformat.Format = "# ###.00";
                         }
-                        
+
                         worksheet.Cells[$"F{row}"].Value = hour.Comments;
                         worksheet.Cells[$"F{row}"].Style.WrapText = true;
                         worksheet.Column(6).Width = 80;
@@ -126,12 +126,12 @@ namespace Avalia.Urdal.API.HoursReport
                     var sumValueCell = worksheet.Cells[$"D{row}:G{row}"];
                     sumValueCell.Merge = true;
                     var sumVal = Math.Round(item.Hours.Sum(x => x.Amount) ?? 0, 2);
-                    if(sumVal != 0)
+                    if (sumVal != 0)
                     {
                         sumValueCell.Value = sumVal;
                         sumValueCell.Style.Numberformat.Format = "# ###.00";
                     }
-                    
+
                 }
 
                 package.Save(); //Save the workbook.

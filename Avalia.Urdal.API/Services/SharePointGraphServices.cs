@@ -489,7 +489,6 @@ namespace Avalia.Urdal.API.Services
                                 .PutAsync<DriveItem>(fileStream).Result;
                 return item;
             }
-
         }
 
         private DriveItem uploadBigFile(string parent_id, string filePath)
