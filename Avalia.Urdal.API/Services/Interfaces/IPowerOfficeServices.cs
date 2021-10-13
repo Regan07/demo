@@ -11,8 +11,8 @@ namespace Avalia.Urdal.API.Services.Interfaces
     public interface IPowerOfficeServices
     {
         bool TestPO();
-        GoApi.Party.Customer CreateCustomer(DAL.Models.Customer customer);
-        GoApi.Party.Customer UpdateCustomer(DAL.Models.Customer customer);
+        string CreateCustomer(DAL.Models.Customer customer);
+        string UpdateCustomer(DAL.Models.Customer customer);
         bool DeleteCustomer(DAL.Models.Customer customer);
         bool DeleteCustomers(List<DAL.Models.Customer> customer);
         bool ReadProducts();
@@ -28,5 +28,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         bool DeleteInvoices(List<Invoice> invoices);
         List<InvoiceItem> AddInvoiceItems(string invoiceId, List<InvoiceItem> invoiceItems);
         bool DeleteInvoiceItem(Invoice invoice, long itemId);
+
+        bool AddJournal(Invoice invoice, string reportContent);
     }
 }

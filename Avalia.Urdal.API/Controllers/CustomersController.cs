@@ -95,8 +95,8 @@ namespace Avalia.Urdal.API.Controllers
                 
             obj = sharePointFolderServices.SyncCustomerFolder(obj);
             // sync to power office
-            var newContactObj = _powerOfficeServices.CreateCustomer(obj);
-            obj.External_Id = newContactObj.Id.ToString();
+            var newContactId = _powerOfficeServices.CreateCustomer(obj);
+            obj.External_Id = newContactId.ToString();
             var newObj = _dBRepository.Add(obj);
 
             
@@ -120,10 +120,10 @@ namespace Avalia.Urdal.API.Controllers
                 }
 
                 //sync to sharepoint
-                GoApi.Party.Customer customerObj = _powerOfficeServices.UpdateCustomer(newObj);
-                if (customerObj != null && string.IsNullOrEmpty(newObj.External_Id))
+                string customerId = _powerOfficeServices.UpdateCustomer(newObj);
+                if (customerId != null && string.IsNullOrEmpty(customerId) && string.IsNullOrEmpty(newObj.External_Id))
                 {
-                    newObj.External_Id = customerObj.Id.ToString();
+                    newObj.External_Id = customerId.ToString();
                     newObj = _dBRepository.Update(newObj, new Dictionary<string, object>());
                 }
                 newObj = sharePointFolderServices.SyncCustomerFolder(newObj);
@@ -150,8 +150,8 @@ namespace Avalia.Urdal.API.Controllers
             {
                 try
                 {
-                    var newContactObj = _powerOfficeServices.CreateCustomer(obj);
-                    obj.External_Id = newContactObj.Id.ToString();
+                    var newContactId = _powerOfficeServices.CreateCustomer(obj);
+                    obj.External_Id = newContactId.ToString();
                     _dBRepository.Update(obj, new Dictionary<string, object>());
                 }
                 catch (Exception ex)
