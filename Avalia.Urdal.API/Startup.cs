@@ -106,6 +106,7 @@ namespace Avalia.Urdal.API
             services.AddSingleton<IHolidayAPIConfiguration>(Configuration.GetSection("HolidayAPIConfiguration").Get<HolidayAPIConfiguration>());
             services.AddSingleton<IPowerOfficeConfiguration>(Configuration.GetSection("PowerOfficeConfiguration").Get<PowerOfficeConfiguration>());
             services.AddSingleton<IGraphAPIConfiguration>(Configuration.GetSection("GraphAPIConfig").Get<GraphAPIConfiguration>());
+            services.AddSingleton<IChecklistApiConfiguration>(Configuration.GetSection("ChecklistApiConfiguration").Get<ChecklistApiConfiguration>());
 
             // services.AddSingleton<ISharePointServices, SharePointServices>();
 
@@ -129,6 +130,7 @@ namespace Avalia.Urdal.API
             services.AddScoped<ISecondarySharePointGraphServices, SecondarySharePointGraphServices>();
             services.AddScoped<IOrderServices, OrderServices>();
             services.AddScoped<IHtmlToPdfConverter, HtmlToPdfConverter>();
+            services.AddScoped<IChecklistApiServices, ChecklistApiServices>();
             //db entities
 
             services.AddScoped<IDBProcedureRepository, DBProcedureRepository>();

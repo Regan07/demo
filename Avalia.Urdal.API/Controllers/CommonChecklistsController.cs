@@ -124,5 +124,14 @@ namespace Avalia.Urdal.API.Controllers
                 return NotFound();
             }
         }
+
+        [HttpGet]
+        [Route("get_smtp_config")]
+        public ActionResult<SmtpConfiguration> GetSmtpConfig([FromServices] ISmtpConfiguration smtpConfiguration)
+        {
+            SmtpConfiguration configuration = new SmtpConfiguration();
+            configuration.From = smtpConfiguration.From;
+            return Ok(configuration);
+        }
     }
 }
