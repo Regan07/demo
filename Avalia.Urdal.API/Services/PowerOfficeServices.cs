@@ -24,7 +24,6 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<DAL.Models.Product> _productManipulations;
         /*private readonly IDBRepository<DAL.Models.ProductUnit> _unitManipulations;*/
         private readonly IDBRepository<Contact> _contactManipulations;
-        private readonly IDBRepository<CommonSetting> _settingsManipulations;
         private readonly IDBRepository<DAL.Models.Customer> _customerManipulations;
         private readonly IDBRepository<ContactAddress> _contactAddressManipulations;
         private readonly IConfiguration _configuration;
@@ -32,7 +31,6 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<DAL.Models.Product> productManipulations,
             IDBRepository<Contact> contactManipulations,
             IDBRepository<DAL.Models.Customer> customerManipulations,
-            IDBRepository<CommonSetting> settingsManipulations,
             IDBRepository<ContactAddress> contactAddressManipulations,
             IConfiguration configuration)
         {
@@ -41,7 +39,6 @@ namespace Avalia.Urdal.API.Services
             _productManipulations = productManipulations;
             _contactManipulations = contactManipulations;
             _contactAddressManipulations = contactAddressManipulations;
-            _settingsManipulations = settingsManipulations;
             _configuration = configuration;
         }
 
@@ -617,7 +614,6 @@ namespace Avalia.Urdal.API.Services
         private async Task<bool> CreateAJournalEntry(Invoice invoice, string reportContent)
         {
             var api = await Authenticate();
-            var settings = _settingsManipulations.GetAll();
             var supplierList = api.Supplier.Get().ToList();
             JournalEntryVoucher journalEntry = new JournalEntryVoucher();
             var fileName = "Faktura";
@@ -626,13 +622,13 @@ namespace Avalia.Urdal.API.Services
             {
                 journalEntry.InvoiceNo = invoice.Number.ToString();
                 journalEntry.VoucherType = JournalEntryVoucherType.SupplierInvoice;
-                grandTotal = invoice.Grand_Total ?? 0;
+                grandTotal = ((invoice.Grand_Total ?? 0) + (invoice.Rounding_Value ?? 0));
             } else if (invoice.Type == Constants.INVOICE_TYPE_CREDITNOTE)
             {
                 journalEntry.CreditNoteNo = invoice.Number.ToString();
                 journalEntry.VoucherType = JournalEntryVoucherType.SupplierCreditNote;
                 fileName = "Kreditnota";
-                grandTotal = Math.Abs(invoice.Grand_Total ?? 0);
+                grandTotal = Math.Abs(((invoice.Grand_Total ?? 0) + (invoice.Rounding_Value ?? 0)));
             }
             journalEntry.CurrencyCode = "NOK";
             journalEntry.DueDate = invoice.Due_Date;
@@ -648,14 +644,16 @@ namespace Avalia.Urdal.API.Services
             }
             journalEntry.TotalAmount = grandTotal;
             journalEntry.VoucherDate = DateTime.Now;
-            if (settings.Count > 0 && settings[0] != null)
+            var vat = invoice.Grand_Total + invoice.Rounding_Value - invoice.Total_Sum;
+            string vatCode = string.Empty;
+            if (vat > 0)
             {
-                // journalEntry.BankAccountCode = settings[0].Financial_Payment_Identifier;
+                vatCode = vat.Value.ToString();
             }
             journalEntry.File = new JournalEntryFile { Base64EncodedData = reportContent, FileName = $"{fileName}_{invoice.Number}.pdf", FileType = JournalEntryFileType.Pdf };
-            //var voucherLines = new List<JournalEntryVoucherLine>();
-            //voucherLines.Add(new JournalEntryVoucherLine { Date = DateTime.Now, DebitAccountCode = 1500, CreditAccountCode = 3000, Amount = invoice.Grand_Total });
-            //journalEntry.VoucherLines = voucherLines;
+            var voucherLines = new List<JournalEntryVoucherLine>();
+            voucherLines.Add(new JournalEntryVoucherLine { Date = DateTime.Now, DebitAccountCode = 1500, CreditAccountCode = 3000, Amount = grandTotal, DebitVatCode = "0", CreditVatCode = "3" });
+            journalEntry.VoucherLines = voucherLines;
             api.JournalEntryVoucher.Save(journalEntry);
             return true;
         }
