@@ -216,7 +216,7 @@ namespace Avalia.Urdal.API.Controllers
 
                     if (orderObj != null && !string.IsNullOrEmpty(checklistSaveModel.ReportFileName))
                     {
-                        string filename = $"{orderObj.Number}-{DateTime.Now.ToString("dd.MM.yyyy HH:mm")}";
+                        string filename = $"{orderObj.Number}-{DateTime.Now.ToString("dd.MM.yyyyHH:mm")}";
 
                         var userObj = userRepository.GetSingle(x => x.Id == obj.Updated_By);
                         if (userObj != null)

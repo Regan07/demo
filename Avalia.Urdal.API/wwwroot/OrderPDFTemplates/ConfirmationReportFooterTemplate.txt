@@ -24,10 +24,6 @@
                 <tr class="border-none">
                     <td align="left" class="border-none" valign="top" width="100%">
                         <span style="margin-left: 5%;white-space: pre-line;">
-                            TAKKER FOR BESTILLING, OVERSENDER ORDREBEKREFTELSE FOR BESTILLINGSKONTROLL.
-                            EVENTUELLE PRISER ER EKS. MOMS.
-                            TIDSPUNKT FOR UTFØRELSE MÅ SEES PÅ SOM VEILEDENDE.
-                            URDAL AS HAR SALGSPANT I LEVERTE VARER TIL DE ER FULLT UT BETALT.
                         </span>
                         <br />
                     </td>
