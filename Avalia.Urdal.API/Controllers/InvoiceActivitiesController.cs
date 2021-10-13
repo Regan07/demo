@@ -57,13 +57,13 @@ namespace Avalia.Urdal.API.Controllers
             var activities = _invoiceActivitiesRepository.GetAll();
             if(filter != null)
             {
-                if (!string.IsNullOrEmpty(filter.Search))
-                {
-                    var search = filter.Search.ToLower();
-                    activities = activities.Where(x => ( x.Subject != null && x.Subject.ToLower().Contains(search)) 
-                                                || ( x.Recepient != null && x.Recepient.ToLower().Contains(search))
-                                                ).ToList();
-                }
+                //if (!string.IsNullOrEmpty(filter.Search))
+                //{
+                //    var search = filter.Search.ToLower();
+                //    activities = activities.Where(x => ( x.Subject != null && x.Subject.ToLower().Contains(search)) 
+                //                                || ( x.Recepient != null && x.Recepient.ToLower().Contains(search))
+                //                                ).ToList();
+                //}
                 if(filter.Type != 0)
                 {
                     activities = activities.Where(x => x.Type == filter.Type).ToList();
@@ -111,9 +111,10 @@ namespace Avalia.Urdal.API.Controllers
             if (!string.IsNullOrEmpty(filter.Search))
             {
                 var search = filter.Search.ToLower();
-                result = result.Where(x => (x.UserInitial != null && x.UserInitial.ToLower().Contains(search))
-                                || (x.InvoiceNumber != null && x.InvoiceNumber.ToString().Contains(search))
-                                            ).ToList();
+                result = result.Where(x => x.Subject != null && x.Subject.ToLower().Contains(search)
+                                || (x.Recepient != null && x.Recepient.ToLower().Contains(search))
+                                || (x.UserInitial != null && x.UserInitial.ToLower().Contains(search))
+                                || (x.InvoiceNumber != null && x.InvoiceNumber.ToString().Contains(search))).ToList();
             }
 
             return result;
