@@ -650,7 +650,7 @@ namespace Avalia.Urdal.API.Controllers
                 _invoiceItemRepository.DeleteMultiple(x => x.Invoice_Id == obj.Id);
 
                 // Delete From power office
-                _powerOfficeServices.DeleteInvoice(obj);
+               // _powerOfficeServices.DeleteInvoice(obj);
 
                 //release invoiced entries
                 releaseInvoicedHours(obj.Id);
@@ -684,7 +684,7 @@ namespace Avalia.Urdal.API.Controllers
                     var deleted = _dBRepository.Delete(obj);
                     _invoiceItemRepository.DeleteMultiple(x => x.Invoice_Id == obj.Id);
 
-                    _powerOfficeServices.DeleteInvoice(obj);
+                   // _powerOfficeServices.DeleteInvoice(obj);
 
                     releaseInvoicedHours(obj.Id);
 
