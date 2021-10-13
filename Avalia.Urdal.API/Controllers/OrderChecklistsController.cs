@@ -191,14 +191,16 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<Order> orderRepository,
             [FromServices] IDBRepository<User> userRepository,
             [FromServices] ISharePointFolderServices sharePointFolderServices,
-            [FromServices] ISharePointGraphServices sharePointGraphServices,
+            [FromServices] ISharePointGraphServices sharePointServices,
+            [FromServices] IChecklistApiServices checklistApiServices,
             int id, ChecklistSaveModel<OrderChecklist> checklistSaveModel)
         {
             var obj = _dBRepository.GetSingle(x => x.Id == id);
             if (obj != null)
             {
+
                 var checklistObj = checklistSaveModel.Checklist;
-                if(checklistObj != null && checklistObj.Status != null)
+                if (checklistObj != null && checklistObj.Status != null)
                 {
                     obj.Status = checklistObj.Status;
                 }
@@ -212,10 +214,10 @@ namespace Avalia.Urdal.API.Controllers
                     //upload to sharepoint
                     var orderObj = orderRepository.GetSingle(x => x.Id == obj.Order_Id);
 
-                    if (orderObj != null)
+                    if (orderObj != null && !string.IsNullOrEmpty(checklistSaveModel.ReportFileName))
                     {
                         string filename = $"{orderObj.Number}-{DateTime.Now.ToString("dd.MM.yyyy HH:mm")}";
-                        
+
                         var userObj = userRepository.GetSingle(x => x.Id == obj.Updated_By);
                         if (userObj != null)
                         {
@@ -224,38 +226,42 @@ namespace Avalia.Urdal.API.Controllers
                         filename = filename + "-" + obj.Name;
                         if (!string.IsNullOrEmpty(newObj.SharePoint_Id))
                         {
-                            string filePath = sharePointGraphServices.GetFilePath(newObj.SharePoint_Id);
+                            string filePath = sharePointServices.GetFilePath(newObj.SharePoint_Id);
                             filename = System.IO.Path.GetFileNameWithoutExtension(filePath);
                         }
-                        var pdfFile = GeneratePdfReport(new HtmlContentModel
-                        {
-                            Content = checklistSaveModel.Html_Content,
-                            VisibleFileName = filename
-                        });
+                        filename = filename + ".pdf";
+                        string pdfFile = System.IO.Path.Combine(CommonHelper.GetTempFolderPath(), filename);
+
+                        pdfFile = checklistApiServices.DownloadFile(checklistSaveModel.ReportFileName, pdfFile);
+
                         if (System.IO.File.Exists(pdfFile))
                         {
-                            if(string.IsNullOrEmpty(orderObj.SharePoint_Id))
+                            if (string.IsNullOrEmpty(orderObj.SharePoint_Id))
                             {
                                 orderObj = sharePointFolderServices.SyncOrderFolder(orderObj);
                                 orderRepository.Update(orderObj);
                             }
-                            
+
                             string subFolderName = "Checklists";
-                            var checklistFolder = sharePointGraphServices.FindOrCreateFolder(orderObj.SharePoint_Id, subFolderName);
+                            var checklistFolder = sharePointServices.FindOrCreateFolder(orderObj.SharePoint_Id, subFolderName);
                             if (!string.IsNullOrEmpty(newObj.SharePoint_Id))
                             {
-                                string filePath = sharePointGraphServices.GetFilePath(newObj.SharePoint_Id);
-                                sharePointGraphServices.UploadFileVersion(checklistFolder.Id, pdfFile, new Dictionary<string, object>());
+                                string filePath = sharePointServices.GetFilePath(newObj.SharePoint_Id);
+                                sharePointServices.UploadFileVersion(checklistFolder.Id, pdfFile, new Dictionary<string, object>());
                             }
                             else
                             {
-                                var uploadedFile = sharePointGraphServices.UploadFile(checklistFolder.Id, new List<string> { pdfFile }, new Dictionary<string, object>());
+                                var uploadedFile = sharePointServices.UploadFile(checklistFolder.Id, new List<string> { pdfFile }, new Dictionary<string, object>());
                                 if (uploadedFile != null && uploadedFile.Count > 0)
                                 {
                                     newObj.SharePoint_Id = uploadedFile[0].Id;
                                     _dBRepository.Update(newObj);
                                 }
                             }
+                        }
+                        else
+                        {
+                            throw new Exception("No report file is found!");
                         }
                     }
                 }

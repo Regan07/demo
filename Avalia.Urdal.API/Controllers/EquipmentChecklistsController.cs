@@ -273,8 +273,9 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<Order> orderRepository,
             [FromServices] IDBRepository<User> userRepository,
             [FromServices] ISharePointFolderServices sharePointFolderServices,
-            [FromServices] ISharePointGraphServices sharePointGraphServices,
+            [FromServices] ISharePointGraphServices sharePointServices,
             [FromServices]IOrderOverviewServices orderOverviewServices,
+            [FromServices] IChecklistApiServices checklistApiServices,
             int id, ChecklistSaveModel<EquipmentChecklist> checklistSaveModel)
         {
             var obj = _dBRepository.GetSingle(x => x.Id == id);
@@ -305,47 +306,55 @@ namespace Avalia.Urdal.API.Controllers
                         var drainFillObj = _drainFillRepository.GetSingle(x => x.ChecklistId == newObj.Id);
                         if (drainFillObj != null && newObj.Order_Id != null)
                         {
-                            if(userObj == null)
+                            if (userObj == null)
                             {
                                 userObj = new User();
                             }
-                            orderOverviewServices.AddOrUpdateFromDrainFill(drainFillObj, userObj.Initial, equipmentObj.Id, equipmentObj.Number,  newObj.Order_Id ?? 0);
+                            orderOverviewServices.AddOrUpdateFromDrainFill(drainFillObj, userObj.Initial, equipmentObj.Id, equipmentObj.Number, newObj.Order_Id ?? 0);
                         }
 
-                        if (userObj != null)
+                        if (!string.IsNullOrEmpty(checklistSaveModel.ReportFileName))
                         {
-                            filename = filename + "-" + userObj.Initial ?? string.Empty;
-                        }
-                        filename = filename + "-" + obj.Name;
-                        if (!string.IsNullOrEmpty(newObj.SharePoint_Id))
-                        {
-                            string filePath = sharePointGraphServices.GetFilePath(newObj.SharePoint_Id);
-                            filename = System.IO.Path.GetFileNameWithoutExtension(filePath);
-                        }
-                        var pdfFile = GeneratePdfReport(new HtmlContentModel
-                        {
-                            Content = checklistSaveModel.Html_Content,
-                            VisibleFileName = filename
-                        });
-                        if (System.IO.File.Exists(pdfFile))
-                        {
-                            equipmentObj = sharePointFolderServices.SyncEquipmentFolder(equipmentObj);
-                            string subFolderName = "Checklists";
-                            var checklistFolder = sharePointGraphServices.FindOrCreateFolder(equipmentObj.SharePoint_Id, subFolderName);
+                            if (userObj != null)
+                            {
+                                filename = filename + "-" + userObj.Initial ?? string.Empty;
+                            }
+                            filename = filename + "-" + obj.Name;
                             if (!string.IsNullOrEmpty(newObj.SharePoint_Id))
                             {
-                                sharePointGraphServices.UploadFileVersion(checklistFolder.Id, pdfFile, new Dictionary<string, object>());
+                                string filePath = sharePointServices.GetFilePath(newObj.SharePoint_Id);
+                                filename = System.IO.Path.GetFileNameWithoutExtension(filePath);
+                            }
+                            filename = filename + ".pdf";
+                            string pdfFile = System.IO.Path.Combine(CommonHelper.GetTempFolderPath(), filename);
+
+                            pdfFile = checklistApiServices.DownloadFile(checklistSaveModel.ReportFileName, pdfFile);
+
+                            if (System.IO.File.Exists(pdfFile))
+                            {
+                                equipmentObj = sharePointFolderServices.SyncEquipmentFolder(equipmentObj);
+                                string subFolderName = "Checklists";
+                                var checklistFolder = sharePointServices.FindOrCreateFolder(equipmentObj.SharePoint_Id, subFolderName);
+                                if (!string.IsNullOrEmpty(newObj.SharePoint_Id))
+                                {
+                                    sharePointServices.UploadFileVersion(checklistFolder.Id, pdfFile, new Dictionary<string, object>());
+                                }
+                                else
+                                {
+                                    var uploadedFile = sharePointServices.UploadFile(checklistFolder.Id, new List<string> { pdfFile }, new Dictionary<string, object>());
+                                    if (uploadedFile != null && uploadedFile.Count > 0)
+                                    {
+                                        newObj.SharePoint_Id = uploadedFile[0].Id;
+                                        _dBRepository.Update(newObj);
+                                    }
+                                }
                             }
                             else
                             {
-                                var uploadedFile = sharePointGraphServices.UploadFile(checklistFolder.Id, new List<string> { pdfFile }, new Dictionary<string, object>());
-                                if(uploadedFile != null && uploadedFile.Count > 0)
-                                {
-                                    newObj.SharePoint_Id = uploadedFile[0].Id;
-                                    _dBRepository.Update(newObj);
-                                }
+                                throw new Exception("No report file is found!");
                             }
                         }
+
                     }
                 }
 
@@ -356,6 +365,7 @@ namespace Avalia.Urdal.API.Controllers
                 return NotFound();
             }
         }
+
 
         [HttpDelete("{id}")]
         public ActionResult<bool> Delete(int id)
