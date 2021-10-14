@@ -231,13 +231,13 @@ namespace Avalia.Urdal.API.Controllers
             {
                 footerText = sr.ReadToEnd();
             }
-            string orderText = "TAKKER FOR BESTILLING, OVERSENDER ORDREBEKREFTELSE FOR BESTILLINGSKONTROLL. \n EVENTUELLE PRISER ER EKS. MOMS. \n TIDSPUNKT FOR UTFØRELSE MÅ SEES PÅ SOM VEILEDENDE. \n INVENT AS HAR SALGSPANT I LEVERTE VARER TIL DE ER FULLT UT BETALT.";
-            if (isOverview != null && (bool)isOverview)
-            {
-                orderText = "Takker for bestilling, oversender fakturagrunnlag for utført arbeid og materiell. \n Invent AS har salgspant i leverte varer til de er fullt utbetalt.";
+            //string orderText = "TAKKER FOR BESTILLING, OVERSENDER ORDREBEKREFTELSE FOR BESTILLINGSKONTROLL. \n EVENTUELLE PRISER ER EKS. MOMS. \n TIDSPUNKT FOR UTFØRELSE MÅ SEES PÅ SOM VEILEDENDE. \n INVENT AS HAR SALGSPANT I LEVERTE VARER TIL DE ER FULLT UT BETALT.";
+            //if (isOverview != null && (bool)isOverview)
+            //{
+            //    orderText = "Takker for bestilling, oversender fakturagrunnlag for utført arbeid og materiell. \n Invent AS har salgspant i leverte varer til de er fullt utbetalt.";
 
-            }
-            footerText = footerText.Replace("{{order_text}}", orderText);
+            //}
+            // footerText = footerText.Replace("{{order_text}}", orderText);
             footerText = footerText.Replace("{{phone}}", generalSetting.ContactTelephone);
             footerText = footerText.Replace("{{company_information}}", generalSetting.Company_Information);
             footerText = footerText.Replace("{{post_address}}", generalSetting.Post_Address);
