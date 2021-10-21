@@ -155,5 +155,10 @@ namespace Avalia.Urdal.DAL
         {
             return _con.Query<OrderPaginationModelWithCompleted>("P_GetMyOrdersIncludingCompletedOrders", parameters, commandType: CommandType.StoredProcedure).ToList();
         }
+
+        public List<CustomerRelateBuildingModel> GetCustomerRelateBuildings(DynamicParameters parameters)
+        {
+            return _con.Query<CustomerRelateBuildingModel>("P_GetBuildingsForCustomerRelation", parameters, commandType: CommandType.StoredProcedure).ToList();
+        }
     }
 }

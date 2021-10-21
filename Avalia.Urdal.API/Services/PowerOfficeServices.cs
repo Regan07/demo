@@ -615,6 +615,7 @@ namespace Avalia.Urdal.API.Services
         {
             var api = await Authenticate();
             var supplierList = api.Supplier.Get().ToList();
+            
             JournalEntryVoucher journalEntry = new JournalEntryVoucher();
             var fileName = "Faktura";
             decimal grandTotal = 0;

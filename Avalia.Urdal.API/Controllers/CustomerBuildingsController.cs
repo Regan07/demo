@@ -2,10 +2,13 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using AutoMapper;
 using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO;
+using Dapper;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Newtonsoft.Json;
@@ -121,6 +124,43 @@ namespace Avalia.Urdal.API.Controllers
             }
             return result;
         }
+
+        [HttpGet]
+        [Route("get_for_relating/{customer_id}")]
+        public ActionResult<List<CustomerRelateBuildingModel>> GetBuildingsForRelation(
+            [FromServices] IDBProcedureRepository dBProcedureRepository,
+            [FromServices] IDBRepository<Building> buildingsRepository,
+            [FromServices] IMapper mapper,
+            int customer_id, string search)
+        {
+            if (!string.IsNullOrEmpty(search))
+            {
+                DynamicParameters parameters = new DynamicParameters();
+                parameters.Add("@search", search);
+                parameters.Add("@customer_id", customer_id);
+                return dBProcedureRepository.GetCustomerRelateBuildings(parameters);
+            }
+            else
+            {
+                List<CustomerRelateBuildingModel> viewModels = new List<CustomerRelateBuildingModel>();
+                //need to return already the related ones
+                var objs = _dBRepository.GetMultiple(x => x.Customer_Id == customer_id);
+                if (objs != null && objs.Count > 0)
+                {
+                    var buildingIds = objs.Select(x => x.Building_Id).ToList();
+                    var buildings = buildingsRepository.GetMultiple(x => buildingIds.Contains(x.Id));
+                    foreach (var item in buildings)
+                    {
+                        var model = mapper.Map<CustomerRelateBuildingModel>(item);
+                        model.IsAlreadyRelated = true;
+                        model.CustomerId = customer_id;
+                        viewModels.Add(model);
+                    }
+                }
+                return viewModels;
+            }
+        }
+
 
         [HttpPost]
         [Route("query")]
