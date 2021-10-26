@@ -670,6 +670,8 @@ namespace Avalia.Urdal.API.Services
             {
                 folder.Id = item.ParentReference.Id;
                 folder.Name = item.ParentReference.Name;
+                var path = item.ParentReference.Path.Split(new string[] { "root:" }, StringSplitOptions.None);
+                if (path.Count() > 1) folder.ParentPath = path[1];
             }
             return folder;
         }
