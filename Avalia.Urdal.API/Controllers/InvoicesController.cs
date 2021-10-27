@@ -442,8 +442,10 @@ namespace Avalia.Urdal.API.Controllers
                     }
                     byte[] bytes = System.IO.File.ReadAllBytes(filePath);
                     string base64Content = Convert.ToBase64String(bytes);
-                    powerOfficeServices.AddJournal(newObj, base64Content);
+                    // powerOfficeServices.AddJournal(newObj, base64Content);
                 }
+                var invoiceItems = _invoiceItemRepository.GetMultiple(x => x.Invoice_Id == obj.Id);
+                powerOfficeServices.AddOutgoingInvoiceVoucher(obj, invoiceItems);
 
                 return newObj;
             }
