@@ -660,6 +660,8 @@ namespace Avalia.Urdal.API.Services
         }
         #endregion JournalHandlers
 
+
+
         #region ProductHandlers
         private async Task<bool> GetProducts()
         {

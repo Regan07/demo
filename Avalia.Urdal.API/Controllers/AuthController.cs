@@ -84,6 +84,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices]ISecondarySharePointGraphServices sharePointGraphServices,
             [FromServices]IHolidaysServices holidaysServices,
             [FromServices] IGraphAPIConfiguration graphAPIConfiguration,
+            [FromServices] IDBRepository<SharePointSetting> sharePointSettingRepository,
             LoginModel login)
         {
 
@@ -121,6 +122,23 @@ namespace Avalia.Urdal.API.Controllers
 
                     authResult = GraphTokenHelper.GetAccessTokenWithAuthorizationCode(url, clientId, secretKey, login.Code, callBackUrl, scopes);
 
+                    //check for same site
+                    var sharePointSetting = sharePointSettingRepository.GetSingle(x => x.Id != 0);
+                    if (sharePointSetting != null && !string.IsNullOrEmpty(sharePointSetting.BaseUrl))
+                    {
+                        try
+                        {
+                            var site = sharePointGraphServices.GetSiteId(authResult.AccessToken, sharePointSetting.BaseUrl, sharePointSetting.SiteUrl);
+                            if (site != null && sharePointSetting.SiteId != site.id)
+                            {
+                                return Unauthorized();
+                            }
+                        }
+                        catch(Exception ex)
+                        {
+                            return Unauthorized();
+                        }
+                    }
                     var sp_user = sharePointGraphServices.GetCurrentUser(authResult.AccessToken);
 
                     //validate by password
