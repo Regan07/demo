@@ -674,16 +674,14 @@ namespace Avalia.Urdal.API.Services
                             {
                                 invoiceItem.ProductCode = powerOfficeProductObj.Code;
                                 invoiceItem.Description = item.Description;
-                                //  invoiceItem.LineType = VoucherLineType.Normal;
                             }
                         }
                         else if (!string.IsNullOrEmpty(item.Description))
                         {
                             invoiceItem.Description = item.Description;
-                            // invoiceItem.LineType = VoucherLineType.Text;
                         }
 
-                        // invoiceItem.UnitPrice = item.Base_Price != null ? (decimal)item.Base_Price : 0; // Price Changed into Base_Price
+                        invoiceItem.Amount = item.Base_Price != null ? (decimal)item.Base_Price : 0; // Price Changed into Base_Price
                         invoiceItem.Quantity = item.Qty != null ? (decimal) item.Qty : 0;
                         invoiceItem.DiscountPercent = item.Discount != null ? (decimal) item.Discount / 100 : 0;
                         invoiceItem.AccountCode = 3900;
@@ -691,8 +689,6 @@ namespace Avalia.Urdal.API.Services
 
                         lines.Add(invoiceItem);
                         itemIndex++;
-                        //set external id to item
-                        // item.External_Id = ((int) outgoingInvoice.Lines[itemIndex - 1].Id).ToString(); // converted into string to avoid issues
                     }
                     else
                     {
@@ -743,9 +739,6 @@ namespace Avalia.Urdal.API.Services
                             invoiceItem.VatCode = "3";
                             lines.Add(invoiceItem);
                             itemIndex++;
-
-                            //set external id to item
-                            // item.External_Id = ((int)outgoingInvoice.Lines[itemIndex - 1].Id).ToString();
                         }
                     }
                 }
