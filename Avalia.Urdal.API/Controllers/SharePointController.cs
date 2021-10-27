@@ -660,6 +660,36 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
+        [Route("get_file_directory/{file_sharepoint_id}")]
+        public ActionResult<string> GetFilePath(string file_sharepoint_id)//file id
+        {
+            var result = string.Empty;
+            var baseFolder = _sharePointGraphServices.GetBaseFolder();
+            if (baseFolder != null)
+            {
+                var baseFolderUrl = baseFolder.WebUrl;
+                var uri = new Uri(baseFolderUrl);
+
+                var noLastSegment = string.Format("{0}://{1}", uri.Scheme, uri.Authority);
+
+                for (int i = 0; i < uri.Segments.Length - 1; i++)
+                {
+                    noLastSegment += uri.Segments[i];
+                }
+
+                noLastSegment = noLastSegment.Trim("/".ToCharArray()); // remove trailing `/`
+                var fileObj = _sharePointGraphServices.GetParentFolderOfDocument(file_sharepoint_id);
+                if (fileObj != null)
+                {
+                    result = noLastSegment + fileObj.ParentPath;
+                }
+
+            }
+
+            return result;
+        }
+
+        [HttpGet]
         [Route("download/{id}")]
         public ActionResult<string> Download(string id)//file id
         {

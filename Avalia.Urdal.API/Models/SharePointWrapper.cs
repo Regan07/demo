@@ -88,7 +88,7 @@ namespace Avalia.Urdal.API.Models
         public string Name { get; set; }
         public string WebUrl { get; set; }
         public int ChildCount { get; set; }
-
+        public string ParentPath { get; set; }
         public string Path { get; set; }
     }
 
