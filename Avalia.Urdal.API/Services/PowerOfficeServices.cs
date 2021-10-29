@@ -25,6 +25,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<DAL.Models.Product> _productManipulations;
         /*private readonly IDBRepository<DAL.Models.ProductUnit> _unitManipulations;*/
         private readonly IDBRepository<Contact> _contactManipulations;
+        private readonly IDBRepository<Invoice> _invoiceManipulations;
         private readonly IDBRepository<DAL.Models.Customer> _customerManipulations;
         private readonly IDBRepository<ContactAddress> _contactAddressManipulations;
         private readonly IConfiguration _configuration;
@@ -33,12 +34,14 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Contact> contactManipulations,
             IDBRepository<DAL.Models.Customer> customerManipulations,
             IDBRepository<ContactAddress> contactAddressManipulations,
+            IDBRepository<Invoice> invoiceManipulations,
             IConfiguration configuration)
         {
             _customerManipulations = customerManipulations;
             _powerOfficeConfiguration = powerOfficeConfiguration;
             _productManipulations = productManipulations;
             _contactManipulations = contactManipulations;
+            _invoiceManipulations = invoiceManipulations;
             _contactAddressManipulations = contactAddressManipulations;
             _configuration = configuration;
         }
@@ -775,15 +778,11 @@ namespace Avalia.Urdal.API.Services
                 }
             };*/
             outgoingInvoice.Lines = lines;
-            //Saves and posts a Outgoing Invoice to PowerOffice Go
             var invoicenNew = api.Voucher.OutgoingInvoice.Save(outgoingInvoice);
 
-            // Console.WriteLine($"InvoiceId: {invoicenNew.Id} - Is Invoice Reversed ? {invoicenNew.IsReversed}");
-            //Reverses the newly created Outgoing Invoice. This will reverse all accounting entries created by the previous voucher.
-            // Console.WriteLine($"Reversing voucher with id: {invoicenNew.Id}");
-            var isReversed = api.Voucher.OutgoingInvoice.Reverse(invoicenNew.Id.Value).Success;
-            // Console.WriteLine($"Was reversal request a success ? {isReversed}");
-            invoicenNew = api.Voucher.OutgoingInvoice.Get(invoicenNew.Id.Value);
+            invoiceObj.External_Id = invoicenNew.Id.ToString(); // converted into string to avoid issues
+
+            // invoicenNew = api.Voucher.OutgoingInvoice.Get(invoicenNew.Id.Value);
             // Console.WriteLine($"Is invoice reversed after reverse ? {invoicenNew.IsReversed}");
 
             return true;
