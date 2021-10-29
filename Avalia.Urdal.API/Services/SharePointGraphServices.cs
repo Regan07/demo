@@ -193,8 +193,14 @@ namespace Avalia.Urdal.API.Services
 
         public SharePointFolder GetFolder(string id)
         {
-            var item = _graphClient.Sites[_siteId].Lists[_listId].Drive.Items[id].Request().GetAsync().Result;
-            return mapFolderToModel(item);
+            try
+            {
+                var item = _graphClient.Sites[_siteId].Lists[_listId].Drive.Items[id].Request().GetAsync().Result;
+                return mapFolderToModel(item);
+            } catch
+            {
+                return null;
+            }
         }
 
         public List<SharePointFolder> GetRootFolders()
@@ -295,10 +301,16 @@ namespace Avalia.Urdal.API.Services
 
         public string GetFilePath(string id)
         {
-            var item = _graphClient.Sites[_siteId].Lists[_listId].Drive.Items[id].Request().GetAsync().Result;
+            try
+            {
+                var item = _graphClient.Sites[_siteId].Lists[_listId].Drive.Items[id].Request().GetAsync().Result;
 
-            string dskFilePath = System.IO.Path.Combine(CommonHelper.GetTempFolderPath(), item.Name);
-            return dskFilePath;
+                string dskFilePath = System.IO.Path.Combine(CommonHelper.GetTempFolderPath(), item.Name);
+                return dskFilePath;
+            } catch
+            {
+                return null;
+            }
         }
 
         public SharePointFolder FindFolder(string parent_id, string name)

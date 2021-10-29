@@ -227,7 +227,14 @@ namespace Avalia.Urdal.API.Controllers
                         if (!string.IsNullOrEmpty(newObj.SharePoint_Id))
                         {
                             string filePath = sharePointServices.GetFilePath(newObj.SharePoint_Id);
-                            filename = System.IO.Path.GetFileNameWithoutExtension(filePath);
+                            if (!string.IsNullOrEmpty(filePath))
+                            {
+                                filename = System.IO.Path.GetFileNameWithoutExtension(filePath);
+                            } else
+                            {
+                                // Following condition added because that the file deleted from sharepoint, so that existing sharepoint id is invalid
+                                newObj.SharePoint_Id = null;
+                            }
                         }
                         filename = CommonHelper.getSafeNameForSharepoint(filename);
                         filename = filename + ".pdf";
@@ -241,6 +248,16 @@ namespace Avalia.Urdal.API.Controllers
                             {
                                 orderObj = sharePointFolderServices.SyncOrderFolder(orderObj);
                                 orderRepository.Update(orderObj);
+                            } else
+                            {
+                                // If folder deleted by customer in sharepoint to avoid issues -- added by akash -- 29.10.2021
+                                var orderFolderObj = sharePointServices.GetFolder(orderObj.SharePoint_Id);
+                                if (orderFolderObj == null)
+                                {
+                                    orderObj.SharePoint_Id = null;
+                                    orderObj = sharePointFolderServices.SyncOrderFolder(orderObj);
+                                    orderRepository.Update(orderObj);
+                                }
                             }
 
                             string subFolderName = "Checklists";
