@@ -113,6 +113,11 @@ namespace Avalia.Urdal.API.Services
 
         public ChemicalList SyncChemicalListFolder(ChemicalList obj)
         {
+            var folderObj = _sharePointServices.GetFolder(obj.SharePoint_Id);
+            if (folderObj == null)
+            {
+                obj.SharePoint_Id = null;
+            }
             if (string.IsNullOrEmpty(obj.SharePoint_Id))
             {
                 string name = string.Empty;
@@ -133,6 +138,11 @@ namespace Avalia.Urdal.API.Services
 
         public Expertise SyncExpertiseFolder(Expertise obj)
         {
+            var folderObj = _sharePointServices.GetFolder(obj.SharePoint_Id);
+            if (folderObj == null)
+            {
+                obj.SharePoint_Id = null;
+            }
             if (string.IsNullOrEmpty(obj.SharePoint_Id))
             {
                 string name = string.Empty;
