@@ -12,6 +12,7 @@ namespace Avalia.Urdal.API.Services
     public class SharePointFolderServices : ISharePointFolderServices
     {
         private readonly ISharePointGraphServices _sharePointGraphServices;
+        private readonly ISharePointGraphServices _sharePointServices;
         private readonly IAuthServices _authServices;
         private readonly ISharePointFolderNames _sharePointFolderNames;
         private readonly IDBRepository<SharePointSetting> _sharePointSettingRepository;
@@ -24,6 +25,7 @@ namespace Avalia.Urdal.API.Services
         private int userId = 0;
 
         public SharePointFolderServices(ISharePointGraphServices sharePointGraphServices,
+            ISharePointGraphServices sharePointServices,
             IAuthServices authServices,
             ISharePointFolderNames sharePointFolderNames,
             IDBRepository<SharePointSetting> sharePointSettingRepository,
@@ -34,6 +36,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Building> buildingsRepository)
         {
             _sharePointGraphServices = sharePointGraphServices;
+            _sharePointServices = sharePointServices;
             _authServices = authServices;
             _sharePointFolderNames = sharePointFolderNames;
             _sharePointSettingRepository = sharePointSettingRepository;
@@ -58,6 +61,7 @@ namespace Avalia.Urdal.API.Services
                 }
 
                 var customerObj = _customerRepository.GetById(obj.CustomerId);
+                
                 customerObj = SyncCustomerFolder(customerObj);
 
                 var orderFolder = _sharePointGraphServices.FindOrCreateFolder(customerObj.SharePoint_Id, _sharePointFolderNames.OrderFolder);//create order folder inside of customer folder and create current order folder
@@ -75,6 +79,13 @@ namespace Avalia.Urdal.API.Services
 
         public Customer SyncCustomerFolder(Customer obj)
         {
+            // Following logic added, to prevent issues while folder is deleted form sharepoint
+            var customerFolderObj = _sharePointServices.GetFolder(obj.SharePoint_Id);
+            if (customerFolderObj == null)
+            {
+                obj.SharePoint_Id = null;
+            }
+
             if (string.IsNullOrEmpty(obj.SharePoint_Id))
             {
                 string name = string.Empty;
