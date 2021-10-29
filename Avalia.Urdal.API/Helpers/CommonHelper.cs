@@ -334,5 +334,11 @@ namespace Avalia.Urdal.API.Helpers
                 return null;
             }
         }
+
+        public static string getSafeNameForSharepoint(string name)
+        {
+            var invalidChars = new char[] { '~', '#', '%', '&', '*', '{', '}', ':', '<', '>', '?', '/', '|', '“', '\\' };
+            return string.Join("_", name.Split(invalidChars));
+        }
     }
 }

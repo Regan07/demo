@@ -229,7 +229,7 @@ namespace Avalia.Urdal.API.Controllers
                             string filePath = sharePointServices.GetFilePath(newObj.SharePoint_Id);
                             filename = System.IO.Path.GetFileNameWithoutExtension(filePath);
                         }
-                        filename = getSafeName(filename);
+                        filename = CommonHelper.getSafeNameForSharepoint(filename);
                         filename = filename + ".pdf";
                         string pdfFile = System.IO.Path.Combine(CommonHelper.GetTempFolderPath(), filename);
 
@@ -300,12 +300,6 @@ namespace Avalia.Urdal.API.Controllers
             {
                 return NotFound();
             }
-        }
-
-        private string getSafeName(string name)
-        {
-            var invalidChars = new char[] { '~', '#', '%', '&', '*', '{', '}', ':', '<', '>', '?', '/', '|', '“', '\\' };
-            return string.Join("_", name.Split(invalidChars));
         }
 
         private string GeneratePdfReport(HtmlContentModel contentModel)

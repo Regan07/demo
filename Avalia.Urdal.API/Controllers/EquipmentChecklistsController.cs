@@ -325,6 +325,7 @@ namespace Avalia.Urdal.API.Controllers
                                 string filePath = sharePointServices.GetFilePath(newObj.SharePoint_Id);
                                 filename = System.IO.Path.GetFileNameWithoutExtension(filePath);
                             }
+                            filename = CommonHelper.getSafeNameForSharepoint(filename);
                             filename = filename + ".pdf";
                             string pdfFile = System.IO.Path.Combine(CommonHelper.GetTempFolderPath(), filename);
 
