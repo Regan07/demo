@@ -472,19 +472,13 @@ namespace Avalia.Urdal.API.Services
                 {
                     throw new Exception("Unable to upload! Something went wrong.");
                 }
-
+            
                 var fieldValueSet = new FieldValueSet
                 {
                     AdditionalData = properties
                 };
                 string docGuid = getItemGuid(item);
-               try
-                {
-                    var docUpdated = _graphClient.Sites[_siteId].Lists[_listId].Items[docGuid].Fields.Request().UpdateAsync(fieldValueSet).Result;
-                } catch
-                {
-                    //
-                }
+                var docUpdated = _graphClient.Sites[_siteId].Lists[_listId].Items[docGuid].Fields.Request().UpdateAsync(fieldValueSet).Result;
 
                 SharePointDocument sharePointDocument = new SharePointDocument();
                 sharePointDocument.Id = item.Id;
