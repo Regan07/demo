@@ -452,9 +452,15 @@ namespace Avalia.Urdal.API.Services
             {
                 properties = new Dictionary<string, object>();
             }
-
+            List<string> uploadedDocNames = new List<string>();
             foreach (var filePath in filePaths)
             {
+                if(uploadedDocNames != null && uploadedDocNames.Count > 0)
+                {
+                    string fileExtension = Path.GetExtension(filePath);
+                    properties = makeSureUniqueNameInProperties(uploadedDocNames, properties, fileExtension);
+                }
+
                 DriveItem item = null;
                 long length = new System.IO.FileInfo(filePath).Length;
                 if (length < 4 * 1024)
@@ -477,8 +483,6 @@ namespace Avalia.Urdal.API.Services
                 {
                     AdditionalData = properties
                 };
-                string docGuid = getItemGuid(item);
-                var docUpdated = _graphClient.Sites[_siteId].Lists[_listId].Items[docGuid].Fields.Request().UpdateAsync(fieldValueSet).Result;
 
                 SharePointDocument sharePointDocument = new SharePointDocument();
                 sharePointDocument.Id = item.Id;
@@ -488,6 +492,23 @@ namespace Avalia.Urdal.API.Services
                 sharePointDocument.WebUrl = item.WebUrl;
                 //sharePointDocument.Properties = item.
                 sharePointDocuments.Add(sharePointDocument);
+                try
+                {
+                    string docGuid = getItemGuid(item);
+                    var docUpdated = _graphClient.Sites[_siteId].Lists[_listId].Items[docGuid].Fields.Request().UpdateAsync(fieldValueSet).Result;
+                    if (docUpdated != null && docUpdated.AdditionalData != null
+                        && docUpdated.AdditionalData.ContainsKey(_field_Name)
+                        && docUpdated.AdditionalData[_field_Name] != null)
+                    {
+                        uploadedDocNames.Add(docUpdated.AdditionalData[_field_Name].ToString());
+                    }
+                }
+                catch(Exception ex)
+                {
+                    //handling the issue for same name issue
+                }
+                
+                
             }
             return sharePointDocuments;
         }
@@ -514,7 +535,7 @@ namespace Avalia.Urdal.API.Services
                     ODataType = null,
                     AdditionalData = new Dictionary<string, object>
                     {
-                        { "@microsoft.graph.conflictBehavior", "replace" }
+                        { "@microsoft.graph.conflictBehavior", "rename" }
                     }
                 };
 
@@ -558,6 +579,41 @@ namespace Avalia.Urdal.API.Services
                 }
             }
             return null;
+        }
+
+        private string getUniqueFileName(List<string> availableNames, string fileName, string ext, int count)
+        {
+            string existingObj = availableNames.FirstOrDefault(x => x.Equals(fileName + ext));
+
+            if (existingObj != null)
+            {
+                count++;
+                string newName = Path.GetFileNameWithoutExtension(existingObj);
+                if (newName.Contains($"({count - 1})"))
+                {
+                    newName = newName.Replace($"({count - 1})", $"({count})") + Path.GetExtension(fileName);
+                }
+                else
+                {
+                    newName = $"{newName} ({count}){Path.GetExtension(fileName)}";
+                }
+                fileName = getUniqueFileName(availableNames, newName, ext, count);
+            }
+            return fileName;
+        }
+
+        private Dictionary<string, object> makeSureUniqueNameInProperties(List<string> trackedNames, Dictionary<string, object> properties, string ext)
+        {
+            if (properties.ContainsKey(_field_Name) && properties[_field_Name] != null)
+            {
+                var value = properties[_field_Name].ToString();
+                if (!string.IsNullOrEmpty(value))
+                {
+                    value = getUniqueFileName(trackedNames, value, ext, 0);
+                    properties[_field_Name] = value;
+                }
+            }
+            return properties;
         }
 
         public void CopyFolder(string sourceFolderId, string destFolderId)

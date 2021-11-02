@@ -254,6 +254,7 @@ namespace Avalia.Urdal.API.Services
 
         private GoApi.Party.Customer mapCustomer(DAL.Models.Customer customerFromDb, GoApi.Party.Customer customer)
         {
+            
             GoApi.Party.Customer _customer = customer != null ? customer : new GoApi.Party.Customer();
             _customer.Name = (customerFromDb.Name ?? "");
             var contactAddresses = _contactAddressManipulations.GetMultiple(x => x.Contact_Id == customerFromDb.Id);
