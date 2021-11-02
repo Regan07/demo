@@ -643,10 +643,9 @@ namespace Avalia.Urdal.API.Services
             {
                 throw new Exception("No Customer found!");
             }
-
             outgoingInvoice.CurrencyRate = 0;
             outgoingInvoice.CurrencyCode = "NOK";
-            outgoingInvoice.InvoiceNo = new Random().Next(1, Int32.MaxValue);
+            outgoingInvoice.InvoiceNo = invoiceObj.Number ?? 0;
             outgoingInvoice.DueDate = invoiceObj.Due_Date;
             outgoingInvoice.DepartmentCode = "20";
             outgoingInvoice.VoucherDate = DateTime.Today;
@@ -683,8 +682,8 @@ namespace Avalia.Urdal.API.Services
                         {
                             invoiceItem.Description = item.Description;
                         }
-
-                        invoiceItem.Amount = item.Base_Price != null ? (decimal)item.Base_Price : 0; // Price Changed into Base_Price
+                        invoiceItem.UnitCostPrice = item.Base_Price != null ? (decimal)item.Base_Price : 0;
+                        invoiceItem.Amount = item.Price ?? 0;// Price Changed into Base_Price
                         invoiceItem.Quantity = item.Qty != null ? (decimal) item.Qty : 0;
                         invoiceItem.DiscountPercent = item.Discount != null ? (decimal) item.Discount / 100 : 0;
                         invoiceItem.AccountCode = 3900;
@@ -712,6 +711,7 @@ namespace Avalia.Urdal.API.Services
                             {
                                 invoiceItem.Description = item.Description;
                             }
+                            invoiceItem.UnitCostPrice = item.Base_Price != null ? (decimal)item.Base_Price : 0;
                             invoiceItem.Amount = item.Price != null ? (decimal)item.Price : 0;
                             invoiceItem.Quantity = item.Qty != null ? (decimal)item.Qty : 0;
                             invoiceItem.DiscountPercent = item.Discount != null ? (decimal)item.Discount / 100 : 0;
@@ -734,7 +734,7 @@ namespace Avalia.Urdal.API.Services
                             {
                                 invoiceItem.Description = item.Description;
                             }
-
+                            invoiceItem.UnitCostPrice = item.Base_Price != null ? (decimal)item.Base_Price : 0;
                             invoiceItem.Amount = item.Price != null ? (decimal)item.Price : 0;
                             invoiceItem.Quantity = item.Qty != null ? (decimal) item.Qty : 0;
                             invoiceItem.DiscountPercent = item.Discount != null ? (decimal) item.Discount / 100 : 0;

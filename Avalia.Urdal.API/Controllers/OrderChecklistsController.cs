@@ -265,7 +265,7 @@ namespace Avalia.Urdal.API.Controllers
                             if (!string.IsNullOrEmpty(newObj.SharePoint_Id))
                             {
                                 string filePath = sharePointServices.GetFilePath(newObj.SharePoint_Id);
-                                sharePointServices.UploadFileVersion(checklistFolder.Id, pdfFile, new Dictionary<string, object>());
+                                sharePointServices.UploadFile(checklistFolder.Id, new List<string> { pdfFile }, new Dictionary<string, object>());
                             }
                             else
                             {

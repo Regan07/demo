@@ -165,6 +165,11 @@ namespace Avalia.Urdal.API.Services
         {
             if(obj.Building_Id != null)
             {
+                var folderObj = _sharePointServices.GetFolder(obj.SharePoint_Id);
+                if (folderObj == null)
+                {
+                    obj.SharePoint_Id = null;
+                }
                 if (string.IsNullOrEmpty(obj.SharePoint_Id))
                 {
                     string name = obj.Id.ToString();

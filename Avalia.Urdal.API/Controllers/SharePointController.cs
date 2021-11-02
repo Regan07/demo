@@ -445,7 +445,15 @@ namespace Avalia.Urdal.API.Controllers
                         await file.CopyToAsync(stream);
                     }
 
-                    return _sharePointGraphServices.UploadFileVersion(parentId, filePath, properties);
+                    var result = _sharePointGraphServices.UploadFile(parentId, new List<string> { filePath }, properties);
+                    if(result != null && result.Count > 0)
+                    {
+                        return result[0];
+                    }
+                    else
+                    {
+                        throw new Exception("Something went wrong!");
+                    }
                 }
             }
             return null;
