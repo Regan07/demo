@@ -478,7 +478,13 @@ namespace Avalia.Urdal.API.Services
                     AdditionalData = properties
                 };
                 string docGuid = getItemGuid(item);
-                var docUpdated = _graphClient.Sites[_siteId].Lists[_listId].Items[docGuid].Fields.Request().UpdateAsync(fieldValueSet).Result;
+               try
+                {
+                    var docUpdated = _graphClient.Sites[_siteId].Lists[_listId].Items[docGuid].Fields.Request().UpdateAsync(fieldValueSet).Result;
+                } catch
+                {
+                    //
+                }
 
                 SharePointDocument sharePointDocument = new SharePointDocument();
                 sharePointDocument.Id = item.Id;
@@ -517,7 +523,7 @@ namespace Avalia.Urdal.API.Services
                         { "@microsoft.graph.conflictBehavior", "replace" }
                     }
                 };
-
+       
                 // Create the upload session
                 // itemPath does not need to be a path to an existing item
                 var uploadSession = _graphClient.Sites[_siteId].Lists[_listId].Drive.Items[parent_id]
