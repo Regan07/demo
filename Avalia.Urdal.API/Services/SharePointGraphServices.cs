@@ -478,7 +478,7 @@ namespace Avalia.Urdal.API.Services
                 {
                     throw new Exception("Unable to upload! Something went wrong.");
                 }
-
+            
                 var fieldValueSet = new FieldValueSet
                 {
                     AdditionalData = properties
@@ -538,7 +538,7 @@ namespace Avalia.Urdal.API.Services
                         { "@microsoft.graph.conflictBehavior", "rename" }
                     }
                 };
-
+       
                 // Create the upload session
                 // itemPath does not need to be a path to an existing item
                 var uploadSession = _graphClient.Sites[_siteId].Lists[_listId].Drive.Items[parent_id]
