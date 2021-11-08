@@ -1900,6 +1900,51 @@ namespace Avalia.Urdal.DAL.Models
 
     }
 
+    /// <summary>
+    /// A class which represents the Event table.
+    /// </summary>
+    [Table("Event", Schema = "dbo")]
+    public partial class Event
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int? Type { get; set; }
+        public virtual string Title { get; set; }
+        public virtual int? ProjectId { get; set; }
+        public virtual string Number { get; set; }
+        public virtual string Location { get; set; }
+        public virtual int? CategoryId { get; set; }
+        public virtual double? EstCost { get; set; }
+        public virtual DateTime? Deadline { get; set; }
+        public virtual int? Severity { get; set; }
+        public virtual int? Status { get; set; }
+        public virtual string Description { get; set; }
+        public virtual DateTime? Date { get; set; }
+        public virtual string Actions { get; set; }
+        public virtual int ReportedBy { get; set; }
+        public virtual string Reason { get; set; }
+        public virtual string UnderlyingReason { get; set; }
+        public virtual string CorrectiveActions { get; set; }
+        public virtual string MeasureOfEffect { get; set; }
+        public virtual int Responsible { get; set; }
+        public virtual string CopyTo { get; set; }
+        public virtual bool? ReminderOn { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the EventAttachment table.
+    /// </summary>
+    [Table("EventAttachment", Schema = "dbo")]
+    public partial class EventAttachment
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int EventId { get; set; }
+        public virtual string FileOriginalName { get; set; }
+        public virtual string FileGuid { get; set; }
+    }
 
     /// <summary>
     /// A class which represents the InvoiceItemHistory table.

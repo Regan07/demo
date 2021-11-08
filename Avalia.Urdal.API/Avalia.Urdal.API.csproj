@@ -84,6 +84,9 @@
     <None Update="Migrations\003_product_attachment_table.sql">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
+    <None Update="Migrations\106_Events_registration_table_creation.sql">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
     <None Update="Migrations\004_ChemicalList_Expertise.sql">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
