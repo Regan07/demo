@@ -347,9 +347,6 @@ namespace Avalia.Urdal.API
 
             services.AddScoped<IDBRepository<Event>, DBRepository<Event>>();
             services.AddScoped<IPDOData<Event>, PDOData<Event>>();
-
-            services.AddScoped<IDBRepository<EventAttachment>, DBRepository<EventAttachment>>();
-            services.AddScoped<IPDOData<EventAttachment>, PDOData<EventAttachment>>();
         }
 
         // This method gets called by the runtime. Use this method to configure the HTTP request pipeline.

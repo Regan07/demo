@@ -220,6 +220,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Expertise_Base_Folder_Id { get; set; }
 
         public virtual string ChemicalList_Base_Folder_Id { get; set; }
+        public virtual string Events_Base_Folder_Id { get; set; }
 
         public virtual string AccessToken { get; set; }
 
@@ -1931,20 +1932,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string CopyTo { get; set; }
         public virtual bool? ReminderOn { get; set; }
         public virtual DateTime? ReminderDate { get; set; }
-    }
-
-    /// <summary>
-    /// A class which represents the EventAttachment table.
-    /// </summary>
-    [Table("EventAttachment", Schema = "dbo")]
-    public partial class EventAttachment
-    {
-        [Key]
-        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-        public virtual int Id { get; set; }
-        public virtual int EventId { get; set; }
-        public virtual string FileOriginalName { get; set; }
-        public virtual string FileGuid { get; set; }
+        public virtual string SharePoint_Id { get; set; }
+        public virtual string SharePoint_Link { get; set; }
     }
 
     /// <summary>

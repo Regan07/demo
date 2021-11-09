@@ -21,20 +21,14 @@
 	[Responsible] [int] NOT NULL,
 	[CopyTo] [varchar](max) NULL,
 	[ReminderOn] [bit] NULL,
-	[ReminderDate]  [datetime] NULL
+	[ReminderDate]  [datetime] NULL,
+	[SharePoint_Link] [varchar](max) NULL,
+	[SharePoint_Id] [varchar](max) NULL
  CONSTRAINT [PK_Event] PRIMARY KEY CLUSTERED 
 (
 	[Id] ASC
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
 ) ON [PRIMARY];
 
-CREATE TABLE [dbo].[EventAttachment](
-	[Id] [int] IDENTITY(1,1) NOT NULL,
-	[EventId] [int] NOT NULL,
-	[FileOriginalName] [varchar](600) NULL,
-	[FileGuid] [varchar](400) NOT NULL,
- CONSTRAINT [PK_EventAttachment] PRIMARY KEY CLUSTERED 
-(
-	[Id] ASC
-)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
-) ON [PRIMARY];
+Alter table [SharePointSetting]
+Add [Events_Base_Folder_Id] [varchar](max) NULL;
