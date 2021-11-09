@@ -27,11 +27,8 @@ namespace Avalia.Urdal.API.Controllers
         private readonly ISharePointGraphServices _sharePointGraphServices;
         private readonly ISharePointFolderServices _sharePointFolderServices;
         public EventsController(IDBRepository<Event> dBRepository,
-            IDBRepository<ChemicalListAttachment> chemicalListAttachmentRepository,
             ISharePointGraphServices sharePointGraphServices,
-            ISharePointFolderServices sharePointFolderServices,
-            IDBRepository<SharePointSetting> sharePointSettingRepo,
-            IConfiguration configuration)
+            ISharePointFolderServices sharePointFolderServices)
         {
             _dBRepository = dBRepository;
             _sharePointGraphServices = sharePointGraphServices;
