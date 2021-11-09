@@ -20,7 +20,8 @@
 	[MeasureOfEffect] [varchar](max) NULL,
 	[Responsible] [int] NOT NULL,
 	[CopyTo] [varchar](max) NULL,
-	[ReminderOn] [bit] NULL
+	[ReminderOn] [bit] NULL,
+	[ReminderDate]  [datetime] NULL
  CONSTRAINT [PK_Event] PRIMARY KEY CLUSTERED 
 (
 	[Id] ASC

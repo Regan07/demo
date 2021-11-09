@@ -1930,6 +1930,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Responsible { get; set; }
         public virtual string CopyTo { get; set; }
         public virtual bool? ReminderOn { get; set; }
+        public virtual DateTime? ReminderDate { get; set; }
     }
 
     /// <summary>
