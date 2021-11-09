@@ -127,7 +127,7 @@ namespace Avalia.Urdal.API.Controllers
             var obj = _commonManipulations.GetSingle(x => x.Id == id);
             if (obj != null)
             {
-                string storagePath = Path.Combine(_configuration["FilesStorageLocation"], "Chemical_List_Attachments");
+                string storagePath = Path.Combine(_configuration["FilesStorageLocation"], "Event_Attachments");
                 string fullPath = Path.Combine(storagePath, obj.FileGuid);
                 if (System.IO.File.Exists(fullPath))
                 {

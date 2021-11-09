@@ -1922,7 +1922,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Description { get; set; }
         public virtual DateTime? Date { get; set; }
         public virtual string Actions { get; set; }
-        public virtual int ReportedBy { get; set; }
+        public virtual string ReportedBy { get; set; }
         public virtual string Reason { get; set; }
         public virtual string UnderlyingReason { get; set; }
         public virtual string CorrectiveActions { get; set; }

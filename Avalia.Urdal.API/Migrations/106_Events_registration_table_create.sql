@@ -13,7 +13,7 @@
 	[Description] [varchar](max) NULL,
 	[Date]  [datetime] NULL,
 	[Actions] [varchar](max) NULL,
-	[ReportedBy] [int] NOT NULL,
+	[ReportedBy] [varchar](max) NOT NULL,
 	[Reason] [varchar](max) NULL,
 	[UnderlyingReason] [varchar](max) NULL,
 	[CorrectiveActions] [varchar](max) NULL,
