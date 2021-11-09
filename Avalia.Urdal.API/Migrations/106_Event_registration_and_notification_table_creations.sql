@@ -32,3 +32,18 @@
 
 Alter table [SharePointSetting]
 Add [Events_Base_Folder_Id] [varchar](max) NULL;
+
+CREATE TABLE [dbo].[EventNotification](
+	[Id] [int] IDENTITY(1,1) NOT NULL,
+	[Responsible] [int] NOT NULL,
+	[CopyTo] [varchar](max) NULL,
+	[SendReminderToResponsible] [bit] NOT NULL,
+	[SendReminderToCopyToPersons] [bit] NOT NULL,
+	[SendReminderToAuthor] [bit] NOT NULL,
+	[SendReminderToAll] [bit] NOT NULL,
+	[DaysBeforeSendReminder]  [int] NULL,
+ CONSTRAINT [PK_EventNotification] PRIMARY KEY CLUSTERED 
+(
+	[Id] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
+) ON [PRIMARY];
