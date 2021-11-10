@@ -24,12 +24,15 @@ namespace Avalia.Urdal.API.Controllers
     public class EventsController : ControllerBase
     {
         private readonly IDBRepository<Event> _dBRepository;
+        private readonly IDBRepository<EventNotificationSetting> _notificationSettingRepository;
         private readonly ISharePointGraphServices _sharePointGraphServices;
         private readonly ISharePointFolderServices _sharePointFolderServices;
         public EventsController(IDBRepository<Event> dBRepository,
+            IDBRepository<EventNotificationSetting> notificationSettingRepository,
             ISharePointGraphServices sharePointGraphServices,
             ISharePointFolderServices sharePointFolderServices)
         {
+            _notificationSettingRepository = notificationSettingRepository;
             _dBRepository = dBRepository;
             _sharePointGraphServices = sharePointGraphServices;
             _sharePointFolderServices = sharePointFolderServices;
@@ -42,7 +45,7 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet("{id}")]
-        public ActionResult<Event> Get([FromServices] ISharePointFolderServices sharePointFolderServices, int id)
+        public ActionResult<Event> Get(int id)
         {
             var obj = _dBRepository.GetSingle(x => x.Id == id);
             if (obj != null)
@@ -65,12 +68,45 @@ namespace Avalia.Urdal.API.Controllers
 
 
         [HttpPost]
-        public ActionResult<Event> Post([FromServices] ISharePointFolderServices sharePointFolderServices, Event obj)
+        public ActionResult<Event> Post([FromServices] ISmtpConfiguration _smtpConfiguration,
+                                        [FromServices] IDBRepository<User> userRepository,
+                                        [FromServices] ISharePointFolderServices sharePointFolderServices, Event obj)
         {
             //sync to sharepoint
             obj = sharePointFolderServices.SyncEventsFolder(obj);
 
             var newObj = _dBRepository.Add(obj);
+            var notificationObj = _notificationSettingRepository.GetSingle(x => x.Id != 0);
+            if (notificationObj != null)
+            {
+                if (notificationObj.SendReminderToResponsible && (newObj.Responsible != null || newObj.Responsible != 0))
+                {
+                    var userObj = userRepository.GetSingle(x => x.Id == newObj.Responsible);
+                    if (userObj != null && !string.IsNullOrEmpty(userObj.Email))
+                    {
+                        var subject = "New Event Registered";
+                        var body = $"Hi {userObj.Name}, you have been assigned for event";
+                        
+                        MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, new List<string>() { userObj.Email }, null, null, subject, body, null);
+                    }
+                }
+
+                if (notificationObj.SendReminderToCopyToPersons && !string.IsNullOrEmpty(newObj.CopyTo))
+                {
+                    var to = newObj.CopyTo.Split(',').ToList();
+                    if (to != null && to.Count > 0)
+                    {
+                        var users = userRepository.GetMultiple(x => to.Contains(x.Email));
+                        if (users != null && users.Count > 0)
+                        {
+                            var subject = "New Event Registered";
+                            var body = $"New Event is created";
+
+                            MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, to, null, null, subject, body, null);
+                        }
+                    }
+                }
+            }
             return newObj;
         }
 

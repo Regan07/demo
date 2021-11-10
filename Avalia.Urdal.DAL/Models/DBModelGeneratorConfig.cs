@@ -1471,15 +1471,15 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
-    /// A class which represents the EventNotification table.
+    /// A class which represents the EventNotificationSetting table.
     /// </summary>
-    [Table("EventNotification", Schema = "dbo")]
-    public partial class EventNotification
+    [Table("EventNotificationSetting", Schema = "dbo")]
+    public partial class EventNotificationSetting
     {
         [Key]
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
         public virtual int Id { get; set; }
-        public virtual int Responsible { get; set; }
+        public virtual string Responsible { get; set; }
         public virtual string CopyTo { get; set; }
         public virtual bool SendReminderToResponsible { get; set; }
         public virtual bool SendReminderToCopyToPersons { get; set; }

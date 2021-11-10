@@ -33,9 +33,9 @@
 Alter table [SharePointSetting]
 Add [Events_Base_Folder_Id] [varchar](max) NULL;
 
-CREATE TABLE [dbo].[EventNotification](
+CREATE TABLE [dbo].[EventNotificationSetting](
 	[Id] [int] IDENTITY(1,1) NOT NULL,
-	[Responsible] [int] NOT NULL,
+	[Responsible] [varchar](max) NULL,
 	[CopyTo] [varchar](max) NULL,
 	[SendReminderToResponsible] [bit] NOT NULL,
 	[SendReminderToCopyToPersons] [bit] NOT NULL,

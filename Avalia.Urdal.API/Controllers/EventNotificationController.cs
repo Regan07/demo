@@ -11,16 +11,16 @@ namespace Avalia.Urdal.API.Controllers
     [ApiController]
     public class EventNotificationController : ControllerBase
     {
-        private readonly IDBRepository<EventNotification> _dBRepository;
+        private readonly IDBRepository<EventNotificationSetting> _dBRepository;
 
-        public EventNotificationController(IDBRepository<EventNotification> dBRepository)
+        public EventNotificationController(IDBRepository<EventNotificationSetting> dBRepository)
         {
             _dBRepository = dBRepository;
         }
 
         [Authorize]
         [HttpGet]
-        public ActionResult<EventNotification> Get()
+        public ActionResult<EventNotificationSetting> Get()
         {
             var obj = _dBRepository.GetSingle(x => x.Id != 0);
             if (obj != null)
@@ -29,14 +29,14 @@ namespace Avalia.Urdal.API.Controllers
             }
             else
             {
-                return new EventNotification();
+                return new EventNotificationSetting();
             }
         }
 
 
         [Authorize]
         [HttpPost]
-        public ActionResult<EventNotification> Post(EventNotification notification)
+        public ActionResult<EventNotificationSetting> Post(EventNotificationSetting notification)
         {
             var obj = _dBRepository.GetSingle(x => x.Id != 0);
             if (obj == null)
