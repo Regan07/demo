@@ -62,7 +62,34 @@ namespace Avalia.Urdal.DAL.Models
 
 
     }
+    /// <summary>
+    /// A class which represents the L_DeviationCategory table.
+    /// </summary>
+    [Table("EventCategory", Schema = "dbo")]
+    public partial class EventCategory
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual bool? IsActive { get; set; }
+        public virtual int? Position { get; set; }
+        public virtual bool? Is_Default { get; set; }
+    }
 
+    /// <summary>
+    /// A class which represents the DeviationLocation table.
+    /// </summary>
+    [Table("EventLocation", Schema = "dbo")]
+    public partial class EventLocation
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual bool? Active { get; set; }
+        public virtual bool? Is_Default { get; set; }
+    }
 
     /// <summary>
     /// A class which represents the ProductType table.
@@ -1934,7 +1961,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Title { get; set; }
         public virtual int? ProjectId { get; set; }
         public virtual string Number { get; set; }
-        public virtual string Location { get; set; }
+        public virtual int? LocationId { get; set; }
         public virtual int? CategoryId { get; set; }
         public virtual double? EstCost { get; set; }
         public virtual DateTime? Deadline { get; set; }

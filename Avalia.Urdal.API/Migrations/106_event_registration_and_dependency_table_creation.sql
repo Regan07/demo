@@ -4,7 +4,7 @@
 	[Title] [varchar](200) NOT NULL,
 	[ProjectId] [int] NULL,
 	[Number] [varchar](100) NOT NULL,
-	[Location] [varchar](600) NULL,
+	[LocationId] [int] NULL,
 	[CategoryId] [int] NULL,
 	[EstCost]  [float] NULL,
 	[Deadline]  [datetime] NULL,
@@ -30,8 +30,6 @@
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
 ) ON [PRIMARY];
 
-Alter table [SharePointSetting]
-Add [Events_Base_Folder_Id] [varchar](max) NULL;
 
 CREATE TABLE [dbo].[EventNotificationSetting](
 	[Id] [int] IDENTITY(1,1) NOT NULL,
@@ -48,3 +46,30 @@ CREATE TABLE [dbo].[EventNotificationSetting](
 	[Id] ASC
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
 ) ON [PRIMARY];
+
+CREATE TABLE [dbo].[EventCategory](
+	[Id] [int] IDENTITY(1,1) NOT NULL,
+	[Name] [varchar](max) NULL,
+	[IsActive] [bit] NOT NULL,
+	[Is_Default] [bit] NOT NULL,
+	[Position]  [int] NULL,
+ CONSTRAINT [PK_EventCategory] PRIMARY KEY CLUSTERED 
+(
+	[Id] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
+) ON [PRIMARY];
+
+CREATE TABLE [dbo].[EventLocation](
+	[Id] [int] IDENTITY(1,1) NOT NULL,
+	[Name] [varchar](max) NULL,
+	[IsActive] [bit] NOT NULL,
+	[Is_Default] [bit] NOT NULL,
+ CONSTRAINT [PK_EventLocation] PRIMARY KEY CLUSTERED 
+(
+	[Id] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
+) ON [PRIMARY];
+
+
+Alter table [SharePointSetting]
+Add [Events_Base_Folder_Id] [varchar](max) NULL;

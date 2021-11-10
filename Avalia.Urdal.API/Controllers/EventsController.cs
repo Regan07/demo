@@ -16,6 +16,7 @@ using System.Net.Http.Headers;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
 using Newtonsoft.Json;
+using Avalia.Urdal.API.Services.Interface;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -26,14 +27,17 @@ namespace Avalia.Urdal.API.Controllers
     {
         private readonly IDBRepository<Event> _dBRepository;
         private readonly IDBRepository<EventNotificationSetting> _notificationSettingRepository;
+        private readonly IDBRepository<OrderCategory> _orderCategoryRepository;
         private readonly ISharePointGraphServices _sharePointGraphServices;
         private readonly ISharePointFolderServices _sharePointFolderServices;
         public EventsController(IDBRepository<Event> dBRepository,
             IDBRepository<EventNotificationSetting> notificationSettingRepository,
+            IDBRepository<OrderCategory> orderCategoryRepository,
             ISharePointGraphServices sharePointGraphServices,
             ISharePointFolderServices sharePointFolderServices)
         {
             _notificationSettingRepository = notificationSettingRepository;
+            _orderCategoryRepository = orderCategoryRepository;
             _dBRepository = dBRepository;
             _sharePointGraphServices = sharePointGraphServices;
             _sharePointFolderServices = sharePointFolderServices;
@@ -67,7 +71,83 @@ namespace Avalia.Urdal.API.Controllers
             return result;
         }
 
+        [HttpPost]
+        [Route("get_chart_data")]
+        public ActionResult<EventChartResult> GetChartData([FromServices] IEventServices deviationServices, EventChartFilter filter)
+        {
+            var dataPerCategory = deviationServices.GetDeviationChartResultPerCategories(filter);
+            var dataPerLocation = deviationServices.GetDeviationChartResultPerLocations(filter);
+            EventChartResult deviationChartResult = new EventChartResult();
+            deviationChartResult.DeviationChartResultPerCategories = dataPerCategory;
+            deviationChartResult.DeviationChartResultPerLocations = dataPerLocation;
+            return deviationChartResult;
+        }
 
+        [HttpPost]
+        [Route("get_chart_data_per_category")]
+        public ActionResult<List<EventChartResultPerCategory>> GetChartDataPerCategory([FromServices] IEventServices deviationServices, EventChartFilter filter)
+        {
+            var dataPerCategory = deviationServices.GetDeviationChartResultPerCategories(filter);
+            return dataPerCategory;
+        }
+
+        [HttpPost]
+        [Route("get_chart_data_per_location")]
+        public ActionResult<List<EventChartResultPerLocation>> GetChartDataPerLocation([FromServices] IEventServices deviationServices, EventChartFilter filter)
+        {
+            var dataPerLocation = deviationServices.GetDeviationChartResultPerLocations(filter);
+            return dataPerLocation;
+        }
+
+        /*[HttpPost]
+        [Route("get_chart_data")]
+        public ActionResult<EventChartResponse> GetChartResult(EventChartRequest obj)
+        {
+            var result = new EventChartResponse();
+            result.Names = new List<string>();
+            result.Result = new List<EventChartReportValue>();
+            if (obj.From != null && obj.To != null)
+            {
+                var events = _dBRepository.GetMultiple(x => (x.Date != null && x.CategoryId != null && ((x.Date > obj.From && x.Date < obj.To) || (x.Date == obj.From && x.Date == obj.To))));
+                if (obj.ChartType == 1)
+                {
+                    var categories = _orderCategoryRepository.GetAll();
+                    var grouped_by_status = events.GroupBy(x => x.Status);
+                    foreach (var group in grouped_by_status)
+                    {
+                        if (group.Key != 0 && group.Key != null)
+                        {
+                            var sameStatusEvents = group.ToList();
+                            var reportValue = new EventChartReportValue();
+                            reportValue.Label = categories.Find(x => x.Id == group.Key).Name;
+                            reportValue.Data = new List<int>();
+                            var groupeded_by_category = sameStatusEvents.GroupBy(x => x.CategoryId);
+                            *//*foreach (var group in grouped_by_status)
+                            { 
+
+                            }*/
+                                /*grouppedActivityHourDetailModel.Date = sameActivityHours.Max(x => x.Date);
+                                grouppedActivityHourDetailModel.Hours = sameActivityHours.Sum(x => x.Hours ?? 0);
+                                grouppedActivityHourDetailModel.ToInvoice = sameActivityHours.Sum(x => x.ToInvoice ?? 0);
+                                grouppedActivityHourDetailModel.Task_Name = hourObj.Task_Name;
+                                grouppedActivityHourDetailModel.TaskId = hourObj.TaskId;*//*
+                                // hourRecord.Hours.Add(grouppedActivityHourDetailModel);
+
+                            }
+                        *//*else
+                        {
+                            hourRecord.Hours.AddRange(hour.ToList());
+                        }*//*
+                    }
+                }
+                if (obj.ChartType == 2)
+                {
+
+                }
+            }
+            return result;
+        }
+*/
         [HttpPost]
         public ActionResult<Event> Post([FromServices] ISmtpConfiguration _smtpConfiguration,
                                         [FromServices] IDBRepository<User> userRepository,

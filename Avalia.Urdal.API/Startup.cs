@@ -350,6 +350,13 @@ namespace Avalia.Urdal.API
 
             services.AddScoped<IDBRepository<EventNotificationSetting>, DBRepository<EventNotificationSetting>>();
             services.AddScoped<IPDOData<EventNotificationSetting>, PDOData<EventNotificationSetting>>();
+
+            services.AddScoped<IDBRepository<EventCategory>, DBRepository<EventCategory>>();
+            services.AddScoped<IPDOData<EventCategory>, PDOData<EventCategory>>();
+
+            services.AddScoped<IDBRepository<EventLocation>, DBRepository<EventLocation>>();
+            services.AddScoped<IPDOData<EventLocation>, PDOData<EventLocation>>();
+
         }
 
         // This method gets called by the runtime. Use this method to configure the HTTP request pipeline.

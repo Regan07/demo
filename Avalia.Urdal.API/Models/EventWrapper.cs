@@ -1,0 +1,48 @@
+﻿using Avalia.Urdal.DAL.Models;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+
+namespace Avalia.Urdal.API.Models
+{
+    public class EventWrapper
+    {
+        public int Status { get; set; }
+    }
+
+    public class EventChartFilter
+    {
+        public int? Year { get; set; }
+        public int? Month { get; set; }
+        public int? Date { get; set; }
+    }
+
+    public class EventChartResult
+    {
+        public List<EventChartResultPerCategory> DeviationChartResultPerCategories { get; set; }
+        public List<EventChartResultPerLocation> DeviationChartResultPerLocations { get; set; }
+    }
+
+    public class EventChartResultPerCategory
+    {
+        public int CategoryId { get; set; }
+        public string En_CategoryName { get; set; }
+        public string No_CategoryName { get; set; }
+        public List<EventsCountPerStatus> Events { get; set; }
+    }
+
+    public class EventChartResultPerLocation
+    {
+        public int LocationId { get; set; }
+        public string LocationName { get; set; }
+        public List<EventsCountPerStatus> Events { get; set; }
+    }
+
+    public class EventsCountPerStatus
+    {
+        public int Status_Id { get; set; }
+        public int Count { get; set; }
+    }
+
+}
