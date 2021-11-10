@@ -3,7 +3,7 @@
 	[Type] [int] NULL,
 	[Title] [varchar](200) NOT NULL,
 	[ProjectId] [int] NULL,
-	[Sort_Order] [int](100) NULL,
+	[Sort_Order] [int] NULL,
 	[Number] [varchar](100) NOT NULL,
 	[LocationId] [int] NULL,
 	[CategoryId] [int] NULL,
