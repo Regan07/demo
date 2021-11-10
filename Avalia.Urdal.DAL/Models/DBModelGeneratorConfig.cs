@@ -87,7 +87,7 @@ namespace Avalia.Urdal.DAL.Models
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
         public virtual int Id { get; set; }
         public virtual string Name { get; set; }
-        public virtual bool? Active { get; set; }
+        public virtual bool? IsActive { get; set; }
         public virtual bool? Is_Default { get; set; }
     }
 
@@ -1958,6 +1958,7 @@ namespace Avalia.Urdal.DAL.Models
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
         public virtual int Id { get; set; }
         public virtual int? Type { get; set; }
+        public virtual int? Sort_Order { get; set; }
         public virtual string Title { get; set; }
         public virtual int? ProjectId { get; set; }
         public virtual string Number { get; set; }
@@ -1969,6 +1970,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? Status { get; set; }
         public virtual string Description { get; set; }
         public virtual DateTime? Date { get; set; }
+        public virtual DateTime? ModifiedAt { get; set; }
         public virtual string Actions { get; set; }
         public virtual string ReportedBy { get; set; }
         public virtual string Reason { get; set; }
