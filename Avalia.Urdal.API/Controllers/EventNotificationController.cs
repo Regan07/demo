@@ -41,10 +41,11 @@ namespace Avalia.Urdal.API.Controllers
             var obj = _dBRepository.GetSingle(x => x.Id != 0);
             if (obj == null)
             {
-                obj = _dBRepository.Add(obj);
+                obj = _dBRepository.Add(notification);
             }
             else
             {
+                obj.Status = notification.Status;
                 obj.CopyTo = notification.CopyTo;
                 obj.DaysBeforeSendReminder = notification.DaysBeforeSendReminder;
                 obj.Responsible = notification.Responsible;

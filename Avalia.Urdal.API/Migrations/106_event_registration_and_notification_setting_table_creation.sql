@@ -42,6 +42,7 @@ CREATE TABLE [dbo].[EventNotificationSetting](
 	[SendReminderToAuthor] [bit] NOT NULL,
 	[SendReminderToAll] [bit] NOT NULL,
 	[DaysBeforeSendReminder]  [int] NULL,
+	[Status]  [int] NULL,
  CONSTRAINT [PK_EventNotification] PRIMARY KEY CLUSTERED 
 (
 	[Id] ASC

@@ -1486,6 +1486,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool SendReminderToAuthor { get; set; }
         public virtual bool SendReminderToAll { get; set; }
         public virtual int? DaysBeforeSendReminder { get; set; }
+        public virtual int? Status { get; set; }
     }
 
 
