@@ -11,6 +11,16 @@ namespace Avalia.Urdal.API.Models
         public int Status { get; set; }
     }
 
+    public class EventFilterWrapper
+    {
+        public List<int> LocationIds { get; set; }
+        public List<int> CategoryIds { get; set; }
+        public List<int> Status { get; set; }
+        public List<int> Severity { get; set; }
+        public DateTime Deadline { get; set; }
+        public List<int> ResponsibleIds { get; set; }
+    }
+
     public class EventChartFilter
     {
         public int? Year { get; set; }

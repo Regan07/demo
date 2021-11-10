@@ -26,6 +26,7 @@ using AutoMapper;
 using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.ReportServices.Interfaces;
 using Avalia.Urdal.API.ReportServices;
+using Avalia.Urdal.API.Services.Interface;
 
 namespace Avalia.Urdal.API
 {
@@ -130,7 +131,8 @@ namespace Avalia.Urdal.API
             services.AddScoped<ISecondarySharePointGraphServices, SecondarySharePointGraphServices>();
             services.AddScoped<IOrderServices, OrderServices>();
             services.AddScoped<IHtmlToPdfConverter, HtmlToPdfConverter>();
-            services.AddScoped<IChecklistApiServices, ChecklistApiServices>();
+            services.AddScoped<IEventServices, EventServices>();
+            services.AddScoped<IChecklistApiServices, ChecklistApiServices>(); 
             //db entities
 
             services.AddScoped<IDBProcedureRepository, DBProcedureRepository>();

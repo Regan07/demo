@@ -99,6 +99,42 @@ namespace Avalia.Urdal.API.Controllers
             return dataPerLocation;
         }
 
+        [HttpPost]
+        [Route("filter")]
+        public ActionResult<List<Event>> Filter(EventFilterWrapper filter)
+        {
+            var allEvents = _dBRepository.GetAll();
+            if (filter != null)
+            {
+                if (filter.Status != null && filter.Status.Count > 0)
+                {
+                    allEvents = allEvents.Where(x => (x.Status != null && filter.Status.Contains((int)x.Status))).ToList();
+                }
+                if (filter.LocationIds != null && filter.LocationIds.Count > 0)
+                {
+                    allEvents = allEvents.Where(x => (x.LocationId != null && filter.LocationIds.Contains((int)x.LocationId))).ToList();
+                }
+                if (filter.CategoryIds != null && filter.CategoryIds.Count > 0)
+                {
+                    allEvents = allEvents.Where(x => (x.CategoryId != null && filter.CategoryIds.Contains((int)x.CategoryId))).ToList();
+                }
+                if (filter.Severity != null && filter.Severity.Count > 0)
+                {
+                    allEvents = allEvents.Where(x => (x.Severity != null && filter.Severity.Contains((int)x.Severity))).ToList();
+                }
+                if (filter.ResponsibleIds != null && filter.ResponsibleIds.Count > 0)
+                {
+                    allEvents = allEvents.Where(x => (filter.ResponsibleIds.Contains(x.Responsible))).ToList();
+                }
+                if (filter.Deadline != null)
+                {
+                    allEvents = allEvents.Where(x => (x.Deadline == null && x.Deadline == filter.Deadline)).ToList();
+                }
+
+            }
+            return allEvents.OrderBy(x => x.Sort_Order).ToList();
+        }
+
         /*[HttpPost]
         [Route("get_chart_data")]
         public ActionResult<EventChartResponse> GetChartResult(EventChartRequest obj)
@@ -126,27 +162,27 @@ namespace Avalia.Urdal.API.Controllers
                             { 
 
                             }*/
-                                /*grouppedActivityHourDetailModel.Date = sameActivityHours.Max(x => x.Date);
-                                grouppedActivityHourDetailModel.Hours = sameActivityHours.Sum(x => x.Hours ?? 0);
-                                grouppedActivityHourDetailModel.ToInvoice = sameActivityHours.Sum(x => x.ToInvoice ?? 0);
-                                grouppedActivityHourDetailModel.Task_Name = hourObj.Task_Name;
-                                grouppedActivityHourDetailModel.TaskId = hourObj.TaskId;*//*
-                                // hourRecord.Hours.Add(grouppedActivityHourDetailModel);
+        /*grouppedActivityHourDetailModel.Date = sameActivityHours.Max(x => x.Date);
+        grouppedActivityHourDetailModel.Hours = sameActivityHours.Sum(x => x.Hours ?? 0);
+        grouppedActivityHourDetailModel.ToInvoice = sameActivityHours.Sum(x => x.ToInvoice ?? 0);
+        grouppedActivityHourDetailModel.Task_Name = hourObj.Task_Name;
+        grouppedActivityHourDetailModel.TaskId = hourObj.TaskId;*//*
+        // hourRecord.Hours.Add(grouppedActivityHourDetailModel);
 
-                            }
-                        *//*else
-                        {
-                            hourRecord.Hours.AddRange(hour.ToList());
-                        }*//*
-                    }
-                }
-                if (obj.ChartType == 2)
-                {
+    }
+*//*else
+{
+    hourRecord.Hours.AddRange(hour.ToList());
+}*//*
+}
+}
+if (obj.ChartType == 2)
+{
 
-                }
-            }
-            return result;
-        }
+}
+}
+return result;
+}
 */
         [HttpPost]
         public ActionResult<Event> Post([FromServices] ISmtpConfiguration _smtpConfiguration,
