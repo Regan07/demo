@@ -15,6 +15,7 @@ using Microsoft.Extensions.Configuration;
 using System.Net.Http.Headers;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
+using Newtonsoft.Json;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -77,6 +78,7 @@ namespace Avalia.Urdal.API.Controllers
 
             var newObj = _dBRepository.Add(obj);
             var notificationObj = _notificationSettingRepository.GetSingle(x => x.Id != 0);
+            var noti = _notificationSettingRepository.GetAll();
             if (notificationObj != null)
             {
                 if (notificationObj.SendReminderToResponsible && (newObj.Responsible != null || newObj.Responsible != 0))
@@ -93,7 +95,7 @@ namespace Avalia.Urdal.API.Controllers
 
                 if (notificationObj.SendReminderToCopyToPersons && !string.IsNullOrEmpty(newObj.CopyTo))
                 {
-                    var to = newObj.CopyTo.Split(',').ToList();
+                    var to = JsonConvert.DeserializeObject<List<string>>(newObj.CopyTo);
                     if (to != null && to.Count > 0)
                     {
                         var users = userRepository.GetMultiple(x => to.Contains(x.Email));
