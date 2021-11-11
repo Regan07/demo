@@ -126,7 +126,7 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     allEvents = allEvents.Where(x => (filter.ResponsibleIds.Contains(x.Responsible))).ToList();
                 }
-                if (filter.Deadline != null)
+                if (filter.Deadline != null && filter.Deadline.ToString() != "01-01-0001 00:00:00")
                 {
                     allEvents = allEvents.Where(x => (x.Deadline == null && x.Deadline == filter.Deadline)).ToList();
                 }
