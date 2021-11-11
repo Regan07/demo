@@ -1,4 +1,5 @@
 ﻿using Avalia.Urdal.DAL.Models;
+using ProcessDrive.Libs.PDOData.Models;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -11,6 +12,12 @@ namespace Avalia.Urdal.API.Models
         public int Status { get; set; }
     }
 
+    public class EventViewModel : Event
+    {
+        public string Eventlocation_Name { get; set; }
+        public string EventCategory_Name { get; set; }
+        public string Order_Number { get; set; }
+    }
     public class EventFilterWrapper
     {
         public List<int> LocationIds { get; set; }

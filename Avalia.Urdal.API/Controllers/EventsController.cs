@@ -17,6 +17,7 @@ using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
 using Newtonsoft.Json;
 using Avalia.Urdal.API.Services.Interface;
+using AutoMapper;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -26,18 +27,24 @@ namespace Avalia.Urdal.API.Controllers
     public class EventsController : ControllerBase
     {
         private readonly IDBRepository<Event> _dBRepository;
+        private readonly IDBRepository<EventLocation> _eventLocationRepository;
+        private readonly IDBRepository<EventCategory> _eventCategoryRepository;
         private readonly IDBRepository<EventNotificationSetting> _notificationSettingRepository;
-        private readonly IDBRepository<OrderCategory> _orderCategoryRepository;
+        private readonly IDBRepository<Order> _orderRepository;
         private readonly ISharePointGraphServices _sharePointGraphServices;
         private readonly ISharePointFolderServices _sharePointFolderServices;
         public EventsController(IDBRepository<Event> dBRepository,
             IDBRepository<EventNotificationSetting> notificationSettingRepository,
-            IDBRepository<OrderCategory> orderCategoryRepository,
+            IDBRepository<Order> orderRepository,
+            IDBRepository<EventLocation> eventLocationRepository,
+            IDBRepository<EventCategory> eventCategoryRepository,
             ISharePointGraphServices sharePointGraphServices,
             ISharePointFolderServices sharePointFolderServices)
         {
+            _eventLocationRepository = eventLocationRepository;
+            _eventCategoryRepository = eventCategoryRepository;
+            _orderRepository = orderRepository;
             _notificationSettingRepository = notificationSettingRepository;
-            _orderCategoryRepository = orderCategoryRepository;
             _dBRepository = dBRepository;
             _sharePointGraphServices = sharePointGraphServices;
             _sharePointFolderServices = sharePointFolderServices;
@@ -101,8 +108,10 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("filter")]
-        public ActionResult<List<Event>> Filter(EventFilterWrapper filter)
+        public ActionResult<List<EventViewModel>> Filter([FromServices] IMapper mapper, 
+                                        EventFilterWrapper filter)
         {
+            var result = new List<EventViewModel>();
             var allEvents = _dBRepository.GetAll();
             if (filter != null)
             {
@@ -126,13 +135,28 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     allEvents = allEvents.Where(x => (filter.ResponsibleIds.Contains(x.Responsible))).ToList();
                 }
-                if (filter.Deadline != null)
+                if (filter.Deadline != null && filter.Deadline.ToString() != "01-01-0001 00:00:00")
                 {
                     allEvents = allEvents.Where(x => (x.Deadline == null && x.Deadline == filter.Deadline)).ToList();
                 }
 
             }
-            return allEvents.OrderBy(x => x.Sort_Order).ToList();
+            allEvents = allEvents.OrderBy(x => x.Sort_Order).ToList();
+            if (allEvents.Count > 0)
+            {
+                var orders = _orderRepository.GetAll();
+                var eventLocations = _eventLocationRepository.GetAll();
+                var eventCategories = _eventCategoryRepository.GetAll();
+                allEvents.ForEach(x =>
+                {
+                    EventViewModel eventView = mapper.Map<EventViewModel>(x);
+                    eventView.Order_Number = orders.Find(y => y.Id == x.ProjectId)?.Number.ToString();
+                    eventView.EventCategory_Name = eventCategories.Find(y => y.Id == x.CategoryId)?.Name;
+                    eventView.Eventlocation_Name = eventLocations.Find(y => y.Id == x.LocationId)?.Name;
+                    result.Add(eventView);
+                });
+            }
+            return result;
         }
 
         /*[HttpPost]
