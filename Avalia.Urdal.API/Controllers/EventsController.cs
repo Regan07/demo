@@ -270,6 +270,27 @@ return result;
             }
         }
 
+        [HttpPost]
+        [Route("bulk_save")]
+        public ActionResult<bool> BulkUpdate(List<Event> list)
+        {
+            if (list != null)
+            {
+                for (int i = 0; i < list.Count; i++)
+                {
+                    if (list[i].Id != 0)
+                    {
+                        _dBRepository.Update(list[i]);
+                    }
+                    else
+                    {
+                        _dBRepository.Add(list[i]);
+                    }
+                }
+            }
+            return true;
+        }
+
         [HttpDelete]
         [Route("delete_multiple")]
         public ActionResult<bool> DeleteMultiple(MultipleIntIds ids)
