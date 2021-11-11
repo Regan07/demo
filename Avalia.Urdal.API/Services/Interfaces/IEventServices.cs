@@ -1,4 +1,5 @@
 ﻿using Avalia.Urdal.API.Models;
+using Avalia.Urdal.DAL.Models;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -11,5 +12,6 @@ namespace Avalia.Urdal.API.Services.Interface
         List<EventChartResultPerCategory> GetDeviationChartResultPerCategories(EventChartFilter filter);
         List<EventChartResultPerLocation> GetDeviationChartResultPerLocations(EventChartFilter filter);
         string CreateReport(int id, string firstFilePath);
+        string GenerateXlsx(List<Event> records, List<EventCategory> eventCategories, List<EventLocation> eventLocations);
     }
 }

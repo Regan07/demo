@@ -1,8 +1,10 @@
-﻿using Avalia.Urdal.API.Models;
+﻿using Avalia.Urdal.API.Helpers;
+using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interface;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Microsoft.Extensions.Configuration;
+using OfficeOpenXml;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -119,10 +121,62 @@ namespace Avalia.Urdal.API.Services
             return deviationChartResultPerLocations;
         }
 
+        public string GenerateXlsx(List<Event> records, List<EventCategory> eventCategories, List<EventLocation> eventLocations)
+        {
+            string tempDir = CommonHelper.GetTempFolderPath();
+            string filePath = tempDir + "Rapport_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
+            FileInfo file = new FileInfo(filePath);
+            using (ExcelPackage package = new ExcelPackage(file))
+            {
+                // add a new worksheet to the empty workbook
+                ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("Rapport");
+                int row = 0;
+                //headers
+                row++;
+                worksheet.Cells[$"A{row}"].Value = "Title";
+                worksheet.Cells[$"A{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"B{row}"].Value = "Type";
+                worksheet.Cells[$"B{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"c{row}"].Value = "Number";
+                worksheet.Cells[$"c{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"D{row}"].Value = "Location";
+                worksheet.Cells[$"D{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"E{row}"].Value = "Category";
+                worksheet.Cells[$"E{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"F{row}"].Value = "Est. Cost";
+                worksheet.Cells[$"F{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"G{row}"].Value = "Deadline";
+                worksheet.Cells[$"G{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"H{row}"].Value = "Severity";
+                worksheet.Cells[$"H{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"I{row}"].Value = "Reason";
+                worksheet.Cells[$"I{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"J{row}"].Value = "Description";
+                worksheet.Cells[$"J{row}"].Style.Font.Bold = true;
+
+                foreach (var item in records)
+                {
+                    row++;
+                    worksheet.Cells[$"A{row}"].Value = item.Title;
+                    worksheet.Cells[$"B{row}"].Value = item.Type;
+                    worksheet.Cells[$"C{row}"].Value = item.Number;
+                    worksheet.Cells[$"D{row}"].Value = eventLocations.Find(x => x.Id == item.LocationId)?.Name;
+                    worksheet.Cells[$"E{row}"].Value = eventCategories.Find(x => x.Id == item.CategoryId)?.Name;
+                    worksheet.Cells[$"F{row}"].Value = item.EstCost;
+                    worksheet.Cells[$"G{row}"].Value = item.Deadline;
+                    worksheet.Cells[$"H{row}"].Value = item.Severity;
+                    worksheet.Cells[$"I{row}"].Value = item.Reason;
+                    worksheet.Cells[$"J{row}"].Value = item.Description;
+                }
+
+                package.Save(); //Save the workbook.
+            }
+            return filePath;
+        }
+
         public string CreateReport(int id, string firstFilePath)//deviation id
         {
-            return null;
-            /*var tempPath = CommonHelper.GetTempFolderPath();
+            var tempPath = CommonHelper.GetTempFolderPath();
             string filesLocation = tempPath + $"deviation_{id}/";
 
             if (!Directory.Exists(filesLocation))
@@ -130,7 +184,7 @@ namespace Avalia.Urdal.API.Services
                 Directory.CreateDirectory(filesLocation);
             }
 
-            var attachments = _attachmentsManipulations.GetMultiple(x => x.Event_Id == id);
+            /*var attachments = _attachmentsManipulations.GetMultiple(x => x.Event_Id == id);
             foreach (var obj in attachments)
             {
                 string storagePath = _configuration["FilesStorageLocation"];
@@ -140,7 +194,7 @@ namespace Avalia.Urdal.API.Services
                 {
                     File.Copy(filePath, destFilePath);
                 }
-            }
+            }*/
 
             string firstFileName = Path.GetFileName(firstFilePath);
             string firstFileDestFilePath = filesLocation + firstFileName;
@@ -177,7 +231,7 @@ namespace Avalia.Urdal.API.Services
                 {
                     throw new Exception("Something went wrong during pdf conversion!");
                 }
-            }*/
+            }
         }
 
         private List<Event> GetEvents(EventChartFilter filter)

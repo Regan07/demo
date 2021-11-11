@@ -18,6 +18,7 @@ using ProcessDrive.Libs.PDOData.Models;
 using Newtonsoft.Json;
 using Avalia.Urdal.API.Services.Interface;
 using AutoMapper;
+using Shark.PdfConvert;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -33,14 +34,17 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<Order> _orderRepository;
         private readonly ISharePointGraphServices _sharePointGraphServices;
         private readonly ISharePointFolderServices _sharePointFolderServices;
+        private readonly IConfiguration _configuration;
         public EventsController(IDBRepository<Event> dBRepository,
             IDBRepository<EventNotificationSetting> notificationSettingRepository,
             IDBRepository<Order> orderRepository,
+            IConfiguration configuration,
             IDBRepository<EventLocation> eventLocationRepository,
             IDBRepository<EventCategory> eventCategoryRepository,
             ISharePointGraphServices sharePointGraphServices,
             ISharePointFolderServices sharePointFolderServices)
         {
+            _configuration = configuration;
             _eventLocationRepository = eventLocationRepository;
             _eventCategoryRepository = eventCategoryRepository;
             _orderRepository = orderRepository;
@@ -104,6 +108,49 @@ namespace Avalia.Urdal.API.Controllers
         {
             var dataPerLocation = deviationServices.GetDeviationChartResultPerLocations(filter);
             return dataPerLocation;
+        }
+
+        [HttpPost]
+        [Route("generate_report/file_type")]
+        public ActionResult<string> CreateReport([FromServices] IEventServices deviationServices, List<int> ids, HtmlContentModel htmlContent, string file_type)
+        {
+            if (file_type == "PDF")
+            {
+               return Path.GetFileName(GeneratePdfReport(htmlContent.Content));
+            }
+            if (file_type == "EXCEL")
+            {
+                var events = _dBRepository.GetMultiple(x => ids.Contains(x.Id));
+                var locations = _eventLocationRepository.GetAll();
+                var categories = _eventCategoryRepository.GetAll();
+                var tempPath = deviationServices.GenerateXlsx(events, categories, locations);
+                return Path.GetFileName(tempPath);
+
+            }
+            if (file_type == "PDF_WITH_ATTACHMENT")
+            {
+                string firstFilePath = GeneratePdfReport(htmlContent.Content);
+                var outputPath = deviationServices.CreateReport(ids[0], firstFilePath);
+                return Path.GetFileName(outputPath);
+            }
+            return null;
+        }
+        
+        private string GeneratePdfReport(string content)
+        {
+            string tempDir = CommonHelper.GetTempFolderPath();
+            string filePath = tempDir + "Event_Rapport" + DateTime.Now.ToString("dd.MM.yyyy.h.mm") + ".pdf";
+
+            string htmlContent = CommonHelper.Base64Decode(content);
+            PdfConvert.Convert(new PdfConversionSettings
+            {
+                Title = $"{_configuration["SystemName"]} Rapport",
+                Content = htmlContent,
+                OutputPath = filePath,
+                PdfToolPath = _configuration["WkHtmlExePath"]
+            });
+
+            return filePath;
         }
 
         [HttpPost]
