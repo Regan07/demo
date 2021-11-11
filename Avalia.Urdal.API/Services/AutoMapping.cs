@@ -26,6 +26,7 @@ namespace Avalia.Urdal.API.Services
             CreateMap<DrainFill, DrainFillHistory>();
             CreateMap<DrainFill, DrainFillViewModel>();
             CreateMap<Building, CustomerRelateBuildingModel>();
+            CreateMap<Event, EventViewModel>();
         }
     }
 }
