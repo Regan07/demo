@@ -296,7 +296,7 @@ return result;
 
         [HttpPost]
         [Route("bulk_save")]
-        public ActionResult<bool> BulkUpdate([FromBody] List<Event> list)
+        public ActionResult<bool> BulkUpdate([FromBody]List<Event> list)
         {
             if (list != null)
             {
