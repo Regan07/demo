@@ -111,14 +111,14 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
-        [Route("generate_report/file_type")]
+        [Route("generate_report/{file_type}")]
         public ActionResult<string> CreateReport([FromServices] IEventServices deviationServices, List<int> ids, HtmlContentModel htmlContent, string file_type)
         {
-            if (file_type == "PDF")
+            if (file_type == "pdf")
             {
                return Path.GetFileName(GeneratePdfReport(htmlContent.Content));
             }
-            if (file_type == "EXCEL")
+            if (file_type == "excel")
             {
                 var events = _dBRepository.GetMultiple(x => ids.Contains(x.Id));
                 var locations = _eventLocationRepository.GetAll();
@@ -127,7 +127,7 @@ namespace Avalia.Urdal.API.Controllers
                 return Path.GetFileName(tempPath);
 
             }
-            if (file_type == "PDF_WITH_ATTACHMENT")
+            if (file_type == "pdf_with_attachment")
             {
                 string firstFilePath = GeneratePdfReport(htmlContent.Content);
                 var outputPath = deviationServices.CreateReport(ids[0], firstFilePath);
@@ -262,7 +262,7 @@ return result;
         {
             //sync to sharepoint
             obj = sharePointFolderServices.SyncEventsFolder(obj);
-
+            obj.ModifiedAt = DateTime.Now;
             var newObj = _dBRepository.Add(obj);
             var notificationObj = _notificationSettingRepository.GetSingle(x => x.Id != 0);
             var noti = _notificationSettingRepository.GetAll();
@@ -305,8 +305,15 @@ return result;
             var obj = _dBRepository.GetSingle(x => x.Id == id);
             if (obj != null)
             {
+                DateTime oldReminderDate = (DateTime)obj.ReminderDate;
+                DateTime oldDate = (DateTime)obj.Date;
                 string oldTitle = obj.Title;
                 var newObj = _dBRepository.Update(obj, parameters);
+                if (oldReminderDate != newObj.ReminderDate || oldDate != newObj.Date)
+                {
+                    newObj.ModifiedAt = DateTime.Now;
+                    newObj = _dBRepository.Update(newObj);
+                }
                 if (string.IsNullOrEmpty(newObj.SharePoint_Id))
                 {
                     newObj = _sharePointFolderServices.SyncEventsFolder(newObj);
