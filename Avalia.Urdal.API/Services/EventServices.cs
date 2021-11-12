@@ -1,6 +1,7 @@
 ﻿using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interface;
+using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Microsoft.Extensions.Configuration;
@@ -16,6 +17,8 @@ namespace Avalia.Urdal.API.Services
 {
     public class EventServices : IEventServices
     {
+        private readonly ISharePointGraphServices _sharePointGraphServices;
+        private readonly ISharePointFolderServices _sharePointFolderServices;
         private readonly IDBRepository<Event> _deviationManipulations;
         private readonly IDBRepository<EventCategory> _categoriesManipulations;
         // private readonly IDBRepository<EventStatus> _statusManipulations;
@@ -26,8 +29,12 @@ namespace Avalia.Urdal.API.Services
         public EventServices(IDBRepository<Event> deviationManipulations,
             IDBRepository<EventCategory> categoriesManipulations,
             IDBRepository<EventLocation> locationManipulations,
+            ISharePointGraphServices sharePointGraphServices,
+            ISharePointFolderServices sharePointFolderServices,
             IConfiguration configuration)
         {
+            _sharePointFolderServices = sharePointFolderServices;
+            _sharePointGraphServices = sharePointGraphServices;
             _deviationManipulations = deviationManipulations;
             _categoriesManipulations = categoriesManipulations;
             // _statusManipulations = statusManipulations;
@@ -174,27 +181,38 @@ namespace Avalia.Urdal.API.Services
             return filePath;
         }
 
-        public string CreateReport(int id, string firstFilePath)//deviation id
+        public string CreateReport(Event eventObj, string firstFilePath)//deviation id
         {
             var tempPath = CommonHelper.GetTempFolderPath();
-            string filesLocation = tempPath + $"deviation_{id}/";
+            string filesLocation = tempPath + $"deviation_{eventObj.Id}/";
 
             if (!Directory.Exists(filesLocation))
             {
                 Directory.CreateDirectory(filesLocation);
             }
-
-            /*var attachments = _attachmentsManipulations.GetMultiple(x => x.Event_Id == id);
-            foreach (var obj in attachments)
+            if (!string.IsNullOrEmpty(eventObj.SharePoint_Id))
             {
-                string storagePath = _configuration["FilesStorageLocation"];
-                string filePath = Path.Combine(storagePath, obj.FileGuid);
-                string destFilePath = filesLocation + obj.FileGuid;
-                if (System.IO.File.Exists(filePath) && !File.Exists(destFilePath))
+                var folderItems = _sharePointGraphServices.GetFolderItems(eventObj.SharePoint_Id);
+                folderItems = folderItems.Where(x => x.Is_Document == true).ToList();
+                foreach (var item in folderItems)
                 {
-                    File.Copy(filePath, destFilePath);
+                    string docSharePointId = item.Id;
+
+                    if (!string.IsNullOrEmpty(docSharePointId))
+                    {
+                        var filePath = _sharePointGraphServices.DownloadFile(docSharePointId);
+                        if (System.IO.File.Exists(filePath))
+                        {
+                            string destFilePath = Path.Combine(filesLocation, Path.GetFileName(filePath));
+                            if (System.IO.File.Exists(destFilePath))
+                            {
+                                System.IO.File.Delete(destFilePath);
+                            }
+                            System.IO.File.Copy(filePath, destFilePath);
+                        }
+                    }
                 }
-            }*/
+            }
 
             string firstFileName = Path.GetFileName(firstFilePath);
             string firstFileDestFilePath = filesLocation + firstFileName;

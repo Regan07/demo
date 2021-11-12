@@ -11,7 +11,12 @@ namespace Avalia.Urdal.API.Models
     {
         public int Status { get; set; }
     }
-
+    public class EventReportRequestModel
+    {
+        public List<int> Ids { get; set; }
+        public string FileType { get; set; }
+        public HtmlContentModel PdfContent { get; set; }
+    }
     public class EventViewModel : Event
     {
         public string Eventlocation_Name { get; set; }

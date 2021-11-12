@@ -111,26 +111,29 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
-        [Route("generate_report/{file_type}")]
-        public ActionResult<string> CreateReport([FromServices] IEventServices deviationServices, List<int> ids, HtmlContentModel htmlContent, string file_type)
+        [Route("generate_report")]
+        public ActionResult<string> CreateReport([FromServices] IEventServices deviationServices, EventReportRequestModel requestModel)
         {
-            if (file_type == "pdf")
+            if (requestModel.FileType == "pdf")
             {
-               return Path.GetFileName(GeneratePdfReport(htmlContent.Content));
+               return Path.GetFileName(GeneratePdfReport(requestModel.PdfContent.Content));
             }
-            if (file_type == "excel")
+            if (requestModel.FileType == "excel")
             {
-                var events = _dBRepository.GetMultiple(x => ids.Contains(x.Id));
+                var events = new List<Event>();
+                if (requestModel.Ids.Count == 0) events = _dBRepository.GetAll();
+                else events = _dBRepository.GetMultiple(x => requestModel.Ids.Contains(x.Id));
                 var locations = _eventLocationRepository.GetAll();
                 var categories = _eventCategoryRepository.GetAll();
                 var tempPath = deviationServices.GenerateXlsx(events, categories, locations);
                 return Path.GetFileName(tempPath);
 
             }
-            if (file_type == "pdf_with_attachment")
+            if (requestModel.FileType == "pdf_with_attachment")
             {
-                string firstFilePath = GeneratePdfReport(htmlContent.Content);
-                var outputPath = deviationServices.CreateReport(ids[0], firstFilePath);
+                string firstFilePath = GeneratePdfReport(requestModel.PdfContent.Content);
+                var eventObj = _dBRepository.GetSingle(x => x.Id == requestModel.Ids[0]);
+                var outputPath = deviationServices.CreateReport(eventObj, firstFilePath);
                 return Path.GetFileName(outputPath);
             }
             return null;
@@ -305,11 +308,10 @@ return result;
             var obj = _dBRepository.GetSingle(x => x.Id == id);
             if (obj != null)
             {
-                DateTime oldReminderDate = (DateTime)obj.ReminderDate;
-                DateTime oldDate = (DateTime)obj.Date;
+                
                 string oldTitle = obj.Title;
                 var newObj = _dBRepository.Update(obj, parameters);
-                if (oldReminderDate != newObj.ReminderDate || oldDate != newObj.Date)
+                if (obj.ReminderDate != newObj.ReminderDate || obj.Date != newObj.Date)
                 {
                     newObj.ModifiedAt = DateTime.Now;
                     newObj = _dBRepository.Update(newObj);

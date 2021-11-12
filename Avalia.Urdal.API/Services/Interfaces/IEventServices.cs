@@ -11,7 +11,7 @@ namespace Avalia.Urdal.API.Services.Interface
     {
         List<EventChartResultPerCategory> GetDeviationChartResultPerCategories(EventChartFilter filter);
         List<EventChartResultPerLocation> GetDeviationChartResultPerLocations(EventChartFilter filter);
-        string CreateReport(int id, string firstFilePath);
+        string CreateReport(Event eventObj, string firstFilePath);
         string GenerateXlsx(List<Event> records, List<EventCategory> eventCategories, List<EventLocation> eventLocations);
     }
 }
