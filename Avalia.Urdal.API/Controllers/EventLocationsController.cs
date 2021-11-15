@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using Avalia.Urdal.API.Models;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Microsoft.AspNetCore.Http;
@@ -57,6 +58,20 @@ namespace Avalia.Conform.API.Controllers
                 var newObj = _commonManipulations.Update(obj, parameters);
                 UpdateDefaultListItem(newObj);
                 return newObj;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpDelete]
+        [Route("delete_multiple")]
+        public ActionResult<bool> DeleteMultiple(MultipleIntIds ids)
+        {
+            if (ids != null && ids.ids != null)
+            {
+                return _commonManipulations.DeleteMultiple(x => ids.ids.Contains(x.Id));
             }
             else
             {
