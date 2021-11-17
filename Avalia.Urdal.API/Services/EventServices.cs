@@ -167,14 +167,14 @@ namespace Avalia.Urdal.API.Services
                 {
                     row++;
                     worksheet.Cells[$"A{row}"].Value = item.Title;
-                    worksheet.Cells[$"B{row}"].Value = item.Type;
+                    worksheet.Cells[$"B{row}"].Value = item.Type != null ? item.Type == 1 ? "Deviation" : item.Type == 2 ? "Change Request" : "Hse" : "";
                     worksheet.Cells[$"C{row}"].Value = item.Number;
                     worksheet.Cells[$"D{row}"].Value = eventLocations.Find(x => x.Id == item.LocationId)?.Name;
                     worksheet.Cells[$"E{row}"].Value = eventCategories.Find(x => x.Id == item.CategoryId)?.Name;
                     worksheet.Cells[$"F{row}"].Value = item.EstCost != null ? CommonHelper.FormatNumberToNorwegianFormat((double)Math.Round((decimal)item.EstCost, 2)) : string.Empty;
                     worksheet.Cells[$"G{row}"].Value = item.Deadline == null ? "" : item.Deadline.Value.ToString("dd.MM.yyyy");
-                    worksheet.Cells[$"H{row}"].Value = item.Severity == 1 ? "Low" : item.Severity == 2 ? "Medium" : "High";
-                    worksheet.Cells[$"I{row}"].Value = item.Status == 1 ? "Registered" : item.Severity == 2 ? "Process" : "Closed";
+                    worksheet.Cells[$"H{row}"].Value = item.Severity != null ? item.Severity == 1 ? "Low" : item.Severity == 2 ? "Medium" : "High" : "";
+                    worksheet.Cells[$"I{row}"].Value = item.Status != null ? item.Status == 1 ? "Registered" : item.Severity == 2 ? "Process" : "Closed" : "";
                     worksheet.Cells[$"J{row}"].Value = item.Reason;
                     worksheet.Cells[$"K{row}"].Value = item.Description;
                 }
