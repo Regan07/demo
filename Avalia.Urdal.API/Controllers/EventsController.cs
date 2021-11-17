@@ -187,7 +187,7 @@ namespace Avalia.Urdal.API.Controllers
                 }
                 if (filter.Deadline != null && filter.Deadline.ToString() != "01-01-0001 00:00:00")
                 {
-                    allEvents = allEvents.Where(x => (x.Deadline == null && x.Deadline == filter.Deadline)).ToList();
+                    allEvents = allEvents.Where(x => (x.Deadline != null && x.Deadline.Value.ToString("dd.MM.yyyy") == filter.Deadline.ToString("dd.MM.yyyy"))).ToList();
                 }
 
             }
@@ -209,55 +209,6 @@ namespace Avalia.Urdal.API.Controllers
             return result;
         }
 
-        /*[HttpPost]
-        [Route("get_chart_data")]
-        public ActionResult<EventChartResponse> GetChartResult(EventChartRequest obj)
-        {
-            var result = new EventChartResponse();
-            result.Names = new List<string>();
-            result.Result = new List<EventChartReportValue>();
-            if (obj.From != null && obj.To != null)
-            {
-                var events = _dBRepository.GetMultiple(x => (x.Date != null && x.CategoryId != null && ((x.Date > obj.From && x.Date < obj.To) || (x.Date == obj.From && x.Date == obj.To))));
-                if (obj.ChartType == 1)
-                {
-                    var categories = _orderCategoryRepository.GetAll();
-                    var grouped_by_status = events.GroupBy(x => x.Status);
-                    foreach (var group in grouped_by_status)
-                    {
-                        if (group.Key != 0 && group.Key != null)
-                        {
-                            var sameStatusEvents = group.ToList();
-                            var reportValue = new EventChartReportValue();
-                            reportValue.Label = categories.Find(x => x.Id == group.Key).Name;
-                            reportValue.Data = new List<int>();
-                            var groupeded_by_category = sameStatusEvents.GroupBy(x => x.CategoryId);
-                            *//*foreach (var group in grouped_by_status)
-                            { 
-
-                            }*/
-        /*grouppedActivityHourDetailModel.Date = sameActivityHours.Max(x => x.Date);
-        grouppedActivityHourDetailModel.Hours = sameActivityHours.Sum(x => x.Hours ?? 0);
-        grouppedActivityHourDetailModel.ToInvoice = sameActivityHours.Sum(x => x.ToInvoice ?? 0);
-        grouppedActivityHourDetailModel.Task_Name = hourObj.Task_Name;
-        grouppedActivityHourDetailModel.TaskId = hourObj.TaskId;*//*
-        // hourRecord.Hours.Add(grouppedActivityHourDetailModel);
-
-    }
-*//*else
-{
-    hourRecord.Hours.AddRange(hour.ToList());
-}*//*
-}
-}
-if (obj.ChartType == 2)
-{
-
-}
-}
-return result;
-}
-*/
         [HttpPost]
         public ActionResult<Event> Post([FromServices] ISmtpConfiguration _smtpConfiguration,
                                         [FromServices] IDBRepository<User> userRepository,
