@@ -144,8 +144,8 @@ namespace Avalia.Urdal.API.Services
                 worksheet.Cells[$"A{row}"].Style.Font.Bold = true;
                 worksheet.Cells[$"B{row}"].Value = "Type";
                 worksheet.Cells[$"B{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"c{row}"].Value = "Number";
-                worksheet.Cells[$"c{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"C{row}"].Value = "Number";
+                worksheet.Cells[$"C{row}"].Style.Font.Bold = true;
                 worksheet.Cells[$"D{row}"].Value = "Location";
                 worksheet.Cells[$"D{row}"].Style.Font.Bold = true;
                 worksheet.Cells[$"E{row}"].Value = "Category";
@@ -156,10 +156,12 @@ namespace Avalia.Urdal.API.Services
                 worksheet.Cells[$"G{row}"].Style.Font.Bold = true;
                 worksheet.Cells[$"H{row}"].Value = "Severity";
                 worksheet.Cells[$"H{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"I{row}"].Value = "Reason";
+                worksheet.Cells[$"I{row}"].Value = "Status";
                 worksheet.Cells[$"I{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"J{row}"].Value = "Description";
+                worksheet.Cells[$"J{row}"].Value = "Reason";
                 worksheet.Cells[$"J{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"K{row}"].Value = "Description";
+                worksheet.Cells[$"K{row}"].Style.Font.Bold = true;
 
                 foreach (var item in records)
                 {
@@ -170,10 +172,16 @@ namespace Avalia.Urdal.API.Services
                     worksheet.Cells[$"D{row}"].Value = eventLocations.Find(x => x.Id == item.LocationId)?.Name;
                     worksheet.Cells[$"E{row}"].Value = eventCategories.Find(x => x.Id == item.CategoryId)?.Name;
                     worksheet.Cells[$"F{row}"].Value = item.EstCost;
-                    worksheet.Cells[$"G{row}"].Value = item.Deadline;
-                    worksheet.Cells[$"H{row}"].Value = item.Severity;
-                    worksheet.Cells[$"I{row}"].Value = item.Reason;
-                    worksheet.Cells[$"J{row}"].Value = item.Description;
+                    worksheet.Cells[$"G{row}"].Value = item.Deadline == null ? "" : item.Deadline.Value.ToString("dd.MM.yyyy");
+                    worksheet.Cells[$"H{row}"].Value = item.Severity == 1 ? "Low" : item.Severity == 2 ? "Medium" : "High";
+                    worksheet.Cells[$"I{row}"].Value = item.Status == 1 ? "Process" : item.Severity == 2 ? "Registered" : "Closed";
+                    worksheet.Cells[$"J{row}"].Value = item.Reason;
+                    worksheet.Cells[$"K{row}"].Value = item.Description;
+                }
+
+                for (int i = 1; i < 12; i++)
+                {
+                    worksheet.Column(i).Width = 20;
                 }
 
                 package.Save(); //Save the workbook.
