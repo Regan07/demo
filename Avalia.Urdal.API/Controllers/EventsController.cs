@@ -187,7 +187,7 @@ namespace Avalia.Urdal.API.Controllers
                 }
                 if (filter.Deadline != null && filter.Deadline.ToString() != "01-01-0001 00:00:00")
                 {
-                    allEvents = allEvents.Where(x => (x.Deadline != null && x.Deadline.Value.ToString("dd.MM.yyyy") == filter.Deadline.ToString("dd.MM.yyyy"))).ToList();
+                    allEvents = allEvents.Where(x => (x.Deadline != null && x.Deadline.Value.ToString("dd.MM.yyyy") == filter.Deadline.Value.ToString("dd.MM.yyyy"))).ToList();
                 }
 
             }
