@@ -171,7 +171,7 @@ namespace Avalia.Urdal.API.Services
                     worksheet.Cells[$"C{row}"].Value = item.Number;
                     worksheet.Cells[$"D{row}"].Value = eventLocations.Find(x => x.Id == item.LocationId)?.Name;
                     worksheet.Cells[$"E{row}"].Value = eventCategories.Find(x => x.Id == item.CategoryId)?.Name;
-                    worksheet.Cells[$"F{row}"].Value = item.EstCost;
+                    worksheet.Cells[$"F{row}"].Value = item.EstCost != null ? CommonHelper.FormatNumberToNorwegianFormat((double)Math.Round((decimal)item.EstCost, 2)) : string.Empty;
                     worksheet.Cells[$"G{row}"].Value = item.Deadline == null ? "" : item.Deadline.Value.ToString("dd.MM.yyyy");
                     worksheet.Cells[$"H{row}"].Value = item.Severity == 1 ? "Low" : item.Severity == 2 ? "Medium" : "High";
                     worksheet.Cells[$"I{row}"].Value = item.Status == 1 ? "Process" : item.Severity == 2 ? "Registered" : "Closed";
