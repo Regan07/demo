@@ -62,7 +62,34 @@ namespace Avalia.Urdal.DAL.Models
 
 
     }
+    /// <summary>
+    /// A class which represents the L_DeviationCategory table.
+    /// </summary>
+    [Table("EventCategory", Schema = "dbo")]
+    public partial class EventCategory
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual bool? IsActive { get; set; }
+        public virtual int? Position { get; set; }
+        public virtual bool? Is_Default { get; set; }
+    }
 
+    /// <summary>
+    /// A class which represents the DeviationLocation table.
+    /// </summary>
+    [Table("EventLocation", Schema = "dbo")]
+    public partial class EventLocation
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual bool? IsActive { get; set; }
+        public virtual bool? Is_Default { get; set; }
+    }
 
     /// <summary>
     /// A class which represents the ProductType table.
@@ -220,6 +247,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Expertise_Base_Folder_Id { get; set; }
 
         public virtual string ChemicalList_Base_Folder_Id { get; set; }
+        public virtual string Events_Base_Folder_Id { get; set; }
 
         public virtual string AccessToken { get; set; }
 
@@ -1469,6 +1497,26 @@ namespace Avalia.Urdal.DAL.Models
 
     }
 
+    /// <summary>
+    /// A class which represents the EventNotificationSetting table.
+    /// </summary>
+    [Table("EventNotificationSetting", Schema = "dbo")]
+    public partial class EventNotificationSetting
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Responsible { get; set; }
+        public virtual string CopyTo { get; set; }
+        public virtual bool SendReminderToResponsible { get; set; }
+        public virtual bool SendReminderToCopyToPersons { get; set; }
+        public virtual bool SendReminderToAuthor { get; set; }
+        public virtual bool SendReminderToAll { get; set; }
+        public virtual int? DaysBeforeSendReminder { get; set; }
+        public virtual int? Status { get; set; }
+    }
+
+
 
     /// <summary>
     /// A class which represents the EquipmentType table.
@@ -1900,6 +1948,42 @@ namespace Avalia.Urdal.DAL.Models
 
     }
 
+    /// <summary>
+    /// A class which represents the Event table.
+    /// </summary>
+    [Table("Event", Schema = "dbo")]
+    public partial class Event
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int? Type { get; set; }
+        public virtual int? Sort_Order { get; set; }
+        public virtual string Title { get; set; }
+        public virtual int? ProjectId { get; set; }
+        public virtual string Number { get; set; }
+        public virtual int? LocationId { get; set; }
+        public virtual int? CategoryId { get; set; }
+        public virtual double? EstCost { get; set; }
+        public virtual DateTime? Deadline { get; set; }
+        public virtual int? Severity { get; set; }
+        public virtual int? Status { get; set; }
+        public virtual string Description { get; set; }
+        public virtual DateTime? Date { get; set; }
+        public virtual DateTime? ModifiedAt { get; set; }
+        public virtual string Actions { get; set; }
+        public virtual string ReportedBy { get; set; }
+        public virtual string Reason { get; set; }
+        public virtual string UnderlyingReason { get; set; }
+        public virtual string CorrectiveActions { get; set; }
+        public virtual string MeasureOfEffect { get; set; }
+        public virtual int Responsible { get; set; }
+        public virtual string CopyTo { get; set; }
+        public virtual bool? ReminderOn { get; set; }
+        public virtual DateTime? ReminderDate { get; set; }
+        public virtual string SharePoint_Id { get; set; }
+        public virtual string SharePoint_Link { get; set; }
+    }
 
     /// <summary>
     /// A class which represents the InvoiceItemHistory table.

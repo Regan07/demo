@@ -101,7 +101,30 @@ namespace Avalia.Urdal.API.Services
             var moduleFolderId = getHseBaseFolder();
             return moduleFolderId;
         }
-
+        public Event SyncEventsFolder(Event obj)
+        {
+            var folderObj = _sharePointServices.GetFolder(obj.SharePoint_Id);
+            if (folderObj == null)
+            {
+                obj.SharePoint_Id = null;
+            }
+            if (string.IsNullOrEmpty(obj.SharePoint_Id))
+            {
+                string name = string.Empty;
+                if (obj.Title != null)
+                {
+                    name = obj.Title;
+                }
+                var moduleFolderId = getEventsListFolder();
+                var sPFolder = _sharePointGraphServices.FindOrCreateFolder(moduleFolderId, name);
+                if (sPFolder != null)
+                {
+                    obj.SharePoint_Link = sPFolder.WebUrl;
+                    obj.SharePoint_Id = sPFolder.Id;
+                }
+            }
+            return obj;
+        }
         public ChemicalList SyncChemicalListFolder(ChemicalList obj)
         {
             var folderObj = _sharePointGraphServices.GetFolder(obj.SharePoint_Id);
@@ -301,7 +324,23 @@ namespace Avalia.Urdal.API.Services
             var moduleFolderId = setting.Hse_Base_Folder_Id;
             return moduleFolderId;
         }
+        private string getEventsListFolder()
+        {
+            var setting = getSharepointSetting();
 
+            if (string.IsNullOrEmpty(setting.Events_Base_Folder_Id))
+            {
+                var parentId = getHseBaseFolder();
+                var sPFolder = _sharePointGraphServices.FindOrCreateFolder(parentId, _sharePointFolderNames.EventsFolder);
+                if (sPFolder != null)
+                {
+                    setting.Events_Base_Folder_Id = sPFolder.Id;
+                    _sharePointSettingRepository.Update(setting);
+                }
+            }
+            var moduleFolderId = setting.Events_Base_Folder_Id;
+            return moduleFolderId;
+        }
         private string getChemicalListFolder()
         {
             var setting = getSharepointSetting();

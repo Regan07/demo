@@ -26,6 +26,7 @@ using AutoMapper;
 using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.ReportServices.Interfaces;
 using Avalia.Urdal.API.ReportServices;
+using Avalia.Urdal.API.Services.Interface;
 
 namespace Avalia.Urdal.API
 {
@@ -130,7 +131,8 @@ namespace Avalia.Urdal.API
             services.AddScoped<ISecondarySharePointGraphServices, SecondarySharePointGraphServices>();
             services.AddScoped<IOrderServices, OrderServices>();
             services.AddScoped<IHtmlToPdfConverter, HtmlToPdfConverter>();
-            services.AddScoped<IChecklistApiServices, ChecklistApiServices>();
+            services.AddScoped<IEventServices, EventServices>();
+            services.AddScoped<IChecklistApiServices, ChecklistApiServices>(); 
             //db entities
 
             services.AddScoped<IDBProcedureRepository, DBProcedureRepository>();
@@ -344,6 +346,19 @@ namespace Avalia.Urdal.API
 
             services.AddScoped<IDBRepository<OrderCategory>, DBRepository<OrderCategory>>();
             services.AddScoped<IPDOData<OrderCategory>, PDOData<OrderCategory>>();
+
+            services.AddScoped<IDBRepository<Event>, DBRepository<Event>>();
+            services.AddScoped<IPDOData<Event>, PDOData<Event>>();
+
+            services.AddScoped<IDBRepository<EventNotificationSetting>, DBRepository<EventNotificationSetting>>();
+            services.AddScoped<IPDOData<EventNotificationSetting>, PDOData<EventNotificationSetting>>();
+
+            services.AddScoped<IDBRepository<EventCategory>, DBRepository<EventCategory>>();
+            services.AddScoped<IPDOData<EventCategory>, PDOData<EventCategory>>();
+
+            services.AddScoped<IDBRepository<EventLocation>, DBRepository<EventLocation>>();
+            services.AddScoped<IPDOData<EventLocation>, PDOData<EventLocation>>();
+
         }
 
         // This method gets called by the runtime. Use this method to configure the HTTP request pipeline.
