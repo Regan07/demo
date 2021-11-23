@@ -12,38 +12,29 @@ namespace Avalia.Urdal.API.Services
     public class SharePointFolderServices : ISharePointFolderServices
     {
         private readonly ISharePointGraphServices _sharePointGraphServices;
-        private readonly ISharePointGraphServices _sharePointServices;
         private readonly IAuthServices _authServices;
         private readonly ISharePointFolderNames _sharePointFolderNames;
         private readonly IDBRepository<SharePointSetting> _sharePointSettingRepository;
-        private readonly IDBRepository<Order> _orderRepository;
         private readonly IDBRepository<Customer> _customerRepository;
-        private readonly IDBRepository<Equipment> _equipmentRepository;
         private readonly IDBRepository<EquipmentModel> _equipmentModelRepository;
         private readonly IDBRepository<Building> _buildingsRepository;
 
         private int userId = 0;
 
         public SharePointFolderServices(ISharePointGraphServices sharePointGraphServices,
-            ISharePointGraphServices sharePointServices,
             IAuthServices authServices,
             ISharePointFolderNames sharePointFolderNames,
             IDBRepository<SharePointSetting> sharePointSettingRepository,
-            IDBRepository<Order> orderRepository,
             IDBRepository<Customer> customerRepository,
-            IDBRepository<Equipment> equipmentRepository,
             IDBRepository<EquipmentModel> equipmentModelRepository,
             IDBRepository<Building> buildingsRepository)
         {
             _sharePointGraphServices = sharePointGraphServices;
-            _sharePointServices = sharePointServices;
             _authServices = authServices;
             _sharePointFolderNames = sharePointFolderNames;
             _sharePointSettingRepository = sharePointSettingRepository;
 
-            _orderRepository = orderRepository;
             _customerRepository = customerRepository;
-            _equipmentRepository = equipmentRepository;
             _equipmentModelRepository = equipmentModelRepository;
             _buildingsRepository = buildingsRepository;
 
@@ -80,7 +71,7 @@ namespace Avalia.Urdal.API.Services
         public Customer SyncCustomerFolder(Customer obj)
         {
             // Following logic added, to prevent issues while folder is deleted form sharepoint
-            var customerFolderObj = _sharePointServices.GetFolder(obj.SharePoint_Id);
+            var customerFolderObj = _sharePointGraphServices.GetFolder(obj.SharePoint_Id);
             if (customerFolderObj == null)
             {
                 obj.SharePoint_Id = null;
@@ -113,7 +104,7 @@ namespace Avalia.Urdal.API.Services
 
         public ChemicalList SyncChemicalListFolder(ChemicalList obj)
         {
-            var folderObj = _sharePointServices.GetFolder(obj.SharePoint_Id);
+            var folderObj = _sharePointGraphServices.GetFolder(obj.SharePoint_Id);
             if (folderObj == null)
             {
                 obj.SharePoint_Id = null;
@@ -138,7 +129,7 @@ namespace Avalia.Urdal.API.Services
 
         public Expertise SyncExpertiseFolder(Expertise obj)
         {
-            var folderObj = _sharePointServices.GetFolder(obj.SharePoint_Id);
+            var folderObj = _sharePointGraphServices.GetFolder(obj.SharePoint_Id);
             if (folderObj == null)
             {
                 obj.SharePoint_Id = null;
@@ -165,7 +156,7 @@ namespace Avalia.Urdal.API.Services
         {
             if(obj.Building_Id != null)
             {
-                var folderObj = _sharePointServices.GetFolder(obj.SharePoint_Id);
+                var folderObj = _sharePointGraphServices.GetFolder(obj.SharePoint_Id);
                 if (folderObj == null)
                 {
                     obj.SharePoint_Id = null;
