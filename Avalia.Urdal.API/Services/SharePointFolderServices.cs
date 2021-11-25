@@ -103,7 +103,7 @@ namespace Avalia.Urdal.API.Services
         }
         public Event SyncEventsFolder(Event obj)
         {
-            var folderObj = _sharePointServices.GetFolder(obj.SharePoint_Id);
+            var folderObj = _sharePointGraphServices.GetFolder(obj.SharePoint_Id);
             if (folderObj == null)
             {
                 obj.SharePoint_Id = null;
