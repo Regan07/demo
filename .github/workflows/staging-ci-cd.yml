@@ -1,0 +1,36 @@
+name: staging-ci-cd
+
+on:
+  push:
+    branches: [ staging ]
+  pull_request:
+    branches: [ staging ]
+
+jobs:
+  build:
+
+    runs-on: avalia-17-server
+
+    steps:
+    - uses: actions/checkout@v2
+    - name: Restore dependencies
+      run: dotnet restore
+    - name: Build
+      run: dotnet build --no-restore
+    - name: Test
+      run: dotnet test --no-build --verbosity normal
+    - name: dotnet publish 
+      run: |
+        dotnet publish -c Release
+    - name: Deploy to IIS on Avalia .17
+      run: |
+        $envFile = 'appsettings.Staging.json'
+        $buildPath = '.\Avalia.Urdal.API\bin\Release\netcoreapp2.1\publish\'
+        $pathToApp = 'C:\inetpub\wwwroot\urdal-api'
+        $exclude = @('*.json','*.config')
+        Remove-Item -Path $pathToApp\app_offline.htm -ErrorAction Ignore
+        New-Item -Path $pathToApp -Name "app_offline.htm" -ItemType "file"
+        Start-Sleep -s 10
+        Copy-Item -Path $buildPath\* -Destination $pathToApp -Exclude $exclude -Recurse -Force
+        Copy-Item -Path $buildPath\$envFile -Destination $pathToApp\appsettings.json -Recurse -Force
+        Remove-Item -Path $pathToApp\app_offline.htm
