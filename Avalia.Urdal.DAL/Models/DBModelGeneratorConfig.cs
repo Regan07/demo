@@ -1406,6 +1406,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? CompletedBy { get; set; }
         public virtual DateTime? CompletedOn { get; set; }
         public virtual decimal? Earning_Percentage { get; set; }
+        public virtual int? Standard_Id { get; set; }
     }
 
     /// <summary>
