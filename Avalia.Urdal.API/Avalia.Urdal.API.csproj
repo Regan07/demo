@@ -198,6 +198,9 @@
     <None Update="Migrations\105_alter_building_sp.sql">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
+    <None Update="Migrations\110_modify_order_tbl_col_bank_guarantee.sql">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
     <None Update="Migrations\109_add_new_col_standard_Id_order_tbl.sql">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
