@@ -214,43 +214,51 @@ namespace Avalia.Urdal.API.Controllers
                                         [FromServices] IDBRepository<User> userRepository,
                                         [FromServices] ISharePointFolderServices sharePointFolderServices, Event obj)
         {
-            //sync to sharepoint
-            obj = sharePointFolderServices.SyncEventsFolder(obj);
-            obj.ModifiedAt = DateTime.Now;
-            var newObj = _dBRepository.Add(obj);
-            var notificationObj = _notificationSettingRepository.GetSingle(x => x.Id != 0);
-            var noti = _notificationSettingRepository.GetAll();
-            if (notificationObj != null)
+            try
             {
-                if (notificationObj.SendReminderToResponsible && (newObj.Responsible != null || newObj.Responsible != 0))
+                //sync to sharepoint
+                obj = sharePointFolderServices.SyncEventsFolder(obj);
+                obj.ModifiedAt = DateTime.Now;
+                var newObj = _dBRepository.Add(obj);
+                var notificationObj = _notificationSettingRepository.GetSingle(x => x.Id != 0);
+                var noti = _notificationSettingRepository.GetAll();
+                if (notificationObj != null)
                 {
-                    var userObj = userRepository.GetSingle(x => x.Id == newObj.Responsible);
-                    if (userObj != null && !string.IsNullOrEmpty(userObj.Email))
+                    if (notificationObj.SendReminderToResponsible && (newObj.Responsible != null || newObj.Responsible != 0))
                     {
-                        var subject = "New Event Registered";
-                        var body = $"Hi {userObj.Name}, you have been assigned for event";
-                        
-                        MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, new List<string>() { userObj.Email }, null, null, subject, body, null);
-                    }
-                }
-
-                if (notificationObj.SendReminderToCopyToPersons && !string.IsNullOrEmpty(newObj.CopyTo))
-                {
-                    var to = JsonConvert.DeserializeObject<List<string>>(newObj.CopyTo);
-                    if (to != null && to.Count > 0)
-                    {
-                        var users = userRepository.GetMultiple(x => to.Contains(x.Email));
-                        if (users != null && users.Count > 0)
+                        var userObj = userRepository.GetSingle(x => x.Id == newObj.Responsible);
+                        if (userObj != null && !string.IsNullOrEmpty(userObj.Email))
                         {
                             var subject = "New Event Registered";
-                            var body = $"New Event is created";
+                            var body = $"Hi {userObj.Name}, you have been assigned for event";
 
-                            MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, to, null, null, subject, body, null);
+                            MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, new List<string>() { userObj.Email }, null, null, subject, body, null);
+                        }
+                    }
+
+                    if (notificationObj.SendReminderToCopyToPersons && !string.IsNullOrEmpty(newObj.CopyTo))
+                    {
+                        var to = JsonConvert.DeserializeObject<List<string>>(newObj.CopyTo);
+                        if (to != null && to.Count > 0)
+                        {
+                            var users = userRepository.GetMultiple(x => to.Contains(x.Email));
+                            if (users != null && users.Count > 0)
+                            {
+                                var subject = "New Event Registered";
+                                var body = $"New Event is created";
+
+                                MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, to, null, null, subject, body, null);
+                            }
                         }
                     }
                 }
+                return newObj;
             }
-            return newObj;
+            catch (Exception ex)
+            {
+                MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, new List<string>() { _smtpConfiguration.Dev_Team_Emails }, null, null, "Error at EventsController on Post ", ex.InnerException.Message, null);
+                throw;
+            }
         }
 
         [HttpPut("{id}")]
