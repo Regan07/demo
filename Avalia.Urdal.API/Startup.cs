@@ -132,7 +132,8 @@ namespace Avalia.Urdal.API
             services.AddScoped<IOrderServices, OrderServices>();
             services.AddScoped<IHtmlToPdfConverter, HtmlToPdfConverter>();
             services.AddScoped<IEventServices, EventServices>();
-            services.AddScoped<IChecklistApiServices, ChecklistApiServices>(); 
+            services.AddScoped<IChecklistApiServices, ChecklistApiServices>();
+            services.AddScoped<IErrorTrackerService, ErrorTrackerService>(); 
             //db entities
 
             services.AddScoped<IDBProcedureRepository, DBProcedureRepository>();
