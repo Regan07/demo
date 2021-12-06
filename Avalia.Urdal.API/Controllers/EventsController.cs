@@ -19,6 +19,7 @@ using Newtonsoft.Json;
 using Avalia.Urdal.API.Services.Interface;
 using AutoMapper;
 using Shark.PdfConvert;
+using System.Reflection;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -35,6 +36,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly ISharePointGraphServices _sharePointGraphServices;
         private readonly ISharePointFolderServices _sharePointFolderServices;
         private readonly IConfiguration _configuration;
+        private readonly IErrorTrackerService _errorTrackerService;
         public EventsController(IDBRepository<Event> dBRepository,
             IDBRepository<EventNotificationSetting> notificationSettingRepository,
             IDBRepository<Order> orderRepository,
@@ -42,7 +44,8 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<EventLocation> eventLocationRepository,
             IDBRepository<EventCategory> eventCategoryRepository,
             ISharePointGraphServices sharePointGraphServices,
-            ISharePointFolderServices sharePointFolderServices)
+            ISharePointFolderServices sharePointFolderServices,
+            IErrorTrackerService errorTrackerService)
         {
             _configuration = configuration;
             _eventLocationRepository = eventLocationRepository;
@@ -52,6 +55,7 @@ namespace Avalia.Urdal.API.Controllers
             _dBRepository = dBRepository;
             _sharePointGraphServices = sharePointGraphServices;
             _sharePointFolderServices = sharePointFolderServices;
+            _errorTrackerService = errorTrackerService;
         }
 
         [HttpGet]
@@ -114,29 +118,37 @@ namespace Avalia.Urdal.API.Controllers
         [Route("generate_report")]
         public ActionResult<string> CreateReport([FromServices] IEventServices deviationServices, EventReportRequestModel requestModel)
         {
-            if (requestModel.FileType == "pdf")
+            try
             {
-               return Path.GetFileName(GeneratePdfReport(requestModel.PdfContent.Content));
-            }
-            if (requestModel.FileType == "excel")
-            {
-                var events = new List<Event>();
-                if (requestModel.Ids.Count == 0) events = _dBRepository.GetAll();
-                else events = _dBRepository.GetMultiple(x => requestModel.Ids.Contains(x.Id));
-                var locations = _eventLocationRepository.GetAll();
-                var categories = _eventCategoryRepository.GetAll();
-                var tempPath = deviationServices.GenerateXlsx(events, categories, locations);
-                return Path.GetFileName(tempPath);
+                if (requestModel.FileType == "pdf")
+                {
+                    return Path.GetFileName(GeneratePdfReport(requestModel.PdfContent.Content));
+                }
+                if (requestModel.FileType == "excel")
+                {
+                    var events = new List<Event>();
+                    if (requestModel.Ids.Count == 0) events = _dBRepository.GetAll();
+                    else events = _dBRepository.GetMultiple(x => requestModel.Ids.Contains(x.Id));
+                    var locations = _eventLocationRepository.GetAll();
+                    var categories = _eventCategoryRepository.GetAll();
+                    var tempPath = deviationServices.GenerateXlsx(events, categories, locations);
+                    return Path.GetFileName(tempPath);
 
+                }
+                if (requestModel.FileType == "pdf_with_attachment")
+                {
+                    string firstFilePath = GeneratePdfReport(requestModel.PdfContent.Content);
+                    var eventObj = _dBRepository.GetSingle(x => x.Id == requestModel.Ids[0]);
+                    var outputPath = deviationServices.CreateReport(eventObj, firstFilePath);
+                    return Path.GetFileName(outputPath);
+                }
+                return null;
             }
-            if (requestModel.FileType == "pdf_with_attachment")
+            catch (Exception ex)
             {
-                string firstFilePath = GeneratePdfReport(requestModel.PdfContent.Content);
-                var eventObj = _dBRepository.GetSingle(x => x.Id == requestModel.Ids[0]);
-                var outputPath = deviationServices.CreateReport(eventObj, firstFilePath);
-                return Path.GetFileName(outputPath);
+                _errorTrackerService.LogError(ex, this.GetType().Name + " " + MethodBase.GetCurrentMethod().DeclaringType.Name +"|" + requestModel.FileType, ErrorPriority.Severe);
+                throw;
             }
-            return null;
         }
         
         private string GeneratePdfReport(string content)
@@ -214,76 +226,92 @@ namespace Avalia.Urdal.API.Controllers
                                         [FromServices] IDBRepository<User> userRepository,
                                         [FromServices] ISharePointFolderServices sharePointFolderServices, Event obj)
         {
-            //sync to sharepoint
-            obj = sharePointFolderServices.SyncEventsFolder(obj);
-            obj.ModifiedAt = DateTime.Now;
-            var newObj = _dBRepository.Add(obj);
-            var notificationObj = _notificationSettingRepository.GetSingle(x => x.Id != 0);
-            var noti = _notificationSettingRepository.GetAll();
-            if (notificationObj != null)
+            try
             {
-                if (notificationObj.SendReminderToResponsible && (newObj.Responsible != null || newObj.Responsible != 0))
+                //sync to sharepoint
+                obj = sharePointFolderServices.SyncEventsFolder(obj);
+                obj.ModifiedAt = DateTime.Now;
+                var newObj = _dBRepository.Add(obj);
+                var notificationObj = _notificationSettingRepository.GetSingle(x => x.Id != 0);
+                var noti = _notificationSettingRepository.GetAll();
+                if (notificationObj != null)
                 {
-                    var userObj = userRepository.GetSingle(x => x.Id == newObj.Responsible);
-                    if (userObj != null && !string.IsNullOrEmpty(userObj.Email))
+                    if (notificationObj.SendReminderToResponsible && (newObj.Responsible != null || newObj.Responsible != 0))
                     {
-                        var subject = "New Event Registered";
-                        var body = $"Hi {userObj.Name}, you have been assigned for event";
-                        
-                        MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, new List<string>() { userObj.Email }, null, null, subject, body, null);
-                    }
-                }
-
-                if (notificationObj.SendReminderToCopyToPersons && !string.IsNullOrEmpty(newObj.CopyTo))
-                {
-                    var to = JsonConvert.DeserializeObject<List<string>>(newObj.CopyTo);
-                    if (to != null && to.Count > 0)
-                    {
-                        var users = userRepository.GetMultiple(x => to.Contains(x.Email));
-                        if (users != null && users.Count > 0)
+                        var userObj = userRepository.GetSingle(x => x.Id == newObj.Responsible);
+                        if (userObj != null && !string.IsNullOrEmpty(userObj.Email))
                         {
                             var subject = "New Event Registered";
-                            var body = $"New Event is created";
+                            var body = $"Hi {userObj.Name}, you have been assigned for event";
 
-                            MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, to, null, null, subject, body, null);
+                            MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, new List<string>() { userObj.Email }, null, null, subject, body, null);
+                        }
+                    }
+
+                    if (notificationObj.SendReminderToCopyToPersons && !string.IsNullOrEmpty(newObj.CopyTo))
+                    {
+                        var to = JsonConvert.DeserializeObject<List<string>>(newObj.CopyTo);
+                        if (to != null && to.Count > 0)
+                        {
+                            var users = userRepository.GetMultiple(x => to.Contains(x.Email));
+                            if (users != null && users.Count > 0)
+                            {
+                                var subject = "New Event Registered";
+                                var body = $"New Event is created";
+
+                                MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, to, null, null, subject, body, null);
+                            }
                         }
                     }
                 }
+                return newObj;
             }
-            return newObj;
+            catch (Exception ex)
+            {
+                _errorTrackerService.LogError(ex, this.GetType().Name + " " + MethodBase.GetCurrentMethod().DeclaringType.Name, ErrorPriority.Severe);
+                throw;
+            }
         }
 
         [HttpPut("{id}")]
         public ActionResult<Event> Put(int id, [FromServices] IAuthServices authServices, [FromBody] Dictionary<string, object> parameters)
         {
-            var obj = _dBRepository.GetSingle(x => x.Id == id);
-            if (obj != null)
+            try
             {
-                
-                string oldTitle = obj.Title;
-                var newObj = _dBRepository.Update(obj, parameters);
-                if (obj.ReminderDate != newObj.ReminderDate || obj.Date != newObj.Date)
+                var obj = _dBRepository.GetSingle(x => x.Id == id);
+                if (obj != null)
                 {
-                    newObj.ModifiedAt = DateTime.Now;
-                    newObj = _dBRepository.Update(newObj);
-                }
-                if (string.IsNullOrEmpty(newObj.SharePoint_Id))
-                {
-                    newObj = _sharePointFolderServices.SyncEventsFolder(newObj);
-                    newObj = _dBRepository.Update(newObj);
-                }
-                else if (oldTitle != newObj.Title && !string.IsNullOrEmpty(newObj.SharePoint_Id))
-                {
-                    var userId = authServices.GetUserId();
-                    _sharePointGraphServices.RenameFolder(newObj.SharePoint_Id, newObj.Title);
-                }
+
+                    string oldTitle = obj.Title;
+                    var newObj = _dBRepository.Update(obj, parameters);
+                    if (obj.ReminderDate != newObj.ReminderDate || obj.Date != newObj.Date)
+                    {
+                        newObj.ModifiedAt = DateTime.Now;
+                        newObj = _dBRepository.Update(newObj);
+                    }
+                    if (string.IsNullOrEmpty(newObj.SharePoint_Id))
+                    {
+                        newObj = _sharePointFolderServices.SyncEventsFolder(newObj);
+                        newObj = _dBRepository.Update(newObj);
+                    }
+                    else if (oldTitle != newObj.Title && !string.IsNullOrEmpty(newObj.SharePoint_Id))
+                    {
+                        var userId = authServices.GetUserId();
+                        _sharePointGraphServices.RenameFolder(newObj.SharePoint_Id, newObj.Title);
+                    }
 
 
-                return newObj;
+                    return newObj;
+                }
+                else
+                {
+                    return NotFound();
+                }
             }
-            else
+            catch (Exception ex)
             {
-                return NotFound();
+                _errorTrackerService.LogError(ex, this.GetType().Name + " " + MethodBase.GetCurrentMethod().DeclaringType.Name,ErrorPriority.Severe);
+                throw;
             }
         }
 

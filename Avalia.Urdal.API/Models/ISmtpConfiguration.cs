@@ -14,5 +14,6 @@ namespace Avalia.Urdal.API.Models
         string UserName { get; set; }
         string Password { get; set; }
         string From { get; set; }
+        string Dev_Team_Emails { get; set; }
     }
 }
