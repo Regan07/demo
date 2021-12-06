@@ -343,6 +343,24 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? Is_Active { get; set; }
         public virtual DateTime? FGassCertified { get; set; }
         public virtual string CertificateNumber { get; set; }
+        public virtual string Closest_Relative_1 { get; set; }
+        public virtual string Closest_Relative_2 { get; set; }
+        public virtual string Zip { get; set; }
+        public virtual string City { get; set; }
+        public virtual string Telephone_Relatives_1 { get; set; }
+        public virtual string Telephone_Relatives_2 { get; set; }
+        public virtual DateTime? Date_Of_Birth { get; set; }
+        public virtual string Probation { get; set; }
+        public virtual string Payment { get; set; }
+        public virtual string Overtime_50 { get; set; }
+        public virtual DateTime? Payment_Date { get; set; }
+        public virtual string External_Id { get; set; }
+        public virtual DateTime? Work_Is_Joined { get; set; }
+        public virtual string Termintation_Period { get; set; }
+        public virtual string Wages_Per_Hour { get; set; }
+        public virtual string Overtime_100 { get; set; }
+        public virtual decimal? Working_Hours_Weekend { get; set; }
+        public virtual string Note { get; set; }
     }
 
     /// <summary>
@@ -1407,7 +1425,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? CompletedOn { get; set; }
         public virtual decimal? Earning_Percentage { get; set; }
         public virtual int? Standard_Id { get; set; }
-        public virtual DateTime? Bank_Guarantee_Date { get; set; } 
+        public virtual DateTime? Bank_Guarantee_Date { get; set; }
     }
 
     /// <summary>
