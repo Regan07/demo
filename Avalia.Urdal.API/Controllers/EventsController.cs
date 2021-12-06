@@ -268,7 +268,8 @@ namespace Avalia.Urdal.API.Controllers
             }
             catch (Exception ex)
             {
-                _errorTrackerService.LogError(ex, this.GetType().Name + " " + MethodBase.GetCurrentMethod().DeclaringType.Name, ErrorPriority.Severe);
+                _errorTrackerService.LogError("Request Body "+ Newtonsoft.Json.JsonConvert.SerializeObject(obj), this.GetType().Name + " at POST ", ErrorPriority.Severe);
+                _errorTrackerService.LogError(ex, this.GetType().Name + " at POST ", ErrorPriority.Severe);
                 throw;
             }
         }
