@@ -65,6 +65,26 @@ namespace Avalia.Urdal.API.Services
                     obj.SharePoint_Id = sPFolder.Id;
                 }
             }
+
+            //Create Images Folder on Share Point
+            if (string.IsNullOrEmpty(obj.Images_Folder_SharePoint_Id))
+            {
+                //Create Images Folder on Share Point
+                obj = SyncOrderImagesFolder(obj);
+            }
+            return obj;
+        }
+        public Order SyncOrderImagesFolder(Order obj)
+        {
+            if (string.IsNullOrEmpty(obj.Images_Folder_SharePoint_Id))
+            {
+                var sPFolder = _sharePointGraphServices.FindOrCreateFolder(obj.SharePoint_Id, "Images");
+                if (sPFolder != null)
+                {
+                    obj.Images_Folder_SharePoint_Link = sPFolder.WebUrl;
+                    obj.Images_Folder_SharePoint_Id = sPFolder.Id;
+                }
+            }
             return obj;
         }
 

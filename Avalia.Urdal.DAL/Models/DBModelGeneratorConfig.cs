@@ -361,6 +361,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Overtime_100 { get; set; }
         public virtual decimal? Working_Hours_Weekend { get; set; }
         public virtual string Note { get; set; }
+        public virtual string Address { get; set; }
     }
 
     /// <summary>
@@ -1232,6 +1233,24 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the OrderImages table.
+    /// </summary>
+    [Table("OrderImages", Schema = "dbo")]
+    public partial class OrderImage
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int Order_Id { get; set; }
+        public virtual string File_Name { get; set; }
+        public virtual string File_Path { get; set; }
+        public virtual string Comment { get; set; }
+        public virtual int? Type_Id { get; set; }
+        public virtual DateTime? Created_On { get; set; }
+        public virtual int? Created_By { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the InvoiceHistory table.
     /// </summary>
     [Table("InvoiceHistory", Schema = "dbo")]
@@ -1426,6 +1445,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual decimal? Earning_Percentage { get; set; }
         public virtual int? Standard_Id { get; set; }
         public virtual DateTime? Bank_Guarantee_Date { get; set; }
+        public virtual string Images_Folder_SharePoint_Id { get; set; }
+        public virtual string Images_Folder_SharePoint_Link { get; set; }
     }
 
     /// <summary>
