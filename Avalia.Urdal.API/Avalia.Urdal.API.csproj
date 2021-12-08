@@ -213,6 +213,9 @@
     <None Update="Migrations\108_OrderStandard_Table_creation.sql">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
+    <None Update="Migrations\112_orderimages_table_creation.sql">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
   </ItemGroup>
 
 </Project>
