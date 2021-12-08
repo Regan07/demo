@@ -9,6 +9,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
     public interface ISharePointFolderServices
     {
         Order SyncOrderFolder(Order obj);
+        Order SyncOrderImagesFolder(Order obj);
         Customer SyncCustomerFolder(Customer obj);
         Equipment SyncEquipmentFolder(Equipment obj);
         Building SyncBuildingFolder(Building obj);

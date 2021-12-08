@@ -37,7 +37,12 @@ namespace Avalia.Urdal.API.Filters
                     .Build();
             if (upgrader.IsUpgradeRequired())
             {
-                upgrader.PerformUpgrade();
+                var result=   upgrader.PerformUpgrade();
+                if (!result.Successful)
+                {
+                    //check error
+                    //result.Error
+                }
             }
             return next;
         }
