@@ -4,4 +4,4 @@ Add
 
 Alter table [User]
 Add
-	[Address] [nvarchar](255) NULL
+	[Address] [nvarchar](255) NULL 
