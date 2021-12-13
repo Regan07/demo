@@ -20,7 +20,7 @@ using ProcessDrive.Libs.PDOData.Models;
 
 namespace Avalia.Urdal.API.Controllers
 {
-    [Authorize]
+    //[Authorize]
     [ServiceFilter(typeof(WebVersionCheckingFilter))]
     [Route("api/[controller]")]
     [ApiController]
@@ -104,6 +104,9 @@ namespace Avalia.Urdal.API.Controllers
                 var obj = _orderImage.GetSingle(x => x.Id == id);
                 if (obj != null)
                 {
+                    ordImages.File_Path = obj.File_Path;
+                    ordImages.Image_Url = obj.Image_Url;
+                    ordImages.ImageType = obj.ImageType;
                     ordImages.Created_By = obj.Created_By;
                     ordImages.Created_On = obj.Created_On;
                     var newObj = _orderImage.Update(ordImages);
@@ -177,23 +180,21 @@ namespace Avalia.Urdal.API.Controllers
         public ActionResult<bool> Upload() {
             try
             {
+                bool _result = false;
                 var files = Request.Form.Files;
                
                 string filename = Request.Form["file_name"];
               
                 OrderImage ordImage = new OrderImage();
-                ordImage.Order_Id = Convert.ToInt32(Request.Form["parent_id"]);
+                ordImage.Order_Id = Convert.ToInt32(Request.Form["order_id"]);
                 if (files != null && files.Count > 0)
                 {
                         var file = files[0];
                         string fileExtension = Path.GetExtension(file.FileName);
                    
                         ordImage.ImageType = fileExtension;
-
-                       // string filename = file.FileName;// ContentDispositionHeaderValue.Parse(files.ContentDisposition).FileName.Trim('"');
                         ordImage.File_Name = filename;
-                       // string  fileNewName = DateTime.Now.ToString("yyyyMMddHHmmssfff") + "." + fileExtension;
-                        string filePath = this.GetPathAndFilename(ordImage.Order_Id.ToString(), DateTime.Now.ToString("yyyyMMddHHmmssfff") + "." + fileExtension);
+                        string filePath = this.GetPathAndFilename(ordImage.Order_Id.ToString(), DateTime.Now.ToString("yyyyMMddHHmmssfff") + fileExtension);
                         using (var stream = file.OpenReadStream())
                         {
                             try
@@ -203,22 +204,22 @@ namespace Avalia.Urdal.API.Controllers
                                 var img = scaleImage.ScaleByHeight(scaleImage.Height); 
                                 img.SaveAs(this._env.WebRootPath + filePath);
                                 ordImage.File_Path = filePath;
-                                ordImage.Image_Url = _configuration["WebAPIUrl"] + file;
+                                ordImage.Image_Url = _configuration["WebAPIUrl"] + filePath;
                             //save in the database
                             ordImage.Created_By = userId;
                             ordImage.Created_On = DateTime.Now;
                             var newObj = _orderImage.Add(ordImage);
-
+                            _result = true;
                         }
                             catch (Exception ex)
                             {
 
-                                return false;
+                            _result= false;
                             }
                         }
                     }
                 
-                return false;
+                return _result;
 
             }
             catch (Exception)
@@ -243,6 +244,7 @@ namespace Avalia.Urdal.API.Controllers
                     using (MemoryStream ms = new MemoryStream(bytes))
                     {
                         scaleImage = Image.FromStream(ms);
+                        scaleImage.RotateFlip(RotateFlipType.Rotate90FlipXY);
                         var img = scaleImage.ScaleByHeight(scaleImage.Height);
                         img.SaveAs(this._env.WebRootPath + ordImage.File_Path);
                         //if (string.IsNullOrEmpty(ordImage.File_Path))
@@ -255,6 +257,38 @@ namespace Avalia.Urdal.API.Controllers
                         //{
                         //    img.SaveAs(this._env.WebRootPath + ordImage.File_Path);
                         //}
+                        _result = true;
+                    }
+
+                }
+
+                return _result;
+
+            }
+            catch (Exception)
+            {
+                //       return false;
+                throw;
+            }
+        }
+        [HttpPost, DisableRequestSizeLimit]
+        [Route("RotateImage")]
+        public ActionResult<bool> RotateImage(BaseModel request)
+        {
+            try
+            {
+                bool _result = false;
+                var ordImage = _orderImage.GetSingle(x => x.Id == request.id);
+                if (ordImage != null)
+                {
+
+                    byte[] bytes = System.IO.File.ReadAllBytes(this._env.WebRootPath + ordImage.File_Path);
+                    Image scaleImage;
+                    using (MemoryStream ms = new MemoryStream(bytes))
+                    {
+                        scaleImage = Image.FromStream(ms);
+                        scaleImage.RotateFlip(RotateFlipType.Rotate90FlipXY);
+                        scaleImage.SaveAs(this._env.WebRootPath + ordImage.File_Path);
                         _result = true;
                     }
 
