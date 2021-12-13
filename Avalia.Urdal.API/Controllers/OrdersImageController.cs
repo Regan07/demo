@@ -1,5 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Drawing;
+using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using Avalia.Urdal.API.Filters;
@@ -7,15 +9,18 @@ using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using LazZiya.ImageResize;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Configuration;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
 
 namespace Avalia.Urdal.API.Controllers
 {
-    [Authorize]
+    //[Authorize]
     [ServiceFilter(typeof(WebVersionCheckingFilter))]
     [Route("api/[controller]")]
     [ApiController]
@@ -24,13 +29,18 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<OrderImage> _orderImage;
         private readonly IAuthServices _authServices;
         private readonly IErrorTrackerService _errorTrackerService;
+        private readonly IHostingEnvironment _env;
+        private readonly IConfiguration _configuration;
         private int userId = 0;
-        public OrdersImageController(IErrorTrackerService errorTrackerService,IDBRepository<OrderImage> orderImage, IAuthServices authServices)
+        public OrdersImageController(IErrorTrackerService errorTrackerService, IDBRepository<OrderImage> orderImage, IAuthServices authServices
+            , IHostingEnvironment env, IConfiguration configuration)
         {
             _orderImage = orderImage;
             _authServices = authServices;
             _errorTrackerService = errorTrackerService;
             userId = _authServices.GetUserId();
+            _env = env;
+            _configuration = configuration;
         }
 
         [HttpGet]
@@ -119,7 +129,15 @@ namespace Avalia.Urdal.API.Controllers
                 var obj = _orderImage.GetSingle(x => x.Id == id);
                 if (obj != null)
                 {
-                    return _orderImage.Delete(obj);
+                    if (_orderImage.Delete(obj))
+                    {
+                        if (System.IO.File.Exists(this._env.WebRootPath + obj.File_Path))
+                        {
+                            System.IO.File.Delete(this._env.WebRootPath + obj.File_Path);
+                        }
+                        return true;
+                    }
+                    return false;
                 }
                 else
                 {
@@ -154,7 +172,113 @@ namespace Avalia.Urdal.API.Controllers
                 throw;
             }
         }
+        [HttpPost, DisableRequestSizeLimit]
+        [Route("upload")]
+        public ActionResult<bool> Upload(OrderImage ordImage) {
+            try
+            {
+                var files = Request.Form.Files;
+                if (files != null && files.Count > 0)
+                {
+                        var file = files[0];
+                        string fileExtension = Path.GetExtension(file.FileName);
+                   
+                        ordImage.ImageType = fileExtension;
 
-        
+                        string filename = file.FileName;// ContentDispositionHeaderValue.Parse(files.ContentDisposition).FileName.Trim('"');
+                        ordImage.File_Name = filename;
+                       // string  fileNewName = DateTime.Now.ToString("yyyyMMddHHmmssfff") + "." + fileExtension;
+                        string filePath = this.GetPathAndFilename(ordImage.Order_Id.ToString(), DateTime.Now.ToString("yyyyMMddHHmmssfff") + "." + fileExtension);
+                        using (var stream = file.OpenReadStream())
+                        {
+                            try
+                            {
+                                var scaleImage = Image.FromStream(stream);
+                                //returns Image file
+                                var img = scaleImage.ScaleByHeight(scaleImage.Height); 
+                                img.SaveAs(this._env.WebRootPath + filePath);
+                                ordImage.File_Path = filePath;
+                                ordImage.Image_Url = _configuration["WebAPIUrl"] + file;
+                            //save in the database
+                            ordImage.Created_By = userId;
+                            ordImage.Created_On = DateTime.Now;
+                            var newObj = _orderImage.Add(ordImage);
+
+                        }
+                            catch (Exception ex)
+                            {
+
+                                return false;
+                            }
+                        }
+                    }
+                
+                return false;
+
+            }
+            catch (Exception)
+            {
+         //       return false;
+                throw;
+            }
+        }
+        [HttpPost, DisableRequestSizeLimit]
+        [Route("uploadbase64")]
+        public ActionResult<bool> UploadImageBase64(Base64Image request)
+        {
+            try
+            {
+                bool _result = false;
+                var ordImage = _orderImage.GetSingle(x => x.Id == request.id);
+                if (ordImage != null)
+                {
+                   
+                    byte[] bytes = Convert.FromBase64String(request.stringBase64);
+                    Image scaleImage;
+                    using (MemoryStream ms = new MemoryStream(bytes))
+                    {
+                        scaleImage = Image.FromStream(ms);
+                        var img = scaleImage.ScaleByHeight(scaleImage.Height);
+                        img.SaveAs(this._env.WebRootPath + ordImage.File_Path);
+                        //if (string.IsNullOrEmpty(ordImage.File_Path))
+                        //{
+                        //    string fileNewName = DateTime.Now.ToString("yyyyMMddHHmmssfff") + ".png" ;
+                        //    string filePath = this.GetPathAndFilename(ordImage.Order_Id.ToString(), fileNewName);
+                        //    img.SaveAs(this._env.WebRootPath + filePath);
+                        //}
+                        //else
+                        //{
+                        //    img.SaveAs(this._env.WebRootPath + ordImage.File_Path);
+                        //}
+                        _result = true;
+                    }
+
+                }
+
+                return _result;
+
+            }
+            catch (Exception)
+            {
+                //       return false;
+                throw;
+            }
+        }
+        private string GetPathAndFilename(string projectCode, string filename)
+        {
+            
+            string _mainPath = this._env.WebRootPath + "/projects/" + projectCode;
+            if (!Directory.Exists(_mainPath))
+            {
+                Directory.CreateDirectory(_mainPath);
+            }
+            return "/projects/" + projectCode + "/" + filename;
+        }
+
+    }
+    public class Base64Image
+    {
+        public string stringBase64 { get; set; }
+        public int id { get; set; }
     }
 }

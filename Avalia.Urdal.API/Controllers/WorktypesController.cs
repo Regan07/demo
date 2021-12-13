@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Microsoft.AspNetCore.Http;
@@ -19,9 +20,12 @@ namespace Avalia.Urdal.API.Controllers
     public class WorktypesController : ControllerBase
     {
         private readonly IDBRepository<WorkType> _commonManipulations;
-        public WorktypesController(IDBRepository<WorkType> commonManipulations)
+        private readonly IPowerOfficeServices _powerOfficeServices;
+        public WorktypesController(IDBRepository<WorkType> commonManipulations
+            ,IPowerOfficeServices powerOfficeServices)
         {
             _commonManipulations = commonManipulations;
+            _powerOfficeServices = powerOfficeServices;
         }
 
         [HttpGet]
