@@ -20,7 +20,7 @@ using ProcessDrive.Libs.PDOData.Models;
 
 namespace Avalia.Urdal.API.Controllers
 {
-    //[Authorize]
+    [Authorize]
     [ServiceFilter(typeof(WebVersionCheckingFilter))]
     [Route("api/[controller]")]
     [ApiController]
@@ -275,10 +275,5 @@ namespace Avalia.Urdal.API.Controllers
             return "/projects/" + projectCode + "/" + filename;
         }
 
-    }
-    public class Base64Image
-    {
-        public string stringBase64 { get; set; }
-        public int id { get; set; }
     }
 }
