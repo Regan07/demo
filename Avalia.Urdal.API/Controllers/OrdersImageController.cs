@@ -174,10 +174,15 @@ namespace Avalia.Urdal.API.Controllers
         }
         [HttpPost, DisableRequestSizeLimit]
         [Route("upload")]
-        public ActionResult<bool> Upload(OrderImage ordImage) {
+        public ActionResult<bool> Upload() {
             try
             {
                 var files = Request.Form.Files;
+               
+                string filename = Request.Form["file_name"];
+              
+                OrderImage ordImage = new OrderImage();
+                ordImage.Order_Id = Convert.ToInt32(Request.Form["parent_id"]);
                 if (files != null && files.Count > 0)
                 {
                         var file = files[0];
@@ -185,7 +190,7 @@ namespace Avalia.Urdal.API.Controllers
                    
                         ordImage.ImageType = fileExtension;
 
-                        string filename = file.FileName;// ContentDispositionHeaderValue.Parse(files.ContentDisposition).FileName.Trim('"');
+                       // string filename = file.FileName;// ContentDispositionHeaderValue.Parse(files.ContentDisposition).FileName.Trim('"');
                         ordImage.File_Name = filename;
                        // string  fileNewName = DateTime.Now.ToString("yyyyMMddHHmmssfff") + "." + fileExtension;
                         string filePath = this.GetPathAndFilename(ordImage.Order_Id.ToString(), DateTime.Now.ToString("yyyyMMddHHmmssfff") + "." + fileExtension);
