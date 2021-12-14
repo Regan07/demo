@@ -246,7 +246,7 @@ namespace Avalia.Urdal.API.Controllers
                             }
                             ordImage.Taken_With = Regex.Replace(taken_With, @"[^0-9a-zA-Z:,]+", " ")   ;
                             ordImage.Created_By = userId;
-                            ordImage.Created_On = DateTime.Now;
+                            ordImage.Created_On = DateTime.Now.Date;
                             var newObj = _orderImage.Add(ordImage);
                             _result = true;
                         }
