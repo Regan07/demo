@@ -1,6 +1,7 @@
 ﻿using AutoMapper;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -24,6 +25,8 @@ namespace Avalia.Urdal.API.Services
             CreateMap<User, EmployeeViewModel>();
             CreateMap<DrainFill, DrainFillHistory>();
             CreateMap<DrainFill, DrainFillViewModel>();
+            CreateMap<Building, CustomerRelateBuildingModel>();
+            CreateMap<Event, EventViewModel>();
         }
     }
 }

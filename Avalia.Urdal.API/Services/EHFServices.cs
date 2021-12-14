@@ -4,6 +4,7 @@ using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
 using Microsoft.Extensions.Configuration;
+using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -17,7 +18,7 @@ using System.Xml.Linq;
 namespace Avalia.Urdal.API.Services
 {
     public class EHFServices : IEHFServices
-    {   
+    {
         XNamespace cacXmlns = "urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2";
         XNamespace cbcXmlns = "urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2";
         private readonly IFTPConfiguration _ftpServerConfiguration;
@@ -26,7 +27,7 @@ namespace Avalia.Urdal.API.Services
         private readonly ISmtpConfiguration _smtpConfiguration;
         private readonly IConfiguration _configuration;
 
-        public EHFServices(IFTPConfiguration ftpServerConfiguration, 
+        public EHFServices(IFTPConfiguration ftpServerConfiguration,
             IInvoiceServices invoiceServices,
             ILoggerManager logger,
             ISmtpConfiguration smtpConfiguration,
@@ -38,7 +39,6 @@ namespace Avalia.Urdal.API.Services
             _smtpConfiguration = smtpConfiguration;
             _configuration = configuration;
         }
-        
 
         public bool GenerateEHFInvoiceReport(string filePath, InvoiceResultEHF getInvoice, InvoiceParams invoiceParams)
         {
@@ -52,11 +52,15 @@ namespace Avalia.Urdal.API.Services
                 //convert all negative numbers to positive
                 getInvoice.GetInvoiceMVA = Math.Abs(getInvoice.GetInvoiceMVA ?? 0);
                 getInvoice.GetInvoiceSumExVat = Math.Abs(getInvoice.GetInvoiceSumExVat ?? 0);
-                if (getInvoice.InvoiceEHF != null)
+                if (getInvoice.InvoiceEHF == null)
                 {
-                    getInvoice.InvoiceEHF.Rounding_Value = Math.Abs(getInvoice.InvoiceEHF.Rounding_Value ?? 0);
-                    getInvoice.InvoiceEHF.Total_Sum = Math.Abs(getInvoice.InvoiceEHF.Total_Sum ?? 0);
+                    throw new Exception("No EHF content found!");
                 }
+                CommonSetting commonSetting = JsonConvert.DeserializeObject<CommonSetting>(getInvoice.InvoiceEHF.CommonSettingData);
+                Customer customer = JsonConvert.DeserializeObject<Customer>(getInvoice.InvoiceEHF.CustomerData);
+                CustomerAddress customerAddress = JsonConvert.DeserializeObject<CustomerAddress>(getInvoice.InvoiceEHF.CustomerAddressData);
+                getInvoice.InvoiceEHF.Rounding_Value = Math.Abs(getInvoice.InvoiceEHF.Rounding_Value ?? 0);
+                getInvoice.InvoiceEHF.Total_Sum = Math.Abs(getInvoice.InvoiceEHF.Total_Sum ?? 0);
 
                 List<XElement> taxElements = new List<XElement>();
                 if (getInvoice.ListOfInvoiceItemEHF != null)
@@ -76,7 +80,7 @@ namespace Avalia.Urdal.API.Services
                         var getPrice = Math.Abs(taxTag.Sum(x => x.Sum_Ex_Vat ?? 0));
                         var getMVAAmount = (getPrice * taxTag.Key) / 100;
                         string taxCode = "S";
-                        if(taxTag.Key == 0)
+                        if (taxTag.Key == 0)
                         {
                             taxCode = "E";
                         }
@@ -117,8 +121,8 @@ namespace Avalia.Urdal.API.Services
                 decimal sumMva = getInvoice.GetInvoiceMVA.Value;
                 sumMva = CommonHelper.Truncate((decimal)sumMva, 2);
                 var getTotalAmount = Math.Round(sumExVat + sumMva, 2);
-               // string getTotalOfInvoice = getInvoice.GetInvoiceSumExVat + getInvoice.GetInvoiceMVA != null ? (getInvoice.GetInvoiceSumExVat + getInvoice.GetInvoiceMVA).Value.ToString("0.00", CultureInfo.InvariantCulture) : null;
-                string paymentAutoCode = _invoiceServices.CreateInvoiceKIDNumber(getInvoice.InvoiceEHF.Number, getInvoice.InvoiceEHF.Custom_Number != null ? getInvoice.InvoiceEHF.Custom_Number.ToString() : string.Empty);
+                // string getTotalOfInvoice = getInvoice.GetInvoiceSumExVat + getInvoice.GetInvoiceMVA != null ? (getInvoice.GetInvoiceSumExVat + getInvoice.GetInvoiceMVA).Value.ToString("0.00", CultureInfo.InvariantCulture) : null;
+                string paymentAutoCode = _invoiceServices.CreateInvoiceKIDNumber(getInvoice.InvoiceEHF.Number, customer.Custom_Number != null ? customer.Custom_Number.ToString() : string.Empty);
                 XNamespace rootXmlns = $"urn:oasis:names:specification:ubl:schema:xsd:{nameSpace}";
                 XmlWriterSettings settings = new XmlWriterSettings();
                 settings.Indent = true;
@@ -164,23 +168,23 @@ namespace Avalia.Urdal.API.Services
                     ) : null,
                     new XElement(cacXmlns + "AccountingSupplierParty",
                         new XElement(cacXmlns + "Party",
-                            !string.IsNullOrEmpty(getInvoice.Settings.OrganizationNumber) ? new XElement(cbcXmlns + "EndpointID", new XAttribute("schemeID", "0192"), getInvoice.Settings.OrganizationNumber.Trim()) : null,
-                            !string.IsNullOrEmpty(getInvoice.Settings.OrganizationNumber) ? new XElement(cacXmlns + "PartyIdentification",
-                                new XElement(cbcXmlns + "ID", new XAttribute("schemeID", "0192"), getInvoice.Settings.OrganizationNumber.Trim())
+                            !string.IsNullOrEmpty(commonSetting.OrganizationNumber) ? new XElement(cbcXmlns + "EndpointID", new XAttribute("schemeID", "0192"), commonSetting.OrganizationNumber.Trim()) : null,
+                            !string.IsNullOrEmpty(commonSetting.OrganizationNumber) ? new XElement(cacXmlns + "PartyIdentification",
+                                new XElement(cbcXmlns + "ID", new XAttribute("schemeID", "0192"), commonSetting.OrganizationNumber.Trim())
                                 ) : null,
-                            !string.IsNullOrEmpty(getInvoice.Settings.PartyName) ? new XElement(cacXmlns + "PartyName",
-                                new XElement(cbcXmlns + "Name", getInvoice.Settings.PartyName)
+                            !string.IsNullOrEmpty(commonSetting.PartyName) ? new XElement(cacXmlns + "PartyName",
+                                new XElement(cbcXmlns + "Name", commonSetting.PartyName)
                                 ) : null,
                             new XElement(cacXmlns + "PostalAddress",
-                                !string.IsNullOrEmpty(getInvoice.Settings.StreetName) ? new XElement(cbcXmlns + "StreetName", getInvoice.Settings.StreetName) : null,
-                                !string.IsNullOrEmpty(getInvoice.Settings.CityName) ? new XElement(cbcXmlns + "CityName", getInvoice.Settings.CityName) : null,
-                                !string.IsNullOrEmpty(getInvoice.Settings.PostalZone) ? new XElement(cbcXmlns + "PostalZone", getInvoice.Settings.PostalZone) : null,
+                                !string.IsNullOrEmpty(commonSetting.StreetName) ? new XElement(cbcXmlns + "StreetName", commonSetting.StreetName) : null,
+                                !string.IsNullOrEmpty(commonSetting.CityName) ? new XElement(cbcXmlns + "CityName", commonSetting.CityName) : null,
+                                !string.IsNullOrEmpty(commonSetting.PostalZone) ? new XElement(cbcXmlns + "PostalZone", commonSetting.PostalZone) : null,
                                 new XElement(cacXmlns + "Country",
                                     new XElement(cbcXmlns + "IdentificationCode", "NO")
                                     )
                                 ),
                             new XElement(cacXmlns + "PartyTaxScheme",
-                                !string.IsNullOrEmpty(getInvoice.Settings.OrganizationNumber) ? new XElement(cbcXmlns + "CompanyID", $"NO{getInvoice.Settings.OrganizationNumber.Trim()}MVA") : null,
+                                !string.IsNullOrEmpty(commonSetting.OrganizationNumber) ? new XElement(cbcXmlns + "CompanyID", $"NO{commonSetting.OrganizationNumber.Trim()}MVA") : null,
                                 new XElement(cacXmlns + "TaxScheme",
                                     new XElement(cbcXmlns + "ID", "VAT")
                                 )
@@ -192,48 +196,48 @@ namespace Avalia.Urdal.API.Services
                                 )
                             ),
                             new XElement(cacXmlns + "PartyLegalEntity",
-                                !string.IsNullOrEmpty(getInvoice.Settings.PartyName) ? new XElement(cbcXmlns + "RegistrationName", getInvoice.Settings.PartyName) : null,
-                                !string.IsNullOrEmpty(getInvoice.Settings.OrganizationNumber) ? new XElement(cbcXmlns + "CompanyID", new XAttribute("schemeID", "0192"), getInvoice.Settings.OrganizationNumber.Trim()) : null
+                                !string.IsNullOrEmpty(commonSetting.PartyName) ? new XElement(cbcXmlns + "RegistrationName", commonSetting.PartyName) : null,
+                                !string.IsNullOrEmpty(commonSetting.OrganizationNumber) ? new XElement(cbcXmlns + "CompanyID", new XAttribute("schemeID", "0192"), commonSetting.OrganizationNumber.Trim()) : null
                             ),
                             new XElement(cacXmlns + "Contact",
-                                !string.IsNullOrEmpty(getInvoice.Settings.ContactName) ? new XElement(cbcXmlns + "Name", getInvoice.Settings.ContactName) : null,
-                                !string.IsNullOrEmpty(getInvoice.Settings.ContactTelephone) ? new XElement(cbcXmlns + "Telephone", getInvoice.Settings.ContactTelephone) : null,
-                                !string.IsNullOrEmpty(getInvoice.Settings.ContactEmail) ? new XElement(cbcXmlns + "ElectronicMail", getInvoice.Settings.ContactEmail) : null
+                                !string.IsNullOrEmpty(commonSetting.ContactName) ? new XElement(cbcXmlns + "Name", commonSetting.ContactName) : null,
+                                !string.IsNullOrEmpty(commonSetting.ContactTelephone) ? new XElement(cbcXmlns + "Telephone", commonSetting.ContactTelephone) : null,
+                                !string.IsNullOrEmpty(commonSetting.ContactEmail) ? new XElement(cbcXmlns + "ElectronicMail", commonSetting.ContactEmail) : null
                             )
                          )
                     ),
                     new XElement(cacXmlns + "AccountingCustomerParty",
                         new XElement(cacXmlns + "Party",
-                            !string.IsNullOrEmpty(getInvoice.InvoiceEHF.CustomerVAT
-                            ) ? new XElement(cbcXmlns + "EndpointID", new XAttribute("schemeID", "0192"), getInvoice.InvoiceEHF.CustomerVAT.Trim()) : null,
-                            !string.IsNullOrEmpty(getInvoice.InvoiceEHF.Customer_Number) ? new XElement(cacXmlns + "PartyIdentification",
-                                new XElement(cbcXmlns + "ID", getInvoice.InvoiceEHF.Customer_Number.Trim())
+                            !string.IsNullOrEmpty(customer.OrganizationNumber
+                            ) ? new XElement(cbcXmlns + "EndpointID", new XAttribute("schemeID", "0192"), customer.OrganizationNumber.Trim()) : null,
+                            !string.IsNullOrEmpty(customer.OrganizationNumber) ? new XElement(cacXmlns + "PartyIdentification",
+                                new XElement(cbcXmlns + "ID", customer.OrganizationNumber.Trim())
                             ) : null,
-                            !string.IsNullOrEmpty(getInvoice.InvoiceEHF.CompanyName) ? new XElement(cacXmlns + "PartyName",
-                                new XElement(cbcXmlns + "Name", getInvoice.InvoiceEHF.CompanyName)
+                            !string.IsNullOrEmpty(customer.Name) ? new XElement(cacXmlns + "PartyName",
+                                new XElement(cbcXmlns + "Name", customer.Name)
                             ) : null,
                             new XElement(cacXmlns + "PostalAddress",
-                                !string.IsNullOrEmpty(getInvoice.InvoiceEHF.Address) ? new XElement(cbcXmlns + "StreetName", getInvoice.InvoiceEHF.Address) : null,
-                                !string.IsNullOrEmpty(getInvoice.InvoiceEHF.City) ? new XElement(cbcXmlns + "CityName", getInvoice.InvoiceEHF.City) : null,
-                                !string.IsNullOrEmpty(getInvoice.InvoiceEHF.Post) ? new XElement(cbcXmlns + "PostalZone", getInvoice.InvoiceEHF.Post) : null,
+                                !string.IsNullOrEmpty(customerAddress.Address1) ? new XElement(cbcXmlns + "StreetName", customerAddress.Address1) : null,
+                                !string.IsNullOrEmpty(customerAddress.City) ? new XElement(cbcXmlns + "CityName", customerAddress.City) : null,
+                                !string.IsNullOrEmpty(customerAddress.PostCode) ? new XElement(cbcXmlns + "PostalZone", customerAddress.PostCode) : null,
                                 new XElement(cacXmlns + "Country",
                                     new XElement(cbcXmlns + "IdentificationCode", "NO")
                                 )
                             ),
-                            !string.IsNullOrEmpty(getInvoice.InvoiceEHF.CustomerVAT) ? new XElement(cacXmlns + "PartyTaxScheme",
-                                new XElement(cbcXmlns + "CompanyID", $"NO{getInvoice.InvoiceEHF.CustomerVAT.Trim()}MVA"),
+                            !string.IsNullOrEmpty(customer.OrganizationNumber) ? new XElement(cacXmlns + "PartyTaxScheme",
+                                new XElement(cbcXmlns + "CompanyID", $"NO{customer.OrganizationNumber.Trim()}MVA"),
                                 new XElement(cacXmlns + "TaxScheme",
                                     new XElement(cbcXmlns + "ID", "VAT")
                                 )
                             ) : null,
                             new XElement(cacXmlns + "PartyLegalEntity",
-                                !string.IsNullOrEmpty(getInvoice.InvoiceEHF.CompanyName) ? new XElement(cbcXmlns + "RegistrationName", getInvoice.InvoiceEHF.CompanyName) : null,
-                                !string.IsNullOrEmpty(getInvoice.InvoiceEHF.CustomerVAT) ? new XElement(cbcXmlns + "CompanyID", new XAttribute("schemeID", "0192"), getInvoice.InvoiceEHF.CustomerVAT.Trim()) : null
+                                !string.IsNullOrEmpty(customer.Name) ? new XElement(cbcXmlns + "RegistrationName", customer.Name) : null,
+                                !string.IsNullOrEmpty(customer.OrganizationNumber) ? new XElement(cbcXmlns + "CompanyID", new XAttribute("schemeID", "0192"), customer.OrganizationNumber.Trim()) : null
                             ),
                             new XElement(cacXmlns + "Contact",
-                                !string.IsNullOrEmpty(getInvoice.InvoiceEHF.CompanyName) ? new XElement(cbcXmlns + "Name", getInvoice.InvoiceEHF.CompanyName) : null,
-                                !string.IsNullOrEmpty(getInvoice.InvoiceEHF.Phone) ? new XElement(cbcXmlns + "Telephone", getInvoice.InvoiceEHF.Phone) : null,
-                                !string.IsNullOrEmpty(getInvoice.InvoiceEHF.Email) ? new XElement(cbcXmlns + "ElectronicMail", getInvoice.InvoiceEHF.Email) : null
+                                !string.IsNullOrEmpty(customer.Name) ? new XElement(cbcXmlns + "Name", customer.Name) : null,
+                                !string.IsNullOrEmpty(customer.Phone) ? new XElement(cbcXmlns + "Telephone", customer.Phone) : null,
+                                !string.IsNullOrEmpty(customer.Email) ? new XElement(cbcXmlns + "ElectronicMail", customer.Email) : null
                             )
                         )
                     ),
@@ -241,16 +245,16 @@ namespace Avalia.Urdal.API.Services
                         new XElement(cbcXmlns + "PaymentMeansCode", paymentCode),
                         !string.IsNullOrEmpty(paymentAutoCode) ? new XElement(cbcXmlns + "PaymentID", paymentAutoCode) : null,
                         new XElement(cacXmlns + "PayeeFinancialAccount",
-                            !string.IsNullOrEmpty(getInvoice.Settings.Financial_Payment_Identifier) ? new XElement(cbcXmlns + "ID", getInvoice.Settings.Financial_Payment_Identifier) : null
+                            !string.IsNullOrEmpty(commonSetting.Financial_Payment_Identifier) ? new XElement(cbcXmlns + "ID", commonSetting.Financial_Payment_Identifier) : null
                         )
                     ),
                     new XElement(cacXmlns + "PaymentMeans",
                         new XElement(cbcXmlns + "PaymentMeansCode", paymentCode),
                         !string.IsNullOrEmpty(paymentAutoCode) ? new XElement(cbcXmlns + "PaymentID", paymentAutoCode) : null,
                         new XElement(cacXmlns + "PayeeFinancialAccount",
-                            !string.IsNullOrEmpty(getInvoice.Settings.Financial_Payment_Identifier_International) ? new XElement(cbcXmlns + "ID", getInvoice.Settings.Financial_Payment_Identifier_International) : null,
+                            !string.IsNullOrEmpty(commonSetting.Financial_Payment_Identifier_International) ? new XElement(cbcXmlns + "ID", commonSetting.Financial_Payment_Identifier_International) : null,
                             new XElement(cacXmlns + "FinancialInstitutionBranch",
-                                !string.IsNullOrEmpty(getInvoice.Settings.Financial_Institution_Branch) ? new XElement(cbcXmlns + "ID", getInvoice.Settings.Financial_Institution_Branch) : null
+                                !string.IsNullOrEmpty(commonSetting.Financial_Institution_Branch) ? new XElement(cbcXmlns + "ID", commonSetting.Financial_Institution_Branch) : null
                             )
                         )
                     ),
@@ -332,13 +336,13 @@ namespace Avalia.Urdal.API.Services
                     new XElement(cbcXmlns + "ID", new XAttribute(XNamespace.Xmlns + "cbc", cbcXmlns.NamespaceName), count),
                     invoiceItem.Qty != null ? new XElement(cbcXmlns + invoicedQuantity, new XAttribute(XNamespace.Xmlns + "cbc", cbcXmlns.NamespaceName), !string.IsNullOrEmpty(invoiceItem.UnitName) ? new XAttribute("unitCode", GetUnitValue(invoiceItem.UnitName)) : new XAttribute("unitCode", "STK"), invoiceItem.Qty) : null,
                     invoiceItem.Sum_Ex_Vat != null ? new XElement(cbcXmlns + "LineExtensionAmount", new XAttribute("currencyID", "NOK"), invoiceItem.Sum_Ex_Vat.Value.ToString("0.00", CultureInfo.InvariantCulture)) : null,
-                    
+
                     new XElement(cacXmlns + "Item", new XAttribute(XNamespace.Xmlns + "cac", cacXmlns.NamespaceName), new XAttribute(XNamespace.Xmlns + "cbc", cbcXmlns.NamespaceName),
                         !string.IsNullOrEmpty(invoiceItem.Comments) ? new XElement(cbcXmlns + "Description", invoiceItem.Comments) : null,
                         !string.IsNullOrEmpty(invoiceItem.ProductDescription) ? new XElement(cbcXmlns + "Name", invoiceItem.ProductDescription.Trim()) : null,
 
                         !string.IsNullOrEmpty(invoiceItem.Number) ? new XElement(cacXmlns + "SellersItemIdentification",
-                                new XElement(cbcXmlns + "ID",  invoiceItem.Number)
+                                new XElement(cbcXmlns + "ID", invoiceItem.Number)
                             ) : null,
 
                         new XElement(cacXmlns + "ClassifiedTaxCategory",

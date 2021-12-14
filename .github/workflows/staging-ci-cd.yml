@@ -26,7 +26,7 @@ jobs:
       run: |
         $envFile = 'appsettings.Staging.json'
         $buildPath = '.\Avalia.Urdal.API\bin\Release\netcoreapp2.1\publish\'
-        $pathToApp = 'C:\inetpub\wwwroot\urdal-api'
+        $pathToApp = 'C:\inetpub\wwwroot\urdal-dev-api'
         $exclude = @('*.json','*.config')
         Remove-Item -Path $pathToApp\app_offline.htm -ErrorAction Ignore
         New-Item -Path $pathToApp -Name "app_offline.htm" -ItemType "file"

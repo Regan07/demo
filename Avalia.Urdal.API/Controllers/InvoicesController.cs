@@ -43,6 +43,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<InvoiceChecklist> _invoiceChecklistRepository;
         private readonly IDBRepository<OrderOverview> _orderOverviewRepository;
         private readonly IDBRepository<InvoiceActivity> _invoiceActivitiesRepository;
+        private readonly IDBRepository<User> _usersRepository;
         private readonly IConfiguration _configuration;
         private readonly IAuthServices _authServices;
         private readonly IPowerOfficeServices _powerOfficeServices;
@@ -60,6 +61,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<InvoiceChecklist> invoiceChecklistRepository,
             IDBRepository<OrderOverview> orderOverviewRepository,
             IDBRepository<InvoiceActivity> invoiceActivitiesRepository,
+            IDBRepository<User> usersRepository,
             IConfiguration configuration,
             IAuthServices authServices)
         {
@@ -76,6 +78,7 @@ namespace Avalia.Urdal.API.Controllers
             _invoiceChecklistRepository = invoiceChecklistRepository;
             _orderOverviewRepository = orderOverviewRepository;
             _invoiceActivitiesRepository = invoiceActivitiesRepository;
+            _usersRepository = usersRepository;
             _configuration = configuration;
             _authServices = authServices;
         }
@@ -116,7 +119,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             string customerAccNumber = string.Empty;
             var customerObj = customerRepository.GetSingle(x => x.Id == customer_id);
-            if(customerObj != null && customerObj.Custom_Number != null)
+            if (customerObj != null && customerObj.Custom_Number != null)
             {
                 customerAccNumber = customerObj.Custom_Number.ToString();
             }
@@ -129,11 +132,22 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices]IDBRepository<Order> _ordersRepository,
             Invoice obj)
         {
-            int userId = authServices.GetUserId();
-            obj.Modified_By = userId;
+            var userId = _authServices.GetUserId();
+            var userObj = _usersRepository.GetSingle(x => x.Id == userId);
+            if (userObj != null)
+            {
+                obj.CreatedBy = userId;
+                obj.Modified_By = userId;
+                obj.CreatedByName = userObj.Name;
+                obj.CreatedByInitial = userObj.Initial;
+                obj.ModifiedByName = userObj.Name;
+                obj.ModifiedByInitial = userObj.Initial;
+            }
             obj.Modified_On = DateTime.Now;
+            obj.CreatedOn = DateTime.Now;
+
             var newObj = _dBRepository.Add(obj);
-            if (newObj.Status == Constants.INVOICE_STATUS_COMPLETED 
+            if (newObj.Status == Constants.INVOICE_STATUS_COMPLETED
                 && (newObj.Number == null || newObj.Number == 0))
             {
                 if (newObj.Completed_Date == null)
@@ -148,7 +162,7 @@ namespace Avalia.Urdal.API.Controllers
             if (obj.Type == Constants.INVOICE_TYPE_INVOICE && obj.Status == Constants.INVOICE_STATUS_COMPLETED)
             {
                 var orderObj = _ordersRepository.GetById(obj.Order_Id);
-                if(orderObj != null && orderObj.Status == Constants.CUSTOMER_ORDER_STATE_CONTROLLED)
+                if (orderObj != null && orderObj.Status == Constants.CUSTOMER_ORDER_STATE_CONTROLLED)
                 {
                     orderObj.Status = Constants.CUSTOMER_ORDER_STATE_INVOICED;
                     _ordersRepository.Update(orderObj);
@@ -167,7 +181,7 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             if (obj.Type == Constants.INVOICE_TYPE_CREDITNOTE && obj.Status == Constants.INVOICE_STATUS_COMPLETED && obj.Invoice_Ref != null)
-            { 
+            {
                 //when credit note is created, delete the respective akonto rows from overview
                 removedOverviewAkontoRowsWhenCreditNoteIsCreated((int)newObj.Invoice_Ref);
 
@@ -175,11 +189,11 @@ namespace Avalia.Urdal.API.Controllers
                 releaseInvoicedHours((int)obj.Invoice_Ref);
             }
 
-            if(obj.Type == Constants.INVOICE_TYPE_CREDITNOTE && obj.Invoice_Ref != null)
+            if (obj.Type == Constants.INVOICE_TYPE_CREDITNOTE && obj.Invoice_Ref != null)
             {
                 //set invoice as has_creditnote
                 var refInvoiceObj = _dBRepository.GetSingle(x => x.Id == obj.Invoice_Ref);
-                if(refInvoiceObj != null)
+                if (refInvoiceObj != null)
                 {
                     refInvoiceObj.Has_CreditNote = true;
                     _dBRepository.Update(refInvoiceObj);
@@ -189,143 +203,143 @@ namespace Avalia.Urdal.API.Controllers
             return newObj;
         }
 
-        [HttpPost]
-        [Route("create_invoice_with_items")]
-        public ActionResult<Invoice> CreateInvoiceWithItems(
-            [FromServices] IAuthServices authServices,
-            [FromServices] IDBRepository<Order> _ordersRepository,
-            InvoiceSaveModel invoiceSaveModel
-            )
-        {
-            var obj = invoiceSaveModel.Invoice;
-            obj.Modified_By = authServices.GetUserId();
-            obj.Modified_On = DateTime.Now;
-            var newObj = _dBRepository.Add(obj);
-            if (newObj.Status == Constants.INVOICE_STATUS_COMPLETED
-                && (newObj.Number == null || newObj.Number == 0))
-            {
-                if (newObj.Completed_Date == null)
-                {
-                    newObj.Completed_Date = DateTime.Now;
-                }
-                newObj.Number = GetInvoiceOrCreditNoteNumber();
-                newObj = _dBRepository.Update(newObj);
-            }
+        //[HttpPost]
+        //[Route("create_invoice_with_items")]
+        //public ActionResult<Invoice> CreateInvoiceWithItems(
+        //    [FromServices] IAuthServices authServices,
+        //    [FromServices] IDBRepository<Order> _ordersRepository,
+        //    InvoiceSaveModel invoiceSaveModel
+        //    )
+        //{
+        //    var obj = invoiceSaveModel.Invoice;
+        //    obj.Modified_By = authServices.GetUserId();
+        //    obj.Modified_On = DateTime.Now;
+        //    var newObj = _dBRepository.Add(obj);
+        //    if (newObj.Status == Constants.INVOICE_STATUS_COMPLETED
+        //        && (newObj.Number == null || newObj.Number == 0))
+        //    {
+        //        if (newObj.Completed_Date == null)
+        //        {
+        //            newObj.Completed_Date = DateTime.Now;
+        //        }
+        //        newObj.Number = GetInvoiceOrCreditNoteNumber();
+        //        newObj = _dBRepository.Update(newObj);
+        //    }
 
-            //when invoice is created, if order is in controlled state, then change it to invoiced
-            if (newObj.Type == Constants.INVOICE_TYPE_INVOICE && newObj.Status == Constants.INVOICE_STATUS_COMPLETED)
-            {
-                var orderObj = _ordersRepository.GetById(newObj.Order_Id);
-                if (orderObj != null && orderObj.Status == Constants.CUSTOMER_ORDER_STATE_CONTROLLED)
-                {
-                    orderObj.Status = Constants.CUSTOMER_ORDER_STATE_INVOICED;
-                    _ordersRepository.Update(orderObj);
-                }
-            }
+        //    //when invoice is created, if order is in controlled state, then change it to invoiced
+        //    if (newObj.Type == Constants.INVOICE_TYPE_INVOICE && newObj.Status == Constants.INVOICE_STATUS_COMPLETED)
+        //    {
+        //        var orderObj = _ordersRepository.GetById(newObj.Order_Id);
+        //        if (orderObj != null && orderObj.Status == Constants.CUSTOMER_ORDER_STATE_CONTROLLED)
+        //        {
+        //            orderObj.Status = Constants.CUSTOMER_ORDER_STATE_INVOICED;
+        //            _ordersRepository.Update(orderObj);
+        //        }
+        //    }
 
-            //when creditnote is created, if order is in invoiced state, then change it to invoiced
-            if (newObj.Type == Constants.INVOICE_TYPE_CREDITNOTE && newObj.Status == Constants.INVOICE_STATUS_COMPLETED)
-            {
-                var orderObj = _ordersRepository.GetById(newObj.Order_Id);
-                if (orderObj != null && orderObj.Status == Constants.CUSTOMER_ORDER_STATE_INVOICED)
-                {
-                    orderObj.Status = Constants.CUSTOMER_ORDER_STATE_CONTROLLED;
-                    _ordersRepository.Update(orderObj);
-                }
-            }
+        //    //when creditnote is created, if order is in invoiced state, then change it to invoiced
+        //    if (newObj.Type == Constants.INVOICE_TYPE_CREDITNOTE && newObj.Status == Constants.INVOICE_STATUS_COMPLETED)
+        //    {
+        //        var orderObj = _ordersRepository.GetById(newObj.Order_Id);
+        //        if (orderObj != null && orderObj.Status == Constants.CUSTOMER_ORDER_STATE_INVOICED)
+        //        {
+        //            orderObj.Status = Constants.CUSTOMER_ORDER_STATE_CONTROLLED;
+        //            _ordersRepository.Update(orderObj);
+        //        }
+        //    }
 
-            int orderIndex = 0;
-            foreach (var item in invoiceSaveModel.InvoiceItems)
-            {
-                orderIndex++;
-                item.Item.Order_Index = orderIndex;
-                item.Item.Invoice_Id = newObj.Id;
-                var itemObj = _invoiceItemRepository.Add(item.Item);
-                if(item.ChildItems != null && item.ChildItems.Count > 0)
-                {
-                    foreach (var childItem in item.ChildItems)
-                    {
-                        orderIndex++;
-                        childItem.Order_Index = orderIndex;
-                        childItem.Invoice_Id = newObj.Id;
-                        childItem.Parent_Row = itemObj.Id;
-                        _invoiceItemRepository.Add(childItem);
-                    }
-                }
-            }
+        //    int orderIndex = 0;
+        //    foreach (var item in invoiceSaveModel.InvoiceItems)
+        //    {
+        //        orderIndex++;
+        //        item.Item.Order_Index = orderIndex;
+        //        item.Item.Invoice_Id = newObj.Id;
+        //        var itemObj = _invoiceItemRepository.Add(item.Item);
+        //        if(item.ChildItems != null && item.ChildItems.Count > 0)
+        //        {
+        //            foreach (var childItem in item.ChildItems)
+        //            {
+        //                orderIndex++;
+        //                childItem.Order_Index = orderIndex;
+        //                childItem.Invoice_Id = newObj.Id;
+        //                childItem.Parent_Row = itemObj.Id;
+        //                _invoiceItemRepository.Add(childItem);
+        //            }
+        //        }
+        //    }
 
-            if (newObj.Type == Constants.INVOICE_TYPE_CREDITNOTE
-                && newObj.Status == Constants.INVOICE_STATUS_COMPLETED && newObj.Invoice_Ref != null)
-            {
-                //when credit note is created, delete the respective akonto rows from overview
-                removedOverviewAkontoRowsWhenCreditNoteIsCreated((int)newObj.Invoice_Ref);
+        //    if (newObj.Type == Constants.INVOICE_TYPE_CREDITNOTE
+        //        && newObj.Status == Constants.INVOICE_STATUS_COMPLETED && newObj.Invoice_Ref != null)
+        //    {
+        //        //when credit note is created, delete the respective akonto rows from overview
+        //        removedOverviewAkontoRowsWhenCreditNoteIsCreated((int)newObj.Invoice_Ref);
 
-                //if it is credit note, then release shopbox entries of its respective invoice
-                releaseInvoicedHours((int)newObj.Invoice_Ref);
-            }
+        //        //if it is credit note, then release shopbox entries of its respective invoice
+        //        releaseInvoicedHours((int)newObj.Invoice_Ref);
+        //    }
 
-            return newObj;
-        }
+        //    return newObj;
+        //}
 
-        [HttpGet]
-        [Route("copy_invoice/{id}")]
-        public ActionResult<bool> Post(
-            [FromServices] IAuthServices authServices, int id)
-        {
-            bool isCopied = false;
-            var invoiceObj = _dBRepository.GetSingle(x => x.Id == id);
-            var allInvoiceItems = _invoiceItemRepository.GetMultiple(x => x.Invoice_Id == id);
-            invoiceObj.Id = 0;
-            invoiceObj.Status = Constants.INVOICE_STATUS_DRAFT;
-            invoiceObj.Number = null;
-            invoiceObj.Exported_For_Uni = false;
-            invoiceObj.Modified_On = DateTime.Now;
-            invoiceObj.Modified_By = authServices.GetUserId();
-            invoiceObj.Has_CreditNote = false;
-            invoiceObj.Completion_Type = null;
-            var newObj = _dBRepository.Add(invoiceObj);
-            if (newObj != null)
-            {
-                isCopied = true;
-                var parentRecords = allInvoiceItems.Where(x => x.Is_Parent_Row != null && (bool)x.Is_Parent_Row).ToList();
-                foreach (var item in parentRecords)
-                {
-                    int itemId = item.Id;
-                    var newInvoiceItem = item;
-                    newInvoiceItem.Invoice_Id = newObj.Id;
-                    newInvoiceItem.Id = 0;
-                    newInvoiceItem = _invoiceItemRepository.Add(newInvoiceItem);
-                    if(newInvoiceItem != null)
-                    {
-                        var childRecords = allInvoiceItems.Where(x => x.Parent_Row != null && x.Parent_Row == itemId);
-                        if(childRecords != null)
-                        {
-                            foreach (var childRecord in childRecords)
-                            {
-                                var newChildInvoiceItem = childRecord;
-                                newChildInvoiceItem.Invoice_Id = newObj.Id;
-                                newChildInvoiceItem.Id = 0;
-                                newChildInvoiceItem.Parent_Row = newInvoiceItem.Id;
-                                newChildInvoiceItem = _invoiceItemRepository.Add(newChildInvoiceItem);
-                            }
-                        }
-                    }
-                }
-                var otherRecords = allInvoiceItems.Where(x => (x.Is_Parent_Row == null || !(bool)x.Is_Parent_Row) 
-                                                && (x.Parent_Row == null || x.Parent_Row == 0));
+        //[HttpGet]
+        //[Route("copy_invoice/{id}")]
+        //public ActionResult<bool> Post(
+        //    [FromServices] IAuthServices authServices, int id)
+        //{
+        //    bool isCopied = false;
+        //    var invoiceObj = _dBRepository.GetSingle(x => x.Id == id);
+        //    var allInvoiceItems = _invoiceItemRepository.GetMultiple(x => x.Invoice_Id == id);
+        //    invoiceObj.Id = 0;
+        //    invoiceObj.Status = Constants.INVOICE_STATUS_DRAFT;
+        //    invoiceObj.Number = null;
+        //    invoiceObj.Exported_For_Uni = false;
+        //    invoiceObj.Modified_On = DateTime.Now;
+        //    invoiceObj.Modified_By = authServices.GetUserId();
+        //    invoiceObj.Has_CreditNote = false;
+        //    invoiceObj.Completion_Type = null;
+        //    var newObj = _dBRepository.Add(invoiceObj);
+        //    if (newObj != null)
+        //    {
+        //        isCopied = true;
+        //        var parentRecords = allInvoiceItems.Where(x => x.Is_Parent_Row != null && (bool)x.Is_Parent_Row).ToList();
+        //        foreach (var item in parentRecords)
+        //        {
+        //            int itemId = item.Id;
+        //            var newInvoiceItem = item;
+        //            newInvoiceItem.Invoice_Id = newObj.Id;
+        //            newInvoiceItem.Id = 0;
+        //            newInvoiceItem = _invoiceItemRepository.Add(newInvoiceItem);
+        //            if(newInvoiceItem != null)
+        //            {
+        //                var childRecords = allInvoiceItems.Where(x => x.Parent_Row != null && x.Parent_Row == itemId);
+        //                if(childRecords != null)
+        //                {
+        //                    foreach (var childRecord in childRecords)
+        //                    {
+        //                        var newChildInvoiceItem = childRecord;
+        //                        newChildInvoiceItem.Invoice_Id = newObj.Id;
+        //                        newChildInvoiceItem.Id = 0;
+        //                        newChildInvoiceItem.Parent_Row = newInvoiceItem.Id;
+        //                        newChildInvoiceItem = _invoiceItemRepository.Add(newChildInvoiceItem);
+        //                    }
+        //                }
+        //            }
+        //        }
+        //        var otherRecords = allInvoiceItems.Where(x => (x.Is_Parent_Row == null || !(bool)x.Is_Parent_Row) 
+        //                                        && (x.Parent_Row == null || x.Parent_Row == 0));
 
-                if (otherRecords != null)
-                {
-                    foreach (var item in otherRecords)
-                    {
-                        item.Invoice_Id = newObj.Id;
-                        item.Id = 0;
-                        var newInvoiceItemObj = _invoiceItemRepository.Add(item);
-                    }
-                }
-            }
-            return isCopied;
-        }
+        //        if (otherRecords != null)
+        //        {
+        //            foreach (var item in otherRecords)
+        //            {
+        //                item.Invoice_Id = newObj.Id;
+        //                item.Id = 0;
+        //                var newInvoiceItemObj = _invoiceItemRepository.Add(item);
+        //            }
+        //        }
+        //    }
+        //    return isCopied;
+        //}
 
         [HttpPut("{id}")]
         public ActionResult<Invoice> Put(
@@ -333,7 +347,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IPowerOfficeServices powerOfficeServices,
             [FromServices] IDBRepository<Order> _ordersRepository,
             int id, [FromBody] Dictionary<string, object> parameters,
-            string report_base64)
+            string fileName)
         {
             var obj = _dBRepository.GetSingle(x => x.Id == id);
             if (obj != null)
@@ -350,25 +364,32 @@ namespace Avalia.Urdal.API.Controllers
                     invoice.Status = newObj.Status;
                     invoice.Invoice_Date = newObj.Invoice_Date;
                     invoice.Customer_Id = newObj.Customer_Id;
-                    var powerOfficeInvoice = powerOfficeServices.AddInvoice(invoice);
-                    if (powerOfficeInvoice != null)
-                    {
-                        newObj.External_Id = powerOfficeInvoice.Id.ToString();
-                    }
-                    saveInvoiceItemsInPowerOffice(newObj.Id, invoice.Order_Id, newObj);
+                    // var powerOfficeInvoice = powerOfficeServices.AddInvoice(invoice);
+                    // if (powerOfficeInvoice != null)
+                    // {
+                    //     newObj.External_Id = powerOfficeInvoice.Id.ToString();
+                    // }
+                    // saveInvoiceItemsInPowerOffice(newObj.Id, invoice.Order_Id, newObj);
+                }
+                var userId = _authServices.GetUserId();
+                var userObj = _usersRepository.GetSingle(x => x.Id == userId);
+                if (userObj != null)
+                {
+                    newObj.Modified_By = userId;
+                    newObj.ModifiedByName = userObj.Name;
+                    newObj.ModifiedByInitial = userObj.Initial;
                 }
                 newObj.Modified_On = DateTime.Now;
-                newObj.Modified_By = authServices.GetUserId();
                 newObj = _dBRepository.Update(newObj);
-                
+
                 if (isCompletionType && newObj.Status == Constants.INVOICE_STATUS_DRAFT)
                 {
                     // sync to power office
-                    powerOfficeServices.UpdateInvoice(newObj);
+                    // powerOfficeServices.UpdateInvoice(newObj);
                 }
-                if (newObj.Status == Constants.INVOICE_STATUS_COMPLETED  && (newObj.Number == null || newObj.Number == 0))
+                if (newObj.Status == Constants.INVOICE_STATUS_COMPLETED && (newObj.Number == null || newObj.Number == 0))
                 {
-                    if(newObj.Completed_Date == null)
+                    if (newObj.Completed_Date == null)
                     {
                         newObj.Completed_Date = DateTime.Now;
                     }
@@ -376,7 +397,7 @@ namespace Avalia.Urdal.API.Controllers
                     newObj = _dBRepository.Update(newObj);
 
                     // sync to power office
-                    powerOfficeServices.UpdateInvoice(newObj);
+                    // powerOfficeServices.UpdateInvoice(newObj);
                 }
 
                 //when invoice is created, if order is in controlled state, then change it to invoiced
@@ -410,6 +431,25 @@ namespace Avalia.Urdal.API.Controllers
                     releaseInvoicedHours((int)newObj.Invoice_Ref);
                 }
 
+                // sync the journal to PowerOffice when the invoice is completed!
+                if (newObj.Status == Constants.INVOICE_STATUS_COMPLETED && !string.IsNullOrEmpty(fileName))
+                {
+                    string tempDir = CommonHelper.GetTempFolderPath();
+                    string filePath = tempDir + fileName;
+                    if (!System.IO.File.Exists(filePath))
+                    {
+                        return Content("File not exists!");
+                    }
+                    byte[] bytes = System.IO.File.ReadAllBytes(filePath);
+                    string base64Content = Convert.ToBase64String(bytes);
+                    // powerOfficeServices.AddJournal(newObj, base64Content);
+                }
+                if (newObj.Status == Constants.INVOICE_STATUS_COMPLETED && string.IsNullOrEmpty(newObj.External_Id))
+                {
+                    var invoiceItems = _invoiceItemRepository.GetMultiple(x => x.Invoice_Id == obj.Id);
+                    powerOfficeServices.AddOutgoingInvoiceVoucher(obj, invoiceItems);
+                }
+
                 return newObj;
             }
             else
@@ -430,7 +470,7 @@ namespace Avalia.Urdal.API.Controllers
         public ActionResult<bool> CanCreateAkontoInvoice(int order_id)
         {
             var invoices = _dBRepository.GetMultiple(x => x.Order_Id == order_id && (x.Is_Akonto == null || !(bool)x.Is_Akonto));
-            if(invoices != null && invoices.Count > 0)
+            if (invoices != null && invoices.Count > 0)
             {
                 return false;
             }
@@ -446,7 +486,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             return _invoiceServices.CanCreateInvoice(order_id);
         }
-        
+
 
         [HttpPost]
         [Route("create_akonto_invoice/{order_id}")]
@@ -459,7 +499,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("export_for_uni")]
         public ActionResult<string> ExportForVisma(MultipleIntIds ids)
         {
-            if(ids != null && ids.ids != null && ids.ids.Count > 0)
+            if (ids != null && ids.ids != null && ids.ids.Count > 0)
             {
                 return System.IO.Path.GetFileName(_invoiceServices.ExportToUni(ids.ids));
             }
@@ -468,17 +508,19 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("generate_ehf")]
-        public ActionResult<bool> GenerateEHF([FromServices]IDBProcedureRepository procedureRepo,
+        public ActionResult<InvoiceCompleteActionResult> GenerateEHF([FromServices]IDBProcedureRepository procedureRepo,
             [FromServices] IEHFServices iEHFServices,
             InvoiceParams invoiceParams)
         {
             string webRootPath = _hostingEnvironment.WebRootPath;
+            InvoiceCompleteActionResult result = new InvoiceCompleteActionResult();
+            result.InvoiceId = invoiceParams.Id;
 
             var parameters = new DynamicParameters();
             parameters.Add("@invoice_id", invoiceParams.Id);
             string tempDir = CommonHelper.GetTempFolderPath();
             string pdfPath = Path.Combine(tempDir, invoiceParams.Attachment_FileName);
-            if(System.IO.File.Exists(pdfPath))
+            if (System.IO.File.Exists(pdfPath))
             {
                 invoiceParams.AttachmentContent = CommonHelper.ConvertFileToBase64(pdfPath);
             }
@@ -487,17 +529,36 @@ namespace Avalia.Urdal.API.Controllers
 
             if (recordsCount != null)
             {
-                iEHFServices.GenerateEHFInvoiceReport(webRootPath, recordsCount, invoiceParams);
-
+                var ehfResult = iEHFServices.GenerateEHFInvoiceReport(webRootPath, recordsCount, invoiceParams);
+                if (ehfResult)
+                {
+                    result.Status = 200;
+                }
+                else
+                {
+                    result.Status = 500;
+                }
                 //add share activity
-                if(recordsCount.InvoiceEHF != null)
+                if (recordsCount.InvoiceEHF != null)
                 {
                     string subject = $"FakturaNr.:{recordsCount.InvoiceEHF.Number}";
                     addInvoiceSendActivity(invoiceParams.Id, Constants.INVOICE_COMPLETION_TYPE_SAVE_AND_EHF, subject, null);
                 }
-                
+                //update ehf count in invoice
+                var invoiceObj = _dBRepository.GetById(invoiceParams.Id);
+                if (invoiceObj != null)
+                {
+                    if (invoiceObj.EHFSentCount == null)
+                    {
+                        invoiceObj.EHFSentCount = 0;
+                    }
+                    invoiceObj.EHFSentCount++;
+                    invoiceObj.EHFSentOn = DateTime.Now;
+                    invoiceObj.EHFSentBy = _authServices.GetUserId();
+                    _dBRepository.Update(invoiceObj);
+                }
             }
-            return true;
+            return result;
         }
 
         [HttpGet]
@@ -523,45 +584,58 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("share/{invoice_id}")]
-        public ActionResult<bool> Share([FromServices] ISmtpConfiguration _smtpConfiguration,
+        public ActionResult<InvoiceCompleteActionResult> Share([FromServices] ISmtpConfiguration _smtpConfiguration,
             [FromServices] IDBRepository<InvoiceSetting> invoiceSettingRepository,
             [FromServices] IDBRepository<InvoiceAttachment> invoiceAttachmentRepository,
             ShareAttachment share, int invoice_id)
         {
-            string webRootPath = _hostingEnvironment.WebRootPath;
-            string tempDir = CommonHelper.GetTempFolderPath();
-            string filePath = tempDir + share.FileName;
-            if (!System.IO.File.Exists(filePath))
+            InvoiceCompleteActionResult actionResult = new InvoiceCompleteActionResult();
+            try
             {
-                return false;
-            }
-            List<AttachmentModel> attachments = new List<AttachmentModel>();
-            AttachmentModel attachment = new AttachmentModel();
-            attachment.OriginalFileName = Path.GetFileName(filePath);
-            if (!string.IsNullOrEmpty(share.VisibleFileName))
-            {
-                attachment.OriginalFileName = share.VisibleFileName;
-            }
+                actionResult.InvoiceId = invoice_id;
+                string tempDir = CommonHelper.GetTempFolderPath();
+                string filePath = tempDir + share.FileName;
+                if (!System.IO.File.Exists(filePath))
+                {
+                    actionResult.Status = 500;
+                    actionResult.ErrorMessage = "File not found!";
+                    return actionResult;
+                }
+                List<AttachmentModel> attachments = new List<AttachmentModel>();
+                AttachmentModel attachment = new AttachmentModel();
+                attachment.OriginalFileName = Path.GetFileName(filePath);
+                if (!string.IsNullOrEmpty(share.VisibleFileName))
+                {
+                    attachment.OriginalFileName = share.VisibleFileName;
+                }
 
-            attachment.PhysicalPath = filePath;
-            attachments.Add(attachment);
-            string body = string.Empty;
-            string getBody = string.Empty;
-            if (!string.IsNullOrEmpty(share.Body))
-            {
-                body = share.Body;
-                getBody = Regex.Replace(body, @"\r\n?|\n", "<br />");
+                attachment.PhysicalPath = filePath;
+                attachments.Add(attachment);
+                string body = string.Empty;
+                string getBody = string.Empty;
+                if (!string.IsNullOrEmpty(share.Body))
+                {
+                    body = share.Body;
+                    getBody = Regex.Replace(body, @"\r\n?|\n", "<br />");
+                }
+                string fromAddress = _smtpConfiguration.From;
+                var settingObj = invoiceSettingRepository.GetSingle(x => x.Id != 0);
+                if (settingObj != null && !string.IsNullOrEmpty(settingObj.From_Email))
+                {
+                    fromAddress = settingObj.From_Email;
+                }
+                MailSender.SendMail(_smtpConfiguration, fromAddress, share.To, share.Cc, share.Bcc, share.Subject, getBody, attachments);
+                //add share activity
+                addInvoiceSendActivity(invoice_id, Constants.INVOICE_COMPLETION_TYPE_SAVE_AND_SEND, share.Subject, share.To);
+
+                actionResult.Status = 200;
             }
-            string fromAddress = _smtpConfiguration.From;
-            var settingObj = invoiceSettingRepository.GetSingle(x => x.Id != 0);
-            if (settingObj != null && !string.IsNullOrEmpty(settingObj.From_Email))
+            catch (Exception ex)
             {
-                fromAddress = settingObj.From_Email;
+                actionResult.Status = 500;
+                actionResult.ErrorMessage = ex.Message;
             }
-            MailSender.SendMail(_smtpConfiguration, fromAddress, share.To, share.Cc, share.Bcc, share.Subject, getBody, attachments);
-            //add share activity
-            addInvoiceSendActivity(invoice_id, Constants.INVOICE_COMPLETION_TYPE_SAVE_AND_SEND, share.Subject, share.To);
-            return true;
+            return actionResult;
         }
 
         [HttpDelete("{id}")]
@@ -571,17 +645,17 @@ namespace Avalia.Urdal.API.Controllers
             var obj = _dBRepository.GetSingle(x => x.Id == id);
             if (obj != null)
             {
-                if(obj.Status == Constants.INVOICE_STATUS_COMPLETED)
+                if (obj.Status == Constants.INVOICE_STATUS_COMPLETED)
                 {
                     throw new Exception("Invoice cannot be deleted!");
                 }
-                
+
 
                 var deleted = _dBRepository.Delete(obj);
                 _invoiceItemRepository.DeleteMultiple(x => x.Invoice_Id == obj.Id);
 
                 // Delete From power office
-                _powerOfficeServices.DeleteInvoice(obj);
+               // _powerOfficeServices.DeleteInvoice(obj);
 
                 //release invoiced entries
                 releaseInvoicedHours(obj.Id);
@@ -614,8 +688,8 @@ namespace Avalia.Urdal.API.Controllers
 
                     var deleted = _dBRepository.Delete(obj);
                     _invoiceItemRepository.DeleteMultiple(x => x.Invoice_Id == obj.Id);
-                    
-                    _powerOfficeServices.DeleteInvoice(obj);
+
+                   // _powerOfficeServices.DeleteInvoice(obj);
 
                     releaseInvoicedHours(obj.Id);
 
@@ -639,8 +713,13 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] ISharePointGraphServices sharePointGraphServices,
             [FromServices] IAuthServices authServices)
         {
-            var getSettingsData = settingsRepository.GetSingle(x => x.Id != 0);
-            string pdfPath = GeneratePdfReport(id, htmlContent.Content, htmlContent.FileName, getSettingsData);
+            var invoiceObj = _dBRepository.GetById(id);
+            if (invoiceObj == null)
+            {
+                return NotFound();
+            }
+            var getSettingsData = JsonConvert.DeserializeObject<CommonSetting>(invoiceObj.CommonSettingData);
+            string pdfPath = GeneratePdfReport(invoiceObj, htmlContent.Content, htmlContent.FileName, getSettingsData);
 
             var checklists = _invoiceChecklistRepository.GetMultiple(x => x.Invoice_Id == id);
             var equipmentChecklists = _equipmentChecklistRepository.GetAll();
@@ -653,12 +732,12 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     Directory.CreateDirectory(filesLocation);
                 }
-                if(System.IO.File.Exists(Path.Combine(filesLocation, Path.GetFileName(pdfPath))))
+                if (System.IO.File.Exists(Path.Combine(filesLocation, Path.GetFileName(pdfPath))))
                 {
                     System.IO.File.Delete(Path.Combine(filesLocation, Path.GetFileName(pdfPath)));
                 }
                 System.IO.File.Copy(pdfPath, Path.Combine(filesLocation, Path.GetFileName(pdfPath)));
-                var userId = authServices.GetUserId().ToString();
+                var userId = authServices.GetUserId();
                 foreach (var item in checklists)
                 {
                     string docSharePointId = null;
@@ -671,14 +750,14 @@ namespace Avalia.Urdal.API.Controllers
                     else
                     {
                         var orderChecklistObj = orderChecklists.FirstOrDefault(x => x.Form_Id == item.Form_Id && x.Checklist_Id == item.Checklist_Id);
-                        if(orderChecklistObj != null && !string.IsNullOrEmpty(orderChecklistObj.SharePoint_Id))
+                        if (orderChecklistObj != null && !string.IsNullOrEmpty(orderChecklistObj.SharePoint_Id))
                         {
                             docSharePointId = orderChecklistObj.SharePoint_Id;
                         }
                     }
-                    if (!string.IsNullOrEmpty(docSharePointId)) 
-                    { 
-                        var filePath = sharePointGraphServices.DownloadFile(userId, docSharePointId);
+                    if (!string.IsNullOrEmpty(docSharePointId))
+                    {
+                        var filePath = sharePointGraphServices.DownloadFile(docSharePointId);
                         if (System.IO.File.Exists(filePath))
                         {
                             string destFilePath = Path.Combine(filesLocation, Path.GetFileName(filePath));
@@ -690,13 +769,13 @@ namespace Avalia.Urdal.API.Controllers
                         }
                     }
                 }
-                
+
                 pdfPath = pdfMergerServices.MergeDocuments(filesLocation, Path.GetFileName(pdfPath));
             }
             return Path.GetFileName(pdfPath);
         }
 
-        private string GeneratePdfReport(int invoiceId, string content, string fileName, CommonSetting generalSetting)
+        private string GeneratePdfReport(Invoice invoiceObj, string content, string fileName, CommonSetting generalSetting)
         {
             string tempDir = CommonHelper.GetTempFolderPath();
             string reportFileName = "Rapport_Faktura_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm") + ".pdf";
@@ -721,7 +800,6 @@ namespace Avalia.Urdal.API.Controllers
             {
                 headerText = sr.ReadToEnd();
             }
-            var invoiceObj = _dBRepository.GetSingle(x => x.Id == invoiceId);
             string invoiceNumber = string.Empty;
             string dueDate = string.Empty;
             string comments = string.Empty;
@@ -739,7 +817,7 @@ namespace Avalia.Urdal.API.Controllers
 
             // GET KID Number
             string customerAccNumber = string.Empty;
-            var customerObj = _customerRepository.GetSingle(x => x.Id == invoiceObj.Customer_Id);
+            var customerObj = JsonConvert.DeserializeObject<Customer>(invoiceObj.CustomerData);
             if (customerObj != null && customerObj.Custom_Number != null)
             {
                 customerAccNumber = customerObj.Custom_Number.ToString();
@@ -788,10 +866,10 @@ namespace Avalia.Urdal.API.Controllers
 
         private void checkIfCreditNoteAndReleaseInvoice(Invoice obj)
         {
-            if(obj.Type == Constants.INVOICE_TYPE_CREDITNOTE && obj.Invoice_Ref != null)
+            if (obj.Type == Constants.INVOICE_TYPE_CREDITNOTE && obj.Invoice_Ref != null)
             {
                 var refObj = _dBRepository.GetSingle(x => x.Id == obj.Invoice_Ref);
-                if(refObj != null)
+                if (refObj != null)
                 {
                     refObj.Has_CreditNote = false;
                     _dBRepository.Update(refObj);
@@ -802,11 +880,11 @@ namespace Avalia.Urdal.API.Controllers
         private int GetInvoiceOrCreditNoteNumber()
         {
             int numStarts = 20000;
-            
+
             var allRecords = _dBRepository.GetAll();
             if (allRecords != null && allRecords.Count > 0)
             {
-                numStarts = allRecords.Max(x =>x.Number ?? numStarts);
+                numStarts = allRecords.Max(x => x.Number ?? numStarts);
             }
 
             numStarts = numStarts + 1;
@@ -835,7 +913,7 @@ namespace Avalia.Urdal.API.Controllers
         private void removedOverviewAkontoRowsWhenCreditNoteIsCreated(int invoiceId)
         {
             var invoiceObj = _dBRepository.GetSingle(x => x.Id == invoiceId);
-            if(invoiceObj != null && invoiceObj.Is_Akonto !=null && (bool)invoiceObj.Is_Akonto)
+            if (invoiceObj != null && invoiceObj.Is_Akonto != null && (bool)invoiceObj.Is_Akonto)
             {
                 var records = _orderOverviewRepository.GetMultiple(x => x.Invoice_Id == invoiceId && x.Is_Akonto != null && (bool)x.Is_Akonto);
                 if (records != null)
@@ -877,15 +955,15 @@ namespace Avalia.Urdal.API.Controllers
             invoiceActivity.Subject = subject;
             invoiceActivity.Type = type;
             invoiceActivity.UserId = _authServices.GetUserId();
-            if(recipients != null)
+            if (recipients != null)
             {
                 invoiceActivity.Recepient = JsonConvert.SerializeObject(recipients);
             }
-            
+
             _invoiceActivitiesRepository.Add(invoiceActivity);
         }
 
-        private void saveInvoiceItemsInPowerOffice (int invoiceId, int orderId, Invoice invoice)
+        private void saveInvoiceItemsInPowerOffice(int invoiceId, int orderId, Invoice invoice)
         {
             var products = _productRepository.GetAll();
 
@@ -919,10 +997,10 @@ namespace Avalia.Urdal.API.Controllers
                 *//*invoiceItem = _invoiceItemRepository.Add(invoiceItem);
                 invoiceItems.Add(invoiceItem);*/
 
-                /*item.Invoice_Id = invoiceId;*/
-                /*item.Invoice_Item_Id = invoiceItem.Id;*/
-                /*_invoiceItemRepository.Update(item);*//*
-            }*/
+            /*item.Invoice_Id = invoiceId;*/
+            /*item.Invoice_Item_Id = invoiceItem.Id;*/
+            /*_invoiceItemRepository.Update(item);*//*
+        }*/
 
             //sync to poweroffice
             var savedItems = _powerOfficeServices.AddInvoiceItems(invoice.External_Id, storedInvoiceItems);

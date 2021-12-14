@@ -4,11 +4,14 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.ReportServices.Interfaces;
+using Avalia.Urdal.API.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Configuration;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -19,30 +22,71 @@ namespace Avalia.Urdal.API.Controllers
     public class ReportsController : ControllerBase
     {
 
-        public ReportsController()
+        private readonly IUserStatusReportServices _userStatusReportServices;
+        public ReportsController(IUserStatusReportServices userStatusReportServices)
         {
-
+            _userStatusReportServices = userStatusReportServices;
         }
 
-       
+
         [HttpPost]
         [Route("get_employee_status_report")]
         public ActionResult<List<EmployeeStatusReportResult>> GetEmployeeStatusReport(
-            [FromServices]IUserStatusReportServices userStatusReportServices,
             EmployeeStatusReportFilter filter)
         {
-            return userStatusReportServices.GetReport(filter);
+            return _userStatusReportServices.GetReport(filter);
         }
 
         [HttpPost]
         [Route("generate_xlsx_employee_status_report")]
         public ActionResult<string> GetEmployeeStatusReportExcel(
-            [FromServices]IUserStatusReportServices userStatusReportServices,
             EmployeeStatusReportFilter filter)
         {
-            return Path.GetFileName(userStatusReportServices.GenerateExcel(filter));
+            return Path.GetFileName(_userStatusReportServices.GenerateExcel(filter));
         }
 
+        [HttpPost]
+        [Route("share")]
+        public ActionResult<bool> ShareReport(
+            [FromServices] IConfiguration configuration,
+            [FromServices] ISmtpConfiguration _smtpConfiguration,
+            [FromServices] IHtmlToPdfConverter htmlToPdfConverter,
+            EmployeeStatusReportShareModel shareReportModel)
+        {
+            List<AttachmentModel> attachments = new List<AttachmentModel>();
+            string fileName = string.IsNullOrEmpty(shareReportModel.VisibleFileName) ? "Rapport_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm") : shareReportModel.VisibleFileName;
+            if (shareReportModel.FileSendType == 1)//pdf only
+            {
+                string pdfFile = htmlToPdfConverter.GeneratePdfReport(shareReportModel.Content, shareReportModel.IsLandscape, fileName);
+                AttachmentModel attachment = new AttachmentModel();
+                attachment.OriginalFileName = Path.GetFileName(pdfFile);
+                attachment.PhysicalPath = pdfFile;
+                attachments.Add(attachment);
+            }
+            else if (shareReportModel.FileSendType == 2)//only xlsx
+            {
+                string xlsxFile = _userStatusReportServices.GenerateExcel(shareReportModel);
+                AttachmentModel attachment = new AttachmentModel();
+                attachment.OriginalFileName = Path.GetFileName(xlsxFile);
+                attachment.PhysicalPath = xlsxFile;
+                attachments.Add(attachment);
+            }
+            else if (shareReportModel.FileSendType == 3)//both
+            {
+                string pdfFile = htmlToPdfConverter.GeneratePdfReport(shareReportModel.Content, shareReportModel.IsLandscape, fileName);
+                AttachmentModel attachment = new AttachmentModel();
+                attachment.OriginalFileName = Path.GetFileName(pdfFile);
+                attachment.PhysicalPath = pdfFile;
+                attachments.Add(attachment);
+                string xlsxFile = _userStatusReportServices.GenerateExcel(shareReportModel);
+                AttachmentModel attachment2 = new AttachmentModel();
+                attachment2.OriginalFileName = Path.GetFileName(xlsxFile);
+                attachment2.PhysicalPath = xlsxFile;
+                attachments.Add(attachment2);
+            }
+            MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, $"{configuration["SystemName"]} Timerrapport", string.Empty, attachments);
+            return true;
+        }
 
     }
 }

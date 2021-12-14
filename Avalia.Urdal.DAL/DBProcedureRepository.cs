@@ -113,13 +113,11 @@ namespace Avalia.Urdal.DAL
             var invoiceItemEHF = result.Read<InvoiceItemEHF>().ToList();
             var getInvoiceSumEx = result.Read<decimal?>().ToList();
             var getInvoiceMVA = result.Read<decimal?>().ToList();
-            var getSettings = result.Read<GeneralSetting>().ToList();
             InvoiceResultEHF invoiceResultEHF = new InvoiceResultEHF();
             invoiceResultEHF.InvoiceEHF = invoiceEHF[0];
             invoiceResultEHF.ListOfInvoiceItemEHF = invoiceItemEHF;
             invoiceResultEHF.GetInvoiceSumExVat = getInvoiceSumEx[0];
             invoiceResultEHF.GetInvoiceMVA = getInvoiceMVA[0];
-            invoiceResultEHF.Settings = getSettings[0];
             return invoiceResultEHF;
         }
 
@@ -156,6 +154,11 @@ namespace Avalia.Urdal.DAL
         public List<OrderPaginationModelWithCompleted> GetMyOrdersIncludingCompleted(DynamicParameters parameters)
         {
             return _con.Query<OrderPaginationModelWithCompleted>("P_GetMyOrdersIncludingCompletedOrders", parameters, commandType: CommandType.StoredProcedure).ToList();
+        }
+
+        public List<CustomerRelateBuildingModel> GetCustomerRelateBuildings(DynamicParameters parameters)
+        {
+            return _con.Query<CustomerRelateBuildingModel>("P_GetBuildingsForCustomerRelation", parameters, commandType: CommandType.StoredProcedure).ToList();
         }
     }
 }

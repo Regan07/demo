@@ -17,20 +17,20 @@ namespace Avalia.Urdal.API.Controllers
         [ApiController]
         public class ModulesController : ControllerBase
         {
-            private readonly IDBRepository<Modules> _commonManipulations;
-            public ModulesController(IDBRepository<Modules> commonManipulations)
+            private readonly IDBRepository<Module> _commonManipulations;
+            public ModulesController(IDBRepository<Module> commonManipulations)
             {
                 _commonManipulations = commonManipulations;
             }
 
             [HttpGet]
-            public ActionResult<List<Modules>> Get()
+            public ActionResult<List<Module>> Get()
             {
                 return _commonManipulations.GetAll().ToList();
             }
 
             [HttpGet("{id}")]
-            public ActionResult<Modules> Get(int id)
+            public ActionResult<Module> Get(int id)
             {
                 var obj = _commonManipulations.GetSingle(x => x.Id == id);
                 if (obj != null)
@@ -45,14 +45,14 @@ namespace Avalia.Urdal.API.Controllers
 
             [HttpPost]
             [Route("query")]
-            public ActionResult<dynamic> Query([FromServices] IPDOData<Modules> pDOData, PDOQuery query)//, Query query
+            public ActionResult<dynamic> Query([FromServices] IPDOData<Module> pDOData, PDOQuery query)//, Query query
             {
                 var result = pDOData.Run(query);
                 return result;
             }
 
             [HttpPost]
-            public ActionResult<Modules> Post(Modules obj)
+            public ActionResult<Module> Post(Module obj)
             {
                 var newObj = _commonManipulations.Add(obj);
                 /*UpdateDefaultListItem(newObj);*/
@@ -60,7 +60,7 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             [HttpPut("{id}")]
-            public ActionResult<Modules> Put(int id, [FromBody] Dictionary<string, object> parameters)
+            public ActionResult<Module> Put(int id, [FromBody] Dictionary<string, object> parameters)
             {
                 var obj = _commonManipulations.GetSingle(x => x.Id == id);
                 if (obj != null)
@@ -105,7 +105,7 @@ namespace Avalia.Urdal.API.Controllers
 
             [HttpPost]
             [Route("bulk_save")]
-            public ActionResult<bool> BulkUpdate([FromBody] List<Modules> list)
+            public ActionResult<bool> BulkUpdate([FromBody] List<Module> list)
             {
                 if (list != null)
                 {

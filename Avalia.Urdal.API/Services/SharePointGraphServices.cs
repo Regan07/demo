@@ -193,8 +193,14 @@ namespace Avalia.Urdal.API.Services
 
         public SharePointFolder GetFolder(string id)
         {
-            var item = _graphClient.Sites[_siteId].Lists[_listId].Drive.Items[id].Request().GetAsync().Result;
-            return mapFolderToModel(item);
+            try
+            {
+                var item = _graphClient.Sites[_siteId].Lists[_listId].Drive.Items[id].Request().GetAsync().Result;
+                return mapFolderToModel(item);
+            } catch
+            {
+                return null;
+            }
         }
 
         public List<SharePointFolder> GetRootFolders()
@@ -295,10 +301,16 @@ namespace Avalia.Urdal.API.Services
 
         public string GetFilePath(string id)
         {
-            var item = _graphClient.Sites[_siteId].Lists[_listId].Drive.Items[id].Request().GetAsync().Result;
+            try
+            {
+                var item = _graphClient.Sites[_siteId].Lists[_listId].Drive.Items[id].Request().GetAsync().Result;
 
-            string dskFilePath = System.IO.Path.Combine(CommonHelper.GetTempFolderPath(), item.Name);
-            return dskFilePath;
+                string dskFilePath = System.IO.Path.Combine(CommonHelper.GetTempFolderPath(), item.Name);
+                return dskFilePath;
+            } catch
+            {
+                return null;
+            }
         }
 
         public SharePointFolder FindFolder(string parent_id, string name)
@@ -440,9 +452,15 @@ namespace Avalia.Urdal.API.Services
             {
                 properties = new Dictionary<string, object>();
             }
-
+            List<string> uploadedDocNames = new List<string>();
             foreach (var filePath in filePaths)
             {
+                if(uploadedDocNames != null && uploadedDocNames.Count > 0)
+                {
+                    string fileExtension = Path.GetExtension(filePath);
+                    properties = makeSureUniqueNameInProperties(uploadedDocNames, properties, fileExtension);
+                }
+
                 DriveItem item = null;
                 long length = new System.IO.FileInfo(filePath).Length;
                 if (length < 4 * 1024)
@@ -460,13 +478,11 @@ namespace Avalia.Urdal.API.Services
                 {
                     throw new Exception("Unable to upload! Something went wrong.");
                 }
-
+            
                 var fieldValueSet = new FieldValueSet
                 {
                     AdditionalData = properties
                 };
-                string docGuid = getItemGuid(item);
-                var docUpdated = _graphClient.Sites[_siteId].Lists[_listId].Items[docGuid].Fields.Request().UpdateAsync(fieldValueSet).Result;
 
                 SharePointDocument sharePointDocument = new SharePointDocument();
                 sharePointDocument.Id = item.Id;
@@ -476,6 +492,23 @@ namespace Avalia.Urdal.API.Services
                 sharePointDocument.WebUrl = item.WebUrl;
                 //sharePointDocument.Properties = item.
                 sharePointDocuments.Add(sharePointDocument);
+                try
+                {
+                    string docGuid = getItemGuid(item);
+                    var docUpdated = _graphClient.Sites[_siteId].Lists[_listId].Items[docGuid].Fields.Request().UpdateAsync(fieldValueSet).Result;
+                    if (docUpdated != null && docUpdated.AdditionalData != null
+                        && docUpdated.AdditionalData.ContainsKey(_field_Name)
+                        && docUpdated.AdditionalData[_field_Name] != null)
+                    {
+                        uploadedDocNames.Add(docUpdated.AdditionalData[_field_Name].ToString());
+                    }
+                }
+                catch(Exception ex)
+                {
+                    //handling the issue for same name issue
+                }
+                
+                
             }
             return sharePointDocuments;
         }
@@ -489,7 +522,6 @@ namespace Avalia.Urdal.API.Services
                                 .PutAsync<DriveItem>(fileStream).Result;
                 return item;
             }
-
         }
 
         private DriveItem uploadBigFile(string parent_id, string filePath)
@@ -503,10 +535,10 @@ namespace Avalia.Urdal.API.Services
                     ODataType = null,
                     AdditionalData = new Dictionary<string, object>
                     {
-                        { "@microsoft.graph.conflictBehavior", "replace" }
+                        { "@microsoft.graph.conflictBehavior", "rename" }
                     }
                 };
-
+       
                 // Create the upload session
                 // itemPath does not need to be a path to an existing item
                 var uploadSession = _graphClient.Sites[_siteId].Lists[_listId].Drive.Items[parent_id]
@@ -547,6 +579,41 @@ namespace Avalia.Urdal.API.Services
                 }
             }
             return null;
+        }
+
+        private string getUniqueFileName(List<string> availableNames, string fileName, string ext, int count)
+        {
+            string existingObj = availableNames.FirstOrDefault(x => x.Equals(fileName + ext));
+
+            if (existingObj != null)
+            {
+                count++;
+                string newName = Path.GetFileNameWithoutExtension(existingObj);
+                if (newName.Contains($"({count - 1})"))
+                {
+                    newName = newName.Replace($"({count - 1})", $"({count})") + Path.GetExtension(fileName);
+                }
+                else
+                {
+                    newName = $"{newName} ({count}){Path.GetExtension(fileName)}";
+                }
+                fileName = getUniqueFileName(availableNames, newName, ext, count);
+            }
+            return fileName;
+        }
+
+        private Dictionary<string, object> makeSureUniqueNameInProperties(List<string> trackedNames, Dictionary<string, object> properties, string ext)
+        {
+            if (properties.ContainsKey(_field_Name) && properties[_field_Name] != null)
+            {
+                var value = properties[_field_Name].ToString();
+                if (!string.IsNullOrEmpty(value))
+                {
+                    value = getUniqueFileName(trackedNames, value, ext, 0);
+                    properties[_field_Name] = value;
+                }
+            }
+            return properties;
         }
 
         public void CopyFolder(string sourceFolderId, string destFolderId)
@@ -671,6 +738,8 @@ namespace Avalia.Urdal.API.Services
             {
                 folder.Id = item.ParentReference.Id;
                 folder.Name = item.ParentReference.Name;
+                var path = item.ParentReference.Path.Split(new string[] { "root:" }, StringSplitOptions.None);
+                if (path.Count() > 1) folder.ParentPath = path[1];
             }
             return folder;
         }
@@ -678,6 +747,8 @@ namespace Avalia.Urdal.API.Services
         public string DownloadFile(string id, string downloadPath = null)
         {
             var item = _graphClient.Sites[_siteId].Lists[_listId].Drive.Items[id].Request().GetAsync().Result;
+            var itemContent = _graphClient.Sites[_siteId].Lists[_listId].Drive.Items[id].Content.Request().GetAsync().Result;
+            if (item == null) return null;
             if (string.IsNullOrEmpty(downloadPath))
             {
                 downloadPath = CommonHelper.GetTempFolderPath();
@@ -685,7 +756,7 @@ namespace Avalia.Urdal.API.Services
             string dskFilePath = System.IO.Path.Combine(downloadPath, item.Name);
             using (System.IO.FileStream Local_stream = System.IO.File.Open(dskFilePath, System.IO.FileMode.Create, System.IO.FileAccess.ReadWrite))
             {
-                var Sp_Stream = item.Content;
+                var Sp_Stream = itemContent;
                 //open the file stream and write the file 
                 Sp_Stream.CopyTo(Local_stream);
             }

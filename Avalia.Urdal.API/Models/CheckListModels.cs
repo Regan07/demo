@@ -28,6 +28,7 @@ namespace Avalia.Urdal.API.Models
     {
         public T Checklist { get; set; }
         public string Html_Content { get; set; }
+        public string ReportFileName { get; set; }
     }
 
 }

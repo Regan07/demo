@@ -1,8 +1,11 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
+using System.Net.Http.Headers;
 using System.Threading.Tasks;
 using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
@@ -33,6 +36,9 @@ namespace Avalia.Urdal.API.Controllers
             _orderOverviewServices = orderOverviewServices;
             _dBRepository = dBRepository;
             _authServices = authServices;
+
+            //delete temp files older than 1 hr
+            CommonHelper.DeleteTempFiles(CommonHelper.GetTempFolderPath(), DateTime.Now.AddHours(-1), null);
         }
 
         [HttpGet]
@@ -100,7 +106,7 @@ namespace Avalia.Urdal.API.Controllers
                     else
                     {
                         var existingObj = existingItems.FirstOrDefault(x => x.Id == item.Id);
-                        if(existingObj != null)
+                        if (existingObj != null)
                         {
                             item.Created_On = existingObj.Created_On;
                             item.Created_By = existingObj.Created_By;
@@ -120,7 +126,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("exclude_rows")]
         public ActionResult<bool> ExcludeRows([FromBody] List<int> ids)
         {
-            if(ids != null && ids.Count > 0)
+            if (ids != null && ids.Count > 0)
             {
                 var records = _dBRepository.GetMultiple(x => ids.Contains(x.Id));
                 foreach (var item in records)
@@ -184,10 +190,48 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
+        [HttpPost, DisableRequestSizeLimit]
+        [Route("import_from_ehf_xml")]
+        public async Task<ActionResult<bool>> ImportFromEhfXml()
+        {
+            var files = Request.Form.Files;
+            string fullPath = string.Empty;
+
+            if (files != null && files.Count > 0)
+            {
+                var file = files[0];
+                string storagePath = CommonHelper.GetTempFolderPath();
+                if (!Directory.Exists(storagePath))
+                {
+                    Directory.CreateDirectory(storagePath);
+                }
+                if (file.Length > 0)
+                {
+                    string fileName = ContentDispositionHeaderValue.Parse(file.ContentDisposition).FileName.Trim('"');
+                    fullPath = Path.Combine(storagePath, fileName);
+                    using (var stream = new FileStream(fullPath, FileMode.Create))
+                    {
+                        await file.CopyToAsync(stream);
+                    }
+                }
+            }
+
+            if (Request.Form.ContainsKey("order_id"))
+            {
+                int orderId = Convert.ToInt32(Request.Form["order_id"]);
+                _orderOverviewServices.ImportFromEHFXml(orderId, fullPath, _authServices.GetUserId());
+            }
+            else
+            {
+                throw new Exception("No order id specified!");
+            }
+            return true;
+        }
+
         private void deleteRelatedTaxRow(OrderOverview obj)
         {
             var taxObj = _dBRepository.GetSingle(x => x.RelatedTaxProductRowId == obj.Id);
-            if(taxObj != null)
+            if (taxObj != null)
             {
                 _dBRepository.Delete(taxObj);
             }

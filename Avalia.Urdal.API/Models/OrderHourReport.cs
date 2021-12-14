@@ -62,6 +62,7 @@ namespace Avalia.Urdal.API.Models
         public List<int> Status { get; set; }
         public int? Category_Id { get; set; }
         public int? Type_Id { get; set; }
+        public int? CreatedBy { get; set; }
     }
 
     public class OrderReportResult
@@ -88,6 +89,10 @@ namespace Avalia.Urdal.API.Models
         public decimal Total_Cost { get; set; }
         public decimal Total_Db { get; set; }
         public List<ProductView> Products { get; set; }
+
+        public int? CreatedBy { get; set; }
+        public string CreatedByName { get; set; }
+        public string CreatedByInitial { get; set; }
     }
 
     public class OrderProductRequest

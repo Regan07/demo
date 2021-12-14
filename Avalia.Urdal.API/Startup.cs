@@ -26,6 +26,7 @@ using AutoMapper;
 using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.ReportServices.Interfaces;
 using Avalia.Urdal.API.ReportServices;
+using Avalia.Urdal.API.Services.Interface;
 
 namespace Avalia.Urdal.API
 {
@@ -106,6 +107,7 @@ namespace Avalia.Urdal.API
             services.AddSingleton<IHolidayAPIConfiguration>(Configuration.GetSection("HolidayAPIConfiguration").Get<HolidayAPIConfiguration>());
             services.AddSingleton<IPowerOfficeConfiguration>(Configuration.GetSection("PowerOfficeConfiguration").Get<PowerOfficeConfiguration>());
             services.AddSingleton<IGraphAPIConfiguration>(Configuration.GetSection("GraphAPIConfig").Get<GraphAPIConfiguration>());
+            services.AddSingleton<IChecklistApiConfiguration>(Configuration.GetSection("ChecklistApiConfiguration").Get<ChecklistApiConfiguration>());
 
             // services.AddSingleton<ISharePointServices, SharePointServices>();
 
@@ -127,6 +129,11 @@ namespace Avalia.Urdal.API
             services.AddScoped<IPowerOfficeServices, PowerOfficeServices>();
             services.AddScoped<ISharePointGraphServices, SharePointGraphServices>();
             services.AddScoped<ISecondarySharePointGraphServices, SecondarySharePointGraphServices>();
+            services.AddScoped<IOrderServices, OrderServices>();
+            services.AddScoped<IHtmlToPdfConverter, HtmlToPdfConverter>();
+            services.AddScoped<IEventServices, EventServices>();
+            services.AddScoped<IChecklistApiServices, ChecklistApiServices>();
+            services.AddScoped<IErrorTrackerService, ErrorTrackerService>(); 
             //db entities
 
             services.AddScoped<IDBProcedureRepository, DBProcedureRepository>();
@@ -257,11 +264,14 @@ namespace Avalia.Urdal.API
             services.AddScoped<IDBRepository<OrderType>, DBRepository<OrderType>>();
             services.AddScoped<IPDOData<OrderType>, PDOData<OrderType>>();
 
+            services.AddScoped<IDBRepository<OrderStandard>, DBRepository<OrderStandard>>();
+            services.AddScoped<IPDOData<OrderStandard>, PDOData<OrderStandard>>();
+
             services.AddScoped<IDBRepository<ExpertiseType>, DBRepository<ExpertiseType>>();
             services.AddScoped<IPDOData<ExpertiseType>, PDOData<ExpertiseType>>();
 
-            services.AddScoped<IDBRepository<Modules>, DBRepository<Modules>>();
-            services.AddScoped<IPDOData<Modules>, PDOData<Modules>>();
+            services.AddScoped<IDBRepository<Module>, DBRepository<Module>>();
+            services.AddScoped<IPDOData<Module>, PDOData<Module>>();
 
             services.AddScoped<IDBRepository<DocumentTemplate>, DBRepository<DocumentTemplate>>();
             services.AddScoped<IPDOData<DocumentTemplate>, PDOData<DocumentTemplate>>();
@@ -340,6 +350,19 @@ namespace Avalia.Urdal.API
 
             services.AddScoped<IDBRepository<OrderCategory>, DBRepository<OrderCategory>>();
             services.AddScoped<IPDOData<OrderCategory>, PDOData<OrderCategory>>();
+
+            services.AddScoped<IDBRepository<Event>, DBRepository<Event>>();
+            services.AddScoped<IPDOData<Event>, PDOData<Event>>();
+
+            services.AddScoped<IDBRepository<EventNotificationSetting>, DBRepository<EventNotificationSetting>>();
+            services.AddScoped<IPDOData<EventNotificationSetting>, PDOData<EventNotificationSetting>>();
+
+            services.AddScoped<IDBRepository<EventCategory>, DBRepository<EventCategory>>();
+            services.AddScoped<IPDOData<EventCategory>, PDOData<EventCategory>>();
+
+            services.AddScoped<IDBRepository<EventLocation>, DBRepository<EventLocation>>();
+            services.AddScoped<IPDOData<EventLocation>, PDOData<EventLocation>>();
+
         }
 
         // This method gets called by the runtime. Use this method to configure the HTTP request pipeline.

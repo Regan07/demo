@@ -165,11 +165,17 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices]IOrderOverviewServices orderOverviewServices,
             Hour obj)
         {
+            var userId = _authServices.GetUserId();
             obj.Updated_At = DateTime.Now;
             obj.Updated_By = _authServices.GetUserId();
             if(obj.User_Id == null || obj.User_Id == 0)
             {
                 throw new Exception("Hour entry can not be added without user.");
+            }
+            if (obj.To_Invoice != null && obj.To_Invoice != 0)
+            {
+                obj.InvoiceSetBy = userId;
+                obj.InvoiceSetAt = DateTime.Now;
             }
             var newObj = _dBRepository.Add(obj);
 
@@ -200,12 +206,20 @@ namespace Avalia.Urdal.API.Controllers
             var obj = _dBRepository.GetSingle(x => x.Id == id);
             if (obj != null)
             {
+                var userId = _authServices.GetUserId();
+                float? oldToInvoice = obj.To_Invoice;
                 var newObj = _dBRepository.Update(obj, parameters);
                 newObj.Updated_At = DateTime.Now;
                 newObj.Updated_By = _authServices.GetUserId();
                 if (newObj.User_Id == null || newObj.User_Id == 0)
                 {
                     throw new Exception("Hour entry can not be added without user.");
+                }
+
+                if (oldToInvoice != newObj.To_Invoice)
+                {
+                    newObj.InvoiceSetAt = DateTime.Now;
+                    newObj.InvoiceSetBy = userId;
                 }
 
                 newObj = _dBRepository.Update(newObj);
@@ -224,16 +238,16 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPut]
         [Route("bulk_update")]
         public ActionResult<List<Hour>> BulkUpdate(
-            [FromServices]IOrderOverviewServices orderOverviewServices,
-            BulkUpdate bulkUpdate)
+           [FromServices]IOrderOverviewServices orderOverviewServices,
+           BulkUpdate bulkUpdate)
         {
             List<Hour> result = new List<Hour>();
             var parameters = bulkUpdate.parameters;
             var ids = bulkUpdate.ids;
             if (parameters != null && parameters.Count > 0 && ids != null && ids.Count > 0)
             {
+                var userId = _authServices.GetUserId();
                 var objs = _dBRepository.GetMultiple(x => ids.Contains(x.Id));
-                objs = objs.Select(obj => { obj.Updated_At = DateTime.Now; return obj; }).ToList();
                 foreach (var obj in objs)
                 {
                     if (obj.User_Id == null || obj.User_Id == 0)
@@ -241,7 +255,22 @@ namespace Avalia.Urdal.API.Controllers
                         throw new Exception("Hour entry can not be added without user.");
                     }
                 }
-                result = _dBRepository.UpdateMultiple(objs, parameters);
+                foreach (var obj in objs)
+                {
+                    obj.Updated_At = DateTime.Now;
+                    obj.Updated_By = userId;
+                    float? oldToInvoice = obj.To_Invoice;
+                    var newObj = _dBRepository.Update(obj, parameters);
+                    if (oldToInvoice != newObj.To_Invoice)
+                    {
+                        newObj.InvoiceSetAt = DateTime.Now;
+                        newObj.InvoiceSetBy = userId;
+                        newObj.Updated_At = DateTime.Now;
+                        newObj.Updated_By = userId;
+                        newObj = _dBRepository.Update(newObj);
+                    }
+                    result.Add(newObj);
+                }
             }
 
             //sync to order overview

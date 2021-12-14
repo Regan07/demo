@@ -17,5 +17,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         void AddFromInvoiceItems(List<InvoiceItem> invoiceItems);
         //void SetOrderIndex(List<OrderOverview> orderOverviews);
         void  SetOrderIndexForNewRows(OrderOverview orderOverview);
+
+        bool ImportFromEHFXml(int orderId, string filePath, int userId);
     }
 }

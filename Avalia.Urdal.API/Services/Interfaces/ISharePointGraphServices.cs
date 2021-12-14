@@ -31,7 +31,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         SharePointFolder GetParentFolderOfDocument(string id);
         List<SharePointDocumentVersion> GetDocumentVersions(string id);
         string DownloadFile(string id, string downloadPath = null);
-        SharePointDocument UploadFileVersion(string parent_id, string filePath, Dictionary<string, object> properties);
+       // SharePointDocument UploadFileVersion(string parent_id, string filePath, Dictionary<string, object> properties);
 
         void FindOrCreateFolders(string parent_id, List<string> names);//incomplete
 

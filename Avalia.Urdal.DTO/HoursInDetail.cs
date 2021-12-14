@@ -43,5 +43,13 @@ namespace Avalia.Urdal.DTO
         public int? Invoice_Id { get; set; }
         public string CustomerName { get; set; }
         public int? CustomerId { get; set; }
+        public int? InvoiceSetBy { get; set; }
+        public DateTime? InvoiceSetAt { get; set; }
+        public string InvoiceSetByName { get; set; }
+        public string InvoiceSetByInitial { get; set; }
+        public string CreatedByInitial { get; set; }
+        public string UpdatedByInitial { get; set; }
+        public int? CreatedBy { get; set; }
+        public int? Updated_By { get; set; }
     }
 }

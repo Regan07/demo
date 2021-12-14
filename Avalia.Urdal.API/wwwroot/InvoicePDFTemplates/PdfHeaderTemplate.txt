@@ -29,7 +29,7 @@
 			</div>
 			<div class="col-xs-6 text-right">
 				<div style="margin-left: 2%;">
-				<img width="160" height="80" src="https://urdalapi.apphouse.no/images/logo.jpg">
+				<img width="190" src="https://urdaldevapi.apphouse.no/images/logo.jpg">
 				</div>
 			</div>
 		</div>
@@ -46,7 +46,7 @@
 			</div>
 			<div class="col-xs-6" style="margin-top: 1%;">
 				<div style="margin-left: -2%;">
-					<img width="125" height="65" src="https://urdalapi.apphouse.no/images/logo.jpg">
+					<img width="190" src="https://urdaldevapi.apphouse.no/images/logo.jpg">
 				</div>
 			</div>
 		</div>

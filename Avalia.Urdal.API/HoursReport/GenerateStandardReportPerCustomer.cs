@@ -28,7 +28,7 @@ namespace Avalia.Urdal.API.TimeSheetReportServices
                 {
                     //project row
                     row++;
-                    var projectCell = worksheet.Cells[$"A{row}:B{row}"];
+                    var projectCell = worksheet.Cells[$"A{row}:D{row}"];
                     projectCell.Merge = true;
                     projectCell.Value = $"Kunder: {item.CustomerName}";
                     Color colFromHex = System.Drawing.ColorTranslator.FromHtml("#3c8dbc");
@@ -37,22 +37,35 @@ namespace Avalia.Urdal.API.TimeSheetReportServices
 
                     //Headers
                     row++;
-                    worksheet.Cells[$"A{row}"].Value = "Arbeidstype";
+                    worksheet.Cells[$"A{row}"].Value = "Ordre";
                     worksheet.Cells[$"A{row}"].Style.Font.Bold = true;
-                    worksheet.Cells[$"B{row}"].Value = "Sum timer";
+                    worksheet.Cells[$"B{row}"].Value = "Arbeidstype";
                     worksheet.Cells[$"B{row}"].Style.Font.Bold = true;
+                    worksheet.Cells[$"C{row}"].Value = "Totalt";
+                    worksheet.Cells[$"C{row}"].Style.Font.Bold = true;
+                    worksheet.Cells[$"D{row}"].Value = "Faktura";
+                    worksheet.Cells[$"D{row}"].Style.Font.Bold = true;
 
                     foreach (var order in item.Orders)
                     {
                         row++;
-                        worksheet.Cells[$"A{row}"].Value = $"{order.WorkTypeName}";// {order.OrderName}
+                        worksheet.Cells[$"A{row}"].Value = $"{order.OrderNumber}";// {order.OrderName}
                         worksheet.Cells[$"A{row}"].AutoFitColumns();
+                        worksheet.Cells[$"B{row}"].Value = $"{order.WorkTypeName}";// {order.OrderName}
+                        worksheet.Cells[$"B{row}"].AutoFitColumns();
                         var sumVal = Math.Round(order.Hours.Sum(x => x.Amount) ?? 0, 2);
                         if (sumVal != 0)
                         {
-                            worksheet.Cells[$"B{row}"].Value = sumVal;
-                            worksheet.Cells[$"B{row}"].AutoFitColumns();
-                            worksheet.Cells[$"B{row}"].Style.Numberformat.Format = "# ###.00";
+                            worksheet.Cells[$"C{row}"].Value = sumVal;
+                            worksheet.Cells[$"C{row}"].AutoFitColumns();
+                            worksheet.Cells[$"C{row}"].Style.Numberformat.Format = "# ###.00";
+                        }
+                        var invoiceVal = Math.Round(order.Hours.Sum(x => x.To_Invoice) ?? 0, 2);
+                        if (invoiceVal != 0)
+                        {
+                            worksheet.Cells[$"D{row}"].Value = invoiceVal;
+                            worksheet.Cells[$"D{row}"].AutoFitColumns();
+                            worksheet.Cells[$"D{row}"].Style.Numberformat.Format = "# ###.00";
                         }
                     }
                 }
@@ -93,6 +106,10 @@ namespace Avalia.Urdal.API.TimeSheetReportServices
                 worksheet.Cells[$"H{row}"].Style.Font.Bold = true;
                 worksheet.Cells[$"I{row}"].Value = "Kommentarer";
                 worksheet.Cells[$"I{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"J{row}"].Value = "Oppdatert";
+                worksheet.Cells[$"J{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"K{row}"].Value = "Avvik faktura";
+                worksheet.Cells[$"K{row}"].Style.Font.Bold = true;
 
                 foreach (var item in records)
                 {
@@ -140,10 +157,10 @@ namespace Avalia.Urdal.API.TimeSheetReportServices
                         {
                             row++;
                             //Order
-                            worksheet.Cells[$"A{row}"].Value = string.IsNullOrEmpty(order.WorkTypeName) ? string.Empty : order.WorkTypeName;
+                            worksheet.Cells[$"A{row}"].Value = string.IsNullOrEmpty(hour.WorkTypeName) ? string.Empty : hour.WorkTypeName;
                             worksheet.Cells[$"A{row}"].AutoFitColumns();
                             //Customer
-                            worksheet.Cells[$"B{row}"].Value = string.IsNullOrEmpty(order.CustomerName) ? string.Empty : order.CustomerName;
+                            worksheet.Cells[$"B{row}"].Value = string.IsNullOrEmpty(hour.CustomerName) ? string.Empty : hour.CustomerName;
                             worksheet.Cells[$"B{row}"].AutoFitColumns();
                             //Worktype
                             worksheet.Cells[$"C{row}"].Value = string.IsNullOrEmpty(hour.OrderNumber) ? string.Empty : hour.OrderNumber;
@@ -183,6 +200,23 @@ namespace Avalia.Urdal.API.TimeSheetReportServices
                             worksheet.Cells[$"I{row}"].Value = hour.Comments;
                             worksheet.Cells[$"I{row}"].Style.WrapText = true;
                             worksheet.Cells[$"I{row}"].AutoFitColumns();
+
+                            string updatedBy = hour.UpdatedByInitial;
+                            if (string.IsNullOrEmpty(updatedBy))
+                            {
+                                updatedBy = hour.CreatedByInitial;
+                            }
+                            //updatedBy
+                            worksheet.Cells[$"J{row}"].Value = updatedBy ?? string.Empty;
+                            worksheet.Cells[$"J{row}"].AutoFitColumns();
+                            //invoicedsetby
+                            string invoicedSetBy = string.Empty;
+                            if (hour.Amount != hour.To_Invoice)
+                            {
+                                invoicedSetBy = hour.InvoiceSetByInitial;
+                            }
+                            worksheet.Cells[$"K{row}"].Value = invoicedSetBy ?? string.Empty;
+                            worksheet.Cells[$"K{row}"].AutoFitColumns();
                         }
                         //SUM
                         //row++;

@@ -4,6 +4,7 @@ using System.Drawing;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Net.Http.Headers;
 using System.Threading;
 using System.Threading.Tasks;
 using Avalia.Urdal.API.Filters;
@@ -154,11 +155,11 @@ namespace Avalia.Urdal.API.Controllers
 
             //restrict controlled & invoiced status orders to technician
             var userObj = _usersRepository.GetSingle(x => x.Id == userId);
-            if( paginationRequest.CustomerId == 0 && 
-                (paginationRequest.Status == null || paginationRequest.Status.Count == 0) 
+            if (paginationRequest.CustomerId == 0 &&
+                (paginationRequest.Status == null || paginationRequest.Status.Count == 0)
                 && userObj != null && userObj.Role_Id == Constants.USER_ROLE_TECHNICIAN)
             {
-                if(paginationRequest.Status == null)
+                if (paginationRequest.Status == null)
                 {
                     paginationRequest.Status = new List<int>();
                 }
@@ -230,7 +231,7 @@ namespace Avalia.Urdal.API.Controllers
             DynamicParameters parameters = new DynamicParameters();
             parameters.Add("@customerid", paginationRequest.CustomerId);
             string responsible = string.Empty;
-            if(paginationRequest.ResponsibleId != null && paginationRequest.ResponsibleId.Count > 0)
+            if (paginationRequest.ResponsibleId != null && paginationRequest.ResponsibleId.Count > 0)
             {
                 responsible = string.Join(",", paginationRequest.ResponsibleId);
             }
@@ -241,7 +242,7 @@ namespace Avalia.Urdal.API.Controllers
 
             //restrict controlled & invoiced status orders to technician
             //var userObj = _usersRepository.GetSingle(x => x.Id == userId);
-            if(paginationRequest.Status == null || paginationRequest.Status.Count == 0)
+            if (paginationRequest.Status == null || paginationRequest.Status.Count == 0)
             {
                 if (paginationRequest.Status == null)
                 {
@@ -374,7 +375,7 @@ namespace Avalia.Urdal.API.Controllers
                 if (!string.IsNullOrEmpty(item.Participant))
                 {
                     currentOrderParticipants = JsonConvert.DeserializeObject<List<int>>(item.Participant);
-                    if(currentOrderParticipants == null)
+                    if (currentOrderParticipants == null)
                     {
                         currentOrderParticipants = new List<int>();
                     }
@@ -384,7 +385,7 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     model.Is_My_Order_Or_UnAssigned = 2;//unassigned
                 }
-                else if(item.ProjectLead_Id == userId || item.Responsible_Id == userId || currentOrderParticipants.Contains(userId))
+                else if (item.ProjectLead_Id == userId || item.Responsible_Id == userId || currentOrderParticipants.Contains(userId))
                 {
                     model.Is_My_Order_Or_UnAssigned = 1;//my order
                 }
@@ -394,11 +395,11 @@ namespace Avalia.Urdal.API.Controllers
                 model.SharePoint_Id = item.SharePoint_Id;
                 model.Responsible_Id = item.Responsible_Id ?? 0;
                 var typeObj = orderTypes.FirstOrDefault(x => x.Id == item.Type_Id);
-                if(typeObj != null)
+                if (typeObj != null)
                 {
                     model.Type = typeObj.Name;
                 }
-                if(item.Participant != null)
+                if (item.Participant != null)
                 {
                     var userObjs = users.Where(x => currentOrderParticipants.Contains(x.Id)).Select(x => x.Name).ToList();
                     if (userObjs != null && userObjs.Count > 0)
@@ -406,7 +407,7 @@ namespace Avalia.Urdal.API.Controllers
                         model.Participant_Name = string.Join(",", userObjs);
                     }
                 }
-                if(item.Responsible_Id != null)
+                if (item.Responsible_Id != null)
                 {
                     var userObj = users.FirstOrDefault(x => x.Id == item.Responsible_Id);
                     if (userObj != null)
@@ -415,7 +416,7 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
                 var customerObj = customers.FirstOrDefault(x => x.Id == item.CustomerId);
-                if(customerObj != null)
+                if (customerObj != null)
                 {
                     model.CustomerName = customerObj.Name;
                 }
@@ -480,7 +481,7 @@ namespace Avalia.Urdal.API.Controllers
                 }
                 if (item.Participant != null)
                 {
-                    var userObjs = users.Where(x => currentOrderParticipants.Contains(x.Id)).Select(x =>x.Name).ToList();
+                    var userObjs = users.Where(x => currentOrderParticipants.Contains(x.Id)).Select(x => x.Name).ToList();
                     if (userObjs != null && userObjs.Count > 0)
                     {
                         model.Participant_Name = string.Join(",", userObjs);
@@ -509,14 +510,14 @@ namespace Avalia.Urdal.API.Controllers
         public ActionResult<Customer> GetCustomerInvoice(int order_id)
         {
             var orderObj = _dBRepository.GetSingle(x => x.Id == order_id);
-            if(orderObj == null)
+            if (orderObj == null)
             {
                 return NotFound();
             }
             var customerObj = _customerRepository.GetSingle(x => x.Id == orderObj.CustomerId);
             if (customerObj != null)
             {
-                if (customerObj.Company_Id != null)
+                if (customerObj.Company_Id != null && customerObj.Company_Id != 0)
                 {
                     customerObj = _customerRepository.GetSingle(x => x.Id == customerObj.Company_Id);
                 }
@@ -591,10 +592,10 @@ namespace Avalia.Urdal.API.Controllers
             obj.Number = getNumber();
             //sync to sharepoint
             obj = _sharePointFolderServices.SyncOrderFolder(obj); //commenting as asked in task 8670, to create only during doc uploading
-            
+
             //var userObj = _usersRepository.GetById(userId);
             if (obj.Status == Constants.CUSTOMER_ORDER_STATE_TO_BE_ASSIGNED || obj.Status == null)
-            { 
+            {
                 if ((obj.Responsible_Id != null && obj.Responsible_Id != 0) || !string.IsNullOrEmpty(obj.Participant))
                 {
                     obj.Status = Constants.CUSTOMER_ORDER_STATE_ONGOING;
@@ -615,6 +616,12 @@ namespace Avalia.Urdal.API.Controllers
                 obj.UserWhoChangedToControlled = userId;
             }
 
+            if (obj.Status == Constants.CUSTOMER_ORDER_STATE_COMPLETED)
+            {
+                obj.CompletedBy = userId;
+                obj.CompletedOn = DateTime.Now;
+            }
+
             var newObj = _dBRepository.Add(obj);
 
             //check for response/participant status and set status to completed
@@ -624,7 +631,7 @@ namespace Avalia.Urdal.API.Controllers
                 if (!string.IsNullOrEmpty(newObj.Responsible_Status))
                 {
                     var orderState = JsonConvert.DeserializeObject<OrderStateModel>(newObj.Responsible_Status);
-                    if(orderState.userid != 0)
+                    if (orderState.userid != 0)
                     {
                         if (orderState.state == 0 || orderState.state == Constants.CUSTOMER_ORDER_STATE_TO_BE_ASSIGNED)
                         {
@@ -649,9 +656,9 @@ namespace Avalia.Urdal.API.Controllers
                         List<OrderStateModel> validStates = new List<OrderStateModel>();
                         foreach (var orderState in orderStates)
                         {
-                            if(orderState.userid != 0)
+                            if (orderState.userid != 0)
                             {
-                                if(orderState.state == 0 || orderState.state == Constants.CUSTOMER_ORDER_STATE_TO_BE_ASSIGNED)
+                                if (orderState.state == 0 || orderState.state == Constants.CUSTOMER_ORDER_STATE_TO_BE_ASSIGNED)
                                 {
                                     orderState.state = Constants.CUSTOMER_ORDER_STATE_ONGOING;
                                 }
@@ -675,7 +682,7 @@ namespace Avalia.Urdal.API.Controllers
                 newObj = _dBRepository.Update(newObj);
             }
 
-           
+
             //participant states in seperate table
             Task.Run(() => manageParticipantStates(newObj));
 
@@ -727,9 +734,18 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     order = _sharePointFolderServices.SyncOrderFolder(order);
                 }
+                if (string.IsNullOrEmpty(order.Images_Folder_SharePoint_Id))
+                {
+                    order = _sharePointFolderServices.SyncOrderImagesFolder(order);
+                }
+                if (obj.Status != order.Status && order.Status == Constants.CUSTOMER_ORDER_STATE_COMPLETED)
+                {
+                    order.CompletedBy = userId;
+                    order.CompletedOn = DateTime.Now;
+                }
 
                 var newObj = _dBRepository.Update(order);
-                
+
                 newObj.Updated_On = DateTime.Now;
                 newObj.Updated_By = userId;
 
@@ -812,9 +828,9 @@ namespace Avalia.Urdal.API.Controllers
 
                 _dBRepository.Update(newObj);
 
-               
+
                 //participant states in seperate table
-                Task.Run(()=> manageParticipantStates(newObj));
+                Task.Run(() => manageParticipantStates(newObj));
 
                 return newObj;
             }
@@ -829,7 +845,7 @@ namespace Avalia.Urdal.API.Controllers
         public ActionResult<Order> UpdateStatus(int id, int status)
         {
             var order = _dBRepository.GetSingle(x => x.Id == id);
-            if(order != null)
+            if (order != null)
             {
                 order.Status = status;
 
@@ -863,10 +879,16 @@ namespace Avalia.Urdal.API.Controllers
                 }
 
                 //sync to sharepoint
-               if (string.IsNullOrEmpty(order.SharePoint_Id))
-               {
+                if (string.IsNullOrEmpty(order.SharePoint_Id))
+                {
                     order = _sharePointFolderServices.SyncOrderFolder(order);
-               }
+                }
+
+                if (order.Status == Constants.CUSTOMER_ORDER_STATE_COMPLETED)
+                {
+                    order.CompletedBy = userId;
+                    order.CompletedOn = DateTime.Now;
+                }
 
                 var newObj = _dBRepository.Update(order);
 
@@ -945,7 +967,7 @@ namespace Avalia.Urdal.API.Controllers
                     newObj.Status = state;
                 }
 
-                if(newObj.Status == Constants.CUSTOMER_ORDER_STATE_CONTROLLED)
+                if (newObj.Status == Constants.CUSTOMER_ORDER_STATE_CONTROLLED)
                 {
                     newObj.UserWhoChangedToControlled = userId;
                 }
@@ -972,7 +994,7 @@ namespace Avalia.Urdal.API.Controllers
             var obj = _dBRepository.GetSingle(x => x.Id == id);
             if (obj != null)
             {
-                 _dBRepository.Delete(obj);
+                _dBRepository.Delete(obj);
 
                 //delete relation
                 orderEquipmentRepo.DeleteMultiple(x => x.Order_Id == obj.Id);
@@ -1007,6 +1029,48 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
+        [HttpPost]
+        [Route("export")]
+        public ActionResult<string> Export([FromServices]IOrderServices orderServices,
+            OrderExportFilter model)
+        {
+            var filePath = orderServices.ExportOrdersAsXlsx(model);
+            return Path.GetFileName(filePath);
+        }
+
+        [HttpPost, DisableRequestSizeLimit]
+        [Route("import_from_excel")]
+        public async Task<ActionResult<bool>> ImportExcel([FromServices] IOrderServices orderServices)
+        {
+            var files = Request.Form.Files;
+            if (files != null && files.Count > 0)
+            {
+                for (int i = 0; i < files.Count; i++)
+                {
+                    var file = files[i];
+                    string storagePath = CommonHelper.GetTempFolderPath();
+                    if (!Directory.Exists(storagePath))
+                    {
+                        Directory.CreateDirectory(storagePath);
+                    }
+                    if (file.Length > 0)
+                    {
+                        string fileName = ContentDispositionHeaderValue.Parse(file.ContentDisposition).FileName.Trim('"');
+                        string newFileName = Guid.NewGuid() + Path.GetExtension(fileName);
+                        string fullPath = Path.Combine(storagePath, newFileName);
+                        using (var stream = new FileStream(fullPath, FileMode.Create))
+                        {
+                            await file.CopyToAsync(stream);
+                        }
+
+                        orderServices.ImportOrders(fullPath);
+                    }
+                }
+            }
+            return true;
+        }
+
+
         #region Private_Methods
 
         private void manageParticipantStates(Order order)
@@ -1020,7 +1084,7 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     foreach (var orderState in orderStates)
                     {
-                        if(orderState.userid != 0)
+                        if (orderState.userid != 0)
                         {
                             addedUserIds.Add(orderState.userid);
                             var existingObj = existingObjs.FirstOrDefault(x => x.UserId == orderState.userid && x.State == orderState.state);
@@ -1075,7 +1139,7 @@ namespace Avalia.Urdal.API.Controllers
             List<AttachmentModel> attachments = new List<AttachmentModel>();
             if (shareReportModel.FileSendType == 1)//pdf only
             {
-                string pdfFile = GeneratePdfReport(shareReportModel.Content);
+                string pdfFile = GeneratePdfReport(shareReportModel.Content, shareReportModel.IsLandscape);
                 AttachmentModel attachment = new AttachmentModel();
                 attachment.OriginalFileName = Path.GetFileName(pdfFile);
                 attachment.PhysicalPath = pdfFile;
@@ -1092,7 +1156,7 @@ namespace Avalia.Urdal.API.Controllers
             }
             else if (shareReportModel.FileSendType == 3)//both
             {
-                string pdfFile = GeneratePdfReport(shareReportModel.Content);
+                string pdfFile = GeneratePdfReport(shareReportModel.Content, shareReportModel.IsLandscape);
                 AttachmentModel attachment = new AttachmentModel();
                 attachment.OriginalFileName = Path.GetFileName(pdfFile);
                 attachment.PhysicalPath = pdfFile;
@@ -1125,26 +1189,26 @@ namespace Avalia.Urdal.API.Controllers
             return numStarts;
         }
 
-       /* private Order syncToSharePoint(Order obj)
-        {
-            if (string.IsNullOrEmpty(obj.SharePoint_Id))
-            {
-                string orderNumber = string.Empty;
-                if(obj.Number != null)
-                {
-                    orderNumber = obj.Number.ToString();
-                }
-                var sPFolder = _sharePointServices.FindOrCreateFolder(userId, null, orderNumber);
-                if (sPFolder != null)
-                {
-                    obj.SharePoint_Link = sPFolder.WebUrl;
-                    obj.SharePoint_Id = sPFolder.Id;
-                    _dBRepository.Update(obj);
-                }
-            }
-            return obj;
-        }
-        */
+        /* private Order syncToSharePoint(Order obj)
+         {
+             if (string.IsNullOrEmpty(obj.SharePoint_Id))
+             {
+                 string orderNumber = string.Empty;
+                 if(obj.Number != null)
+                 {
+                     orderNumber = obj.Number.ToString();
+                 }
+                 var sPFolder = _sharePointServices.FindOrCreateFolder(userId, null, orderNumber);
+                 if (sPFolder != null)
+                 {
+                     obj.SharePoint_Link = sPFolder.WebUrl;
+                     obj.SharePoint_Id = sPFolder.Id;
+                     _dBRepository.Update(obj);
+                 }
+             }
+             return obj;
+         }
+         */
 
         private List<OrderReportResult> GetReportResult(OrderReportRequestModel request)
         {
@@ -1169,13 +1233,17 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     getAllOrders = getAllOrders.Where(x => x.Created_On <= request.EndDate).ToList();
                 }
-                if(request.Category_Id != null && request.Category_Id != 0)
+                if (request.Category_Id != null && request.Category_Id != 0)
                 {
                     getAllOrders = getAllOrders.Where(x => x.Category_Id == request.Category_Id).ToList();
                 }
                 if (request.Type_Id != null && request.Type_Id != 0)
                 {
                     getAllOrders = getAllOrders.Where(x => x.Type_Id == request.Type_Id).ToList();
+                }
+                if (request.CreatedBy != null && request.CreatedBy != 0)
+                {
+                    getAllOrders = getAllOrders.Where(x => x.Created_By == request.CreatedBy).ToList();
                 }
             }
             //var getAllOrderProducts = _orderProductRepo.GetAll();
@@ -1186,6 +1254,7 @@ namespace Avalia.Urdal.API.Controllers
             var allCustomers = _customerRepository.GetAll();
             var productTaxes = _productTaxRepository.GetAll();
             var orderOverviewItems = _orderOverviewRepository.GetAll();
+            var allUsers = _usersRepository.GetAll();
 
             if (getAllOrders != null)
             {
@@ -1195,6 +1264,15 @@ namespace Avalia.Urdal.API.Controllers
 
                     OrderReportResult reportItem = new OrderReportResult();
                     reportItem.Id = order.Id;
+
+                    reportItem.CreatedBy = order.Created_By;
+                    var createdByObj = allUsers.FirstOrDefault(x => x.Id == reportItem.CreatedBy);
+                    if (createdByObj != null)
+                    {
+                        reportItem.CreatedByName = createdByObj.Name;
+                        reportItem.CreatedByInitial = createdByObj.Initial;
+                    }
+
                     reportItem.Name = order.Name;
                     reportItem.Number = order.Number.ToString();
                     reportItem.StartDate = order.StartDate != null ? order.StartDate.Value : (DateTime?)null;
@@ -1209,10 +1287,10 @@ namespace Avalia.Urdal.API.Controllers
 
                     decimal discount = 0;
                     var customerObj = allCustomers.FirstOrDefault(x => x.Id == order.CustomerId);
-                    if(customerObj != null)
+                    if (customerObj != null)
                     {
                         reportItem.Customer_Name = customerObj.Name;
-                        if(customerObj.Hours_Discount_Rate != null)
+                        if (customerObj.Hours_Discount_Rate != null)
                         {
                             discount = (decimal)customerObj.Hours_Discount_Rate;
                         }
@@ -1273,15 +1351,15 @@ namespace Avalia.Urdal.API.Controllers
 
                     //get from orderoverview
                     {
-                        var getOrderProducts = orderOverviewItems.Where(x => x.Order_Id == order.Id 
-                        && x.Entry_Type != Constants.ORDER_OVERVIEW_ENTRY_TYPE_HOUR 
+                        var getOrderProducts = orderOverviewItems.Where(x => x.Order_Id == order.Id
+                        && x.Entry_Type != Constants.ORDER_OVERVIEW_ENTRY_TYPE_HOUR
                         && x.Entry_Type != Constants.ORDER_OVERVIEW_ENTRY_TYPE_INVOICE).ToList();
                         if (getOrderProducts != null)
                         {
                             foreach (var orderProduct in getOrderProducts)
                             {
                                 ProductView productView = new ProductView();
-                                
+
                                 productView.Id = orderProduct.Product_Id ?? 0;
                                 productView.Number = orderProduct.Number;
                                 productView.Name = orderProduct.Description;
@@ -1296,7 +1374,7 @@ namespace Avalia.Urdal.API.Controllers
                                 {
                                     materialCost = materialCost + productView.Cost * (decimal)productView.Qty;
                                 }
-                                
+
                                 reportItem.Products.Add(productView);
 
                                 decimal uninvoicedCost = 0;
@@ -1338,11 +1416,11 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         foreach (var hour in getOrderHours)
                         {
-                            var getHours = (decimal) hour.Amount;
+                            var getHours = (decimal)hour.Amount;
                             reportItem.TotalHours += getHours;
 
                             decimal workTypeCost = 0;
-                            if(hour.Work_Id != null)
+                            if (hour.Work_Id != null)
                             {
                                 var workTypeObj = workTypes.FirstOrDefault(x => x.Id == hour.Work_Id);
                                 if (workTypeObj != null && workTypeObj.Price != null)
@@ -1350,7 +1428,7 @@ namespace Avalia.Urdal.API.Controllers
                                     workTypeCost = (decimal)workTypeObj.Price;
                                 }
                             }
-                            reportItem.HoursCost += getHours * workTypeCost; 
+                            reportItem.HoursCost += getHours * workTypeCost;
                             decimal uninvoicedCost = 0;
                             decimal uninvoicedQty = 0;
                             var invoiceItemObj = allInvoiceItems.FirstOrDefault(x => x.Hour_Ref_Id == hour.Id);
@@ -1374,7 +1452,7 @@ namespace Avalia.Urdal.API.Controllers
                         }
                     }
 
-                    
+
 
                     reportItem.Total_Cost = materialCost + reportItem.HoursCost;
 
@@ -1416,6 +1494,8 @@ namespace Avalia.Urdal.API.Controllers
                 worksheet.Cells[$"K{row}"].Value = "Total ufakturert kostnad";
                 worksheet.Cells[$"L{row}"].Value = "Total kostnad";
                 worksheet.Cells[$"M{row}"].Value = "Total DB";
+                worksheet.Cells[$"N{row}"].Value = "Laget av";
+
                 foreach (var item in records)
                 {
                     row++;
@@ -1431,17 +1511,17 @@ namespace Avalia.Urdal.API.Controllers
                     worksheet.Cells[$"E{row}"].AutoFitColumns();
                     {
                         var value = Math.Round(item.TotalHours, 2);
-                        if(value != 0)
+                        if (value != 0)
                         {
                             worksheet.Cells[$"F{row}"].Value = value;
                             worksheet.Cells[$"F{row}"].AutoFitColumns();
                             worksheet.Cells[$"F{row}"].Style.Numberformat.Format = "# ###.00";
                         }
-                        
+
                     }
                     {
                         var value = Math.Round(item.HoursCost, 2);
-                        if(value != 0)
+                        if (value != 0)
                         {
                             worksheet.Cells[$"G{row}"].Value = value;
                             worksheet.Cells[$"G{row}"].AutoFitColumns();
@@ -1450,7 +1530,7 @@ namespace Avalia.Urdal.API.Controllers
                     }
                     {
                         var value = Math.Round(item.MaterialCost, 2);
-                        if(value != 0)
+                        if (value != 0)
                         {
                             worksheet.Cells[$"H{row}"].Value = value;
                             worksheet.Cells[$"H{row}"].AutoFitColumns();
@@ -1459,17 +1539,17 @@ namespace Avalia.Urdal.API.Controllers
                     }
                     {
                         var value = Math.Round(item.Invoiced_Excl_Vat, 2);
-                        if(value != 0)
+                        if (value != 0)
                         {
                             worksheet.Cells[$"I{row}"].Value = value;
                             worksheet.Cells[$"I{row}"].AutoFitColumns();
                             worksheet.Cells[$"I{row}"].Style.Numberformat.Format = "# ###.00";
                         }
-                        
+
                     }
                     {
                         var value = Math.Round(item.Invoiced_Incl_Vat, 2);
-                        if(value != 0)
+                        if (value != 0)
                         {
                             worksheet.Cells[$"J{row}"].Value = value;
                             worksheet.Cells[$"J{row}"].AutoFitColumns();
@@ -1478,7 +1558,7 @@ namespace Avalia.Urdal.API.Controllers
                     }
                     {
                         var value = Math.Round(item.Total_Uninvoiced_Cost, 2);
-                        if(value != 0)
+                        if (value != 0)
                         {
                             worksheet.Cells[$"K{row}"].Value = value;
                             worksheet.Cells[$"K{row}"].AutoFitColumns();
@@ -1487,25 +1567,26 @@ namespace Avalia.Urdal.API.Controllers
                     }
                     {
                         var value = Math.Round(item.Total_Cost, 2);
-                        if(value != 0)
+                        if (value != 0)
                         {
                             worksheet.Cells[$"L{row}"].Value = value;
                             worksheet.Cells[$"L{row}"].AutoFitColumns();
                             worksheet.Cells[$"L{row}"].Style.Numberformat.Format = "# ###.00";
                         }
-                        
+
                     }
                     {
                         var value = Math.Round(item.Total_Db, 2);
-                        if(value != 0)
+                        if (value != 0)
                         {
                             worksheet.Cells[$"M{row}"].Value = value;
                             worksheet.Cells[$"M{row}"].AutoFitColumns();
                             worksheet.Cells[$"M{row}"].Style.Numberformat.Format = "# ###.00";
                         }
-                        
+
                     }
-                    
+                    worksheet.Cells[$"N{row}"].Value = item.CreatedByInitial;
+                    worksheet.Cells[$"N{row}"].AutoFitColumns();
 
                     var orderCell = worksheet.Cells[$"A{row}:M{row}"];
                     Color colFromHex = ColorTranslator.FromHtml("#ffbac0");
@@ -1544,19 +1625,25 @@ namespace Avalia.Urdal.API.Controllers
             return filePath;
         }
 
-        private string GeneratePdfReport(string content)
+        private string GeneratePdfReport(string content, bool isLandscape)
         {
             string tempDir = CommonHelper.GetTempFolderPath();
             string filePath = tempDir + "Rapport_Ordre_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm") + ".pdf";
 
             string htmlContent = CommonHelper.Base64Decode(content);
-            PdfConvert.Convert(new PdfConversionSettings
+
+            var settings = new PdfConversionSettings
             {
                 Title = $"{_configuration["SystemName"]} Rapport",
                 Content = htmlContent,
                 OutputPath = filePath,
                 PdfToolPath = _configuration["WkHtmlExePath"]
-            });
+            };
+            if (isLandscape)
+            {
+                settings.Orientation = PdfPageOrientation.Landscape;
+            }
+            PdfConvert.Convert(settings);
 
             return filePath;
         }
