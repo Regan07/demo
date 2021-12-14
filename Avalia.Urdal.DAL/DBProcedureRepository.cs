@@ -169,6 +169,9 @@ namespace Avalia.Urdal.DAL
                 [User](nolock) as usr on usr.Id = ordImage.Created_By ";
             DynamicParameters parameters = new DynamicParameters();
 
+            _query = _query + " and Order_Id=@Order_Id ";
+            parameters.Add("@Order_Id", filter.Order_Id);
+
             if (!string.IsNullOrEmpty(filter.SearchText))
             {
                 _query = _query + " and Comment like '%'+@SearchText+'%'";

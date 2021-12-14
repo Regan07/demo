@@ -19,6 +19,7 @@ namespace Avalia.Urdal.DTO
     }
     public class OrderImageSearchFilter : BaseSearchFilter
     {
+        public string Order_Id { get; set; }
         public string FromDate { get; set; }
         public string ToDate { get; set; }
         public int Created_By { get; set; }
