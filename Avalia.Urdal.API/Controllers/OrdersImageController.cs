@@ -261,9 +261,10 @@ namespace Avalia.Urdal.API.Controllers
                 return _result;
 
             }
-            catch (Exception)
+            catch (Exception ex)
             {
-         //       return false;
+                _errorTrackerService.LogError(ex, this.GetType().Name + " at upload image ", ErrorPriority.Severe);
+                //       return false;
                 throw;
             }
         }
@@ -374,9 +375,9 @@ namespace Avalia.Urdal.API.Controllers
                 return _result;
 
             }
-            catch (Exception)
+            catch (Exception ex)
             {
-                //       return false;
+                _errorTrackerService.LogError(ex, this.GetType().Name + " at RotateImage ", ErrorPriority.Severe);
                 throw;
             }
         }
