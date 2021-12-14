@@ -1,14 +1,20 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Drawing;
+using System.Drawing.Imaging;
+using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Text;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO;
+using Dapper;
 using LazZiya.ImageResize;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Hosting;
@@ -20,7 +26,7 @@ using ProcessDrive.Libs.PDOData.Models;
 
 namespace Avalia.Urdal.API.Controllers
 {
-    //[Authorize]
+    [Authorize]
     [ServiceFilter(typeof(WebVersionCheckingFilter))]
     [Route("api/[controller]")]
     [ApiController]
@@ -31,10 +37,12 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IErrorTrackerService _errorTrackerService;
         private readonly IHostingEnvironment _env;
         private readonly IConfiguration _configuration;
+        private readonly IDBProcedureRepository _dBProcedureRepository;
         private int userId = 0;
-        public OrdersImageController(IErrorTrackerService errorTrackerService, IDBRepository<OrderImage> orderImage, IAuthServices authServices
+        public OrdersImageController(IDBProcedureRepository dBProcedureRepository, IErrorTrackerService errorTrackerService, IDBRepository<OrderImage> orderImage, IAuthServices authServices
             , IHostingEnvironment env, IConfiguration configuration)
         {
+            _dBProcedureRepository = dBProcedureRepository;
             _orderImage = orderImage;
             _authServices = authServices;
             _errorTrackerService = errorTrackerService;
@@ -42,11 +50,17 @@ namespace Avalia.Urdal.API.Controllers
             _env = env;
             _configuration = configuration;
         }
-
         [HttpGet]
         public ActionResult<List<OrderImage>> Get()
         {
             return _orderImage.GetAll().OrderBy(x => x.Id).ToList();
+        }
+        [HttpPost]
+        [Route("GetOrderImages")]
+        public ActionResult<List<OrderImageModel>> GetOrderImages(OrderImageSearchFilter filter)
+        {
+            
+            return _dBProcedureRepository.GetOrderImages(filter);
         }
 
         [HttpGet("{id}")]
@@ -85,7 +99,7 @@ namespace Avalia.Urdal.API.Controllers
             try
             {
                 obj.Created_By = userId;
-                obj.Created_On = DateTime.Now;
+                obj.Created_On = DateTime.Now.Date;
                 var newObj = _orderImage.Add(obj);
                 return newObj;
             }
@@ -104,12 +118,10 @@ namespace Avalia.Urdal.API.Controllers
                 var obj = _orderImage.GetSingle(x => x.Id == id);
                 if (obj != null)
                 {
-                    ordImages.File_Path = obj.File_Path;
-                    ordImages.Image_Url = obj.Image_Url;
-                    ordImages.ImageType = obj.ImageType;
-                    ordImages.Created_By = obj.Created_By;
-                    ordImages.Created_On = obj.Created_On;
-                    var newObj = _orderImage.Update(ordImages);
+                    obj.File_Name = ordImages.File_Name;
+                    obj.Comment = ordImages.Comment;
+               
+                    var newObj = _orderImage.Update(obj);
                     return newObj;
                 }
                 else
@@ -200,12 +212,39 @@ namespace Avalia.Urdal.API.Controllers
                             try
                             {
                                 var scaleImage = Image.FromStream(stream);
-                                //returns Image file
-                                var img = scaleImage.ScaleByHeight(scaleImage.Height); 
+
+                            string taken_With = string.Empty;
+                            DateTime? dateTaken = null;
+                            System.Text.ASCIIEncoding encoding = new System.Text.ASCIIEncoding();
+                            PropertyItem[] propItems = scaleImage.PropertyItems;
+                            if (propItems.Count() >= 1)
+                            {
+
+                                taken_With = encoding.GetString(propItems[1].Value);
+                                try
+                                {
+                                    PropertyItem propItem = scaleImage.GetPropertyItem(36867);
+                                    string enCode_dateTaken = Encoding.UTF8.GetString(propItem.Value);
+                                      dateTaken = DateTime.ParseExact(enCode_dateTaken.Trim('\0'), "yyyy:MM:dd HH:mm:ss", CultureInfo.InvariantCulture);
+                                }
+                                catch 
+                                {
+                                }
+                            }
+
+
+                            //returns Image file
+                            var img = scaleImage.ScaleByHeight(scaleImage.Height); 
                                 img.SaveAs(this._env.WebRootPath + filePath);
                                 ordImage.File_Path = filePath;
                                 ordImage.Image_Url = _configuration["WebAPIUrl"] + filePath;
                             //save in the database
+                            if (dateTaken.HasValue)
+                            {
+                                ordImage.Taken_Date = dateTaken;
+                                // Do something with dt.Value
+                            }
+                            ordImage.Taken_With = Regex.Replace(taken_With, @"[^0-9a-zA-Z:,]+", " ")   ;
                             ordImage.Created_By = userId;
                             ordImage.Created_On = DateTime.Now;
                             var newObj = _orderImage.Add(ordImage);
@@ -230,7 +269,8 @@ namespace Avalia.Urdal.API.Controllers
         }
         [HttpPost, DisableRequestSizeLimit]
         [Route("uploadbase64")]
-        public ActionResult<bool> UploadImageBase64(Base64Image request)
+        //this function is not more in the use
+        private ActionResult<bool> UploadImageBase64(Base64Image request)
         {
             try
             {
@@ -244,6 +284,43 @@ namespace Avalia.Urdal.API.Controllers
                     using (MemoryStream ms = new MemoryStream(bytes))
                     {
                         scaleImage = Image.FromStream(ms);
+                        PropertyItem[] propItems = scaleImage.PropertyItems;
+                        // Convert the value of the second property to a string, and display
+                        // it.
+                        System.Text.ASCIIEncoding encoding = new System.Text.ASCIIEncoding();
+                        //foreach (var item in propItems)
+                        //{
+                        //    if (DateTime.TryParse(encoding.GetString(item.Value), out DateTime Temp) == true)
+                        //    {
+                        //        string _date = encoding.GetString(item.Value);
+                        //    }
+                        //    else
+                        //    {
+                        //        string manufacturer = encoding.GetString(item.Value);
+                        //    }
+                            
+                        //}
+
+                        if (propItems.Count() >= 1)
+                        {
+                            string manufacturer = encoding.GetString(propItems[1].Value);
+                            //PropertyItem propItem = scaleImage.GetPropertyItem(36867);
+                            //string dateTaken = Encoding.UTF8.GetString(propItem.Value);
+                            //var _data = DateTime.ParseExact(dateTaken.Trim('\0'), "yyyy:MM:dd HH:mm:ss", CultureInfo.InvariantCulture);
+                        }
+                        if (propItems.Count() >= 7)
+                        {
+                            string date = encoding.GetString(propItems[7].Value);
+                            try
+                            {
+                                var _data = DateTime.ParseExact(date.Trim('\0'), "yyyy:MM:dd HH:mm:ss", CultureInfo.InvariantCulture);
+                            }
+                            catch 
+                            {
+                            }
+                           
+                        }
+
                         scaleImage.RotateFlip(RotateFlipType.Rotate90FlipXY);
                         var img = scaleImage.ScaleByHeight(scaleImage.Height);
                         img.SaveAs(this._env.WebRootPath + ordImage.File_Path);
@@ -272,7 +349,7 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
         [HttpPost, DisableRequestSizeLimit]
-        [Route("RotateImage")]
+        [Route("rotateimage")]
         public ActionResult<bool> RotateImage(BaseModel request)
         {
             try

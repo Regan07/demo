@@ -38,5 +38,6 @@ namespace Avalia.Urdal.DAL.Interfaces
         List<OrderPaginationModelWithCompleted> GetMyOrdersIncludingCompleted(DynamicParameters parameters);
         List<OrderOverviewViewModel> GetOrderOverviewView(DynamicParameters parameters);
         List<CustomerRelateBuildingModel> GetCustomerRelateBuildings(DynamicParameters parameters);
+        List<OrderImageModel> GetOrderImages(OrderImageSearchFilter filter);
     }
 }

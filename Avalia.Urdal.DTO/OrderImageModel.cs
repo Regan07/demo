@@ -1,0 +1,26 @@
+﻿using System;
+
+namespace Avalia.Urdal.DTO
+{
+    public class OrderImageModel
+    {
+         
+        public  int Id { get; set; }
+        public  int Order_Id { get; set; }
+        public  string File_Name { get; set; }
+        public  string File_Path { get; set; }
+        public  string Comment { get; set; }
+        public  int? Type_Id { get; set; }
+        public  DateTime? Created_On { get; set; }
+        public  int? Created_By { get; set; }
+        public  string ImageType { get; set; }
+        public  string Image_Url { get; set; }
+        public string Name { get; set; }
+    }
+    public class OrderImageSearchFilter : BaseSearchFilter
+    {
+        public string FromDate { get; set; }
+        public string ToDate { get; set; }
+        public int Created_By { get; set; }
+    }
+}
