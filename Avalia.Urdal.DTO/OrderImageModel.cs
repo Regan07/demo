@@ -16,6 +16,8 @@ namespace Avalia.Urdal.DTO
         public  string ImageType { get; set; }
         public  string Image_Url { get; set; }
         public string Name { get; set; }
+        public string Taken_With { get; set; }
+        public DateTime? Taken_Date { get; set; }
     }
     public class OrderImageSearchFilter : BaseSearchFilter
     {
