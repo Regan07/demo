@@ -56,11 +56,19 @@ namespace Avalia.Urdal.API.Controllers
             return _orderImage.GetAll().OrderBy(x => x.Id).ToList();
         }
         [HttpPost]
-        [Route("GetOrderImages")]
+        [Route("getorderimages")]
         public ActionResult<List<OrderImageModel>> GetOrderImages(OrderImageSearchFilter filter)
         {
+            try
+            {
+                return _dBProcedureRepository.GetOrderImages(filter);
+            }
+            catch (Exception ex)
+            {
+                _errorTrackerService.LogError(ex, this.GetType().Name + " at GetOrderImages ", ErrorPriority.Severe);
+                throw;
+            }   
             
-            return _dBProcedureRepository.GetOrderImages(filter);
         }
 
         [HttpGet("{id}")]
