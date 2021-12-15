@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Drawing;
+using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
 using System.Globalization;
 using System.IO;
@@ -9,6 +10,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
@@ -245,7 +247,8 @@ namespace Avalia.Urdal.API.Controllers
 
                             //returns Image file
                             //var img = scaleImage.ScaleByHeight(scaleImage.Height); 
-                                scaleImage.Save(this._env.WebRootPath + filePath);
+                            CompressImageSizeClass.CompressImageSize(0.5, stream, this._env.WebRootPath + filePath);
+                                //scaleImage.Save(this._env.WebRootPath + filePath);
                                 ordImage.File_Path = filePath;
                                 ordImage.Image_Url = _configuration["WebAPIUrl"] + filePath;
                             //save in the database
@@ -402,6 +405,6 @@ namespace Avalia.Urdal.API.Controllers
             }
             return "/projects/" + projectCode + "/" + filename;
         }
-
+     
     }
 }
