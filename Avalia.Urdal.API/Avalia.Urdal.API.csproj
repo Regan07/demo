@@ -223,6 +223,12 @@
     <None Update="Migrations\114_added_sharepoint_Link_order_tbl.sql">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
+    <None Update="Migrations\115_added_colls_order_image_tbl.sql">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
+    <None Update="Migrations\116_added_coll_imageurl__order_image_tbl.sql">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
     <None Update="Migrations\117_added_coll_taken_date_takenby__orderimage_tbl.sql">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
