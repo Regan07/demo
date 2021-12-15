@@ -15,7 +15,7 @@ using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
 using Dapper;
-using LazZiya.ImageResize;
+//using LazZiya.ImageResize;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
@@ -244,8 +244,8 @@ namespace Avalia.Urdal.API.Controllers
 
 
                             //returns Image file
-                            var img = scaleImage.ScaleByHeight(scaleImage.Height); 
-                                img.SaveAs(this._env.WebRootPath + filePath);
+                            //var img = scaleImage.ScaleByHeight(scaleImage.Height); 
+                                scaleImage.Save(this._env.WebRootPath + filePath);
                                 ordImage.File_Path = filePath;
                                 ordImage.Image_Url = _configuration["WebAPIUrl"] + filePath;
                             //save in the database
@@ -377,7 +377,7 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         scaleImage = Image.FromStream(ms);
                         scaleImage.RotateFlip(RotateFlipType.Rotate90FlipXY);
-                        scaleImage.SaveAs(this._env.WebRootPath + ordImage.File_Path);
+                        scaleImage.Save(this._env.WebRootPath + ordImage.File_Path);
                         _result = true;
                     }
 
