@@ -311,7 +311,7 @@ namespace Avalia.Urdal.API.Controllers
             }
             catch (Exception ex)
             {
-                _errorTrackerService.LogError(ex, this.GetType().Name + " " + MethodBase.GetCurrentMethod().DeclaringType.Name,ErrorPriority.Severe);
+                _errorTrackerService.LogError(ex, this.GetType().Name + " at PUT ", ErrorPriority.Severe);
                 throw;
             }
         }

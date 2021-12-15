@@ -9,6 +9,7 @@
     <PackageReference Include="CsvHelper" Version="15.0.5" />
     <PackageReference Include="dbup" Version="4.4.0" />
     <PackageReference Include="EPPlus" Version="4.5.2.1" />
+    <PackageReference Include="LazZiya.ImageResize" Version="4.1.0" />
     <PackageReference Include="Microsoft.AspNetCore.App" />
     <PackageReference Include="Microsoft.AspNetCore.Razor.Design" Version="2.1.2" PrivateAssets="All" />
     <PackageReference Include="Microsoft.Graph" Version="3.33.0" />
@@ -220,6 +221,9 @@
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
     <None Update="Migrations\114_added_sharepoint_Link_order_tbl.sql">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
+    <None Update="Migrations\117_added_coll_taken_date_takenby__orderimage_tbl.sql">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
   </ItemGroup>

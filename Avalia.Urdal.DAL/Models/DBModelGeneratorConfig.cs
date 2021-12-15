@@ -1233,9 +1233,9 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
-    /// A class which represents the OrderImages table.
+    /// A class which represents the OrderImage table.
     /// </summary>
-    [Table("OrderImages", Schema = "dbo")]
+    [Table("OrderImage", Schema = "dbo")]
     public partial class OrderImage
     {
         [Key]
@@ -1248,6 +1248,10 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? Type_Id { get; set; }
         public virtual DateTime? Created_On { get; set; }
         public virtual int? Created_By { get; set; }
+        public virtual string ImageType { get; set; }
+        public virtual string Image_Url { get; set; }
+        public virtual string Taken_With { get; set; }
+        public virtual DateTime? Taken_Date { get; set; }
     }
 
     /// <summary>

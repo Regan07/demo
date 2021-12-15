@@ -160,5 +160,36 @@ namespace Avalia.Urdal.DAL
         {
             return _con.Query<CustomerRelateBuildingModel>("P_GetBuildingsForCustomerRelation", parameters, commandType: CommandType.StoredProcedure).ToList();
         }
+        #region orderimage
+        public List<OrderImageModel> GetOrderImages(OrderImageSearchFilter filter)
+        {
+            string _query = string.Empty;
+            _query = @"select ordImage.*,usr.Name  from OrderImage(nolock) as ordImage
+                inner join
+                [User](nolock) as usr on usr.Id = ordImage.Created_By ";
+            DynamicParameters parameters = new DynamicParameters();
+
+            _query = _query + " and Order_Id=@Order_Id ";
+            parameters.Add("@Order_Id", filter.Order_Id);
+
+            if (!string.IsNullOrEmpty(filter.SearchText))
+            {
+                _query = _query + " and Comment like '%'+@SearchText+'%'";
+                parameters.Add("@SearchText", filter.SearchText);
+            }
+            if(!string.IsNullOrEmpty(filter.FromDate) && !string.IsNullOrEmpty(filter.ToDate))
+            {
+                _query=_query+ " and Created_On  between @FromDate AND @ToDate ";
+                parameters.Add("@FromDate", filter.FromDate);
+                parameters.Add("@ToDate", filter.ToDate);
+            }
+            if (filter.Created_By > 0)
+            {
+                _query = _query + " and Created_By=@Created_By ";
+                parameters.Add("@Created_By", filter.Created_By);
+            }
+            return _con.Query<OrderImageModel>(_query, parameters, commandType: CommandType.Text).ToList();
+        }
+        #endregion
     }
 }
