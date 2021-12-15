@@ -76,40 +76,41 @@ namespace Avalia.Urdal.API.Controllers
                 return NotFound();
             }
         }
+        /*
+      [HttpPost]
+      [Route("query")]
+      public ActionResult<dynamic> Query([FromServices] IPDOData<OrderImage> pDOData, PDOQuery query)//, Query query
+      {
+          try
+          {
+              var result = pDOData.Run(query);
+              return result;
+          }
+          catch (Exception ex)
+          {
+              _errorTrackerService.LogError(ex, this.GetType().Name + " at Query ", ErrorPriority.Severe);
+              throw;
+          }
+      }
 
-        [HttpPost]
-        [Route("query")]
-        public ActionResult<dynamic> Query([FromServices] IPDOData<OrderImage> pDOData, PDOQuery query)//, Query query
-        {
-            try
-            {
-                var result = pDOData.Run(query);
-                return result;
-            }
-            catch (Exception ex)
-            {
-                _errorTrackerService.LogError(ex, this.GetType().Name + " at Query ", ErrorPriority.Severe);
-                throw;
-            }
-        }
-
-        [HttpPost]
-        public ActionResult<OrderImage> Post(OrderImage obj)
-        {
-            try
-            {
-                obj.Created_By = userId;
-                obj.Created_On = DateTime.Now.Date;
-                var newObj = _orderImage.Add(obj);
-                return newObj;
-            }
-            catch (Exception ex)
-            {
-                _errorTrackerService.LogError(ex, this.GetType().Name + " at POST ", ErrorPriority.Severe);
-                throw;
-            }
-        }
-
+      [HttpPost]
+      //Not in use
+      private ActionResult<OrderImage> Post(OrderImage obj)
+      {
+          try
+          {
+              obj.Created_By = userId;
+              obj.Created_On = DateTime.Now.Date;
+              var newObj = _orderImage.Add(obj);
+              return newObj;
+          }
+          catch (Exception ex)
+          {
+              _errorTrackerService.LogError(ex, this.GetType().Name + " at POST ", ErrorPriority.Severe);
+              throw;
+          }
+      }
+      */
         [HttpPut("{id}")]
         public ActionResult<OrderImage> Put(int id, OrderImage ordImages)
         {
@@ -165,10 +166,11 @@ namespace Avalia.Urdal.API.Controllers
                 throw;
             }
         }
-
+        /*
         [HttpDelete]
         [Route("delete_multiple")]
-        public ActionResult<bool> DeleteMultiple(MultipleIntIds ids)
+        //note in use
+        private ActionResult<bool> DeleteMultiple(MultipleIntIds ids)
         {
             try
             {
@@ -186,7 +188,7 @@ namespace Avalia.Urdal.API.Controllers
                 _errorTrackerService.LogError(ex, this.GetType().Name + " at DeleteMultiple ", ErrorPriority.Severe);
                 throw;
             }
-        }
+        }*/
         [HttpPost, DisableRequestSizeLimit]
         [Route("upload")]
         public ActionResult<bool> Upload() {
@@ -252,8 +254,8 @@ namespace Avalia.Urdal.API.Controllers
                         }
                             catch (Exception ex)
                             {
-
-                            _result= false;
+                            _errorTrackerService.LogError(ex, this.GetType().Name + " at upload image ", ErrorPriority.Severe);
+                            _result = false;
                             }
                         }
                     }
@@ -268,7 +270,8 @@ namespace Avalia.Urdal.API.Controllers
                 throw;
             }
         }
-        [HttpPost, DisableRequestSizeLimit]
+      
+        /*[HttpPost, DisableRequestSizeLimit]
         [Route("uploadbase64")]
         //this function is not more in the use
         private ActionResult<bool> UploadImageBase64(Base64Image request)
@@ -348,7 +351,7 @@ namespace Avalia.Urdal.API.Controllers
                 //       return false;
                 throw;
             }
-        }
+        }*/
         [HttpPost, DisableRequestSizeLimit]
         [Route("rotateimage")]
         public ActionResult<bool> RotateImage(BaseModel request)
