@@ -26,6 +26,7 @@ namespace Avalia.Urdal.API.Helpers
                     var imageRectangle = new Rectangle(0, 0, imgnewwidth, imgnewheight);
                     imgthumbgraph.DrawImage(image, imageRectangle);
                     imgthumnail.Save(targetPath, image.RawFormat);
+                    imgthumnail = null;
                 }
             }
             catch (Exception ex)
@@ -33,6 +34,75 @@ namespace Avalia.Urdal.API.Helpers
 
                 throw;
             }
+        }
+        public static void ResizeImageKeepAspectRatio(Image source, int width, int height,string targetPath)
+        {
+            //Image result = null;
+
+            try
+            {
+                width = (int)(width * 0.5);
+                height = (int)(height * 0.5);
+                if (source.Width != width || source.Height != height)
+                {
+                    // Resize image
+                    float sourceRatio = (float)source.Width / source.Height;
+
+                    using (var target = new Bitmap(width, height))
+                    {
+                        using (var g = System.Drawing.Graphics.FromImage(target))
+                        {
+                            g.CompositingQuality = CompositingQuality.HighSpeed;
+                            g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+                            g.SmoothingMode = SmoothingMode.HighQuality;
+
+                            // Scaling
+                            float scaling;
+                            float scalingY = (float)source.Height / height;
+                            float scalingX = (float)source.Width / width;
+                            if (scalingX < scalingY) scaling = scalingX; else scaling = scalingY;
+
+                            int newWidth = (int)(source.Width / scaling);
+                            int newHeight = (int)(source.Height / scaling);
+
+                            // Correct float to int rounding
+                            if (newWidth < width) newWidth = width;
+                            if (newHeight < height) newHeight = height;
+
+                            // See if image needs to be cropped
+                            int shiftX = 0;
+                            int shiftY = 0;
+
+                            if (newWidth > width)
+                            {
+                                shiftX = (newWidth - width) / 2;
+                            }
+
+                            if (newHeight > height)
+                            {
+                                shiftY = (newHeight - height) / 2;
+                            }
+
+                            // Draw image
+                            g.DrawImage(source, -shiftX, -shiftY, newWidth, newHeight);
+                            target.Save(targetPath, source.RawFormat);
+                        }
+
+                       // result = new Bitmap(target);
+                    }
+                }
+                else
+                {
+                    // Image size matched the given size
+                  //  result = new Bitmap(source);
+                }
+            }
+            catch (Exception)
+            {
+             //   result = null;
+            }
+
+            //return result;
         }
     }
 }

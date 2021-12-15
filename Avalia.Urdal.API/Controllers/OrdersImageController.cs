@@ -172,7 +172,7 @@ namespace Avalia.Urdal.API.Controllers
             }
             catch (Exception ex)
             {
-                _errorTrackerService.LogError(ex, this.GetType().Name + " at Delete ", ErrorPriority.Severe);
+               // _errorTrackerService.LogError(ex, this.GetType().Name + " at Delete ", ErrorPriority.Severe);
                 throw;
             }
         }
@@ -247,10 +247,12 @@ namespace Avalia.Urdal.API.Controllers
 
                             //returns Image file
                             //var img = scaleImage.ScaleByHeight(scaleImage.Height); 
-                            CompressImageSizeClass.CompressImageSize(0.5, stream, this._env.WebRootPath + filePath);
-                                //scaleImage.Save(this._env.WebRootPath + filePath);
+                            // CompressImageSizeClass.CompressImageSize(0.5, stream, this._env.WebRootPath + filePath);
+                            //CompressImageSizeClass.ResizeImageKeepAspectRatio(scaleImage, scaleImage.Width, scaleImage.Height, this._env.WebRootPath + filePath);
+                              scaleImage.Save(this._env.WebRootPath + filePath);
                                 ordImage.File_Path = filePath;
                                 ordImage.Image_Url = _configuration["WebAPIUrl"] + filePath;
+                            scaleImage = null;
                             //save in the database
                             if (dateTaken.HasValue)
                             {
@@ -383,7 +385,7 @@ namespace Avalia.Urdal.API.Controllers
                         scaleImage.Save(this._env.WebRootPath + ordImage.File_Path);
                         _result = true;
                     }
-
+                    scaleImage = null;
                 }
 
                 return _result;
