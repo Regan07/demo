@@ -801,7 +801,10 @@ namespace Avalia.Urdal.API.Services
             if (string.IsNullOrEmpty(External_Id))
             {
                 var workItem = _workTypeManipulations.GetById(Id);
-                External_Id = workItem.External_Id;
+                if (workItem != null)
+                {
+                    External_Id = workItem.External_Id;
+                }
             }
             
             return External_Id;
