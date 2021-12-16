@@ -36,6 +36,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<DAL.Models.Customer> customerManipulations,
             IDBRepository<ContactAddress> contactAddressManipulations,
             IDBRepository<Invoice> invoiceManipulations,
+            IDBRepository<DAL.Models.WorkType> workTypeManipulations,
             IConfiguration configuration)
         {
             _customerManipulations = customerManipulations;
@@ -45,6 +46,7 @@ namespace Avalia.Urdal.API.Services
             _invoiceManipulations = invoiceManipulations;
             _contactAddressManipulations = contactAddressManipulations;
             _configuration = configuration;
+            _workTypeManipulations = workTypeManipulations;
         }
 
         public bool TestPO()
@@ -792,6 +794,10 @@ namespace Avalia.Urdal.API.Services
         }
         private string GetExternal_Id(int? Id)
         {
+            if (Id == null)
+            {
+                return null;
+            }
             string External_Id = string.Empty;
             var productObj = _productManipulations.GetById((int)Id);
             if (productObj != null)
