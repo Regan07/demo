@@ -60,13 +60,45 @@ namespace Avalia.Urdal.API.Controllers
         public ActionResult<WorkType> Post(WorkType obj)
         {
             var allExistingObjs = _commonManipulations.GetAll();
-            if(allExistingObjs.Any(x =>x.Number == obj.Number))
+            if (allExistingObjs.Any(x => x.Number == obj.Number))
             {
                 throw new Exception("Arbeidstype med samme nummer eksisterer allerede!");
             }
+            GoApi.Products.Product newProductId = AddUpdateProductInPO(obj);
+            obj.External_Id = newProductId.Id.ToString();
+
             var newObj = _commonManipulations.Add(obj);
             UpdateDefaultListItem(newObj);
             return newObj;
+        }
+
+        private GoApi.Products.Product AddUpdateProductInPO(WorkType obj)
+        {
+            if (String.IsNullOrEmpty(obj.External_Id))
+            {
+                return _powerOfficeServices.CreateProduct(new Product
+                {
+                    IsActive = true,
+                    Name = obj.Name,
+                    NetPrice = obj.Price,
+                    SalePrice = obj.Sale_Price,
+                    Number = obj.Number
+                });
+
+            }
+            else
+            {
+                return _powerOfficeServices.UpdateProduct(new Product
+                {
+                    IsActive = true,
+                    Name = obj.Name,
+                    NetPrice = obj.Price,
+                    SalePrice = obj.Sale_Price,
+                    Number = obj.Number,
+                    External_Id=obj.External_Id
+                });
+            }
+          
         }
 
         [HttpPut("{id}")]
@@ -80,6 +112,8 @@ namespace Avalia.Urdal.API.Controllers
             var existingObj = _commonManipulations.GetSingle(x => x.Id == id);
             if (obj != null)
             {
+                GoApi.Products.Product newProductId = AddUpdateProductInPO(obj);
+                obj.External_Id = newProductId.Id.ToString();
                 obj.Id = existingObj.Id;
                 var newObj = _commonManipulations.Update(obj);
                 UpdateDefaultListItem(newObj);
