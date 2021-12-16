@@ -2,6 +2,7 @@
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.IO;
+using System.Linq;
 
 namespace Avalia.Urdal.API.Helpers
 {
@@ -39,17 +40,50 @@ namespace Avalia.Urdal.API.Helpers
                 throw;
             }
         }
-        public static void RotateFlipImage(string imagePath)
+        public static void RotateFlipImage(string imagePath,int orientation)
         {
             byte[] bytes = System.IO.File.ReadAllBytes(imagePath);
             Image scaleImage;
             using (MemoryStream ms = new MemoryStream(bytes))
             {
                 scaleImage = Image.FromStream(ms);
-                scaleImage.RotateFlip(RotateFlipType.Rotate270FlipXY);
-                scaleImage.Save(imagePath);
-                scaleImage.Dispose();
-              //  CompressImageSize(0.5, ms, imagePath);
+              //  scaleImage.RotateFlip(RotateFlipType.Rotate270FlipXY);
+               
+
+                if (orientation >= 1 && orientation <= 8)
+                {
+                    switch (orientation)
+                    {
+                        case 2:
+                            scaleImage.RotateFlip(RotateFlipType.RotateNoneFlipX);
+                            break;
+                        case 3:
+                            scaleImage.RotateFlip(RotateFlipType.Rotate180FlipNone);
+                            break;
+                        case 4:
+                            scaleImage.RotateFlip(RotateFlipType.Rotate180FlipX);
+                            break;
+                        case 5:
+                            scaleImage.RotateFlip(RotateFlipType.Rotate90FlipX);
+                            break;
+                        case 6:
+                            // scaleImage.RotateFlip(RotateFlipType.Rotate90FlipNone);
+                            scaleImage.RotateFlip(RotateFlipType.Rotate270FlipXY);
+                            break;
+                        case 7:
+                            // scaleImage.RotateFlip(RotateFlipType.Rotate270FlipX);
+                            scaleImage.RotateFlip(RotateFlipType.Rotate90FlipNone);
+                            break;
+                        case 8:
+                            scaleImage.RotateFlip(RotateFlipType.Rotate270FlipNone);
+                            break;
+                    }
+
+
+                    scaleImage.Save(imagePath);
+                    scaleImage.Dispose();
+                    //  CompressImageSize(0.5, ms, imagePath);
+                }
             }
              
 
