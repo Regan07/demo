@@ -446,6 +446,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual float? Sale_Price { get; set; }
         public virtual string Number { get; set; }
         public virtual bool? IsOvertime { get; set; }
+        public virtual string External_Id { get; set; }
     }
 
     /// <summary>

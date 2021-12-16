@@ -225,6 +225,9 @@
     <None Update="Migrations\115_added_colls_order_image_tbl.sql">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
+    <None Update="Migrations\118_added_coll_external_Id_worktype_tbl.sql">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
     <None Update="Migrations\116_added_coll_imageurl__order_image_tbl.sql">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>

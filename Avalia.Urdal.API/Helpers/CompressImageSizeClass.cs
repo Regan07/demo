@@ -15,14 +15,18 @@ namespace Avalia.Urdal.API.Helpers
                 {
                     //var imgnewwidth = (int)(image.Width * scaleFactor);
                     //var imgnewheight = (int)(image.Height * scaleFactor);
-
+                    //if (takenWith.ToLower().Contains("iphone"))
+                    //{
+                    //    image.RotateFlip(RotateFlipType.Rotate270FlipXY);
+                    //}
+                    
                     var imgnewwidth = (int)(image.Width * scaleFactor);
                     var imgnewheight = (int)(image.Height * scaleFactor);
                     var imgthumnail = new Bitmap(imgnewwidth, imgnewheight);
                     var imgthumbgraph = Graphics.FromImage(imgthumnail);
                     imgthumbgraph.CompositingQuality = CompositingQuality.HighSpeed;
-                    imgthumbgraph.SmoothingMode = SmoothingMode.HighQuality;
-                    imgthumbgraph.InterpolationMode = InterpolationMode.HighQualityBicubic;
+                    imgthumbgraph.SmoothingMode = SmoothingMode.HighSpeed;
+                    imgthumbgraph.InterpolationMode = InterpolationMode.High;
                     var imageRectangle = new Rectangle(0, 0, imgnewwidth, imgnewheight);
                     imgthumbgraph.DrawImage(image, imageRectangle);
                     imgthumnail.Save(targetPath, image.RawFormat);
@@ -34,6 +38,21 @@ namespace Avalia.Urdal.API.Helpers
 
                 throw;
             }
+        }
+        public static void RotateFlipImage(string imagePath)
+        {
+            byte[] bytes = System.IO.File.ReadAllBytes(imagePath);
+            Image scaleImage;
+            using (MemoryStream ms = new MemoryStream(bytes))
+            {
+                scaleImage = Image.FromStream(ms);
+                scaleImage.RotateFlip(RotateFlipType.Rotate270FlipXY);
+                scaleImage.Save(imagePath);
+                scaleImage.Dispose();
+              //  CompressImageSize(0.5, ms, imagePath);
+            }
+             
+
         }
         public static void ResizeImageKeepAspectRatio(Image source, int width, int height,string targetPath)
         {
