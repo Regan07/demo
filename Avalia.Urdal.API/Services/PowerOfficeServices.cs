@@ -793,14 +793,14 @@ namespace Avalia.Urdal.API.Services
         private string GetExternal_Id(int? Id)
         {
             string External_Id = string.Empty;
-            var productObj = _productManipulations.GetById(Id);
+            var productObj = _productManipulations.GetById((int)Id);
             if (productObj != null)
             {
                 External_Id= productObj.External_Id;
             }
             if (string.IsNullOrEmpty(External_Id))
             {
-                var workItem = _workTypeManipulations.GetById(Id);
+                var workItem = _workTypeManipulations.GetById((int)Id);
                 if (workItem != null)
                 {
                     External_Id = workItem.External_Id;

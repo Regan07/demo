@@ -667,6 +667,7 @@ namespace Avalia.Urdal.API.Services
                             orderOverview = new OrderOverview();
                             orderOverview.Order_Id = (int)hour.Order_Id;
                             orderOverview.Entry_Id = hour.Id;
+                            orderOverview.Product_Id = hour.Work_Id;
                             orderOverview.Entry_Type = Constants.ORDER_OVERVIEW_ENTRY_TYPE_HOUR;
                             var workTypeObj = _workTypesRepository.GetSingle(x => x.Id == hour.Work_Id);
                             if (workTypeObj == null)
