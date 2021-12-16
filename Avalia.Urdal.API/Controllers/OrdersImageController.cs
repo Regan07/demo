@@ -1,14 +1,12 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Drawing;
-using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
 using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
-using System.Threading.Tasks;
 using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
@@ -16,15 +14,10 @@ using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
-using Dapper;
-//using LazZiya.ImageResize;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
-using ProcessDrive.Libs.PDOData;
-using ProcessDrive.Libs.PDOData.Models;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -224,6 +217,7 @@ namespace Avalia.Urdal.API.Controllers
                             try
                             {
                                 var scaleImage = Image.FromStream(stream);
+                            
 
                             string taken_With = string.Empty;
                             DateTime? dateTaken = null;
@@ -243,26 +237,36 @@ namespace Avalia.Urdal.API.Controllers
                                 {
                                 }
                             }
-
+                            ordImage.Taken_With = Regex.Replace(taken_With, @"[^0-9a-zA-Z:,]+", " ");
 
                             //returns Image file
-                            //var img = scaleImage.ScaleByHeight(scaleImage.Height); 
-                            // CompressImageSizeClass.CompressImageSize(0.5, stream, this._env.WebRootPath + filePath);
-                            //CompressImageSizeClass.ResizeImageKeepAspectRatio(scaleImage, scaleImage.Width, scaleImage.Height, this._env.WebRootPath + filePath);
-                              scaleImage.Save(this._env.WebRootPath + filePath);
+                            CompressImageSizeClass.CompressImageSize(0.2, stream, this._env.WebRootPath + filePath);
+                             // scaleImage.Save(this._env.WebRootPath + filePath);
                                 ordImage.File_Path = filePath;
                                 ordImage.Image_Url = _configuration["WebAPIUrl"] + filePath;
-                            scaleImage = null;
+                            
                             //save in the database
                             if (dateTaken.HasValue)
                             {
                                 ordImage.Taken_Date = dateTaken;
                                 // Do something with dt.Value
                             }
-                            ordImage.Taken_With = Regex.Replace(taken_With, @"[^0-9a-zA-Z:,]+", " ")   ;
+                            
                             ordImage.Created_By = userId;
                             ordImage.Created_On = DateTime.Now.Date;
                             var newObj = _orderImage.Add(ordImage);
+
+                            if (ordImage.Taken_With.ToLower().Contains("iphone"))
+                            {
+                                CompressImageSizeClass.RotateFlipImage(this._env.WebRootPath + filePath);
+                            }
+                            if (stream != null)
+                            {
+                               // stream.Flush();
+                                stream.Close();
+                            }
+                            
+                            scaleImage.Clone();
                             _result = true;
                         }
                             catch (Exception ex)
