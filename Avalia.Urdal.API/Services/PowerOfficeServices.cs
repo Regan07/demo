@@ -794,26 +794,36 @@ namespace Avalia.Urdal.API.Services
         }
         private string GetExternal_Id(int? Id)
         {
-            if (Id == null)
-            {
-                return null;
-            }
-            string External_Id = string.Empty;
-            var productObj = _productManipulations.GetById((int)Id);
-            if (productObj != null)
-            {
-                External_Id= productObj.External_Id;
-            }
-            if (string.IsNullOrEmpty(External_Id))
-            {
-                var workItem = _workTypeManipulations.GetById((int)Id);
-                if (workItem != null)
-                {
-                    External_Id = workItem.External_Id;
-                }
-            }
             
-            return External_Id;
+            string External_Id = string.Empty;
+            try
+            {
+                if (Id == null)
+                {
+                    return null;
+                }
+                var productObj = _productManipulations.GetById((int)Id);
+                if (productObj != null)
+                {
+                    External_Id = productObj.External_Id;
+                }
+                if (string.IsNullOrEmpty(External_Id))
+                {
+                    var workItem = _workTypeManipulations.GetById((int)Id);
+                    if (workItem != null)
+                    {
+                        External_Id = workItem.External_Id;
+                    }
+                }
+
+                return External_Id;
+
+            }
+            catch  
+            {
+
+                return External_Id;
+            }
         }
         private async Task<bool> CreateAJournalEntry(Invoice invoice, string reportContent)
             {

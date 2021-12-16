@@ -217,7 +217,13 @@ namespace Avalia.Urdal.API.Controllers
                             try
                             {
                                 var scaleImage = Image.FromStream(stream);
-                            
+
+                            int exifOrientationID = 0x0112;
+                            int orientation = 0;
+                            if (scaleImage.PropertyIdList.Contains(exifOrientationID))
+                            {
+                                orientation = scaleImage.GetPropertyItem(exifOrientationID).Value[0];
+                            }
 
                             string taken_With = string.Empty;
                             DateTime? dateTaken = null;
@@ -256,9 +262,9 @@ namespace Avalia.Urdal.API.Controllers
                             ordImage.Created_On = DateTime.Now.Date;
                             var newObj = _orderImage.Add(ordImage);
 
-                            if (ordImage.Taken_With.ToLower().Contains("iphone"))
+                            if (scaleImage.HorizontalResolution==72)
                             {
-                                CompressImageSizeClass.RotateFlipImage(this._env.WebRootPath + filePath);
+                                CompressImageSizeClass.RotateFlipImage(this._env.WebRootPath + filePath, orientation);
                             }
                             if (stream != null)
                             {
@@ -266,7 +272,7 @@ namespace Avalia.Urdal.API.Controllers
                                 stream.Close();
                             }
                             
-                            scaleImage.Clone();
+                            scaleImage.Dispose();
                             _result = true;
                         }
                             catch (Exception ex)
