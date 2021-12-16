@@ -670,7 +670,7 @@ namespace Avalia.Urdal.API.Services
                     {
                         OutgoingInvoiceVoucherLine invoiceItem = new OutgoingInvoiceVoucherLine();
 
-                        string External_Id = GetExternal_Id(item.Id);
+                        string External_Id = GetExternal_Id(item.Product_Id);
                         if (!string.IsNullOrEmpty(External_Id))
                         {
                             var powerOfficeProductObj = powerOfficeProducts.FirstOrDefault(x => x.Id.ToString() == External_Id);
@@ -699,7 +699,7 @@ namespace Avalia.Urdal.API.Services
                         OutgoingInvoiceVoucherLine invoiceItem = outgoingInvoice.Lines.FirstOrDefault(x => x.Id.ToString() == item.External_Id); // ToString Method
                         if (invoiceItem != null)
                         {
-                            string External_Id = GetExternal_Id(item.Id);
+                            string External_Id = GetExternal_Id(item.Product_Id);
                             if (!string.IsNullOrEmpty(External_Id))
                             {
                                 var powerOfficeProductObj = powerOfficeProducts.FirstOrDefault(x => x.Id.ToString() == External_Id);
@@ -722,7 +722,7 @@ namespace Avalia.Urdal.API.Services
                         {
                             invoiceItem = new OutgoingInvoiceVoucherLine();
 
-                            string External_Id = GetExternal_Id(item.Id);
+                            string External_Id = GetExternal_Id(item.Product_Id);
                             if (!string.IsNullOrEmpty(External_Id))
                             {
                                 var powerOfficeProductObj = powerOfficeProducts.FirstOrDefault(x => x.Id.ToString() == External_Id);
@@ -790,7 +790,7 @@ namespace Avalia.Urdal.API.Services
             return true;
 
         }
-        private string GetExternal_Id(int Id)
+        private string GetExternal_Id(int? Id)
         {
             string External_Id = string.Empty;
             var productObj = _productManipulations.GetById(Id);
