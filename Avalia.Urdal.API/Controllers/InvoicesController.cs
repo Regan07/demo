@@ -879,7 +879,16 @@ namespace Avalia.Urdal.API.Controllers
 
         private int GetInvoiceOrCreditNoteNumber()
         {
-            int numStarts = 30000;
+            int numStarts = 0;
+            try
+            {
+                numStarts = Convert.ToInt32(_configuration["PO_InvoiceOrCreditNote_StartNumber"]); // 30000;
+            }
+            catch 
+            {
+
+                numStarts = 0;
+            }
 
             var allRecords = _dBRepository.GetAll();
             if (allRecords != null && allRecords.Count > 0)
