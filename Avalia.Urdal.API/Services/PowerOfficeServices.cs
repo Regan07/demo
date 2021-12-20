@@ -30,6 +30,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<DAL.Models.Customer> _customerManipulations;
         private readonly IDBRepository<ContactAddress> _contactAddressManipulations;
         private readonly IConfiguration _configuration;
+        private readonly IErrorTrackerService _errorTrackerService;
         public PowerOfficeServices(IPowerOfficeConfiguration powerOfficeConfiguration,
             IDBRepository<DAL.Models.Product> productManipulations,
             IDBRepository<Contact> contactManipulations,
@@ -37,7 +38,9 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<ContactAddress> contactAddressManipulations,
             IDBRepository<Invoice> invoiceManipulations,
             IDBRepository<DAL.Models.WorkType> workTypeManipulations,
-            IConfiguration configuration)
+            IConfiguration configuration,
+              IErrorTrackerService errorTrackerService
+            )
         {
             _customerManipulations = customerManipulations;
             _powerOfficeConfiguration = powerOfficeConfiguration;
@@ -47,6 +50,7 @@ namespace Avalia.Urdal.API.Services
             _contactAddressManipulations = contactAddressManipulations;
             _configuration = configuration;
             _workTypeManipulations = workTypeManipulations;
+            _errorTrackerService = errorTrackerService;
         }
 
         public bool TestPO()
@@ -786,6 +790,11 @@ namespace Avalia.Urdal.API.Services
 
             invoiceObj.External_Id = invoicenNew.Id.ToString(); // converted into string to avoid issues
 
+            if (_configuration["AppMode"] == "1")
+            {
+                string jsonObject = Newtonsoft.Json.JsonConvert.SerializeObject(outgoingInvoice);
+               _errorTrackerService.LogError(Newtonsoft.Json.JsonConvert.SerializeObject(outgoingInvoice), "Payload for " + invoiceObj.Number.ToString()+" invoice", ErrorPriority.Log);
+            }
             // invoicenNew = api.Voucher.OutgoingInvoice.Get(invoicenNew.Id.Value);
             // Console.WriteLine($"Is invoice reversed after reverse ? {invoicenNew.IsReversed}");
 

@@ -5,6 +5,7 @@
         Low,
         Medium,
         High,
-        Severe
+        Severe,
+        Log
     }
 }
