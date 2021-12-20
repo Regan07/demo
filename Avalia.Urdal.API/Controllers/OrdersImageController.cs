@@ -253,7 +253,7 @@ namespace Avalia.Urdal.API.Controllers
                             
                             //save in the database
                             if (dateTaken.HasValue)
-                            {
+                           {
                                 ordImage.Taken_Date = dateTaken;
                                 // Do something with dt.Value
                             }
