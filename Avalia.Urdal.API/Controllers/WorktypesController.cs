@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Microsoft.AspNetCore.Http;
@@ -19,9 +20,14 @@ namespace Avalia.Urdal.API.Controllers
     public class WorktypesController : ControllerBase
     {
         private readonly IDBRepository<WorkType> _commonManipulations;
-        public WorktypesController(IDBRepository<WorkType> commonManipulations)
+        private readonly IPowerOfficeServices _powerOfficeServices;
+        private readonly IErrorTrackerService _errorTrackerService;
+        public WorktypesController(IDBRepository<WorkType> commonManipulations
+            ,IPowerOfficeServices powerOfficeServices, IErrorTrackerService errorTrackerService)
         {
             _commonManipulations = commonManipulations;
+            _powerOfficeServices = powerOfficeServices;
+            _errorTrackerService = errorTrackerService;
         }
 
         [HttpGet]
@@ -55,35 +61,85 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         public ActionResult<WorkType> Post(WorkType obj)
         {
-            var allExistingObjs = _commonManipulations.GetAll();
-            if(allExistingObjs.Any(x =>x.Number == obj.Number))
+            try
             {
-                throw new Exception("Arbeidstype med samme nummer eksisterer allerede!");
+                var allExistingObjs = _commonManipulations.GetAll();
+                if (allExistingObjs.Any(x => x.Number == obj.Number))
+                {
+                    throw new Exception("Arbeidstype med samme nummer eksisterer allerede!");
+                }
+                GoApi.Products.Product newProductId = AddUpdateWorkType_As_ProductInPO(obj);
+                obj.External_Id = newProductId.Id.ToString();
+
+                var newObj = _commonManipulations.Add(obj);
+                UpdateDefaultListItem(newObj);
+                return newObj;
             }
-            var newObj = _commonManipulations.Add(obj);
-            UpdateDefaultListItem(newObj);
-            return newObj;
+            catch (Exception ex)
+            {
+                _errorTrackerService.LogError(ex, this.GetType().Name + " at POST ", ErrorPriority.Severe);
+                throw;
+            }
+        }
+
+        private GoApi.Products.Product AddUpdateWorkType_As_ProductInPO(WorkType obj)
+        {
+            if (String.IsNullOrEmpty(obj.External_Id))
+            {
+                return _powerOfficeServices.CreateProduct(new Product
+                {
+                    IsActive = true,
+                    Name = obj.Name,
+                    NetPrice = obj.Price,
+                    SalePrice = obj.Sale_Price,
+                    Number = obj.Number
+                });
+
+            }
+            else
+            {
+                return _powerOfficeServices.UpdateProduct(new Product
+                {
+                    IsActive = true,
+                    Name = obj.Name,
+                    NetPrice = obj.Price,
+                    SalePrice = obj.Sale_Price,
+                    Number = obj.Number,
+                    External_Id=obj.External_Id
+                });
+            }
+          
         }
 
         [HttpPut("{id}")]
         public ActionResult<WorkType> Put(int id, WorkType obj)
         {
-            var allExistingObjs = _commonManipulations.GetAll();
-            if (allExistingObjs.Any(x => x.Id != id && x.Number == obj.Number))
+            try
             {
-                throw new Exception("Arbeidstype med samme nummer eksisterer allerede!");
+                var allExistingObjs = _commonManipulations.GetAll();
+                if (allExistingObjs.Any(x => x.Id != id && x.Number == obj.Number))
+                {
+                    throw new Exception("Arbeidstype med samme nummer eksisterer allerede!");
+                }
+                var existingObj = _commonManipulations.GetSingle(x => x.Id == id);
+                if (obj != null)
+                {
+                    GoApi.Products.Product newProductId = AddUpdateWorkType_As_ProductInPO(obj);
+                    obj.External_Id = newProductId.Id.ToString();
+                    obj.Id = existingObj.Id;
+                    var newObj = _commonManipulations.Update(obj);
+                    UpdateDefaultListItem(newObj);
+                    return newObj;
+                }
+                else
+                {
+                    return NotFound();
+                }
             }
-            var existingObj = _commonManipulations.GetSingle(x => x.Id == id);
-            if (obj != null)
+            catch (Exception ex)
             {
-                obj.Id = existingObj.Id;
-                var newObj = _commonManipulations.Update(obj);
-                UpdateDefaultListItem(newObj);
-                return newObj;
-            }
-            else
-            {
-                return NotFound();
+                _errorTrackerService.LogError(ex, this.GetType().Name + " at PUT ", ErrorPriority.Severe);
+                throw;
             }
         }
 
