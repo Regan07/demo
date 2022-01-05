@@ -27,6 +27,8 @@ using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.ReportServices.Interfaces;
 using Avalia.Urdal.API.ReportServices;
 using Avalia.Urdal.API.Services.Interface;
+using Quartz;
+using Avalia.Urdal.API.Services.CronJobs;
 
 namespace Avalia.Urdal.API
 {
@@ -366,6 +368,30 @@ namespace Avalia.Urdal.API
             services.AddScoped<IDBRepository<EventLocation>, DBRepository<EventLocation>>();
             services.AddScoped<IPDOData<EventLocation>, PDOData<EventLocation>>();
 
+            services.AddQuartz(q =>
+            {
+                // base quartz scheduler, job and trigger configuration
+                // Create a "key" for the job
+                var jobKey = new JobKey("ReminderJob");
+
+                // Register the job with the DI container
+                q.AddJob<ReminderJob>(opts => opts.WithIdentity(jobKey));
+
+                // Create a trigger for the job
+                q.AddTrigger(opts => opts
+                    .ForJob(jobKey) // link to the HelloWorldJob
+                    .WithIdentity("ReminderJob-trigger") // give the trigger a unique name
+                    .StartNow()
+                    .WithSimpleSchedule(x => x.WithIntervalInMinutes(60).RepeatForever()));
+                    //.WithCronSchedule("0/5 * * * * ?")); // run every 5 seconds
+            });
+
+            // ASP.NET Core hosting
+            services.AddQuartzServer(options =>
+            {
+                // when shutting down we want jobs to complete gracefully
+                options.WaitForJobsToComplete = true;
+            });
         }
 
         // This method gets called by the runtime. Use this method to configure the HTTP request pipeline.
