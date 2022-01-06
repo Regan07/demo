@@ -27,7 +27,6 @@ using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.ReportServices.Interfaces;
 using Avalia.Urdal.API.ReportServices;
 using Avalia.Urdal.API.Services.Interface;
-using Quartz;
 using Avalia.Urdal.API.Services.CronJobs;
 using Avalia.Urdal.API.Services.CronJobs.Services;
 using Avalia.Urdal.API.Services.CronJobs.Services.SendNotifications;
