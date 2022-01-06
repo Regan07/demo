@@ -39,5 +39,7 @@ namespace Avalia.Urdal.DAL.Interfaces
         List<OrderOverviewViewModel> GetOrderOverviewView(DynamicParameters parameters);
         List<CustomerRelateBuildingModel> GetCustomerRelateBuildings(DynamicParameters parameters);
         List<OrderImageModel> GetOrderImages(OrderImageSearchFilter filter);
+        int SetNotificationsInQueue();
+        List<NotificationsQueueEmailModel> GetNotificationsFromQueue();
     }
 }
