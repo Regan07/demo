@@ -1411,6 +1411,25 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the NotificationsQueueEmail table.
+    /// </summary>
+    [Table("NotificationsQueueEmail", Schema = "dbo")]
+    public partial class NotificationsQueueEmail
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int Rel_Id { get; set; }
+        public virtual string Notification_Type { get; set; }
+        public virtual string Notification_Status { get; set; }
+        public virtual string ToEmailsAddress { get; set; }
+        public virtual DateTime? Created_On { get; set; }
+        public virtual DateTime? InProcess_On { get; set; }
+        public virtual DateTime? Sent_On { get; set; }
+        public virtual int? Number_Of_try { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the Order table.
     /// </summary>
     [Table("Order", Schema = "dbo")]
