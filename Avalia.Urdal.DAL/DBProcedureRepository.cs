@@ -191,5 +191,19 @@ namespace Avalia.Urdal.DAL
             return _con.Query<OrderImageModel>(_query, parameters, commandType: CommandType.Text).ToList();
         }
         #endregion
+        #region Notifications
+        public int SetNotificationsInQueue()
+        {
+        
+            DynamicParameters parameters = new DynamicParameters();
+            return _con.Query<int>("P_SetNotificationsInQueueEmail", parameters, commandType: CommandType.StoredProcedure).FirstOrDefault();
+        }
+        public List<NotificationsQueueEmailModel> GetNotificationsFromQueue()
+        {
+            string query = "select Id,rel_id,notification_type from NotificationsQueueEmail where notification_status='pending'";
+            DynamicParameters parameters = new DynamicParameters();
+            return _con.Query<NotificationsQueueEmailModel>(query, parameters, commandType: CommandType.Text).ToList();
+        }
+        #endregion
     }
 }
