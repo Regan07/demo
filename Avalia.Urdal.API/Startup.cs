@@ -30,7 +30,7 @@ using Avalia.Urdal.API.Services.Interface;
 using Avalia.Urdal.API.Services.CronJobs;
 using Avalia.Urdal.API.Services.CronJobs.Services;
 using Avalia.Urdal.API.Services.CronJobs.Services.SendNotifications;
-using Quartz;
+//using Quartz;
 
 namespace Avalia.Urdal.API
 {
