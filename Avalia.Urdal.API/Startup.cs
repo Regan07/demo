@@ -385,7 +385,7 @@ namespace Avalia.Urdal.API
             services.AddCronJob<AdvanceCronJob>(c =>
             {
                 c.TimeZoneInfo = TimeZoneInfo.Local;
-                c.CronExpression = @"*/2 * * * *";
+                c.CronExpression = @"*/10 * * * *";
             });
             //// MyCronJob2 calls the scoped service MyScopedService  minute-by-minute
             //services.AddCronJob<MyCronJob1>(c =>
