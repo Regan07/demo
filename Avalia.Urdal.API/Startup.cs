@@ -379,14 +379,14 @@ namespace Avalia.Urdal.API
 
             services.AddSingleton<IManageNotificationsService, ManageNotificationsService>();
             services.AddSingleton<ISendNotificationsService, SendNotificationsService>();
-           // services.AddHostedService<ReminderJob>();
+            services.AddHostedService<ReminderJob>();
 
             // every 5 minutes
-            services.AddCronJob<AdvanceCronJob>(c =>
-            {
-                c.TimeZoneInfo = TimeZoneInfo.Local;
-                c.CronExpression = @"*/10 * * * *";
-            });
+            //services.AddCronJob<AdvanceCronJob>(c =>
+            //{
+            //    c.TimeZoneInfo = TimeZoneInfo.Local;
+            //    c.CronExpression = @"*/10 * * * *";
+            //});
             //// MyCronJob2 calls the scoped service MyScopedService  minute-by-minute
             //services.AddCronJob<MyCronJob1>(c =>
             //{
