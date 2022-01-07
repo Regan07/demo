@@ -379,7 +379,7 @@ namespace Avalia.Urdal.API
 
             services.AddSingleton<IManageNotificationsService, ManageNotificationsService>();
             services.AddSingleton<ISendNotificationsService, SendNotificationsService>();
-            //services.AddHostedService<ReminderJob>();
+            services.AddHostedService<ReminderJob>();
 
             // every 5 minutes
             //services.AddCronJob<AdvanceCronJob>(c =>
