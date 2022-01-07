@@ -30,6 +30,7 @@ using Avalia.Urdal.API.Services.Interface;
 using Avalia.Urdal.API.Services.CronJobs;
 using Avalia.Urdal.API.Services.CronJobs.Services;
 using Avalia.Urdal.API.Services.CronJobs.Services.SendNotifications;
+using Avalia.Urdal.DAL.ReminderDAL;
 //using Quartz;
 
 namespace Avalia.Urdal.API
@@ -372,11 +373,12 @@ namespace Avalia.Urdal.API
             services.AddScoped<IPDOData<EventLocation>, PDOData<EventLocation>>();
 
             //NotificationsQueueEmail
-            services.AddScoped<IDBRepository<NotificationsQueueEmail>, DBRepository<NotificationsQueueEmail>>();
-            services.AddScoped<IPDOData<NotificationsQueueEmail>, PDOData<NotificationsQueueEmail>>();
+            services.AddSingleton<IReminderProcedureRepository, ReminderProcedureRepository>();
+            services.AddSingleton<IDBRepository<NotificationsQueueEmail>, DBRepository<NotificationsQueueEmail>>();
+            services.AddSingleton<IPDOData<NotificationsQueueEmail>, PDOData<NotificationsQueueEmail>>();
 
             services.AddSingleton<IManageNotificationsService, ManageNotificationsService>();
-            services.AddScoped<ISendNotificationsService, SendNotificationsService>();
+            services.AddSingleton<ISendNotificationsService, SendNotificationsService>();
             services.AddHostedService<ReminderJob>();
             //services.AddQuartz(q =>
             //{
