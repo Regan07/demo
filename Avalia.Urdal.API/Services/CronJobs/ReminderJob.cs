@@ -1,27 +1,50 @@
-﻿//using Avalia.Urdal.API.Services.CronJobs.Services;
-//using Quartz;
-//using System.Threading.Tasks;
+﻿using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services.CronJobs.Services;
+using Avalia.Urdal.API.Services.Interfaces;
+using System.Diagnostics;
+using System.Threading;
+using System.Threading.Tasks;
 
-//namespace Avalia.Urdal.API.Services.CronJobs
-//{
-//    //[DisallowConcurrentExecution]
-//    public class ReminderJob : IJob
-//    {
-//        private readonly IManageNotificationsService _manageNotificationsService;
-//        public ReminderJob(IManageNotificationsService manageNotificationsService)
-//        {
-//            _manageNotificationsService = manageNotificationsService;
-//        }
-//        public Task Execute(IJobExecutionContext context)
-//        {
-//           _manageNotificationsService.SetNotificationsInQueue();
+namespace Avalia.Urdal.API.Services.CronJobs
+{
+    // [DisallowConcurrentExecution]
+    public class ReminderJob : BackgroundService
+    {
+        private readonly IManageNotificationsService _manageNotificationsService;
+        private readonly IErrorTrackerService _errorTrackerService;
+        public ReminderJob(IManageNotificationsService manageNotificationsService, IErrorTrackerService errorTrackerService) 
+        {
+            _manageNotificationsService = manageNotificationsService;
+            _errorTrackerService = errorTrackerService;
+        }
+        protected async override Task ExecuteAsync(CancellationToken stoppingToken)
+        {
+            while (!stoppingToken.IsCancellationRequested)
+            {
+                //  Debug.WriteLine("Hello World");
+                _errorTrackerService.LogError("ReminderJob", "ReminderJob", ErrorPriority.Severe);
+                  // _logger.LogInformation($"{DateTime.Now:hh:mm:ss} CronJob 3 is working.");
+                  //   _manageNotificationsService.SetNotificationsInQueue();
+                  // _manageNotificationsService.SendNotifications();
+                  await Task.Delay(150000, stoppingToken);
+            }
+        }
 
-//            Task.Factory.StartNew(() => {
-//                _manageNotificationsService.SendNotifications();
-//            });
-//            return Task.CompletedTask;
-//           // throw new System.NotImplementedException();
-//        }
-        
-//    }
-//}
+         
+
+        //public Task Execute(IJobExecutionContext context)
+        //{
+        //    _manageNotificationsService.SetNotificationsInQueue();
+
+        //    Task.Factory.StartNew(() =>
+        //    {
+        //        _manageNotificationsService.SendNotifications();
+        //    });
+        //    return Task.CompletedTask;
+        //    // throw new System.NotImplementedException();
+        //}
+
+
+
+    }
+}
