@@ -28,7 +28,7 @@ namespace Avalia.Urdal.DAL.ReminderDAL
         }
         public List<NotificationsQueueEmailModel> GetNotificationsFromQueue()
         {
-            string query = "select Id,rel_id,notification_type from NotificationsQueueEmail where notification_status='pending'";
+            string query = "select Id,rel_id,notification_type from NotificationsQueueEmail where notification_status='in-queue'";
             DynamicParameters parameters = new DynamicParameters();
             return _con.Query<NotificationsQueueEmailModel>(query, parameters, commandType: CommandType.Text).ToList();
         }
@@ -42,7 +42,7 @@ namespace Avalia.Urdal.DAL.ReminderDAL
         }
         public BankGuaranteeEmailData GetBank_Guarantee_EmailData(int id)
         {
-            string query = @"select ord.Number,CONCAT_WS (',',customer.Email ,ProLead.Email)as ToEmailAddress from [Order]  ord
+            string query = @"select ord.Number,CONCAT(customer.Email ,',',ProLead.Email)as ToEmailAddress from [Order]  ord
                             inner join
                             [Customer] as customer on customer.Id=ord.CustomerId and ord.id=@id
                             inner join
