@@ -1,0 +1,13 @@
+﻿using Avalia.Urdal.DTO;
+using System.Collections.Generic;
+
+namespace Avalia.Urdal.DAL.ReminderDAL
+{
+    public interface IReminderProcedureRepository
+    {
+        int SetNotificationsInQueue();
+        List<NotificationsQueueEmailModel> GetNotificationsFromQueue();
+        int UpdateNotificationsStatus_InBulk(string ids);
+        BankGuaranteeEmailData GetBank_Guarantee_EmailData(int id);
+    }
+}

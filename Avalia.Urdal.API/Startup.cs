@@ -27,6 +27,11 @@ using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.ReportServices.Interfaces;
 using Avalia.Urdal.API.ReportServices;
 using Avalia.Urdal.API.Services.Interface;
+using Avalia.Urdal.API.Services.CronJobs;
+using Avalia.Urdal.API.Services.CronJobs.Services;
+using Avalia.Urdal.API.Services.CronJobs.Services.SendNotifications;
+using Avalia.Urdal.DAL.ReminderDAL;
+//using Quartz;
 
 namespace Avalia.Urdal.API
 {
@@ -133,7 +138,8 @@ namespace Avalia.Urdal.API
             services.AddScoped<IHtmlToPdfConverter, HtmlToPdfConverter>();
             services.AddScoped<IEventServices, EventServices>();
             services.AddScoped<IChecklistApiServices, ChecklistApiServices>();
-            services.AddScoped<IErrorTrackerService, ErrorTrackerService>(); 
+            services.AddSingleton<IErrorTrackerService, ErrorTrackerService>();
+            
             //db entities
 
             services.AddScoped<IDBProcedureRepository, DBProcedureRepository>();
@@ -365,6 +371,35 @@ namespace Avalia.Urdal.API
 
             services.AddScoped<IDBRepository<EventLocation>, DBRepository<EventLocation>>();
             services.AddScoped<IPDOData<EventLocation>, PDOData<EventLocation>>();
+
+            //NotificationsQueueEmail
+            services.AddSingleton<IReminderProcedureRepository, ReminderProcedureRepository>();
+            services.AddSingleton<IDBRepository<NotificationsQueueEmail>, DBRepository<NotificationsQueueEmail>>();
+            services.AddSingleton<IPDOData<NotificationsQueueEmail>, PDOData<NotificationsQueueEmail>>();
+
+            services.AddSingleton<IManageNotificationsService, ManageNotificationsService>();
+            services.AddSingleton<ISendNotificationsService, SendNotificationsService>();
+            services.AddHostedService<ReminderJob>();
+
+            // every 5 minutes
+            //services.AddCronJob<AdvanceCronJob>(c =>
+            //{
+            //    c.TimeZoneInfo = TimeZoneInfo.Local;
+            //    c.CronExpression = @"*/10 * * * *";
+            //});
+            //// MyCronJob2 calls the scoped service MyScopedService  minute-by-minute
+            //services.AddCronJob<MyCronJob1>(c =>
+            //{
+            //    c.TimeZoneInfo = TimeZoneInfo.Local;
+            //    c.CronExpression = @"* * * * *";
+            //});
+
+            //12:50 PM daily.
+            //services.AddCronJob<MyCronJob1>(c =>
+            //{
+            //    c.TimeZoneInfo = TimeZoneInfo.Local;
+            //    c.CronExpression = @"50 12 * * *";
+            //});
 
         }
 
