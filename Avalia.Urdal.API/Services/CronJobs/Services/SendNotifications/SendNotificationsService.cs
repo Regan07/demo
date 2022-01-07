@@ -2,6 +2,7 @@
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DAL.ReminderDAL;
 using Avalia.Urdal.DTO;
 using System;
 using System.Collections.Generic;
@@ -12,10 +13,13 @@ namespace Avalia.Urdal.API.Services.CronJobs.Services.SendNotifications
     {
         private readonly ISmtpConfiguration _smtpConfiguration;
         private readonly IDBRepository<NotificationsQueueEmail> _notificationsQueueEmail;
-        public SendNotificationsService(ISmtpConfiguration smtpConfiguration, IDBRepository<NotificationsQueueEmail> notificationsQueueEmail)
+        private readonly IReminderProcedureRepository _reminderProcedure;
+        public SendNotificationsService(ISmtpConfiguration smtpConfiguration, IDBRepository<NotificationsQueueEmail> notificationsQueueEmail
+            , IReminderProcedureRepository reminderProcedure)
         {
             _smtpConfiguration = smtpConfiguration;
             _notificationsQueueEmail = notificationsQueueEmail;
+            _reminderProcedure = reminderProcedure;
         }
         public void SetEmailNotification(NotificationsQueueEmailModel request)
         {
@@ -37,8 +41,21 @@ namespace Avalia.Urdal.API.Services.CronJobs.Services.SendNotifications
         }
         private Tuple<bool, string>   SetBankGuarantee_NotificationEmail(NotificationsQueueEmail model)
         {
-            bool _status =  MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, new List<string>() { _smtpConfiguration.Dev_Team_Emails }, null, null, "Bank Guarantee Notification" + model.Rel_Id.ToString(), "This is a Bank Guarantee Notification for order number "+ model.Rel_Id.ToString(), null);
-            return Tuple.Create(_status, _smtpConfiguration.Dev_Team_Emails);
+            var _data = _reminderProcedure.GetBank_Guarantee_EmailData(model.Rel_Id);
+            bool _status = false;
+            if (_data != null)
+            {
+                string toEmailAddress = _data.ToEmailAddress;
+                if (!string.IsNullOrEmpty(toEmailAddress))
+                {
+                    _status = MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, new List<string>() { toEmailAddress }, null, null, "Bank Guarantee Notification" + model.Rel_Id.ToString(), "This is a Bank Guarantee Notification for order number " + _data.Number.ToString(), null);
+                    return Tuple.Create(_status, toEmailAddress);
+                }
+                return Tuple.Create(_status, "no email address is available for send an email for order no #" + _data.Number);
+            }
+            return Tuple.Create(_status, "no order's data is available  ");
+
+
         }
         private void UpdateNotificationStatus(NotificationsQueueEmail model,string Notification_Status,string toEmailAddress=null)
         {

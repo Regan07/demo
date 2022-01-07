@@ -379,32 +379,28 @@ namespace Avalia.Urdal.API
 
             services.AddSingleton<IManageNotificationsService, ManageNotificationsService>();
             services.AddSingleton<ISendNotificationsService, SendNotificationsService>();
-            services.AddHostedService<ReminderJob>();
-            //services.AddQuartz(q =>
-            //{
-            //    // base quartz scheduler, job and trigger configuration
-            //    // Create a "key" for the job
-            //    var jobKey = new JobKey("ReminderJob");
-            //    // as of 3.3.2 this also injects scoped services (like EF DbContext) without problems
-            //    q.UseMicrosoftDependencyInjectionJobFactory();
-            //    // Register the job with the DI container
-            //    q.AddJob<ReminderJob>(opts => opts.WithIdentity(jobKey));
+           // services.AddHostedService<ReminderJob>();
 
-            //    // Create a trigger for the job
-            //    q.AddTrigger(opts => opts
-            //        .ForJob(jobKey) // link to the HelloWorldJob
-            //        .WithIdentity("ReminderJob-trigger") // give the trigger a unique name
-            //        .StartNow()
-            //        .WithSimpleSchedule(x => x.WithIntervalInMinutes(60).RepeatForever()));
-            //    //.WithCronSchedule("0/5 * * * * ?")); // run every 5 seconds
+            // every 5 minutes
+            services.AddCronJob<AdvanceCronJob>(c =>
+            {
+                c.TimeZoneInfo = TimeZoneInfo.Local;
+                c.CronExpression = @"*/2 * * * *";
+            });
+            //// MyCronJob2 calls the scoped service MyScopedService  minute-by-minute
+            //services.AddCronJob<MyCronJob1>(c =>
+            //{
+            //    c.TimeZoneInfo = TimeZoneInfo.Local;
+            //    c.CronExpression = @"* * * * *";
             //});
 
-            //// ASP.NET Core hosting
-            //services.AddQuartzServer(options =>
+            //12:50 PM daily.
+            //services.AddCronJob<MyCronJob1>(c =>
             //{
-            //    // when shutting down we want jobs to complete gracefully
-            //    options.WaitForJobsToComplete = true;
+            //    c.TimeZoneInfo = TimeZoneInfo.Local;
+            //    c.CronExpression = @"50 12 * * *";
             //});
+
         }
 
         // This method gets called by the runtime. Use this method to configure the HTTP request pipeline.

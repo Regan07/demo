@@ -7,5 +7,7 @@ namespace Avalia.Urdal.DAL.ReminderDAL
     {
         int SetNotificationsInQueue();
         List<NotificationsQueueEmailModel> GetNotificationsFromQueue();
+        int UpdateNotificationsStatus_InBulk(string ids);
+        BankGuaranteeEmailData GetBank_Guarantee_EmailData(int id);
     }
 }
