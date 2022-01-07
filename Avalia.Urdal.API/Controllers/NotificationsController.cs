@@ -1,4 +1,5 @@
-﻿using Avalia.Urdal.DAL.Interfaces;
+﻿using Avalia.Urdal.API.Models;
+using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Microsoft.AspNetCore.Mvc;
 using System;
@@ -21,6 +22,16 @@ namespace Avalia.Urdal.API.Controllers
         public ActionResult<List<NotificationsQueueEmail>> Get()
         {
             return _notificationsQueueEmail.GetAll();
+        }
+        [HttpGet]
+        [Route("clear_all_notifications")]
+        public ActionResult<bool> DeleteMultiple()
+        {  var _data= _notificationsQueueEmail.GetAll();
+            foreach (var item in _data)
+            {
+                return _notificationsQueueEmail.Delete(item);
+            }
+            return true;
         }
     }
 }
