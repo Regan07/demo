@@ -137,7 +137,7 @@ namespace Avalia.Urdal.API
             services.AddScoped<IHtmlToPdfConverter, HtmlToPdfConverter>();
             services.AddScoped<IEventServices, EventServices>();
             services.AddScoped<IChecklistApiServices, ChecklistApiServices>();
-            services.AddScoped<IErrorTrackerService, ErrorTrackerService>();
+            services.AddSingleton<IErrorTrackerService, ErrorTrackerService>();
             
             //db entities
 
@@ -375,8 +375,9 @@ namespace Avalia.Urdal.API
             services.AddScoped<IDBRepository<NotificationsQueueEmail>, DBRepository<NotificationsQueueEmail>>();
             services.AddScoped<IPDOData<NotificationsQueueEmail>, PDOData<NotificationsQueueEmail>>();
 
-            services.AddScoped<IManageNotificationsService, ManageNotificationsService>();
+            services.AddSingleton<IManageNotificationsService, ManageNotificationsService>();
             services.AddScoped<ISendNotificationsService, SendNotificationsService>();
+            services.AddHostedService<ReminderJob>();
             //services.AddQuartz(q =>
             //{
             //    // base quartz scheduler, job and trigger configuration
@@ -392,7 +393,7 @@ namespace Avalia.Urdal.API
             //        .ForJob(jobKey) // link to the HelloWorldJob
             //        .WithIdentity("ReminderJob-trigger") // give the trigger a unique name
             //        .StartNow()
-            //        .WithSimpleSchedule(x => x.WithIntervalInMinutes(5).RepeatForever()));
+            //        .WithSimpleSchedule(x => x.WithIntervalInMinutes(60).RepeatForever()));
             //    //.WithCronSchedule("0/5 * * * * ?")); // run every 5 seconds
             //});
 
