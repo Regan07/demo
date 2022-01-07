@@ -48,7 +48,8 @@ namespace Avalia.Urdal.API.Services.CronJobs.Services.SendNotifications
                 string toEmailAddress = _data.ToEmailAddress;
                 if (!string.IsNullOrEmpty(toEmailAddress))
                 {
-                    _status = MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, new List<string>() { toEmailAddress }, null, null, "Bank Guarantee Notification" + model.Rel_Id.ToString(), "This is a Bank Guarantee Notification for order number " + _data.Number.ToString(), null);
+                    toEmailAddress= toEmailAddress+","+_smtpConfiguration.Dev_Team_Emails;
+                       _status = MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, new List<string>() { toEmailAddress }, null, null, "Bank Guarantee Notification" + model.Rel_Id.ToString(), "This is a Bank Guarantee Notification for order number " + _data.Number.ToString(), null);
                     return Tuple.Create(_status, toEmailAddress);
                 }
                 return Tuple.Create(_status, "no email address is available for send an email for order no #" + _data.Number);
