@@ -28,7 +28,7 @@ namespace Avalia.Urdal.DAL.ReminderDAL
         }
         public List<NotificationsQueueEmailModel> GetNotificationsFromQueue()
         {
-            string query = "select Id,rel_id,notification_type from NotificationsQueueEmail where notification_status='in-queue'";
+            string query = "select Id,rel_id,notification_type from NotificationsQueueEmail where notification_status='pending'";
             DynamicParameters parameters = new DynamicParameters();
             return _con.Query<NotificationsQueueEmailModel>(query, parameters, commandType: CommandType.Text).ToList();
         }
