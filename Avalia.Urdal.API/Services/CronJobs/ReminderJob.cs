@@ -21,12 +21,12 @@ namespace Avalia.Urdal.API.Services.CronJobs
         {
             while (!stoppingToken.IsCancellationRequested)
             {
-                //  Debug.WriteLine("Hello World");
-                _errorTrackerService.LogError("ReminderJob", "ReminderJob", ErrorPriority.Severe);
+                 Debug.WriteLine("Hello World");
+             //   _errorTrackerService.LogError("ReminderJob", "ReminderJob", ErrorPriority.Severe);
                   // _logger.LogInformation($"{DateTime.Now:hh:mm:ss} CronJob 3 is working.");
                   //   _manageNotificationsService.SetNotificationsInQueue();
                   // _manageNotificationsService.SendNotifications();
-                  await Task.Delay(150000, stoppingToken);
+                  await Task.Delay(3600000, stoppingToken);
             }
         }
 
