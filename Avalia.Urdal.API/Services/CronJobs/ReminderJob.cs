@@ -1,6 +1,7 @@
 ﻿using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.CronJobs.Services;
 using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.DTO;
 using System.Diagnostics;
 using System.Threading;
 using System.Threading.Tasks;
@@ -21,12 +22,12 @@ namespace Avalia.Urdal.API.Services.CronJobs
         {
             while (!stoppingToken.IsCancellationRequested)
             {
-                 Debug.WriteLine("Hello World");
-             //   _errorTrackerService.LogError("ReminderJob", "ReminderJob", ErrorPriority.Severe);
+                // Debug.WriteLine("Hello World");
+                  _errorTrackerService.LogError("ReminderJob", "ReminderJob", ErrorPriority.Severe);
                   // _logger.LogInformation($"{DateTime.Now:hh:mm:ss} CronJob 3 is working.");
-                  //   _manageNotificationsService.SetNotificationsInQueue();
-                  // _manageNotificationsService.SendNotifications();
-                  await Task.Delay(3600000, stoppingToken);
+                    _manageNotificationsService.SetNotificationsInQueue();
+                    _manageNotificationsService.SendNotifications();
+                  await Task.Delay((int)TimeSpanUtil.ConvertMinutesToMilliseconds(5), stoppingToken);
             }
         }
 
