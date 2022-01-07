@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Services.CronJobs
 {
+    //this is a basic corn job
     public abstract class BackgroundService : IHostedService, IDisposable
     {
         private Task _executingTask;

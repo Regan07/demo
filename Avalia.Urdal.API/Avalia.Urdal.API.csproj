@@ -241,6 +241,9 @@
     <None Update="Migrations\120_proc_SetNotificationsInQueueEmail_creation.sql">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
+    <None Update="Migrations\121_alter_proc_P_SetNotificationsInQueueEmail.sql">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
   </ItemGroup>
 
 </Project>

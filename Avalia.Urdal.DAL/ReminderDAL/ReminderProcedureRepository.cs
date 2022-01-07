@@ -32,6 +32,26 @@ namespace Avalia.Urdal.DAL.ReminderDAL
             DynamicParameters parameters = new DynamicParameters();
             return _con.Query<NotificationsQueueEmailModel>(query, parameters, commandType: CommandType.Text).ToList();
         }
+        public int UpdateNotificationsStatus_InBulk(string ids)
+        {
+            string query = "update NotificationsQueueEmail set Notification_Status='in-queue' where id in (select * from string_split(@ids,','))";
+            
+            DynamicParameters parameters = new DynamicParameters();
+            parameters.Add("@ids", ids);
+            return _con.Query<int>(query, parameters, commandType: CommandType.Text).FirstOrDefault();
+        }
+        public BankGuaranteeEmailData GetBank_Guarantee_EmailData(int id)
+        {
+            string query = @"select ord.Number,CONCAT_WS (',',customer.Email ,ProLead.Email)as ToEmailAddress from [Order]  ord
+                            inner join
+                            [Customer] as customer on customer.Id=ord.CustomerId and ord.id=@id
+                            inner join
+                            [User] as ProLead on ProLead.Id=ord.ProjectLead_Id";
+
+            DynamicParameters parameters = new DynamicParameters();
+            parameters.Add("@id", id);
+            return _con.Query<BankGuaranteeEmailData>(query, parameters, commandType: CommandType.Text).FirstOrDefault();
+        }
         #endregion
 
     }
