@@ -23,15 +23,15 @@ namespace Avalia.Urdal.API.Services.CronJobs
         }
         public Task StartAsync(CancellationToken cancellationToken)
         {
-            _timer = new Timer(DoJob, null,0, (int)TimeSpanUtil.ConvertMinutesToMilliseconds(60));
+            _timer = new Timer(DoJob, null,0, (int)TimeSpanUtil.ConvertMinutesToMilliseconds(30));
             return Task.CompletedTask;
         }
         void DoJob(object state)
         {
-           // Console.WriteLine(DateTime.Now.ToString() + " Task start");
+          //  Console.WriteLine(DateTime.Now.ToString() + " Task start");
             // Debug.WriteLine("Hello World");
-            _errorTrackerService.LogError("Reminder Job is Working Fine", "Reminder Job is Working Fine", ErrorPriority.Log);
-            _manageNotificationsService.SetNotificationsInQueue();
+           _errorTrackerService.LogError("Reminder Job is Working Fine", "Reminder Job is Working Fine", ErrorPriority.Log);
+           _manageNotificationsService.SetNotificationsInQueue();
             Task.Factory.StartNew(() =>
             {
                 _manageNotificationsService.SendNotifications();
@@ -46,7 +46,6 @@ namespace Avalia.Urdal.API.Services.CronJobs
              _timer?.Change(Timeout.Infinite,0);
            // _timer?.Dispose();
             _errorTrackerService.LogError("Reminder Job is Stop", "Reminder Job is Stop", ErrorPriority.Severe);
-            StartAsync(cancellationToken);
             return Task.CompletedTask;
         }
 
