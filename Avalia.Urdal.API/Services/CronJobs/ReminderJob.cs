@@ -30,7 +30,7 @@ namespace Avalia.Urdal.API.Services.CronJobs
                      {
                          _manageNotificationsService.SendNotifications();
                      });
-                await Task.Delay((int)TimeSpanUtil.ConvertMinutesToMilliseconds(5), stoppingToken);
+                await Task.Delay((int)TimeSpanUtil.ConvertMinutesToMilliseconds(30), stoppingToken);
             }
         }
 
