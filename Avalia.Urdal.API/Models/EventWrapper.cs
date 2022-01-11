@@ -30,7 +30,9 @@ namespace Avalia.Urdal.API.Models
         public List<int> Status { get; set; }
         public List<int> Severity { get; set; }
         public DateTime? Deadline { get; set; }
+        public DateTime? DeadlineTo { get; set; }
         public List<int> ResponsibleIds { get; set; }
+        public int Type { get; set; }
     }
 
     public class EventChartFilter

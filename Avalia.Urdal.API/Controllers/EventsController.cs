@@ -181,6 +181,10 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     allEvents = allEvents.Where(x => (x.Status != null && filter.Status.Contains((int)x.Status))).ToList();
                 }
+                if (filter.Type != 0 && filter.Status.Count > 0)
+                {
+                    allEvents = allEvents.Where(x => x.Type==filter.Type).ToList();
+                }
                 if (filter.LocationIds != null && filter.LocationIds.Count > 0)
                 {
                     allEvents = allEvents.Where(x => (x.LocationId != null && filter.LocationIds.Contains((int)x.LocationId))).ToList();
@@ -197,9 +201,13 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     allEvents = allEvents.Where(x => (filter.ResponsibleIds.Contains(x.Responsible))).ToList();
                 }
-                if (filter.Deadline != null && filter.Deadline.ToString() != "01-01-0001 00:00:00")
+                if (filter.Deadline != null && filter.Deadline.ToString() != "01-01-0001 00:00:00" && filter.DeadlineTo != null && filter.DeadlineTo.ToString() != "01-01-0001 00:00:00")
                 {
-                    allEvents = allEvents.Where(x => (x.Deadline != null && x.Deadline.Value.ToString("dd.MM.yyyy") == filter.Deadline.Value.ToString("dd.MM.yyyy"))).ToList();
+                    allEvents = allEvents.Where(x => (x.Deadline != null && x.Deadline.Value.Date >= filter.Deadline.Value.Date  && x.Deadline.Value.Date <= filter.DeadlineTo.Value.Date  )).ToList();
+                }
+                if (filter.Deadline != null && filter.Deadline.ToString() != "01-01-0001 00:00:00" && filter.DeadlineTo == null )
+                {
+                    allEvents = allEvents.Where(x => (x.Date != null && x.Deadline.Value.Date == filter.Deadline.Value.Date)).ToList();
                 }
 
             }
