@@ -244,6 +244,9 @@
     <None Update="Migrations\121_alter_proc_P_SetNotificationsInQueueEmail.sql">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
+    <None Update="Migrations\122_Insert_EventReport_Path_For_PWA_Modules_tbl.sql">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
   </ItemGroup>
 
 </Project>
