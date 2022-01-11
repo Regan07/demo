@@ -181,9 +181,13 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     allEvents = allEvents.Where(x => (x.Status != null && filter.Status.Contains((int)x.Status))).ToList();
                 }
-                if (filter.Type != 0 && filter.Status.Count > 0)
+                if (filter.Type != 0)
                 {
                     allEvents = allEvents.Where(x => x.Type==filter.Type).ToList();
+                }
+                if (filter.Projectid != 0)
+                {
+                    allEvents = allEvents.Where(x => x.ProjectId == filter.Projectid).ToList();
                 }
                 if (filter.LocationIds != null && filter.LocationIds.Count > 0)
                 {
