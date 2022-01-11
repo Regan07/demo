@@ -428,23 +428,24 @@ namespace Avalia.Urdal.API.Services
         public List<XElement> AddAttachments(List<InvoiceAttachments> InvoiceAttachments)
         {
             List<XElement> listOfElements = new List<XElement>();
-            foreach (var item in InvoiceAttachments)
-            {
-                string resposeContentType = CommonHelper.SetResposeContentType(item.FileName);
-
-                if (resposeContentType != null)
+            if (InvoiceAttachments != null) {
+                foreach (var item in InvoiceAttachments)
                 {
-                    string AttachmentContent = Task.Run(() => CommonHelper.ConvertFileToBase64FromUrl(item.FileUrl)).Result;
-                    var _data = new XElement(cacXmlns + "AdditionalDocumentReference",
-                               new XElement(cbcXmlns + "ID", item.FileName),
-                               new XElement(cacXmlns + "Attachment",
-                                    new XElement(cbcXmlns + "EmbeddedDocumentBinaryObject", new XAttribute("mimeCode", "application/pdf"), new XAttribute("filename", item.FileName), AttachmentContent)
-                                ));
-                    listOfElements.Add(_data);
+                    string resposeContentType = CommonHelper.SetResposeContentType(item.FileName);
+
+                    if (resposeContentType != null)
+                    {
+                        string AttachmentContent = Task.Run(() => CommonHelper.ConvertFileToBase64FromUrl(item.FileUrl)).Result;
+                        var _data = new XElement(cacXmlns + "AdditionalDocumentReference",
+                                   new XElement(cbcXmlns + "ID", item.FileName),
+                                   new XElement(cacXmlns + "Attachment",
+                                        new XElement(cbcXmlns + "EmbeddedDocumentBinaryObject", new XAttribute("mimeCode", resposeContentType), new XAttribute("filename", item.FileName), AttachmentContent)
+                                    ));
+                        listOfElements.Add(_data);
+                    }
+
                 }
-
             }
-
             return listOfElements;
         }
     }
