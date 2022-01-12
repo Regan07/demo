@@ -44,8 +44,8 @@ namespace Avalia.Urdal.API.Services.NotificationServices.NotificationTypeService
 
             notificationTypes.Add(new NotificationTypes
             {
-                Email_ExampleTemplate = "Dear User,<br/> This is a bank guarantee notification for orde #{ProjectCode}. <br/> Thanks!",
-                SMS_ExampleTemplate = "Dear User, This is a bank guarantee notification for orde #{ProjectCode}, Thanks",
+                Email_ExampleTemplate = "Dear User,<br/> This is a bank guarantee notification for order #{ProjectCode}. <br/> Thanks!",
+                SMS_ExampleTemplate = "Dear User, This is a bank guarantee notification for order #{ProjectCode}, Thanks",
                 Title = "Bank Guarantee",
                 TypeCode = "Bank_Guarantee",
                 notificationTypeKeyWords = bankGuaranteeKeyWords
