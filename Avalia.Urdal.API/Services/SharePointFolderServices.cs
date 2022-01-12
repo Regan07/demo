@@ -67,11 +67,12 @@ namespace Avalia.Urdal.API.Services
             }
 
             //Create Images Folder on Share Point
-            if (string.IsNullOrEmpty(obj.Images_Folder_SharePoint_Id))
-            {
-                //Create Images Folder on Share Point
-                obj = SyncOrderImagesFolder(obj);
-            }
+            // Now images will store on server 
+            //if (string.IsNullOrEmpty(obj.Images_Folder_SharePoint_Id))
+            //{
+            //    //Create Images Folder on Share Point
+            //    obj = SyncOrderImagesFolder(obj);
+            //}
             return obj;
         }
         public Order SyncOrderImagesFolder(Order obj)

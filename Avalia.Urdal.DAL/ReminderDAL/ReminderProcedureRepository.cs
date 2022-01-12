@@ -1,4 +1,6 @@
-﻿using Avalia.Urdal.DTO;
+﻿using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO;
+using Avalia.Urdal.DTO.Enum;
 using Dapper;
 using Microsoft.Extensions.Configuration;
 using System;
@@ -51,6 +53,16 @@ namespace Avalia.Urdal.DAL.ReminderDAL
             DynamicParameters parameters = new DynamicParameters();
             parameters.Add("@id", id);
             return _con.Query<BankGuaranteeEmailData>(query, parameters, commandType: CommandType.Text).FirstOrDefault();
+        }
+        #endregion
+        #region Get Messgae Body
+        public NotificationTemplate GetMessageBody(string TypeCode)
+        {
+            string query = @"SELECT *  FROM [Urdal].[dbo].[NotificationTemplate] where TypeCode=@TypeCode";
+
+            DynamicParameters parameters = new DynamicParameters();
+            parameters.Add("@TypeCode", TypeCode.ToString());
+            return _con.Query<NotificationTemplate>(query, parameters, commandType: CommandType.Text).FirstOrDefault();
         }
         #endregion
 

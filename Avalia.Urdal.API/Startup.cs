@@ -31,6 +31,8 @@ using Avalia.Urdal.API.Services.CronJobs;
 using Avalia.Urdal.API.Services.CronJobs.Services;
 using Avalia.Urdal.API.Services.CronJobs.Services.SendNotifications;
 using Avalia.Urdal.DAL.ReminderDAL;
+using Avalia.Urdal.API.Services.NotificationServices;
+using Avalia.Urdal.API.Services.NotificationServices.NotificationTypeServices;
 //using Quartz;
 
 namespace Avalia.Urdal.API
@@ -139,7 +141,8 @@ namespace Avalia.Urdal.API
             services.AddScoped<IEventServices, EventServices>();
             services.AddScoped<IChecklistApiServices, ChecklistApiServices>();
             services.AddSingleton<IErrorTrackerService, ErrorTrackerService>();
-            
+            services.AddScoped<INotificationTemplateService, NotificationTemplateService>();
+           
             //db entities
 
             services.AddScoped<IDBProcedureRepository, DBProcedureRepository>();
@@ -372,13 +375,17 @@ namespace Avalia.Urdal.API
             services.AddScoped<IDBRepository<EventLocation>, DBRepository<EventLocation>>();
             services.AddScoped<IPDOData<EventLocation>, PDOData<EventLocation>>();
 
-            //NotificationsQueueEmail
+            services.AddScoped<IDBRepository<NotificationTemplate>, DBRepository<NotificationTemplate>>();
+            services.AddScoped<IPDOData<NotificationTemplate>, PDOData<NotificationTemplate>>();
+
+            //NotificationsQueueEmail & HostedService services
             services.AddSingleton<IReminderProcedureRepository, ReminderProcedureRepository>();
             services.AddSingleton<IDBRepository<NotificationsQueueEmail>, DBRepository<NotificationsQueueEmail>>();
             services.AddSingleton<IPDOData<NotificationsQueueEmail>, PDOData<NotificationsQueueEmail>>();
 
             services.AddSingleton<IManageNotificationsService, ManageNotificationsService>();
             services.AddSingleton<ISendNotificationsService, SendNotificationsService>();
+            services.AddSingleton<INotificationTypesService, NotificationTypesService>();// Iho
             //services.AddHostedService<ReminderJob>();
             services.AddHostedService<ReminderJobV1>();
             // every 5 minutes

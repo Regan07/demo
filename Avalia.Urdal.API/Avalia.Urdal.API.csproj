@@ -247,6 +247,9 @@
     <None Update="Migrations\122_Insert_EventReport_Path_For_PWA_Modules_tbl.sql">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
+    <None Update="Migrations\123_NotificationTemplate_table_creation.sql">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
   </ItemGroup>
 
 </Project>

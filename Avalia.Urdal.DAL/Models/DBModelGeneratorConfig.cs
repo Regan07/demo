@@ -1487,6 +1487,22 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the NotificationTemplate table.
+    /// </summary>
+    [Table("NotificationTemplate", Schema = "dbo")]
+    public partial class NotificationTemplate
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Title { get; set; }
+        public virtual string TypeCode { get; set; }
+        public virtual string EmailTemplate { get; set; }
+        public virtual string SMSTemplate { get; set; }
+        public virtual bool? IsActive { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the OrderCategory table.
     /// </summary>
     [Table("OrderCategory", Schema = "dbo")]
