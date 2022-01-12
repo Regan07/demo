@@ -1,9 +1,12 @@
 ﻿using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services.NotificationServices;
+using Avalia.Urdal.API.Services.NotificationServices.NotificationTypeServices;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DAL.ReminderDAL;
 using Avalia.Urdal.DTO;
+using Avalia.Urdal.DTO.Enum;
 using System;
 using System.Collections.Generic;
 
@@ -14,28 +17,35 @@ namespace Avalia.Urdal.API.Services.CronJobs.Services.SendNotifications
         private readonly ISmtpConfiguration _smtpConfiguration;
         private readonly IDBRepository<NotificationsQueueEmail> _notificationsQueueEmail;
         private readonly IReminderProcedureRepository _reminderProcedure;
+        private readonly INotificationTypesService _notificationTemplateService;
+        private readonly string _in_process="in-process";
+        private readonly string _sent = "sent";
+        private readonly string _failed = "failed";
         public SendNotificationsService(ISmtpConfiguration smtpConfiguration, IDBRepository<NotificationsQueueEmail> notificationsQueueEmail
-            , IReminderProcedureRepository reminderProcedure)
+            , IReminderProcedureRepository reminderProcedure
+            , INotificationTypesService notificationTemplateService
+            )
         {
             _smtpConfiguration = smtpConfiguration;
             _notificationsQueueEmail = notificationsQueueEmail;
             _reminderProcedure = reminderProcedure;
+            _notificationTemplateService = notificationTemplateService;
         }
         public void SetEmailNotification(NotificationsQueueEmailModel request)
         {
             var _data = _notificationsQueueEmail.GetById(request.Id);
-            if (request.notification_type.Trim() == "Bank_Guarantee")
+            if (request.notification_type.Trim() == Enum_NotificationCode.Bank_Guarantee.ToString())
             {
                 //send Bank Guarantee notifcation
-                UpdateNotificationStatus(_data, "in-process");
+                UpdateNotificationStatus(_data, _in_process);
                 var result = SetBankGuarantee_NotificationEmail(_data);
                 if (result.Item1)
                 {
-                    UpdateNotificationStatus(_data, "sent",result.Item2);
+                    UpdateNotificationStatus(_data, _sent,result.Item2);
                 }
                 else
                 {
-                    UpdateNotificationStatus(_data, "failed", result.Item2);
+                    UpdateNotificationStatus(_data, _failed, result.Item2);
                 }
             }
         }
@@ -48,6 +58,8 @@ namespace Avalia.Urdal.API.Services.CronJobs.Services.SendNotifications
                 string toEmailAddress = _data.ToEmailAddress;
                 if (!string.IsNullOrEmpty(toEmailAddress))
                 {
+                    //get email body
+                    var _messageBody = _notificationTemplateService.GetNotificationTemplateByCode(Enum_NotificationCode.Bank_Guarantee);
                     List<string> _toEmailList = new List<string>();
                     foreach (var item in toEmailAddress.Split(','))
                     {
@@ -58,7 +70,8 @@ namespace Avalia.Urdal.API.Services.CronJobs.Services.SendNotifications
                     }
                     if (_toEmailList.Count > 0)
                     {
-                        _status = MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, _toEmailList, null, null, "Bank Guarantee Notification" + _data.Number.ToString(), "This is a Bank Guarantee Notification for order number " + _data.Number.ToString(), null);
+                        string _emailBody = _messageBody.EmailTemplate.Replace("{ProjectCode}", _data.Number.ToString());
+                        _status = MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, _toEmailList, null, null, "Bank guarantee notification order$" + _data.Number.ToString(), _emailBody, null);
                     }
                     return Tuple.Create(_status, toEmailAddress);
                 }
@@ -72,17 +85,17 @@ namespace Avalia.Urdal.API.Services.CronJobs.Services.SendNotifications
         {
             try
             {
-                if (Notification_Status == "in-process")
+                if (Notification_Status ==_in_process)
                 {
                     model.InProcess_On = System.DateTime.Now;
                     model.Number_Of_try = (model.Number_Of_try + 1);
                 }
-                else if (Notification_Status == "sent")
+                else if (Notification_Status == _sent)
                 {
                     model.Sent_On = System.DateTime.Now;
                     model.ToEmailsAddress = toEmailAddress;
                 }
-                else if (Notification_Status == "failed")
+                else if (Notification_Status == _failed)
                 { model.Sent_On = System.DateTime.Now;
                     model.ToEmailsAddress = toEmailAddress;
                 }
