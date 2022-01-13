@@ -16,7 +16,7 @@ namespace Avalia.Urdal.API.Services.NotificationServices
         }
         public List<NotificationTypes> GetNotificationTypes()
         {
-            return GetNotificationTypes();
+            return GetNotificationTypesList();
         }
         private List<NotificationTypes> GetNotificationTypesList()
         {
