@@ -142,7 +142,6 @@ namespace Avalia.Urdal.API
             services.AddScoped<IChecklistApiServices, ChecklistApiServices>();
             services.AddSingleton<IErrorTrackerService, ErrorTrackerService>();
             services.AddScoped<INotificationTemplateService, NotificationTemplateService>();
-           
             //db entities
 
             services.AddScoped<IDBProcedureRepository, DBProcedureRepository>();
@@ -377,6 +376,13 @@ namespace Avalia.Urdal.API
 
             services.AddScoped<IDBRepository<NotificationTemplate>, DBRepository<NotificationTemplate>>();
             services.AddScoped<IPDOData<NotificationTemplate>, PDOData<NotificationTemplate>>();
+
+            services.AddScoped<IDBRepository<ToDoList>, DBRepository<ToDoList>>();
+            services.AddScoped<IPDOData<ToDoList>, PDOData<ToDoList>>();
+
+            services.AddScoped<IDBRepository<ToDo>, DBRepository<ToDo>>();
+            services.AddScoped<IPDOData<ToDo>, PDOData<ToDo>>();
+
 
             //NotificationsQueueEmail & HostedService services
             services.AddSingleton<IReminderProcedureRepository, ReminderProcedureRepository>();

@@ -1537,6 +1537,21 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the ToDoList table.
+    /// </summary>
+    [Table("ToDoList", Schema = "dbo")]
+    public partial class ToDoList
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Title { get; set; }
+        public virtual string Color { get; set; }
+        public virtual bool? IsDefault { get; set; }
+        public virtual int? Position { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the OrderEquipment table.
     /// </summary>
     [Table("OrderEquipment", Schema = "dbo")]
@@ -1594,6 +1609,33 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? Is_Rate { get; set; }
         public virtual bool? IsTaxRow { get; set; }
         public virtual int? RelatedTaxProductRowId { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the ToDo table.
+    /// </summary>
+    [Table("ToDo", Schema = "dbo")]
+    public partial class ToDo
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Title { get; set; }
+        public virtual string Description { get; set; }
+        public virtual DateTime? DueDate { get; set; }
+        public virtual string TaskStatus { get; set; }
+        public virtual int? ToDoListId { get; set; }
+        public virtual DateTime? StartDate { get; set; }
+        public virtual DateTime? CompleteDate { get; set; }
+        public virtual DateTime? CreatedDate { get; set; }
+        public virtual int? CreatedBy { get; set; }
+        public virtual int? UpdatedBy { get; set; }
+        public virtual DateTime? UpdatedDate { get; set; }
+        public virtual bool? ReminderMe { get; set; }
+        public virtual DateTime? ReminderDateTime { get; set; }
+        public virtual bool? IsReminderSent { get; set; }
+        public virtual bool? AddToMyDay { get; set; }
+        public virtual int? Position { get; set; }
     }
 
     /// <summary>
