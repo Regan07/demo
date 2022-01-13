@@ -1,5 +1,6 @@
 ﻿using Avalia.Urdal.API.Models.NotificationTemplate;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace Avalia.Urdal.API.Services.NotificationServices
 {
@@ -12,11 +13,11 @@ namespace Avalia.Urdal.API.Services.NotificationServices
         //}
         public NotificationTypes GetNotificationTypes(string TypeCode)
         {
-            return GetNotificationTypes(TypeCode);
+            return GetNotificationTypesList().Where(c => c.TypeCode == TypeCode).FirstOrDefault();
         }
         public List<NotificationTypes> GetNotificationTypes()
         {
-            return GetNotificationTypes();
+            return GetNotificationTypesList();
         }
         private List<NotificationTypes> GetNotificationTypesList()
         {

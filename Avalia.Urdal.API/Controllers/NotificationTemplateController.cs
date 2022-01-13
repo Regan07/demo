@@ -62,7 +62,7 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
             }
-            if (_erroMessage != null)
+            if (!string.IsNullOrEmpty(_erroMessage))
             {
                 return Content(_erroMessage);
             }
