@@ -250,6 +250,9 @@
     <None Update="Migrations\123_NotificationTemplate_table_creation.sql">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
+    <None Update="Migrations\124_ToDo_tables_creation.sql">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
   </ItemGroup>
 
 </Project>

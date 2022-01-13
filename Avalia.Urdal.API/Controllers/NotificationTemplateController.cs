@@ -3,6 +3,7 @@ using Avalia.Urdal.API.Models.NotificationTemplate;
 using Avalia.Urdal.API.Services.NotificationServices;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using ProcessDrive.Libs.PDOData;
@@ -17,6 +18,7 @@ namespace Avalia.Urdal.API.Controllers
     [ServiceFilter(typeof(WebVersionCheckingFilter))]
     [Route("api/[controller]")]
     [ApiController]
+    //[Authorize]
     public class NotificationTemplateController : ControllerBase
     {
         private readonly INotificationTemplateService _notificationTemplateService;
