@@ -68,7 +68,30 @@ namespace Avalia.Urdal.API.Controllers
         {
             obj.CreatedBy = _authServices.GetUserId();
             obj.CreatedDate = DateTime.Now;
-            obj.TaskStatus = "New";
+            //  obj.TaskStatus = "New";
+            if (obj.TaskStatus == "In Process")
+            {
+                if (obj.StartDate == null)
+                {
+                    obj.StartDate = DateTime.Now;
+                }
+                else
+                {
+                    obj.StartDate = obj.StartDate;
+                }
+
+            }
+            else if (obj.TaskStatus == "Completed")
+            {
+                if (obj.CompleteDate == null)
+                {
+                    obj.CompleteDate = DateTime.Now;
+                }
+                else
+                {
+                    obj.CompleteDate = obj.CompleteDate;
+                }
+            }
             var newObj = _toDoList.Add(obj);
             return newObj;
         }
