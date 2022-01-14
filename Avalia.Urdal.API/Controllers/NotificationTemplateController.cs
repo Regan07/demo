@@ -3,6 +3,7 @@ using Avalia.Urdal.API.Models.NotificationTemplate;
 using Avalia.Urdal.API.Services.NotificationServices;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -49,7 +50,7 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPut("{id}")]
-        public ActionResult<NotificationTemplate> Put(int id, NotificationTemplate request)
+        public ActionResult<ResultBase> Put(int id, NotificationTemplate request)
         {
             string _erroMessage = string.Empty;
             foreach (var mainItem in _notificationTemplateService.GetNotificationTypes())
@@ -64,7 +65,7 @@ namespace Avalia.Urdal.API.Controllers
             }
             if (!string.IsNullOrEmpty(_erroMessage))
             {
-                return Content(_erroMessage);
+                return new ResultBase { status = false, errorCode = 400, errorMessage = _erroMessage };
             }
             var obj = _notificationTemplate.GetSingle(x => x.Id == id);
             if (obj != null)
@@ -74,7 +75,7 @@ namespace Avalia.Urdal.API.Controllers
                 obj.Title = request.Title;
                 obj.IsActive = true;
                 var newObj = _notificationTemplate.Update(obj);
-                return newObj;
+                 return new ResultBase { status = true, errorCode = 200, errorMessage = _erroMessage }; ;
             }
             else
             {
