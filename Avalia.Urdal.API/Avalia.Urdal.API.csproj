@@ -253,6 +253,9 @@
     <None Update="Migrations\124_ToDo_tables_creation.sql">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
+    <None Update="Migrations\126_ToDo_list_proc.sql">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
     <None Update="Migrations\125_ToDo_tables_modification.sql">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>

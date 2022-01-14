@@ -4,6 +4,8 @@ using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
+using Avalia.Urdal.DTO.ToDo;
+using Dapper;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -13,10 +15,11 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using static Avalia.Urdal.API.Models.PaginationWrapper;
 
 namespace Avalia.Urdal.API.Controllers
 {
-    [Authorize]
+   // [Authorize]
     [ServiceFilter(typeof(WebVersionCheckingFilter))]
     [Route("api/[controller]")]
     [ApiController]
@@ -62,8 +65,22 @@ namespace Avalia.Urdal.API.Controllers
             var result = pDOData.Run(query);
             return result;
         }
-
         [HttpPost]
+        [Route("paginate_filter")]
+        public ActionResult<ToDoResult> PaginateAndFilter(
+            [FromServices] IDBProcedureRepository dBProcedureRepository,
+            ToDoPaginationRequest paginationRequest)
+        {
+            DynamicParameters parameters = new DynamicParameters();
+            parameters.Add("@search", paginationRequest.search);
+            parameters.Add("@offset", paginationRequest.page);
+            parameters.Add("@limit", paginationRequest.rowsPerPage);
+
+            parameters.Add("@sortcolumn", paginationRequest.sortBy);
+            parameters.Add("@order", paginationRequest.descending);
+            return dBProcedureRepository.GetToDoPaginationList(parameters);
+        }
+            [HttpPost]
         public ActionResult<ToDo> Post(ToDo obj)
         {
             obj.CreatedBy = _authServices.GetUserId();
