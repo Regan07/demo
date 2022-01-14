@@ -38,17 +38,32 @@ namespace Avalia.Urdal.API.Services.NotificationServices.NotificationTypeService
         private List<NotificationTypes> GetNotificationTypesList()
         {
             List<NotificationTypes> notificationTypes = new List<NotificationTypes>();
-            List<NotificationTypeKeyWords> bankGuaranteeKeyWords = new List<NotificationTypeKeyWords>();
+            List<NotificationTypeKeyWords> guaranteeKeyWords = new List<NotificationTypeKeyWords>();
             // bankGuaranteeKeyWords.Add(new NotificationTypeKeyWords { IsMandatory = true, Keyword = "{Name}"});
-            bankGuaranteeKeyWords.Add(new NotificationTypeKeyWords { IsMandatory = true, Keyword = "{ProjectCode}" });
+            guaranteeKeyWords.Add(new NotificationTypeKeyWords { IsMandatory = true, Keyword = "{ProjectCode}" });
 
+            //Bank_Guarantee
             notificationTypes.Add(new NotificationTypes
             {
                 Email_ExampleTemplate = "Dear User,<br/> This is a bank guarantee notification for order #{ProjectCode}. <br/> Thanks!",
                 SMS_ExampleTemplate = "Dear User, This is a bank guarantee notification for order #{ProjectCode}, Thanks",
                 Title = "Bank Guarantee",
                 TypeCode = "Bank_Guarantee",
-                notificationTypeKeyWords = bankGuaranteeKeyWords
+                notificationTypeKeyWords = guaranteeKeyWords
+
+            });
+
+            //Task_Reminder
+            guaranteeKeyWords = new List<NotificationTypeKeyWords>();
+            guaranteeKeyWords.Add(new NotificationTypeKeyWords { IsMandatory = true, Keyword = "{Name}" });
+            guaranteeKeyWords.Add(new NotificationTypeKeyWords { IsMandatory = true, Keyword = "{TaskId}" });
+            notificationTypes.Add(new NotificationTypes
+            {
+                Email_ExampleTemplate = "Dear {Name},<br/> This is a task reminder notification for task #{TaskId}. <br/> Thanks!",
+                SMS_ExampleTemplate = "Dear {Name}, This is a task reminder notification for task #{TaskId}. Thanks!",
+                Title = "Task Reminder",
+                TypeCode = "Task_Reminder",
+                notificationTypeKeyWords = guaranteeKeyWords
 
             });
 
