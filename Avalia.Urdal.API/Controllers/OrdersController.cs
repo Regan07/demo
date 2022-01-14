@@ -734,10 +734,11 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     order = _sharePointFolderServices.SyncOrderFolder(order);
                 }
-                if (string.IsNullOrEmpty(order.Images_Folder_SharePoint_Id))
-                {
-                    order = _sharePointFolderServices.SyncOrderImagesFolder(order);
-                }
+                // Now images will store on server 
+                //if (string.IsNullOrEmpty(order.Images_Folder_SharePoint_Id))
+                //{
+                //    order = _sharePointFolderServices.SyncOrderImagesFolder(order);
+                //}
                 if (obj.Status != order.Status && order.Status == Constants.CUSTOMER_ORDER_STATE_COMPLETED)
                 {
                     order.CompletedBy = userId;
