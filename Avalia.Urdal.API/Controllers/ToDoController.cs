@@ -4,6 +4,8 @@ using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
+using Avalia.Urdal.DTO.ToDo;
+using Dapper;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -13,10 +15,11 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using static Avalia.Urdal.API.Models.PaginationWrapper;
 
 namespace Avalia.Urdal.API.Controllers
 {
-    [Authorize]
+   // [Authorize]
     [ServiceFilter(typeof(WebVersionCheckingFilter))]
     [Route("api/[controller]")]
     [ApiController]
@@ -62,13 +65,53 @@ namespace Avalia.Urdal.API.Controllers
             var result = pDOData.Run(query);
             return result;
         }
-
         [HttpPost]
+        [Route("paginate_filter")]
+        public ActionResult<ToDoResult> PaginateAndFilter(
+            [FromServices] IDBProcedureRepository dBProcedureRepository,
+            ToDoPaginationRequest paginationRequest)
+        {
+            DynamicParameters parameters = new DynamicParameters();
+            parameters.Add("@search", paginationRequest.search);
+            parameters.Add("@offset", paginationRequest.page);
+            parameters.Add("@limit", paginationRequest.rowsPerPage);
+
+            parameters.Add("@sortcolumn", paginationRequest.sortBy);
+            parameters.Add("@order", paginationRequest.descending);
+            return dBProcedureRepository.GetToDoPaginationList(parameters);
+        }
+            [HttpPost]
         public ActionResult<ToDo> Post(ToDo obj)
         {
             obj.CreatedBy = _authServices.GetUserId();
             obj.CreatedDate = DateTime.Now;
-            obj.TaskStatus = "New";
+            obj.ReminderMe = false;
+            obj.IsReminderSent = false;
+            obj.AddToMyDay = false;
+            //  obj.TaskStatus = "New";
+            if (obj.TaskStatus == "In Process")
+            {
+                if (obj.StartDate == null)
+                {
+                    obj.StartDate = DateTime.Now;
+                }
+                else
+                {
+                    obj.StartDate = obj.StartDate;
+                }
+
+            }
+            else if (obj.TaskStatus == "Completed")
+            {
+                if (obj.CompleteDate == null)
+                {
+                    obj.CompleteDate = DateTime.Now;
+                }
+                else
+                {
+                    obj.CompleteDate = obj.CompleteDate;
+                }
+            }
             var newObj = _toDoList.Add(obj);
             return newObj;
         }
@@ -218,7 +261,7 @@ namespace Avalia.Urdal.API.Controllers
         private List<ToDoStatusTypeModel> getToDoStatus()
         {
             List<ToDoStatusTypeModel> _list = new List<ToDoStatusTypeModel>();
-          //  _list.Add(new ToDoStatusTypeModel { Id = 1, Name = "New" });
+             _list.Add(new ToDoStatusTypeModel { Id = 1, Name = "New" });
             _list.Add(new ToDoStatusTypeModel { Id = 2, Name = "In Process" });
             _list.Add(new ToDoStatusTypeModel { Id = 3, Name = "Canceled" });
             _list.Add(new ToDoStatusTypeModel { Id = 4, Name = "Closed" });

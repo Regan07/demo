@@ -1,5 +1,6 @@
 ﻿using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
+using Avalia.Urdal.DTO.ToDo;
 using Dapper;
 using System;
 using System.Collections.Generic;
@@ -41,5 +42,6 @@ namespace Avalia.Urdal.DAL.Interfaces
         List<OrderImageModel> GetOrderImages(OrderImageSearchFilter filter);
         int SetNotificationsInQueue();
         List<NotificationsQueueEmailModel> GetNotificationsFromQueue();
+        ToDoResult GetToDoPaginationList(DynamicParameters parameters);
     }
 }
