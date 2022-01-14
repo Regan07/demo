@@ -50,16 +50,14 @@ namespace Avalia.Urdal.API.Controllers
         public ActionResult<ResultBase> Put(int id, NotificationTemplate request)
         {
             string _erroMessage = string.Empty;
-            foreach (var mainItem in _notificationTemplateService.GetNotificationTypes())
-            {
-                foreach (var item in mainItem.notificationTypeKeyWords.Where(c=>c.IsMandatory))
+                foreach (var item in _notificationTemplateService.GetNotificationTypes(request.TypeCode).notificationTypeKeyWords.Where(c=>c.IsMandatory))
                 {
                     if (!request.EmailTemplate.Contains(item.Keyword))
                     {
                         _erroMessage = _erroMessage+ item.Keyword+ " keyword is missing!" + System.Environment.NewLine;
                     }
                 }
-            }
+            
             if (!string.IsNullOrEmpty(_erroMessage))
             {
                 return new ResultBase { status = false, errorCode = (int)HttpStatusCode.BadRequest, errorMessage = _erroMessage };
