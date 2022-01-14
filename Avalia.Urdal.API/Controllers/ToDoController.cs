@@ -218,7 +218,7 @@ namespace Avalia.Urdal.API.Controllers
         private List<ToDoStatusTypeModel> getToDoStatus()
         {
             List<ToDoStatusTypeModel> _list = new List<ToDoStatusTypeModel>();
-          //  _list.Add(new ToDoStatusTypeModel { Id = 1, Name = "New" });
+             _list.Add(new ToDoStatusTypeModel { Id = 1, Name = "New" });
             _list.Add(new ToDoStatusTypeModel { Id = 2, Name = "In Process" });
             _list.Add(new ToDoStatusTypeModel { Id = 3, Name = "Canceled" });
             _list.Add(new ToDoStatusTypeModel { Id = 4, Name = "Closed" });
