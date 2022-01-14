@@ -1,6 +1,7 @@
 ﻿using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
+using Avalia.Urdal.DTO.ToDo;
 using Dapper;
 using Microsoft.Extensions.Configuration;
 using System;
@@ -204,6 +205,16 @@ namespace Avalia.Urdal.DAL
             DynamicParameters parameters = new DynamicParameters();
             return _con.Query<NotificationsQueueEmailModel>(query, parameters, commandType: CommandType.Text).ToList();
         }
+        #endregion
+        #region Todo
+        public ToDoResult GetToDoPaginationList(DynamicParameters parameters)
+        {
+            var results = _con.QueryMultiple("P_ToDoPaginate", parameters, commandType: CommandType.StoredProcedure);
+            IEnumerable<ToDoModel> response = results.Read<ToDoModel>();
+            int _totalRecord = results.Read<int>().FirstOrDefault();
+            return new ToDoResult { result = response, TotalRecords = _totalRecord };
+        }
+
         #endregion
     }
 }

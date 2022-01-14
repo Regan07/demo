@@ -48,5 +48,9 @@ namespace Avalia.Urdal.API.Models
 
             public int? PlannedFilter { get; set; }//1-unplanned, 2-planned in 3 months
         }
+        public class ToDoPaginationRequest : PaginationRequest
+        {
+         
+        }
     }
 }
