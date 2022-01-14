@@ -212,6 +212,10 @@ namespace Avalia.Urdal.DAL
             var results = _con.QueryMultiple("P_ToDoPaginate", parameters, commandType: CommandType.StoredProcedure);
             IEnumerable<ToDoModel> response = results.Read<ToDoModel>();
             int _totalRecord = results.Read<int>().FirstOrDefault();
+            if (response.Count() == 0)
+            {
+                _totalRecord = 0;
+            }
             return new ToDoResult { result = response, TotalRecords = _totalRecord };
         }
 

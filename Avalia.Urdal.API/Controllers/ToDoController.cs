@@ -85,6 +85,9 @@ namespace Avalia.Urdal.API.Controllers
         {
             obj.CreatedBy = _authServices.GetUserId();
             obj.CreatedDate = DateTime.Now;
+            obj.ReminderMe = false;
+            obj.IsReminderSent = false;
+            obj.AddToMyDay = false;
             //  obj.TaskStatus = "New";
             if (obj.TaskStatus == "In Process")
             {
