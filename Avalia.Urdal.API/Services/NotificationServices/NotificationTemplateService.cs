@@ -37,16 +37,16 @@ namespace Avalia.Urdal.API.Services.NotificationServices
 
             });
 
-            //Task_Reminder
+            //Due_Task_Reminder
             guaranteeKeyWords = new List<NotificationTypeKeyWords>();
             guaranteeKeyWords.Add(new NotificationTypeKeyWords { IsMandatory = true, Keyword = "{Name}" });
-            guaranteeKeyWords.Add(new NotificationTypeKeyWords { IsMandatory = true, Keyword = "{TaskId}" });
+            guaranteeKeyWords.Add(new NotificationTypeKeyWords { IsMandatory = true, Keyword = "{Task}" });
             notificationTypes.Add(new NotificationTypes
             {
-                Email_ExampleTemplate = "Dear {Name},<br/> This is a task reminder notification for task #{TaskId}. <br/> Thanks!",
-                SMS_ExampleTemplate = "Dear {Name}, This is a task reminder notification for task #{TaskId}. Thanks!",
+                Email_ExampleTemplate = "Dear {Name},<br/> This is a task reminder notification for task #{Task}. <br/> Thanks!",
+                SMS_ExampleTemplate = "Dear {Name}, This is a task reminder notification for task #{Task}. Thanks!",
                 Title = "Task Reminder",
-                TypeCode = "Task_Reminder",
+                TypeCode = "Due_Task_Reminder",
                 notificationTypeKeyWords = guaranteeKeyWords
 
             });
