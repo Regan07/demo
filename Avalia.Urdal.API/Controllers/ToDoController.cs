@@ -199,6 +199,11 @@ namespace Avalia.Urdal.API.Controllers
                 _exitData.ToDoListId = obj.ToDoListId;
                 _exitData.UpdatedBy = _authServices.GetUserId();
                 _exitData.UpdatedDate = DateTime.Now;
+                _exitData.AssignedTo = obj.AssignedTo;
+                if (obj.AssignedTo!=0 && obj.AssignedTo!= _exitData.AssignedTo)
+                {
+                    _exitData.AssignedDate = DateTime.Now;
+                }
                 if (obj.TaskStatus == "In Process")
                 {
                     if (obj.StartDate == null)
