@@ -30,7 +30,7 @@ namespace Avalia.Urdal.API.Services.CronJobs
         {
           //  Console.WriteLine(DateTime.Now.ToString() + " Task start");
             // Debug.WriteLine("Hello World");
-           _errorTrackerService.LogError("Reminder Job is Working Fine", "Reminder Job is Working Fine", ErrorPriority.Log);
+           //_errorTrackerService.LogError("Reminder Job is Working Fine", "Reminder Job is Working Fine", ErrorPriority.Log);
            _manageNotificationsService.SetNotificationsInQueue();
             Task.Factory.StartNew(() =>
             {
