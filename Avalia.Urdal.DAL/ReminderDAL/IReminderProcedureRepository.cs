@@ -11,5 +11,6 @@ namespace Avalia.Urdal.DAL.ReminderDAL
         int UpdateNotificationsStatus_InBulk(string ids);
         BankGuaranteeEmailData GetBank_Guarantee_EmailData(int id);
         NotificationTemplate GetMessageBody(string TypeCode);
+        List<BankGuaranteeEmailData> GetOrderParticipantEmails_ByOrderId(int id);
     }
 }

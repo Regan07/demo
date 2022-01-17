@@ -33,6 +33,7 @@ using Avalia.Urdal.API.Services.CronJobs.Services.SendNotifications;
 using Avalia.Urdal.DAL.ReminderDAL;
 using Avalia.Urdal.API.Services.NotificationServices;
 using Avalia.Urdal.API.Services.NotificationServices.NotificationTypeServices;
+using Avalia.Urdal.API.Services.DashbaordCalender;
 //using Quartz;
 
 namespace Avalia.Urdal.API
@@ -142,6 +143,7 @@ namespace Avalia.Urdal.API
             services.AddScoped<IChecklistApiServices, ChecklistApiServices>();
             services.AddSingleton<IErrorTrackerService, ErrorTrackerService>();
             services.AddScoped<INotificationTemplateService, NotificationTemplateService>();
+            services.AddScoped<IDashbaordCalenderService, DashbaordCalenderService>(); 
             //db entities
 
             services.AddScoped<IDBProcedureRepository, DBProcedureRepository>();

@@ -424,6 +424,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual decimal? Working_Hours_Weekend { get; set; }
         public virtual string Note { get; set; }
         public virtual string Address { get; set; }
+        public virtual bool? BankGuaranteeNotify { get; set; }
     }
 
     /// <summary>
