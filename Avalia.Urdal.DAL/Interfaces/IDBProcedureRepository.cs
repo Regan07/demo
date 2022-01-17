@@ -1,5 +1,6 @@
 ﻿using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
+using Avalia.Urdal.DTO.DashbaordCalender;
 using Avalia.Urdal.DTO.ToDo;
 using Dapper;
 using System;
@@ -43,5 +44,6 @@ namespace Avalia.Urdal.DAL.Interfaces
         int SetNotificationsInQueue();
         List<NotificationsQueueEmailModel> GetNotificationsFromQueue();
         ToDoResult GetToDoPaginationList(DynamicParameters parameters);
+        List<ProjectResourceCalendar_dbresult> ProjectResourceCalendarEvents(string startDate, string endDate);
     }
 }

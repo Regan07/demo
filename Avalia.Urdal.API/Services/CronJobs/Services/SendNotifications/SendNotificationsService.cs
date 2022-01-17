@@ -9,6 +9,7 @@ using Avalia.Urdal.DTO;
 using Avalia.Urdal.DTO.Enum;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace Avalia.Urdal.API.Services.CronJobs.Services.SendNotifications
 {
@@ -39,45 +40,54 @@ namespace Avalia.Urdal.API.Services.CronJobs.Services.SendNotifications
                 //send Bank Guarantee notifcation
                 UpdateNotificationStatus(_data, _in_process);
                 var result = SetBankGuarantee_NotificationEmail(_data);
-                if (result.Item1)
+                if (result.status)
                 {
-                    UpdateNotificationStatus(_data, _sent,result.Item2);
+                    UpdateNotificationStatus(_data, _sent,result.errorMessage);
                 }
                 else
                 {
-                    UpdateNotificationStatus(_data, _failed, result.Item2);
+                    UpdateNotificationStatus(_data, _failed, result.errorMessage);
                 }
             }
         }
-        private Tuple<bool, string>   SetBankGuarantee_NotificationEmail(NotificationsQueueEmail model)
+        private ResultBase SetBankGuarantee_NotificationEmail(NotificationsQueueEmail model)
         {
-            var _data = _reminderProcedure.GetBank_Guarantee_EmailData(model.Rel_Id);
-            bool _status = false;
-            if (_data != null)
+            ResultBase _emailResult = new ResultBase();
+            string toEmailAddress = string.Empty;
+            List<string> _toEmailList = new List<string>();
+
+            //
+            var participantEmails = _reminderProcedure.GetOrderParticipantEmails_ByOrderId(model.Rel_Id);
+            if (participantEmails != null)
             {
-                string toEmailAddress = _data.ToEmailAddress;
-                if (!string.IsNullOrEmpty(toEmailAddress))
-                {
-                    //get email body
-                    var _messageBody = _notificationTemplateService.GetNotificationTemplateByCode(Enum_NotificationCode.Bank_Guarantee);
-                    List<string> _toEmailList = new List<string>();
-                    foreach (var item in toEmailAddress.Split(','))
+                    foreach (var item in participantEmails)
                     {
-                        if (!string.IsNullOrEmpty(item))
+                        if (!string.IsNullOrEmpty(item.ToEmailAddress))
                         {
-                            _toEmailList.Add(item);
+                            _toEmailList.Add(item.ToEmailAddress);
+                         toEmailAddress = toEmailAddress + "," + item.ToEmailAddress;
                         }
                     }
-                    if (_toEmailList.Count > 0)
-                    {
-                        string _emailBody = _messageBody.EmailTemplate.Replace("{ProjectCode}", _data.Number.ToString());
-                        _status = MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, _toEmailList, null, null, "Bank guarantee notification order$" + _data.Number.ToString(), _emailBody, null);
-                    }
-                    return Tuple.Create(_status, toEmailAddress);
-                }
-                return Tuple.Create(_status, "no email address is available for send an email for order no #" + _data.Number);
+                
             }
-            return Tuple.Create(_status, "no order's data is available  ");
+            if (_toEmailList.Count > 0)
+            {
+                string orderNumber = participantEmails.FirstOrDefault().Number.ToString();
+                //get email body
+                var _messageBody = _notificationTemplateService.GetNotificationTemplateByCode(Enum_NotificationCode.Bank_Guarantee);
+                 
+                    string _emailBody = _messageBody.EmailTemplate.Replace("{ProjectCode}", orderNumber);
+                 _emailResult = MailSender.SendMailWithReults(_smtpConfiguration, _smtpConfiguration.From, _toEmailList, null, null, "Bank guarantee notification order$" + orderNumber, _emailBody, null);
+                _emailResult.errorMessage = _emailResult.errorMessage + "|" + toEmailAddress;
+                return _emailResult;
+
+            }
+            else
+            {
+                _emailResult.status = false;
+                _emailResult.errorMessage = "no email address is available for send an email for order id #" + model.Rel_Id.ToString();
+                return _emailResult;
+            }
 
 
         }
