@@ -5,10 +5,12 @@ using System.Threading.Tasks;
 using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services;
+using Avalia.Urdal.API.Services.DashbaordCalender;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
+using Avalia.Urdal.DTO.DashbaordCalender;
 using Dapper;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
@@ -24,11 +26,13 @@ namespace Avalia.Urdal.API.Controllers
     {
         private readonly IDashboardServices _dashboardServices;
         private readonly IAuthServices _authServices;
+        private readonly IDashbaordCalenderService _dashbaordCalenderService;
         public DashboardController(IDashboardServices dashboardServices,
-            IAuthServices authServices)
+            IAuthServices authServices, IDashbaordCalenderService dashbaordCalenderService)
         {
             _dashboardServices = dashboardServices;
             _authServices = authServices;
+            _dashbaordCalenderService = dashbaordCalenderService;
         }
 
         [HttpGet]
@@ -136,6 +140,12 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             return searchResult;
+        }
+        [HttpGet]
+        [Route("get_project_resources_events")]
+        public ActionResult<ProjectResourceCalendar> ProjectResourceCalendarEvents(string startDate, string endDate)
+        {
+            return _dashbaordCalenderService.ProjectResourceCalendarEvents(startDate,endDate);
         }
     }
 }

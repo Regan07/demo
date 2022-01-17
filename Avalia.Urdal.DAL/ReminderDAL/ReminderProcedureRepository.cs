@@ -44,15 +44,33 @@ namespace Avalia.Urdal.DAL.ReminderDAL
         }
         public BankGuaranteeEmailData GetBank_Guarantee_EmailData(int id)
         {
-            string query = @"select ord.Number,CONCAT(customer.Email ,',',ProLead.Email)as ToEmailAddress from [Order]  ord
+            string query = @"select ord.Number,ProLead.Email as ToEmailAddress from [Order]  ord
                             inner join
-                            [Customer] as customer on customer.Id=ord.CustomerId and ord.id=@id
-                            inner join
-                            [User] as ProLead on ProLead.Id=ord.ProjectLead_Id";
+                            [User] as ProLead on ProLead.Id=ord.ProjectLead_Id and ord.id=@id";
 
             DynamicParameters parameters = new DynamicParameters();
             parameters.Add("@id", id);
             return _con.Query<BankGuaranteeEmailData>(query, parameters, commandType: CommandType.Text).FirstOrDefault();
+        }
+        public List<BankGuaranteeEmailData> GetOrderParticipantEmails_ByOrderId(int id)
+        {
+            string query = @"select ord.Number,ProLead.Email as ToEmailAddress from [Order]  ord
+                            inner join
+                            [User] as ProLead on ProLead.Id=ord.ProjectLead_Id and ord.id=@id
+                            union all
+                            select ord.Number,ProLead.Email as ToEmailAddress from [Order]  ord
+                                                        inner join
+                                                        [User] as ProLead on ProLead.Id=ord.Responsible_Id and ord.id=@id
+                             union all
+                            select ord.Number , ProLead.Email as ToEmailAddress from OrderParticipantStatus as ordStatus
+                                        inner join
+                                         [User] as ProLead on ProLead.Id=ordStatus.UserId and ordStatus.OrderId=@id
+			                             inner join 
+			                             [Order]  ord on ord.id=ordStatus.OrderId";
+
+            DynamicParameters parameters = new DynamicParameters();
+            parameters.Add("@id", id);
+            return _con.Query<BankGuaranteeEmailData>(query, parameters, commandType: CommandType.Text).ToList();
         }
         #endregion
         #region Get Messgae Body

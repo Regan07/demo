@@ -1,6 +1,7 @@
 ﻿using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
+using Avalia.Urdal.DTO.DashbaordCalender;
 using Avalia.Urdal.DTO.ToDo;
 using Dapper;
 using Microsoft.Extensions.Configuration;
@@ -219,6 +220,24 @@ namespace Avalia.Urdal.DAL
             return new ToDoResult { result = response, TotalRecords = _totalRecord };
         }
 
+        #endregion
+        #region DashbaordCalenderService
+        public List<ProjectResourceCalendar_dbresult> ProjectResourceCalendarEvents(string startDate,string endDate)
+        {
+            DynamicParameters parameters = new DynamicParameters();
+           
+            string query = @"select ord.Id as eventId,ord.Number, responsible.Id as resourceId,responsible.Name as Title, ord.StartDate from [Order]  ord
+            inner join
+            [User] as responsible on responsible.Id=ord.Responsible_Id and ord.Responsible_Id<>0 and ord.StartDate is not null ";
+            if (!string.IsNullOrEmpty(startDate) && !string.IsNullOrEmpty(endDate))
+            {
+                query = query + "  and ord.StartDate   between @startDate AND @endDate ";
+                parameters.Add("@startDate", startDate);
+                parameters.Add("@endDate", endDate);
+            }
+            query = query + " order by responsible.Name,ord.StartDate asc";
+            return _con.Query<ProjectResourceCalendar_dbresult>(query, parameters, commandType: CommandType.Text).ToList();
+        }
         #endregion
     }
 }
