@@ -23,7 +23,7 @@ namespace Avalia.Urdal.DTO.DashbaordCalender
     public class ResourceEvent
     {
         public string id { get; set; }
-        public List<string> resourceIds { get; set; }
+        public string resourceIds { get; set; }
         public string start { get; set; }
         public string title { get; set; }
     }
