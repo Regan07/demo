@@ -215,7 +215,7 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         _exitData.StartDate = obj.StartDate;
                     }
-                    
+                    _exitData.CompleteDate = null;
                 }
                 else if (obj.TaskStatus == "Completed")
                 {

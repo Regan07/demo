@@ -34,9 +34,9 @@ namespace Avalia.Urdal.API.Services.DashbaordCalender
                         resourceEvents.Add(new ResourceEvent
                         {
                             id=subItem.eventId,
-                            startDate=subItem.startDate,
+                            start=subItem.startDate,
                             title=subItem.number,
-                            resourceIds=subItem.resourceId
+                            resourceIds= subItem.resourceId
                         });
                     }
                 }
