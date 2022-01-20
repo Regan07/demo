@@ -16,7 +16,7 @@ namespace Avalia.Urdal.API.Controllers
     [ServiceFilter(typeof(WebVersionCheckingFilter))]
     [Route("api/[controller]")]
     [ApiController]
-    [Authorize]
+    //[Authorize]
     public class NotificationTemplateController : ControllerBase
     {
         private readonly INotificationTemplateService _notificationTemplateService;
