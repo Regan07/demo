@@ -30,7 +30,9 @@ namespace Avalia.Urdal.DAL.ReminderDAL
         }
         public List<NotificationsQueueEmailModel> GetNotificationsFromQueue()
         {
-            string query = "select Id,rel_id,notification_type from NotificationsQueueEmail where notification_status='pending'";
+            string query = @"select Id,rel_id,notification_type from NotificationsQueueEmail where notification_status='pending'
+                            union all
+                            select Id,rel_id,notification_type from NotificationsQueueEmail where notification_status='failed' and Number_Of_try!>3  and Notification_Type='" + Enum_NotificationCode .Due_Task_Reminder.ToString()+ "'";
             DynamicParameters parameters = new DynamicParameters();
             return _con.Query<NotificationsQueueEmailModel>(query, parameters, commandType: CommandType.Text).ToList();
         }
@@ -60,17 +62,32 @@ namespace Avalia.Urdal.DAL.ReminderDAL
                             union all
                             select ord.Number,ProLead.Email as ToEmailAddress from [Order]  ord
                                                         inner join
-                                                        [User] as ProLead on ProLead.Id=ord.Responsible_Id and ord.id=@id
+                                                        [User] as ProLead on ProLead.Id=ord.Responsible_Id and ProLead.BankGuaranteeNotify=1 and ord.id=@id
                              union all
                             select ord.Number , ProLead.Email as ToEmailAddress from OrderParticipantStatus as ordStatus
                                         inner join
                                          [User] as ProLead on ProLead.Id=ordStatus.UserId and ordStatus.OrderId=@id
 			                             inner join 
-			                             [Order]  ord on ord.id=ordStatus.OrderId";
+			                             [Order]  ord on ord.id=ordStatus.OrderId and ProLead.BankGuaranteeNotify=1";
 
             DynamicParameters parameters = new DynamicParameters();
             parameters.Add("@id", id);
             return _con.Query<BankGuaranteeEmailData>(query, parameters, commandType: CommandType.Text).ToList();
+        }
+        #endregion
+        #region ToDo Email data
+        public ToDoEmailData GetToDoEmails_ById(int id)
+        {
+            string query = @"SELECT toDo.TaskStatus,toDo.Title,toDo.DueDate,usr.Email as ToEmailAddress,usr.Name as FullName
+                          FROM [ToDo] as toDo
+                           inner join
+                           [User] as usr on usr.Id= toDo.AssignedTo and toDo.Id=@id
+                           and  toDo.DueDate is not null 
+                          and toDo.DueDate=CAST ((getdate()) AS DATE)";
+
+            DynamicParameters parameters = new DynamicParameters();
+            parameters.Add("@id", id);
+            return _con.Query<ToDoEmailData>(query, parameters, commandType: CommandType.Text).FirstOrDefault();
         }
         #endregion
         #region Get Messgae Body

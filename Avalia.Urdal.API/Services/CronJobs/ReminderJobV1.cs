@@ -23,7 +23,7 @@ namespace Avalia.Urdal.API.Services.CronJobs
         }
         public Task StartAsync(CancellationToken cancellationToken)
         {
-            _timer = new Timer(DoJob, null,0, (int)TimeSpanUtil.ConvertMinutesToMilliseconds(60));
+            _timer = new Timer(DoJob, null,0, (int)TimeSpanUtil.ConvertMinutesToMilliseconds(30));
             return Task.CompletedTask;
         }
         void DoJob(object state)
