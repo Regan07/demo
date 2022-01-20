@@ -93,7 +93,7 @@ namespace Avalia.Urdal.DAL.ReminderDAL
         #region Get Messgae Body
         public NotificationTemplate GetMessageBody(string TypeCode)
         {
-            string query = @"SELECT *  FROM [Urdal].[dbo].[NotificationTemplate] where TypeCode=@TypeCode";
+            string query = @"SELECT *  FROM [NotificationTemplate] where TypeCode=@TypeCode";
 
             DynamicParameters parameters = new DynamicParameters();
             parameters.Add("@TypeCode", TypeCode.ToString());
