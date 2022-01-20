@@ -35,11 +35,12 @@ namespace Avalia.Urdal.API.Services.CronJobs.Services.SendNotifications
         public void SetEmailNotification(NotificationsQueueEmailModel request)
         {
             var _data = _notificationsQueueEmail.GetById(request.Id);
+            //Bank_Guarantee
             if (request.notification_type.Trim() == Enum_NotificationCode.Bank_Guarantee.ToString())
             {
                 //send Bank Guarantee notifcation
                 UpdateNotificationStatus(_data, _in_process);
-                var result = SetBankGuarantee_NotificationEmail(_data);
+                var result = Send_BankGuarantee_NotificationEmail(_data);
                 if (result.status)
                 {
                     UpdateNotificationStatus(_data, _sent,result.errorMessage);
@@ -49,8 +50,23 @@ namespace Avalia.Urdal.API.Services.CronJobs.Services.SendNotifications
                     UpdateNotificationStatus(_data, _failed, result.errorMessage);
                 }
             }
+            //ToDo
+            else if (request.notification_type.Trim() == Enum_NotificationCode.Due_Task_Reminder.ToString())
+            {
+                //send Bank Guarantee notifcation
+                UpdateNotificationStatus(_data, _in_process);
+                var result = Send_ToDo_NotificationEmail(_data);
+                if (result.status)
+                {
+                    UpdateNotificationStatus(_data, _sent, result.errorMessage);
+                }
+                else
+                {
+                    UpdateNotificationStatus(_data, _failed, result.errorMessage);
+                }
+            }
         }
-        private ResultBase SetBankGuarantee_NotificationEmail(NotificationsQueueEmail model)
+        private ResultBase Send_BankGuarantee_NotificationEmail(NotificationsQueueEmail model)
         {
             ResultBase _emailResult = new ResultBase();
             string toEmailAddress = string.Empty;
@@ -86,6 +102,40 @@ namespace Avalia.Urdal.API.Services.CronJobs.Services.SendNotifications
             {
                 _emailResult.status = false;
                 _emailResult.errorMessage = "no email address is available for send an email for order id #" + model.Rel_Id.ToString();
+                return _emailResult;
+            }
+
+
+        }
+        private ResultBase Send_ToDo_NotificationEmail(NotificationsQueueEmail model)
+        {
+            ResultBase _emailResult = new ResultBase();
+            string toEmailAddress = string.Empty;
+            List<string> _toEmailList = new List<string>();
+
+            //
+            var todoData = _reminderProcedure.GetToDoEmails_ById(model.Rel_Id);
+            if (todoData != null)
+            {
+                toEmailAddress = todoData.ToEmailAddress;
+                _toEmailList.Add(todoData.ToEmailAddress);
+            }
+            if (_toEmailList.Count > 0)
+            {
+                //get email body
+                var _messageBody = _notificationTemplateService.GetNotificationTemplateByCode(Enum_NotificationCode.Due_Task_Reminder);
+
+                string _emailBody = _messageBody.EmailTemplate.Replace("{Task}", todoData.Title).Replace("{Name}", todoData.FullName);
+      
+                _emailResult = MailSender.SendMailWithReults(_smtpConfiguration, _smtpConfiguration.From, _toEmailList, null, null, "Task Due #" + todoData.Title, _emailBody, null);
+                _emailResult.errorMessage = _emailResult.errorMessage + "|" + toEmailAddress;
+                return _emailResult;
+
+            }
+            else
+            {
+                _emailResult.status = false;
+                _emailResult.errorMessage = "no email address is available for send an email for task id #" + model.Rel_Id.ToString();
                 return _emailResult;
             }
 

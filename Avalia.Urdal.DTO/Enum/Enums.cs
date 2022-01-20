@@ -2,6 +2,7 @@
 {
     public enum Enum_NotificationCode
     {
-        Bank_Guarantee
+        Bank_Guarantee,
+        Due_Task_Reminder
     }
 }
