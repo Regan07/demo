@@ -20,7 +20,7 @@ namespace Avalia.Urdal.DAL.AllChartsDAL
             _con = new SqlConnection(_configuration.GetConnectionString("DatabaseConnString"));
         }
 
-        public List<OrdersCost_Vs_Earning_Chart> GetOrdersCost_Vs_Earning_Chart(int orderId)
+        public List<OrdersCost_Vs_Earning_Chart> GetOrdersCost_Vs_Earning_Chart(int orderId,int year)
         {
           
             //TODO : After test, following query will convert in proc
@@ -31,9 +31,9 @@ namespace Avalia.Urdal.DAL.AllChartsDAL
                  Month(Invoice.Invoice_Date) as InvoiceMonth,
                  1 as RecordType
                  FROM OrderOverview     
-                 inner JOIN Invoice ON OrderOverview.Invoice_Id = Invoice.Id #queryWithOrderId     
+                 inner JOIN Invoice ON OrderOverview.Invoice_Id = Invoice.Id     
   
-                 where   OrderOverview.Number is not null 
+                 where   OrderOverview.Number is not null and Year(Invoice.Invoice_Date)=@Year  #queryWithOrderId 
                  group by  Month(Invoice.Invoice_Date) 
 
                  union all
@@ -46,10 +46,11 @@ namespace Avalia.Urdal.DAL.AllChartsDAL
                  FROM OrderOverview     
                  inner JOIN Invoice ON OrderOverview.Invoice_Id = Invoice.Id    
   
-                 where OrderOverview.Number is  null #queryWithOrderId     
+                 where OrderOverview.Number is  null  and Year(Invoice.Invoice_Date)=@Year #queryWithOrderId     
                  group by  Month(Invoice.Invoice_Date)";
 
             DynamicParameters parameters = new DynamicParameters();
+            parameters.Add("@Year", year);
             if (orderId > 0)
             {
                 query = query.Replace("#queryWithOrderId", " and  OrderOverview.Order_Id = @order_id ");
@@ -59,6 +60,7 @@ namespace Avalia.Urdal.DAL.AllChartsDAL
             {
                 query = query.Replace("#queryWithOrderId", " ");
             }
+
             return _con.Query<OrdersCost_Vs_Earning_Chart>(query, parameters, commandType: CommandType.Text).ToList();
         }
     }
