@@ -17,7 +17,7 @@ namespace Avalia.Urdal.API.Services
         {
             // Get the result from the static Dictionary.
             string result;
-            if (language.ToLower().Trim() == "en")
+            if (language.ToLower().Trim() == "no")
             {
                 if (_monthsNO.TryGetValue(month, out result))
                 {
