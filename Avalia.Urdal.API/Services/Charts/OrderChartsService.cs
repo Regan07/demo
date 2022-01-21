@@ -34,7 +34,7 @@ namespace Avalia.Urdal.API.Services.Charts
                    OrdersCost_Vs_Earning_Chart_xData _make_X_JsonData = new OrdersCost_Vs_Earning_Chart_xData();
                 //RecordType=1 Products
                 _make_X_JsonData.name = language == "en" ? LanguageTranslatorService.Cost_ProductsEN : LanguageTranslatorService.Cost_ProductsNO;
-                _make_X_JsonData.color = "#4F7942";
+               // _make_X_JsonData.color = "#4F7942";
                 List<decimal> _amount = new List<decimal>();
                 for (int InvoiceMonth = 1; InvoiceMonth <= 12; InvoiceMonth++)
                 {
@@ -56,7 +56,7 @@ namespace Avalia.Urdal.API.Services.Charts
             _make_X_JsonData = new OrdersCost_Vs_Earning_Chart_xData();
             _amount = new List<decimal>();
             _make_X_JsonData.name = language == "en" ? LanguageTranslatorService.Earning_ProductsEN : LanguageTranslatorService.Earning_ProductsNO;
-            _make_X_JsonData.color = "#008000";
+          ///  _make_X_JsonData.color = "#008000";
             for (int InvoiceMonth = 1; InvoiceMonth <= 12; InvoiceMonth++)
                 {
                             var item = result.Where(x => x.InvoiceMonth == InvoiceMonth && x.RecordType == 1).FirstOrDefault();
@@ -78,7 +78,7 @@ namespace Avalia.Urdal.API.Services.Charts
             _make_X_JsonData = new OrdersCost_Vs_Earning_Chart_xData();
             _amount = new List<decimal>();
             _make_X_JsonData.name = language == "en" ? LanguageTranslatorService.Cost_HoursEN : LanguageTranslatorService.Cost_HoursNO;
-            _make_X_JsonData.color = "#4CBB17";
+            //_make_X_JsonData.color = "#4CBB17";
             for (int InvoiceMonth = 1; InvoiceMonth <= 12; InvoiceMonth++)
                 {
                         var item = result.Where(x => x.InvoiceMonth == InvoiceMonth && x.RecordType ==0).FirstOrDefault();
@@ -99,7 +99,7 @@ namespace Avalia.Urdal.API.Services.Charts
             _make_X_JsonData = new OrdersCost_Vs_Earning_Chart_xData();
             _amount = new List<decimal>();
             _make_X_JsonData.name = language == "en" ? LanguageTranslatorService.Earning_HoursEN : LanguageTranslatorService.Earning_HoursNO;
-            _make_X_JsonData.color = "#90EE90";
+           // _make_X_JsonData.color = "#90EE90";
             for (int InvoiceMonth = 1; InvoiceMonth <= 12; InvoiceMonth++)
                 {
                

@@ -17,7 +17,7 @@ namespace Avalia.Urdal.API.Controllers
         /// 
         /// </summary>
         /// <param name="order_id"></param>
-        /// <param name="language">english =en/norwe                     gian=no</param>
+        /// <param name="language">english=en/norwegian=no</param>
         /// <returns></returns>
         [HttpGet]
         [Route("get_project_CostVsEarning_chart_data")]
