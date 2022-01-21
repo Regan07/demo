@@ -28,60 +28,95 @@ namespace Avalia.Urdal.API.Services.Charts
             decimal _sum_earning = 0;
             for (int InvoiceMonth = 1; InvoiceMonth <= 12; InvoiceMonth++)
             {
-                _categoriesData.Add(LanguageTranslatorService.GetMonthName(InvoiceMonth,language));
+                _categoriesData.Add(LanguageTranslatorService.GetMonthName(InvoiceMonth, language));
+            }
+ 
                    OrdersCost_Vs_Earning_Chart_xData _make_X_JsonData = new OrdersCost_Vs_Earning_Chart_xData();
                 //RecordType=1 Products
                 _make_X_JsonData.name = language == "en" ? LanguageTranslatorService.Cost_ProductsEN : LanguageTranslatorService.Cost_ProductsNO;
                 _make_X_JsonData.color = "#4F7942";
                 List<decimal> _amount = new List<decimal>();
-                foreach (var item in result.Where(x=>x.InvoiceMonth== InvoiceMonth && x.RecordType==1))
+                for (int InvoiceMonth = 1; InvoiceMonth <= 12; InvoiceMonth++)
                 {
-
-                    _amount.Add(item.Cost);
-                    _sum_cost = _sum_cost + item.Cost;
+                       var item = result.Where(x => x.InvoiceMonth == InvoiceMonth && x.RecordType == 1).FirstOrDefault();
+                        if (item != null)
+                        {
+                            _amount.Add(item.Cost);
+                            _sum_cost = _sum_cost + item.Cost;
+                        }
+                        else
+                        {
+                        _amount.Add(0);
+                        }
                 }
                 _make_X_JsonData.data = _amount;
                 _seriesData.Add(_make_X_JsonData);
 
-                //***********Earning Products
-                _make_X_JsonData = new OrdersCost_Vs_Earning_Chart_xData();
-                _amount = new List<decimal>();
-                _make_X_JsonData.name = language == "en" ? LanguageTranslatorService.Earning_ProductsEN : LanguageTranslatorService.Earning_ProductsNO;
-                _make_X_JsonData.color = "#008000";
-                foreach (var item in result.Where(x => x.InvoiceMonth == InvoiceMonth && x.RecordType == 1))
+            //***********Earning Products
+            _make_X_JsonData = new OrdersCost_Vs_Earning_Chart_xData();
+            _amount = new List<decimal>();
+            _make_X_JsonData.name = language == "en" ? LanguageTranslatorService.Earning_ProductsEN : LanguageTranslatorService.Earning_ProductsNO;
+            _make_X_JsonData.color = "#008000";
+            for (int InvoiceMonth = 1; InvoiceMonth <= 12; InvoiceMonth++)
                 {
-                    _amount.Add(item.Earning);
-                    _sum_earning = _sum_earning + item.Earning;
+                            var item = result.Where(x => x.InvoiceMonth == InvoiceMonth && x.RecordType == 1).FirstOrDefault();
+                            if (item != null)
+                            {
+                                _amount.Add(item.Earning);
+                                _sum_earning = _sum_earning + item.Earning;
+                            }
+                            else
+                            {
+                                _amount.Add(0);
+                            }
                 }
                 _make_X_JsonData.data = _amount;
                 _seriesData.Add(_make_X_JsonData);
 
-                //RecordType=0 hours
-                //***************Cost Hours
-                _make_X_JsonData = new OrdersCost_Vs_Earning_Chart_xData();
-                _amount = new List<decimal>();
-                _make_X_JsonData.name = language == "en" ? LanguageTranslatorService.Cost_HoursEN: LanguageTranslatorService.Cost_HoursNO;
-                _make_X_JsonData.color = "#4CBB17";
-                foreach (var item in result.Where(x => x.InvoiceMonth == InvoiceMonth && x.RecordType == 0))
+            //RecordType=0 hours
+            //***************Cost Hours
+            _make_X_JsonData = new OrdersCost_Vs_Earning_Chart_xData();
+            _amount = new List<decimal>();
+            _make_X_JsonData.name = language == "en" ? LanguageTranslatorService.Cost_HoursEN : LanguageTranslatorService.Cost_HoursNO;
+            _make_X_JsonData.color = "#4CBB17";
+            for (int InvoiceMonth = 1; InvoiceMonth <= 12; InvoiceMonth++)
                 {
-                    _amount.Add(item.Cost);
-                    _sum_cost = _sum_cost + item.Cost;
-                }
-                _make_X_JsonData.data = _amount;
-                _seriesData.Add(_make_X_JsonData);
-                //***********Earning Hours
-                _make_X_JsonData = new OrdersCost_Vs_Earning_Chart_xData();
-                _amount = new List<decimal>();
-                _make_X_JsonData.name = language == "en" ? LanguageTranslatorService.Earning_HoursEN : LanguageTranslatorService.Earning_HoursNO;
-                _make_X_JsonData.color = "#90EE90";
-                foreach (var item in result.Where(x => x.InvoiceMonth == InvoiceMonth && x.RecordType == 0))
-                {
-                    _amount.Add(item.Earning);
-                    _sum_earning = _sum_earning + item.Earning;
-                }
-                _make_X_JsonData.data = _amount;
-                _seriesData.Add(_make_X_JsonData);
+                        var item = result.Where(x => x.InvoiceMonth == InvoiceMonth && x.RecordType ==0).FirstOrDefault();
+                        if (item != null)
+                        {
+                            _amount.Add(item.Cost);
+                            _sum_cost = _sum_cost + item.Cost;
+                        }
+                        else
+                        {
+                            _amount.Add(0);
+                        }
             }
+                _make_X_JsonData.data = _amount;
+                _seriesData.Add(_make_X_JsonData);
+
+            //***********Earning Hours
+            _make_X_JsonData = new OrdersCost_Vs_Earning_Chart_xData();
+            _amount = new List<decimal>();
+            _make_X_JsonData.name = language == "en" ? LanguageTranslatorService.Earning_HoursEN : LanguageTranslatorService.Earning_HoursNO;
+            _make_X_JsonData.color = "#90EE90";
+            for (int InvoiceMonth = 1; InvoiceMonth <= 12; InvoiceMonth++)
+                {
+               
+                        var item = result.Where(x => x.InvoiceMonth == InvoiceMonth && x.RecordType == 0).FirstOrDefault();
+                        if (item != null)
+                        {
+                            _amount.Add(item.Earning);
+                            _sum_earning = _sum_earning + item.Earning;
+                        }
+                        else
+                        {
+                            _amount.Add(0);
+                        }
+            }
+                _make_X_JsonData.data = _amount;
+                _seriesData.Add(_make_X_JsonData);
+            
             response.series = _seriesData;
             response.categories = _categoriesData;
             response.sum_cost = _sum_cost;
