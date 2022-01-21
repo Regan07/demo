@@ -34,6 +34,8 @@ using Avalia.Urdal.DAL.ReminderDAL;
 using Avalia.Urdal.API.Services.NotificationServices;
 using Avalia.Urdal.API.Services.NotificationServices.NotificationTypeServices;
 using Avalia.Urdal.API.Services.DashbaordCalender;
+using Avalia.Urdal.DAL.AllChartsDAL;
+using Avalia.Urdal.API.Services.Charts;
 //using Quartz;
 
 namespace Avalia.Urdal.API
@@ -143,9 +145,10 @@ namespace Avalia.Urdal.API
             services.AddScoped<IChecklistApiServices, ChecklistApiServices>();
             services.AddSingleton<IErrorTrackerService, ErrorTrackerService>();
             services.AddScoped<INotificationTemplateService, NotificationTemplateService>();
-            services.AddScoped<IDashbaordCalenderService, DashbaordCalenderService>(); 
+            services.AddScoped<IDashbaordCalenderService, DashbaordCalenderService>();
+            services.AddScoped<IOrderChartsService, OrderChartsService>();
             //db entities
-
+            services.AddScoped<IAllChartsProcedureRepository, AllChartsProcedureRepository>();
             services.AddScoped<IDBProcedureRepository, DBProcedureRepository>();
 
             services.AddScoped<IDBRepository<SharePointSetting>, DBRepository<SharePointSetting>>();
