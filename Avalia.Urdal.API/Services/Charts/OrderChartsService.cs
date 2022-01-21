@@ -17,24 +17,24 @@ namespace Avalia.Urdal.API.Services.Charts
         public OrdersCost_Vs_Earning_ChartJsonData GetOrdersCostVsEarningChart(int orderId, string language)
         {
             List<OrdersCost_Vs_Earning_Chart> result = _dBChartsProcedureRepository.GetOrdersCost_Vs_Earning_Chart(orderId);
-            var _months = result.GroupBy(x => new { x.InvoiceMonth }).Select(r => new OrdersCost_Vs_Earning_Chart
-            {
-                InvoiceMonth = r.Key.InvoiceMonth
-            });
+            //var _months = result.GroupBy(x => new { x.InvoiceMonth }).Select(r => new OrdersCost_Vs_Earning_Chart
+            //{
+            //    InvoiceMonth = r.Key.InvoiceMonth
+            //});
             OrdersCost_Vs_Earning_ChartJsonData response = new OrdersCost_Vs_Earning_ChartJsonData();
             List<string> _categoriesData = new List<string>();
             List<OrdersCost_Vs_Earning_Chart_xData> _seriesData = new List<OrdersCost_Vs_Earning_Chart_xData>();
             decimal _sum_cost = 0;
             decimal _sum_earning = 0;
-            foreach (var month in _months.OrderBy(x=>x.InvoiceMonth))
+            for (int InvoiceMonth = 1; InvoiceMonth <= 12; InvoiceMonth++)
             {
-                _categoriesData.Add(LanguageTranslatorService.GetMonthName(month.InvoiceMonth,language));
+                _categoriesData.Add(LanguageTranslatorService.GetMonthName(InvoiceMonth,language));
                    OrdersCost_Vs_Earning_Chart_xData _make_X_JsonData = new OrdersCost_Vs_Earning_Chart_xData();
                 //RecordType=1 Products
                 _make_X_JsonData.name = language == "en" ? LanguageTranslatorService.Cost_ProductsEN : LanguageTranslatorService.Cost_ProductsNO;
                 _make_X_JsonData.color = "#4F7942";
                 List<decimal> _amount = new List<decimal>();
-                foreach (var item in result.Where(x=>x.InvoiceMonth==month.InvoiceMonth && x.RecordType==1))
+                foreach (var item in result.Where(x=>x.InvoiceMonth== InvoiceMonth && x.RecordType==1))
                 {
 
                     _amount.Add(item.Cost);
@@ -48,7 +48,7 @@ namespace Avalia.Urdal.API.Services.Charts
                 _amount = new List<decimal>();
                 _make_X_JsonData.name = language == "en" ? LanguageTranslatorService.Earning_ProductsEN : LanguageTranslatorService.Earning_ProductsNO;
                 _make_X_JsonData.color = "#008000";
-                foreach (var item in result.Where(x => x.InvoiceMonth == month.InvoiceMonth && x.RecordType == 1))
+                foreach (var item in result.Where(x => x.InvoiceMonth == InvoiceMonth && x.RecordType == 1))
                 {
                     _amount.Add(item.Earning);
                     _sum_earning = _sum_earning + item.Earning;
@@ -62,7 +62,7 @@ namespace Avalia.Urdal.API.Services.Charts
                 _amount = new List<decimal>();
                 _make_X_JsonData.name = language == "en" ? LanguageTranslatorService.Cost_HoursEN: LanguageTranslatorService.Cost_HoursNO;
                 _make_X_JsonData.color = "#4CBB17";
-                foreach (var item in result.Where(x => x.InvoiceMonth == month.InvoiceMonth && x.RecordType == 0))
+                foreach (var item in result.Where(x => x.InvoiceMonth == InvoiceMonth && x.RecordType == 0))
                 {
                     _amount.Add(item.Cost);
                     _sum_cost = _sum_cost + item.Cost;
@@ -74,7 +74,7 @@ namespace Avalia.Urdal.API.Services.Charts
                 _amount = new List<decimal>();
                 _make_X_JsonData.name = language == "en" ? LanguageTranslatorService.Earning_HoursEN : LanguageTranslatorService.Earning_HoursNO;
                 _make_X_JsonData.color = "#90EE90";
-                foreach (var item in result.Where(x => x.InvoiceMonth == month.InvoiceMonth && x.RecordType == 0))
+                foreach (var item in result.Where(x => x.InvoiceMonth == InvoiceMonth && x.RecordType == 0))
                 {
                     _amount.Add(item.Earning);
                     _sum_earning = _sum_earning + item.Earning;
