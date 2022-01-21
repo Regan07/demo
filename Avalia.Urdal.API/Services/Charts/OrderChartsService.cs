@@ -14,9 +14,9 @@ namespace Avalia.Urdal.API.Services.Charts
         {
             _dBChartsProcedureRepository = dBChartsProcedureRepository;
         }
-        public OrdersCost_Vs_Earning_ChartJsonData GetOrdersCostVsEarningChart(int orderId,int year, string language)
+        public OrdersCost_Vs_Earning_ChartJsonData GetOrdersCostVsEarningChart(int orderId, string language)
         {
-            List<OrdersCost_Vs_Earning_Chart> result = _dBChartsProcedureRepository.GetOrdersCost_Vs_Earning_Chart(orderId, year);
+            List<OrdersCost_Vs_Earning_Chart> result = _dBChartsProcedureRepository.GetOrdersCost_Vs_Earning_Chart(orderId);
             //var _months = result.GroupBy(x => new { x.InvoiceMonth }).Select(r => new OrdersCost_Vs_Earning_Chart
             //{
             //    InvoiceMonth = r.Key.InvoiceMonth
