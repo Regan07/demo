@@ -7,7 +7,7 @@ namespace Avalia.Urdal.API.Services
         public static string Cost_ProductsEN = "Cost Products";
         public static string Earning_ProductsEN = "Earning Products";
         public static string Cost_HoursEN = "Cost Hours";
-        public static string Earning_HoursEN = "Cost Earning";
+        public static string Earning_HoursEN = "Earning Hours";
 
         public static string Cost_ProductsNO = "Kostnadsprodukter";
         public static string Earning_ProductsNO = "Tjene produkter";
