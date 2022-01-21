@@ -13,7 +13,7 @@ namespace Avalia.Urdal.DTO.Charts
     public class OrdersCost_Vs_Earning_Chart_xData
     {
         public string name { get; set; }
-        public string color { get; set; }
+       // public string color { get; set; }
         public List<Decimal> data { get; set; }
     }
     public class OrdersCost_Vs_Earning_ChartJsonData
