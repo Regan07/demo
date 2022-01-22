@@ -1,4 +1,6 @@
-﻿namespace Avalia.Urdal.DTO
+﻿using System;
+
+namespace Avalia.Urdal.DTO
 {
     public class NotificationsQueueEmailModel
     {
@@ -20,6 +22,6 @@
     {
         public string TaskStatus { get; set; }
         public string Title { get; set; }
-        public string DueDate { get; set; }
+        public DateTime DueDate { get; set; }
     }
 }
