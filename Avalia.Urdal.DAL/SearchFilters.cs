@@ -16,6 +16,6 @@ namespace Avalia.Urdal.DAL
     {
         public int assignedTo { get; set; }
         public string taskStatus { get; set; }
-        public DateTime dueDate { get; set; }
+        public string dueDate { get; set; }
     }
 }
