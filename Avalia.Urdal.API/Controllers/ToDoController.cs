@@ -1,6 +1,7 @@
 ﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
@@ -69,7 +70,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("paginate_filter")]
         public ActionResult<ToDoResult> PaginateAndFilter(
             [FromServices] IDBProcedureRepository dBProcedureRepository,
-            ToDoPaginationRequest paginationRequest)
+            ToDoSearchRequest paginationRequest)
         {
             DynamicParameters parameters = new DynamicParameters();
             parameters.Add("@search", paginationRequest.search);
@@ -78,6 +79,10 @@ namespace Avalia.Urdal.API.Controllers
 
             parameters.Add("@sortcolumn", paginationRequest.sortBy);
             parameters.Add("@order", paginationRequest.descending);
+
+            parameters.Add("@assignedTo", paginationRequest.assignedTo);
+            parameters.Add("@taskStatus", paginationRequest.taskStatus);
+            parameters.Add("@dueDate", paginationRequest.dueDate);
             return dBProcedureRepository.GetToDoPaginationList(parameters);
         }
             [HttpPost]

@@ -217,6 +217,9 @@
     <None Update="Migrations\112_orderimages_table_creation.sql">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
+    <None Update="Migrations\129_updated_P_ToDoPaginate.sql">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
     <None Update="Migrations\128_alter_P_SetNotificationsInQueueEmail_v1.sql">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
