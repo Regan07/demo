@@ -81,7 +81,12 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@order", paginationRequest.descending);
 
             parameters.Add("@assignedTo", paginationRequest.assignedTo);
-            parameters.Add("@taskStatus", paginationRequest.taskStatus);
+            string _taskStatus = string.Empty;
+            if (paginationRequest.taskStatus != null && paginationRequest.taskStatus.Count > 0)
+            {
+                _taskStatus = string.Join(",", paginationRequest.taskStatus);
+            }
+            parameters.Add("@taskStatus", _taskStatus);
             parameters.Add("@dueDate", paginationRequest.dueDate);
             return dBProcedureRepository.GetToDoPaginationList(parameters);
         }

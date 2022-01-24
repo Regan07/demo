@@ -15,7 +15,7 @@ namespace Avalia.Urdal.DAL
     public class ToDoSearchRequest: SearchFilters
     {
         public int assignedTo { get; set; }
-        public string taskStatus { get; set; }
+        public List<string> taskStatus { get; set; }
         public string dueDate { get; set; }
     }
 }
