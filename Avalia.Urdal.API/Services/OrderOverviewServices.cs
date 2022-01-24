@@ -695,7 +695,7 @@ namespace Avalia.Urdal.API.Services
                             orderOverview.Entered_Qty = orderOverview.Qty;
                             orderOverview.To_Invoice = hour.To_Invoice != null ? (decimal)hour.To_Invoice : 0;
                             orderOverview.Net_Price = workTypeObj.Price != null ? (decimal)workTypeObj.Price : 0;
-
+                            orderOverview.Is_Hour_Or_UsedProduct = true;
                             orderOverview.Base_Price = workTypeObj.Sale_Price != null ? (decimal)workTypeObj.Sale_Price : 0;
                             orderOverview.Unit_Id = _configuration.GetValue<int>("Hours_Unit_Id");
                             var customerObj = getInvoiceCustomer(orderOverview.Order_Id);

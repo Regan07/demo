@@ -1,38 +1,95 @@
+ALTER PROCEDURE [dbo].[P_ToDoPaginate] -- P_ToDoPaginate 1,10,'','id',1,34,'' 
+    -- Add the parameters for the stored procedure here  
+    @offset int,  
+    @limit int,  
+    @search varchar(255),  
+    @sortcolumn varchar(50),  
+    @order int,
+	@AssignedTo int,
+	@TaskStatus varchar(200),
+	@DueDate date=null
+AS  
+BEGIN  
+    -- SET NOCOUNT ON added to prevent extra result sets from  
+    -- interfering with SELECT statements.  
+    SET NOCOUNT ON;  
+    ;WITH CTE_Results AS  
+    (  
+        SELECT  
+            tDo.Id,  
+            tDo.Title,  
+			usr.[Name] as assignedToName,
+			tDo.DueDate,
+            tDo.TaskStatus ,
+            tDo.IsNotificationSent,
+		  IIF(@AssignedTo = 0, @AssignedTo, tDo.AssignedTo) AS AssignedFilter,
+		  IIF(@TaskStatus = '', '', tDo.TaskStatus) AS TaskStatusFilter,
+		  IIF(@DueDate = '', @DueDate, tDo.DueDate) AS DueDateFilter
+			FROM ToDo  as tDo
+			inner join
+			[User] as usr on usr.Id=tDo.AssignedTo
+			 and 
+        (  
+        Title LIKE '%'+@search+'%'  OR 
+		TaskStatus LIKE '%'+@search+'%' OR
+		usr.[Name] LIKE '%'+@search+'%'  
+		)
+  
+    ORDER BY  
+    CASE WHEN @sortcolumn = 'id' AND @order = 0 THEN tDo.Id END ASC,  
+    CASE WHEN @sortcolumn = 'id' AND @order = 1 THEN tDo.Id END DESC,  
+    CASE WHEN @sortcolumn = 'title' AND @order = 0 THEN tDo.Title END ASC,  
+    CASE WHEN @sortcolumn = 'title' AND @order = 1 THEN tDo.Title END DESC,  
+    CASE WHEN @sortcolumn = 'taskStatus' AND @order = 0 THEN tDo.TaskStatus END ASC,  
+    CASE WHEN @sortcolumn = 'taskStatus' AND @order = 1 THEN tDo.TaskStatus END DESC ,
+	CASE WHEN @sortcolumn = 'assignedToName' AND @order = 0 THEN usr.[Name] END ASC,  
+    CASE WHEN @sortcolumn = 'assignedToName' AND @order = 1 THEN usr.[Name] END DESC 
+	offset @offset rows  
+    FETCH NEXT @limit rows only  
+   )
  
-ALTER Proc [dbo].[P_SetNotificationsInQueueEmail]
-as
-insert into NotificationsQueueEmail (rel_id,Notification_Type,Notification_Status,Created_On,Number_Of_try)
-select  ord.Id,'Bank_Guarantee' as Notification_Type,'pending' as Notification_Status,getdate() as Created_On,0  from [Order]  as ord
-WHERE NOT EXISTS
-(SELECT id  
-   FROM  NotificationsQueueEmail notfy
-   WHERE notfy.Rel_Id = ord.Id    and notfy.Notification_Type='Bank_Guarantee')
- and Bank_Guarantee_Date IS NOT NULL
-and Bank_Guarantee_Date=CAST (DATEADD(day,+10,GETDATE()) AS DATE)
+ SELECT * INTO #TempSearchData 
+  from CTE_Results   
+   where AssignedFilter = @AssignedTo 
+--and DueDate = @DueDate
+	--AND TaskStatus LIKE '%'+@TaskStatus+'%'
+		--AND (TaskStatus IN (SELECT * FROM [dbo].SplitString(@TaskStatus, ','))) 
+--if @AssignedTo<>0	
+--	begin
+--	delete from #TempLocation where AssignedFilter<>@AssignedTo
+--end
+if @TaskStatus<>''	
+	begin
+	delete from #TempSearchData where (TaskStatus not in (SELECT * FROM [dbo].SplitString(@TaskStatus, ','))) 
+	end
+if @DueDate<>null	
+	begin
+	delete from #TempSearchData where DueDate<>@DueDate
+	end
+ 
+select * from #TempSearchData
+drop table #TempSearchData
 
--- set notifications if is exists but Bank Guarantee date is changed
-insert into NotificationsQueueEmail (rel_id,Notification_Type,Notification_Status,Created_On,Number_Of_try)
-select  ord.Id,'Bank_Guarantee' as Notification_Type,'pending' as Notification_Status,getdate() as Created_On,0  from [Order]  as ord
-WHERE  EXISTS
-(SELECT id  
-   FROM  NotificationsQueueEmail notfy
-   WHERE notfy.Rel_Id = ord.Id    and notfy.Notification_Type='Bank_Guarantee'
-    and Bank_Guarantee_Date<>CAST (DATEADD(day,+10,notfy.Created_On) AS DATE)
-   )
- and Bank_Guarantee_Date IS NOT NULL
-and Bank_Guarantee_Date=CAST (DATEADD(day,+10,GETDATE()) AS DATE)
+ SELECT tDo.Id,tDo.TaskStatus,tDo.DueDate INTO #TempCount  from ToDo as tDo 
+    	inner join
+			[User] as usr on usr.Id=tDo.AssignedTo
+			 and 
+        (  
+        Title LIKE '%'+@search+'%'  
+        OR TaskStatus LIKE '%'+@search+'%'
+		OR usr.[Name] LIKE '%'+@search+'%'   )
 
----ToDO/Task Notifications
-insert into NotificationsQueueEmail (rel_id,Notification_Type,Notification_Status,Created_On,Number_Of_try)
-SELECT Id,'Due_Task_Reminder' as Notification_Type,'pending' as Notification_Status,getdate() as Created_On,0 
-  FROM  [ToDo] as toDo
+if @TaskStatus<>''	
+	begin
+	delete from #TempCount where (TaskStatus not in (SELECT * FROM [dbo].SplitString(@TaskStatus, ','))) 
+	end
+if @DueDate<>null	
+	begin
+	delete from #TempCount where DueDate<>@DueDate
+	end
+	
+select count(ID) as TotalRows from #TempCount
+drop table #TempCount
+END
 
-  WHERE  NOT EXISTS
-(SELECT id  
-   FROM  NotificationsQueueEmail notfy
-   WHERE notfy.Rel_Id = toDo.Id    and notfy.Notification_Type='Due_Task_Reminder'
-    and toDo.DueDate=CAST ((notfy.Created_On) AS DATE)  
-   )
-
- and DueDate is not null 
-  and DueDate=CAST ((getdate()) AS DATE) and toDo.TaskStatus not in ('Canceled','Closed','Hold','Completed')
+-- P_ToDoPaginate 1,10,'','id',1,0,'','2022-01-20'
