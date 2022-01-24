@@ -72,9 +72,17 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBProcedureRepository dBProcedureRepository,
             ToDoSearchRequest paginationRequest)
         {
+         int   start = paginationRequest.page;
+            int length = paginationRequest.rowsPerPage;
+            int offset = (start * length) - length;
+            if (offset < 0)
+            {
+                offset = 0;
+            }
+
             DynamicParameters parameters = new DynamicParameters();
             parameters.Add("@search", paginationRequest.search);
-            parameters.Add("@offset", paginationRequest.page);
+            parameters.Add("@offset", offset);
             parameters.Add("@limit", paginationRequest.rowsPerPage);
 
             parameters.Add("@sortcolumn", paginationRequest.sortBy);
@@ -87,7 +95,15 @@ namespace Avalia.Urdal.API.Controllers
                 _taskStatus = string.Join(",", paginationRequest.taskStatus);
             }
             parameters.Add("@taskStatus", _taskStatus);
-            parameters.Add("@dueDate", paginationRequest.dueDate);
+            if (string.IsNullOrEmpty(paginationRequest.dueDate))
+            {
+                parameters.Add("@dueDate", "");
+            }
+            else
+            {
+                parameters.Add("@dueDate", paginationRequest.dueDate);
+            }
+            
             return dBProcedureRepository.GetToDoPaginationList(parameters);
         }
             [HttpPost]
