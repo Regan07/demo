@@ -8,7 +8,7 @@ namespace Avalia.Urdal.DAL
     {
         public int page { get; set; }
         public int rowsPerPage { get; set; }
-        public int sortBy { get; set; }
+        public string sortBy { get; set; }
         public bool descending { get; set; }
         public string search { get; set; }
     }
