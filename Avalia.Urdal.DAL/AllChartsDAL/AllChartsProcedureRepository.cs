@@ -28,26 +28,26 @@ namespace Avalia.Urdal.DAL.AllChartsDAL
                  SELECT     
                  sum(OrderOverview.Cost) as Cost,    
                  sum( OrderOverview.DB) as Earning  ,  
-                 Month(Invoice.Invoice_Date) as InvoiceMonth,
+                 Month(OrderOverview.Created_On) as InvoiceMonth,
                  1 as RecordType
                  FROM OrderOverview     
-                 inner JOIN Invoice ON OrderOverview.Invoice_Id = Invoice.Id     
+                -- inner JOIN Invoice ON OrderOverview.Invoice_Id = Invoice.Id     
   
-                 where   OrderOverview.Number is not null   #queryWithOrderId 
-                 group by  Month(Invoice.Invoice_Date) 
+                 where  isnull(Is_Hour_Or_UsedProduct,0)!=1   #queryWithOrderId 
+                 group by  Month(OrderOverview.Created_On) 
 
                  union all
 
                  SELECT     
                  sum(OrderOverview.Cost) as Cost,    
                  sum( OrderOverview.DB) as Earning  ,  
-                 Month(Invoice.Invoice_Date) as InvoiceMonth,
+                 Month(OrderOverview.Created_On) as InvoiceMonth,
                  0 as RecordType
                  FROM OrderOverview     
-                 inner JOIN Invoice ON OrderOverview.Invoice_Id = Invoice.Id    
+                 --inner JOIN Invoice ON OrderOverview.Invoice_Id = Invoice.Id    
   
-                 where OrderOverview.Number is  null   #queryWithOrderId     
-                 group by  Month(Invoice.Invoice_Date)";
+                 where    Is_Hour_Or_UsedProduct=1   #queryWithOrderId     
+                 group by  Month(OrderOverview.Created_On)";
 
             DynamicParameters parameters = new DynamicParameters();
           //  parameters.Add("@Year", year);

@@ -1,6 +1,7 @@
 ﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
@@ -69,15 +70,40 @@ namespace Avalia.Urdal.API.Controllers
         [Route("paginate_filter")]
         public ActionResult<ToDoResult> PaginateAndFilter(
             [FromServices] IDBProcedureRepository dBProcedureRepository,
-            ToDoPaginationRequest paginationRequest)
+            ToDoSearchRequest paginationRequest)
         {
+         int   start = paginationRequest.page;
+            int length = paginationRequest.rowsPerPage;
+            int offset = (start * length) - length;
+            if (offset < 0)
+            {
+                offset = 0;
+            }
+
             DynamicParameters parameters = new DynamicParameters();
             parameters.Add("@search", paginationRequest.search);
-            parameters.Add("@offset", paginationRequest.page);
+            parameters.Add("@offset", offset);
             parameters.Add("@limit", paginationRequest.rowsPerPage);
 
             parameters.Add("@sortcolumn", paginationRequest.sortBy);
             parameters.Add("@order", paginationRequest.descending);
+
+            parameters.Add("@assignedTo", paginationRequest.assignedTo);
+            string _taskStatus = string.Empty;
+            if (paginationRequest.taskStatus != null && paginationRequest.taskStatus.Count > 0)
+            {
+                _taskStatus = string.Join(",", paginationRequest.taskStatus);
+            }
+            parameters.Add("@taskStatus", _taskStatus);
+            if (string.IsNullOrEmpty(paginationRequest.dueDate))
+            {
+                parameters.Add("@dueDate", "");
+            }
+            else
+            {
+                parameters.Add("@dueDate", paginationRequest.dueDate);
+            }
+            
             return dBProcedureRepository.GetToDoPaginationList(parameters);
         }
             [HttpPost]

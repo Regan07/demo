@@ -1,0 +1,21 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Text;
+
+namespace Avalia.Urdal.DAL
+{
+    public class SearchFilters
+    {
+        public int page { get; set; }
+        public int rowsPerPage { get; set; }
+        public string sortBy { get; set; }
+        public bool descending { get; set; }
+        public string search { get; set; }
+    }
+    public class ToDoSearchRequest: SearchFilters
+    {
+        public int assignedTo { get; set; }
+        public List<string> taskStatus { get; set; }
+        public string dueDate { get; set; }
+    }
+}
