@@ -78,8 +78,10 @@ namespace Avalia.Urdal.DAL.ReminderDAL
         #region ToDo Email data
         public ToDoEmailData GetToDoEmails_ById(int id)
         {
-            string query = @"SELECT toDo.TaskStatus,toDo.Title,toDo.DueDate,usr.Email as ToEmailAddress,usr.Name as FullName
+            string query = @"SELECT ToStatusType.Name as TaskStatus,toDo.Title,toDo.DueDate,usr.Email as ToEmailAddress,usr.Name as FullName
                           FROM [ToDo] as toDo
+                            inner join
+							ToDoStatusType as ToStatusType on ToStatusType.Id=toDo.TaskStatusId
                            inner join
                            [User] as usr on usr.Id= toDo.AssignedTo and toDo.Id=@id
                            and  toDo.DueDate is not null 

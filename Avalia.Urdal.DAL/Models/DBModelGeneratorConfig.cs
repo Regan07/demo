@@ -239,7 +239,6 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Id { get; set; }
         public virtual int? ToDoListId { get; set; }
         public virtual string Title { get; set; }
-        public virtual string TaskStatus { get; set; }
         public virtual DateTime? StartDate { get; set; }
         public virtual DateTime? CompleteDate { get; set; }
         public virtual string Description { get; set; }
@@ -257,6 +256,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? AssignedTo { get; set; }
         public virtual DateTime? AssignedDate { get; set; }
         public virtual bool? IsActive { get; set; }
+        public virtual int? TaskStatusId { get; set; }
     }
 
     /// <summary>
