@@ -596,6 +596,22 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the ToDoStatusType table.
+    /// </summary>
+    [Table("ToDoStatusType", Schema = "dbo")]
+    public partial class ToDoStatusType
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual bool? IsActive { get; set; }
+        public virtual bool? IsDefault { get; set; }
+        public virtual bool? IsIncludeDueNotification { get; set; }
+        public virtual int? Position { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the ChemicalListAttachment table.
     /// </summary>
     [Table("ChemicalListAttachment", Schema = "dbo")]

@@ -199,6 +199,9 @@
     <None Update="Migrations\105_alter_building_sp.sql">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
+    <None Update="Migrations\130_ToDoType_Table_creation.sql">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
     <None Update="Migrations\111_modify_user_tbl_added_new_colms_.sql">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>

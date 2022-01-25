@@ -279,6 +279,9 @@ namespace Avalia.Urdal.API
 
             services.AddScoped<IDBRepository<OrderStandard>, DBRepository<OrderStandard>>();
             services.AddScoped<IPDOData<OrderStandard>, PDOData<OrderStandard>>();
+
+            services.AddScoped<IDBRepository<ToDoStatusType>, DBRepository<ToDoStatusType>>();
+            services.AddScoped<IPDOData<ToDoStatusType>, PDOData<ToDoStatusType>>();
             //OrderImage
             services.AddScoped<IDBRepository<OrderImage>, DBRepository<OrderImage>>();
             services.AddScoped<IPDOData<OrderImage>, PDOData<OrderImage>>();

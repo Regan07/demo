@@ -16,10 +16,10 @@ namespace Avalia.Urdal.API.Controllers
     [Route("api/[controller]")]
     [ApiController]
     
-    public class ToDoTypeController : ControllerBase
+    public class ToDoListTypeController : ControllerBase
     {
         private readonly IDBRepository<ToDoList> _toDoList;
-        public ToDoTypeController(IDBRepository<ToDoList> toDoList)
+        public ToDoListTypeController(IDBRepository<ToDoList> toDoList)
         {
             _toDoList = toDoList;
         }
