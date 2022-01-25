@@ -63,5 +63,49 @@ namespace Avalia.Urdal.DAL.AllChartsDAL
 
             return _con.Query<OrdersCost_Vs_Earning_Chart>(query, parameters, commandType: CommandType.Text).ToList();
         }
+
+        public List<SalePerformanceModel> GetSalePerformanceChartData()
+        {
+
+            //TODO : After test, following query will convert in proc
+            string query = @"SELECT   [Product_Id],
+                      SUM(Cost) as Sale,
+	                  prd.Name,
+	                  Month(inv.CreatedOn) as InvoiceMonth
+      
+                  FROM  [InvoiceItem] as invItem
+                  inner join Invoice as inv on inv.Id=invItem.Invoice_Id and Month(inv.CreatedOn) is not null and  Year(inv.CreatedOn)=Year(getdate())
+                  inner join 
+
+                  Product as prd on prd.Id=invItem.Product_Id
+                  and [Product_Id] is not null
+                  group by [Product_Id] , prd.Name,Month(inv.CreatedOn)";
+
+            DynamicParameters parameters = new DynamicParameters();
+
+            return _con.Query<SalePerformanceModel>(query, parameters, commandType: CommandType.Text).ToList();
+        }
+        public List<DashboardSaleModel> GetDashboardSaleData()
+        {
+
+            //TODO : After test, following query will convert in proc
+            string query = @"SELECT    
+                       isnull(SUM(Grand_Total),0) as TotalValue, 1 as RecordType
+	  
+                  FROM  [Invoice] as inv
+                 where Year(inv.CreatedOn) =Year(getdate())
+                  union all
+                  SELECT    
+                      isnull(SUM(Grand_Total),0) as TotalValue, 2 as RecordType
+	  
+                  FROM  [Invoice] as inv
+                 where month(inv.CreatedOn) =month(getdate())and Year(inv.CreatedOn) =Year(getdate())
+                 union all
+                 select  100 as TotalValue, 3 as RecordType";
+
+            DynamicParameters parameters = new DynamicParameters();
+
+            return _con.Query<DashboardSaleModel>(query, parameters, commandType: CommandType.Text).ToList();
+        }
     }
 }

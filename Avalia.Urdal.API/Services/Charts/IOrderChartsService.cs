@@ -3,6 +3,9 @@ namespace Avalia.Urdal.API.Services.Charts
 {
     public interface IOrderChartsService
     {
-        OrdersCost_Vs_Earning_ChartJsonData GetOrdersCostVsEarningChart(int orderId,string language);
+        Base_ChartJsonData GetOrdersCostVsEarningChart(int orderId,string language);
+        Base_ChartJsonData GetSalePerformanceChartData(string language);
+        Base_DonutChartJsonData GetTopProductsSaleChartData();
+        DashboardSaleData GetDashboardSaleData();
     }
 }

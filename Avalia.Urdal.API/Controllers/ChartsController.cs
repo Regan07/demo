@@ -21,9 +21,21 @@ namespace Avalia.Urdal.API.Controllers
         /// <returns></returns>
         [HttpGet]
         [Route("get_project_CostVsEarning_chart_data")]
-        public ActionResult<OrdersCost_Vs_Earning_ChartJsonData> ProjectResourceCalendarEvents(int order_id,string language = "en")
+        public ActionResult<Base_ChartJsonData> GetOrdersCostVsEarningChart(int order_id,string language = "en")
         {
             return _orderChartsService.GetOrdersCostVsEarningChart(order_id, language);
+        }
+        [HttpGet]
+        [Route("get_sale_performance_chart_data")]
+        public ActionResult<Base_ChartJsonData> GetSalePerformanceChartData( string language = "en")
+        {
+            return _orderChartsService.GetSalePerformanceChartData( language);
+        }
+        [HttpGet]
+        [Route("get_top_products_sale_chart_data")]
+        public ActionResult<Base_DonutChartJsonData> GetTopProductsSaleChartData()
+        {
+            return _orderChartsService.GetTopProductsSaleChartData();
         }
     }
 }
