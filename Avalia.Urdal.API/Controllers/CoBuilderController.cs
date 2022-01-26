@@ -23,16 +23,18 @@ namespace Avalia.Urdal.API.Controllers
         }
         [HttpPost]
         [Route("sync_coBuilder_docs")]
-        public async Task<ActionResult<bool>> SyncDocumentFromCoBuilder(string productNumber,int orderId)
+        public async Task<ActionResult<bool>> SyncDocumentFromCoBuilder(List<string> productNumbers,int orderId)
         {
-            if (string.IsNullOrEmpty(productNumber))
-            {
-                return false;
-            }
+          
             string sharePointId = _orderRepository.GetSingle(x => x.Id == orderId).SharePoint_Id ?? "";
             if (!string.IsNullOrEmpty(sharePointId))
             {
-                return await _coBuilderService.SyncDocumentFromCoBuilder(productNumber, sharePointId);
+                foreach (var productNumber in productNumbers)
+                {
+                     await _coBuilderService.SyncDocumentFromCoBuilder(productNumber, sharePointId);
+                }
+                return true;
+               
             }
             return false;
         }
