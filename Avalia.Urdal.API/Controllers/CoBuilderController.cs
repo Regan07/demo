@@ -26,7 +26,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<bool>> SyncDocumentFromCoBuilder(List<string> productNumbers,string orderId)
         {
           
-            string sharePointId = _orderRepository.GetSingle(x => x.Id == Convert.ToInt32(orderId)).SharePoint_Id ?? "";
+            string sharePointId = _orderRepository.GetSingle(x => x.Id == Convert.ToInt32(orderId)).CoBuilder_Folder_SharePoint_Id ?? "";
             if (!string.IsNullOrEmpty(sharePointId))
             {
                 foreach (var productNumber in productNumbers)
