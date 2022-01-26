@@ -1,4 +1,5 @@
-﻿using Avalia.Urdal.API.Services.CoBuilder;
+﻿using Avalia.Urdal.API.Models.CoBuilder;
+using Avalia.Urdal.API.Services.CoBuilder;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Microsoft.AspNetCore.Http;
@@ -23,13 +24,16 @@ namespace Avalia.Urdal.API.Controllers
         }
         [HttpPost]
         [Route("sync_coBuilder_docs")]
-        public async Task<ActionResult<bool>> SyncDocumentFromCoBuilder(List<string> productNumbers,string orderId)
+        public async Task<ActionResult<bool>> SyncDocumentFromCoBuilder(CoBuilderRequest request)
         {
-          
-            string sharePointId = _orderRepository.GetSingle(x => x.Id == Convert.ToInt32(orderId)).CoBuilder_Folder_SharePoint_Id ?? "";
+            if (request.productNumbers.Count == 0)
+            {
+                return false;
+            }
+            string sharePointId = _orderRepository.GetSingle(x => x.Id == Convert.ToInt32(request.orderId)).CoBuilder_Folder_SharePoint_Id ?? "";
             if (!string.IsNullOrEmpty(sharePointId))
             {
-                foreach (var productNumber in productNumbers)
+                foreach (var productNumber in request.productNumbers)
                 {
                      await _coBuilderService.SyncDocumentFromCoBuilder(productNumber, sharePointId);
                 }
