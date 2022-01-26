@@ -1,8 +1,10 @@
 ﻿using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.DAL.AllChartsDAL;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO.Charts;
 using Dapper;
 using System;
 using System.Collections.Generic;
@@ -20,13 +22,15 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Hour> _hoursRepository;
         private readonly IDBRepository<Invoice> _invoicesRepository;
         private readonly IDBProcedureRepository _dBProcedureRepository;
+        private readonly IAllChartsProcedureRepository _dBChartsProcedureRepository;
         public DashboardServices(
             IAuthServices authServices,
             IDBRepository<Customer> customersRepository,
             IDBRepository<Order> ordersRepository,
             IDBRepository<Hour> hoursRepository,
             IDBRepository<Invoice> invoicesRepository,
-            IDBProcedureRepository dBProcedureRepository)
+            IDBProcedureRepository dBProcedureRepository,
+            IAllChartsProcedureRepository dBChartsProcedureRepository)
         {
             _authServices = authServices;
             _customersRepository = customersRepository;
@@ -34,6 +38,7 @@ namespace Avalia.Urdal.API.Services
             _hoursRepository = hoursRepository;
             _invoicesRepository = invoicesRepository;
             _dBProcedureRepository = dBProcedureRepository;
+            _dBChartsProcedureRepository = dBChartsProcedureRepository;
         }
 
         public DashboardWrapper GetDashboard()
@@ -93,6 +98,13 @@ namespace Avalia.Urdal.API.Services
             var unAssignedOrders = allOrders.Where(x => x.Status != null && x.Status == Constants.CUSTOMER_ORDER_STATE_TO_BE_ASSIGNED);
             dashboardWidetResult.TotalUnAssignedOrders = unAssignedOrders.Count();
 
+            List<DashboardSaleModel> result = _dBChartsProcedureRepository.GetDashboardSaleData();
+            if (result != null)
+            {
+                dashboardWidetResult.ThisMonthSale = result.Where(c => c.RecordType == 1).FirstOrDefault().TotalValue;
+                dashboardWidetResult.ThisYearSale = result.Where(c => c.RecordType == 2).FirstOrDefault().TotalValue;
+                dashboardWidetResult.TotalOfferValue = result.Where(c => c.RecordType == 3).FirstOrDefault().TotalValue;
+            }
             return dashboardWidetResult;
         }
 

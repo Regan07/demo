@@ -239,7 +239,6 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Id { get; set; }
         public virtual int? ToDoListId { get; set; }
         public virtual string Title { get; set; }
-        public virtual string TaskStatus { get; set; }
         public virtual DateTime? StartDate { get; set; }
         public virtual DateTime? CompleteDate { get; set; }
         public virtual string Description { get; set; }
@@ -257,6 +256,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? AssignedTo { get; set; }
         public virtual DateTime? AssignedDate { get; set; }
         public virtual bool? IsActive { get; set; }
+        public virtual int? TaskStatusId { get; set; }
     }
 
     /// <summary>
@@ -593,6 +593,22 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Note { get; set; }
         public virtual string SharePoint_Link { get; set; }
         public virtual string SharePoint_Id { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the ToDoStatusType table.
+    /// </summary>
+    [Table("ToDoStatusType", Schema = "dbo")]
+    public partial class ToDoStatusType
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual bool? IsActive { get; set; }
+        public virtual bool? IsDefault { get; set; }
+        public virtual bool? IsIncludeDueNotification { get; set; }
+        public virtual int? Position { get; set; }
     }
 
     /// <summary>
@@ -1534,6 +1550,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? Bank_Guarantee_Date { get; set; }
         public virtual string Images_Folder_SharePoint_Id { get; set; }
         public virtual string Images_Folder_SharePoint_Link { get; set; }
+        public virtual string CoBuilder_Folder_SharePoint_Id { get; set; }
+        public virtual string CoBuilder_Folder_SharePoint_Link { get; set; }
     }
 
     /// <summary>

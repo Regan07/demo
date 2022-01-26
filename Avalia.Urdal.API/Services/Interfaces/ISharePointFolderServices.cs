@@ -10,6 +10,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
     {
         Order SyncOrderFolder(Order obj);
         Order SyncOrderImagesFolder(Order obj);
+        Order SyncOrderCoBuilderFolder(Order obj);
         Customer SyncCustomerFolder(Customer obj);
         Equipment SyncEquipmentFolder(Equipment obj);
         Building SyncBuildingFolder(Building obj);

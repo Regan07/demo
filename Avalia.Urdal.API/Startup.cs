@@ -36,6 +36,8 @@ using Avalia.Urdal.API.Services.NotificationServices.NotificationTypeServices;
 using Avalia.Urdal.API.Services.DashbaordCalender;
 using Avalia.Urdal.DAL.AllChartsDAL;
 using Avalia.Urdal.API.Services.Charts;
+using Avalia.Urdal.API.Models.CoBuilder.Configurations;
+using Avalia.Urdal.API.Services.CoBuilder;
 //using Quartz;
 
 namespace Avalia.Urdal.API
@@ -118,7 +120,7 @@ namespace Avalia.Urdal.API
             services.AddSingleton<IPowerOfficeConfiguration>(Configuration.GetSection("PowerOfficeConfiguration").Get<PowerOfficeConfiguration>());
             services.AddSingleton<IGraphAPIConfiguration>(Configuration.GetSection("GraphAPIConfig").Get<GraphAPIConfiguration>());
             services.AddSingleton<IChecklistApiConfiguration>(Configuration.GetSection("ChecklistApiConfiguration").Get<ChecklistApiConfiguration>());
-
+            services.AddSingleton<ICoBuilderAPIConfiguration>(Configuration.GetSection("CoBuilderAPIConfiguration").Get<CoBuilderAPIConfiguration>());
             // services.AddSingleton<ISharePointServices, SharePointServices>();
 
             services.AddScoped<WebVersionCheckingFilter>();
@@ -147,6 +149,7 @@ namespace Avalia.Urdal.API
             services.AddScoped<INotificationTemplateService, NotificationTemplateService>();
             services.AddScoped<IDashbaordCalenderService, DashbaordCalenderService>();
             services.AddScoped<IOrderChartsService, OrderChartsService>();
+            services.AddScoped<ICoBuilderService, CoBuilderService>(); 
             //db entities
             services.AddScoped<IAllChartsProcedureRepository, AllChartsProcedureRepository>();
             services.AddScoped<IDBProcedureRepository, DBProcedureRepository>();
@@ -279,6 +282,9 @@ namespace Avalia.Urdal.API
 
             services.AddScoped<IDBRepository<OrderStandard>, DBRepository<OrderStandard>>();
             services.AddScoped<IPDOData<OrderStandard>, PDOData<OrderStandard>>();
+
+            services.AddScoped<IDBRepository<ToDoStatusType>, DBRepository<ToDoStatusType>>();
+            services.AddScoped<IPDOData<ToDoStatusType>, PDOData<ToDoStatusType>>();
             //OrderImage
             services.AddScoped<IDBRepository<OrderImage>, DBRepository<OrderImage>>();
             services.AddScoped<IPDOData<OrderImage>, PDOData<OrderImage>>();

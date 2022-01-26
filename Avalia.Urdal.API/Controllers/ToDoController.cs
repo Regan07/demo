@@ -20,7 +20,7 @@ using static Avalia.Urdal.API.Models.PaginationWrapper;
 
 namespace Avalia.Urdal.API.Controllers
 {
-   // [Authorize]
+    [Authorize]
     [ServiceFilter(typeof(WebVersionCheckingFilter))]
     [Route("api/[controller]")]
     [ApiController]
@@ -51,12 +51,6 @@ namespace Avalia.Urdal.API.Controllers
             {
                 return NotFound();
             }
-        }
-        [HttpGet]
-        [Route("GetToDoStatusType")]
-        public ActionResult<List<ToDoStatusTypeModel>> GetToDoStatusType()
-        {
-            return getToDoStatus();
         }
         [HttpPost]
         [Route("query")]
@@ -114,36 +108,37 @@ namespace Avalia.Urdal.API.Controllers
             obj.ReminderMe = false;
             obj.IsReminderSent = false;
             obj.AddToMyDay = false;
+            
             //  obj.TaskStatus = "New";
-            if (obj.TaskStatus == "In Process")
-            {
-                if (obj.StartDate == null)
-                {
-                    obj.StartDate = DateTime.Now;
-                }
-                else
-                {
-                    obj.StartDate = obj.StartDate;
-                }
+            //if (obj.TaskStatus == "In Process")
+            //{
+            //    if (obj.StartDate == null)
+            //    {
+            //        obj.StartDate = DateTime.Now;
+            //    }
+            //    else
+            //    {
+            //        obj.StartDate = obj.StartDate;
+            //    }
 
-            }
-            else if (obj.TaskStatus == "Completed")
-            {
-                if (obj.CompleteDate == null)
-                {
-                    obj.CompleteDate = DateTime.Now;
-                }
-                else
-                {
-                    obj.CompleteDate = obj.CompleteDate;
-                }
-            }
+            //}
+            //else if (obj.TaskStatus == "Completed")
+            //{
+            //    if (obj.CompleteDate == null)
+            //    {
+            //        obj.CompleteDate = DateTime.Now;
+            //    }
+            //    else
+            //    {
+            //        obj.CompleteDate = obj.CompleteDate;
+            //    }
+            //}
             var newObj = _toDoList.Add(obj);
             return newObj;
         }
         [HttpPost]
         [Route("UpdateToDoStatus")]
-        public ActionResult<ToDo> UpdateToDoStatus(int id, String TaskStatus)
+        public ActionResult<ToDo> UpdateToDoStatus(int id, int TaskStatusId)
         {
             var _exitData = _toDoList.GetSingle(x => x.Id == id);
             if (_exitData != null)
@@ -151,15 +146,7 @@ namespace Avalia.Urdal.API.Controllers
                 _exitData.UpdatedBy = _authServices.GetUserId();
                 _exitData.UpdatedDate = DateTime.Now;
                 
-                _exitData.TaskStatus = TaskStatus;
-                if (TaskStatus == "In Process")
-                {
-                    _exitData.StartDate = DateTime.Now;
-                }
-                else if (TaskStatus == "Completed")
-                {
-                    _exitData.CompleteDate = DateTime.Now;
-                }
+                _exitData.TaskStatusId = TaskStatusId;
                 var newObj = _toDoList.Add(_exitData);
                 return newObj;
             }
@@ -221,7 +208,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 _exitData.Title = obj.Title;
                 _exitData.Description = obj.Description;
-                _exitData.TaskStatus = obj.TaskStatus;
+                _exitData.TaskStatusId = obj.TaskStatusId;
                 _exitData.ToDoListId = obj.ToDoListId;
                 _exitData.UpdatedBy = _authServices.GetUserId();
                 _exitData.UpdatedDate = DateTime.Now;
@@ -231,29 +218,29 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     _exitData.AssignedDate = DateTime.Now;
                 }
-                if (obj.TaskStatus == "In Process")
-                {
-                    if (obj.StartDate == null)
-                    {
-                        _exitData.StartDate = DateTime.Now;
-                    }
-                    else
-                    {
-                        _exitData.StartDate = obj.StartDate;
-                    }
-                    _exitData.CompleteDate = null;
-                }
-                else if (obj.TaskStatus == "Completed")
-                {
-                    if (obj.CompleteDate == null)
-                    {
-                        _exitData.CompleteDate = DateTime.Now;
-                    }
-                    else
-                    {
-                        _exitData.CompleteDate = obj.CompleteDate;
-                    }
-                }
+                //if (obj.TaskStatus == "In Process")
+                //{
+                //    if (obj.StartDate == null)
+                //    {
+                //        _exitData.StartDate = DateTime.Now;
+                //    }
+                //    else
+                //    {
+                //        _exitData.StartDate = obj.StartDate;
+                //    }
+                //    _exitData.CompleteDate = null;
+                //}
+                //else if (obj.TaskStatus == "Completed")
+                //{
+                //    if (obj.CompleteDate == null)
+                //    {
+                //        _exitData.CompleteDate = DateTime.Now;
+                //    }
+                //    else
+                //    {
+                //        _exitData.CompleteDate = obj.CompleteDate;
+                //    }
+                //}
                 var newObj = _toDoList.Update(_exitData);
                 return newObj;
             }

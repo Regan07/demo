@@ -68,7 +68,8 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<User> usersRepository,
             IDBRepository<OrderOverview> orderOverviewRepository,
             ISharePointFolderServices sharePointFolderServices,
-            IDBRepository<OrderParticipantStatu> orderParticipantStatusRepository)
+            IDBRepository<OrderParticipantStatu> orderParticipantStatusRepository
+           )
         {
             _dBRepository = dBRepository;
             _authServices = authServices;
@@ -86,7 +87,6 @@ namespace Avalia.Urdal.API.Controllers
             _sharePointFolderServices = sharePointFolderServices;
             _orderOverviewRepository = orderOverviewRepository;
             _orderParticipantStatusRepository = orderParticipantStatusRepository;
-
             userId = _authServices.GetUserId();
         }
 
@@ -734,11 +734,12 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     order = _sharePointFolderServices.SyncOrderFolder(order);
                 }
-                // Now images will store on server 
-                //if (string.IsNullOrEmpty(order.Images_Folder_SharePoint_Id))
-                //{
-                //    order = _sharePointFolderServices.SyncOrderImagesFolder(order);
-                //}
+                // Now CoBuilder_Folder will store on server 
+                if (string.IsNullOrEmpty(order.CoBuilder_Folder_SharePoint_Id))
+                {
+                    order = _sharePointFolderServices.SyncOrderCoBuilderFolder(order);
+                }
+               
                 if (obj.Status != order.Status && order.Status == Constants.CUSTOMER_ORDER_STATE_COMPLETED)
                 {
                     order.CompletedBy = userId;
