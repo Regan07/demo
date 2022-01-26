@@ -1,0 +1,40 @@
+﻿using Avalia.Urdal.API.Services.CoBuilder;
+using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.Models;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+
+namespace Avalia.Urdal.API.Controllers
+{
+    [Route("api/[controller]")]
+    [ApiController]
+    public class CoBuilderController : ControllerBase
+    {
+        private readonly ICoBuilderService _coBuilderService;
+        private readonly IDBRepository<Order> _orderRepository;
+        public CoBuilderController(ICoBuilderService coBuilderService, IDBRepository<Order> orderRepository)
+        {
+            _orderRepository = orderRepository;
+            _coBuilderService = coBuilderService;
+        }
+        [HttpPost]
+        [Route("sync_coBuilder_docs")]
+        public async Task<ActionResult<bool>> SyncDocumentFromCoBuilder(string productNumber,int orderId)
+        {
+            if (string.IsNullOrEmpty(productNumber))
+            {
+                return false;
+            }
+            string sharePointId = _orderRepository.GetSingle(x => x.Id == orderId).SharePoint_Id ?? "";
+            if (!string.IsNullOrEmpty(sharePointId))
+            {
+                return await _coBuilderService.SyncDocumentFromCoBuilder(productNumber, sharePointId);
+            }
+            return false;
+        }
+    }
+}

@@ -1550,6 +1550,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? Bank_Guarantee_Date { get; set; }
         public virtual string Images_Folder_SharePoint_Id { get; set; }
         public virtual string Images_Folder_SharePoint_Link { get; set; }
+        public virtual string CoBuilder_Folder_SharePoint_Id { get; set; }
+        public virtual string CoBuilder_Folder_SharePoint_Link { get; set; }
     }
 
     /// <summary>

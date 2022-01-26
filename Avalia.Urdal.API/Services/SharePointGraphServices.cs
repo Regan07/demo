@@ -324,8 +324,11 @@ namespace Avalia.Urdal.API.Services
             var items = _graphClient.Sites[_siteId].Lists[_listId].Drive.Items[parent_id].Children.Request().GetAsync().Result.Where(x => x.Folder != null);
             if (items != null)
             {
-                var folder = items.FirstOrDefault(x => x.Name == name);
-                return mapFolderToModel(folder);
+                if (items.Count() > 0) {
+                    var folder = items.FirstOrDefault(x => x.Name == name);
+                    return mapFolderToModel(folder);
+                }
+                return null;
             }
             return null;
         }
@@ -577,6 +580,59 @@ namespace Avalia.Urdal.API.Services
                 {
                     Console.WriteLine($"Error uploading: {ex.ToString()}");
                 }
+            }
+            return null;
+        }
+        private DriveItem uploadBigFileCoBuilder(string parent_id, MemoryStream fileStream,string fileName)
+        {
+            // Use properties to specify the conflict behavior
+            // in this case, replace
+            var uploadProps = new DriveItemUploadableProperties
+            {
+                ODataType = null,
+                AdditionalData = new Dictionary<string, object>
+                    {
+                        { "@microsoft.graph.conflictBehavior", "rename" }
+                    }
+            };
+
+            // Create the upload session
+            // itemPath does not need to be a path to an existing item
+            var uploadSession = _graphClient.Sites[_siteId].Lists[_listId].Drive.Items[parent_id]
+                            .ItemWithPath(fileName)
+                .CreateUploadSession(uploadProps)
+                .Request()
+                .PostAsync().Result;
+
+            // Max slice size must be a multiple of 320 KiB
+            int maxSliceSize = 320 * 1024;
+            var fileUploadTask =
+                new LargeFileUploadTask<DriveItem>(uploadSession, fileStream, maxSliceSize);
+
+            // Create a callback that is invoked after each slice is uploaded
+            //IProgress<long> progress = new Progress<long>(prog =>
+            //{
+            //    Console.WriteLine($"Uploaded {prog} bytes of {fileStream.Length} bytes");
+            //});
+
+            try
+            {
+                // Upload the file
+                var uploadResult = fileUploadTask.UploadAsync().Result;
+
+                if (uploadResult.UploadSucceeded)
+                {
+                    // Console.WriteLine($"Upload complete, item ID: {uploadResult.ItemResponse.Id}");
+                    return uploadResult.ItemResponse;
+                }
+                else
+                {
+                    Console.WriteLine("Upload failed");
+                }
+            }
+            catch (ServiceException ex)
+            {
+                Console.WriteLine($"Error uploading: {ex.ToString()}");
             }
             return null;
         }
@@ -962,8 +1018,37 @@ namespace Avalia.Urdal.API.Services
             return searchResults;
         }
 
-
-        public List<SharePointField> GetAllFields()//incomplete
+        public SharePointDocument UploadFileOnCoBuilder(string parent_id, MemoryStream fileStream,string fileName)//incomplete
+        {
+           // SharePointDocument sharePointDocuments = new SharePointDocument;
+           // DriveItem item = null;
+            DriveItem item = uploadBigFileCoBuilder(parent_id, fileStream, fileName);
+            //long length = fileStream.Length;
+            //if (length < 4 * 1024)
+            //{
+            //    //this is a small size file
+            //    item = uploadBigFileCoBuilder(parent_id, fileStream,fileName);
+            //}
+            //else
+            //{
+            //    //this is a big size file
+            //  //  item = uploadBigFile(parent_id, fileStream);
+            //}
+            SharePointDocument sharePointDocument = new SharePointDocument();
+            sharePointDocument.Id = item.Id;
+            sharePointDocument.Mimetype = item.File.MimeType;
+            sharePointDocument.Name = item.Name;
+            sharePointDocument.Path = item.WebUrl;
+            sharePointDocument.WebUrl = item.WebUrl;
+            //sharePointDocument.Properties = item.
+            //sharePointDocuments.Add(sharePointDocument);
+            if (item == null)
+            {
+                throw new Exception("Unable to upload! Something went wrong.");
+            }
+            return sharePointDocument;
+        }
+            public List<SharePointField> GetAllFields()//incomplete
         {
             List<SharePointField> fields = new List<SharePointField>();
             var columns = _graphClient.Sites[_siteId].Lists[_listId].Columns.Request().GetAsync().Result;

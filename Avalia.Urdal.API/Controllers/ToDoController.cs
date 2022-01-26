@@ -20,7 +20,7 @@ using static Avalia.Urdal.API.Models.PaginationWrapper;
 
 namespace Avalia.Urdal.API.Controllers
 {
-   // [Authorize]
+    [Authorize]
     [ServiceFilter(typeof(WebVersionCheckingFilter))]
     [Route("api/[controller]")]
     [ApiController]
@@ -51,12 +51,6 @@ namespace Avalia.Urdal.API.Controllers
             {
                 return NotFound();
             }
-        }
-        [HttpGet]
-        [Route("GetToDoStatusType")]
-        public ActionResult<List<ToDoStatusTypeModel>> GetToDoStatusType()
-        {
-            return getToDoStatus();
         }
         [HttpPost]
         [Route("query")]

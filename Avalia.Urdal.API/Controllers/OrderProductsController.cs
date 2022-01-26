@@ -153,6 +153,8 @@ namespace Avalia.Urdal.API.Controllers
         {
             string storagePath =  Path.Combine(_configuration["FilesStorageLocation"], "Product_Attachments");
             string tempStoragePath = CommonHelper.GetTempFolderPath();
+            string shareCoBuilderIdPointId = string.Empty;
+            List<string> productIds = new List<string>();
             if (list != null)
             {
                 
@@ -161,6 +163,13 @@ namespace Avalia.Urdal.API.Controllers
                     list[i].OrderId = id;
                     list[i].UserId = _authServices.GetUserId();
                     var productObj = _productRepository.GetSingle(x => x.Id == list[i].ProductId);
+                    if (productObj != null)
+                    {
+                        productIds.Add(productObj.Number);
+                    }
+
+                    string sharePointId = _orderRepository.GetSingle(x => x.Id == list[i].OrderId).SharePoint_Id ?? "";
+                    shareCoBuilderIdPointId = _orderRepository.GetSingle(x => x.Id == list[i].OrderId).CoBuilder_Folder_SharePoint_Id ?? "";
                     if (productObj != null && productObj.IsDatasheetIncluded != null
                         && (bool)productObj.IsDatasheetIncluded)
                     {
@@ -172,7 +181,7 @@ namespace Avalia.Urdal.API.Controllers
                             if (System.IO.File.Exists(sourcefullPath))
                             {
                                 System.IO.File.Copy(sourcefullPath, tempFilePath, true);
-                                string sharePointId = _orderRepository.GetSingle(x => x.Id == list[i].OrderId).SharePoint_Id ?? "";
+                               
                                 var spDoc = sharePointGraphServices.UploadFile(sharePointId, new List<string> { tempFilePath }, new Dictionary<string, object>());
                             }
                         }
@@ -187,6 +196,10 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
                 orderOverviewServices.AddOrUpdateFromProduct(list);
+
+                //Sync Documents from Co Builder 
+
+
             }
             return true;
         }
