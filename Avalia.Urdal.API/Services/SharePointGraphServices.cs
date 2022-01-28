@@ -1018,7 +1018,7 @@ namespace Avalia.Urdal.API.Services
             return searchResults;
         }
 
-        public SharePointDocument UploadFileOnCoBuilder(string parent_id, MemoryStream fileStream,string fileName)//incomplete
+        public SharePointDocument UploadFile_FromStream(string parent_id, MemoryStream fileStream,string fileName)//incomplete
         {
            // SharePointDocument sharePointDocuments = new SharePointDocument;
            // DriveItem item = null;

@@ -23,7 +23,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         List<SharePointItem> GetFolderItems(string id);
         List<SharePointDocument> UploadFile(string parent_id, List<string> filePaths,
             Dictionary<string, object> properties);
-        SharePointDocument UploadFileOnCoBuilder(string parent_id, MemoryStream fileStream, string fileName);
+        SharePointDocument UploadFile_FromStream(string parent_id, MemoryStream fileStream, string fileName);
         SharePointDocument UpdateDocumentMetaData(string id, Dictionary<string, object> properties);
         SharePointDocument GetDocument(string id);
         string GetFilePath(string id);

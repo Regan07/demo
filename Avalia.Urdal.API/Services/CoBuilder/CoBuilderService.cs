@@ -46,7 +46,8 @@ namespace Avalia.Urdal.API.Services.CoBuilder
             {
                token = await _coBuilderTokenService.GetTokenAsync();
                     //get prodcut number from cobilder
-                    coBuilder_ProductNumber = GetProductNumberByGTIN(CoBuilder_GTIN);
+                    var _productDetail =await GetProductNumberByGTIN(CoBuilder_GTIN);
+                    coBuilder_ProductNumber = _productDetail.Product.Id.ToString();
                     if (!string.IsNullOrEmpty(token))
                     {
                         if (!string.IsNullOrEmpty(coBuilder_ProductNumber))
@@ -76,9 +77,35 @@ namespace Avalia.Urdal.API.Services.CoBuilder
 
 
         }
-        private string GetProductNumberByGTIN(string GTIN)
+        //private string GetProductNumberByGTIN(string GTIN)
+        //{
+        //    return "2052168";
+        //}
+        public async Task<ProductbyGTINResponse> GetProductNumberByGTIN(string gtin)
         {
-            return "2052168";
+            token = await _coBuilderTokenService.GetTokenAsync();
+            ProductbyGTINResponse productbyGTINResponse = new ProductbyGTINResponse();
+            try
+            {
+                client = new HttpClient();
+                client.DefaultRequestHeaders.Add("API-Key", _cobuilderAPIConfiguration.APIKey);
+                client.DefaultRequestHeaders.Add("Authentication", token);
+               // var uri = "https://api.cobuilder.com/pxc/products/gtin/" + gtin;
+                var uri = _cobuilderAPIConfiguration.ApiUrl + "/products/gtin/" + gtin;
+
+                HttpResponseMessage response = await client.GetAsync(uri);
+                if (response.IsSuccessStatusCode)
+                {
+                    productbyGTINResponse = await response.Content.ReadAsAsync<ProductbyGTINResponse>();
+                }
+                return productbyGTINResponse;
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("Error Occured in GetProductbyGTINResponse : " + Convert.ToString(ex));
+
+                return productbyGTINResponse;
+            }
         }
         public async Task<CoBuilderLoginResponse> GetToken()
         {
@@ -157,7 +184,7 @@ namespace Avalia.Urdal.API.Services.CoBuilder
 
                                 using (MemoryStream mem = new MemoryStream(data))
                                 {
-                                    _sharePointGraphServices.UploadFileOnCoBuilder(_folder.Id, mem, _fileName);
+                                    _sharePointGraphServices.UploadFile_FromStream(_folder.Id, mem, _fileName);
                                 }
 
                             }
