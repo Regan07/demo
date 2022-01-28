@@ -18,7 +18,7 @@ namespace Avalia.Urdal.API.Services.CoBuilder
 {
     public class CoBuilderService: ICoBuilderService
     {
-        public string APIKey = "C8C142828AD9830F3188C9D0AEE7A7727A83A06D5845A7414C1CA5B68775F7C9EBF1DDC6C1722EFD934D14AAF923AE21";
+        //public string APIKey = "C8C142828AD9830F3188C9D0AEE7A7727A83A06D5845A7414C1CA5B68775F7C9EBF1DDC6C1722EFD934D14AAF923AE21";
         //public string token = "eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiIsImtpZCI6Ilg1ZVhrNHh5b2pORnVtMWtsMll0djhkbE5QNC1jNTdkTzZRR1RWQndhTmsifQ.eyJpc3MiOiJodHRwczovL2NvYnVpbGRlcmFkYjJjcHJvZC5iMmNsb2dpbi5jb20vZDcwNDlkNjMtMTE3NS00ZWE3LWFiMzQtM2VjMDAwNmYyMzY0L3YyLjAvIiwiZXhwIjoxNjQyNjY3Njg1LCJuYmYiOjE2NDI1ODEyODUsImF1ZCI6IjEyZjM5NTQ3LWJiYTYtNDc5MS04MDRlLTUyMWJlMzE3Y2VhYyIsImlkcCI6IkxvY2FsQWNjb3VudCIsIm9pZCI6ImNhYzM4NzI4LWI1NTEtNDY2OS1hOGIwLTAyM2Q0NWQyOWY0YiIsInN1YiI6ImNhYzM4NzI4LWI1NTEtNDY2OS1hOGIwLTAyM2Q0NWQyOWY0YiIsIm5hbWUiOiJGcmVkcmlrIEplbnNlbiIsIm5ld1VzZXIiOmZhbHNlLCJleHRlbnNpb25fQ29udGFjdElkIjoiOTRmNGUzZmYtNmM1NC00ODViLWJhNmEtMjQ2Y2FkYzkxOTBkIiwiZXh0ZW5zaW9uX0dyb3VwTWVtYmVyc2hpcCI6IkNvbCxQeGMsRnJlLEZuZCxQeGNBLEJpbVYsUFJldlAsTmF2UCwiLCJleHRlbnNpb25fUm9sZXMiOiJDb2xDbXBueUFkbSxQbHRmT3JnQWRtIiwiZXh0ZW5zaW9uX1N1YnNjcmlwdGlvbnMiOiJDb2xDaGUsUHhjLEZyZSxTcmNoLFB4Y0EsIiwiZW1haWxzIjpbImZyZWRyaWtAbWFsZXJtZXN0ZXJ1cmRhbC5ubyJdLCJ0ZnAiOiJCMkNfMV9QWENfQVBJX1JPUEMiLCJhenAiOiIxMmYzOTU0Ny1iYmE2LTQ3OTEtODA0ZS01MjFiZTMxN2NlYWMiLCJ2ZXIiOiIxLjAiLCJpYXQiOjE2NDI1ODEyODV9.HUXn5AqWOZ7sGaoXn8V9xl1quhzuWzmfr7mEhih8e_zrCCU1jFA4BCHUon6HwmM9IVWvanNaXcCqoH2SU-LKZ3Aj8tOZuNKFQf8JNFoqGtGhk3ju-uwkJV2nQWzc65B6stfMirfApKX1JL6RbYOmSzPQhjp2hPDuZpTf8XouGvwH13ZCUObopq_fgRDnlIHPlnCxB9jlSLxgkl50pxvsZ3gYTdNae6FYG9REo93mvYlxTYZgYCU2pegXyT65e4KlSFK87TYk22_FjdtR25VnAZ6CFXDqlxwCcfR1hTRD9_9siUiNufbGha4PRah0iPZTSQjF4Zqdp_raXtjqAiA_Ew";
         public string token = string.Empty;
         HttpClient client = new HttpClient();
@@ -77,10 +77,6 @@ namespace Avalia.Urdal.API.Services.CoBuilder
 
 
         }
-        //private string GetProductNumberByGTIN(string GTIN)
-        //{
-        //    return "2052168";
-        //}
         public async Task<ProductbyGTINResponse> GetProductNumberByGTIN(string gtin)
         {
             token = await _coBuilderTokenService.GetTokenAsync();
@@ -90,7 +86,6 @@ namespace Avalia.Urdal.API.Services.CoBuilder
                 client = new HttpClient();
                 client.DefaultRequestHeaders.Add("API-Key", _cobuilderAPIConfiguration.APIKey);
                 client.DefaultRequestHeaders.Add("Authentication", token);
-               // var uri = "https://api.cobuilder.com/pxc/products/gtin/" + gtin;
                 var uri = _cobuilderAPIConfiguration.ApiUrl + "/products/gtin/" + gtin;
 
                 HttpResponseMessage response = await client.GetAsync(uri);
@@ -99,7 +94,7 @@ namespace Avalia.Urdal.API.Services.CoBuilder
                     productbyGTINResponse = await response.Content.ReadAsAsync<ProductbyGTINResponse>();
                 }
                 return productbyGTINResponse;
-            }
+             }
             catch (Exception ex)
             {
                 Console.WriteLine("Error Occured in GetProductbyGTINResponse : " + Convert.ToString(ex));
