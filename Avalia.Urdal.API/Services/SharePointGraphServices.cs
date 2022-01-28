@@ -1123,6 +1123,10 @@ namespace Avalia.Urdal.API.Services
         private SharePointFolder mapFolderToModel(DriveItem folder)
         {
             SharePointFolder sharePointFolder = new SharePointFolder();
+            if (folder == null)
+            {
+                return null;
+            }
             sharePointFolder.Id = folder.Id;
             sharePointFolder.Name = folder.Name;
             sharePointFolder.WebUrl = folder.WebUrl;
