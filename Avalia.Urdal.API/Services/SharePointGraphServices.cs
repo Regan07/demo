@@ -1018,7 +1018,7 @@ namespace Avalia.Urdal.API.Services
             return searchResults;
         }
 
-        public SharePointDocument UploadFileOnCoBuilder(string parent_id, MemoryStream fileStream,string fileName)//incomplete
+        public SharePointDocument UploadFile_FromStream(string parent_id, MemoryStream fileStream,string fileName)//incomplete
         {
            // SharePointDocument sharePointDocuments = new SharePointDocument;
            // DriveItem item = null;
@@ -1123,6 +1123,10 @@ namespace Avalia.Urdal.API.Services
         private SharePointFolder mapFolderToModel(DriveItem folder)
         {
             SharePointFolder sharePointFolder = new SharePointFolder();
+            if (folder == null)
+            {
+                return null;
+            }
             sharePointFolder.Id = folder.Id;
             sharePointFolder.Name = folder.Name;
             sharePointFolder.WebUrl = folder.WebUrl;

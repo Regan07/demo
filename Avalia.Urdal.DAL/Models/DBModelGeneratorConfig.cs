@@ -82,6 +82,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual decimal? Tax { get; set; }
         public virtual bool? IsDatasheetIncluded { get; set; }
         public virtual string External_Id { get; set; }
+        public virtual string CoBuilder_GTIN { get; set; }
+        public virtual string CoBuilder_ProductNumber { get; set; }
     }
 
     /// <summary>
