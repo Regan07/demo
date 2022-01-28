@@ -1,7 +1,9 @@
 ﻿using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Models.CoBuilder;
 using Avalia.Urdal.API.Models.CoBuilder.Configurations;
+using Avalia.Urdal.API.Services.CoBuilder.CoBuilderToken;
 using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using System;
 using System.Collections.Generic;
@@ -22,33 +24,46 @@ namespace Avalia.Urdal.API.Services.CoBuilder
         HttpClient client = new HttpClient();
         private readonly ICoBuilderAPIConfiguration _cobuilderAPIConfiguration;
         private readonly ISharePointGraphServices _sharePointGraphServices;
-        public CoBuilderService(ICoBuilderAPIConfiguration cobuilderAPIConfiguration, ISharePointGraphServices sharePointGraphServices)
+        private readonly ICoBuilderTokenService _coBuilderTokenService;
+        private readonly IDBRepository<Product> _productRepository;
+        public CoBuilderService(ICoBuilderAPIConfiguration cobuilderAPIConfiguration, ISharePointGraphServices sharePointGraphServices,
+            ICoBuilderTokenService coBuilderTokenService, IDBRepository<Product> productRepository)
         {
             _cobuilderAPIConfiguration = cobuilderAPIConfiguration;
             _sharePointGraphServices = sharePointGraphServices;
+            _coBuilderTokenService = coBuilderTokenService;
+            _productRepository = productRepository;
+
         }
-        public async Task<CoBuilderProductDocResponse> GetProductDocuments(string productId)
+        public async Task<CoBuilderProductDocResponse> GetProductDocuments(string productNumber)
         {
             CoBuilderProductDocResponse productDocumentDetails = new CoBuilderProductDocResponse();
             try
             {
-                if (string.IsNullOrEmpty(token))
-                {
-                    CoBuilderLoginResponse loginResponse = await GetToken();
-                    if (loginResponse!=null)
+            string coBuilder_ProductNumber = string.Empty;
+            string CoBuilder_GTIN = _productRepository.GetSingle(x => x.Number == productNumber).CoBuilder_GTIN ?? "";
+            if (!string.IsNullOrEmpty(CoBuilder_GTIN))
+            {
+               token = await _coBuilderTokenService.GetTokenAsync();
+                    //get prodcut number from cobilder
+                    coBuilder_ProductNumber = GetProductNumberByGTIN(CoBuilder_GTIN);
+                    if (!string.IsNullOrEmpty(token))
                     {
-                        token = loginResponse.TokenData;
-                    }
-                }
-                client = new HttpClient();
-                client.DefaultRequestHeaders.Add("API-Key", _cobuilderAPIConfiguration.APIKey);
-                client.DefaultRequestHeaders.Add("Authentication", token);
-                var uri = _cobuilderAPIConfiguration.ApiUrl+ "/ProductDocuments?productId=" + productId;
+                        if (!string.IsNullOrEmpty(coBuilder_ProductNumber))
+                        {
+                            client = new HttpClient();
+                            client.DefaultRequestHeaders.Add("API-Key", _cobuilderAPIConfiguration.APIKey);
+                            client.DefaultRequestHeaders.Add("Authentication", token);
+                            var uri = _cobuilderAPIConfiguration.ApiUrl + "/ProductDocuments?productId=" + coBuilder_ProductNumber;
 
-                HttpResponseMessage response = await client.GetAsync(uri);
-                if (response.IsSuccessStatusCode)
-                {
-                    productDocumentDetails = await response.Content.ReadAsAsync<CoBuilderProductDocResponse>();
+                            HttpResponseMessage response = await client.GetAsync(uri);
+                            if (response.IsSuccessStatusCode)
+                            {
+                                productDocumentDetails = await response.Content.ReadAsAsync<CoBuilderProductDocResponse>();
+                            }
+
+                        }
+                    }
                 }
                 return productDocumentDetails;
             }
@@ -59,8 +74,12 @@ namespace Avalia.Urdal.API.Services.CoBuilder
                 return productDocumentDetails;
             }
 
-        }
 
+        }
+        private string GetProductNumberByGTIN(string GTIN)
+        {
+            return "2052168";
+        }
         public async Task<CoBuilderLoginResponse> GetToken()
         {
             CoBuilderLoginResponse loginResponse = null;
@@ -92,7 +111,7 @@ namespace Avalia.Urdal.API.Services.CoBuilder
                 {
                     return false;
                 }
-               //  productNo = "2053067";
+                //  productNo = "2053081";
                 List<SharePointItem> sharePointItems = new List<SharePointItem>();
                 CoBuilderProductDocResponse result = await GetProductDocuments(productNo);
                 if (result!=null)

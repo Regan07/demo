@@ -199,6 +199,9 @@
     <None Update="Migrations\105_alter_building_sp.sql">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
+    <None Update="Migrations\133_Added_New_CoBuilder_Columns_Product.sql">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
     <None Update="Migrations\132_Update_ToDo_ListProc.sql">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>

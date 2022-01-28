@@ -17,6 +17,7 @@ namespace Avalia.Urdal.API.Controllers
     {
         private readonly ICoBuilderService _coBuilderService;
         private readonly IDBRepository<Order> _orderRepository;
+        
         public CoBuilderController(ICoBuilderService coBuilderService, IDBRepository<Order> orderRepository)
         {
             _orderRepository = orderRepository;
