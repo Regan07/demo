@@ -231,7 +231,7 @@ namespace Avalia.Urdal.DAL
             [User] as responsible on responsible.Id=ord.Responsible_Id and ord.Responsible_Id<>0 and ord.StartDate is not null ";
             if (!string.IsNullOrEmpty(startDate) && !string.IsNullOrEmpty(endDate))
             {
-                query = query + " and  year(ord.StartDate) >= year(@startDate) and year(ISNULL(ord.EndDate, ord.StartDate))<= year(@endDate)  ";
+                query = query + " and  year(ord.StartDate) >= (year(@startDate)-1) and year(ISNULL(ord.EndDate, ord.StartDate))<= (year(@endDate)+1)  ";
                 parameters.Add("@startDate", startDate);
                 parameters.Add("@endDate", endDate);
             }
