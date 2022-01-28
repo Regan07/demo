@@ -226,7 +226,7 @@ namespace Avalia.Urdal.DAL
         {
             DynamicParameters parameters = new DynamicParameters();
            
-            string query = @"select ord.Id as eventId,ord.Number, responsible.Id as resourceId,responsible.Name as Title, ord.StartDate from [Order]  ord
+            string query = @"select ord.Id as eventId,ord.Number, responsible.Id as resourceId,responsible.Name as Title, ord.StartDate,ISNULL( ord.EndDate, ord.StartDate) as EndDate from [Order]  ord
             inner join
             [User] as responsible on responsible.Id=ord.Responsible_Id and ord.Responsible_Id<>0 and ord.StartDate is not null ";
             if (!string.IsNullOrEmpty(startDate) && !string.IsNullOrEmpty(endDate))
