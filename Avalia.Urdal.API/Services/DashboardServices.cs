@@ -85,7 +85,7 @@ namespace Avalia.Urdal.API.Services
             int days = day - DayOfWeek.Monday;
             DateTime start = DateTime.Now.AddDays(-days).Date;
             DateTime end = start.AddDays(7).AddSeconds(-1);
-            userId = 35;
+           // userId = 35;
             int _thisMonth = DateTime.Now.Month;
             var allHours = _hoursRepository.GetMultiple(x => x.User_Id == userId 
                             && x.Start_Date.Value.Month == _thisMonth   && x.AbsenceType_Id==null);
