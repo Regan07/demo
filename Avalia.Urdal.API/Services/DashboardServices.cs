@@ -85,15 +85,24 @@ namespace Avalia.Urdal.API.Services
             int days = day - DayOfWeek.Monday;
             DateTime start = DateTime.Now.AddDays(-days).Date;
             DateTime end = start.AddDays(7).AddSeconds(-1);
-
+            userId = 35;
+            int _thisMonth = DateTime.Now.Month;
             var allHours = _hoursRepository.GetMultiple(x => x.User_Id == userId 
-                            && x.Start_Date >= start && x.Start_Date <= end);
+                            && x.Start_Date.Value.Month == _thisMonth   && x.AbsenceType_Id==null);
             double totalHours = allHours.Sum(x => x.Amount ?? 0);
+
+            //var allAbsenceHours = _hoursRepository.GetMultiple(x => x.User_Id == userId
+            //              && x.Start_Date >= start && x.Start_Date <= end && x.AbsenceType_Id != null);
+            
+            var allAbsenceHours = _hoursRepository.GetMultiple(x => x.User_Id == userId
+                             && x.Start_Date.Value.Month== _thisMonth  && x.AbsenceType_Id != null);
+            double totalAbsenceHours = allAbsenceHours.Sum(x => x.Amount ?? 0);
 
             DashboardWidetResult dashboardWidetResult = new DashboardWidetResult();
             dashboardWidetResult.TotalCustomers = totalCustomers;
             dashboardWidetResult.TotalOrders = totalOrders;
             dashboardWidetResult.TotalHours = totalHours;
+            dashboardWidetResult.TotalAbsenceHours = totalAbsenceHours;
 
             var unAssignedOrders = allOrders.Where(x => x.Status != null && x.Status == Constants.CUSTOMER_ORDER_STATE_TO_BE_ASSIGNED);
             dashboardWidetResult.TotalUnAssignedOrders = unAssignedOrders.Count();
