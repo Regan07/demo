@@ -93,7 +93,7 @@ namespace Avalia.Urdal.API.Services.CronJobs.Services.SendNotifications
                 var _messageBody = _notificationTemplateService.GetNotificationTemplateByCode(Enum_NotificationCode.Bank_Guarantee);
                  
                     string _emailBody = _messageBody.EmailTemplate.Replace("{ProjectCode}", orderNumber);
-                 _emailResult = MailSender.SendMailWithReults(_smtpConfiguration, _smtpConfiguration.From, _toEmailList, null, null, "Bank guarantee notification order$" + orderNumber, _emailBody, null);
+                 _emailResult = MailSender.SendMailWithReults(_smtpConfiguration, _smtpConfiguration.From, _toEmailList, null, null, "Bank guarantee notification order#" + orderNumber, _emailBody, null);
                 _emailResult.errorMessage = _emailResult.errorMessage + "|" + toEmailAddress;
                 return _emailResult;
 
