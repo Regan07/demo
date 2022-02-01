@@ -133,7 +133,7 @@ namespace Avalia.Urdal.API.Controllers
         public ActionResult<Invoice> Post(
             [FromServices] IAuthServices authServices,
             [FromServices]IDBRepository<Order> _ordersRepository,
-            Invoice obj, List<InvoiceAttachments> invoiceAttachments)
+            Invoice obj)
         {
             var userId = _authServices.GetUserId();
             var userObj = _usersRepository.GetSingle(x => x.Id == userId);
@@ -202,14 +202,12 @@ namespace Avalia.Urdal.API.Controllers
                     _dBRepository.Update(refInvoiceObj);
                 }
             }
-            if (newObj.Id > 0)
-            {
-                SaveInvoiceAttachments(invoiceAttachments, newObj.Id);
-            }
+           
             return newObj;
         }
         private void SaveInvoiceAttachments(List<InvoiceAttachments> invoiceAttachments,int Invoice_Id)
-        { 
+        {
+            _invoiceAttachmentFileRepository.DeleteMultiple(x => x.Invoice_Id == Invoice_Id);
             int _position = 0;
             foreach (var item in invoiceAttachments)
             {
@@ -224,6 +222,23 @@ namespace Avalia.Urdal.API.Controllers
                 _position= _position+1;
             }
             //_invoiceAttachmentFileRepository
+        }
+        [HttpGet]
+        [Route("get_invoice_attachmentFile")]
+        public List<InvoiceAttachments> GetInvoiceAttachmentFile(int Invoice_Id)
+        {
+            List<InvoiceAttachments> invoiceAttachments = new List<InvoiceAttachments>();
+             var _data = _invoiceAttachmentFileRepository.GetMultiple(x => x.Invoice_Id == Invoice_Id);
+            foreach (var item in _data)
+            {
+                invoiceAttachments.Add(new InvoiceAttachments
+                {
+                    FileId=item.FilePath,
+                    FileName=item.FileName,
+                    Position= (int)item.Position
+                });
+            }
+            return invoiceAttachments;
         }
         [HttpPost]
         [Route("invoice_attachments_files")]
@@ -388,7 +403,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IPowerOfficeServices powerOfficeServices,
             [FromServices] IDBRepository<Order> _ordersRepository,
             int id, [FromBody] Dictionary<string, object> parameters,
-            string fileName, List<InvoiceAttachments> invoiceAttachments)
+            string fileName)
         {
             var obj = _dBRepository.GetSingle(x => x.Id == id);
             if (obj != null)
@@ -490,11 +505,6 @@ namespace Avalia.Urdal.API.Controllers
                     var invoiceItems = _invoiceItemRepository.GetMultiple(x => x.Invoice_Id == obj.Id);
                     powerOfficeServices.AddOutgoingInvoiceVoucher(obj, invoiceItems);
                 }
-
-                if (newObj.Id > 0)
-                {
-                    SaveInvoiceAttachments(invoiceAttachments, newObj.Id);
-                }
                 return newObj;
             }
             else
@@ -561,6 +571,7 @@ namespace Avalia.Urdal.API.Controllers
             InvoiceCompleteActionResult result = new InvoiceCompleteActionResult();
             result.InvoiceId = invoiceParams.Id;
 
+            invoiceParams.InvoiceAttachments = GetInvoiceAttachmentFile(invoiceParams.Id);
             var parameters = new DynamicParameters();
             parameters.Add("@invoice_id", invoiceParams.Id);
             string tempDir = CommonHelper.GetTempFolderPath();
