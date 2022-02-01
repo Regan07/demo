@@ -58,9 +58,17 @@ namespace Avalia.Urdal.DTO
         public string AttachmentContent { get; set; }
         public List<InvoiceAttachments> InvoiceAttachments { get; set; }
     }
+    public class InvoiceAttachmentsRequest
+    {
+        public int Invoice_Id { get; set; }
+        public List<InvoiceAttachments> InvoiceAttachments { get; set; }
+    }
     public class InvoiceAttachments
     {
         public string FileName { get; set; }
         public string FileUrl { get; set; }
+        public string FileId { get; set; }
+        public int Position { get; set; }
+
     }
 }

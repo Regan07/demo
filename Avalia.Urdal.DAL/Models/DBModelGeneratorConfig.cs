@@ -648,6 +648,22 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the InvoiceAttachment_File table.
+    /// </summary>
+    [Table("InvoiceAttachment_File", Schema = "dbo")]
+    public partial class InvoiceAttachmentFile
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string FileName { get; set; }
+        public virtual string FilePath { get; set; }
+        public virtual int? Storage_Types { get; set; }
+        public virtual int? Invoice_Id { get; set; }
+        public virtual int? Position { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the CommonSetting table.
     /// </summary>
     [Table("CommonSetting", Schema = "dbo")]
