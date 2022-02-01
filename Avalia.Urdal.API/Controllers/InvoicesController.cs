@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -832,31 +833,66 @@ namespace Avalia.Urdal.API.Controllers
                
             }
             //Get AttachmentFiles
-            //var _attachmentFiles = GetInvoiceAttachmentFile(id);
-            //if (_attachmentFiles != null && _attachmentFiles.Count!=0)
-            //{
-            //    foreach (var item in _attachmentFiles)
-            //    {
-            //        if (!string.IsNullOrEmpty(item.FileId))
-            //        {
-            //            var filePath = sharePointGraphServices.DownloadFile(item.FileId);
-            //            if (System.IO.File.Exists(filePath))
-            //            {
-            //                string destFilePath = Path.Combine(filesLocation, Path.GetFileName(filePath));
-            //                if (System.IO.File.Exists(destFilePath))
-            //                {
-            //                    System.IO.File.Delete(destFilePath);
-            //                }
-            //                System.IO.File.Copy(filePath, destFilePath);
-            //            }
-            //        }
-            //    }
-            //    pdfPath = pdfMergerServices.MergeDocuments(filesLocation, Path.GetFileName(pdfPath));
-            //}
-           
+            var _attachmentFiles = GetInvoiceAttachmentFile(id);
+            if (_attachmentFiles != null && _attachmentFiles.Count != 0)
+            {
+                foreach (var item in _attachmentFiles)
+                {
+                    if (!string.IsNullOrEmpty(item.FileId))
+                    {
+                        var filePath = sharePointGraphServices.DownloadFile(item.FileId);
+                        if (System.IO.File.Exists(filePath))
+                        {
+                            string destFilePath = Path.Combine(filesLocation, Path.GetFileName(filePath));
+                            if (System.IO.File.Exists(destFilePath))
+                            {
+                                System.IO.File.Delete(destFilePath);
+                            }
+                            System.IO.File.Copy(filePath, destFilePath);
+                        }
+                    }
+                }
+                string firstFileName = Path.GetFileName(pdfPath);
+                string firstFileDestFilePath = filesLocation + firstFileName;
+                //copy first file
+                if (System.IO.File.Exists(pdfPath) && !System.IO.File.Exists(firstFileDestFilePath))
+                {
+                    System.IO.File.Copy(pdfPath, firstFileDestFilePath);
+                }
+                //using (Process process = new Process())
+                //{
+                //    process.StartInfo.UseShellExecute = false;
+                //    process.StartInfo.FileName = _configuration["PdfMergerLibLocation"];
+                //    process.StartInfo.CreateNoWindow = false;
+                //    process.StartInfo.RedirectStandardOutput = true;
+                //    process.StartInfo.RedirectStandardError = true;
+                //    string outputFile = tempPath + $"deviation_report_{DateTime.Now.ToString("dd.MM.yyyy")}.pdf";
+                //    process.StartInfo.Arguments = $"{filesLocation} {outputFile} {firstFileName}";
+                //    process.Start();
+                //    process.WaitForExit();
+                //    string output = process.StandardOutput.ReadToEnd();
+                //    output = output.Replace(System.Environment.NewLine, string.Empty);
+                //    if (output.Equals("200"))
+                //    {
+                //        //delete temp dir
+                //        if (Directory.Exists(filesLocation))
+                //        {
+                //            Directory.Delete(filesLocation, true);
+                //        }
+
+                //        pdfPath= outputFile;
+                //    }
+                //    else
+                //    {
+                //        throw new Exception("Something went wrong during pdf conversion!");
+                //    }
+                //}
+                pdfPath = pdfMergerServices.MergeDocuments(filesLocation, Path.GetFileName(pdfPath));
+            }
+
             return Path.GetFileName(pdfPath);
         }
-
+        
         private string GeneratePdfReport(Invoice invoiceObj, string content, string fileName, CommonSetting generalSetting)
         {
             string tempDir = CommonHelper.GetTempFolderPath();
