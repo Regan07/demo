@@ -44,6 +44,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<OrderOverview> _orderOverviewRepository;
         private readonly IDBRepository<InvoiceActivity> _invoiceActivitiesRepository;
         private readonly IDBRepository<User> _usersRepository;
+        private readonly IDBRepository<InvoiceAttachmentFile> _invoiceAttachmentFileRepository;
         private readonly IConfiguration _configuration;
         private readonly IAuthServices _authServices;
         private readonly IPowerOfficeServices _powerOfficeServices;
@@ -62,6 +63,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<OrderOverview> orderOverviewRepository,
             IDBRepository<InvoiceActivity> invoiceActivitiesRepository,
             IDBRepository<User> usersRepository,
+            IDBRepository<InvoiceAttachmentFile> invoiceAttachmentFileRepository,
             IConfiguration configuration,
             IAuthServices authServices)
         {
@@ -81,6 +83,7 @@ namespace Avalia.Urdal.API.Controllers
             _usersRepository = usersRepository;
             _configuration = configuration;
             _authServices = authServices;
+            _invoiceAttachmentFileRepository = invoiceAttachmentFileRepository;
         }
 
         [HttpGet]
@@ -130,7 +133,7 @@ namespace Avalia.Urdal.API.Controllers
         public ActionResult<Invoice> Post(
             [FromServices] IAuthServices authServices,
             [FromServices]IDBRepository<Order> _ordersRepository,
-            Invoice obj)
+            Invoice obj, List<InvoiceAttachments> invoiceAttachments)
         {
             var userId = _authServices.GetUserId();
             var userObj = _usersRepository.GetSingle(x => x.Id == userId);
@@ -199,10 +202,48 @@ namespace Avalia.Urdal.API.Controllers
                     _dBRepository.Update(refInvoiceObj);
                 }
             }
-
+            if (newObj.Id > 0)
+            {
+                SaveInvoiceAttachments(invoiceAttachments, newObj.Id);
+            }
             return newObj;
         }
+        private void SaveInvoiceAttachments(List<InvoiceAttachments> invoiceAttachments,int Invoice_Id)
+        { 
+            int _position = 0;
+            foreach (var item in invoiceAttachments)
+            {
+                _invoiceAttachmentFileRepository.Add(new InvoiceAttachmentFile
+                {
+                    FileName=item.FileName,
+                    FilePath=item.FileId,
+                    Invoice_Id= Invoice_Id,
+                    Position= _position,
+                    Storage_Types=0,//share point ,1 local,2 aws or etc
+                });
+                _position= _position+1;
+            }
+            //_invoiceAttachmentFileRepository
+        }
+        [HttpPost]
+        [Route("invoice_attachments_files")]
+        public ActionResult<bool> InvoiceAttachmentsFiles(List<InvoiceAttachments> invoiceAttachments)
+        {
+            try
+            {
+                if (invoiceAttachments != null)
+                {
+                    SaveInvoiceAttachments(invoiceAttachments, invoiceAttachments.FirstOrDefault().Invoice_Id);
+                }
+                
+                return true;
+            }
+            catch (Exception ex)
+            {
 
+                return false;
+            }
+        }
         //[HttpPost]
         //[Route("create_invoice_with_items")]
         //public ActionResult<Invoice> CreateInvoiceWithItems(
@@ -347,7 +388,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IPowerOfficeServices powerOfficeServices,
             [FromServices] IDBRepository<Order> _ordersRepository,
             int id, [FromBody] Dictionary<string, object> parameters,
-            string fileName)
+            string fileName, List<InvoiceAttachments> invoiceAttachments)
         {
             var obj = _dBRepository.GetSingle(x => x.Id == id);
             if (obj != null)
@@ -450,6 +491,10 @@ namespace Avalia.Urdal.API.Controllers
                     powerOfficeServices.AddOutgoingInvoiceVoucher(obj, invoiceItems);
                 }
 
+                if (newObj.Id > 0)
+                {
+                    SaveInvoiceAttachments(invoiceAttachments, newObj.Id);
+                }
                 return newObj;
             }
             else
