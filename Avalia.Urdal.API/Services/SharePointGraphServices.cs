@@ -818,7 +818,26 @@ namespace Avalia.Urdal.API.Services
             }
             return dskFilePath;
         }
-
+        public Stream DownloadFile_GetStream(string id, string downloadPath = null)
+        {
+            var item = _graphClient.Sites[_siteId].Lists[_listId].Drive.Items[id].Request().GetAsync().Result;
+            var itemContent = _graphClient.Sites[_siteId].Lists[_listId].Drive.Items[id].Content.Request().GetAsync().Result;
+            Stream _fileData = null;
+            if (item == null) return null;
+            if (string.IsNullOrEmpty(downloadPath))
+            {
+                downloadPath = CommonHelper.GetTempFolderPath();
+            }
+            string dskFilePath = System.IO.Path.Combine(downloadPath, item.Name);
+            using (System.IO.FileStream Local_stream = System.IO.File.Open(dskFilePath, System.IO.FileMode.Create, System.IO.FileAccess.ReadWrite))
+            {
+                //   var Sp_Stream = itemContent;
+                _fileData = Local_stream;
+                //open the file stream and write the file 
+                // Sp_Stream.CopyTo(Local_stream);
+            }
+            return _fileData;
+        }
         public SharePointDocument UploadFileVersion(string parent_id, string filePath,
             Dictionary<string, object> properties
             )

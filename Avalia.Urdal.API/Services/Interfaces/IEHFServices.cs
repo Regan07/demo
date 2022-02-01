@@ -13,6 +13,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
     public interface IEHFServices
     {
         bool GenerateEHFInvoiceReport(string filePath, InvoiceResultEHF invoice, InvoiceParams invoiceParams);
-        List<XElement> AddAttachments(List<InvoiceAttachments> InvoiceAttachments);
+        List<XElement> AddAttachments(List<InvoiceAttachments> InvoiceAttachments, string id);
     }
 }

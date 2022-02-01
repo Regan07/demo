@@ -132,6 +132,17 @@ namespace Avalia.Urdal.API.Helpers
                 return base64String;
             }
         }
+        public static string ConvertFileToBase64FromStream(Stream stream)
+        {
+            byte[] bytes;
+            using (var memoryStream = new MemoryStream())
+            {
+                stream.CopyTo(memoryStream);
+                bytes = memoryStream.ToArray();
+            }
+            var base64String = Convert.ToBase64String(bytes);
+            return base64String;
+        }
         public static string SetResposeContentType(string fileName)
         {
             string fileType = fileName.Substring(fileName.LastIndexOf(".") + 1);

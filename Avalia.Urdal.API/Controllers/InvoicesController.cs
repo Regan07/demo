@@ -780,14 +780,15 @@ namespace Avalia.Urdal.API.Controllers
             var checklists = _invoiceChecklistRepository.GetMultiple(x => x.Invoice_Id == id);
             var equipmentChecklists = _equipmentChecklistRepository.GetAll();
             var orderChecklists = orderChecklistRepository.GetAll();
+            var tempPath = CommonHelper.GetTempFolderPath();
+            string filesLocation = tempPath + $"invoice_{id}/";
+            if (!Directory.Exists(filesLocation))
+            {
+                Directory.CreateDirectory(filesLocation);
+            }
             if (checklists != null && checklists.Count > 0)
             {
-                var tempPath = CommonHelper.GetTempFolderPath();
-                string filesLocation = tempPath + $"invoice_{id}/";
-                if (!Directory.Exists(filesLocation))
-                {
-                    Directory.CreateDirectory(filesLocation);
-                }
+                
                 if (System.IO.File.Exists(Path.Combine(filesLocation, Path.GetFileName(pdfPath))))
                 {
                     System.IO.File.Delete(Path.Combine(filesLocation, Path.GetFileName(pdfPath)));
@@ -826,8 +827,33 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
 
-                pdfPath = pdfMergerServices.MergeDocuments(filesLocation, Path.GetFileName(pdfPath));
+
+           
+               
             }
+            //Get AttachmentFiles
+            //var _attachmentFiles = GetInvoiceAttachmentFile(id);
+            //if (_attachmentFiles != null && _attachmentFiles.Count!=0)
+            //{
+            //    foreach (var item in _attachmentFiles)
+            //    {
+            //        if (!string.IsNullOrEmpty(item.FileId))
+            //        {
+            //            var filePath = sharePointGraphServices.DownloadFile(item.FileId);
+            //            if (System.IO.File.Exists(filePath))
+            //            {
+            //                string destFilePath = Path.Combine(filesLocation, Path.GetFileName(filePath));
+            //                if (System.IO.File.Exists(destFilePath))
+            //                {
+            //                    System.IO.File.Delete(destFilePath);
+            //                }
+            //                System.IO.File.Copy(filePath, destFilePath);
+            //            }
+            //        }
+            //    }
+            //    pdfPath = pdfMergerServices.MergeDocuments(filesLocation, Path.GetFileName(pdfPath));
+            //}
+           
             return Path.GetFileName(pdfPath);
         }
 

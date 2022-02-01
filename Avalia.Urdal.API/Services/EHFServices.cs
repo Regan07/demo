@@ -26,18 +26,19 @@ namespace Avalia.Urdal.API.Services
         private readonly ILoggerManager _logger;
         private readonly ISmtpConfiguration _smtpConfiguration;
         private readonly IConfiguration _configuration;
-
+        private readonly ISharePointGraphServices _sharePointGraphServices;
         public EHFServices(IFTPConfiguration ftpServerConfiguration,
             IInvoiceServices invoiceServices,
             ILoggerManager logger,
             ISmtpConfiguration smtpConfiguration,
-            IConfiguration configuration)
+            IConfiguration configuration, ISharePointGraphServices sharePointGraphServices)
         {
             _ftpServerConfiguration = ftpServerConfiguration;
             _invoiceServices = invoiceServices;
             _logger = logger;
             _smtpConfiguration = smtpConfiguration;
             _configuration = configuration;
+            _sharePointGraphServices = sharePointGraphServices;
         }
 
         public bool GenerateEHFInvoiceReport(string filePath, InvoiceResultEHF getInvoice, InvoiceParams invoiceParams)
@@ -166,7 +167,8 @@ namespace Avalia.Urdal.API.Services
                             new XElement(cbcXmlns + "EmbeddedDocumentBinaryObject", new XAttribute("mimeCode", "application/pdf"), new XAttribute("filename", $"Invoice_{getInvoice.InvoiceEHF.Number}.pdf"), invoiceParams.AttachmentContent)
                         )
                     ) : null,
-                    AddAttachments(invoiceParams.InvoiceAttachments),
+                    //AddAttachments
+                    AddAttachments(invoiceParams.InvoiceAttachments, getInvoice.InvoiceEHF.Ref_Invoice_Number),
                     new XElement(cacXmlns + "AccountingSupplierParty",
                         new XElement(cacXmlns + "Party",
                             !string.IsNullOrEmpty(commonSetting.OrganizationNumber) ? new XElement(cbcXmlns + "EndpointID", new XAttribute("schemeID", "0192"), commonSetting.OrganizationNumber.Trim()) : null,
@@ -425,7 +427,7 @@ namespace Avalia.Urdal.API.Services
                 return string.Empty;
             }
         }
-        public List<XElement> AddAttachments(List<InvoiceAttachments> InvoiceAttachments)
+        public List<XElement> AddAttachments(List<InvoiceAttachments> InvoiceAttachments,string id)
         {
             List<XElement> listOfElements = new List<XElement>();
             if (InvoiceAttachments != null) {
@@ -435,13 +437,30 @@ namespace Avalia.Urdal.API.Services
 
                     if (resposeContentType != null)
                     {
-                        string AttachmentContent = Task.Run(() => CommonHelper.ConvertFileToBase64FromUrl(item.FileUrl)).Result;
-                        var _data = new XElement(cacXmlns + "AdditionalDocumentReference",
-                                   new XElement(cbcXmlns + "ID", item.FileName),
-                                   new XElement(cacXmlns + "Attachment",
-                                        new XElement(cbcXmlns + "EmbeddedDocumentBinaryObject", new XAttribute("mimeCode", resposeContentType), new XAttribute("filename", item.FileName), AttachmentContent)
-                                    ));
-                        listOfElements.Add(_data);
+                        var _docPDF = _sharePointGraphServices.GetFilePath(item.FileId);
+                        if (_docPDF != null)
+                        {
+                            var filePath =_sharePointGraphServices.DownloadFile(item.FileId);
+                            //if (System.IO.File.Exists(filePath))
+                            //{
+                            //    var tempPath = CommonHelper.GetTempFolderPath();
+                            //    string filesLocation = tempPath + $"invoice_{id}/";
+                            //    string destFilePath = Path.Combine(filesLocation, Path.GetFileName(filePath));
+                            //    if (System.IO.File.Exists(destFilePath))
+                            //    {
+                            //        System.IO.File.Delete(destFilePath);
+                            //    }
+                            //    System.IO.File.Copy(filePath, destFilePath);
+                            //}
+                            string AttachmentContent = Task.Run(() => CommonHelper.ConvertFileToBase64(filePath)).Result;
+                            var _data = new XElement(cacXmlns + "AdditionalDocumentReference",
+                                       new XElement(cbcXmlns + "ID", item.FileName),
+                                       new XElement(cacXmlns + "Attachment",
+                                            new XElement(cbcXmlns + "EmbeddedDocumentBinaryObject", new XAttribute("mimeCode", resposeContentType), new XAttribute("filename", item.FileName), AttachmentContent)
+                                        ));
+                            listOfElements.Add(_data);
+                        }
+                     
                     }
 
                 }
