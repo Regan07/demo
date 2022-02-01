@@ -227,13 +227,13 @@ namespace Avalia.Urdal.API.Controllers
         }
         [HttpPost]
         [Route("invoice_attachments_files")]
-        public ActionResult<bool> InvoiceAttachmentsFiles(List<InvoiceAttachments> invoiceAttachments)
+        public ActionResult<bool> InvoiceAttachmentsFiles(InvoiceAttachmentsRequest request)
         {
             try
             {
-                if (invoiceAttachments != null)
+                if (request.InvoiceAttachments != null)
                 {
-                    SaveInvoiceAttachments(invoiceAttachments, invoiceAttachments.FirstOrDefault().Invoice_Id);
+                    SaveInvoiceAttachments(request.InvoiceAttachments, request.Invoice_Id);
                 }
                 
                 return true;
