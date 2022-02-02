@@ -229,7 +229,7 @@ namespace Avalia.Urdal.API.Controllers
         public List<InvoiceAttachments> GetInvoiceAttachmentFile(int Invoice_Id)
         {
             List<InvoiceAttachments> invoiceAttachments = new List<InvoiceAttachments>();
-             var _data = _invoiceAttachmentFileRepository.GetMultiple(x => x.Invoice_Id == Invoice_Id);
+             var _data = _invoiceAttachmentFileRepository.GetMultiple(x => x.Invoice_Id == Invoice_Id).OrderBy(x=>x.Position);
             foreach (var item in _data)
             {
                 invoiceAttachments.Add(new InvoiceAttachments
@@ -859,34 +859,7 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     System.IO.File.Copy(pdfPath, firstFileDestFilePath);
                 }
-                //using (Process process = new Process())
-                //{
-                //    process.StartInfo.UseShellExecute = false;
-                //    process.StartInfo.FileName = _configuration["PdfMergerLibLocation"];
-                //    process.StartInfo.CreateNoWindow = false;
-                //    process.StartInfo.RedirectStandardOutput = true;
-                //    process.StartInfo.RedirectStandardError = true;
-                //    string outputFile = tempPath + $"deviation_report_{DateTime.Now.ToString("dd.MM.yyyy")}.pdf";
-                //    process.StartInfo.Arguments = $"{filesLocation} {outputFile} {firstFileName}";
-                //    process.Start();
-                //    process.WaitForExit();
-                //    string output = process.StandardOutput.ReadToEnd();
-                //    output = output.Replace(System.Environment.NewLine, string.Empty);
-                //    if (output.Equals("200"))
-                //    {
-                //        //delete temp dir
-                //        if (Directory.Exists(filesLocation))
-                //        {
-                //            Directory.Delete(filesLocation, true);
-                //        }
-
-                //        pdfPath= outputFile;
-                //    }
-                //    else
-                //    {
-                //        throw new Exception("Something went wrong during pdf conversion!");
-                //    }
-                //}
+              
                 pdfPath = pdfMergerServices.MergeDocuments(filesLocation, Path.GetFileName(pdfPath));
             }
 
