@@ -1570,6 +1570,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Images_Folder_SharePoint_Link { get; set; }
         public virtual string CoBuilder_Folder_SharePoint_Id { get; set; }
         public virtual string CoBuilder_Folder_SharePoint_Link { get; set; }
+        public virtual int? Main_Order_Id { get; set; }
     }
 
     /// <summary>

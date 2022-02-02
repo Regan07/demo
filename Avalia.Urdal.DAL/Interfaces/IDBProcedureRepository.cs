@@ -45,5 +45,6 @@ namespace Avalia.Urdal.DAL.Interfaces
         List<NotificationsQueueEmailModel> GetNotificationsFromQueue();
         ToDoResult GetToDoPaginationList(DynamicParameters parameters);
         List<ProjectResourceCalendar_dbresult> ProjectResourceCalendarEvents(string startDate, string endDate);
+        List<LeaveList> GetLeaveList();
     }
 }
