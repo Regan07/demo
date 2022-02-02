@@ -199,6 +199,9 @@
     <None Update="Migrations\105_alter_building_sp.sql">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
+    <None Update="Migrations\137_Delete_Duplicate_Models.sql">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
     <None Update="Migrations\136_InvoiceAttachment_Files_tables_creation.sql">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
