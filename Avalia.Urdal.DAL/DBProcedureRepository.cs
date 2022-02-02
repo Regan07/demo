@@ -221,7 +221,7 @@ namespace Avalia.Urdal.DAL
         }
 
         #endregion
-        #region DashbaordCalenderService
+        #region Dashbaord
         public List<ProjectResourceCalendar_dbresult> ProjectResourceCalendarEvents(string startDate,string endDate)
         {
             DynamicParameters parameters = new DynamicParameters();
@@ -237,6 +237,19 @@ namespace Avalia.Urdal.DAL
             }
             query = query + " order by responsible.Name,ord.StartDate asc";
             return _con.Query<ProjectResourceCalendar_dbresult>(query, parameters, commandType: CommandType.Text).ToList();
+        }
+        public List<LeaveList> GetLeaveList()
+        {
+            string query = @"
+                select _hour.Id,_hour.State, _hour.Start_Date,_hour.End_Date,responsible.Name as FullName,aType.Name as AbsenceType from [Hour] as _hour
+                inner join
+                [User] as responsible on responsible.Id=_hour.User_Id 
+                inner join
+                AbsenceType as aType on aType.Id=_hour.AbsenceType_Id
+                and AbsenceType_Id is not null and MONTH(_hour.Start_Date)=Month(getdate())
+                order by _hour.Start_Date desc";
+            DynamicParameters parameters = new DynamicParameters();
+            return _con.Query<LeaveList>(query, parameters, commandType: CommandType.Text).ToList();
         }
         #endregion
     }

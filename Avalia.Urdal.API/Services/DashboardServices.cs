@@ -87,15 +87,14 @@ namespace Avalia.Urdal.API.Services
             DateTime end = start.AddDays(7).AddSeconds(-1);
            // userId = 35;
             int _thisMonth = DateTime.Now.Month;
-            var allHours = _hoursRepository.GetMultiple(x => x.User_Id == userId 
-                            && x.Start_Date.Value.Month == _thisMonth   && x.AbsenceType_Id==null);
+            var allHours = _hoursRepository.GetMultiple(x => 
+                          x.Start_Date.Value.Month == _thisMonth   && x.AbsenceType_Id==null);
             double totalHours = allHours.Sum(x => x.Amount ?? 0);
 
             //var allAbsenceHours = _hoursRepository.GetMultiple(x => x.User_Id == userId
             //              && x.Start_Date >= start && x.Start_Date <= end && x.AbsenceType_Id != null);
             
-            var allAbsenceHours = _hoursRepository.GetMultiple(x => x.User_Id == userId
-                             && x.Start_Date.Value.Month== _thisMonth  && x.AbsenceType_Id != null);
+            var allAbsenceHours = _hoursRepository.GetMultiple(x =>  x.Start_Date.Value.Month== _thisMonth  && x.AbsenceType_Id != null);
             double totalAbsenceHours = allAbsenceHours.Sum(x => x.Amount ?? 0);
 
             DashboardWidetResult dashboardWidetResult = new DashboardWidetResult();
