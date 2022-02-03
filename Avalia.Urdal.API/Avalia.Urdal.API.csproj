@@ -199,6 +199,9 @@
     <None Update="Migrations\105_alter_building_sp.sql">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
+    <None Update="Migrations\139_UserAccess_webPage_tables_creation.sql">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
     <None Update="Migrations\138_Added_New_Main_OrderID_OrderTable.sql">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
