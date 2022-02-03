@@ -9,6 +9,8 @@ CREATE TABLE [dbo].[WebPage](
 	[Icon] [varchar](100) NULL,
 	[Order_No] [int] NULL,
 	[Is_Mobile_Page] [bit] NULL,
+	[Parent_Id] [int] NULL,
+	[Is_Setting_Page] [bit] NULL,
  CONSTRAINT [PK_WebPage] PRIMARY KEY CLUSTERED 
 (
 	[Id] ASC

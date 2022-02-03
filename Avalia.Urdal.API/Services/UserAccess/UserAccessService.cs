@@ -28,14 +28,47 @@ namespace Avalia.Urdal.API.Services.UserAccess
             List<UserAccessList> response = new List<UserAccessList>();
             try
             {
-                var query = @"SELECT ISNULL(useraccess.ID, 0) as Id, wp.[Id] as WebPageId,isnull(useraccess.CanAccessPage,0) as CanAccessPage,wp.Name_EN,wp.Name_NO,isnull(useraccess.[RoleId],@UserRoleId) as RoleId FROM WebPage as wp
+                var query = @"SELECT ISNULL(useraccess.ID, 0) as Id, wp.[Id] as WebPageId,wp.Parent_Id,isnull(useraccess.CanAccessPage,0) as CanAccessPage,wp.Name_EN,wp.Name_NO,isnull(useraccess.[RoleId],@UserRoleId) as RoleId FROM WebPage as wp
                          outer apply(select usr.Id, usr.[RoleId], usr.[CanAccessPage]
                          FROM UserAccess as usr where
                          usr.IsActive = 1 and usr.WebPageId = wp.id and usr.RoleId = @UserRoleId) as useraccess
-                         where wp.IsEnabled = 1 ORDER BY wp.[Order_No]";
+                         where wp.IsEnabled = 1 ORDER BY  wp.[Id] ";
                 DynamicParameters parameters = new DynamicParameters();
                 parameters.Add("@UserRoleId", UserRoleId);
-                return _con.Query<UserAccessList>(query, parameters, commandType: CommandType.Text).ToList();
+                var _data = _con.Query<UserAccessList>(query, parameters, commandType: CommandType.Text).ToList();
+                foreach (var item in _data.Where(x=>x.Parent_Id==0))
+                {
+                    bool _hasChildPage = false;
+                    List<UserAccessList> childPages = new List<UserAccessList>();
+                    foreach (var subPage in _data.Where(x => x.Parent_Id == item.WebPageId))
+                    {
+                        childPages.Add(new UserAccessList
+                        {
+                            CanAccessPage = subPage.CanAccessPage,
+                            Is_Setting_Page = subPage.Is_Setting_Page,
+                            Name_EN = subPage.Name_EN,
+                            Name_NO = subPage.Name_NO,
+                            Parent_Id = subPage.Parent_Id,
+                            WebPageId = subPage.WebPageId,
+                            ID = subPage.ID
+                        });
+                        _hasChildPage = true;
+                    }
+                    response.Add(new UserAccessList
+                    {
+                        CanAccessPage = item.CanAccessPage,
+                        Is_Setting_Page = item.Is_Setting_Page,
+                        Name_EN = item.Name_EN,
+                        Name_NO = item.Name_NO,
+                        Parent_Id = item.Parent_Id,
+                        WebPageId = item.WebPageId,
+                        ID = item.ID,
+                        HasChildPages= _hasChildPage,
+                        ChildPages= childPages
+                    });
+                    
+                }
+                return response;
             
             }
             catch (Exception ex)

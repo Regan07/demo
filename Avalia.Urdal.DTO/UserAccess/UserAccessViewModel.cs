@@ -11,8 +11,11 @@ namespace Avalia.Urdal.DTO.UserAccess
         public string Name_NO { get; set; }
         public int? Order_No { get; set; }
         public bool CanAccessPage { get; set; }
-   
+        public int Parent_Id { get; set; }
         public string Privilege { get; set; }
+        public bool Is_Setting_Page { get; set; }
+        public bool HasChildPages { get; set; }
+        public List<UserAccessList> ChildPages { get; set; }
     }
     public class UserAccessViewModel
     {
