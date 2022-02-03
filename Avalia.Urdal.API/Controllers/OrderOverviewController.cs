@@ -246,7 +246,7 @@ namespace Avalia.Urdal.API.Controllers
             if (taxObj != null)
             {
                 _dBRepository.Delete(taxObj);
-bhhyh5hn            }
+            }
         }
 
     }
