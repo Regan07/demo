@@ -26,4 +26,11 @@ namespace Avalia.Urdal.DTO.UserAccess
         public List<UserAccessViewModel> userAccess { get; set; }
         public int role_Id { get; set; }
     }
-  }
+    public class UserMenus
+    {
+        public string Name { get; set; }
+        public string Path { get; set; }
+        public string ModuleId { get; set; }
+        public string Icon { get; set; }
+    }
+}

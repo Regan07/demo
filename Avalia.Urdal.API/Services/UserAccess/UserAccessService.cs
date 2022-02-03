@@ -1,4 +1,5 @@
-﻿using Avalia.Urdal.DTO.UserAccess;
+﻿using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.DTO.UserAccess;
 using Dapper;
 using Microsoft.Extensions.Configuration;
 using System;
@@ -14,8 +15,11 @@ namespace Avalia.Urdal.API.Services.UserAccess
     {
         private readonly IConfiguration _configuration;
         private IDbConnection _con;
-        public UserAccessService(IConfiguration configuration)
+        private readonly IAuthServices _authServices;
+        
+        public UserAccessService(IConfiguration configuration, IAuthServices authServices)
         {
+            _authServices = authServices;
             _configuration = configuration;
             _con = new SqlConnection(_configuration.GetConnectionString("DatabaseConnString"));
         }
@@ -33,6 +37,29 @@ namespace Avalia.Urdal.API.Services.UserAccess
                 parameters.Add("@UserRoleId", UserRoleId);
                 return _con.Query<UserAccessList>(query, parameters, commandType: CommandType.Text).ToList();
             
+            }
+            catch (Exception ex)
+            {
+                return response;
+            }
+        }
+
+        public List<UserMenus> GetUserMenus(string language,bool menuForMobileWebApp)
+        {
+            List<UserMenus> response = new List<UserMenus>();
+            try
+            {
+                var query = @"select wp.Path,wp.ModuleId,wp.Icon, IIF(@language='no',wp.Name_NO,wp.Name_EN ) as Name from UserAccess as useraccess
+			inner join
+			WebPage as wp on wp.id=useraccess.WebPageId and Is_Mobile_Page=@menuForMobileWebApp
+			inner join
+			[User] as usr on usr.Role_Id=useraccess.RoleId and usr.Id=@userId";
+                DynamicParameters parameters = new DynamicParameters();
+                parameters.Add("@language", language);
+                parameters.Add("@menuForMobileWebApp", menuForMobileWebApp);
+                parameters.Add("@userId", _authServices.GetUserId());
+                return _con.Query<UserMenus>(query, parameters, commandType: CommandType.Text).ToList();
+
             }
             catch (Exception ex)
             {

@@ -35,6 +35,12 @@ namespace Avalia.Urdal.API.Controllers
         {
             return _userAccessService.GetListAsync(user_role_id);
         }
+        [HttpGet]
+        [Route("get_user_menus/{language}")]
+        public ActionResult<List<UserMenus>> GetUserMenus(string language,bool menu_for_mobile_web_app)
+        {
+            return _userAccessService.GetUserMenus(language, menu_for_mobile_web_app);
+        }
         [HttpPost]
         public ActionResult<ResultBase> Post(UserAccessRequest request)
         {
