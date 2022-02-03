@@ -42,14 +42,26 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
-        [Route("get_view/{order_id}")]
+        [Route("get_view/{order_id}/{invoicedFilter}")]
         public ActionResult<List<OrderOverviewViewModel>> GetView(
             [FromServices]IDBProcedureRepository dBProcedureRepository,
-            int order_id)
+            int order_id,int invoicedFilter)
         {
             DynamicParameters parameters = new DynamicParameters();
             parameters.Add("@order_id", order_id);
-            return dBProcedureRepository.GetOrderOverviewView(parameters);
+            var _list = dBProcedureRepository.GetOrderOverviewView(parameters);
+            if (_list != null)
+            {
+                if (invoicedFilter == 1)//Invoiced
+                {
+                    return _list.Where(x=>x.Invoiced!=null).ToList();
+                }
+                else if (invoicedFilter == 2)//Not Invoiced
+                {
+                    return _list.Where(x => x.Invoiced == null).ToList();
+                }
+            }
+            return _list;//ALL
             //return _orderOverviewServices.GetOverView(order_id);
         }
 
@@ -234,7 +246,7 @@ namespace Avalia.Urdal.API.Controllers
             if (taxObj != null)
             {
                 _dBRepository.Delete(taxObj);
-            }
+bhhyh5hn            }
         }
 
     }
