@@ -101,7 +101,7 @@ namespace Avalia.Urdal.DAL.AllChartsDAL
                   FROM  [Invoice] as inv
                  where month(inv.CreatedOn) =month(getdate())and Year(inv.CreatedOn) =Year(getdate())
                  union all
-                 select  100 as TotalValue, 3 as RecordType";
+                 select  0 as TotalValue, 3 as RecordType";
 
             DynamicParameters parameters = new DynamicParameters();
 

@@ -8,7 +8,7 @@ namespace Avalia.Urdal.API.Services.UserAccess
 {
     public interface IUserAccessService
     {
-        List<UserAccessList> GetListAsync(int UserRoleId);
-        List<UserMenus> GetUserMenus(string language, bool menuForMobileWebApp);
+        UserAccessResponse GetListAsync(string language, int UserRoleId);
+        UserMenusResponse GetUserMenusForWeb(string language);
     }
 }

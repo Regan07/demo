@@ -23,20 +23,56 @@ namespace Avalia.Urdal.API.Services.UserAccess
             _configuration = configuration;
             _con = new SqlConnection(_configuration.GetConnectionString("DatabaseConnString"));
         }
-        public List<UserAccessList> GetListAsync(int UserRoleId)
+        public UserAccessResponse GetListAsync(string language,int UserRoleId)
         {
-            List<UserAccessList> response = new List<UserAccessList>();
+            UserAccessResponse userAccessResponse = new UserAccessResponse();
+            List <UserAccessList> mainMenus = new List<UserAccessList>();
+            List<UserAccessList> settingsMenus = new List<UserAccessList>();
             try
             {
-                var query = @"SELECT ISNULL(useraccess.ID, 0) as Id, wp.[Id] as WebPageId,wp.Parent_Id,isnull(useraccess.CanAccessPage,0) as CanAccessPage,wp.Name_EN,wp.Name_NO,isnull(useraccess.[RoleId],@UserRoleId) as RoleId FROM WebPage as wp
+                var query = @"SELECT ISNULL(useraccess.ID, 0) as Id, wp.[Id] as WebPageId,wp.Is_Setting_Page,wp.Parent_Id,isnull(useraccess.CanAccessPage,0) as CanAccessPage,IIF(@language='no',wp.Name_NO,wp.Name_EN ) as Name,isnull(useraccess.[RoleId],@UserRoleId) as RoleId FROM WebPage as wp
                          outer apply(select usr.Id, usr.[RoleId], usr.[CanAccessPage]
                          FROM UserAccess as usr where
                          usr.IsActive = 1 and usr.WebPageId = wp.id and usr.RoleId = @UserRoleId) as useraccess
                          where wp.IsEnabled = 1 ORDER BY  wp.[Id] ";
                 DynamicParameters parameters = new DynamicParameters();
                 parameters.Add("@UserRoleId", UserRoleId);
+                parameters.Add("@language", language);
                 var _data = _con.Query<UserAccessList>(query, parameters, commandType: CommandType.Text).ToList();
-                foreach (var item in _data.Where(x=>x.Parent_Id==0))
+                foreach (var item in _data.Where(x=>x.Parent_Id==0 && x.Is_Setting_Page == false))
+                {
+                    bool _hasChildPage = false;
+                    List<UserAccessList> childPages = new List<UserAccessList>();
+                    foreach (var subPage in _data.Where(x => x.Parent_Id == item.WebPageId ))
+                    {
+                        childPages.Add(new UserAccessList
+                        {
+                            CanAccessPage = subPage.CanAccessPage,
+                            Is_Setting_Page = subPage.Is_Setting_Page,
+                            Name = subPage.Name,
+                            Parent_Id = subPage.Parent_Id,
+                            WebPageId = subPage.WebPageId,
+                            ID = subPage.ID
+                        });
+                        _hasChildPage = true;
+                    }
+                    mainMenus.Add(new UserAccessList
+                    {
+                        CanAccessPage = item.CanAccessPage,
+                        Is_Setting_Page = item.Is_Setting_Page,
+                        Name = item.Name,
+                        Parent_Id = item.Parent_Id,
+                        WebPageId = item.WebPageId,
+                        ID = item.ID,
+                        HasChildPages= _hasChildPage,
+                        ChildPages= childPages
+                    });
+                    
+                }
+               
+
+                //settings menus
+                foreach (var item in _data.Where(x => x.Parent_Id == 0 && x.Is_Setting_Page == true))
                 {
                     bool _hasChildPage = false;
                     List<UserAccessList> childPages = new List<UserAccessList>();
@@ -46,57 +82,133 @@ namespace Avalia.Urdal.API.Services.UserAccess
                         {
                             CanAccessPage = subPage.CanAccessPage,
                             Is_Setting_Page = subPage.Is_Setting_Page,
-                            Name_EN = subPage.Name_EN,
-                            Name_NO = subPage.Name_NO,
+                            Name = subPage.Name,
                             Parent_Id = subPage.Parent_Id,
                             WebPageId = subPage.WebPageId,
                             ID = subPage.ID
                         });
                         _hasChildPage = true;
                     }
-                    response.Add(new UserAccessList
+                    settingsMenus.Add(new UserAccessList
                     {
                         CanAccessPage = item.CanAccessPage,
                         Is_Setting_Page = item.Is_Setting_Page,
-                        Name_EN = item.Name_EN,
-                        Name_NO = item.Name_NO,
+                        Name = item.Name,
                         Parent_Id = item.Parent_Id,
                         WebPageId = item.WebPageId,
                         ID = item.ID,
-                        HasChildPages= _hasChildPage,
-                        ChildPages= childPages
+                        HasChildPages = _hasChildPage,
+                        ChildPages = childPages
                     });
-                    
+
                 }
-                return response;
+
+                userAccessResponse.main_menus = mainMenus;
+                userAccessResponse.settings_menus = settingsMenus;
+
+                return userAccessResponse;
             
             }
             catch (Exception ex)
             {
-                return response;
+                return userAccessResponse;
             }
         }
 
-        public List<UserMenus> GetUserMenus(string language,bool menuForMobileWebApp)
+        public UserMenusResponse GetUserMenusForWeb(string language)
         {
-            List<UserMenus> response = new List<UserMenus>();
+            UserMenusResponse userMenusResponse = new UserMenusResponse();
+            List<UserMenus> mainMenus = new List<UserMenus>();
+            List<UserMenus> settingsMenus = new List<UserMenus>();
             try
             {
-                var query = @"select wp.Path,wp.ModuleId,wp.Icon, IIF(@language='no',wp.Name_NO,wp.Name_EN ) as Name from UserAccess as useraccess
+                var query = @"select wp.Path,isnull(wp.Is_Setting_Page,0) as Is_Setting_Page,wp.[Id] as WebPageId,wp.Parent_Id,wp.ModuleId,wp.Icon, IIF(@language='no',wp.Name_NO,wp.Name_EN ) as Name  from UserAccess as useraccess
 			inner join
-			WebPage as wp on wp.id=useraccess.WebPageId and Is_Mobile_Page=@menuForMobileWebApp
+			WebPage as wp on wp.id=useraccess.WebPageId and Is_Mobile_Page=0
 			inner join
 			[User] as usr on usr.Role_Id=useraccess.RoleId and usr.Id=@userId";
                 DynamicParameters parameters = new DynamicParameters();
                 parameters.Add("@language", language);
-                parameters.Add("@menuForMobileWebApp", menuForMobileWebApp);
+               // parameters.Add("@menuForMobileWebApp", menuForMobileWebApp);
                 parameters.Add("@userId", _authServices.GetUserId());
-                return _con.Query<UserMenus>(query, parameters, commandType: CommandType.Text).ToList();
+
+                var _data = _con.Query<UserMenus>(query, parameters, commandType: CommandType.Text).ToList();
+                foreach (var item in _data.Where(x => x.Parent_Id == 0 && x.Is_Setting_Page==false))
+                {
+                    bool _hasChildPage = false;
+                    List<UserMenus> childPages = new List<UserMenus>();
+                    foreach (var subPage in _data.Where(x => x.Parent_Id == item.WebPageId))
+                    {
+                        childPages.Add(new UserMenus
+                        {
+                            Is_Setting_Page = subPage.Is_Setting_Page,
+                            Name = subPage.Name,
+                            Path = subPage.Path,
+                            Parent_Id = subPage.Parent_Id,
+                            ModuleId=subPage.ModuleId,
+                            WebPageId = subPage.WebPageId,
+                        });
+                        _hasChildPage = true;
+                    }
+                    mainMenus.Add(new UserMenus
+                    {
+                        Is_Setting_Page = item.Is_Setting_Page,
+                        Name = item.Name,
+                        Path = item.Path,
+                        ModuleId = item.ModuleId,
+                        Parent_Id = item.Parent_Id,
+                        WebPageId = item.WebPageId,
+                        HasChildPages = _hasChildPage,
+                        ChildPages = childPages
+                    });
+
+                }
+              
+
+                //Settings Menus
+                foreach (var item in _data.Where(x => x.Parent_Id == 0 && x.Is_Setting_Page == true))
+                {
+                    bool _hasChildPage = false;
+                    List<UserMenus> childPages = new List<UserMenus>();
+                    foreach (var subPage in _data.Where(x => x.Parent_Id == item.WebPageId))
+                    {
+                        childPages.Add(new UserMenus
+                        {
+                            Is_Setting_Page = subPage.Is_Setting_Page,
+                            Name = subPage.Name,
+                            Path = subPage.Path,
+                            ModuleId = subPage.ModuleId,
+                            Parent_Id = subPage.Parent_Id,
+                        
+                            WebPageId = subPage.WebPageId,
+                        });
+                        _hasChildPage = true;
+                    }
+                    settingsMenus.Add(new UserMenus
+                    {
+                        Is_Setting_Page = item.Is_Setting_Page,
+                        Name = item.Name,
+                        ModuleId = item.ModuleId,
+                        Path = item.Path,
+                        Parent_Id = item.Parent_Id,
+                        WebPageId = item.WebPageId,
+                        HasChildPages = _hasChildPage,
+                        ChildPages = childPages
+                    });
+
+                }
+
+                userMenusResponse.main_menus = mainMenus;
+                userMenusResponse.settings_menus = settingsMenus;
+
+                return userMenusResponse;
+
+                //return 
 
             }
             catch (Exception ex)
             {
-                return response;
+                return userMenusResponse;
             }
         }
     }
