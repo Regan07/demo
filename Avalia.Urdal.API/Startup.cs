@@ -39,6 +39,7 @@ using Avalia.Urdal.API.Services.Charts;
 using Avalia.Urdal.API.Models.CoBuilder.Configurations;
 using Avalia.Urdal.API.Services.CoBuilder;
 using Avalia.Urdal.API.Services.CoBuilder.CoBuilderToken;
+using Avalia.Urdal.API.Services.UserAccess;
 //using Quartz;
 
 namespace Avalia.Urdal.API
@@ -139,6 +140,7 @@ namespace Avalia.Urdal.API
             services.AddScoped<IOrderOverviewServices, OrderOverviewServices>();
             services.AddScoped<IHolidaysServices, HolidaysServices>();
             services.AddScoped<IUserStatusReportServices, UserStatusReportServices>();
+            services.AddScoped<IUserAccessService, UserAccessService>();
             services.AddScoped<IPowerOfficeServices, PowerOfficeServices>();
             services.AddScoped<ISharePointGraphServices, SharePointGraphServices>();
             services.AddScoped<ISecondarySharePointGraphServices, SecondarySharePointGraphServices>();
@@ -212,6 +214,12 @@ namespace Avalia.Urdal.API
 
             services.AddScoped<IDBRepository<User>, DBRepository<User>>();
             services.AddScoped<IPDOData<User>, PDOData<User>>();
+
+            services.AddScoped<IDBRepository<UserAccess>, DBRepository<UserAccess>>();
+            services.AddScoped<IPDOData<UserAccess>, PDOData<UserAccess>>();
+
+            services.AddScoped<IDBRepository<WebPage>, DBRepository<WebPage>>();
+            services.AddScoped<IPDOData<WebPage>, PDOData<WebPage>>();
 
             services.AddScoped<IDBRepository<UserImage>, DBRepository<UserImage>>();
             services.AddScoped<IPDOData<UserImage>, PDOData<UserImage>>();

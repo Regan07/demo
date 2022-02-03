@@ -694,6 +694,26 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the WebPage table.
+    /// </summary>
+    [Table("WebPage", Schema = "dbo")]
+    public partial class WebPage
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name_EN { get; set; }
+        public virtual string Name_NO { get; set; }
+        public virtual bool IsEnabled { get; set; }
+        public virtual string Path { get; set; }
+        public virtual string ModuleId { get; set; }
+        public virtual string Url { get; set; }
+        public virtual string Icon { get; set; }
+        public virtual int? Order_No { get; set; }
+        public virtual int? Mobile_PageId { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the Contact table.
     /// </summary>
     [Table("Contact", Schema = "dbo")]
@@ -711,6 +731,26 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Note { get; set; }
         public virtual int? Position { get; set; }
         public virtual bool? IsActive { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the UserAccess table.
+    /// </summary>
+    [Table("UserAccess", Schema = "dbo")]
+    public partial class UserAccess
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int ID { get; set; }
+        public virtual int? RoleId { get; set; }
+        public virtual int? WebPageId { get; set; }
+        public virtual bool? CanAccessPage { get; set; }
+        public virtual string Privilege { get; set; }
+        public virtual bool? IsActive { get; set; }
+        public virtual int? CreatedBy { get; set; }
+        public virtual DateTime? CreatedOn { get; set; }
+        public virtual int? UpdatedBy { get; set; }
+        public virtual DateTime? UpdatedOn { get; set; }
     }
 
     /// <summary>
