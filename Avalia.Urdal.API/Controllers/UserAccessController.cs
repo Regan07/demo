@@ -58,11 +58,13 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         userAccess.CreatedBy = userId;
                         userAccess.CreatedOn = DateTime.Now;
+                         _userAccessDb.Add(userAccess);
                     }
                     else
                     {
                         userAccess.UpdatedBy = userId;
                         userAccess.UpdatedOn = DateTime.Now;
+                       _userAccessDb.Update(userAccess);
                     }
                 }
                 return new ResultBase { status = true, errorCode = (int)HttpStatusCode.OK};
