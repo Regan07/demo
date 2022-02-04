@@ -35,14 +35,15 @@ namespace Avalia.Urdal.DTO.UserAccess
     }
     public class UserMenus
     {
-        public string Name { get; set; }
-        public string Path { get; set; }
+        public string title { get; set; }
+        public string to { get; set; }
         public string ModuleId { get; set; }
-        public string Icon { get; set; }
+        public string icon { get; set; }
         public int Parent_Id { get; set; }
-        public bool Is_Setting_Page { get; set; }
+        public bool isSettings { get; set; }
         public int WebPageId { get; set; }
-        public bool HasChildPages { get; set; }
+        public bool hasChildren { get; set; }
+        public int Order_No { get; set; }
         public List<UserMenus> ChildPages { get; set; }
     }
     public class UserMenusResponse

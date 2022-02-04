@@ -39,11 +39,11 @@ namespace Avalia.Urdal.API.Services.UserAccess
                 parameters.Add("@UserRoleId", UserRoleId);
                 parameters.Add("@language", language);
                 var _data = _con.Query<UserAccessList>(query, parameters, commandType: CommandType.Text).ToList();
-                foreach (var item in _data.Where(x=>x.Parent_Id==0 && x.Is_Setting_Page == false))
+                foreach (var item in _data.Where(x=>x.Parent_Id==0 && x.Is_Setting_Page == false).OrderBy(x=>x.Order_No))
                 {
                     bool _hasChildPage = false;
                     List<UserAccessList> childPages = new List<UserAccessList>();
-                    foreach (var subPage in _data.Where(x => x.Parent_Id == item.WebPageId ))
+                    foreach (var subPage in _data.Where(x => x.Parent_Id == item.WebPageId ).OrderBy(x => x.Order_No))
                     {
                         childPages.Add(new UserAccessList
                         {
@@ -72,11 +72,11 @@ namespace Avalia.Urdal.API.Services.UserAccess
                
 
                 //settings menus
-                foreach (var item in _data.Where(x => x.Parent_Id == 0 && x.Is_Setting_Page == true))
+                foreach (var item in _data.Where(x => x.Parent_Id == 0 && x.Is_Setting_Page == true).OrderBy(x => x.Order_No))
                 {
                     bool _hasChildPage = false;
                     List<UserAccessList> childPages = new List<UserAccessList>();
-                    foreach (var subPage in _data.Where(x => x.Parent_Id == item.WebPageId))
+                    foreach (var subPage in _data.Where(x => x.Parent_Id == item.WebPageId).OrderBy(x => x.Order_No))
                     {
                         childPages.Add(new UserAccessList
                         {
@@ -122,7 +122,7 @@ namespace Avalia.Urdal.API.Services.UserAccess
             List<UserMenus> settingsMenus = new List<UserMenus>();
             try
             {
-                var query = @"select wp.Path,isnull(wp.Is_Setting_Page,0) as Is_Setting_Page,wp.[Id] as WebPageId,wp.Parent_Id,wp.ModuleId,wp.Icon, IIF(@language='no',wp.Name_NO,wp.Name_EN ) as Name  from UserAccess as useraccess
+                var query = @"select wp.Path as [to],wp.Order_No,isnull(wp.Is_Setting_Page,0) as isSettings,wp.[Id] as WebPageId,wp.Parent_Id,wp.ModuleId,wp.Icon, IIF(@language='no',wp.Name_NO,wp.Name_EN ) as title  from UserAccess as useraccess
 			inner join
 			WebPage as wp on wp.id=useraccess.WebPageId and Is_Mobile_Page=0
 			inner join
@@ -130,20 +130,20 @@ namespace Avalia.Urdal.API.Services.UserAccess
                 DynamicParameters parameters = new DynamicParameters();
                 parameters.Add("@language", language);
                // parameters.Add("@menuForMobileWebApp", menuForMobileWebApp);
-                parameters.Add("@userId", _authServices.GetUserId());
+                parameters.Add("@userId",37);// _authServices.GetUserId()
 
                 var _data = _con.Query<UserMenus>(query, parameters, commandType: CommandType.Text).ToList();
-                foreach (var item in _data.Where(x => x.Parent_Id == 0 && x.Is_Setting_Page==false))
+                foreach (var item in _data.Where(x => x.Parent_Id == 0 && x.isSettings==false).OrderBy(x => x.Order_No))
                 {
                     bool _hasChildPage = false;
                     List<UserMenus> childPages = new List<UserMenus>();
-                    foreach (var subPage in _data.Where(x => x.Parent_Id == item.WebPageId))
+                    foreach (var subPage in _data.Where(x => x.Parent_Id == item.WebPageId).OrderBy(x => x.Order_No))
                     {
                         childPages.Add(new UserMenus
                         {
-                            Is_Setting_Page = subPage.Is_Setting_Page,
-                            Name = subPage.Name,
-                            Path = subPage.Path,
+                            isSettings = subPage.isSettings,
+                            title = subPage.title,
+                            to = subPage.to,
                             Parent_Id = subPage.Parent_Id,
                             ModuleId=subPage.ModuleId,
                             WebPageId = subPage.WebPageId,
@@ -152,13 +152,13 @@ namespace Avalia.Urdal.API.Services.UserAccess
                     }
                     mainMenus.Add(new UserMenus
                     {
-                        Is_Setting_Page = item.Is_Setting_Page,
-                        Name = item.Name,
-                        Path = item.Path,
+                        isSettings = item.isSettings,
+                        title = item.title,
+                        to = item.to,
                         ModuleId = item.ModuleId,
                         Parent_Id = item.Parent_Id,
                         WebPageId = item.WebPageId,
-                        HasChildPages = _hasChildPage,
+                        hasChildren = _hasChildPage,
                         ChildPages = childPages
                     });
 
@@ -166,7 +166,7 @@ namespace Avalia.Urdal.API.Services.UserAccess
               
 
                 //Settings Menus
-                foreach (var item in _data.Where(x => x.Parent_Id == 0 && x.Is_Setting_Page == true))
+                foreach (var item in _data.Where(x => x.Parent_Id == 0 && x.isSettings == true))
                 {
                     bool _hasChildPage = false;
                     List<UserMenus> childPages = new List<UserMenus>();
@@ -174,9 +174,9 @@ namespace Avalia.Urdal.API.Services.UserAccess
                     {
                         childPages.Add(new UserMenus
                         {
-                            Is_Setting_Page = subPage.Is_Setting_Page,
-                            Name = subPage.Name,
-                            Path = subPage.Path,
+                            isSettings = subPage.isSettings,
+                            title = subPage.title,
+                            to = subPage.to,
                             ModuleId = subPage.ModuleId,
                             Parent_Id = subPage.Parent_Id,
                         
@@ -186,13 +186,13 @@ namespace Avalia.Urdal.API.Services.UserAccess
                     }
                     settingsMenus.Add(new UserMenus
                     {
-                        Is_Setting_Page = item.Is_Setting_Page,
-                        Name = item.Name,
+                        isSettings = item.isSettings,
+                        title = item.title,
                         ModuleId = item.ModuleId,
-                        Path = item.Path,
+                        to = item.to,
                         Parent_Id = item.Parent_Id,
                         WebPageId = item.WebPageId,
-                        HasChildPages = _hasChildPage,
+                        hasChildren = _hasChildPage,
                         ChildPages = childPages
                     });
 
