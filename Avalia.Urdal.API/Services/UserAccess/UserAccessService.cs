@@ -33,7 +33,7 @@ namespace Avalia.Urdal.API.Services.UserAccess
                 var query = @"SELECT ISNULL(useraccess.ID, 0) as Id, wp.[Id] as WebPageId,wp.Is_Setting_Page,wp.Parent_Id,isnull(useraccess.CanAccessPage,0) as CanAccessPage,IIF(@language='no',wp.Name_NO,wp.Name_EN ) as Name,isnull(useraccess.[RoleId],@UserRoleId) as RoleId FROM WebPage as wp
                          outer apply(select usr.Id, usr.[RoleId], usr.[CanAccessPage]
                          FROM UserAccess as usr where
-                         usr.IsActive = 1 and usr.WebPageId = wp.id and usr.RoleId = @UserRoleId) as useraccess
+                          usr.WebPageId = wp.id and usr.RoleId = @UserRoleId) as useraccess
                          where wp.IsEnabled = 1 ORDER BY  wp.[Id] ";
                 DynamicParameters parameters = new DynamicParameters();
                 parameters.Add("@UserRoleId", UserRoleId);

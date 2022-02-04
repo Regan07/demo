@@ -1,5 +1,7 @@
 Truncate table WebPage
 GO
+SET IDENTITY_INSERT [dbo].[WebPage] ON 
+GO
 INSERT [dbo].[WebPage] ([Id], [Name_EN], [Name_NO], [IsEnabled], [Path], [ModuleId], [Url], [Icon], [Order_No], [Is_Mobile_Page], [Parent_Id], [Is_Setting_Page]) VALUES (1, N'Dashboard', N'Dashbord', 1, N'/dashboard', NULL, NULL, N'mdi-gauge', 1, 0, 0, 0)
 GO
 INSERT [dbo].[WebPage] ([Id], [Name_EN], [Name_NO], [IsEnabled], [Path], [ModuleId], [Url], [Icon], [Order_No], [Is_Mobile_Page], [Parent_Id], [Is_Setting_Page]) VALUES (2, N'CRM', N'CRM', 1, N'/customers', NULL, NULL, N'mdi-account-multiple', 2, 0, 0, 0)
@@ -105,4 +107,6 @@ GO
 INSERT [dbo].[WebPage] ([Id], [Name_EN], [Name_NO], [IsEnabled], [Path], [ModuleId], [Url], [Icon], [Order_No], [Is_Mobile_Page], [Parent_Id], [Is_Setting_Page]) VALUES (52, N'Custom Tiles', N'Egendefinerte fliser', 1, N'/custom_tiles', NULL, NULL, N'mdi-view-module', 52, 0, 0, 1)
 GO
 INSERT [dbo].[WebPage] ([Id], [Name_EN], [Name_NO], [IsEnabled], [Path], [ModuleId], [Url], [Icon], [Order_No], [Is_Mobile_Page], [Parent_Id], [Is_Setting_Page]) VALUES (53, N'Sharepoint', N'Sharepoint', 1, N'/sharepoint', NULL, NULL, N'mdi-cloud-sync', 53, 0, 0, 1)
+GO
+SET IDENTITY_INSERT [dbo].[WebPage] OFF
 GO

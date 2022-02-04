@@ -53,6 +53,7 @@ namespace Avalia.Urdal.API.Controllers
                     userAccess.CanAccessPage = item.CanAccessPage;
                     userAccess.ID = item.Id;
                     userAccess.Privilege = item.Privilege;
+                    userAccess.WebPageId = item.WebPageId;
                     userAccess.RoleId = request.role_Id;
                     if (item.Id == 0)//insert
                     {
