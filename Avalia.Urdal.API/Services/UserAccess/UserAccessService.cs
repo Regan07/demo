@@ -130,7 +130,7 @@ namespace Avalia.Urdal.API.Services.UserAccess
                 DynamicParameters parameters = new DynamicParameters();
                 parameters.Add("@language", language);
                // parameters.Add("@menuForMobileWebApp", menuForMobileWebApp);
-                parameters.Add("@userId",37);// _authServices.GetUserId()
+                parameters.Add("@userId", _authServices.GetUserId());
 
                 var _data = _con.Query<UserMenus>(query, parameters, commandType: CommandType.Text).ToList();
                 foreach (var item in _data.Where(x => x.Parent_Id == 0 && x.isSettings==false).OrderBy(x => x.Order_No))
