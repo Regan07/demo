@@ -7,8 +7,7 @@ namespace Avalia.Urdal.DTO.UserAccess
         public int ID { get; set; }
         public int WebPageId { get; set; }
         public int RoleId { get; set; }
-        public string Name_EN { get; set; }
-        public string Name_NO { get; set; }
+        public string Name{ get; set; }
         public int? Order_No { get; set; }
         public bool CanAccessPage { get; set; }
         public int Parent_Id { get; set; }
@@ -16,6 +15,11 @@ namespace Avalia.Urdal.DTO.UserAccess
         public bool Is_Setting_Page { get; set; }
         public bool HasChildPages { get; set; }
         public List<UserAccessList> ChildPages { get; set; }
+    }
+    public class UserAccessResponse
+    {
+        public List<UserAccessList> main_menus { get; set; }
+        public List<UserAccessList> settings_menus { get; set; }
     }
     public class UserAccessViewModel
     {
@@ -31,9 +35,20 @@ namespace Avalia.Urdal.DTO.UserAccess
     }
     public class UserMenus
     {
-        public string Name { get; set; }
-        public string Path { get; set; }
+        public string title { get; set; }
+        public string to { get; set; }
         public string ModuleId { get; set; }
-        public string Icon { get; set; }
+        public string icon { get; set; }
+        public int Parent_Id { get; set; }
+        public bool isSettings { get; set; }
+        public int WebPageId { get; set; }
+        public bool hasChildren { get; set; }
+        public int Order_No { get; set; }
+        public List<UserMenus> ChildPages { get; set; }
+    }
+    public class UserMenusResponse
+    {
+        public List<UserMenus> main_menus { get; set; }
+        public List<UserMenus> settings_menus { get; set; }
     }
 }
