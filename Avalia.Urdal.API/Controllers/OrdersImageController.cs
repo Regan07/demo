@@ -246,8 +246,8 @@ namespace Avalia.Urdal.API.Controllers
                             ordImage.Taken_With = Regex.Replace(taken_With, @"[^0-9a-zA-Z:,]+", " ");
 
                             //returns Image file
-                            CompressImageSizeClass.CompressImageSize(0.2, stream, this._env.WebRootPath + filePath);
-                             // scaleImage.Save(this._env.WebRootPath + filePath);
+                           // CompressImageSizeClass.CompressImageSize(1, stream, this._env.WebRootPath + filePath);
+                              scaleImage.Save(this._env.WebRootPath + filePath);
                                 ordImage.File_Path = filePath;
                                 ordImage.Image_Url = _configuration["WebAPIUrl"] + filePath;
                             
