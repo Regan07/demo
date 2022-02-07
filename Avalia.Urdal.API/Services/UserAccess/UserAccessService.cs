@@ -122,15 +122,39 @@ namespace Avalia.Urdal.API.Services.UserAccess
             List<UserMenus> settingsMenus = new List<UserMenus>();
             try
             {
-                var query = @"select wp.Path as [to],wp.Order_No,isnull(wp.Is_Setting_Page,0) as isSettings,wp.[Id] as WebPageId,wp.Parent_Id,wp.ModuleId,wp.Icon, IIF(@language='no',wp.Name_NO,wp.Name_EN ) as title  from UserAccess as useraccess
-			inner join
-			WebPage as wp on wp.id=useraccess.WebPageId and Is_Mobile_Page=0
-			inner join
-			[User] as usr on usr.Role_Id=useraccess.RoleId and usr.Id=@userId";
+                string query = string.Empty;
                 DynamicParameters parameters = new DynamicParameters();
+                if (_authServices.IsAdmin())
+                {
+                    query = @"select wp.Path as [to],wp.Order_No,isnull(wp.Is_Setting_Page,0) as isSettings,wp.[Id] as WebPageId,wp.Parent_Id,wp.ModuleId,wp.Icon, IIF(@language='no',wp.Name_NO,wp.Name_EN ) as title  from WebPage as wp  
+                    where  Is_Mobile_Page=0 and wp.IsEnabled=1";
+
+                    settingsMenus.Add(new UserMenus
+                    {
+                        isSettings =true,
+                        title = language=="en"? "Permissions": "Tillatelser",
+                        ModuleId = "",
+                        to = "/permissions",
+                        icon = "mdi-alpha-p-circle-outline",
+                        Parent_Id = 0,
+                        WebPageId = 0,
+                        hasChildren = false,
+                        ChildPages = null
+                    });
+                }
+                else
+                {
+                    query= @"select wp.Path as [to],wp.Order_No,isnull(wp.Is_Setting_Page,0) as isSettings,wp.[Id] as WebPageId,wp.Parent_Id,wp.ModuleId,wp.Icon, IIF(@language='no',wp.Name_NO,wp.Name_EN ) as title  from UserAccess as useraccess
+			            inner join
+			            WebPage as wp on wp.id=useraccess.WebPageId and Is_Mobile_Page=0
+			            inner join
+			            [User] as usr on usr.Role_Id=useraccess.RoleId and usr.Id=@userId";
+                    parameters.Add("@userId", _authServices.GetUserId());
+                }
+          
                 parameters.Add("@language", language);
                // parameters.Add("@menuForMobileWebApp", menuForMobileWebApp);
-                parameters.Add("@userId", _authServices.GetUserId());
+              
 
                 var _data = _con.Query<UserMenus>(query, parameters, commandType: CommandType.Text).ToList();
                 foreach (var item in _data.Where(x => x.Parent_Id == 0 && x.isSettings==false).OrderBy(x => x.Order_No))
@@ -144,6 +168,7 @@ namespace Avalia.Urdal.API.Services.UserAccess
                             isSettings = subPage.isSettings,
                             title = subPage.title,
                             to = subPage.to,
+                            icon = subPage.icon,
                             Parent_Id = subPage.Parent_Id,
                             ModuleId=subPage.ModuleId,
                             WebPageId = subPage.WebPageId,
@@ -155,6 +180,7 @@ namespace Avalia.Urdal.API.Services.UserAccess
                         isSettings = item.isSettings,
                         title = item.title,
                         to = item.to,
+                        icon = item.icon,
                         ModuleId = item.ModuleId,
                         Parent_Id = item.Parent_Id,
                         WebPageId = item.WebPageId,
@@ -177,6 +203,7 @@ namespace Avalia.Urdal.API.Services.UserAccess
                             isSettings = subPage.isSettings,
                             title = subPage.title,
                             to = subPage.to,
+                            icon = subPage.icon,
                             ModuleId = subPage.ModuleId,
                             Parent_Id = subPage.Parent_Id,
                         
@@ -190,6 +217,7 @@ namespace Avalia.Urdal.API.Services.UserAccess
                         title = item.title,
                         ModuleId = item.ModuleId,
                         to = item.to,
+                        icon = item.icon,
                         Parent_Id = item.Parent_Id,
                         WebPageId = item.WebPageId,
                         hasChildren = _hasChildPage,
