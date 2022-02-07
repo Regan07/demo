@@ -179,6 +179,7 @@ namespace Avalia.Urdal.API.Services.UserAccess
                             isSettings = subPage.isSettings,
                             title = subPage.title,
                             to = subPage.to,
+                            icon = subPage.icon,
                             ModuleId = subPage.ModuleId,
                             Parent_Id = subPage.Parent_Id,
                         
@@ -192,6 +193,7 @@ namespace Avalia.Urdal.API.Services.UserAccess
                         title = item.title,
                         ModuleId = item.ModuleId,
                         to = item.to,
+                        icon = item.icon,
                         Parent_Id = item.Parent_Id,
                         WebPageId = item.WebPageId,
                         hasChildren = _hasChildPage,
