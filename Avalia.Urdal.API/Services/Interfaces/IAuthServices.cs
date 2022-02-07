@@ -12,5 +12,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
         string GetUserName();
         Context GetContext();
         string GetFromPwa();
+        bool IsAdmin();
     }
 }
