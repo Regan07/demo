@@ -11,3 +11,5 @@ INSERT [dbo].[UserRole] ([Id], [Name], [IsActive], [Position], [IsDefault]) VALU
 GO
 SET IDENTITY_INSERT [dbo].[UserRole] OFF
 GO
+insert into modules (name,Type,IsEnabled,Path,Icon,ModuleId,Order_No) values
+('message.common.calender',1,1,'/resourcechart','mdi-calendar-weekend-outline','chart',16)
