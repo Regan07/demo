@@ -149,5 +149,11 @@ namespace Avalia.Urdal.API.Controllers
         {
             return _dashbaordCalenderService.ProjectResourceCalendarEvents(startDate,endDate);
         }
+        [HttpGet]
+        [Route("get_project_resources_events_by_user")]
+        public ActionResult<ProjectResourceCalendar> ProjectResourceCalendarEventsByUser(string startDate, string endDate)
+        {
+            return _dashbaordCalenderService.ProjectResourceCalendarEventsByUser(startDate, endDate);
+        }
     }
 }
