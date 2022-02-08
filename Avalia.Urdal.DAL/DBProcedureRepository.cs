@@ -238,6 +238,34 @@ namespace Avalia.Urdal.DAL
             query = query + " order by responsible.Name,ord.StartDate asc";
             return _con.Query<ProjectResourceCalendar_dbresult>(query, parameters, commandType: CommandType.Text).ToList();
         }
+        public List<ProjectResourceCalendar_dbresult> ProjectResourceCalendarEventsByUser(string startDate, string endDate, int userId)
+        {
+            if (userId == 0)
+            {
+                return null;
+            }
+            DynamicParameters parameters = new DynamicParameters();
+
+            string query = @"select ord.Id as eventId,ord.Number, responsible.Id as resourceId,responsible.Name as Title, ord.StartDate,ISNULL( ord.EndDate, ord.StartDate) as EndDate from [Order]  ord
+                    inner join
+                    [User] as responsible on responsible.Id=ord.Responsible_Id  and ord.StartDate is not null  and ord.Responsible_Id=@UserId
+                        union all
+                select ord.Id as eventId,ord.Number, participantUser.Id as resourceId,participantUser.Name as Title, ord.StartDate,ISNULL( ord.EndDate, ord.StartDate) as EndDate from [Order]  ord
+                            inner join
+			                OrderParticipantStatus as ordParticipant on ordParticipant.OrderId=ord.Id
+			                inner join
+                            [User] as participantUser on participantUser.Id=ordParticipant.UserId 
+			                and ord.Responsible_Id<>0 and ord.StartDate is not null and ordParticipant.UserId=@UserId ";
+            if (!string.IsNullOrEmpty(startDate) && !string.IsNullOrEmpty(endDate))
+            {
+                query = query + " and  year(ord.StartDate) >= (year(@startDate)-1) and year(ISNULL(ord.EndDate, ord.StartDate))<= (year(@endDate)+1)  ";
+                parameters.Add("@startDate", startDate);
+                parameters.Add("@endDate", endDate);
+            }
+            parameters.Add("@UserId", userId);
+            query = query + " order by responsible.Name,ord.StartDate asc";
+            return _con.Query<ProjectResourceCalendar_dbresult>(query, parameters, commandType: CommandType.Text).ToList();
+        }
         public List<LeaveList> GetLeaveList()
         {
             string query = @"
