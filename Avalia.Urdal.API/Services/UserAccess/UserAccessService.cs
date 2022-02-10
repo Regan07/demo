@@ -50,6 +50,7 @@ namespace Avalia.Urdal.API.Services.UserAccess
                         {
                             CanAccessPage = subPage.CanAccessPage,
                             Is_Setting_Page = subPage.Is_Setting_Page,
+                            Is_Mobile_Page = subPage.Is_Mobile_Page,
                             Name = subPage.Name,
                             icon=subPage.icon,
                             Parent_Id = subPage.Parent_Id,
@@ -62,6 +63,7 @@ namespace Avalia.Urdal.API.Services.UserAccess
                     {
                         CanAccessPage = item.CanAccessPage,
                         Is_Setting_Page = item.Is_Setting_Page,
+                        Is_Mobile_Page = item.Is_Mobile_Page,
                         Name = item.Name,
                         icon = item.icon,
                         Parent_Id = item.Parent_Id,
@@ -75,7 +77,7 @@ namespace Avalia.Urdal.API.Services.UserAccess
                
 
                 //settings menus
-                foreach (var item in _data.Where(x => x.Parent_Id == 0 && x.Is_Setting_Page == true).OrderBy(x => x.Order_No))
+                foreach (var item in _data.Where(x => x.Parent_Id == 0 && x.Is_Setting_Page == true && x.Is_Mobile_Page==false).OrderBy(x => x.Order_No))
                 {
                     bool _hasChildPage = false;
                     List<UserAccessList> childPages = new List<UserAccessList>();
@@ -85,6 +87,7 @@ namespace Avalia.Urdal.API.Services.UserAccess
                         {
                             CanAccessPage = subPage.CanAccessPage,
                             Is_Setting_Page = subPage.Is_Setting_Page,
+                            Is_Mobile_Page = subPage.Is_Mobile_Page,
                             Name = subPage.Name,
                             icon = subPage.icon,
                             Parent_Id = subPage.Parent_Id,
@@ -97,6 +100,7 @@ namespace Avalia.Urdal.API.Services.UserAccess
                     {
                         CanAccessPage = item.CanAccessPage,
                         Is_Setting_Page = item.Is_Setting_Page,
+                        Is_Mobile_Page = item.Is_Mobile_Page,
                         Name = item.Name,
                         icon = item.icon,
                         Parent_Id = item.Parent_Id,
@@ -119,6 +123,7 @@ namespace Avalia.Urdal.API.Services.UserAccess
                         {
                             CanAccessPage = subPage.CanAccessPage,
                             Is_Setting_Page = subPage.Is_Setting_Page,
+                            Is_Mobile_Page=subPage.Is_Mobile_Page,
                             Name = subPage.Name,
                             icon = subPage.icon,
                             Parent_Id = subPage.Parent_Id,
@@ -131,6 +136,7 @@ namespace Avalia.Urdal.API.Services.UserAccess
                     {
                         CanAccessPage = item.CanAccessPage,
                         Is_Setting_Page = item.Is_Setting_Page,
+                        Is_Mobile_Page = item.Is_Mobile_Page,
                         Name = item.Name,
                         icon = item.icon,
                         Parent_Id = item.Parent_Id,
