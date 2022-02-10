@@ -172,7 +172,7 @@ namespace Avalia.Urdal.API.Services.UserAccess
                 DynamicParameters parameters = new DynamicParameters();
                 if (_authServices.IsAdmin())
                 {
-                    query = @"select wp.Path as [to],wp.Order_No,isnull(wp.Is_Setting_Page,0) as isSettings,wp.[Id] as WebPageId,wp.Parent_Id,wp.ModuleId,wp.Icon, IIF(@language='no',wp.Name_NO,wp.Name_EN ) as title  from WebPage as wp  
+                    query = @"select wp.Path as [to],wp.Order_No,isnull(wp.Is_Setting_Page,0) as isSettings,wp.Parent_Id,wp.ModuleId,wp.Icon, IIF(@language='no',wp.Name_NO,wp.Name_EN ) as title  from WebPage as wp  
                     where  Is_Mobile_Page=0 and wp.IsEnabled=1";
 
                     //settingsMenus.Add(new UserMenus
