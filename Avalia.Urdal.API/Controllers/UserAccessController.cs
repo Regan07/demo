@@ -47,7 +47,7 @@ namespace Avalia.Urdal.API.Controllers
         }
         [HttpGet]
         [Route("get_user_menus_for_mobile_web_app/{language}")]
-        public ActionResult<UserMenusResponse> GetUserMenusForMobileWeb(string language)
+        public ActionResult<UserMobileAppMenusResponse> GetUserMenusForMobileWeb(string language)
         {
             return _userAccessService.GetUserMenusFor_MobileWeb(language);
         }

@@ -10,6 +10,6 @@ namespace Avalia.Urdal.API.Services.UserAccess
     {
         UserAccessResponse GetListAsync(string language, int UserRoleId);
         UserMenusResponse GetUserMenusForWeb(string language);
-        UserMenusResponse GetUserMenusFor_MobileWeb(string language);
+        UserMobileAppMenusResponse GetUserMenusFor_MobileWeb(string language);
     }
 }

@@ -279,9 +279,9 @@ namespace Avalia.Urdal.API.Services.UserAccess
                 return userMenusResponse;
             }
         }
-        public UserMenusResponse GetUserMenusFor_MobileWeb(string language)
+        public UserMobileAppMenusResponse GetUserMenusFor_MobileWeb(string language)
         {
-            UserMenusResponse userMenusResponse = new UserMenusResponse();
+            UserMobileAppMenusResponse userMenusResponse = new UserMobileAppMenusResponse();
             List<UserMenus> mainMenus = new List<UserMenus>();
             try
             {
@@ -334,7 +334,7 @@ namespace Avalia.Urdal.API.Services.UserAccess
 
 
         
-                userMenusResponse.main_menus = mainMenus;
+                userMenusResponse.mobile_web_app_menus = mainMenus;
 
                 return userMenusResponse;
 
