@@ -1227,7 +1227,10 @@ namespace Avalia.Urdal.API.Controllers
                     }
                     else if (request.Include_Sub_Project)
                     {
-                        getAllOrders = getAllOrders.Where(x => x.Id == getAllOrders.FirstOrDefault().Main_Order_Id &&  x.Id == request.Project_Id).ToList();
+                        List<int> _ids = new List<int>();
+                        _ids.Add((int)request.Project_Id);
+                        _ids.Add((int)getAllOrders.FirstOrDefault().Main_Order_Id);
+                        getAllOrders = getAllOrders.Where(x => _ids.Contains(x.Id)).ToList();
                     }
                 }
                 if (request.Customers != null && request.Customers.Count > 0)
