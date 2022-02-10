@@ -40,7 +40,7 @@ namespace Avalia.Urdal.API.Services.UserAccess
                 parameters.Add("@UserRoleId", UserRoleId);
                 parameters.Add("@language", language);
                 var _data = _con.Query<UserAccessList>(query, parameters, commandType: CommandType.Text).ToList();
-                foreach (var item in _data.Where(x=>x.Parent_Id==0 && x.Is_Setting_Page == false).OrderBy(x=>x.Order_No))
+                foreach (var item in _data.Where(x=>x.Parent_Id==0 && x.Is_Setting_Page == false && x.Is_Mobile_Page == false).OrderBy(x=>x.Order_No))
                 {
                     bool _hasChildPage = false;
                     List<UserAccessList> childPages = new List<UserAccessList>();
@@ -113,7 +113,7 @@ namespace Avalia.Urdal.API.Services.UserAccess
                 }
 
                 //Is_Mobile_Page
-                foreach (var item in _data.Where(x => x.Parent_Id == 0 && x.Is_Mobile_Page == true).OrderBy(x => x.Order_No))
+                foreach (var item in _data.Where(x => x.Parent_Id == 0 && x.Is_Mobile_Page == true  ).OrderBy(x => x.Order_No))
                 {
                     bool _hasChildPage = false;
                     List<UserAccessList> childPages = new List<UserAccessList>();

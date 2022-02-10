@@ -57,6 +57,7 @@ namespace Avalia.Urdal.API.Controllers
 
             try
             {
+                var _extingAllAccess = _userAccessDb.GetMultiple(x => x.RoleId==request.role_Id);
                 foreach (var item in request.userAccess)
                 {
                     UserAccess userAccess = new UserAccess();
@@ -65,17 +66,28 @@ namespace Avalia.Urdal.API.Controllers
                     userAccess.Privilege = item.Privilege;
                     userAccess.WebPageId = item.WebPageId;
                     userAccess.RoleId = request.role_Id;
-                    if (item.Id == 0)//insert
+                  var _webPage=    _extingAllAccess.Where(x => x.RoleId == request.role_Id && x.WebPageId == item.WebPageId).FirstOrDefault();
+                    if (_webPage == null)
                     {
-                        userAccess.CreatedBy = userId;
-                        userAccess.CreatedOn = DateTime.Now;
-                         _userAccessDb.Add(userAccess);
+                        if (item.Id == 0)//insert
+                        {
+                            userAccess.CreatedBy = userId;
+                            userAccess.CreatedOn = DateTime.Now;
+                            _userAccessDb.Add(userAccess);
+                        }
+                        else
+                        {
+                            userAccess.UpdatedBy = userId;
+                            userAccess.UpdatedOn = DateTime.Now;
+                            _userAccessDb.Update(userAccess);
+                        }
                     }
                     else
                     {
+                        userAccess.ID = _webPage.ID;
                         userAccess.UpdatedBy = userId;
                         userAccess.UpdatedOn = DateTime.Now;
-                       _userAccessDb.Update(userAccess);
+                        _userAccessDb.Update(userAccess);
                     }
                 }
                 return new ResultBase { status = true, errorCode = (int)HttpStatusCode.OK};
