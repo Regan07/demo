@@ -13,13 +13,16 @@ namespace Avalia.Urdal.DTO.UserAccess
         public int Parent_Id { get; set; }
         public string Privilege { get; set; }
         public bool Is_Setting_Page { get; set; }
+        public bool Is_Mobile_Page { get; set; }
         public bool HasChildPages { get; set; }
+        public string icon { get; set; }
         public List<UserAccessList> ChildPages { get; set; }
     }
     public class UserAccessResponse
     {
         public List<UserAccessList> main_menus { get; set; }
         public List<UserAccessList> settings_menus { get; set; }
+        public List<UserAccessList> mobile_web_app_menus { get; set; }
     }
     public class UserAccessViewModel
     {
@@ -41,14 +44,22 @@ namespace Avalia.Urdal.DTO.UserAccess
         public string icon { get; set; }
         public int Parent_Id { get; set; }
         public bool isSettings { get; set; }
+        public bool Is_Mobile_Page { get; set; }
         public int WebPageId { get; set; }
         public bool hasChildren { get; set; }
         public int Order_No { get; set; }
+        public bool IsEnabled { get; set; }
+        public int Type { get; set; }
         public List<UserMenus> ChildPages { get; set; }
     }
     public class UserMenusResponse
     {
         public List<UserMenus> main_menus { get; set; }
         public List<UserMenus> settings_menus { get; set; }
+        public List<UserMenus> mobile_web_app_menus { get; set; }
+    }
+    public class UserMobileAppMenusResponse
+    {
+        public List<UserMenus> mobile_web_app_menus { get; set; }
     }
 }
