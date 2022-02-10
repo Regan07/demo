@@ -48,6 +48,8 @@ namespace Avalia.Urdal.DTO.UserAccess
         public int WebPageId { get; set; }
         public bool hasChildren { get; set; }
         public int Order_No { get; set; }
+        public bool IsEnabled { get; set; }
+        public int Type { get; set; }
         public List<UserMenus> ChildPages { get; set; }
     }
     public class UserMenusResponse
