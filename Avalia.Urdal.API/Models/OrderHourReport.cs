@@ -63,6 +63,8 @@ namespace Avalia.Urdal.API.Models
         public int? Category_Id { get; set; }
         public int? Type_Id { get; set; }
         public int? CreatedBy { get; set; }
+        public int? Project_Id { get; set; }
+        public bool Include_Sub_Project { get; set; }
     }
 
     public class OrderReportResult

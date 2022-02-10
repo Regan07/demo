@@ -1,9 +1,11 @@
-﻿using Avalia.Urdal.API.Services.Interfaces;
+﻿using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.API.Services.UserAccess;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
 using Avalia.Urdal.DTO.UserAccess;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using System;
@@ -16,6 +18,8 @@ namespace Avalia.Urdal.API.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
+    [Authorize]
+    [ServiceFilter(typeof(WebVersionCheckingFilter))]
     public class UserAccessController : ControllerBase
     {
         private readonly IDBRepository<UserAccess> _userAccessDb;
@@ -40,6 +44,12 @@ namespace Avalia.Urdal.API.Controllers
         public ActionResult<UserMenusResponse> GetUserMenusForWeb(string language)
         {
             return _userAccessService.GetUserMenusForWeb(language);
+        }
+        [HttpGet]
+        [Route("get_user_menus_for_mobile_web_app/{language}")]
+        public ActionResult<UserMenusResponse> GetUserMenusForMobileWeb(string language)
+        {
+            return _userAccessService.GetUserMenusFor_MobileWeb(language);
         }
         [HttpPost]
         public ActionResult<ResultBase> Post(UserAccessRequest request)

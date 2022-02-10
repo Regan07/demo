@@ -1219,6 +1219,15 @@ namespace Avalia.Urdal.API.Controllers
             var getAllProducts = _productRepo.GetAll();
             if (request != null)
             {
+                if (request.Project_Id != null && request.Project_Id != 0)
+                {
+                    getAllOrders = getAllOrders.Where(x => x.Id == request.Project_Id).ToList();
+                
+                    if (request.Include_Sub_Project)
+                    {
+                        getAllOrders = getAllOrders.Where(x => x.Main_Order_Id == request.Project_Id).ToList();
+                    }
+                }
                 if (request.Customers != null && request.Customers.Count > 0)
                 {
                     getAllOrders = getAllOrders.Where(x => request.Customers.Contains(x.CustomerId)).ToList();
