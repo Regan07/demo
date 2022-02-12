@@ -58,7 +58,7 @@ namespace Avalia.Urdal.API.Controllers
                 }
                 else if (invoicedFilter == 2)//Not Invoiced
                 {
-                    return _list.Where(x => x.Invoiced == null).ToList();
+                    return _list.Where(x => x.Invoiced == null &&  x.Invoiced == "").ToList();
                 }
             }
             return _list;//ALL

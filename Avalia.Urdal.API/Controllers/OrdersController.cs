@@ -1229,12 +1229,11 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         List<int> _ids = new List<int>();
                         _ids.Add((int)request.Project_Id);
-                        var _parentProject = getAllOrders.Where(x => x.Id == request.Project_Id);
-                        if (_parentProject.FirstOrDefault().Main_Order_Id != null)
+                        var _subProjects = getAllOrders.Where(x => x.Main_Order_Id == request.Project_Id);
+                        foreach (var item in _subProjects)
                         {
-                            _ids.Add((int)_parentProject.FirstOrDefault().Main_Order_Id);
+                            _ids.Add(item.Id);
                         }
-                        
                         getAllOrders = getAllOrders.Where(x => _ids.Contains(x.Id)).ToList();
                     }
                 }
