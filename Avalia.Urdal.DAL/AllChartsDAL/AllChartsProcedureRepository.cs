@@ -33,7 +33,7 @@ namespace Avalia.Urdal.DAL.AllChartsDAL
                  FROM OrderOverview     
                 -- inner JOIN Invoice ON OrderOverview.Invoice_Id = Invoice.Id     
   
-                 where  isnull(Is_Hour_Or_UsedProduct,0)!=1   #queryWithOrderId 
+                 where  isnull(Is_Hour_Or_UsedProduct,0)!=1 and OrderOverview.Sum_Ex_Vat>0   #queryWithOrderId 
                  group by  Month(OrderOverview.Created_On) 
 
                  union all
@@ -46,7 +46,7 @@ namespace Avalia.Urdal.DAL.AllChartsDAL
                  FROM OrderOverview     
                  --inner JOIN Invoice ON OrderOverview.Invoice_Id = Invoice.Id    
   
-                 where    Is_Hour_Or_UsedProduct=1   #queryWithOrderId     
+                 where    Is_Hour_Or_UsedProduct=1 and OrderOverview.Sum_Ex_Vat>0   #queryWithOrderId     
                  group by  Month(OrderOverview.Created_On)";
 
             DynamicParameters parameters = new DynamicParameters();
