@@ -1,6 +1,8 @@
 ﻿using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
+using Avalia.Urdal.DTO.DashbaordCalender;
+using Avalia.Urdal.DTO.ToDo;
 using Dapper;
 using Microsoft.Extensions.Configuration;
 using System;
@@ -203,6 +205,79 @@ namespace Avalia.Urdal.DAL
             string query = "select Id,rel_id,notification_type from NotificationsQueueEmail where notification_status='pending'";
             DynamicParameters parameters = new DynamicParameters();
             return _con.Query<NotificationsQueueEmailModel>(query, parameters, commandType: CommandType.Text).ToList();
+        }
+        #endregion
+        #region Todo
+        public ToDoResult GetToDoPaginationList(DynamicParameters parameters)
+        {
+            var results = _con.QueryMultiple("P_ToDoPaginate", parameters, commandType: CommandType.StoredProcedure);
+            IEnumerable<ToDoModel> response = results.Read<ToDoModel>();
+            int _totalRecord = results.Read<int>().FirstOrDefault();
+            if (response.Count() == 0)
+            {
+                _totalRecord = 0;
+            }
+            return new ToDoResult { result = response, TotalRecords = _totalRecord };
+        }
+
+        #endregion
+        #region Dashbaord
+        public List<ProjectResourceCalendar_dbresult> ProjectResourceCalendarEvents(string startDate,string endDate)
+        {
+            DynamicParameters parameters = new DynamicParameters();
+           
+            string query = @"select ord.Id as eventId,ord.Number, responsible.Id as resourceId,responsible.Name as Title, ord.StartDate,ISNULL( ord.EndDate, ord.StartDate) as EndDate from [Order]  ord
+            inner join
+            [User] as responsible on responsible.Id=ord.Responsible_Id and ord.Responsible_Id<>0 and ord.StartDate is not null ";
+            if (!string.IsNullOrEmpty(startDate) && !string.IsNullOrEmpty(endDate))
+            {
+                query = query + " and  year(ord.StartDate) >= (year(@startDate)-1) and year(ISNULL(ord.EndDate, ord.StartDate))<= (year(@endDate)+1)  ";
+                parameters.Add("@startDate", startDate);
+                parameters.Add("@endDate", endDate);
+            }
+            query = query + " order by responsible.Name,ord.StartDate asc";
+            return _con.Query<ProjectResourceCalendar_dbresult>(query, parameters, commandType: CommandType.Text).ToList();
+        }
+        public List<ProjectResourceCalendar_dbresult> ProjectResourceCalendarEventsByUser(string startDate, string endDate, int userId)
+        {
+            if (userId == 0)
+            {
+                return null;
+            }
+            DynamicParameters parameters = new DynamicParameters();
+
+            string query = @"select ord.Id as eventId,ord.Number, responsible.Id as resourceId,responsible.Name as Title, ord.StartDate,ISNULL( ord.EndDate, ord.StartDate) as EndDate from [Order]  ord
+                    inner join
+                    [User] as responsible on responsible.Id=ord.Responsible_Id  and ord.StartDate is not null  and ord.Responsible_Id=@UserId
+                        union all
+                select ord.Id as eventId,ord.Number, participantUser.Id as resourceId,participantUser.Name as Title, ord.StartDate,ISNULL( ord.EndDate, ord.StartDate) as EndDate from [Order]  ord
+                            inner join
+			                OrderParticipantStatus as ordParticipant on ordParticipant.OrderId=ord.Id
+			                inner join
+                            [User] as participantUser on participantUser.Id=ordParticipant.UserId 
+			                and ord.Responsible_Id<>0 and ord.StartDate is not null and ordParticipant.UserId=@UserId ";
+            if (!string.IsNullOrEmpty(startDate) && !string.IsNullOrEmpty(endDate))
+            {
+                query = query + " and  year(ord.StartDate) >= (year(@startDate)-1) and year(ISNULL(ord.EndDate, ord.StartDate))<= (year(@endDate)+1)  ";
+                parameters.Add("@startDate", startDate);
+                parameters.Add("@endDate", endDate);
+            }
+            parameters.Add("@UserId", userId);
+            query = query + " order by responsible.Name,ord.StartDate asc";
+            return _con.Query<ProjectResourceCalendar_dbresult>(query, parameters, commandType: CommandType.Text).ToList();
+        }
+        public List<LeaveList> GetLeaveList()
+        {
+            string query = @"
+                select _hour.Id,_hour.State, _hour.Start_Date,_hour.End_Date,responsible.Name as FullName,aType.Name as AbsenceType from [Hour] as _hour
+                inner join
+                [User] as responsible on responsible.Id=_hour.User_Id 
+                inner join
+                AbsenceType as aType on aType.Id=_hour.AbsenceType_Id
+                and AbsenceType_Id is not null and MONTH(_hour.Start_Date)=Month(getdate())
+                order by _hour.Start_Date desc";
+            DynamicParameters parameters = new DynamicParameters();
+            return _con.Query<LeaveList>(query, parameters, commandType: CommandType.Text).ToList();
         }
         #endregion
     }

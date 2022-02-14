@@ -6,11 +6,13 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Xml;
+using System.Xml.Linq;
 
 namespace Avalia.Urdal.API.Services.Interfaces
 {
     public interface IEHFServices
     {
         bool GenerateEHFInvoiceReport(string filePath, InvoiceResultEHF invoice, InvoiceParams invoiceParams);
+        List<XElement> AddAttachments(List<InvoiceAttachments> InvoiceAttachments, string id);
     }
 }

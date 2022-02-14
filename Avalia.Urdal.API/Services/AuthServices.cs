@@ -29,7 +29,15 @@ namespace Avalia.Urdal.API.Services
             var value = _httpContextAccessor.HttpContext.User.FindFirst(Constants.FROM_PWA)?.Value;
             return value;
         }
-
+        public bool IsAdmin()
+        {
+            var value = _httpContextAccessor.HttpContext.User.FindFirst(Constants.IS_ADMIN)?.Value;
+            if (!string.IsNullOrEmpty(value))
+            {
+                return Convert.ToBoolean(value);
+            }
+            return false;
+        }
         public int GetUserId()
         {
             int userId = 0;

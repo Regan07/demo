@@ -136,7 +136,21 @@ namespace Avalia.Urdal.API.Controllers
 
             return hours;
         }
+        [HttpGet]
+        [Route("get_leaves_list")]
+        public ActionResult<List<LeaveList>> GetLeavesList()
+        {
+            try
+            {
+                return _dBProcedureManipulations.GetLeaveList();
+            }
+            catch (Exception)
+            {
 
+                throw;
+            }
+           
+        }
         [HttpPost]
         [Route("query")]
         public ActionResult<dynamic> Query([FromServices] IPDOData<Hour> pDOData, PDOQuery query)//, Query query

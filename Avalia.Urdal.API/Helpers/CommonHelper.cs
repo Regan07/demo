@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Net.Http;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 
@@ -121,6 +122,65 @@ namespace Avalia.Urdal.API.Helpers
             byte[] imageArray = System.IO.File.ReadAllBytes(filePath);
             string base64Representation = Convert.ToBase64String(imageArray);
             return base64Representation;
+        }
+        public static async Task<string> ConvertFileToBase64FromUrl(string url)
+        {
+            using (var client = new HttpClient())
+            {
+                var bytes = await client.GetByteArrayAsync(url); // there are other methods if you want to get involved with stream processing etc
+                var base64String = Convert.ToBase64String(bytes);
+                return base64String;
+            }
+        }
+        public static string ConvertFileToBase64FromStream(Stream stream)
+        {
+            byte[] bytes;
+            using (var memoryStream = new MemoryStream())
+            {
+                stream.CopyTo(memoryStream);
+                bytes = memoryStream.ToArray();
+            }
+            var base64String = Convert.ToBase64String(bytes);
+            return base64String;
+        }
+        public static string SetResposeContentType(string fileName)
+        {
+            string fileType = fileName.Substring(fileName.LastIndexOf(".") + 1);
+           
+            if (fileType == "pdf")
+            {
+                return "application/" + fileType;
+            }
+            if (fileType == "txt")
+            {
+                return "text/" + fileType;
+            }
+            string _type = SetContentTypeForImage(fileType).ToString();
+            if (_type != "")
+            {
+                return "image/" + _type;
+            }
+            return null;
+                
+        }
+        public static string SetContentTypeForImage(string fileExtension)
+        {
+            switch (fileExtension.ToLower())
+            {
+                case "jpeg":
+                case "jpg":
+                    return "Jpeg";
+                case "gif":
+                    return "gif";
+                case "png":
+                    return "png";
+                case "tiff":
+                case "tif":
+                    return "tif";
+                default:
+                   return "";
+                    //break;
+            }
         }
 
         public static int GetRandomNumber()

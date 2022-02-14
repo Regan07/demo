@@ -28,7 +28,11 @@ namespace Avalia.Urdal.API.Models
         public int TotalCustomers { get; set; }
         public int TotalOrders { get; set; }
         public double TotalHours { get; set; }
+        public double TotalAbsenceHours { get; set; }
         public int TotalUnAssignedOrders { get; set; }
+        public decimal ThisMonthSale { get; set; }
+        public decimal ThisYearSale { get; set; }
+        public decimal TotalOfferValue { get; set; }
     }
 
     public class BarChart

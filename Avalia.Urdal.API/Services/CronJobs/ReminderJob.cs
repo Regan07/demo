@@ -24,14 +24,13 @@ namespace Avalia.Urdal.API.Services.CronJobs
             {
                 // Debug.WriteLine("Hello World");
                   _errorTrackerService.LogError("ReminderJob", "ReminderJob", ErrorPriority.Severe);
-                  // _logger.LogInformation($"{DateTime.Now:hh:mm:ss} CronJob 3 is working.");
                     _manageNotificationsService.SetNotificationsInQueue();
                  //   _manageNotificationsService.SendNotifications();
                 Task.Factory.StartNew(() =>
                      {
                          _manageNotificationsService.SendNotifications();
                      });
-                await Task.Delay((int)TimeSpanUtil.ConvertMinutesToMilliseconds(5), stoppingToken);
+                await Task.Delay((int)TimeSpanUtil.ConvertMinutesToMilliseconds(30), stoppingToken);
             }
         }
 

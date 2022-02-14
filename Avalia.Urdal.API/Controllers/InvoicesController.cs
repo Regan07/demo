@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -44,6 +45,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<OrderOverview> _orderOverviewRepository;
         private readonly IDBRepository<InvoiceActivity> _invoiceActivitiesRepository;
         private readonly IDBRepository<User> _usersRepository;
+        private readonly IDBRepository<InvoiceAttachmentFile> _invoiceAttachmentFileRepository;
         private readonly IConfiguration _configuration;
         private readonly IAuthServices _authServices;
         private readonly IPowerOfficeServices _powerOfficeServices;
@@ -62,6 +64,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<OrderOverview> orderOverviewRepository,
             IDBRepository<InvoiceActivity> invoiceActivitiesRepository,
             IDBRepository<User> usersRepository,
+            IDBRepository<InvoiceAttachmentFile> invoiceAttachmentFileRepository,
             IConfiguration configuration,
             IAuthServices authServices)
         {
@@ -81,6 +84,7 @@ namespace Avalia.Urdal.API.Controllers
             _usersRepository = usersRepository;
             _configuration = configuration;
             _authServices = authServices;
+            _invoiceAttachmentFileRepository = invoiceAttachmentFileRepository;
         }
 
         [HttpGet]
@@ -199,10 +203,63 @@ namespace Avalia.Urdal.API.Controllers
                     _dBRepository.Update(refInvoiceObj);
                 }
             }
-
+           
             return newObj;
         }
+        private void SaveInvoiceAttachments(List<InvoiceAttachments> invoiceAttachments,int Invoice_Id)
+        {
+            _invoiceAttachmentFileRepository.DeleteMultiple(x => x.Invoice_Id == Invoice_Id);
+            int _position = 0;
+            foreach (var item in invoiceAttachments)
+            {
+                _invoiceAttachmentFileRepository.Add(new InvoiceAttachmentFile
+                {
+                    FileName=item.FileName,
+                    FilePath=item.FileId,
+                    Invoice_Id= Invoice_Id,
+                    Position= _position,
+                    Storage_Types=0,//share point ,1 local,2 aws or etc
+                });
+                _position= _position+1;
+            }
+            //_invoiceAttachmentFileRepository
+        }
+        [HttpGet]
+        [Route("get_invoice_attachmentFile")]
+        public List<InvoiceAttachments> GetInvoiceAttachmentFile(int Invoice_Id)
+        {
+            List<InvoiceAttachments> invoiceAttachments = new List<InvoiceAttachments>();
+             var _data = _invoiceAttachmentFileRepository.GetMultiple(x => x.Invoice_Id == Invoice_Id).OrderBy(x=>x.Position);
+            foreach (var item in _data)
+            {
+                invoiceAttachments.Add(new InvoiceAttachments
+                {
+                    FileId=item.FilePath,
+                    FileName=item.FileName,
+                    Position= (int)item.Position
+                });
+            }
+            return invoiceAttachments;
+        }
+        [HttpPost]
+        [Route("invoice_attachments_files")]
+        public ActionResult<bool> InvoiceAttachmentsFiles(InvoiceAttachmentsRequest request)
+        {
+            try
+            {
+                if (request.InvoiceAttachments != null)
+                {
+                    SaveInvoiceAttachments(request.InvoiceAttachments, request.Invoice_Id);
+                }
+                
+                return true;
+            }
+            catch (Exception ex)
+            {
 
+                return false;
+            }
+        }
         //[HttpPost]
         //[Route("create_invoice_with_items")]
         //public ActionResult<Invoice> CreateInvoiceWithItems(
@@ -449,7 +506,6 @@ namespace Avalia.Urdal.API.Controllers
                     var invoiceItems = _invoiceItemRepository.GetMultiple(x => x.Invoice_Id == obj.Id);
                     powerOfficeServices.AddOutgoingInvoiceVoucher(obj, invoiceItems);
                 }
-
                 return newObj;
             }
             else
@@ -516,6 +572,7 @@ namespace Avalia.Urdal.API.Controllers
             InvoiceCompleteActionResult result = new InvoiceCompleteActionResult();
             result.InvoiceId = invoiceParams.Id;
 
+            invoiceParams.InvoiceAttachments = GetInvoiceAttachmentFile(invoiceParams.Id);
             var parameters = new DynamicParameters();
             parameters.Add("@invoice_id", invoiceParams.Id);
             string tempDir = CommonHelper.GetTempFolderPath();
@@ -724,14 +781,15 @@ namespace Avalia.Urdal.API.Controllers
             var checklists = _invoiceChecklistRepository.GetMultiple(x => x.Invoice_Id == id);
             var equipmentChecklists = _equipmentChecklistRepository.GetAll();
             var orderChecklists = orderChecklistRepository.GetAll();
+            var tempPath = CommonHelper.GetTempFolderPath();
+            string filesLocation = tempPath + $"invoice_{id}/";
+            if (!Directory.Exists(filesLocation))
+            {
+                Directory.CreateDirectory(filesLocation);
+            }
             if (checklists != null && checklists.Count > 0)
             {
-                var tempPath = CommonHelper.GetTempFolderPath();
-                string filesLocation = tempPath + $"invoice_{id}/";
-                if (!Directory.Exists(filesLocation))
-                {
-                    Directory.CreateDirectory(filesLocation);
-                }
+                
                 if (System.IO.File.Exists(Path.Combine(filesLocation, Path.GetFileName(pdfPath))))
                 {
                     System.IO.File.Delete(Path.Combine(filesLocation, Path.GetFileName(pdfPath)));
@@ -770,11 +828,44 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
 
+
+           
+               
+            }
+            //Get AttachmentFiles
+            var _attachmentFiles = GetInvoiceAttachmentFile(id);
+            if (_attachmentFiles != null && _attachmentFiles.Count != 0)
+            {
+                foreach (var item in _attachmentFiles)
+                {
+                    if (!string.IsNullOrEmpty(item.FileId))
+                    {
+                        var filePath = sharePointGraphServices.DownloadFile(item.FileId);
+                        if (System.IO.File.Exists(filePath))
+                        {
+                            string destFilePath = Path.Combine(filesLocation, Path.GetFileName(filePath));
+                            if (System.IO.File.Exists(destFilePath))
+                            {
+                                System.IO.File.Delete(destFilePath);
+                            }
+                            System.IO.File.Copy(filePath, destFilePath);
+                        }
+                    }
+                }
+                string firstFileName = Path.GetFileName(pdfPath);
+                string firstFileDestFilePath = filesLocation + firstFileName;
+                //copy first file
+                if (System.IO.File.Exists(pdfPath) && !System.IO.File.Exists(firstFileDestFilePath))
+                {
+                    System.IO.File.Copy(pdfPath, firstFileDestFilePath);
+                }
+              
                 pdfPath = pdfMergerServices.MergeDocuments(filesLocation, Path.GetFileName(pdfPath));
             }
+
             return Path.GetFileName(pdfPath);
         }
-
+        
         private string GeneratePdfReport(Invoice invoiceObj, string content, string fileName, CommonSetting generalSetting)
         {
             string tempDir = CommonHelper.GetTempFolderPath();

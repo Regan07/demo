@@ -67,10 +67,24 @@ namespace Avalia.Urdal.API.Services
             }
 
             //Create Images Folder on Share Point
-            if (string.IsNullOrEmpty(obj.Images_Folder_SharePoint_Id))
+            // Now images will store on server 
+            if (string.IsNullOrEmpty(obj.CoBuilder_Folder_SharePoint_Id))
             {
                 //Create Images Folder on Share Point
-                obj = SyncOrderImagesFolder(obj);
+                obj = SyncOrderCoBuilderFolder(obj);
+            }
+            return obj;
+        }
+        public Order SyncOrderCoBuilderFolder(Order obj)
+        {
+            if (string.IsNullOrEmpty(obj.CoBuilder_Folder_SharePoint_Id))
+            {
+                var sPFolder = _sharePointGraphServices.FindOrCreateFolder(obj.SharePoint_Id, "CoBuilderDocs");
+                if (sPFolder != null)
+                {
+                    obj.CoBuilder_Folder_SharePoint_Link = sPFolder.WebUrl;
+                    obj.CoBuilder_Folder_SharePoint_Id = sPFolder.Id;
+                }
             }
             return obj;
         }
@@ -78,7 +92,7 @@ namespace Avalia.Urdal.API.Services
         {
             if (string.IsNullOrEmpty(obj.Images_Folder_SharePoint_Id))
             {
-                var sPFolder = _sharePointGraphServices.FindOrCreateFolder(obj.SharePoint_Id, "Images");
+                var sPFolder = _sharePointGraphServices.FindOrCreateFolder(obj.SharePoint_Id, "CoBuilderDocs");
                 if (sPFolder != null)
                 {
                     obj.Images_Folder_SharePoint_Link = sPFolder.WebUrl;

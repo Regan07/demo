@@ -26,7 +26,7 @@ namespace Avalia.Urdal.API.Controllers
             [HttpGet]
             public ActionResult<List<Module>> Get()
             {
-                return _commonManipulations.GetAll().ToList();
+                return _commonManipulations.GetAll().Where(x=>x.Type==2).ToList();
             }
 
             [HttpGet("{id}")]

@@ -31,6 +31,15 @@ using Avalia.Urdal.API.Services.CronJobs;
 using Avalia.Urdal.API.Services.CronJobs.Services;
 using Avalia.Urdal.API.Services.CronJobs.Services.SendNotifications;
 using Avalia.Urdal.DAL.ReminderDAL;
+using Avalia.Urdal.API.Services.NotificationServices;
+using Avalia.Urdal.API.Services.NotificationServices.NotificationTypeServices;
+using Avalia.Urdal.API.Services.DashbaordCalender;
+using Avalia.Urdal.DAL.AllChartsDAL;
+using Avalia.Urdal.API.Services.Charts;
+using Avalia.Urdal.API.Models.CoBuilder.Configurations;
+using Avalia.Urdal.API.Services.CoBuilder;
+using Avalia.Urdal.API.Services.CoBuilder.CoBuilderToken;
+using Avalia.Urdal.API.Services.UserAccess;
 //using Quartz;
 
 namespace Avalia.Urdal.API
@@ -113,7 +122,7 @@ namespace Avalia.Urdal.API
             services.AddSingleton<IPowerOfficeConfiguration>(Configuration.GetSection("PowerOfficeConfiguration").Get<PowerOfficeConfiguration>());
             services.AddSingleton<IGraphAPIConfiguration>(Configuration.GetSection("GraphAPIConfig").Get<GraphAPIConfiguration>());
             services.AddSingleton<IChecklistApiConfiguration>(Configuration.GetSection("ChecklistApiConfiguration").Get<ChecklistApiConfiguration>());
-
+            services.AddSingleton<ICoBuilderAPIConfiguration>(Configuration.GetSection("CoBuilderAPIConfiguration").Get<CoBuilderAPIConfiguration>());
             // services.AddSingleton<ISharePointServices, SharePointServices>();
 
             services.AddScoped<WebVersionCheckingFilter>();
@@ -131,6 +140,7 @@ namespace Avalia.Urdal.API
             services.AddScoped<IOrderOverviewServices, OrderOverviewServices>();
             services.AddScoped<IHolidaysServices, HolidaysServices>();
             services.AddScoped<IUserStatusReportServices, UserStatusReportServices>();
+            services.AddScoped<IUserAccessService, UserAccessService>();
             services.AddScoped<IPowerOfficeServices, PowerOfficeServices>();
             services.AddScoped<ISharePointGraphServices, SharePointGraphServices>();
             services.AddScoped<ISecondarySharePointGraphServices, SecondarySharePointGraphServices>();
@@ -139,9 +149,13 @@ namespace Avalia.Urdal.API
             services.AddScoped<IEventServices, EventServices>();
             services.AddScoped<IChecklistApiServices, ChecklistApiServices>();
             services.AddSingleton<IErrorTrackerService, ErrorTrackerService>();
-            
+            services.AddScoped<INotificationTemplateService, NotificationTemplateService>();
+            services.AddScoped<IDashbaordCalenderService, DashbaordCalenderService>();
+            services.AddScoped<IOrderChartsService, OrderChartsService>();
+            services.AddScoped<ICoBuilderService, CoBuilderService>();
+            services.AddScoped<ICoBuilderTokenService, CoBuilderTokenService>(); 
             //db entities
-
+            services.AddScoped<IAllChartsProcedureRepository, AllChartsProcedureRepository>();
             services.AddScoped<IDBProcedureRepository, DBProcedureRepository>();
 
             services.AddScoped<IDBRepository<SharePointSetting>, DBRepository<SharePointSetting>>();
@@ -200,6 +214,12 @@ namespace Avalia.Urdal.API
 
             services.AddScoped<IDBRepository<User>, DBRepository<User>>();
             services.AddScoped<IPDOData<User>, PDOData<User>>();
+
+            services.AddScoped<IDBRepository<UserAccess>, DBRepository<UserAccess>>();
+            services.AddScoped<IPDOData<UserAccess>, PDOData<UserAccess>>();
+
+            services.AddScoped<IDBRepository<WebPage>, DBRepository<WebPage>>();
+            services.AddScoped<IPDOData<WebPage>, PDOData<WebPage>>();
 
             services.AddScoped<IDBRepository<UserImage>, DBRepository<UserImage>>();
             services.AddScoped<IPDOData<UserImage>, PDOData<UserImage>>();
@@ -272,6 +292,9 @@ namespace Avalia.Urdal.API
 
             services.AddScoped<IDBRepository<OrderStandard>, DBRepository<OrderStandard>>();
             services.AddScoped<IPDOData<OrderStandard>, PDOData<OrderStandard>>();
+
+            services.AddScoped<IDBRepository<ToDoStatusType>, DBRepository<ToDoStatusType>>();
+            services.AddScoped<IPDOData<ToDoStatusType>, PDOData<ToDoStatusType>>();
             //OrderImage
             services.AddScoped<IDBRepository<OrderImage>, DBRepository<OrderImage>>();
             services.AddScoped<IPDOData<OrderImage>, PDOData<OrderImage>>();
@@ -333,6 +356,10 @@ namespace Avalia.Urdal.API
             services.AddScoped<IDBRepository<InvoiceAttachment>, DBRepository<InvoiceAttachment>>();
             services.AddScoped<IPDOData<InvoiceAttachment>, PDOData<InvoiceAttachment>>();
 
+            services.AddScoped<IDBRepository<InvoiceAttachmentFile>, DBRepository<InvoiceAttachmentFile>>();
+            services.AddScoped<IPDOData<InvoiceAttachmentFile>, PDOData<InvoiceAttachmentFile>>();
+            
+
             services.AddScoped<IDBRepository<InvoiceSetting>, DBRepository<InvoiceSetting>>();
             services.AddScoped<IPDOData<InvoiceSetting>, PDOData<InvoiceSetting>>();
 
@@ -372,15 +399,26 @@ namespace Avalia.Urdal.API
             services.AddScoped<IDBRepository<EventLocation>, DBRepository<EventLocation>>();
             services.AddScoped<IPDOData<EventLocation>, PDOData<EventLocation>>();
 
-            //NotificationsQueueEmail
+            services.AddScoped<IDBRepository<NotificationTemplate>, DBRepository<NotificationTemplate>>();
+            services.AddScoped<IPDOData<NotificationTemplate>, PDOData<NotificationTemplate>>();
+
+            services.AddScoped<IDBRepository<ToDoList>, DBRepository<ToDoList>>();
+            services.AddScoped<IPDOData<ToDoList>, PDOData<ToDoList>>();
+
+            services.AddScoped<IDBRepository<ToDo>, DBRepository<ToDo>>();
+            services.AddScoped<IPDOData<ToDo>, PDOData<ToDo>>();
+
+
+            //NotificationsQueueEmail & HostedService services
             services.AddSingleton<IReminderProcedureRepository, ReminderProcedureRepository>();
             services.AddSingleton<IDBRepository<NotificationsQueueEmail>, DBRepository<NotificationsQueueEmail>>();
             services.AddSingleton<IPDOData<NotificationsQueueEmail>, PDOData<NotificationsQueueEmail>>();
 
             services.AddSingleton<IManageNotificationsService, ManageNotificationsService>();
             services.AddSingleton<ISendNotificationsService, SendNotificationsService>();
+            services.AddSingleton<INotificationTypesService, NotificationTypesService>();// Iho
             //services.AddHostedService<ReminderJob>();
-
+            services.AddHostedService<ReminderJobV1>();
             // every 5 minutes
             //services.AddCronJob<AdvanceCronJob>(c =>
             //{

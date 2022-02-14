@@ -68,7 +68,8 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<User> usersRepository,
             IDBRepository<OrderOverview> orderOverviewRepository,
             ISharePointFolderServices sharePointFolderServices,
-            IDBRepository<OrderParticipantStatu> orderParticipantStatusRepository)
+            IDBRepository<OrderParticipantStatu> orderParticipantStatusRepository
+           )
         {
             _dBRepository = dBRepository;
             _authServices = authServices;
@@ -86,7 +87,6 @@ namespace Avalia.Urdal.API.Controllers
             _sharePointFolderServices = sharePointFolderServices;
             _orderOverviewRepository = orderOverviewRepository;
             _orderParticipantStatusRepository = orderParticipantStatusRepository;
-
             userId = _authServices.GetUserId();
         }
 
@@ -734,10 +734,12 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     order = _sharePointFolderServices.SyncOrderFolder(order);
                 }
-                if (string.IsNullOrEmpty(order.Images_Folder_SharePoint_Id))
+                // Now CoBuilder_Folder will store on server 
+                if (string.IsNullOrEmpty(order.CoBuilder_Folder_SharePoint_Id))
                 {
-                    order = _sharePointFolderServices.SyncOrderImagesFolder(order);
+                    order = _sharePointFolderServices.SyncOrderCoBuilderFolder(order);
                 }
+               
                 if (obj.Status != order.Status && order.Status == Constants.CUSTOMER_ORDER_STATE_COMPLETED)
                 {
                     order.CompletedBy = userId;
@@ -1217,6 +1219,24 @@ namespace Avalia.Urdal.API.Controllers
             var getAllProducts = _productRepo.GetAll();
             if (request != null)
             {
+                if (request.Project_Id != null && request.Project_Id != 0)
+                {
+                    if (request.Include_Sub_Project==false)
+                    {
+                        getAllOrders = getAllOrders.Where(x => x.Id == request.Project_Id).ToList();
+                    }
+                    else if (request.Include_Sub_Project)
+                    {
+                        List<int> _ids = new List<int>();
+                        _ids.Add((int)request.Project_Id);
+                        var _subProjects = getAllOrders.Where(x => x.Main_Order_Id == request.Project_Id);
+                        foreach (var item in _subProjects)
+                        {
+                            _ids.Add(item.Id);
+                        }
+                        getAllOrders = getAllOrders.Where(x => _ids.Contains(x.Id)).ToList();
+                    }
+                }
                 if (request.Customers != null && request.Customers.Count > 0)
                 {
                     getAllOrders = getAllOrders.Where(x => request.Customers.Contains(x.CustomerId)).ToList();
@@ -1297,57 +1317,7 @@ namespace Avalia.Urdal.API.Controllers
                     }
 
                     reportItem.Products = new List<ProductView>();
-                    //// Get All The Product Details By Order
-                    //{
-                    //    var getOrderProducts = getAllOrderProducts.Where(x => x.OrderId == order.Id).ToList();
-                    //    if (getOrderProducts != null)
-                    //    {
-                    //        foreach (var orderProduct in getOrderProducts)
-                    //        {
-                    //            ProductView productView = new ProductView();
-                    //            var getProduct = getAllProducts.Find(x => x.Id == orderProduct.ProductId);
-                    //            if (getProduct != null)
-                    //            {
-                    //                productView.Id = getProduct.Id;
-                    //                productView.Number = getProduct.Number;
-                    //                productView.Name = getProduct.Name;
-                    //            }
-                    //            else
-                    //            {
-                    //                productView.Name = orderProduct.Product_Text;
-                    //            }
-                    //            productView.Qty = orderProduct.Qty;
-                    //            productView.Used = orderProduct.DateUsed;
-                    //            var prodPrice = orderProduct.Price ?? 0;
-                    //            productView.Price = (decimal)prodPrice;
-                    //            var prodCost = orderProduct.Cost ?? 0;
-                    //            productView.Cost = (decimal)prodCost;
-                    //            materialCost = materialCost + productView.Cost * (decimal)productView.Qty;
-                    //            reportItem.Products.Add(productView);
-
-                    //            decimal uninvoicedCost = 0;
-                    //            decimal uninvoicedQty = 0;
-                    //            var invoiceItemObj = allInvoiceItems.FirstOrDefault(x => x.Id == orderProduct.Invoice_Item_Id);
-                    //            if (invoiceItemObj == null)
-                    //            {
-                    //                uninvoicedQty = (decimal)productView.Qty;
-                    //                uninvoicedCost = uninvoicedQty * (decimal)productView.Cost;
-                    //            }
-                    //            //if(invoiceItemObj != null)
-                    //            //{
-                    //            //    decimal invoicedQty = invoiceItemObj.Qty ?? 0;
-                    //            //    uninvoicedQty = (decimal)orderProduct.Qty - invoicedQty;
-                    //            //    uninvoicedCost = uninvoicedQty * (decimal)productView.Cost;
-                    //            //}
-                    //            //else
-                    //            //{
-                    //            //    uninvoicedQty = (decimal)productView.Qty;
-                    //            //    uninvoicedCost = uninvoicedQty * (decimal)productView.Cost;
-                    //            //}
-                    //            reportItem.Total_Uninvoiced_Cost = reportItem.Total_Uninvoiced_Cost + uninvoicedCost;
-                    //        }
-                    //    }
-                    //}
+                  
 
                     //get from orderoverview
                     {
