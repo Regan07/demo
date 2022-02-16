@@ -20,6 +20,9 @@ using Avalia.Urdal.API.Services.Interface;
 using AutoMapper;
 using Shark.PdfConvert;
 using System.Reflection;
+using System.Drawing;
+using Microsoft.AspNetCore.Hosting;
+using System.Text.RegularExpressions;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -37,6 +40,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly ISharePointFolderServices _sharePointFolderServices;
         private readonly IConfiguration _configuration;
         private readonly IErrorTrackerService _errorTrackerService;
+        private readonly IHostingEnvironment _env;
         public EventsController(IDBRepository<Event> dBRepository,
             IDBRepository<EventNotificationSetting> notificationSettingRepository,
             IDBRepository<Order> orderRepository,
@@ -45,7 +49,8 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<EventCategory> eventCategoryRepository,
             ISharePointGraphServices sharePointGraphServices,
             ISharePointFolderServices sharePointFolderServices,
-            IErrorTrackerService errorTrackerService)
+            IErrorTrackerService errorTrackerService,
+            IHostingEnvironment env)
         {
             _configuration = configuration;
             _eventLocationRepository = eventLocationRepository;
@@ -56,6 +61,7 @@ namespace Avalia.Urdal.API.Controllers
             _sharePointGraphServices = sharePointGraphServices;
             _sharePointFolderServices = sharePointFolderServices;
             _errorTrackerService = errorTrackerService;
+            _env = env;
         }
 
         [HttpGet]
@@ -341,7 +347,59 @@ namespace Avalia.Urdal.API.Controllers
                 return NotFound();
             }
         }
+     [HttpPost, DisableRequestSizeLimit]
+    [Route("signature_base64")]
+    //this function is not more in the use
+    public ActionResult<string> Signature(Base64Image request)
+    {
+        try
+        {
+            //bool _result = false;
+                string filePath = string.Empty;
+            var _event = _dBRepository.GetSingle(x => x.Id == request.id);
+            if (_event != null)
+            {
+                    
+                    Regex regex = new Regex(@"^[\w/\:.-]+;base64,");
+                    request.stringBase64 = regex.Replace(request.stringBase64, string.Empty);
+                    byte[] bytes = Convert.FromBase64String(request.stringBase64);
+                    Image img;
+                    using (MemoryStream ms = new MemoryStream(bytes))
+                {
 
+                        img = Image.FromStream(ms);
+                        //scaleImage.RotateFlip(RotateFlipType.Rotate90FlipXY);
+                        //var img = scaleImage.ScaleByHeight(scaleImage.Height);
+                        //img.SaveAs(this._env.WebRootPath + ordImage.File_Path);
+                        string fileNewName = _event.Id.ToString() + ".png";
+                          filePath = this.GetPathAndFilename(_event.Id.ToString(), fileNewName);
+                        img.Save(this._env.WebRootPath + filePath);
+                        _event.customer_signature = _configuration["WebAPIUrl"] + filePath;
+                        _dBRepository.Update(_event);
+                       // _result = true;
+                }
+
+            }
+
+            return _configuration["WebAPIUrl"]+filePath;
+
+        }
+        catch (Exception)
+        {
+            //       return false;
+            throw;
+        }
+    }
+        private string GetPathAndFilename(string projectCode, string filename)
+        {
+
+            string _mainPath = this._env.WebRootPath + "/events/signature/" + projectCode;
+            if (!Directory.Exists(_mainPath))
+            {
+                Directory.CreateDirectory(_mainPath);
+            }
+            return "/events/signature/" + projectCode + "/" + filename;
+        }
         [HttpPost]
         [Route("bulk_save")]
         public ActionResult<bool> BulkUpdate([FromBody]List<Event> list)

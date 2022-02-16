@@ -195,7 +195,16 @@ namespace Avalia.Urdal.API.Services
 
             foreach (var order in orders)
             {
-                if(order.Id == 0)
+                if (order.Number>0)
+                {
+                    var orderObjOnOrderNumber = allOrders.FirstOrDefault(x => x.Number == order.Id);
+                    if (orderObjOnOrderNumber.Id > 0)
+                    {
+                        order.Id = orderObjOnOrderNumber.Id;
+                    }
+                }
+
+                if (order.Id == 0)
                 {
                     order.Number = getOrderNumber(allOrders);
                 }
