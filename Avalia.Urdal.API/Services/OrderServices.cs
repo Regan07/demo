@@ -194,10 +194,10 @@ namespace Avalia.Urdal.API.Services
             var userId = _authServices.GetUserId();
 
             foreach (var order in orders)
-            {
+            {//TODO: This logic has been fixed on quick request, so we need to update this logic soon
                 if (order.Number>0)
                 {
-                    var orderObjOnOrderNumber = allOrders.FirstOrDefault(x => x.Number == order.Id);
+                    var orderObjOnOrderNumber = allOrders.FirstOrDefault(x => x.Number == order.Number);
                     if (orderObjOnOrderNumber.Id > 0)
                     {
                         order.Id = orderObjOnOrderNumber.Id;
