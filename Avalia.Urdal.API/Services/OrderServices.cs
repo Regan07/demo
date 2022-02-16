@@ -239,15 +239,21 @@ namespace Avalia.Urdal.API.Services
                     order.Type_Id = defaultType.Id;
                 }
 
-                if (order.Status == Constants.CUSTOMER_ORDER_STATE_TO_BE_ASSIGNED || order.Status == null)
+                if (order.Status == Constants.CUSTOMER_ORDER_STATE_TO_BE_ASSIGNED)
                 {
                     if ((order.Responsible_Id != null && order.Responsible_Id != 0) || !string.IsNullOrEmpty(order.Participant))
                     {
                         order.Status = Constants.CUSTOMER_ORDER_STATE_ONGOING;
                     }
                 }
-
-                if (order.Status != Constants.CUSTOMER_ORDER_STATE_TO_BE_ASSIGNED || order.Status == null)
+                else if (order.Status == Constants.CUSTOMER_ORDER_STATE_COMPLETED)
+                {
+                    if ((order.Responsible_Id != null && order.Responsible_Id != 0) || !string.IsNullOrEmpty(order.Participant))
+                    {
+                        order.Status = Constants.CUSTOMER_ORDER_STATE_ONGOING;
+                    }
+                }
+                else if (order.Status != Constants.CUSTOMER_ORDER_STATE_TO_BE_ASSIGNED || order.Status == null)
                 {
                     if ((order.Responsible_Id == null || order.Responsible_Id == 0) && string.IsNullOrEmpty(order.Participant))
                     {
@@ -255,7 +261,7 @@ namespace Avalia.Urdal.API.Services
                     }
                 }
 
-                if (order.Status == Constants.CUSTOMER_ORDER_STATE_ONGOING && order.Responsible_Id != null && order.Responsible_Id != 0)
+               else if (order.Status == Constants.CUSTOMER_ORDER_STATE_ONGOING && order.Responsible_Id != null && order.Responsible_Id != 0)
                 {
                     OrderStateModel orderStateModel = new OrderStateModel();
                     orderStateModel.userid = order.Responsible_Id ?? 0;
