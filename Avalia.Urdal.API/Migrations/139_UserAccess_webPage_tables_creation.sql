@@ -1,7 +1,7 @@
 CREATE TABLE [dbo].[WebPage](
 	[Id] [int] IDENTITY(1,1) NOT NULL,
-	[Name_EN] [varchar](100) NULL,
-	[Name_NO] [varchar](100) NULL,
+	[Name_EN] [nvarchar](200) NULL,
+	[Name_NO] [nvarchar](200) NULL,
 	[IsEnabled] [bit] NOT NULL,
 	[Path] [varchar](max) NULL,
 	[ModuleId] [varchar](100) NULL,

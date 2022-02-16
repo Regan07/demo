@@ -210,7 +210,10 @@ namespace Avalia.Urdal.API.Services
 
                 if (order.Id == 0)
                 {
-                    order.Number = getOrderNumber(allOrders);
+                    if (order.Number == 0)
+                    {
+                        order.Number = getOrderNumber(allOrders);
+                    }
                 }
                 else
                 {
