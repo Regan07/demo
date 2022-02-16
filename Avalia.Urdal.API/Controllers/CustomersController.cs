@@ -85,7 +85,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         public ActionResult<Customer> Post(
             [FromServices] ISharePointFolderServices sharePointFolderServices,
-            DAL.Models.Customer obj)
+            DAL.Models.Customer obj, CustomerSignature customerSignature)
         {
             //sync to sharepoint
             if (obj.Custom_Number == null || obj.Custom_Number == 0)
@@ -106,7 +106,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPut("{id}")]
         public ActionResult<Customer> Put(
             [FromServices] ISharePointFolderServices sharePointFolderServices,
-            int id, [FromBody] Dictionary<string, object> parameters)
+            int id, [FromBody] Dictionary<string, object> parameters, CustomerSignature customerSignature)
         {
             var obj = _dBRepository.GetSingle(x => x.Id == id);
             if (obj != null)
