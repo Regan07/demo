@@ -4,4 +4,4 @@ update WebPage set Name_EN='Projects' where Path='/orders' and  Is_Setting_Page=
  Go
 update WebPage set Name_EN='Invoice email',Name_NO='Faktura e-post' where Path='/invoice_settings' and  Is_Setting_Page=1
 Go
-update WebPage set Name_NO='Timehåndtering' where [Path]='/timer' and  Is_Setting_Page=0
+update WebPage set Name_NO=N'Timehåndtering' where [Path]='/timer' and  Is_Setting_Page=0
