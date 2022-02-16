@@ -371,6 +371,8 @@ namespace Avalia.Urdal.API.Controllers
                         string fileNewName = _event.Id.ToString() + ".png";
                           filePath = this.GetPathAndFilename(_event.Id.ToString(), fileNewName);
                         img.Save(this._env.WebRootPath + filePath);
+                        _event.customer_signature = _configuration["WebAPIUrl"] + filePath;
+                        _dBRepository.Update(_event);
                        // _result = true;
                 }
 
