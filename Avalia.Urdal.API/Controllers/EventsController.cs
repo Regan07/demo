@@ -22,6 +22,7 @@ using Shark.PdfConvert;
 using System.Reflection;
 using System.Drawing;
 using Microsoft.AspNetCore.Hosting;
+using System.Text.RegularExpressions;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -358,9 +359,10 @@ namespace Avalia.Urdal.API.Controllers
             var _event = _dBRepository.GetSingle(x => x.Id == request.id);
             if (_event != null)
             {
-                    string converted = request.stringBase64.Replace('-', '+');
-                    converted = converted.Replace('_', '/');
-                    byte[] bytes = Convert.FromBase64String(converted);
+                    
+                    Regex regex = new Regex(@"^[\w/\:.-]+;base64,");
+                    request.stringBase64 = regex.Replace(request.stringBase64, string.Empty);
+                    byte[] bytes = Convert.FromBase64String(request.stringBase64);
                     Image img;
                     using (MemoryStream ms = new MemoryStream(bytes))
                 {
