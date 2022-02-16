@@ -21,14 +21,14 @@ namespace Avalia.Urdal.API.Services
         private readonly ILoggerManager _logger;
         private readonly IAuthServices _authServices;
         private readonly IDBRepository<User> _usersRepository;
-        private readonly IDBRepository<Customer> _customerRepository;
+        private readonly IDBRepository<Contact> _contactRepository;
         public OrderServices(IDBRepository<Order> ordersRepository,
             IDBRepository<OrderCategory> orderCategoriesRepository,
             IDBRepository<OrderType> orderTypesRepository,
             ILoggerManager logger,
             IAuthServices authServices,
             IDBRepository<User> usersRepository,
-            IDBRepository<Customer> customerRepository)
+            IDBRepository<Contact> contactRepository)
         {
             _usersRepository = usersRepository;
             _orderCategoriesRepository = orderCategoriesRepository;
@@ -36,7 +36,7 @@ namespace Avalia.Urdal.API.Services
             _logger = logger;
             _authServices = authServices;
             _ordersRepository = ordersRepository;
-            _customerRepository = customerRepository;
+            _contactRepository = contactRepository;
             //_sharePointFolderServices = sharePointFolderServices;
         }
 
@@ -73,13 +73,7 @@ namespace Avalia.Urdal.API.Services
             {
                 orders = orders.Where(x => orderIds.Contains(x.Id)).ToList();
             }
-            var _allUsers = _usersRepository.GetAll();
-            var _allOrders= orders.Join(
-            _allUsers,
-                order => order.Contact_Id,
-                user => user.Id,
-                (order, user) => new { Order = order, Users = user }
-            );
+            var _allUsers = _contactRepository.GetAll();
 
             //defered Query Execution  
             var _allOrders1 = from order in orders
@@ -90,7 +84,7 @@ namespace Avalia.Urdal.API.Services
                         select new
                         {
                             Order = order,
-                            ContactPerson = skill == null ? String.Empty : skill.Name
+                            ContactPerson = skill == null ? String.Empty : skill.FirstName +" "+ skill.LastName
                         };
 
             string tempDir = CommonHelper.GetTempFolderPath();
@@ -154,11 +148,19 @@ namespace Avalia.Urdal.API.Services
                     {
                         worksheet.Cells[$"G{row}"].Value = order.Order.StartDate.Value.ToString("dd.MM.yyyy");
                     }
+                    else
+                    {
+                        worksheet.Cells[$"G{row}"].Value = "";
+                    }
                     if(order.Order.EndDate != null)
                     {
                         worksheet.Cells[$"H{row}"].Value = order.Order.EndDate.Value.ToString("dd.MM.yyyy");
                     }
-                    
+                    else
+                    {
+                        worksheet.Cells[$"H{row}"].Value = "";
+                    }
+
                     worksheet.Cells[$"I{row}"].Value = order.Order.Status;
                     worksheet.Cells[$"J{row}"].Value = order.Order.Category_Id;
                     worksheet.Cells[$"K{row}"].Value = order.Order.Type_Id;
