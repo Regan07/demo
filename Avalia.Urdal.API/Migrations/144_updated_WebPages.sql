@@ -21,7 +21,7 @@ INSERT [dbo].[WebPage] ([Id], [Name_EN], [Name_NO], [IsEnabled], [Path], [Module
 GO
 INSERT [dbo].[WebPage] ([Id], [Name_EN], [Name_NO], [IsEnabled], [Path], [ModuleId], [Url], [Icon], [Order_No], [Is_Mobile_Page], [Parent_Id], [Is_Setting_Page]) VALUES (9, N'Products', N'Produkter', 1, N'/products', NULL, NULL, N'mdi-shape-plus', 9, 0, 0, 0)
 GO
-INSERT [dbo].[WebPage] ([Id], [Name_EN], [Name_NO], [IsEnabled], [Path], [ModuleId], [Url], [Icon], [Order_No], [Is_Mobile_Page], [Parent_Id], [Is_Setting_Page]) VALUES (10, N'Time Management', N'Timeh?ndtering', 1, N'/timer', NULL, NULL, N'mdi-av-timer', 10, 0, 0, 0)
+INSERT [dbo].[WebPage] ([Id], [Name_EN], [Name_NO], [IsEnabled], [Path], [ModuleId], [Url], [Icon], [Order_No], [Is_Mobile_Page], [Parent_Id], [Is_Setting_Page]) VALUES (10, N'Time Management', N'Timehåndtering', 1, N'/timer', NULL, NULL, N'mdi-av-timer', 10, 0, 0, 0)
 GO
 INSERT [dbo].[WebPage] ([Id], [Name_EN], [Name_NO], [IsEnabled], [Path], [ModuleId], [Url], [Icon], [Order_No], [Is_Mobile_Page], [Parent_Id], [Is_Setting_Page]) VALUES (11, N'HMS', N'HSE', 1, NULL, NULL, NULL, N'mdi-hand-heart', 11, 0, 0, 0)
 GO

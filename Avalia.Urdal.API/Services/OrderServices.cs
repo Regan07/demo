@@ -20,18 +20,23 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<OrderType> _orderTypesRepository;
         private readonly ILoggerManager _logger;
         private readonly IAuthServices _authServices;
-
+        private readonly IDBRepository<User> _usersRepository;
+        private readonly IDBRepository<Contact> _contactRepository;
         public OrderServices(IDBRepository<Order> ordersRepository,
             IDBRepository<OrderCategory> orderCategoriesRepository,
             IDBRepository<OrderType> orderTypesRepository,
             ILoggerManager logger,
-            IAuthServices authServices)
+            IAuthServices authServices,
+            IDBRepository<User> usersRepository,
+            IDBRepository<Contact> contactRepository)
         {
-            _ordersRepository = ordersRepository;
+            _usersRepository = usersRepository;
             _orderCategoriesRepository = orderCategoriesRepository;
             _orderTypesRepository = orderTypesRepository;
             _logger = logger;
             _authServices = authServices;
+            _ordersRepository = ordersRepository;
+            _contactRepository = contactRepository;
             //_sharePointFolderServices = sharePointFolderServices;
         }
 
@@ -68,6 +73,19 @@ namespace Avalia.Urdal.API.Services
             {
                 orders = orders.Where(x => orderIds.Contains(x.Id)).ToList();
             }
+            var _allUsers = _contactRepository.GetAll();
+
+            //defered Query Execution  
+            var _allOrders1 = from order in orders
+                        join user in _allUsers on order.Contact_Id equals user.Id
+                        into developer_skill_joined
+                        from dev_skill in developer_skill_joined.DefaultIfEmpty()
+                        from skill in _allUsers.Where(var_skill => dev_skill == null ? false : var_skill.Id == dev_skill.Id).DefaultIfEmpty()
+                        select new
+                        {
+                            Order = order,
+                            ContactPerson = skill == null ? String.Empty : skill.FirstName +" "+ skill.LastName
+                        };
 
             string tempDir = CommonHelper.GetTempFolderPath();
             string filePath = tempDir + "Orders_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
@@ -91,50 +109,65 @@ namespace Avalia.Urdal.API.Services
                 worksheet.Cells[$"B{row}"].Style.Font.Bold = true;
                 worksheet.Cells[$"C{row}"].Value = nameof(Order.Number);
                 worksheet.Cells[$"C{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"D{row}"].Value = nameof(Order.Description);
+                worksheet.Cells[$"D{row}"].Value = "Project Name";
                 worksheet.Cells[$"D{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"E{row}"].Value = nameof(Order.Tasks_Performed);
+                worksheet.Cells[$"E{row}"].Value = nameof(Order.Description);
                 worksheet.Cells[$"E{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"F{row}"].Value = nameof(Order.StartDate);
+                worksheet.Cells[$"F{row}"].Value = nameof(Order.Tasks_Performed);
                 worksheet.Cells[$"F{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"G{row}"].Value = nameof(Order.EndDate);
+                worksheet.Cells[$"G{row}"].Value = nameof(Order.StartDate);
                 worksheet.Cells[$"G{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"H{row}"].Value = nameof(Order.Status);
+                worksheet.Cells[$"H{row}"].Value = nameof(Order.EndDate);
                 worksheet.Cells[$"H{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"I{row}"].Value = nameof(Order.Category_Id);
+                worksheet.Cells[$"I{row}"].Value = nameof(Order.Status);
                 worksheet.Cells[$"I{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"J{row}"].Value = nameof(Order.Type_Id);
+                worksheet.Cells[$"J{row}"].Value = nameof(Order.Category_Id);
                 worksheet.Cells[$"J{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"K{row}"].Value = nameof(Order.Responsible_Id);
+                worksheet.Cells[$"K{row}"].Value = nameof(Order.Type_Id);
                 worksheet.Cells[$"K{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"L{row}"].Value = nameof(Order.ProjectLead_Id);
+                worksheet.Cells[$"L{row}"].Value = nameof(Order.Responsible_Id);
                 worksheet.Cells[$"L{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"M{row}"].Value = nameof(Order.Payment_Term);
+                worksheet.Cells[$"M{row}"].Value = nameof(Order.ProjectLead_Id);
                 worksheet.Cells[$"M{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"N{row}"].Value = nameof(Order.Payment_Term);
+                worksheet.Cells[$"N{row}"].Style.Font.Bold = true;
 
-                foreach (var order in orders)
+                worksheet.Cells[$"O{row}"].Value = "Contact Person";
+                worksheet.Cells[$"O{row}"].Style.Font.Bold = true;
+
+                foreach (var order in _allOrders1)
                 {
                     row++;
-                    worksheet.Cells[$"A{row}"].Value = order.Id;
-                    worksheet.Cells[$"B{row}"].Value = order.CustomerId;
-                    worksheet.Cells[$"C{row}"].Value = order.Number;
-                    worksheet.Cells[$"D{row}"].Value = order.Description;
-                    worksheet.Cells[$"E{row}"].Value = order.Tasks_Performed;
-                    if(order.StartDate != null)
+                    worksheet.Cells[$"A{row}"].Value = order.Order.Id;
+                    worksheet.Cells[$"B{row}"].Value = order.Order.CustomerId;
+                    worksheet.Cells[$"C{row}"].Value = order.Order.Number;
+                    worksheet.Cells[$"D{row}"].Value = order.Order.Name;
+                    worksheet.Cells[$"E{row}"].Value = order.Order.Description;
+                    worksheet.Cells[$"F{row}"].Value = order.Order.Tasks_Performed;
+                    if(order.Order.StartDate != null)
                     {
-                        worksheet.Cells[$"F{row}"].Value = order.StartDate.Value.ToString("dd.MM.yyyy");
+                        worksheet.Cells[$"G{row}"].Value = order.Order.StartDate.Value.ToString("dd.MM.yyyy");
                     }
-                    if(order.EndDate != null)
+                    else
                     {
-                        worksheet.Cells[$"G{row}"].Value = order.EndDate.Value.ToString("dd.MM.yyyy");
+                        worksheet.Cells[$"G{row}"].Value = "";
                     }
-                    
-                    worksheet.Cells[$"H{row}"].Value = order.Status;
-                    worksheet.Cells[$"I{row}"].Value = order.Category_Id;
-                    worksheet.Cells[$"J{row}"].Value = order.Type_Id;
-                    worksheet.Cells[$"K{row}"].Value = order.Responsible_Id;
-                    worksheet.Cells[$"L{row}"].Value = order.ProjectLead_Id;
-                    worksheet.Cells[$"M{row}"].Value = order.Payment_Term;
+                    if(order.Order.EndDate != null)
+                    {
+                        worksheet.Cells[$"H{row}"].Value = order.Order.EndDate.Value.ToString("dd.MM.yyyy");
+                    }
+                    else
+                    {
+                        worksheet.Cells[$"H{row}"].Value = "";
+                    }
+
+                    worksheet.Cells[$"I{row}"].Value = order.Order.Status;
+                    worksheet.Cells[$"J{row}"].Value = order.Order.Category_Id;
+                    worksheet.Cells[$"K{row}"].Value = order.Order.Type_Id;
+                    worksheet.Cells[$"L{row}"].Value = order.Order.Responsible_Id;
+                    worksheet.Cells[$"M{row}"].Value = order.Order.ProjectLead_Id;
+                    worksheet.Cells[$"N{row}"].Value = order.Order.Payment_Term;
+                    worksheet.Cells[$"O{row}"].Value = order.ContactPerson;
                 }
 
                 package.Save(); //Save the workbook.
@@ -161,10 +194,26 @@ namespace Avalia.Urdal.API.Services
             var userId = _authServices.GetUserId();
 
             foreach (var order in orders)
-            {
-                if(order.Id == 0)
+            {//TODO: This logic has been fixed on quick request, so we need to update this logic soon
+                if (order.Number>0)
                 {
-                    order.Number = getOrderNumber(allOrders);
+                    var orderObjOnOrderNumber = allOrders.FirstOrDefault(x => x.Number == order.Number);
+                    if (orderObjOnOrderNumber != null)
+                    {
+                        if (orderObjOnOrderNumber.Id > 0)
+                        {
+                            order.Id = orderObjOnOrderNumber.Id;
+                        }
+                    }
+                    
+                }
+
+                if (order.Id == 0)
+                {
+                    if (order.Number == 0)
+                    {
+                        order.Number = getOrderNumber(allOrders);
+                    }
                 }
                 else
                 {
@@ -190,15 +239,21 @@ namespace Avalia.Urdal.API.Services
                     order.Type_Id = defaultType.Id;
                 }
 
-                if (order.Status == Constants.CUSTOMER_ORDER_STATE_TO_BE_ASSIGNED || order.Status == null)
+                if (order.Status == Constants.CUSTOMER_ORDER_STATE_TO_BE_ASSIGNED)
                 {
                     if ((order.Responsible_Id != null && order.Responsible_Id != 0) || !string.IsNullOrEmpty(order.Participant))
                     {
                         order.Status = Constants.CUSTOMER_ORDER_STATE_ONGOING;
                     }
                 }
-
-                if (order.Status != Constants.CUSTOMER_ORDER_STATE_TO_BE_ASSIGNED || order.Status == null)
+                else if (order.Status == Constants.CUSTOMER_ORDER_STATE_COMPLETED)
+                {
+                    if ((order.Responsible_Id != null && order.Responsible_Id != 0) || !string.IsNullOrEmpty(order.Participant))
+                    {
+                        order.Status = Constants.CUSTOMER_ORDER_STATE_ONGOING;
+                    }
+                }
+                else if (order.Status != Constants.CUSTOMER_ORDER_STATE_TO_BE_ASSIGNED || order.Status == null)
                 {
                     if ((order.Responsible_Id == null || order.Responsible_Id == 0) && string.IsNullOrEmpty(order.Participant))
                     {
@@ -206,7 +261,7 @@ namespace Avalia.Urdal.API.Services
                     }
                 }
 
-                if (order.Status == Constants.CUSTOMER_ORDER_STATE_ONGOING && order.Responsible_Id != null && order.Responsible_Id != 0)
+               else if (order.Status == Constants.CUSTOMER_ORDER_STATE_ONGOING && order.Responsible_Id != null && order.Responsible_Id != 0)
                 {
                     OrderStateModel orderStateModel = new OrderStateModel();
                     orderStateModel.userid = order.Responsible_Id ?? 0;
@@ -252,6 +307,7 @@ namespace Avalia.Urdal.API.Services
         {
             List<Order> orders = new List<Order>();
             FileInfo file = new FileInfo(filePath);
+          //  var _allCustomer=
             using (ExcelPackage package = new ExcelPackage(file))
             {
 
@@ -266,8 +322,10 @@ namespace Avalia.Urdal.API.Services
                     var Id = cells[$"A{row}"].Text;
                     var customerId = cells[$"B{row}"].Text;
                     var number = cells[$"C{row}"].Text;
-                    var description = cells[$"D{row}"].Text;
-                    if(!string.IsNullOrEmpty(description))
+                    var projectName = cells[$"D{row}"].Text;
+                    
+                    var description = cells[$"E{row}"].Text;
+                    if(!string.IsNullOrEmpty(number))
                     {
                         Order order = new Order();
                         {
@@ -299,7 +357,10 @@ namespace Avalia.Urdal.API.Services
                                 order.Number = parsedValue;
                             }
                         }
-
+                        {
+                            //projectName
+                            order.Name = projectName;
+                        }
                         {
                             //description
                             order.Description = description;
@@ -307,24 +368,24 @@ namespace Avalia.Urdal.API.Services
 
                         {
                             //Tasks_Performed
-                            order.Tasks_Performed = cells[$"E{row}"].Text;
+                            order.Tasks_Performed = cells[$"F{row}"].Text;
                         }
 
                         {
                             //StartDate
-                            var value = cells[$"F{row}"].Text;
+                            var value = cells[$"G{row}"].Text;
                             order.StartDate = CommonHelper.ParseStringToDate(value);
                         }
 
                         {
                             //EndDate
-                            var value = cells[$"G{row}"].Text;
+                            var value = cells[$"H{row}"].Text;
                             order.EndDate = CommonHelper.ParseStringToDate(value);
                         }
 
                         {
                             //Status
-                            var value = cells[$"H{row}"].Text;
+                            var value = cells[$"I{row}"].Text;
                             int parsedValue = 0;
                             if (int.TryParse(value, out parsedValue))
                             {
@@ -334,7 +395,7 @@ namespace Avalia.Urdal.API.Services
 
                         {
                             //Category_Id
-                            var value = cells[$"I{row}"].Text;
+                            var value = cells[$"J{row}"].Text;
                             int parsedValue = 0;
                             if (int.TryParse(value, out parsedValue))
                             {
@@ -344,7 +405,7 @@ namespace Avalia.Urdal.API.Services
 
                         {
                             //Type_Id
-                            var value = cells[$"J{row}"].Text;
+                            var value = cells[$"K{row}"].Text;
                             int parsedValue = 0;
                             if (int.TryParse(value, out parsedValue))
                             {
@@ -354,7 +415,7 @@ namespace Avalia.Urdal.API.Services
 
                         {
                             //Responsible_Id
-                            var value = cells[$"K{row}"].Text;
+                            var value = cells[$"L{row}"].Text;
                             int parsedValue = 0;
                             if (int.TryParse(value, out parsedValue))
                             {
@@ -364,7 +425,7 @@ namespace Avalia.Urdal.API.Services
 
                         {
                             //ProjectLead_Id
-                            var value = cells[$"L{row}"].Text;
+                            var value = cells[$"M{row}"].Text;
                             int parsedValue = 0;
                             if (int.TryParse(value, out parsedValue))
                             {
@@ -374,14 +435,22 @@ namespace Avalia.Urdal.API.Services
 
                         {
                             //Payment_Term
-                            var value = cells[$"M{row}"].Text;
+                            var value = cells[$"N{row}"].Text;
                             int parsedValue = 0;
                             if (int.TryParse(value, out parsedValue))
                             {
                                 order.Payment_Term = parsedValue;
                             }
                         }
-
+                        {
+                            //Contact Person name
+                            var value = cells[$"O{row}"].Text;
+                            int parsedValue = 0;
+                            if (int.TryParse(value, out parsedValue))
+                            {
+                                order.Contact_Id = parsedValue;
+                            }
+                        }
                         orders.Add(order);
                     }
                     else
