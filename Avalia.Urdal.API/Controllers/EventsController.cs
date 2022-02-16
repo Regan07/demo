@@ -358,8 +358,9 @@ namespace Avalia.Urdal.API.Controllers
             var _event = _dBRepository.GetSingle(x => x.Id == request.id);
             if (_event != null)
             {
-
-                byte[] bytes = Convert.FromBase64String(request.stringBase64);
+                    string converted = request.stringBase64.Replace('-', '+');
+                    converted = converted.Replace('_', '/');
+                    byte[] bytes = Convert.FromBase64String(converted);
                     Image img;
                     using (MemoryStream ms = new MemoryStream(bytes))
                 {
