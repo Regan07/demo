@@ -413,7 +413,7 @@ namespace Avalia.Urdal.API.Services
 
                         {
                             //Payment_Term
-                            var value = cells[$"M{row}"].Text;
+                            var value = cells[$"N{row}"].Text;
                             int parsedValue = 0;
                             if (int.TryParse(value, out parsedValue))
                             {
@@ -422,7 +422,7 @@ namespace Avalia.Urdal.API.Services
                         }
                         {
                             //Contact Person name
-                            var value = cells[$"N{row}"].Text;
+                            var value = cells[$"O{row}"].Text;
                             int parsedValue = 0;
                             if (int.TryParse(value, out parsedValue))
                             {
