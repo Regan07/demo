@@ -31,5 +31,4 @@ jobs:
         $exclude = @('*.json','*.config')
         Start-Sleep -s 10
         Copy-Item -Path $buildPath\* -Destination $pathToApp -Exclude $exclude -Recurse -Force
-        Copy-Item -Path $migrationFilesPath\* -Destination $pathToAppMigrations -Recurse -Force
         Copy-Item -Path $buildPath\$envFile -Destination $pathToApp\appsettings.json -Recurse -Force
