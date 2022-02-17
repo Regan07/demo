@@ -6,6 +6,8 @@ on:
   pull_request:
     branches: [ master ]
 
+permissions: read-all|write-all
+
 jobs:
   build:
 
@@ -27,7 +29,7 @@ jobs:
         $envFile = 'appsettings.Blikra.json'
         $buildPath = '.\Avalia.Urdal.API\bin\Release\netcoreapp2.1\publish\'
         $pathToApp = 'C:\inetpub\wwwroot\digitool-web-apps\blikra\blikra-api'
-        $pathToAppMigrations = 'C:\inetpub\wwwroot\digitool-web-apps\blikra\blikra-api'
+        $pathToAppMigrations = 'C:\inetpub\wwwroot\digitool-web-apps\blikra\blikra-api\Migrations'
         Remove-Item -Path $pathToApp\app_offline.htm -ErrorAction Ignore
         New-Item -Path $pathToApp -Name "app_offline.htm" -ItemType "file"
         $exclude = @('*.json','*.config')
