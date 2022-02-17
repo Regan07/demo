@@ -26,11 +26,12 @@ jobs:
       run: |
         $envFile = 'appsettings.Blikra.json'
         $buildPath = '.\Avalia.Urdal.API\bin\Release\netcoreapp2.1\publish\'
+        $migrationFilesPath = '.\Avalia.Urdal.API\Migrations\'
         $pathToApp = 'C:\inetpub\wwwroot\digitool-web-apps\blikra\blikra-api'
         $pathToAppMigrations = 'C:\inetpub\wwwroot\digitool-web-apps\blikra\blikra-api\Migrations'
+        $exclude = @('*.json','*.config','*.sql')
         Remove-Item -Path $pathToApp\app_offline.htm -ErrorAction Ignore
         New-Item -Path $pathToApp -Name "app_offline.htm" -ItemType "file"
-        $exclude = @('*.json','*.config')
         Start-Sleep -s 10
         Copy-Item -Path $buildPath\* -Destination $pathToApp -Exclude $exclude -Recurse -Force
         Copy-Item -Path $migrationFilesPath\* -Destination $pathToAppMigrations -Recurse -Force
