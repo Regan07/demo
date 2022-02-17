@@ -27,7 +27,6 @@ jobs:
         $envFile = 'appsettings.Blikra.json'
         $buildPath = '.\Avalia.Urdal.API\bin\Release\netcoreapp2.1\publish\'
         $pathToApp = 'C:\inetpub\wwwroot\digitool-web-apps\blikra\blikra-api'
-        $pathToAppMigrations = 'C:\inetpub\wwwroot\digitool-web-apps\blikra\blikra-api'
         $exclude = @('*.json','*.config')
         Start-Sleep -s 10
         Copy-Item -Path $buildPath\* -Destination $pathToApp -Exclude $exclude -Recurse -Force
