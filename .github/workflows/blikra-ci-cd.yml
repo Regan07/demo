@@ -1,4 +1,4 @@
-name: live-ci-cd
+name: blikra-ci-cd
 
 on:
   push:
