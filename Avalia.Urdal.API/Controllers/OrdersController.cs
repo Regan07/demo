@@ -858,6 +858,7 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     order = _sharePointFolderServices.SyncOrderCoBuilderFolder(order);
                 }
+                _dBRepository.Update(order);
                 return true;
             }
             catch (Exception)
