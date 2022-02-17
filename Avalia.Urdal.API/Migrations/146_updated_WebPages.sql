@@ -1,5 +1,5 @@
 GO
-update WebPage set Name_NO='Timehåndtering' where [Id]=10
+update WebPage set Name_NO=N'Timehåndtering' where [Id]=10
 GO
 update WebPage set Name_NO='Varslings mater' where [Id]=24
 GO
