@@ -841,7 +841,30 @@ namespace Avalia.Urdal.API.Controllers
                 return NotFound();
             }
         }
-
+        [HttpPost]
+        [Route("order_sharePoint_folders_create/{id}")]
+        public bool OrderSharePointFoldersSync(int id)
+        {
+            try
+            {
+                var order = _dBRepository.GetSingle(x => x.Id == id);
+                //sync to sharepoint
+                if (string.IsNullOrEmpty(order.SharePoint_Id))
+                {
+                    order = _sharePointFolderServices.SyncOrderFolder(order);
+                }
+                // Now CoBuilder_Folder will store on server 
+                if (string.IsNullOrEmpty(order.CoBuilder_Folder_SharePoint_Id))
+                {
+                    order = _sharePointFolderServices.SyncOrderCoBuilderFolder(order);
+                }
+                return true;
+            }
+            catch (Exception)
+            {
+                return true;
+            }
+        }
         [HttpPost]
         [Route("update_status/{id}")]
         public ActionResult<Order> UpdateStatus(int id, int status)
