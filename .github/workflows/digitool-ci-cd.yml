@@ -52,8 +52,8 @@ jobs:
         $envFile_varmepumpe = 'appsettings.Varmepumpe.json'
         $pathToApp_varmepumpe = 'C:\inetpub\wwwroot\digitool-web-apps\varmepumpe\varmepumpe-api'
         $pathToAppMigrations_varmepumpe = 'C:\inetpub\wwwroot\digitool-web-apps\varmepumpe\varmepumpe-api\Migrations'
-        Remove-Item -Path $envFile_varmepumpe\app_offline.htm -ErrorAction Ignore
-        New-Item -Path $envFile_varmepumpe -Name "app_offline.htm" -ItemType "file"
+        Remove-Item -Path $pathToApp_varmepumpe\app_offline.htm -ErrorAction Ignore
+        New-Item -Path $pathToApp_varmepumpe -Name "app_offline.htm" -ItemType "file"
         Start-Sleep -s 10
         Copy-Item -Path $buildPath\* -Destination $pathToApp_varmepumpe -Exclude $exclude -Recurse -Force
         Copy-Item -Path $migrationFilesPath\* -Destination $pathToAppMigrations_varmepumpe -Recurse -Force
