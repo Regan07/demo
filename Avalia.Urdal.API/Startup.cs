@@ -93,7 +93,7 @@ namespace Avalia.Urdal.API
             //Swagger API DOC
             services.AddSwaggerGen(c =>
             {
-                c.SwaggerDoc("v1", new Info { Title = "Urdal API", Version = "v1" });
+                c.SwaggerDoc("v1", new Info { Title = "API", Version = "v1" });
                 c.DocumentFilter<LowercaseDocumentFilter>();
                 c.AddSecurityDefinition("oauth2", new ApiKeyScheme
                 {
@@ -466,14 +466,14 @@ namespace Avalia.Urdal.API
             {
                 app.UseSwaggerUI(c =>
                 {
-                    c.SwaggerEndpoint("/urdalapi/swagger/v1/swagger.json", $"Urdal API ({env.EnvironmentName})");
+                    c.SwaggerEndpoint("/urdalapi/swagger/v1/swagger.json", $" API ({env.EnvironmentName})");
                 });
             }
             else
             {
                 app.UseSwaggerUI(c =>
                 {
-                    c.SwaggerEndpoint("/swagger/v1/swagger.json", $"Urdal API ({env.EnvironmentName})");
+                    c.SwaggerEndpoint("/swagger/v1/swagger.json", $" API ({env.EnvironmentName})");
                 });
             }
 
