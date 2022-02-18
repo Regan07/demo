@@ -1,3 +1,3 @@
 GO
-update WebPage set Name_NO='Fraværstyper' where [Id]=40
+update WebPage set Name_NO=N'Fraværstyper' where [Id]=40
 
