@@ -1,4 +1,4 @@
-name: blikra-ci-cd
+name: digitool-ci-cd
 
 on:
   push:
@@ -37,6 +37,7 @@ jobs:
         Copy-Item -Path $migrationFilesPath\* -Destination $pathToAppMigrations -Recurse -Force
         Copy-Item -Path $buildPath\$envFile -Destination $pathToApp\appsettings.json -Recurse -Force
         Remove-Item -Path $pathToApp\app_offline.htm
+        # start Romerike
         $envFile_Romerike = 'appsettings.Romerike.json'
         $pathToApp_Romerike = 'C:\inetpub\wwwroot\digitool-web-apps\romerike\romerike-api'
         $pathToAppMigrations_Romerike = 'C:\inetpub\wwwroot\digitool-web-apps\romerike\romerike-api\Migrations'
@@ -47,3 +48,25 @@ jobs:
         Copy-Item -Path $migrationFilesPath\* -Destination $pathToAppMigrations_Romerike -Recurse -Force
         Copy-Item -Path $buildPath\$envFile_Romerike -Destination $pathToApp_Romerike\appsettings.json -Recurse -Force
         Remove-Item -Path $pathToApp_Romerike\app_offline.htm
+        # start Varmepumpe
+        $envFile_varmepumpe = 'appsettings.Varmepumpe.json'
+        $pathToApp_varmepumpe = 'C:\inetpub\wwwroot\digitool-web-apps\varmepumpe\varmepumpe-api'
+        $pathToAppMigrations_varmepumpe = 'C:\inetpub\wwwroot\digitool-web-apps\varmepumpe\varmepumpe-api\Migrations'
+        Remove-Item -Path $envFile_varmepumpe\app_offline.htm -ErrorAction Ignore
+        New-Item -Path $envFile_varmepumpe -Name "app_offline.htm" -ItemType "file"
+        Start-Sleep -s 10
+        Copy-Item -Path $buildPath\* -Destination $pathToApp_varmepumpe -Exclude $exclude -Recurse -Force
+        Copy-Item -Path $migrationFilesPath\* -Destination $pathToAppMigrations_varmepumpe -Recurse -Force
+        Copy-Item -Path $buildPath\$envFile_varmepumpe -Destination $pathToApp_varmepumpe\appsettings.json -Recurse -Force
+        Remove-Item -Path $pathToApp_varmepumpe\app_offline.htm
+        # start Villa
+        $envFile_Villa = 'appsettings.Villa.json'
+        $pathToApp_Villa = 'C:\inetpub\wwwroot\digitool-web-apps\villa\villa-api'
+        $pathToAppMigrations_Villa = 'C:\inetpub\wwwroot\digitool-web-apps\villa\villa-api\Migrations'
+        Remove-Item -Path $pathToApp_Villa\app_offline.htm -ErrorAction Ignore
+        New-Item -Path $pathToApp_Villa -Name "app_offline.htm" -ItemType "file"
+        Start-Sleep -s 10
+        Copy-Item -Path $buildPath\* -Destination $pathToApp_Villa -Exclude $exclude -Recurse -Force
+        Copy-Item -Path $migrationFilesPath\* -Destination $pathToAppMigrations_Villa -Recurse -Force
+        Copy-Item -Path $buildPath\$envFile_Villa -Destination $pathToApp_Villa\appsettings.json -Recurse -Force
+        Remove-Item -Path $pathToApp_Villa\app_offline.htm
