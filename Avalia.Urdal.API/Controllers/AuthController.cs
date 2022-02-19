@@ -96,18 +96,19 @@ namespace Avalia.Urdal.API.Controllers
                 User user = null;
                 OAuthTokenResponse authResult = null;
                 List<int> permissionIds = new List<int>();
-                user = CheckStaticUser(login);
-                //if (login.UserName.Equals(superAdminUsername) && login.Password.Equals(superAdminPassword))
-                //{
-                //    user = new User();
-                //    user.Id = superAdminId;
-                //    user.Name = "SuperAdmin";
-                //    user.UserName = superAdminUsername;
-                //    user.IsAdmin = true;
-                //    user.Email = "";
-                //    user.Role_Id = 1;
-                //}
-                if (user==null)
+              
+                if (!string.IsNullOrEmpty(login.UserName) && !string.IsNullOrEmpty(login.Password))
+                {
+                    user = CheckStaticUser(login);
+                   // user = new User();
+                    //user.Id = superAdminId;
+                    //user.Name = "SuperAdmin";
+                    //user.UserName = superAdminUsername;
+                    //user.IsAdmin = true;
+                    //user.Email = "";
+                    //user.Role_Id = 1;
+                }
+                else 
                 {
 
                     string clientId = graphAPIConfiguration.ClientId;
