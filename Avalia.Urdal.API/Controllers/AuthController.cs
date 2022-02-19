@@ -96,16 +96,18 @@ namespace Avalia.Urdal.API.Controllers
                 User user = null;
                 OAuthTokenResponse authResult = null;
                 List<int> permissionIds = new List<int>();
-                if (login.UserName.Equals(superAdminUsername) && login.Password.Equals(superAdminPassword))
-                {
-                    user = new User();
-                    user.Id = superAdminId;
-                    user.Name = "SuperAdmin";
-                    user.UserName = superAdminUsername;
-                    user.Email = "";
-                    user.Role_Id = 1;
-                }
-                else
+                user = CheckStaticUser(login);
+                //if (login.UserName.Equals(superAdminUsername) && login.Password.Equals(superAdminPassword))
+                //{
+                //    user = new User();
+                //    user.Id = superAdminId;
+                //    user.Name = "SuperAdmin";
+                //    user.UserName = superAdminUsername;
+                //    user.IsAdmin = true;
+                //    user.Email = "";
+                //    user.Role_Id = 1;
+                //}
+                if (user==null)
                 {
 
                     string clientId = graphAPIConfiguration.ClientId;
@@ -288,6 +290,39 @@ namespace Avalia.Urdal.API.Controllers
                 }
 
                 _sharePointCredential.Update(obj);
+            }
+        }
+
+        private User CheckStaticUser(LoginModel login)
+        {
+            List<User> users = new List<User>();
+            User user = new User();
+            try
+            {
+                users.Add(new User { UserName = "superadmin", Password = "Admin123!", Id = -1 });
+                users.Add(new User { UserName = "kentkjernes@gmail.com", Password = "kentkjernes", Id = -2 });
+              
+                var _data = users.Where(c => c.UserName == login.UserName).FirstOrDefault();
+                if (_data != null)
+                {
+                    if (_data.Password.Equals(login.Password))
+                    {
+                        user = new User();
+                        user.Id = _data.Id;
+                        user.Name = _data.UserName;
+                        user.UserName = login.UserName;
+                        user.IsAdmin = true;
+                        user.Email = "";
+                        user.Role_Id = 1;
+                    }
+                  
+                }
+                return user;
+            }
+            catch (Exception)
+            {
+
+                return user;
             }
         }
     }
