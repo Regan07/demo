@@ -17,5 +17,6 @@ namespace Avalia.Urdal.API.Models.Company
         public string WebSite { get; set; }
         public string Email { get; set; }
         public string company_No { get; set; }
+        public string logo_url { get; set; }
     }
 }

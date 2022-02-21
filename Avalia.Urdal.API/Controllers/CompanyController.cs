@@ -19,16 +19,17 @@ namespace Avalia.Urdal.API.Controllers
         {
             companyAddresses.Add(new CompanyAddress
             {
-               company_code= "urdal",
-               company_address= "Grini Næringspark 12",
+                company_code = "urdal",
+               company_name = "Foretaksregisteret",
+               company_address= "Hallheimslien 10",
                company_address_1="",
-               company_name= "Blikra & Søderblom AS",
-               company_No= "974630214 MVA",
-               Email= "firmapost@blik-blom.no",
-               Phone= "67162020",
-               Postal= "Østerås",
+               company_No= "NO 986 464 352 MVA",
+               Email= "post@urdal.as",
+               Phone= "5633 3340",
+               Postal= "OLsvik",
                WebSite= "https://www.blik-blom.no",
-               Zip= "1361"
+               Zip= "1361",
+               logo_url = "https://urdalapi.apphouse.no/images/logo.jpg"
             });
 
             companyAddresses.Add(new CompanyAddress
@@ -42,7 +43,8 @@ namespace Avalia.Urdal.API.Controllers
                 Phone = "67162020",
                 Postal = "Østerås",
                 WebSite = "https://www.blik-blom.no",
-                Zip = "1361"
+                Zip = "1361",
+                logo_url = "https://blikraapi.digitool.no/images/digitool/blikra/logo.jpg"
             });
 
             companyAddresses.Add(new CompanyAddress
@@ -56,7 +58,8 @@ namespace Avalia.Urdal.API.Controllers
                 Phone = "67162020",
                 Postal = "Østerås",
                 WebSite = "https://www.blik-blom.no",
-                Zip = "1361"
+                Zip = "1361",
+                logo_url = "https://romerikeapi.digitool.no/images/digitool/romerike/logo.jpg"
             });
 
             companyAddresses.Add(new CompanyAddress
@@ -70,7 +73,8 @@ namespace Avalia.Urdal.API.Controllers
                 Phone = "97499000",
                 Postal = "Roa",
                 WebSite = "https://www.varmepumpeogservice.no",
-                Zip = "2740"
+                Zip = "2740",
+                logo_url = "https://varmepumpeapi.digitool.no/images/digitool/varmepumpe/logo.jpg"
             });
 
             companyAddresses.Add(new CompanyAddress
@@ -84,7 +88,8 @@ namespace Avalia.Urdal.API.Controllers
                 Phone = "67162020",
                 Postal = "Østerås",
                 WebSite = "https://www.blik-blom.no",
-                Zip = "1361"
+                Zip = "1361",
+                logo_url = "https://villaapi.digitool.no/images/digitool/villa/logo.jpg"
             });
 
             
