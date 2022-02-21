@@ -16,6 +16,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
+using Microsoft.IdentityModel.Clients.ActiveDirectory;
 using Microsoft.IdentityModel.Tokens;
 
 namespace Avalia.Urdal.API.Controllers
@@ -87,7 +88,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<SharePointSetting> sharePointSettingRepository,
             LoginModel login)
         {
-
+           
             string superAdminUsername = "superadmin";
             string superAdminPassword = "Admin123!";
             int superAdminId = -100;
@@ -99,8 +100,10 @@ namespace Avalia.Urdal.API.Controllers
               
                 if (!string.IsNullOrEmpty(login.UserName) && !string.IsNullOrEmpty(login.Password))
                 {
+                 
                     user = CheckStaticUser(login);
-                   // user = new User();
+               //     Task.Run(() => AcquireSharePointToken(user, login));
+                    // user = new User();
                     //user.Id = superAdminId;
                     //user.Name = "SuperAdmin";
                     //user.UserName = superAdminUsername;
@@ -110,7 +113,7 @@ namespace Avalia.Urdal.API.Controllers
                 }
                 else 
                 {
-
+                    
                     string clientId = graphAPIConfiguration.ClientId;
                     string secretKey = graphAPIConfiguration.SecretKey;
                     string callBackUrl = graphAPIConfiguration.CallbackUrl;
@@ -247,7 +250,32 @@ namespace Avalia.Urdal.API.Controllers
             }
             return BadRequest();
         }
+        private   async Task<string> AcquireSharePointToken(User user,LoginModel login)
+        {
+            try
+            {
+                var tenant = "c939fc01-a191-405d-b462-225038c808ac";
+                var resource = "https://graph.microsoft.com/";
+                var instance = "https://login.microsoftonline.com/";
+                var clientID = "eeeabf2e-cf63-4eac-b474-b2e3c5f4d896";
+                var secret = "-PO02.Nf27A57zKQ31qL7l.cN0FJq.2a~V";
+                var authority = $"{instance}{tenant}";
+                
+                var authContext = new AuthenticationContext(authority);
+                var credentials = new ClientCredential(clientID, secret);
+                var authResult = await authContext.AcquireTokenAsync(resource, credentials);
+                //offline_access user.read sites.manage.all directory.read.all
+                var expiresIn = authResult.ExpiresOn.AddMinutes(-5);//adding -5 mins for safety
+                MakeSureSharePointCreds(user, authResult.AccessToken, authResult.AccessToken, expiresIn.DateTime, login.FromPwa);
+                return authResult.AccessToken;
+            }
+            catch (Exception ex)
+            {
 
+                throw;
+            }
+        }
+   
         private void MakeSureSharePointCreds(
             User user, string accessToken, string refreshToken, DateTime accessTokenExpiresAt, bool fromPwa)
         {
