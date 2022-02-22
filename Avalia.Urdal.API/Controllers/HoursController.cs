@@ -107,7 +107,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("filter")]
-        public ActionResult<List<HourDetailModel>> Filter(HoursFilter filter)
+        public ActionResult<List<HourDetailModel>> Filter([FromServices] IDBRepository<Order> ordersRepository,HoursFilter filter)
         {
             Context context = _authServices.GetContext();
             List<HourDetailModel> hours = new List<HourDetailModel>();
@@ -130,11 +130,18 @@ namespace Avalia.Urdal.API.Controllers
                 employees = string.Join(',', filter.Users);
             }
             parameters.Add("@employees", employees);
-
-
+          
+            //_authServices.GetUserId();
             hours = _dBProcedureManipulations.GetHoursWithFilters(parameters);
-
-            return hours;
+            //var _checkPM= ordersRepository.GetById()
+            if (!_authServices.IsAdmin())
+            {
+                return hours.Where(x => x.User_Id == _authServices.GetUserId() || x.ProjectLead_Id == _authServices.GetUserId()).ToList();
+            }
+            else
+            {
+                return hours;
+            }
         }
         [HttpGet]
         [Route("get_leaves_list")]
