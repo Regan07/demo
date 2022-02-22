@@ -59,39 +59,47 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet]
         [Route("get_order_employees/{order_id}")]
         public ActionResult<List<User>> GetOrderEmployees(
-            [FromServices]IDBRepository<Order> ordersRepository,
-            [FromServices]IDBRepository<Hour> hoursRepository,
+            [FromServices] IDBRepository<Order> ordersRepository,
+            [FromServices] IDBRepository<Hour> hoursRepository,
             int order_id)
         {
             var orderObj = ordersRepository.GetSingle(x => x.Id == order_id);
+            
             List<int> orderUsers = new List<int>();
-            if(orderObj != null)
+            if (!_authServices.IsAdmin() && orderObj.ProjectLead_Id != _authServices.GetUserId())
             {
-                if(orderObj.ProjectLead_Id != null)
+                orderUsers.Add(_authServices.GetUserId());
+            }
+            else
+            {
+                if (orderObj != null)
                 {
-                    orderUsers.Add((int)orderObj.ProjectLead_Id);
-                }
-                if (orderObj.Responsible_Id != null)
-                {
-                    orderUsers.Add((int)orderObj.Responsible_Id);
-                }
-                if (!string.IsNullOrEmpty(orderObj.Participant))
-                {
-                    var participants = JsonConvert.DeserializeObject<List<int>>(orderObj.Participant);
-                    if(participants != null && participants.Count > 0)
+                    if (orderObj.ProjectLead_Id != null)
                     {
-                        orderUsers.AddRange(participants);
+                        orderUsers.Add((int)orderObj.ProjectLead_Id);
                     }
-                   
+                    if (orderObj.Responsible_Id != null)
+                    {
+                        orderUsers.Add((int)orderObj.Responsible_Id);
+                    }
+                    if (!string.IsNullOrEmpty(orderObj.Participant))
+                    {
+                        var participants = JsonConvert.DeserializeObject<List<int>>(orderObj.Participant);
+                        if (participants != null && participants.Count > 0)
+                        {
+                            orderUsers.AddRange(participants);
+                        }
+
+                    }
                 }
+                var hours = hoursRepository.GetMultiple(x => x.Order_Id == order_id && x.User_Id != null);
+                if (hours != null && hours.Count > 0)
+                {
+                    var userids = hours.Select(x => (int)x.User_Id).ToList();
+                    orderUsers.AddRange(userids);
+                }
+                orderUsers = orderUsers.Distinct().ToList();
             }
-            var hours = hoursRepository.GetMultiple(x => x.Order_Id == order_id && x.User_Id != null);
-            if(hours != null && hours.Count > 0)
-            {
-                var userids = hours.Select(x => (int)x.User_Id).ToList();
-                orderUsers.AddRange(userids);
-            }
-            orderUsers = orderUsers.Distinct().ToList();
             return _commonManipulations.GetMultiple(x => orderUsers.Contains(x.Id));
         }
 
