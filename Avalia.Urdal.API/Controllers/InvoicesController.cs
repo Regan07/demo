@@ -903,6 +903,7 @@ namespace Avalia.Urdal.API.Controllers
                     dueDate = invoiceObj.Due_Date.Value.ToString("dd.MM.yyyy");
                 }
             }
+            headerText = headerText.Replace("{{Report_Logo}}", generalSetting.Report_Logo); 
             headerText = headerText.Replace("{{invoice_number}}", invoiceNumber);
             headerText = headerText.Replace("{{invoice_due_date}}", dueDate);
 
