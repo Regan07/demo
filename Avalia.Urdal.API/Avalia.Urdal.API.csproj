@@ -199,6 +199,9 @@
     <None Update="Migrations\105_alter_building_sp.sql">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
+    <None Update="Migrations\154_alter_P_GetHoursWithFiltersInDetails.sql">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
     <None Update="Migrations\152_Added_Logo_Website_CommonSetting.sql">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
