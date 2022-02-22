@@ -134,15 +134,16 @@ namespace Avalia.Urdal.API.Controllers
             //_authServices.GetUserId();
             hours = _dBProcedureManipulations.GetHoursWithFilters(parameters);
             //var _checkPM= ordersRepository.GetById()
-            if (!_authServices.IsAdmin())
-            {
-                return hours.Where(x=>x.User_Id==_authServices.GetUserId() || x.ProjectLead_Id== _authServices.GetUserId()).ToList();
-            }
-            else
-            {
-                return hours;
-            }
-           
+            //if (!_authServices.IsAdmin())
+            //{
+            //    return hours.Where(x=>x.User_Id==_authServices.GetUserId() || x.ProjectLead_Id== _authServices.GetUserId()).ToList();
+            //}
+            //else
+            //{
+            //    return hours;
+            //}
+            return hours;
+
         }
         [HttpGet]
         [Route("get_leaves_list")]
