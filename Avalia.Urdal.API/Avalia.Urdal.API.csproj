@@ -199,6 +199,9 @@
     <None Update="Migrations\105_alter_building_sp.sql">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
+    <None Update="Migrations\152_Added_Logo_Website_CommonSetting.sql">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
     <None Update="Migrations\147_Added_New_customer_signature_event.sql">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
