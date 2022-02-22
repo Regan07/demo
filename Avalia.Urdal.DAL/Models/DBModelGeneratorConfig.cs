@@ -691,6 +691,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Post_Address { get; set; }
         public virtual string VAT { get; set; }
         public virtual string Standard_Invoice_Text { get; set; }
+        public virtual string Report_Logo { get; set; }
+        public virtual string WebSite_Url { get; set; }
     }
 
     /// <summary>
