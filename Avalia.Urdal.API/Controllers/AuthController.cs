@@ -201,6 +201,10 @@ namespace Avalia.Urdal.API.Controllers
                 if (user.Role_Id != null)
                 {
                     roleid = Convert.ToInt32(user.Role_Id).ToString();
+                    if (user.Role_Id == 1)
+                    {
+                        user.IsAdmin = true;
+                    }
                 }
 
                 var claims = new[]
