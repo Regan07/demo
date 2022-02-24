@@ -363,7 +363,7 @@ namespace Avalia.Urdal.API.Controllers
             DateTime workDate = (DateTime)hour.Start_Date;
             var _braerInfo = _absenceTypeRepo.GetMultiple(x => x.Type == -1).FirstOrDefault();//-1 mean it is break
 
-            var _toatlWorrkingHours = _dBRepository.GetMultiple(x => x.User_Id == hour.User_Id && x.Start_Date.Value.Date == workDate.Date);
+            var _toatlWorrkingHours = _dBRepository.GetMultiple(x => x.User_Id == hour.User_Id && x.Start_Date.Value.Date == workDate.Date );
             var _worrkingHours = _toatlWorrkingHours.Sum(x=>x.Amount);
             var _breakHours = _toatlWorrkingHours.Where(c=>c.AbsenceType_Id== _braerInfo.Id).Sum(x => x.Break_Hr);
             var _breakTime = .50;
@@ -389,7 +389,11 @@ namespace Avalia.Urdal.API.Controllers
                     addBreak.End_Date = addBreak.Start_Date.Value.AddMinutes(_newBreakTime);
                     addBreak.AbsenceType_Id = _braerInfo.Id;
                     addBreak.Comments = "Pause/Dagspause";
-                    addBreak.Amount = _newBreakTime;
+                    addBreak.Order_Id = hour.Order_Id;
+                    addBreak.Amount = -_newBreakTime;
+                    addBreak.State = "not_delivered";
+                    addBreak.Type = "non_working";
+
 
                     if (hour.To_Invoice != null && hour.To_Invoice != 0)
                     {
