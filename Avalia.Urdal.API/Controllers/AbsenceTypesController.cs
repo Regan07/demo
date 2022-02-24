@@ -30,7 +30,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet]
         public ActionResult<List<AbsenceType>> Get()
         {
-            return _commonManipulations.GetAll().OrderBy(x => x.Name).ToList();
+            return _commonManipulations.GetAll().Where(x => x.Type > 0).OrderBy(x => x.Name).ToList();
         }
 
         [HttpGet("{id}")]
@@ -52,6 +52,8 @@ namespace Avalia.Urdal.API.Controllers
         public ActionResult<dynamic> Query([FromServices] IPDOData<AbsenceType> pDOData, PDOQuery query)//, Query query
         {
             var result = pDOData.Run(query);
+            List<AbsenceType> _data = (List<AbsenceType>)result;
+            result = _data.ToList().Where(x => x.Type > 0);
             return result;
         }
 
