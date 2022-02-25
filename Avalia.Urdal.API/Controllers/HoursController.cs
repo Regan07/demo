@@ -372,8 +372,8 @@ namespace Avalia.Urdal.API.Controllers
                 if (_worrkingHours > 7.50)
                 {
                     var _maxHour= _toatlWorrkingHours.OrderByDescending(x => x.Amount).FirstOrDefault();
-                    _maxHour.Amount = ((float?)(_maxHour.Amount - _breakTime));
-                    _maxHour.To_Invoice = _maxHour.Amount;
+                   // _maxHour.Amount = ((float?)(_maxHour.Amount - _breakTime));
+                    _maxHour.To_Invoice = ((float?)(_maxHour.Amount - _breakTime));
                     _maxHour.Break_Hr = (float?)_breakTime;
 
                     _dBRepository.Update(_maxHour);
