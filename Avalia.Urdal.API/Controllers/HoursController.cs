@@ -367,7 +367,7 @@ namespace Avalia.Urdal.API.Controllers
             var _worrkingHours = _toatlWorrkingHours.Sum(x=>x.Amount);
             var _breakHours =  _toatlWorrkingHours.Sum(x => x.Break_Hr);// _toatlWorrkingHours.Where(c=>c.AbsenceType_Id== _braerInfo.Id).Sum(x => x.Break_Hr);
             double _breakTime = 0.50;
-            if (_breakTime  > _breakHours)
+            if (_breakHours ==0)
             {
                 if (_worrkingHours > 7.50)
                 {

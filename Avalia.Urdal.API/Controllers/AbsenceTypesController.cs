@@ -113,7 +113,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 var allRecords = _commonManipulations.GetMultiple(x => x.IsDefault != null && (bool)x.IsDefault);
                 foreach (var item in allRecords)
-                {
+                 {
                     if (item.Id != obj.Id)
                     {
                         var param = new Dictionary<string, object>();
