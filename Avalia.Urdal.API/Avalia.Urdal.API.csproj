@@ -199,9 +199,6 @@
     <None Update="Migrations\105_alter_building_sp.sql">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
-    <None Update="Migrations\156_Add_DayBreake_AbsenceType.sql">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
-    </None>
     <None Update="Migrations\155_WebPage_Updates.sql">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>

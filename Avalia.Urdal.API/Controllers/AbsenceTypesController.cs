@@ -52,8 +52,6 @@ namespace Avalia.Urdal.API.Controllers
         public ActionResult<dynamic> Query([FromServices] IPDOData<AbsenceType> pDOData, PDOQuery query)//, Query query
         {
             var result = pDOData.Run(query);
-            List<AbsenceType> _data = (List<AbsenceType>)result;
-            result = _data.ToList().Where(x => x.Type > 0);
             return result;
         }
 
