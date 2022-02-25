@@ -367,13 +367,15 @@ namespace Avalia.Urdal.API.Controllers
             var _worrkingHours = _toatlWorrkingHours.Sum(x=>x.Amount);
             var _breakHours =  _toatlWorrkingHours.Sum(x => x.Break_Hr);// _toatlWorrkingHours.Where(c=>c.AbsenceType_Id== _braerInfo.Id).Sum(x => x.Break_Hr);
             double _breakTime = 0.50;
-            if (_breakTime  < _breakHours)
+            if (_breakTime  > _breakHours)
             {
                 if (_worrkingHours > 7.50)
                 {
                     var _maxHour= _toatlWorrkingHours.OrderByDescending(x => x.Amount).FirstOrDefault();
                     _maxHour.Amount = ((float?)(_maxHour.Amount - _breakTime));
+                    _maxHour.To_Invoice = _maxHour.Amount;
                     _maxHour.Break_Hr = (float?)_breakTime;
+
                     _dBRepository.Update(_maxHour);
                     //Hour addBreak = new Hour();
                     //float _newBreakTime = (float)(_breakTime - _breakHours);
