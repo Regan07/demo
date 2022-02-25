@@ -30,7 +30,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet]
         public ActionResult<List<AbsenceType>> Get()
         {
-            return _commonManipulations.GetAll().OrderBy(x => x.Name).ToList();
+            return _commonManipulations.GetAll().Where(x => x.Type > 0).OrderBy(x => x.Name).ToList();
         }
 
         [HttpGet("{id}")]
@@ -113,7 +113,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 var allRecords = _commonManipulations.GetMultiple(x => x.IsDefault != null && (bool)x.IsDefault);
                 foreach (var item in allRecords)
-                {
+                 {
                     if (item.Id != obj.Id)
                     {
                         var param = new Dictionary<string, object>();

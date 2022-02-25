@@ -28,13 +28,15 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<Hour> _dBRepository;
         private readonly IDBProcedureRepository _dBProcedureManipulations;
         private readonly IAuthServices _authServices;
+        private readonly IDBRepository<AbsenceType> _absenceTypeRepo;
         public HoursController(IDBRepository<Hour> commonManipulations,
              IDBProcedureRepository dBProcedureManipulations,
-             IAuthServices authServices)
+             IAuthServices authServices, IDBRepository<AbsenceType> absenceTypeRepo)
         {
             _dBRepository = commonManipulations;
             _dBProcedureManipulations = dBProcedureManipulations;
             _authServices = authServices;
+            _absenceTypeRepo = absenceTypeRepo;
         }
 
         [HttpGet]
@@ -198,6 +200,7 @@ namespace Avalia.Urdal.API.Controllers
                 obj.InvoiceSetBy = userId;
                 obj.InvoiceSetAt = DateTime.Now;
             }
+            
             var newObj = _dBRepository.Add(obj);
 
             //sync to order overview
@@ -205,7 +208,9 @@ namespace Avalia.Urdal.API.Controllers
             {
                 orderOverviewServices.AdddOrUpdateFromHour(new List<Hour>() { newObj });
             }
-            
+
+            //checkBreakTime
+            checkBreakTime(newObj);
 
             return newObj;
            /* if (obj.Type == Constants.HOUR_TYPE_WORKING)
@@ -248,6 +253,8 @@ namespace Avalia.Urdal.API.Controllers
                 //sync to order overview
                 orderOverviewServices.AdddOrUpdateFromHour(new List<Hour>() { newObj });
 
+                //checkBreakTime
+                checkBreakTime(newObj);
                 return newObj;
             }
             else
@@ -293,7 +300,7 @@ namespace Avalia.Urdal.API.Controllers
                     result.Add(newObj);
                 }
             }
-
+          
             //sync to order overview
             Task.Run(() => orderOverviewServices.AdddOrUpdateFromHour(result));
 
@@ -351,7 +358,64 @@ namespace Avalia.Urdal.API.Controllers
                 return NotFound();
             }
         }
+        private void checkBreakTime(Hour hour)
+        {
+            DateTime workDate = (DateTime)hour.Start_Date;
+            var _braerInfo = _absenceTypeRepo.GetMultiple(x => x.Type == -1).FirstOrDefault();//-1 mean it is break
 
+            var _toatlWorrkingHours = _dBRepository.GetMultiple(x => x.User_Id == hour.User_Id && x.Start_Date.Value.Date == workDate.Date );
+            var _worrkingHours = _toatlWorrkingHours.Sum(x=>x.Amount);
+            var _breakHours =  _toatlWorrkingHours.Sum(x => x.Break_Hr);// _toatlWorrkingHours.Where(c=>c.AbsenceType_Id== _braerInfo.Id).Sum(x => x.Break_Hr);
+            double _breakTime = 0.50;
+            if (_breakHours ==0)
+            {
+                if (_worrkingHours > 7.50)
+                {
+                    var _maxHour= _toatlWorrkingHours.OrderByDescending(x => x.Amount).FirstOrDefault();
+                   // _maxHour.Amount = ((float?)(_maxHour.Amount - _breakTime));
+                    _maxHour.To_Invoice = ((float?)(_maxHour.Amount - _breakTime));
+                    _maxHour.Break_Hr = (float?)_breakTime;
+
+                    _dBRepository.Update(_maxHour);
+                    //Hour addBreak = new Hour();
+                    //float _newBreakTime = (float)(_breakTime - _breakHours);
+
+                    //var userId = _authServices.GetUserId();
+                    //addBreak.User_Id = userId;
+                    //if (addBreak.User_Id == null || addBreak.User_Id == 0)
+                    //{
+                    //    throw new Exception("Hour entry can not be added without user.");
+                    //}
+
+                    //addBreak.Updated_At = DateTime.Now;
+                    //addBreak.Updated_By = userId;
+                    ////Set break time
+                    //addBreak.Start_Date = workDate.AddMinutes(_newBreakTime);
+                    //addBreak.End_Date = addBreak.Start_Date.Value.AddMinutes(_newBreakTime);
+                    //addBreak.AbsenceType_Id = _braerInfo.Id;
+                    //addBreak.Comments = "Pause/Dagspause";
+                    //addBreak.Order_Id = hour.Order_Id;
+                    //addBreak.Amount = -_newBreakTime;
+                    //addBreak.State = "not_delivered";
+                    //addBreak.Type = "non_working";
+
+
+                    //if (hour.To_Invoice != null && hour.To_Invoice != 0)
+                    //{
+                    //    addBreak.InvoiceSetBy = userId;
+                    //    addBreak.InvoiceSetAt = DateTime.Now;
+                    //}
+
+                    //var newObj = _dBRepository.Add(addBreak);
+                    //add auto break
+                    //return _worrkingHours-50;
+                }
+
+            }
+             
+
+
+        }
         private Hour AddAbsenceHours(Hour hour)
         {
             if(hour.Start_Date != null && hour.End_Date != null)
