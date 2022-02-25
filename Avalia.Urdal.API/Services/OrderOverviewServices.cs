@@ -657,9 +657,22 @@ namespace Avalia.Urdal.API.Services
             {
                 int orderId = (int)hours.FirstOrDefault().Order_Id;
                 var orderOverviews = _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderId);
+                //float _breakTime = (float)hours.Where(x => x.Amount <= 0).Sum(s=>s.Amount);//it will be break time
+                //var _maxTime = hours.Where(x => x.To_Invoice>=_breakTime);
+               
+                
                 foreach (var hour in hours)
                 {
                     OrderOverview orderOverview = orderOverviews.FirstOrDefault(x => x.Entry_Id == hour.Id && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_HOUR);
+                    //if (_breakTime != 0)
+                    //{
+                    //    _breakTime = (float)(hour.To_Invoice = hour.To_Invoice - _breakTime);
+                    //    if (_breakTime > 0)
+                    //    {
+                    //        _breakTime = 0;
+                    //    }
+                    //}
+                   
                     if (orderOverview == null)
                     {
                         if (hour.State == Constants.HOUR_STATE_APPROVED)
@@ -769,6 +782,7 @@ namespace Avalia.Urdal.API.Services
                 }
                 //set order index
                 //SetOrderIndex(orderOverviews);
+ 
             }
 
         }
