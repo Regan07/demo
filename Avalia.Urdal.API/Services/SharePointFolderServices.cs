@@ -52,18 +52,21 @@ namespace Avalia.Urdal.API.Services
                 }
 
                 var customerObj = _customerRepository.GetById(obj.CustomerId);
-                
-                customerObj = SyncCustomerFolder(customerObj);
-
-                var orderFolder = _sharePointGraphServices.FindOrCreateFolder(customerObj.SharePoint_Id, _sharePointFolderNames.OrderFolder);//create order folder inside of customer folder and create current order folder
-                var moduleFolderId = orderFolder.Id;
-
-                var sPFolder = _sharePointGraphServices.FindOrCreateFolder(moduleFolderId, orderNumber);
-                if (sPFolder != null)
+                if (customerObj != null)
                 {
-                    obj.SharePoint_Link = sPFolder.WebUrl;
-                    obj.SharePoint_Id = sPFolder.Id;
+                    customerObj = SyncCustomerFolder(customerObj);
+
+                    var orderFolder = _sharePointGraphServices.FindOrCreateFolder(customerObj.SharePoint_Id, _sharePointFolderNames.OrderFolder);//create order folder inside of customer folder and create current order folder
+                    var moduleFolderId = orderFolder.Id;
+
+                    var sPFolder = _sharePointGraphServices.FindOrCreateFolder(moduleFolderId, orderNumber);
+                    if (sPFolder != null)
+                    {
+                        obj.SharePoint_Link = sPFolder.WebUrl;
+                        obj.SharePoint_Id = sPFolder.Id;
+                    }
                 }
+               
             }
 
             //Create Images Folder on Share Point
@@ -104,6 +107,10 @@ namespace Avalia.Urdal.API.Services
 
         public Customer SyncCustomerFolder(Customer obj)
         {
+            if (obj == null)
+            {
+                return obj;
+            }
             // Following logic added, to prevent issues while folder is deleted form sharepoint
             var customerFolderObj = _sharePointGraphServices.GetFolder(obj.SharePoint_Id);
             if (customerFolderObj == null)
