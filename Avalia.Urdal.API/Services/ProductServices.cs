@@ -507,9 +507,10 @@ namespace Avalia.Urdal.API.Services
                         {
                             //Group_Id
                             var value = cells[$"I{row}"].Text.Trim();
-                            if (!string.IsNullOrEmpty(value))
+                            int group_Id = 0;
+                            if (int.TryParse(value, out group_Id))
                             {
-                                var obj = productGroups.FirstOrDefault(x => x.Name == value);
+                                var obj = productGroups.FirstOrDefault(x => x.Id == group_Id);
                                 if (obj != null)
                                 {
                                     model.Group_Id = obj.Id;
@@ -523,9 +524,10 @@ namespace Avalia.Urdal.API.Services
                         {
                             //UnitId
                             var value = cells[$"J{row}"].Text.Trim();
-                            if (!string.IsNullOrEmpty(value))
+                            int unitId = 0;
+                            if (int.TryParse(value, out unitId))
                             {
-                                var obj = units.FirstOrDefault(x => x.Name == value);
+                                var obj = units.FirstOrDefault(x => x.Id == unitId);
                                 if (obj != null)
                                 {
                                     model.UnitId = obj.Id;
@@ -539,9 +541,10 @@ namespace Avalia.Urdal.API.Services
                         {
                             //TypeId
                             var value = cells[$"K{row}"].Text.Trim();
-                            if (!string.IsNullOrEmpty(value))
+                            int types_id = 0;
+                            if (int.TryParse(value, out types_id))
                             {
-                                var obj = types.FirstOrDefault(x => x.Name == value);
+                                var obj = types.FirstOrDefault(x => x.Id == types_id);
                                 if (obj != null)
                                 {
                                     model.TypeId = obj.Id;

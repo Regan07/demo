@@ -24,6 +24,7 @@ namespace Avalia.Urdal.DTO
         public int? Parent_Id { get; set; }
         public int? ExternalSystem_Id { get; set; }
         public string OrderNumber { get; set; }
+        public string OrderName { get; set; }
         public int? ProjectLead_Id { get; set; }
         public string OrderDescription { get; set; }
         public string WorkTypeName { get; set; }
