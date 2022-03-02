@@ -13,7 +13,6 @@ namespace Avalia.Urdal.API.Models
         public DateTime? End { get; set; }
         public List<int> Orders { get; set; }
         public List<int> Users { get; set; }
-        public int status_id { get; set; }
     }
 
     public class HourStartEndDateFilter

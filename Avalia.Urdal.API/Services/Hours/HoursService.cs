@@ -110,9 +110,16 @@ namespace Avalia.Urdal.API.Services.Hours
                     worksheet.Cells[$"E{row}"].Value = item.OrderAddress;
                     worksheet.Cells[$"F{row}"].Value = item.Start_Date.Value.ToString("HH:mm") +"-"+ item.End_Date.Value.ToString("HH:mm");
                     worksheet.Cells[$"G{row}"].Value = item.Amount.ToString();
-                    if ((bool)item.IsOvertime)
+                    if (item.IsOvertime != null)
                     {
-                        worksheet.Cells[$"H{row}"].Value ="YES";
+                        if ((bool)item.IsOvertime)
+                        {
+                            worksheet.Cells[$"H{row}"].Value = "YES";
+                        }
+                        else
+                        {
+                            worksheet.Cells[$"H{row}"].Value = "NO";
+                        }
                     }
                     else
                     {
