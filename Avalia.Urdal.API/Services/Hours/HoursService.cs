@@ -53,8 +53,6 @@ namespace Avalia.Urdal.API.Services.Hours
             {
                 hours= hours.Where(x => x.User_Id == _authServices.GetUserId() || x.ProjectLead_Id == _authServices.GetUserId()).ToList();
             }
-          
-
 
             string tempDir = CommonHelper.GetTempFolderPath();
             string filePath = tempDir + "Hours_Report_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
@@ -67,12 +65,67 @@ namespace Avalia.Urdal.API.Services.Hours
             {
                 // add a new worksheet to the empty workbook
                 ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("Hours Report");
-
                 int row = 0;
-
                 //Headers
                 row++;
-                
+                worksheet.Cells[$"A{row}"].Value = "Dato";//Date
+                worksheet.Cells[$"A{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"B{row}"].Value = "Uke";//Week
+                worksheet.Cells[$"B{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"C{row}"].Value = "Person";//Employee
+                worksheet.Cells[$"C{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"D{row}"].Value = "Prosjekt";//Project
+                worksheet.Cells[$"D{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"E{row}"].Value = "Prosjektplassering";//Project location
+                worksheet.Cells[$"E{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"F{row}"].Value = "Klokkeslett";//Clock time 07:00 - 11:00
+                worksheet.Cells[$"F{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"G{row}"].Value = "Timer";//Hours
+                worksheet.Cells[$"G{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"H{row}"].Value = "Overtid";//Overtime
+                worksheet.Cells[$"H{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"I{row}"].Value = "Kommentar";//Comments
+                worksheet.Cells[$"I{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"J{row}"].Value = "Tillegg";//Additions
+                worksheet.Cells[$"J{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"K{row}"].Value = "Maskin";//Machine
+                worksheet.Cells[$"K{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"L{row}"].Value = "Timetype";//Timetype
+                worksheet.Cells[$"L{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"M{row}"].Value = "Avdeling";//Department
+                worksheet.Cells[$"M{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"N{row}"].Value = "Godkjent av/dato";//Approved by/date
+                worksheet.Cells[$"N{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"O{row}"].Value = "Timebank";//Timebank
+                worksheet.Cells[$"O{row}"].Style.Font.Bold = true;
+
+                //Insert Data in the sheet
+                foreach (var item in hours.OrderBy(x=>x.Start_Date))
+                {
+                    row++;
+                    worksheet.Cells[$"A{row}"].Value = item.Start_Date.Value.ToString("dd.MM.yyyy");
+                    worksheet.Cells[$"B{row}"].Value = item.Start_Date.Value.DayOfWeek.ToString();
+                    worksheet.Cells[$"C{row}"].Value = item.EmployeeName;
+                    worksheet.Cells[$"D{row}"].Value = item.OrderNumber+" " +item.OrderName;
+                    worksheet.Cells[$"E{row}"].Value = item.OrderAddress;
+                    worksheet.Cells[$"F{row}"].Value = item.Start_Date.Value.ToString("HH:mm") +"-"+ item.End_Date.Value.ToString("HH:mm");
+                    worksheet.Cells[$"G{row}"].Value = item.Amount.ToString();
+                    if ((bool)item.IsOvertime)
+                    {
+                        worksheet.Cells[$"H{row}"].Value ="YES";
+                    }
+                    else
+                    {
+                        worksheet.Cells[$"H{row}"].Value = "NO";
+                    }
+                    worksheet.Cells[$"I{row}"].Value = item.Comments;
+                    worksheet.Cells[$"J{row}"].Value = "";
+                    worksheet.Cells[$"K{row}"].Value = "";
+                    worksheet.Cells[$"L{row}"].Value = item.WorkTypeName;
+                    worksheet.Cells[$"M{row}"].Value = item.Emp_Role;
+                    worksheet.Cells[$"N{row}"].Value = item.UpdatedByName + "/"+ item.Updated_At.Value.ToString("dd.MM.yyyy");
+                    worksheet.Cells[$"O{row}"].Value = "";
+                }
                 package.Save(); //Save the workbook.
             }
             return filePath;
