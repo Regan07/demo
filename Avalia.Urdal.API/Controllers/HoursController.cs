@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services.Hours;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
@@ -144,6 +145,12 @@ namespace Avalia.Urdal.API.Controllers
             {
                 return hours;
             }
+        }
+        [HttpPost]
+        [Route("export")]
+        public ActionResult<string> Export([FromServices] IHoursService hoursService, HoursFilter filter)
+        {
+            return hoursService.ExportHoursReportAsXlsx(filter);
         }
         [HttpGet]
         [Route("get_leaves_list")]
