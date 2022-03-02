@@ -48,6 +48,10 @@ namespace Avalia.Urdal.API.Services.Hours
 
             //_authServices.GetUserId();
             hours = _dBProcedureManipulations.GetHoursWithFilters(parameters);
+            if (filter.State == "invoiced")
+            {
+                hours = hours.Where(x => x.Invoice_Id > 0).ToList();
+            }
             //var _checkPM= ordersRepository.GetById()
             if (!_authServices.IsAdmin())
             {
@@ -98,6 +102,8 @@ namespace Avalia.Urdal.API.Services.Hours
                 worksheet.Cells[$"N{row}"].Style.Font.Bold = true;
                 worksheet.Cells[$"O{row}"].Value = "Timebank";//Timebank
                 worksheet.Cells[$"O{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"P{row}"].Value = "State";//Timebank
+                worksheet.Cells[$"P{row}"].Style.Font.Bold = true;
 
                 //Insert Data in the sheet
                 foreach (var item in hours.OrderBy(x=>x.Start_Date))
@@ -132,6 +138,7 @@ namespace Avalia.Urdal.API.Services.Hours
                     worksheet.Cells[$"M{row}"].Value = item.Emp_Role;
                     worksheet.Cells[$"N{row}"].Value = item.UpdatedByName + "/"+ item.Updated_At.Value.ToString("dd.MM.yyyy");
                     worksheet.Cells[$"O{row}"].Value = "";
+                    worksheet.Cells[$"P{row}"].Value = item.State;
                 }
                 package.Save(); //Save the workbook.
             }
