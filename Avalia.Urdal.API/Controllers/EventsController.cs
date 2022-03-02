@@ -209,7 +209,7 @@ namespace Avalia.Urdal.API.Controllers
                 }
                 if (filter.ResponsibleIds != null && filter.ResponsibleIds.Count > 0)
                 {
-                    allEvents = allEvents.Where(x => (filter.ResponsibleIds.Contains(x.Responsible))).ToList();
+                    allEvents = allEvents.Where(x => (filter.ResponsibleIds.Contains(x.Responsible ?? 0))).ToList();
                 }
                 if (filter.Deadline != null && filter.Deadline.ToString() != "01-01-0001 00:00:00" && filter.DeadlineTo != null && filter.DeadlineTo.ToString() != "01-01-0001 00:00:00")
                 {
@@ -254,7 +254,7 @@ namespace Avalia.Urdal.API.Controllers
                 var noti = _notificationSettingRepository.GetAll();
                 if (notificationObj != null)
                 {
-                    if (notificationObj.SendReminderToResponsible && (newObj.Responsible != null || newObj.Responsible != 0))
+                    if (notificationObj.SendReminderToResponsible != null && (bool)notificationObj.SendReminderToResponsible && (newObj.Responsible != null || newObj.Responsible != 0))
                     {
                         var userObj = userRepository.GetSingle(x => x.Id == newObj.Responsible);
                         if (userObj != null && !string.IsNullOrEmpty(userObj.Email))
@@ -266,7 +266,7 @@ namespace Avalia.Urdal.API.Controllers
                         }
                     }
 
-                    if (notificationObj.SendReminderToCopyToPersons && !string.IsNullOrEmpty(newObj.CopyTo))
+                    if (notificationObj.SendReminderToCopyToPersons != null && (bool)notificationObj.SendReminderToCopyToPersons && !string.IsNullOrEmpty(newObj.CopyTo))
                     {
                         var to = JsonConvert.DeserializeObject<List<string>>(newObj.CopyTo);
                         if (to != null && to.Count > 0)

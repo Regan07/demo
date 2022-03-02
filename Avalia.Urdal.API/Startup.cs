@@ -153,7 +153,8 @@ namespace Avalia.Urdal.API
             services.AddScoped<IDashbaordCalenderService, DashbaordCalenderService>();
             services.AddScoped<IOrderChartsService, OrderChartsService>();
             services.AddScoped<ICoBuilderService, CoBuilderService>();
-            services.AddScoped<ICoBuilderTokenService, CoBuilderTokenService>(); 
+            services.AddScoped<ICoBuilderTokenService, CoBuilderTokenService>();
+            services.AddScoped<ITripletexServices, TripletexServices>();
             //db entities
             services.AddScoped<IAllChartsProcedureRepository, AllChartsProcedureRepository>();
             services.AddScoped<IDBProcedureRepository, DBProcedureRepository>();
@@ -408,6 +409,8 @@ namespace Avalia.Urdal.API
             services.AddScoped<IDBRepository<ToDo>, DBRepository<ToDo>>();
             services.AddScoped<IPDOData<ToDo>, PDOData<ToDo>>();
 
+            services.AddScoped<IDBRepository<TripletexSetting>, DBRepository<TripletexSetting>>();
+            services.AddScoped<IPDOData<TripletexSetting>, PDOData<TripletexSetting>>();
 
             //NotificationsQueueEmail & HostedService services
             services.AddSingleton<IReminderProcedureRepository, ReminderProcedureRepository>();

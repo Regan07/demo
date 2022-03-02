@@ -1,0 +1,238 @@
+﻿using System.Collections.Generic;
+
+namespace Avalia.Urdal.API.Models
+{
+    public interface TripletexWrapper
+    {
+    }
+
+    public class TripletexSessionResponseWrapper
+    {
+        public TripletexSessionResult value { get; set; }
+    }
+
+    public class TripletexResponse<T>
+    {
+        public T value { get; set; }
+    }
+
+    public class TripletexListResponse<T>
+    {
+        public List<T> values { get; set; }
+        public int fullResultSize { get; set; }
+        public int count { get; set; }
+    }
+
+
+    public class TripletexSessionResult
+    {
+        public int id { get; set; }
+        public int version { get; set; }
+        public string token { get; set; }
+        public string expirationDate { get; set; }
+    }
+
+    public class TripletexCustomer : TripletexEntity
+    {
+        public string name { get; set; }
+        public string organizationNumber { get; set; }
+        public int supplierNumber { get; set; }
+        public int customerNumber { get; set; }
+        public bool isSupplier { get; set; }
+        public bool isCustomer { get; set; }
+        public bool isInactive { get; set; }
+        public string email { get; set; }
+        public string invoiceEmail { get; set; }
+        public string phoneNumber { get; set; }
+        public string phoneNumberMobile { get; set; }
+        public string description { get; set; }
+        public string invoiceSendMethod { get; set; }
+        public int invoicesDueIn { get; set; }
+
+        public TripletexCustomerAddress postalAddress { get; set; }
+        public TripletexCustomerAddress physicalAddress { get; set; }
+        public TripletexCustomerAddress deliveryAddress { get; set; }
+    }
+
+    public class TripletexCustomerAddress : TripletexEntity
+    {
+        public string addressLine1 { get; set; }
+        public string addressLine2 { get; set; }
+        public string postalCode { get; set; }
+        public string city { get; set; }
+    }
+
+    public class TripletexContact : TripletexEntity
+    {
+        public string firstName { get; set; }
+        public string lastName { get; set; }
+        public string email { get; set; }
+        public string phoneNumberMobile { get; set; }
+        // public string phoneNumberWork { get; set; }
+        public TripletexEntity customer { get; set; }
+    }
+
+    public class TripletexProject
+    {
+        public int id { get; set; }
+        public string name { get; set; }
+        public string number { get; set; }
+        public string description { get; set; }
+        public string startDate { get; set; }
+        public string endDate { get; set; }
+        public bool isClosed { get; set; }
+        public bool isInternal { get; set; }
+        public TripletexCustomer customer { get; set; }
+        public TripletexContact contact { get; set; }
+    }
+
+    public class TripletexRecordId
+    {
+        public int id { get; set; }
+    }
+
+    public class TripletexErrorResponse
+    {
+        public int status { get; set; }
+        public int code { get; set; }
+        public string message { get; set; }
+        public List<TripletexValidationMessage> validationMessages { get; set; }
+    }
+
+    public class TripletexValidationMessage
+    {
+        public string message { get; set; }
+    }
+
+    public class TripletexProduct : TripletexEntity
+    {
+        public string name { get; set; }
+        public string number { get; set; }
+        public string description { get; set; }
+        public float costPrice { get; set; }
+        public float profitInPercent { get; set; }
+        public float priceExcludingVatCurrency { get; set; }
+        public bool isStockItem { get; set; }
+        public string ean { get; set; }
+        public TripletexEntity productUnit { get; set; }
+
+    }
+
+    public class TripletexEntity
+    {
+        public int id { get; set; }
+        public string url { get; set; }
+    }
+
+    public class TripletexCustomerCategory : TripletexEntity
+    {
+        public string name { get; set; }
+        public string number { get; set; }
+        public string description { get; set; }
+        public int type { get; set; }
+        public string displayName { get; set; }
+    }
+
+    public class TripletexEmployee : TripletexEntity
+    {
+        public string firstName { get; set; }
+        public string lastName { get; set; }
+    }
+
+    public class TripletexProductUnit : TripletexEntity
+    {
+        public string name { get; set; }
+        public string nameShort { get; set; }
+        public string commonCode { get; set; }
+    }
+
+    public class TripletexVatType : TripletexEntity
+    {
+        public string name { get; set; }
+        public string number { get; set; }
+        public float percentage { get; set; }
+    }
+
+    public class TripletexOrderLineForUpdate : TripletexEntity
+    {
+        public TripletexEntity product { get; set; }
+        public string description { get; set; }
+        public float count { get; set; }
+        public float unitCostCurrency { get; set; }
+        public float unitPriceExcludingVatCurrency { get; set; }
+        public float discount { get; set; }
+        // public TripletexEntity vatType { get; set; }
+    }
+
+    public class TripletexOrder : TripletexEntity
+    {
+        public TripletexEntity customer { get; set; }
+        public TripletexEntity contact { get; set; }
+        public TripletexEntity deliveryAddress { get; set; }
+        // public string receiverEmail { get; set; }
+        // public string overdueNoticeEmail { get; set; }
+        public string number { get; set; }
+        public string reference { get; set; }
+        public string orderDate { get; set; }
+        public string invoiceComment { get; set; }
+
+        public int invoicesDueIn { get; set; }
+        // public string invoicesDueInType { get; set; }
+        public bool isClosed { get; set; }
+        public string deliveryDate { get; set; }
+
+    }
+
+    public class TripletexOrderDate : TripletexEntity
+    {
+        public TripletexEntity customer { get; set; }
+        public string orderDate { get; set; }
+        public string deliveryDate { get; set; }
+    }
+
+    public class TripletexOrderLineWithComments : TripletexEntity
+    {
+        public string description { get; set; }
+    }
+
+    public class TripletexOrderWithLines : TripletexEntity
+    {
+        public TripletexEntity customer { get; set; }
+        public TripletexEntity contact { get; set; }
+        public TripletexEntity deliveryAddress { get; set; }
+        public string receiverEmail { get; set; }
+        public string overdueNoticeEmail { get; set; }
+        public string number { get; set; }
+        public string reference { get; set; }
+        public TripletexEmployee ourContactEmployee { get; set; }
+        public string orderDate { get; set; }
+        public string invoiceComment { get; set; }
+
+        public int invoicesDueIn { get; set; }
+        public string invoicesDueInType { get; set; }
+        public bool isClosed { get; set; }
+        public string deliveryDate { get; set; }
+
+        public List<TripletexEntity> orderLines { get; set; }
+
+    }
+
+    public class TripletexOrderLine : TripletexEntity
+    {
+        public TripletexEntity product { get; set; }
+        public string description { get; set; }
+        public float count { get; set; }
+        public float unitCostCurrency { get; set; }
+        public float unitPriceExcludingVatCurrency { get; set; }
+        public float amountExcludingVatCurrency { get; set; }
+        public float discount { get; set; }
+        public TripletexEntity order { get; set; }
+        public TripletexEntity vatType { get; set; }
+    }
+
+    public class TripletexEventResponse
+    {
+        public int subscriptionId { get; set; }
+        public object value { get; set; }
+    }
+}

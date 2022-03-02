@@ -30,16 +30,19 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<Product> _dBRepository;
         private readonly IPowerOfficeServices _powerOfficeServices;
         private readonly IDBRepository<ProductAttachment> _productAttachmentRepository;
+        private readonly ITripletexServices _tripletexServices;
         private readonly IConfiguration _configuration;
         public ProductsController(IDBRepository<Product> dBRepository,
             IPowerOfficeServices powerOfficeServices,
             IDBRepository<ProductAttachment> productAttachmentRepository,
+            ITripletexServices tripletexServices,
             IConfiguration configuration)
         {
             _configuration = configuration;
             _productAttachmentRepository = productAttachmentRepository;
             _dBRepository = dBRepository;
             _powerOfficeServices = powerOfficeServices;
+            _tripletexServices = tripletexServices;
         }
 
         [HttpGet]
@@ -153,6 +156,12 @@ namespace Avalia.Urdal.API.Controllers
         {
             var newProductId = _powerOfficeServices.CreateProduct(obj);
             obj.External_Id = newProductId.Id.ToString();
+
+            // sync to tripletex
+            var newTripletexProductId = _tripletexServices.SyncProduct(obj);
+            obj.Tripletex_Id = newTripletexProductId.id.ToString();
+            obj.Tripletex_Url = newTripletexProductId.url;
+
             var newObj = _dBRepository.Add(obj);
             return newObj;
         }
@@ -170,6 +179,14 @@ namespace Avalia.Urdal.API.Controllers
                     newObj.External_Id = productObj.Id.ToString();
                     newObj = _dBRepository.Update(newObj, new Dictionary<string, object>());
                 }
+                //sync to tripletex
+                var tripletexProductObj = _tripletexServices.SyncProduct(obj);
+                if (tripletexProductObj != null && string.IsNullOrEmpty(newObj.Tripletex_Id))
+                {
+                    newObj.Tripletex_Id = tripletexProductObj.id.ToString();
+                    newObj.Tripletex_Url = tripletexProductObj.url;
+                    newObj = _dBRepository.Update(newObj, new Dictionary<string, object>());
+                }
                 return newObj;
             }
             else
@@ -185,6 +202,7 @@ namespace Avalia.Urdal.API.Controllers
             if (obj != null)
             {
                 _powerOfficeServices.DeleteProduct(obj);
+                _tripletexServices.DeleteProduct(obj);
                 return _dBRepository.Delete(obj);
             }
             else
@@ -202,6 +220,10 @@ namespace Avalia.Urdal.API.Controllers
                 var products = _dBRepository.GetMultiple(x => ids.ids.Contains(x.Id));
                 if (products != null && products.Count > 0)
                 {
+                    foreach (var item in products)
+                    {
+                        _tripletexServices.DeleteProduct(item);
+                    }
                     _powerOfficeServices.DeleteProducts(products);
                     _productAttachmentRepository.GetMultiple(x => ids.ids.Contains(x.ProductId));
                     _dBRepository.DeleteMultiple(x => ids.ids.Contains(x.Id));
