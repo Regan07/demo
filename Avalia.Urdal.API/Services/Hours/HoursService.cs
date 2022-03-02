@@ -12,7 +12,7 @@ using System.Linq;
 
 namespace Avalia.Urdal.API.Services.Hours
 {
-    public class HoursService
+    public class HoursService: IHoursService
     {
         private readonly IDBProcedureRepository _dBProcedureManipulations;
         private readonly IAuthServices _authServices;
