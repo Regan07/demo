@@ -205,6 +205,10 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         user.IsAdmin = true;
                     }
+                    else
+                    {
+                        user.IsAdmin = false;
+                    }
                 }
 
                 var claims = new[]
