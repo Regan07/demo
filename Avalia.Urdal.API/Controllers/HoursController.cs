@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using Avalia.Urdal.API.Filters;
@@ -150,7 +151,8 @@ namespace Avalia.Urdal.API.Controllers
         [Route("export")]
         public ActionResult<string> Export([FromServices] IHoursService hoursService, HoursFilter filter)
         {
-            return hoursService.ExportHoursReportAsXlsx(filter);
+            return Path.GetFileName(hoursService.ExportHoursReportAsXlsx(filter));
+
         }
         [HttpGet]
         [Route("get_leaves_list")]
