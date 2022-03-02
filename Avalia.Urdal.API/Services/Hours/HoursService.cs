@@ -50,7 +50,7 @@ namespace Avalia.Urdal.API.Services.Hours
             hours = _dBProcedureManipulations.GetHoursWithFilters(parameters);
             if (filter.State == "invoiced")
             {
-                hours = hours.Where(x => x.Invoice_Id > 0).ToList();
+                hours = hours.Where(x => x.Invoice_Id > 0 && x.State =="approved").ToList();
             }
             //var _checkPM= ordersRepository.GetById()
             if (!_authServices.IsAdmin())
