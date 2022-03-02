@@ -28,7 +28,10 @@ namespace Avalia.Urdal.API.Services.Hours
             List<HourDetailModel> hours = new List<HourDetailModel>();
             var parameters = new DynamicParameters();
             parameters.Add("@type", filter.Type ?? string.Empty);
-            parameters.Add("@state", filter.State ?? string.Empty);
+            if (filter.State != "invoiced")
+            {
+                parameters.Add("@state", filter.State ?? string.Empty);
+            }
             parameters.Add("@fromdate", filter.Start != null ? CommonHelper.GetSQLDateTime((DateTime)filter.Start) : CommonHelper.GetSQLDateTime(DateTime.Now.AddYears(-20)));//take last 20 years if date is null
             parameters.Add("@tilldate", filter.End != null ? CommonHelper.GetSQLDateTime((DateTime)filter.End) : CommonHelper.GetSQLDateTime(DateTime.Now.AddYears(1)));//add 1 year if date is null
 
