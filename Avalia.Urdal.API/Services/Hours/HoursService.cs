@@ -32,6 +32,10 @@ namespace Avalia.Urdal.API.Services.Hours
             {
                 parameters.Add("@state", filter.State ?? string.Empty);
             }
+            else
+            {
+                parameters.Add("@state", "");
+            }
             parameters.Add("@fromdate", filter.Start != null ? CommonHelper.GetSQLDateTime((DateTime)filter.Start) : CommonHelper.GetSQLDateTime(DateTime.Now.AddYears(-20)));//take last 20 years if date is null
             parameters.Add("@tilldate", filter.End != null ? CommonHelper.GetSQLDateTime((DateTime)filter.End) : CommonHelper.GetSQLDateTime(DateTime.Now.AddYears(1)));//add 1 year if date is null
 
