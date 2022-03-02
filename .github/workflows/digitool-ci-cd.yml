@@ -84,8 +84,8 @@ jobs:
         Remove-Item -Path $pathToApp_LH\app_offline.htm
         # start HS
         $envFile_HS = 'app_settings\novap_digital\appsettings.HS.json'
-        $pathToApp_HS = 'C:\inetpub\wwwroot\digitool-web-apps\novapdigital\LH\api'
-        $pathToAppMigrations_HS = 'C:\inetpub\wwwroot\digitool-web-apps\novapdigital\LH\api\Migrations'
+        $pathToApp_HS = 'C:\inetpub\wwwroot\digitool-web-apps\novapdigital\HS\api'
+        $pathToAppMigrations_HS = 'C:\inetpub\wwwroot\digitool-web-apps\novapdigital\HS\api\Migrations'
         Remove-Item -Path $pathToApp_HS\app_offline.htm -ErrorAction Ignore
         New-Item -Path $pathToApp_HS -Name "app_offline.htm" -ItemType "file"
         Start-Sleep -s 10
@@ -95,8 +95,8 @@ jobs:
         Remove-Item -Path $pathToApp_HS\app_offline.htm
         # start Hjornevik
         $envFile_Hjornevik = 'app_settings\novap_digital\appsettings.Hjornevik.json'
-        $pathToApp_Hjornevik = 'C:\inetpub\wwwroot\digitool-web-apps\novapdigital\LH\api'
-        $pathToAppMigrations_Hjornevik = 'C:\inetpub\wwwroot\digitool-web-apps\novapdigital\LH\api\Migrations'
+        $pathToApp_Hjornevik = 'C:\inetpub\wwwroot\digitool-web-apps\novapdigital\Hjornevik\api'
+        $pathToAppMigrations_Hjornevik = 'C:\inetpub\wwwroot\digitool-web-apps\novapdigital\Hjornevik\api\Migrations'
         Remove-Item -Path $pathToApp_Hjornevik\app_offline.htm -ErrorAction Ignore
         New-Item -Path $pathToApp_Hjornevik -Name "app_offline.htm" -ItemType "file"
         Start-Sleep -s 10
@@ -105,9 +105,9 @@ jobs:
         Copy-Item -Path $buildPath\$envFile_Hjornevik -Destination $pathToApp_Hjornevik\appsettings.json -Recurse -Force
         Remove-Item -Path $pathToApp_Hjornevik\app_offline.htm
         # start CS
-        $envFile_CS = 'app_settings\novap_digital\appsettings.Hjornevik.json'
-        $pathToApp_CS = 'C:\inetpub\wwwroot\digitool-web-apps\novapdigital\LH\api'
-        $pathToAppMigrations_CS = 'C:\inetpub\wwwroot\digitool-web-apps\novapdigital\LH\api\Migrations'
+        $envFile_CS = 'app_settings\novap_digital\appsettings.CS.json'
+        $pathToApp_CS = 'C:\inetpub\wwwroot\digitool-web-apps\novapdigital\CS\api'
+        $pathToAppMigrations_CS = 'C:\inetpub\wwwroot\digitool-web-apps\novapdigital\CS\api\Migrations'
         Remove-Item -Path $pathToApp_CS\app_offline.htm -ErrorAction Ignore
         New-Item -Path $pathToApp_CS -Name "app_offline.htm" -ItemType "file"
         Start-Sleep -s 10
