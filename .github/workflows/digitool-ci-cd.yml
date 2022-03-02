@@ -70,3 +70,16 @@ jobs:
         Copy-Item -Path $migrationFilesPath\* -Destination $pathToAppMigrations_Villa -Recurse -Force
         Copy-Item -Path $buildPath\$envFile_Villa -Destination $pathToApp_Villa\appsettings.json -Recurse -Force
         Remove-Item -Path $pathToApp_Villa\app_offline.htm
+        # Novap Digital
+        # start LH
+        $envFile_LH = 'app_settings\novap_digital\appsettings.LH.json'
+        $pathToApp_LH = 'C:\inetpub\wwwroot\digitool-web-apps\novapdigital\LH\api'
+        $pathToAppMigrations_LH = 'C:\inetpub\wwwroot\digitool-web-apps\novapdigital\LH\api\Migrations'
+        Remove-Item -Path $pathToApp_LH\app_offline.htm -ErrorAction Ignore
+        New-Item -Path $pathToApp_LH -Name "app_offline.htm" -ItemType "file"
+        Start-Sleep -s 10
+        Copy-Item -Path $buildPath\* -Destination $pathToApp_LH -Exclude $exclude -Recurse -Force
+        Copy-Item -Path $migrationFilesPath\* -Destination $pathToAppMigrations_LH -Recurse -Force
+        Copy-Item -Path $buildPath\$envFile_LH -Destination $pathToApp_LH\appsettings.json -Recurse -Force
+        Remove-Item -Path $pathToApp_LH\app_offline.htm
+        
