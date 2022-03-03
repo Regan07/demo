@@ -123,7 +123,7 @@ namespace Avalia.Urdal.API.Services
                 sumMva = CommonHelper.Truncate((decimal)sumMva, 2);
                 var getTotalAmount = Math.Round(sumExVat + sumMva, 2);
                 // string getTotalOfInvoice = getInvoice.GetInvoiceSumExVat + getInvoice.GetInvoiceMVA != null ? (getInvoice.GetInvoiceSumExVat + getInvoice.GetInvoiceMVA).Value.ToString("0.00", CultureInfo.InvariantCulture) : null;
-                string paymentAutoCode = _invoiceServices.CreateInvoiceKIDNumber(getInvoice.InvoiceEHF.Number, customer.Custom_Number != null ? customer.Custom_Number.ToString() : string.Empty);
+                string paymentAutoCode = InvoiceHelper.CreateInvoiceKIDNumber(getInvoice.InvoiceEHF.Number, customer.Custom_Number != null ? customer.Custom_Number.ToString() : string.Empty);
                 XNamespace rootXmlns = $"urn:oasis:names:specification:ubl:schema:xsd:{nameSpace}";
                 XmlWriterSettings settings = new XmlWriterSettings();
                 settings.Indent = true;

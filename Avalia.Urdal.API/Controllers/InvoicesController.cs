@@ -508,9 +508,10 @@ namespace Avalia.Urdal.API.Controllers
                     powerOfficeServices.AddOutgoingInvoiceVoucher(obj, invoiceItems);
                 }
 
-                if(newObj.Status == Constants.INVOICE_STATUS_COMPLETED && string.IsNullOrEmpty(newObj.))
+                //sync to tripletex
+                if(newObj.Status == Constants.INVOICE_STATUS_COMPLETED && string.IsNullOrEmpty(newObj.Tripletex_Id))
                 {
-                    tripletexServices.SyncInvoice(newObj);
+                    newObj = tripletexServices.SyncInvoice(newObj);
                 }
 
                 return newObj;

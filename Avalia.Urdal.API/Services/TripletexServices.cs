@@ -31,6 +31,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<TripletexSetting> _tripletexSettingRepository;
         private readonly IDBRepository<OrderOverview> _orderMaterialRepository;
         private readonly IDBRepository<Order> _orderRepository;
+        private readonly IDBRepository<Invoice> _invoicesRepository;
         private readonly ILoggerManager _logger;
         private string _sessionToken = string.Empty;
         private readonly int _fetchTripletexRecordsCount = 10000;
@@ -49,6 +50,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Order> orderRepository,
             IDBRepository<OrderOverview> orderMaterialRepository,
             IDBRepository<TripletexSetting> tripletexSettingRepository,
+            IDBRepository<Invoice> invoicesRepository,
             ILoggerManager logger)
         {
             _configuration = configuration;
@@ -62,6 +64,7 @@ namespace Avalia.Urdal.API.Services
             _tripletexSettingRepository = tripletexSettingRepository;
             _orderRepository = orderRepository;
             _orderMaterialRepository = orderMaterialRepository;
+            _invoicesRepository = invoicesRepository;
             _logger = logger;
 
             var tripletexConfigurations = _tripletexSettingRepository.GetAll();
@@ -1270,7 +1273,7 @@ namespace Avalia.Urdal.API.Services
 
         #region Invoice
 
-        public TripletexInvoice SyncInvoice(Invoice invoice)
+        public Invoice SyncInvoice(Invoice invoice)
         {
             var tripletexInvoice = mapInvoiceToTripletexInvoiceModel(invoice);
             string url = tripletexConfiguration.Api_Url + "/invoice";
@@ -1279,7 +1282,10 @@ namespace Avalia.Urdal.API.Services
             var tripleTexResponseObj = JsonConvert.DeserializeObject<TripletexResponse<TripletexInvoice>>(response);
             if (tripleTexResponseObj != null && tripleTexResponseObj.value != null)
             {
-                return tripleTexResponseObj.value;
+                var tripletexInvoiceObj = tripleTexResponseObj.value;
+                invoice.Tripletex_Id = tripletexInvoiceObj.id.ToString();
+                invoice.Tripletex_Url = tripletexInvoiceObj.url;
+                return _invoicesRepository.Update(invoice);
             }
             throw new Exception("Something went wrong during tripletex sync");
         }
