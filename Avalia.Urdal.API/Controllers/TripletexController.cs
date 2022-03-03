@@ -67,6 +67,14 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
+        [Route("sync_all_orders")]
+        public ActionResult<bool> Sync_All_Orders()
+        {
+            Task.Run(() => _tripletexServices.SyncAllOrdersFromTripletex());
+            return true;
+        }
+
+        [HttpPost]
         [Route("sync_all_units")]
         public ActionResult<bool> Sync_All_Units()
         {
@@ -142,6 +150,32 @@ namespace Avalia.Urdal.API.Controllers
         public ActionResult<bool> ProductDeleteEvent(TripletexEventResponse model)
         {
             _loggerManager.LogInfo("product delete is called");
+            _loggerManager.LogInfo("Response :" + JsonConvert.SerializeObject(model));
+            return true;
+        }
+
+        [HttpPost]
+        [Route("order")]
+        public ActionResult<bool> OrderEvent(TripletexEventResponse model)
+        {
+            _loggerManager.LogInfo("order event is called");
+            _loggerManager.LogInfo("Response :" + JsonConvert.SerializeObject(model));
+            if (model != null && model.value != null)
+            {
+                var strVal = model.value.ToString();
+                if (!string.IsNullOrEmpty(strVal))
+                {
+                    _tripletexServices.SyncOrderFromTripletex(JsonConvert.DeserializeObject<TripletexOrderWithLines>(strVal));
+                }
+            }
+            return true;
+        }
+
+        [HttpPost]
+        [Route("order_delete")]
+        public ActionResult<bool> OrderDeleteEvent(TripletexEventResponse model)
+        {
+            _loggerManager.LogInfo("order delete is called");
             _loggerManager.LogInfo("Response :" + JsonConvert.SerializeObject(model));
             return true;
         }

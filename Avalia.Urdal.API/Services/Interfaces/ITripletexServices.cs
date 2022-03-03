@@ -13,6 +13,11 @@ namespace Avalia.Urdal.API.Services.Interfaces
         TripletexContact SyncContact(Contact contact);
         TripletexCustomer SyncCustomer(Customer customer);
         void DeleteCustomer(Customer customer);
+        TripletexOrder SyncOrder(Order order, List<OrderOverview> orderProducts);
+        void syncOrderProducts(TripletexEntity order, List<OrderOverview> orderProducts);
+        void SyncOrderFromTripletex(TripletexOrderWithLines tripletexOrder);
+        void DeleteOrder(Order order);
+        void DeleteOrderProduct(OrderOverview orderProduct);
         bool SubscribeToEvents();
         string ListAllSubscribedEvents();
         void SyncCustomerFromTripletex(TripletexCustomer tripletexObj);
@@ -20,8 +25,10 @@ namespace Avalia.Urdal.API.Services.Interfaces
         bool SyncContactByCustomer(TripletexContact tripletexContact);
         void SyncAllCustomersFromTripletex();
         void SyncAllSuppliersFromTripletex();
+        void SyncAllOrdersFromTripletex();
         void SyncAllProductsFromTripletex();
         void SyncAllUnitFromTripletex();
         void DeleteASubscription(int id);
+        
     }
 }

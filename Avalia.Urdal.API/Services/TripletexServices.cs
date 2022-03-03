@@ -21,6 +21,7 @@ namespace Avalia.Urdal.API.Services
     public class TripletexServices : ITripletexServices
     {
         private readonly IConfiguration _configuration;
+        private readonly IMapper _mapper;
         private readonly IDBRepository<CustomerAddress> _customerAddressRepository;
         private readonly IDBRepository<Customer> _customerRepository;
         private readonly IDBRepository<Contact> _contactRepository;
@@ -28,6 +29,8 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<ProductUnit> _productUnitsRepository;
         private readonly IDBRepository<ProductGroup> _productGroupsRepository;
         private readonly IDBRepository<TripletexSetting> _tripletexSettingRepository;
+        private readonly IDBRepository<OrderOverview> _orderMaterialRepository;
+        private readonly IDBRepository<Order> _orderRepository;
         private readonly ILoggerManager _logger;
         private string _sessionToken = string.Empty;
         private readonly int _fetchTripletexRecordsCount = 10000;
@@ -43,10 +46,13 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<ProductUnit> productUnitsRepository,
             IDBRepository<Contact> contactRepository,
             IDBRepository<ProductGroup> productGroupsRepository,
+            IDBRepository<Order> orderRepository,
+            IDBRepository<OrderOverview> orderMaterialRepository,
             IDBRepository<TripletexSetting> tripletexSettingRepository,
             ILoggerManager logger)
         {
             _configuration = configuration;
+            _mapper = mapper;
             _customerAddressRepository = customerAddressRepository;
             _customerRepository = customerRepository;
             _productsRepository = productsRepository;
@@ -54,6 +60,8 @@ namespace Avalia.Urdal.API.Services
             _contactRepository = contactRepository;
             _productGroupsRepository = productGroupsRepository;
             _tripletexSettingRepository = tripletexSettingRepository;
+            _orderRepository = orderRepository;
+            _orderMaterialRepository = orderMaterialRepository;
             _logger = logger;
 
             var tripletexConfigurations = _tripletexSettingRepository.GetAll();
@@ -137,6 +145,22 @@ namespace Avalia.Urdal.API.Services
                 Dictionary<string, string> valuePairs = new Dictionary<string, string>();
                 valuePairs.Add("event", "product.update");
                 valuePairs.Add("targetUrl", $"{apiUrl}tripletex/product");
+                eventsList.Add(valuePairs);
+            }
+            #endregion
+            #region Order_Events
+            {
+                //order create
+                Dictionary<string, string> valuePairs = new Dictionary<string, string>();
+                valuePairs.Add("event", "order.create");
+                valuePairs.Add("targetUrl", $"{apiUrl}tripletex/order");
+                eventsList.Add(valuePairs);
+            }
+            {
+                //order update
+                Dictionary<string, string> valuePairs = new Dictionary<string, string>();
+                valuePairs.Add("event", "order.update");
+                valuePairs.Add("targetUrl", $"{apiUrl}tripletex/order");
                 eventsList.Add(valuePairs);
             }
             #endregion
@@ -731,6 +755,29 @@ namespace Avalia.Urdal.API.Services
             else
             {
                 productObj = _productsRepository.Update(productObj);
+                // if product number or name different then update the order materials
+                if (productNumber != productObj.Number || productName != productObj.Name)
+                {
+                    updateOrderMaterialsProducts(productObj, productNumber, productName);
+                }
+            }
+        }
+        private void updateOrderMaterialsProducts(Product product, string oldProductNumber, string oldProductName)
+        {
+            var ordersIds = _orderRepository.GetMultiple(x => x.Status != Constants.CUSTOMER_ORDER_STATUS_INVOICED).Select(x => x.Id).ToList();
+            var orderMaterials = _orderMaterialRepository.GetMultiple(x => x.Product_Id == product.Id && ordersIds.Contains(x.Order_Id));
+            foreach (var material in orderMaterials)
+            {
+                if (oldProductNumber != product.Number)
+                {
+                    material.Number = product.Number;
+                }
+                if (oldProductName != product.Name)
+                {
+                    material.Description = product.Name;
+                }
+
+                _orderMaterialRepository.Update(material);
             }
         }
         #endregion Product
@@ -780,6 +827,445 @@ namespace Avalia.Urdal.API.Services
         }
 
         #endregion ProductUnit
+
+        #region Order
+        private TripletexOrder mapOrderToTripletexOrder(Order order)
+        {
+            TripletexOrder tripletexOrder = new TripletexOrder();
+            if (!string.IsNullOrEmpty(order.Tripletex_Id))
+            {
+                int id = 0;
+                if (int.TryParse(order.Tripletex_Id, out id))
+                { }
+                tripletexOrder.id = id;
+                tripletexOrder.url = order.Tripletex_Url;
+            }
+            if (order.CustomerId != 0)
+            {
+                var customerObj = _customerRepository.GetSingle(x => x.Id == order.CustomerId);
+                if (customerObj != null && !string.IsNullOrEmpty(customerObj.External_Id) && !string.IsNullOrEmpty(customerObj.Tripletex_Url))
+                {
+                    var customerId = 0;
+                    if (int.TryParse(customerObj.External_Id, out customerId))
+                    {
+                        TripletexEntity tripletexCustomer = new TripletexEntity();
+                        tripletexCustomer.id = customerId;
+                        tripletexCustomer.url = customerObj.Tripletex_Url;
+                        tripletexOrder.customer = tripletexCustomer;
+                    }
+                }
+            }
+
+            if (order.Contact_Id != null)
+            {
+                var customerContact = _contactRepository.GetSingle(x => x.Id == order.Contact_Id);
+                if (customerContact != null)
+                {
+                    var contactId = 0;
+                    if (int.TryParse(customerContact.Tripletex_Id, out contactId))
+                    {
+                        TripletexEntity tripletexContact = new TripletexEntity();
+                        tripletexContact.id = contactId;
+                        tripletexContact.url = customerContact.Tripletex_Url;
+                        tripletexOrder.contact = tripletexContact;
+                    }
+                }
+            }
+
+            tripletexOrder.reference = order.Your_Reference;
+            tripletexOrder.number = order.Number != null ? order.Number.ToString() : string.Empty;
+
+            tripletexOrder.invoiceComment = order.Description ?? string.Empty;
+            tripletexOrder.invoicesDueIn = order.Payment_Term ?? 14;
+            if (order.Status == Constants.CUSTOMER_ORDER_STATE_COMPLETED)
+            {
+                tripletexOrder.isClosed = true;
+            }
+            if (order.StartDate != null)
+            {
+                tripletexOrder.orderDate = order.StartDate.Value.ToString(_tripletexDateFormat);
+            }
+            if (order.EndDate != null)
+            {
+                tripletexOrder.deliveryDate = order.EndDate.Value.ToString(_tripletexDateFormat);
+            }
+            return tripletexOrder;
+        }
+
+        public TripletexOrder SyncOrder(Order order, List<OrderOverview> orderProducts)
+        {
+            string response = string.Empty;
+            var tripletexOrder = mapOrderToTripletexOrder(order);
+            var url = tripletexConfiguration.Api_Url + "/order";
+            if (tripletexOrder.id == 0)
+            {
+                response = MakePOSTORPUTRequest(url, _sessionToken, tripletexOrder);
+            }
+            else
+            {
+                url = url + $"/{tripletexOrder.id}";
+                response = MakePOSTORPUTRequest(url, _sessionToken, tripletexOrder, true);
+            }
+            var tripleTexResponseObj = JsonConvert.DeserializeObject<TripletexResponse<TripletexOrder>>(response);
+            if (tripleTexResponseObj != null && tripleTexResponseObj.value != null)
+            {
+                var tripletexOrderObj = tripleTexResponseObj.value;
+
+                //sync the order products
+                if (orderProducts != null && orderProducts.Count > 0)
+                {
+                    syncOrderProducts(tripletexOrderObj, orderProducts);
+                }
+                return tripletexOrderObj;
+            }
+            else
+            {
+                throw new Exception("Something went wrong during tripletex syncing!");
+            }
+        }
+
+        public void DeleteOrder(Order order)
+        {
+            if (!string.IsNullOrEmpty(order.Tripletex_Id))
+            {
+                int id = 0;
+                if (int.TryParse(order.Tripletex_Id, out id))
+                {
+                    string url = tripletexConfiguration.Api_Url + "/order/" + id;
+                    MakeDELETERequest(url, _sessionToken);
+                }
+            }
+        }
+
+        public void syncOrderProducts(TripletexEntity order, List<OrderOverview> orderProducts)
+        {
+            var allProducts = _productsRepository.GetAll();
+            var vatTypes = GetTripletexEntities<TripletexVatType>(tripletexConfiguration.Api_Url + "/ledger/vatType");
+
+            foreach (var orderProduct in orderProducts)
+            {
+                if (string.IsNullOrEmpty(orderProduct.Tripletex_Id))
+                {
+                    throw new Exception("The item does not have the Tripletex Id set!");
+                }
+            }
+
+            foreach (var orderProduct in orderProducts)
+            {
+                var productObj = allProducts.FirstOrDefault(x => x.Id == orderProduct.Product_Id);
+                string response = string.Empty;
+                TripletexVatType vatType = null;
+                if (vatTypes != null && vatTypes.Count > 0 && orderProduct.Vat != null)
+                {
+                    vatType = vatTypes.FirstOrDefault(x => x.percentage == (float)orderProduct.Vat);
+                }
+                var tripletexOrderLine = mapOrderProductToOrderLine(order, vatType, orderProduct, productObj);
+                var url = tripletexConfiguration.Api_Url + "/order/orderline";
+                if (tripletexOrderLine.id == 0)
+                {
+                    response = MakePOSTORPUTRequest(url, _sessionToken, tripletexOrderLine);
+                }
+                else
+                {
+                    var modelToUpdate = _mapper.Map<TripletexOrderLineForUpdate>(tripletexOrderLine);
+                    url = url + $"/{tripletexOrderLine.id}";
+                    response = MakePOSTORPUTRequest(url, _sessionToken, modelToUpdate, true);
+                }
+                if (response == "Cannot update charged orderLine")
+                {
+                    //dont do anything
+                }
+                else
+                {
+                    var tripleTexResponseObj = JsonConvert.DeserializeObject<TripletexResponse<TripletexOrderLine>>(response);
+                    if (tripleTexResponseObj != null && tripleTexResponseObj.value != null)
+                    {
+                        var tripletexOrderLineObj = tripleTexResponseObj.value;
+                        //sync the order products
+                        orderProduct.Tripletex_Id = tripletexOrderLineObj.id.ToString();
+                        orderProduct.Tripletex_Url = tripletexOrderLineObj.url;
+                        _orderMaterialRepository.Update(orderProduct);
+                        //vatripleTexResponseObj.value.id;
+                    }
+                    else
+                    {
+                        throw new Exception("Something went wrong during tripletex syncing!");
+                    }
+                }
+            }
+        }
+
+        public void DeleteOrderProduct(OrderOverview orderProduct)
+        {
+            if (!string.IsNullOrEmpty(orderProduct.Tripletex_Id))
+            {
+                int id = 0;
+                if (int.TryParse(orderProduct.Tripletex_Id, out id))
+                {
+                    string url = tripletexConfiguration.Api_Url + "/order/orderline/" + id;
+                    MakeDELETERequest(url, _sessionToken);
+                }
+            }
+        }
+
+        private TripletexOrderLine mapOrderProductToOrderLine(TripletexEntity order, TripletexEntity vatType, OrderOverview orderProduct, Product product)
+        {
+            TripletexOrderLine line = new TripletexOrderLine();
+            if (!string.IsNullOrEmpty(orderProduct.Tripletex_Id))
+            {
+                int id = 0;
+                if (int.TryParse(orderProduct.Tripletex_Id, out id))
+                {
+                    line.id = id;
+                }
+            }
+            line.order = order;
+            line.count = orderProduct.Qty != null ? (float)orderProduct.Qty : 0;
+            line.description = orderProduct.Comments ?? string.Empty;
+
+            if (product != null)
+            {
+                if (!string.IsNullOrEmpty(product.External_Id) && !string.IsNullOrEmpty(product.Tripletex_Url))
+                {
+                    int productId = 0;
+                    if (int.TryParse(product.External_Id, out productId))
+                    {
+                        line.product = new TripletexEntity { id = productId, url = product.Tripletex_Url };
+                    }
+                }
+            }
+            else
+            {
+                line.description = orderProduct.Comments ?? string.Empty;
+            }
+
+            line.discount = orderProduct.Discount != null ? (float)orderProduct.Discount : 0;
+            line.unitCostCurrency = orderProduct.Price != null ? (float)orderProduct.Price : 0;
+            line.unitPriceExcludingVatCurrency = orderProduct.Sum_Ex_Vat != null ? (float)orderProduct.Sum_Ex_Vat : 0;
+            return line;
+        }
+
+        public void SyncAllOrdersFromTripletex()
+        {
+            string url = tripletexConfiguration.Api_Url + "/order";
+            url = url + $"?orderDateFrom={DateTime.Now.AddYears(-5).ToString("yyyy-MM-dd")}&orderDateTo={DateTime.Now.AddYears(10).ToString("yyyy-MM-dd")}";//&isClosed=false
+            var token = GetSessionToken(0);
+            if (string.IsNullOrEmpty(token))
+            {
+                throw new Exception("Tripletex authentication failed!");
+            }
+            var orders = getRecordsFromTripletex(token, url, 0, _fetchTripletexRecordsCount, new List<TripletexOrderWithLines>());
+            if (orders != null && orders.Count > 0)
+            {
+                _logger.LogInfo("Total orders found = " + orders.Count);
+                foreach (var item in orders)
+                {
+                    try
+                    {
+                        if (!item.isClosed)
+                        {
+                            SyncOrderFromTripletex(item);
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        _logger.LogError($"order sync failed for order {item.number}, error: " + ex.ToString());
+                    }
+                }
+            }
+        }
+
+        public void SyncOrderFromTripletex(TripletexOrderWithLines tripletexOrder)
+        {
+            var orderObj = _orderRepository.GetSingle(x => x.Tripletex_Id == tripletexOrder.id.ToString());
+            if (orderObj == null)
+            {
+                orderObj = new Order();
+                orderObj.Status = Constants.CUSTOMER_ORDER_STATE_TO_BE_ASSIGNED;
+            }
+            orderObj.Tripletex_Id = tripletexOrder.id.ToString();
+            orderObj.Tripletex_Url = tripletexOrder.url;
+            // use tryparse to make it as int
+            int orderNumber = 0;
+            if (int.TryParse(tripletexOrder.number, out orderNumber))
+            { }
+            orderObj.Number = orderNumber;
+
+            if (tripletexOrder.contact != null)
+            {
+                var contactObj = _contactRepository.GetSingle(x => x.Tripletex_Id != null && x.Tripletex_Id == tripletexOrder.contact.id.ToString());
+                if (contactObj != null)
+                {
+                    orderObj.Contact_Id = contactObj.Id;
+                }
+            }
+
+            orderObj.Your_Reference = tripletexOrder.reference;
+            //if (tripletexOrder.ourContactEmployee != null)
+            //{
+            //    var getOrderEmp = getEntity<TripletexEmployee>(tripletexOrder.ourContactEmployee.url);
+            //    if (getOrderEmp.value != null)
+            //    {
+            //        orderObj.OurReference = $"{getOrderEmp.value.firstName} {getOrderEmp.value.lastName}";
+            //    }
+            //}
+
+            if (tripletexOrder.customer != null)
+            {
+                var customerObj = _customerRepository.GetSingle(x => x.External_Id == tripletexOrder.customer.id.ToString());
+                if (customerObj != null)
+                {
+                    orderObj.CustomerId = customerObj.Id;
+                }
+            }
+
+            DateTime deliveryDate;
+            if (!string.IsNullOrEmpty(tripletexOrder.deliveryDate)
+                && DateTime.TryParseExact(tripletexOrder.deliveryDate, _tripletexDateFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out deliveryDate))
+            {
+                orderObj.EndDate = deliveryDate;
+            }
+            orderObj.Description = tripletexOrder.invoiceComment;
+            //tripletexOrder.invoicesDueIn = 14;
+            //tripletexOrder.invoicesDueInType = "DAYS";
+            if (tripletexOrder.isClosed)
+            {
+                //orderObj.IsClosedOnTripletex = true;// Constants.SALES_STATE_CLOSED; //disabling this as asked by Vitali #13371
+            }
+
+            DateTime orderDate;
+            if (!string.IsNullOrEmpty(tripletexOrder.orderDate)
+                && DateTime.TryParseExact(tripletexOrder.orderDate, _tripletexDateFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out orderDate))
+            {
+                orderObj.StartDate = orderDate;
+            }
+
+            if (orderObj.Id == 0)
+            {
+                orderObj = _orderRepository.Add(orderObj);
+            }
+            else
+            {
+                orderObj = _orderRepository.Update(orderObj);
+            }
+
+            List<OrderOverview> orderProducts = new List<OrderOverview>();
+
+            var allProducts = _productsRepository.GetAll();
+            if (tripletexOrder.orderLines != null && tripletexOrder.orderLines.Count > 0)
+            {
+                foreach (var item in tripletexOrder.orderLines)
+                {
+                    var lineResponse = getEntity<TripletexOrderLine>(item.url);
+                    if (lineResponse != null && lineResponse.value != null)
+                    {
+                        var line = lineResponse.value;
+                        string lineId = line.id.ToString();
+
+                        var orderProduct = _orderMaterialRepository.GetSingle(x => x.Tripletex_Id == lineId);
+                        if (orderProduct == null)
+                        {
+                            orderProduct = new OrderOverview();
+                            orderProduct.Order_Id = orderObj.Id;
+                        }
+
+                        orderProduct.Tripletex_Id = line.id.ToString();
+                        orderProduct.Tripletex_Url = line.url;
+                        orderProduct.Qty = (decimal)line.count;
+                        orderProduct.Comments = line.description;
+                        if (line.product != null)
+                        {
+                            var productObj = allProducts.FirstOrDefault(x => x.External_Id == line.product.id.ToString());
+                            if (productObj != null)
+                            {
+                                orderProduct.Product_Id = productObj.Id;
+                                if (string.IsNullOrEmpty(orderProduct.Number))
+                                {
+                                    orderProduct.Number = productObj.Number;
+                                }
+
+                                if (string.IsNullOrEmpty(orderProduct.Description))
+                                {
+                                    orderProduct.Description = productObj.Name;
+                                }
+                                orderProduct.Unit_Id = productObj.UnitId;
+                            }
+                        }
+                        orderProduct.Discount = (decimal)line.discount;
+                        orderProduct.Price = (decimal)line.unitCostCurrency;
+                        //orderProduct.Total = line.amountExcludingVatCurrency;
+                        orderProduct.Sum_Ex_Vat = (decimal)line.unitPriceExcludingVatCurrency;
+
+                        if (orderProduct.Id == 0)
+                        {
+                            orderProduct = _orderMaterialRepository.Add(orderProduct);
+                        }
+                        else
+                        {
+                            orderProduct = _orderMaterialRepository.Update(orderProduct);
+                        }
+                        orderProducts.Add(orderProduct);
+
+                        Thread.Sleep(2000);//sleep for 2 secs
+                    }
+                }
+            }
+
+            //NEED TO BE TESTED WELL, Keeping it commented until then
+            //List<string> existingLineIds = orderProducts.Select(x => x.External_Id).ToList();
+            //deleteOrderMaterialsIfDeletedOnTripletex(orderObj.Id, existingLineIds);
+
+            //bool needToCreateProductionOrder = false;
+            //var allStocks = _stocksRepository.GetAll();
+            //foreach (var item in orderProducts)
+            //{
+            //    var stocks = allStocks.Where(x => x.ProductId == item.ProductId);
+            //    float stocksAvailable = 0;
+            //    if (stocks != null)
+            //    {
+            //        stocksAvailable = stocks.Sum(x => x.OnStock);
+            //    }
+            //    if (stocksAvailable < item.Qty)
+            //    {
+            //        isAllStockAvailable = false;
+            //        needToCreateProductionOrder = true;
+            //        break;
+            //    }
+            //}
+
+            ////if all stock is available then set the status 
+            //if (isAllStockAvailable && orderObj.State == Constants.SALES_STATE_NEW)
+            //{
+            //    orderObj.State = Constants.SALES_STATE_STOCK_AVAIL;
+            //    _orderRepository.Update(orderObj);
+            //}
+        }
+
+        private void deleteOrderMaterialsIfDeletedOnTripletex(int orderId, List<string> existingLineIds)
+        {
+            //clear the deleted lines from ordermaterials
+            var deletedItemsIds = new List<string>();
+            var existingOrderMaterials = _orderMaterialRepository.GetMultiple(x => x.Order_Id == orderId);
+            foreach (var materialObj in existingOrderMaterials)
+            {
+                if (!existingLineIds.Contains(materialObj.Tripletex_Id))
+                {
+                    deletedItemsIds.Add(materialObj.Tripletex_Id);
+                }
+            }
+            if (deletedItemsIds != null && deletedItemsIds.Count > 0)
+            {
+                foreach (var item in deletedItemsIds)
+                {
+                    var materialObj = existingOrderMaterials.FirstOrDefault(x => x.Tripletex_Id == item);
+                    if (materialObj != null)
+                    {
+                        _orderMaterialRepository.Delete(materialObj);
+                    }
+                }
+            }
+        }
+        #endregion
 
         private List<T> getRecordsFromTripletex<T>(string token, string url, int from, int count, List<T> records)
         {
