@@ -1086,6 +1086,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? EHFSentCount { get; set; }
         public virtual DateTime? EHFSentOn { get; set; }
         public virtual int? EHFSentBy { get; set; }
+        public virtual string Tripletex_Id { get; set; }
+        public virtual string Tripletex_Url { get; set; }
     }
 
     /// <summary>
