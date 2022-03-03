@@ -130,7 +130,7 @@ jobs:
         # start Joln
         $envFile_Joln = 'app_settings\novap_digital\appsettings.Joln.json'
         $pathToApp_Joln = 'C:\inetpub\wwwroot\digitool-web-apps\novapdigital\Joln\api'
-        $pathToAppMigrations_Joln = 'C:\inetpub\wwwroot\digitool-web-apps\novapdigital\Enkonh\api\Migrations'
+        $pathToAppMigrations_Joln = 'C:\inetpub\wwwroot\digitool-web-apps\novapdigital\Joln\api\Migrations'
         Remove-Item -Path $pathToApp_Joln\app_offline.htm -ErrorAction Ignore
         New-Item -Path $pathToApp_Joln -Name "app_offline.htm" -ItemType "file"
         Start-Sleep -s 10
@@ -141,7 +141,7 @@ jobs:
         # start Envieco
         $envFile_Envieco = 'app_settings\novap_digital\appsettings.Envieco.json'
         $pathToApp_Envieco = 'C:\inetpub\wwwroot\digitool-web-apps\novapdigital\Envieco\api'
-        $pathToAppMigrations_Envieco = 'C:\inetpub\wwwroot\digitool-web-apps\novapdigital\Enkonh\api\Migrations'
+        $pathToAppMigrations_Envieco = 'C:\inetpub\wwwroot\digitool-web-apps\novapdigital\Envieco\api\Migrations'
         Remove-Item -Path $pathToApp_Envieco\app_offline.htm -ErrorAction Ignore
         New-Item -Path $pathToApp_Envieco -Name "app_offline.htm" -ItemType "file"
         Start-Sleep -s 10
@@ -152,7 +152,7 @@ jobs:
         # start Novap
         $envFile_Novap = 'app_settings\novap_digital\appsettings.Novap.json'
         $pathToApp_Novap = 'C:\inetpub\wwwroot\digitool-web-apps\novapdigital\Novap\api'
-        $pathToAppMigrations_Novap = 'C:\inetpub\wwwroot\digitool-web-apps\novapdigital\Enkonh\api\Migrations'
+        $pathToAppMigrations_Novap = 'C:\inetpub\wwwroot\digitool-web-apps\novapdigital\Novap\api\Migrations'
         Remove-Item -Path $pathToApp_Novap\app_offline.htm -ErrorAction Ignore
         New-Item -Path $pathToApp_Novap -Name "app_offline.htm" -ItemType "file"
         Start-Sleep -s 10
@@ -163,7 +163,7 @@ jobs:
         # start JE
         $envFile_JE = 'app_settings\novap_digital\appsettings.JE.json'
         $pathToApp_JE = 'C:\inetpub\wwwroot\digitool-web-apps\novapdigital\JE\api'
-        $pathToAppMigrations_JE = 'C:\inetpub\wwwroot\digitool-web-apps\novapdigital\Enkonh\api\Migrations'
+        $pathToAppMigrations_JE = 'C:\inetpub\wwwroot\digitool-web-apps\novapdigital\JE\api\Migrations'
         Remove-Item -Path $pathToApp_JE\app_offline.htm -ErrorAction Ignore
         New-Item -Path $pathToApp_JE -Name "app_offline.htm" -ItemType "file"
         Start-Sleep -s 10
