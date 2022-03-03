@@ -1,4 +1,4 @@
-name: digitool-ci-cd
+name: AvaliaCRM-ci-cd
 
 on:
   push:
@@ -70,7 +70,8 @@ jobs:
         Copy-Item -Path $migrationFilesPath\* -Destination $pathToAppMigrations_Villa -Recurse -Force
         Copy-Item -Path $buildPath\$envFile_Villa -Destination $pathToApp_Villa\appsettings.json -Recurse -Force
         Remove-Item -Path $pathToApp_Villa\app_offline.htm
-        # Novap Digital
+
+        # **************Novap Digital****************
         # start LH
         $envFile_LH = 'app_settings\novap_digital\appsettings.LH.json'
         $pathToApp_LH = 'C:\inetpub\wwwroot\digitool-web-apps\novapdigital\LH\api'
@@ -115,4 +116,59 @@ jobs:
         Copy-Item -Path $migrationFilesPath\* -Destination $pathToAppMigrations_CS -Recurse -Force
         Copy-Item -Path $buildPath\$envFile_CS -Destination $pathToApp_CS\appsettings.json -Recurse -Force
         Remove-Item -Path $pathToApp_CS\app_offline.htm
+        # start Enkonh
+        $envFile_Enkonh = 'app_settings\novap_digital\appsettings.Enkonh.json'
+        $pathToApp_Enkonh = 'C:\inetpub\wwwroot\digitool-web-apps\novapdigital\Enkonh\api'
+        $pathToAppMigrations_Enkonh = 'C:\inetpub\wwwroot\digitool-web-apps\novapdigital\Enkonh\api\Migrations'
+        Remove-Item -Path $pathToApp_Enkonh\app_offline.htm -ErrorAction Ignore
+        New-Item -Path $pathToApp_Enkonh -Name "app_offline.htm" -ItemType "file"
+        Start-Sleep -s 10
+        Copy-Item -Path $buildPath\* -Destination $pathToApp_Enkonh -Exclude $exclude -Recurse -Force
+        Copy-Item -Path $migrationFilesPath\* -Destination $pathToAppMigrations_Enkonh -Recurse -Force
+        Copy-Item -Path $buildPath\$envFile_Enkonh -Destination $pathToApp_Enkonh\appsettings.json -Recurse -Force
+        Remove-Item -Path $pathToApp_Enkonh\app_offline.htm
+        # start Joln
+        $envFile_Joln = 'app_settings\novap_digital\appsettings.Joln.json'
+        $pathToApp_Joln = 'C:\inetpub\wwwroot\digitool-web-apps\novapdigital\Joln\api'
+        $pathToAppMigrations_Joln = 'C:\inetpub\wwwroot\digitool-web-apps\novapdigital\Enkonh\api\Migrations'
+        Remove-Item -Path $pathToApp_Joln\app_offline.htm -ErrorAction Ignore
+        New-Item -Path $pathToApp_Joln -Name "app_offline.htm" -ItemType "file"
+        Start-Sleep -s 10
+        Copy-Item -Path $buildPath\* -Destination $pathToApp_Joln -Exclude $exclude -Recurse -Force
+        Copy-Item -Path $migrationFilesPath\* -Destination $pathToAppMigrations_Joln -Recurse -Force
+        Copy-Item -Path $buildPath\$envFile_Joln -Destination $pathToApp_Joln\appsettings.json -Recurse -Force
+        Remove-Item -Path $pathToApp_Joln\app_offline.htm
+        # start Envieco
+        $envFile_Envieco = 'app_settings\novap_digital\appsettings.Envieco.json'
+        $pathToApp_Envieco = 'C:\inetpub\wwwroot\digitool-web-apps\novapdigital\Envieco\api'
+        $pathToAppMigrations_Envieco = 'C:\inetpub\wwwroot\digitool-web-apps\novapdigital\Enkonh\api\Migrations'
+        Remove-Item -Path $pathToApp_Envieco\app_offline.htm -ErrorAction Ignore
+        New-Item -Path $pathToApp_Envieco -Name "app_offline.htm" -ItemType "file"
+        Start-Sleep -s 10
+        Copy-Item -Path $buildPath\* -Destination $pathToApp_Envieco -Exclude $exclude -Recurse -Force
+        Copy-Item -Path $migrationFilesPath\* -Destination $pathToAppMigrations_Envieco -Recurse -Force
+        Copy-Item -Path $buildPath\$envFile_Envieco -Destination $pathToApp_Envieco\appsettings.json -Recurse -Force
+        Remove-Item -Path $pathToApp_Envieco\app_offline.htm
+        # start Novap
+        $envFile_Novap = 'app_settings\novap_digital\appsettings.Novap.json'
+        $pathToApp_Novap = 'C:\inetpub\wwwroot\digitool-web-apps\novapdigital\Novap\api'
+        $pathToAppMigrations_Novap = 'C:\inetpub\wwwroot\digitool-web-apps\novapdigital\Enkonh\api\Migrations'
+        Remove-Item -Path $pathToApp_Novap\app_offline.htm -ErrorAction Ignore
+        New-Item -Path $pathToApp_Novap -Name "app_offline.htm" -ItemType "file"
+        Start-Sleep -s 10
+        Copy-Item -Path $buildPath\* -Destination $pathToApp_Novap -Exclude $exclude -Recurse -Force
+        Copy-Item -Path $migrationFilesPath\* -Destination $pathToAppMigrations_Novap -Recurse -Force
+        Copy-Item -Path $buildPath\$envFile_Novap -Destination $pathToApp_Novap\appsettings.json -Recurse -Force
+        Remove-Item -Path $pathToApp_Novap\app_offline.htm
+        # start JE
+        $envFile_JE = 'app_settings\novap_digital\appsettings.JE.json'
+        $pathToApp_JE = 'C:\inetpub\wwwroot\digitool-web-apps\novapdigital\JE\api'
+        $pathToAppMigrations_JE = 'C:\inetpub\wwwroot\digitool-web-apps\novapdigital\Enkonh\api\Migrations'
+        Remove-Item -Path $pathToApp_JE\app_offline.htm -ErrorAction Ignore
+        New-Item -Path $pathToApp_JE -Name "app_offline.htm" -ItemType "file"
+        Start-Sleep -s 10
+        Copy-Item -Path $buildPath\* -Destination $pathToApp_JE -Exclude $exclude -Recurse -Force
+        Copy-Item -Path $migrationFilesPath\* -Destination $pathToAppMigrations_JE -Recurse -Force
+        Copy-Item -Path $buildPath\$envFile_JE -Destination $pathToApp_JE\appsettings.json -Recurse -Force
+        Remove-Item -Path $pathToApp_JE\app_offline.htm
         
