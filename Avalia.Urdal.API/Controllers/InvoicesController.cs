@@ -127,7 +127,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 customerAccNumber = customerObj.Custom_Number.ToString();
             }
-            return _invoiceServices.CreateInvoiceKIDNumber(invoice_number, customerAccNumber);
+            return InvoiceHelper.CreateInvoiceKIDNumber(invoice_number, customerAccNumber);
         }
 
         [HttpPost]
@@ -402,6 +402,7 @@ namespace Avalia.Urdal.API.Controllers
         public ActionResult<Invoice> Put(
             [FromServices] IAuthServices authServices,
             [FromServices] IPowerOfficeServices powerOfficeServices,
+            [FromServices] ITripletexServices tripletexServices,
             [FromServices] IDBRepository<Order> _ordersRepository,
             int id, [FromBody] Dictionary<string, object> parameters,
             string fileName)
@@ -506,6 +507,12 @@ namespace Avalia.Urdal.API.Controllers
                     var invoiceItems = _invoiceItemRepository.GetMultiple(x => x.Invoice_Id == obj.Id);
                     powerOfficeServices.AddOutgoingInvoiceVoucher(obj, invoiceItems);
                 }
+
+                if(newObj.Status == Constants.INVOICE_STATUS_COMPLETED && string.IsNullOrEmpty(newObj.))
+                {
+                    tripletexServices.SyncInvoice(newObj);
+                }
+
                 return newObj;
             }
             else
@@ -915,7 +922,7 @@ namespace Avalia.Urdal.API.Controllers
                 customerAccNumber = customerObj.Custom_Number.ToString();
             }
 
-            string kidNumber = _invoiceServices.CreateInvoiceKIDNumber(invoiceNumber, customerAccNumber);
+            string kidNumber = InvoiceHelper.CreateInvoiceKIDNumber(invoiceNumber, customerAccNumber);
 
             var footerTemplateFile = _hostingEnvironment.WebRootPath + "/InvoicePDFTemplates/PdfFooterTemplate.txt";
             var footerText = string.Empty;

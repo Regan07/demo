@@ -230,9 +230,33 @@ namespace Avalia.Urdal.API.Models
         public TripletexEntity vatType { get; set; }
     }
 
+    public class TripletexInvoice : TripletexEntity
+    {
+        public int invoiceNumber { get; set; }
+        public string invoiceDate { get; set; }
+        public TripletexEntity customer { get; set; }
+        public string invoiceDueDate { get; set; }
+        public string kid { get; set; } 
+        public string invoiceComment { get; set; }
+        public string comment { get; set; } 
+        public List<TripletexEntity> orders { get; set; }
+
+        public string deliveryDate { get; set; }    
+
+        public string ehfSendStatus { get; set; }//DO_NOT_SEND, SEND, SENT, SEND_FAILURE_RECIPIENT_NOT_FOUND
+    }
+
     public class TripletexEventResponse
     {
         public int subscriptionId { get; set; }
         public object value { get; set; }
+    }
+
+    public static class TripletexConstants
+    {
+        public const string EHF_STATE_DO_NOT_SEND = "DO_NOT_SEND";
+        public const string EHF_STATE_SEND = "SEND";
+        public const string EHF_STATE_SENT = "SENT";
+        public const string EHF_STATE_SEND_FAILURE_RECIPIENT_NOT_FOUND = "SEND_FAILURE_RECIPIENT_NOT_FOUND";
     }
 }

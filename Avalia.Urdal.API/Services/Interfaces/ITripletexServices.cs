@@ -15,6 +15,9 @@ namespace Avalia.Urdal.API.Services.Interfaces
         void DeleteCustomer(Customer customer);
         TripletexOrder SyncOrder(Order order, List<OrderOverview> orderProducts);
         void syncOrderProducts(TripletexEntity order, List<OrderOverview> orderProducts);
+
+        Invoice SyncInvoice(Invoice invoice);
+
         void SyncOrderFromTripletex(TripletexOrderWithLines tripletexOrder);
         void DeleteOrder(Order order);
         void DeleteOrderProduct(OrderOverview orderProduct);

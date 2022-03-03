@@ -1112,7 +1112,7 @@ namespace Avalia.Urdal.API.Services
 
             if (tripletexOrder.customer != null)
             {
-                var customerObj = _customerRepository.GetSingle(x => x.External_Id == tripletexOrder.customer.id.ToString());
+                var customerObj = _customerRepository.GetSingle(x => x.Tripletex_Id != null && x.Tripletex_Id == tripletexOrder.customer.id.ToString());
                 if (customerObj != null)
                 {
                     orderObj.CustomerId = customerObj.Id;
@@ -1265,6 +1265,79 @@ namespace Avalia.Urdal.API.Services
                 }
             }
         }
+        #endregion
+
+
+        #region Invoice
+
+        public TripletexInvoice SyncInvoice(Invoice invoice)
+        {
+            var tripletexInvoice = mapInvoiceToTripletexInvoiceModel(invoice);
+            string url = tripletexConfiguration.Api_Url + "/invoice";
+            string response = MakePOSTORPUTRequest(url, _sessionToken, tripletexInvoice);
+        
+            var tripleTexResponseObj = JsonConvert.DeserializeObject<TripletexResponse<TripletexInvoice>>(response);
+            if (tripleTexResponseObj != null && tripleTexResponseObj.value != null)
+            {
+                return tripleTexResponseObj.value;
+            }
+            throw new Exception("Something went wrong during tripletex sync");
+        }
+
+        private TripletexInvoice mapInvoiceToTripletexInvoiceModel(Invoice invoice)
+        {
+            TripletexInvoice tripletexInvoice = new TripletexInvoice();
+            tripletexInvoice.invoiceNumber = invoice.Number ?? 0;
+            tripletexInvoice.comment = invoice.Comments;
+            
+            var customerObj = JsonConvert.DeserializeObject<Customer>(invoice.CustomerData);
+            int customerTripletexId = 0;
+            
+            if (customerObj != null && customerObj.Tripletex_Id != null && int.TryParse(customerObj.Tripletex_Id, out customerTripletexId))
+            {
+                tripletexInvoice.customer = new TripletexEntity() { id = customerTripletexId, url = customerObj .Tripletex_Url };
+            }
+
+            var orderObj = _orderRepository.GetById(invoice.Order_Id);
+            int orderTripletexId = 0;
+            if(orderObj != null && orderObj.Tripletex_Id != null && int.TryParse(orderObj.Tripletex_Id, out orderTripletexId))
+            {
+                tripletexInvoice.orders = new List<TripletexEntity>();
+                tripletexInvoice.orders.Add(new TripletexEntity() { id = orderTripletexId, url = orderObj.Tripletex_Url });
+            }
+            
+            if(invoice.Invoice_Date != null)
+            {
+                tripletexInvoice.invoiceDate = invoice.Invoice_Date.Value.ToString(_tripletexDateFormat);
+            }
+            if(invoice.Due_Date != null)
+            {
+                tripletexInvoice.invoiceDueDate = invoice.Due_Date.Value.ToString(_tripletexDateFormat);
+            }
+
+            string customerAccNumber = string.Empty;
+            if (customerObj != null && customerObj.Custom_Number != null)
+            {
+                customerAccNumber = customerObj.Custom_Number.ToString();
+            }
+
+            string invoiceNumber = String.Empty;
+            if(invoice.Number != null)
+            {
+                invoiceNumber = invoice.Number.ToString();
+            }
+
+            //get the kid number
+            tripletexInvoice.kid = InvoiceHelper.CreateInvoiceKIDNumber(invoiceNumber, customerAccNumber);
+
+            //set ehf sent status
+            //if(invoice.se)
+            //tripletexInvoice.ehfSendStatus = 
+
+            return tripletexInvoice;
+        }
+
+
         #endregion
 
         private List<T> getRecordsFromTripletex<T>(string token, string url, int from, int count, List<T> records)
