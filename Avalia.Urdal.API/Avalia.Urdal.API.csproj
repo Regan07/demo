@@ -199,6 +199,9 @@
     <None Update="Migrations\105_alter_building_sp.sql">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
+    <None Update="Migrations\157_Update_P_GetHoursWithFiltersInDetails.sql">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
     <None Update="Migrations\156_Update_P_GetHoursWithFiltersInDetails.sql">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
