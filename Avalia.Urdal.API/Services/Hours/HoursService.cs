@@ -87,28 +87,31 @@ namespace Avalia.Urdal.API.Services.Hours
                 worksheet.Cells[$"C{row}"].Style.Font.Bold = true;
                 worksheet.Cells[$"D{row}"].Value = "Prosjekt";//Project
                 worksheet.Cells[$"D{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"E{row}"].Value = "Prosjektplassering";//Project location
+              
+                worksheet.Cells[$"E{row}"].Value = "Klokkeslett";//Clock time 07:00 - 11:00
                 worksheet.Cells[$"E{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"F{row}"].Value = "Klokkeslett";//Clock time 07:00 - 11:00
+                worksheet.Cells[$"F{row}"].Value = "Timer";//Hours
                 worksheet.Cells[$"F{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"G{row}"].Value = "Timer";//Hours
+                worksheet.Cells[$"G{row}"].Value = "Overtid";//Overtime
                 worksheet.Cells[$"G{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"H{row}"].Value = "Overtid";//Overtime
+                worksheet.Cells[$"H{row}"].Value = "Kommentar";//Comments
                 worksheet.Cells[$"H{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"I{row}"].Value = "Kommentar";//Comments
+             
+                worksheet.Cells[$"I{row}"].Value = "Timetype";//Timetype
                 worksheet.Cells[$"I{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"J{row}"].Value = "Tillegg";//Additions
+                worksheet.Cells[$"J{row}"].Value = "Avdeling";//Department
                 worksheet.Cells[$"J{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"K{row}"].Value = "Maskin";//Machine
+                worksheet.Cells[$"K{row}"].Value = "Godkjent av/dato";//Approved by/date
                 worksheet.Cells[$"K{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"L{row}"].Value = "Timetype";//Timetype
-                worksheet.Cells[$"L{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"M{row}"].Value = "Avdeling";//Department
-                worksheet.Cells[$"M{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"N{row}"].Value = "Godkjent av/dato";//Approved by/date
-                worksheet.Cells[$"N{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"O{row}"].Value = "Timebank";//Timebank
-                worksheet.Cells[$"O{row}"].Style.Font.Bold = true;
+
+                //worksheet.Cells[$"I{row}"].Value = "Maskin";//Machine
+                //worksheet.Cells[$"I{row}"].Style.Font.Bold = true;
+                //worksheet.Cells[$"E{row}"].Value = "Prosjektplassering";//Project location
+                //worksheet.Cells[$"E{row}"].Style.Font.Bold = true;
+                //worksheet.Cells[$"I{row}"].Value = "Tillegg";//Additions
+                //worksheet.Cells[$"I{row}"].Style.Font.Bold = true;
+                //worksheet.Cells[$"N{row}"].Value = "Timebank";//Timebank
+                //worksheet.Cells[$"N{row}"].Style.Font.Bold = true;
                 //worksheet.Cells[$"P{row}"].Value = "State";//Timebank
                 //worksheet.Cells[$"P{row}"].Style.Font.Bold = true;
 
@@ -117,34 +120,46 @@ namespace Avalia.Urdal.API.Services.Hours
                 {
                     row++;
                     worksheet.Cells[$"A{row}"].Value = item.Start_Date.Value.ToString("dd.MM.yyyy");
-                    worksheet.Cells[$"B{row}"].Value = item.Start_Date.Value.DayOfWeek.ToString();
+                    worksheet.Cells[$"B{row}"].Value = CommonHelper.GetIso8601WeekOfYear(item.Start_Date.Value).ToString();
                     worksheet.Cells[$"C{row}"].Value = item.EmployeeName;
                     worksheet.Cells[$"D{row}"].Value = item.OrderNumber+" " +item.OrderName;
-                    worksheet.Cells[$"E{row}"].Value = item.OrderAddress;
-                    worksheet.Cells[$"F{row}"].Value = item.Start_Date.Value.ToString("HH:mm") +"-"+ item.End_Date.Value.ToString("HH:mm");
-                    worksheet.Cells[$"G{row}"].Value = item.Amount.ToString();
+                   // worksheet.Cells[$"E{row}"].Value = item.OrderAddress;
+                    worksheet.Cells[$"E{row}"].Value = item.Start_Date.Value.ToString("HH:mm") +"-"+ item.End_Date.Value.ToString("HH:mm");
+                    worksheet.Cells[$"F{row}"].Value = item.Amount.ToString();
                     if (item.IsOvertime != null)
                     {
                         if ((bool)item.IsOvertime)
                         {
-                            worksheet.Cells[$"H{row}"].Value = "YES";
+                            worksheet.Cells[$"G{row}"].Value = "YES";
                         }
                         else
                         {
-                            worksheet.Cells[$"H{row}"].Value = "NO";
+                            worksheet.Cells[$"G{row}"].Value = "NO";
                         }
                     }
                     else
                     {
-                        worksheet.Cells[$"H{row}"].Value = "NO";
+                        worksheet.Cells[$"G{row}"].Value = "NO";
                     }
-                    worksheet.Cells[$"I{row}"].Value = item.Comments;
-                    worksheet.Cells[$"J{row}"].Value = "";
-                    worksheet.Cells[$"K{row}"].Value = "";
-                    worksheet.Cells[$"L{row}"].Value = item.WorkTypeName;
-                    worksheet.Cells[$"M{row}"].Value = item.Emp_Role;
-                    worksheet.Cells[$"N{row}"].Value = item.UpdatedByName + "/"+ item.Updated_At.Value.ToString("dd.MM.yyyy");
-                    worksheet.Cells[$"O{row}"].Value = "";
+                    worksheet.Cells[$"H{row}"].Value = item.Comments;
+                    worksheet.Cells[$"I{row}"].Value = item.WorkTypeName;
+                    worksheet.Cells[$"J{row}"].Value = item.Emp_Role;
+                    if (item.State == "approved")
+                    {
+                        if (item.Approved_At.HasValue)
+                        {
+                            worksheet.Cells[$"K{row}"].Value = item.ApprovedByName + "/" + item.Approved_At.Value.ToString("dd.MM.yyyy");
+                        }
+                        else
+                        {
+                            worksheet.Cells[$"K{row}"].Value = item.ApprovedByName ;
+                        }
+                        
+                    }
+                    else
+                    {
+                        worksheet.Cells[$"K{row}"].Value = "";
+                    }
                    // worksheet.Cells[$"P{row}"].Value = item.State;
                 }
                 package.Save(); //Save the workbook.

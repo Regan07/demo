@@ -304,6 +304,11 @@ namespace Avalia.Urdal.API.Controllers
                         newObj.InvoiceSetBy = userId;
                         newObj.Updated_At = DateTime.Now;
                         newObj.Updated_By = userId;
+                        if (newObj.State == "approved")
+                        {
+                            newObj.Approved_At = DateTime.Now;
+                            newObj.Approved_By = userId;
+                        }
                         newObj = _dBRepository.Update(newObj);
                     }
                     result.Add(newObj);

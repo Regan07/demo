@@ -49,5 +49,8 @@ namespace Avalia.Urdal.DTO
         public int? CreatedBy { get; set; }
         public int? Updated_By { get; set; }
         public string UpdatedByName { get; set; }
+        public string ApprovedByName { get; set; }
+        public DateTime? Approved_At { get; set; }
+
     }
 }
