@@ -25,6 +25,7 @@ namespace Avalia.Urdal.DTO
         public int? ExternalSystem_Id { get; set; }
         public string OrderNumber { get; set; }
         public string OrderName { get; set; }
+        public string OrderAddress{ get; set; }
         public int? ProjectLead_Id { get; set; }
         public string OrderDescription { get; set; }
         public string WorkTypeName { get; set; }
@@ -32,6 +33,7 @@ namespace Avalia.Urdal.DTO
         public bool? IsOvertime { get; set; }
         //  public string ActivityName { get; set; }
         public string EmployeeName { get; set; }
+        public string Emp_Role { get; set; }
         public int? AbsenceType_Id { get; set; }
         public string AbsenceTypeName { get; set; }
         public float? To_Invoice { get; set; }
@@ -46,5 +48,9 @@ namespace Avalia.Urdal.DTO
         public string UpdatedByInitial { get; set; }
         public int? CreatedBy { get; set; }
         public int? Updated_By { get; set; }
+        public string UpdatedByName { get; set; }
+        public string ApprovedByName { get; set; }
+        public DateTime? Approved_At { get; set; }
+
     }
 }
