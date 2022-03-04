@@ -40,6 +40,7 @@ using Avalia.Urdal.API.Models.CoBuilder.Configurations;
 using Avalia.Urdal.API.Services.CoBuilder;
 using Avalia.Urdal.API.Services.CoBuilder.CoBuilderToken;
 using Avalia.Urdal.API.Services.UserAccess;
+using Avalia.Urdal.API.Services.Hours;
 //using Quartz;
 
 namespace Avalia.Urdal.API
@@ -153,7 +154,8 @@ namespace Avalia.Urdal.API
             services.AddScoped<IDashbaordCalenderService, DashbaordCalenderService>();
             services.AddScoped<IOrderChartsService, OrderChartsService>();
             services.AddScoped<ICoBuilderService, CoBuilderService>();
-            services.AddScoped<ICoBuilderTokenService, CoBuilderTokenService>(); 
+            services.AddScoped<ICoBuilderTokenService, CoBuilderTokenService>();
+            services.AddScoped<IHoursService, HoursService>();
             //db entities
             services.AddScoped<IAllChartsProcedureRepository, AllChartsProcedureRepository>();
             services.AddScoped<IDBProcedureRepository, DBProcedureRepository>();
