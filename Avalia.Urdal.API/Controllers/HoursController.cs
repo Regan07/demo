@@ -310,8 +310,8 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         newObj.Approved_At = DateTime.Now;
                         newObj.Approved_By = userId;
+                        newObj = _dBRepository.Update(newObj);
                     }
-                    newObj = _dBRepository.Update(newObj);
                     result.Add(newObj);
                 }
             }
