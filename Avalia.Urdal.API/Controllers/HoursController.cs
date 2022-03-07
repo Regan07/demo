@@ -321,6 +321,52 @@ namespace Avalia.Urdal.API.Controllers
 
             return result;
         }
+        [HttpPut]
+        [Route("bulk_update_salary_hours")]
+        public ActionResult<List<Hour>> BulkUpdate_Salary_Hours(
+          [FromServices] IOrderOverviewServices orderOverviewServices,
+          BulkUpdate bulkUpdate)
+        {
+            List<Hour> result = new List<Hour>();
+            var parameters = bulkUpdate.parameters;
+            var ids = bulkUpdate.ids;
+            if (parameters != null && parameters.Count > 0 && ids != null && ids.Count > 0)
+            {
+                var userId = _authServices.GetUserId();
+                var objs = _dBRepository.GetMultiple(x => ids.Contains(x.Id));
+                foreach (var obj in objs)
+                {
+                    if (obj.User_Id == null || obj.User_Id == 0)
+                    {
+                        throw new Exception("Hour entry can not be added without user.");
+                    }
+                }
+                foreach (var obj in objs)
+                {
+                    obj.Updated_At = DateTime.Now;
+                    obj.Updated_By = userId;
+                    float? oldToInvoice = obj.To_Invoice;
+                    var newObj = _dBRepository.Update(obj, parameters);
+
+                    newObj.Updated_At = DateTime.Now;
+                    newObj.Updated_By = userId;
+                    newObj.Salary_Hours_State = newObj.Salary_Hours_State;
+                    if (newObj.Salary_Hours_State == "approved")
+                    {
+                        newObj.Salary_Approved_At = DateTime.Now;
+                        newObj.Salary_Approved_By = userId;
+                        newObj = _dBRepository.Update(newObj);
+                    }
+                    newObj = _dBRepository.Update(newObj);
+                    result.Add(newObj);
+                }
+            }
+
+            //sync to order overview
+            Task.Run(() => orderOverviewServices.AdddOrUpdateFromHour(result));
+
+            return result;
+        }
 
         [HttpDelete("{id}")]
         public ActionResult<bool> Delete(
