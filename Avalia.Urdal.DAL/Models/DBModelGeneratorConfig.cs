@@ -1274,6 +1274,9 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? InvoiceSetAt { get; set; }
         public virtual int? Approved_By { get; set; }
         public virtual DateTime? Approved_At { get; set; }
+        public virtual string Salary_Hours_State { get; set; }
+        public virtual int? Salary_Approved_By { get; set; }
+        public virtual DateTime? Salary_Approved_At { get; set; }
     }
 
     /// <summary>
