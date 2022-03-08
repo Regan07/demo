@@ -111,7 +111,22 @@ namespace Avalia.Urdal.API.Controllers
             }
             return obj;
         }
+        [Authorize]
+        [HttpDelete("{id}")]
+        public ActionResult<bool> Delete(int id)
+        {
+            try
+            {
+                _dBRepository.DeleteMultiple(x => x.Id > 0);
+                return true;
+            }
+            catch (Exception)
+            {
 
+                return NotFound();
+            }
+           
+        }
         [Authorize]
         [HttpPost]
         [Route("get_lists")]
