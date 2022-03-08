@@ -306,8 +306,13 @@ namespace Avalia.Urdal.API.Controllers
                         newObj.Updated_By = userId;
                         newObj = _dBRepository.Update(newObj);
                     }
+                
                     if (newObj.State == "approved")
                     {
+                        newObj.Salary_Hours_State = "approved";
+                        newObj.Salary_Approved_At = DateTime.Now;
+                        newObj.Salary_Approved_By = userId;
+
                         newObj.Approved_At = DateTime.Now;
                         newObj.Approved_By = userId;
                         newObj = _dBRepository.Update(newObj);

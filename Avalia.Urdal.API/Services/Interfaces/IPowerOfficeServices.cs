@@ -10,6 +10,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
 {
     public interface IPowerOfficeServices
     {
+        bool IsPowerOffice_Active();
         bool TestPO();
         string CreateCustomer(DAL.Models.Customer customer);
         string UpdateCustomer(DAL.Models.Customer customer);
