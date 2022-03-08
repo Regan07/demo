@@ -503,8 +503,11 @@ namespace Avalia.Urdal.API.Controllers
                 }
                 if (newObj.Status == Constants.INVOICE_STATUS_COMPLETED && string.IsNullOrEmpty(newObj.External_Id))
                 {
-                    var invoiceItems = _invoiceItemRepository.GetMultiple(x => x.Invoice_Id == obj.Id);
-                    powerOfficeServices.AddOutgoingInvoiceVoucher(obj, invoiceItems);
+                    if (_powerOfficeServices.IsPowerOffice_Active())
+                    {
+                        var invoiceItems = _invoiceItemRepository.GetMultiple(x => x.Invoice_Id == obj.Id);
+                        powerOfficeServices.AddOutgoingInvoiceVoucher(obj, invoiceItems);
+                    }
                 }
                 return newObj;
             }

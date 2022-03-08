@@ -94,9 +94,13 @@ namespace Avalia.Urdal.API.Controllers
             }
                 
             obj = sharePointFolderServices.SyncCustomerFolder(obj);
-            // sync to power office
-            var newContactId = _powerOfficeServices.CreateCustomer(obj);
-            obj.External_Id = newContactId.ToString();
+            if (_powerOfficeServices.IsPowerOffice_Active())
+            {
+                // sync to power office
+                var newContactId = _powerOfficeServices.CreateCustomer(obj);
+                obj.External_Id = newContactId.ToString();
+            }
+          
             var newObj = _dBRepository.Add(obj);
 
             
@@ -120,14 +124,19 @@ namespace Avalia.Urdal.API.Controllers
                 }
 
                 //sync to sharepoint
-                string customerId = _powerOfficeServices.UpdateCustomer(newObj);
+                string customerId = string.Empty;
+                if (_powerOfficeServices.IsPowerOffice_Active())
+                {
+                  customerId = _powerOfficeServices.UpdateCustomer(newObj);
+                }
+              
                 if (customerId != null && string.IsNullOrEmpty(customerId) && string.IsNullOrEmpty(newObj.External_Id))
                 {
                     newObj.External_Id = customerId.ToString();
                     newObj = _dBRepository.Update(newObj, new Dictionary<string, object>());
                 }
                 newObj = sharePointFolderServices.SyncCustomerFolder(newObj);
-
+              
                 return newObj;
             }
             else
@@ -171,7 +180,11 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     throw new Exception("Customer is in use!");
                 }
-                _powerOfficeServices.DeleteCustomer(obj);
+
+                if (_powerOfficeServices.IsPowerOffice_Active())
+                {
+                    _powerOfficeServices.DeleteCustomer(obj);
+                }
                 return _dBRepository.Delete(obj);
             }
             else
@@ -195,7 +208,10 @@ namespace Avalia.Urdal.API.Controllers
                     }
                     _dBRepository.Delete(obj);
                 }
-                _powerOfficeServices.DeleteCustomers(customers);
+                if (_powerOfficeServices.IsPowerOffice_Active())
+                {
+                    _powerOfficeServices.DeleteCustomers(customers);
+                }
                 return true;
             }
             else
