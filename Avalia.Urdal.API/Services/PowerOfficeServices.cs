@@ -51,6 +51,8 @@ namespace Avalia.Urdal.API.Services
             _configuration = configuration;
             _workTypeManipulations = workTypeManipulations;
             _errorTrackerService = errorTrackerService;
+            
+            //TestPO();
         }
         public bool IsPowerOffice_Active()//TODO we need to make this from DB or with best way
         {
