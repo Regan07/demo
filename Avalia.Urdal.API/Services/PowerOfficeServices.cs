@@ -52,7 +52,10 @@ namespace Avalia.Urdal.API.Services
             _workTypeManipulations = workTypeManipulations;
             _errorTrackerService = errorTrackerService;
         }
-
+        public bool IsPowerOffice_Active()//TODO we need to make this from DB or with best way
+        {
+            return _powerOfficeConfiguration.Has_PowerOffice;
+        }
         public bool TestPO()
         {
             return Test().Result;
@@ -169,9 +172,17 @@ namespace Avalia.Urdal.API.Services
 
         private async Task<bool> Test()
         {
-            var api = await Authenticate();
-            var customerList = api.Customer.Get().ToList();
-            return true;
+            if (_powerOfficeConfiguration.Has_PowerOffice)
+            {
+                var api = await Authenticate();
+                var customerList = api.Customer.Get().ToList();
+                return true;
+            }
+            else
+            {
+                return false;
+            }
+           
         }
 
         private async Task<Go> Authenticate()

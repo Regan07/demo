@@ -10,5 +10,6 @@ namespace Avalia.Urdal.API.Models
         public string ApplicationKey { get ; set; }
         public string ClientKey { get; set; }
         public int Environment { get; set; }
+        public bool Has_PowerOffice { get; set; }
     }
 }
