@@ -235,14 +235,14 @@ namespace Avalia.Urdal.DAL
 			OrderParticipantStatus as ordParticipant on ordParticipant.OrderId=ord.Id
 			inner join
             [User] as participantUser on participantUser.Id=ordParticipant.UserId 
-			and ord.Responsible_Id<>0 and ord.StartDate is not null  {startDateQuery}";
+			and  ord.StartDate is not null  {startDateQuery}";
             if (!string.IsNullOrEmpty(startDate) && !string.IsNullOrEmpty(endDate))
             { 
-                string _filter = " and  year(ord.StartDate) >= (year(@startDate)-1) and year(ISNULL(ord.EndDate, ord.StartDate))<= (year(@endDate)+1)  ";
+                string _filter = " and  year(ord.StartDate) >= (year(@startDate)-1)  ";
                 query = query.Replace("{startDateQuery}",_filter) ;
 
                 parameters.Add("@startDate", startDate);
-                parameters.Add("@endDate", endDate);
+               // parameters.Add("@endDate", endDate);
             }
             else
             {
@@ -268,14 +268,14 @@ namespace Avalia.Urdal.DAL
 			                OrderParticipantStatus as ordParticipant on ordParticipant.OrderId=ord.Id
 			                inner join
                             [User] as participantUser on participantUser.Id=ordParticipant.UserId 
-			                and ord.Responsible_Id<>0 and ord.StartDate is not null and ordParticipant.UserId=@UserId {startDateQuery} ";
+			                and  ord.StartDate is not null and ordParticipant.UserId=@UserId {startDateQuery} ";
             if (!string.IsNullOrEmpty(startDate) && !string.IsNullOrEmpty(endDate))
             {
-                string _filter = " and  year(ord.StartDate) >= (year(@startDate)-1) and year(ISNULL(ord.EndDate, ord.StartDate))<= (year(@endDate)+1)  ";
+                string _filter = " and  year(ord.StartDate) >= (year(@startDate)-1)   ";
                 query = query.Replace("{startDateQuery}", _filter);
 
                 parameters.Add("@startDate", startDate);
-                parameters.Add("@endDate", endDate);
+               // parameters.Add("@endDate", endDate);
             }
             else
             {

@@ -128,12 +128,11 @@ namespace Avalia.Urdal.API.Controllers
                 if (_powerOfficeServices.IsPowerOffice_Active())
                 {
                   customerId = _powerOfficeServices.UpdateCustomer(newObj);
-                }
-              
-                if (customerId != null && string.IsNullOrEmpty(customerId) && string.IsNullOrEmpty(newObj.External_Id))
-                {
-                    newObj.External_Id = customerId.ToString();
-                    newObj = _dBRepository.Update(newObj, new Dictionary<string, object>());
+                    if (customerId != null && string.IsNullOrEmpty(customerId) && string.IsNullOrEmpty(newObj.External_Id))
+                    {
+                        newObj.External_Id = customerId.ToString();
+                        newObj = _dBRepository.Update(newObj, new Dictionary<string, object>());
+                    }
                 }
                 newObj = sharePointFolderServices.SyncCustomerFolder(newObj);
               
