@@ -268,14 +268,15 @@ namespace Avalia.Urdal.API.Services
             tripletexCustomer.name = customer.Name;
             tripletexCustomer.invoicesDueIn = customer.PaymentTerm ?? 0;
             tripletexCustomer.organizationNumber = customer.OrganizationNumber;
-            if (tripletexCustomer.isCustomer)
-            {
-                tripletexCustomer.customerNumber = customer.Custom_Number ?? 0;
-            }
-            if (tripletexCustomer.isSupplier)
-            {
-                tripletexCustomer.supplierNumber = customer.Custom_Number ?? 0;
-            }
+            //if (tripletexCustomer.isCustomer)
+            // {
+            tripletexCustomer.customerNumber = customer.Custom_Number ?? 0;//setting only the customernumber to avoid validation issues
+                                                                           //  }
+                                                                           //  if (tripletexCustomer.isSupplier )//setting only 
+                                                                           //   {
+                                                                           //  tripletexCustomer.supplierNumber = customer.Custom_Number ?? 0;
+                                                                           //   }
+
             tripletexCustomer.phoneNumber = customer.Phone;
             var contactAddresses = _customerAddressRepository.GetMultiple(x => x.Customer_Id == customer.Id);
             if (contactAddresses != null && contactAddresses.Count > 0)
@@ -623,7 +624,7 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        public TripletexProduct SyncProduct(Product product)
+        public TripletexProductSyncResult SyncProduct(Product product)
         {
 
             var tripletexProduct = mapProductToTripletexProduct(product);
@@ -642,7 +643,29 @@ namespace Avalia.Urdal.API.Services
             var tripleTexResponseObj = JsonConvert.DeserializeObject<TripletexResponse<TripletexProduct>>(response);
             if (tripleTexResponseObj != null && tripleTexResponseObj.value != null)
             {
-                return tripleTexResponseObj.value;
+                TripletexProductSyncResult result = new TripletexProductSyncResult();
+                result.Product = new TripletexEntity() { id = tripleTexResponseObj.value.id, url = tripleTexResponseObj.value.url };
+
+                if (product.Supplier_Id != null)
+                {
+                    var supplierProduct = mapProductToTripletexSupplierProduct(product, tripleTexResponseObj.value, tripletexProduct.productUnit);
+                    url = tripletexConfiguration.Api_Url + "/product/supplierProduct";
+                    if (supplierProduct.id == 0)
+                    {
+                        response = MakePOSTORPUTRequest(url, _sessionToken, supplierProduct);
+                    }
+                    else
+                    {
+                        url = tripletexConfiguration.Api_Url + $"/product/supplierProduct/{supplierProduct.id}";
+                        response = MakePOSTORPUTRequest(url, _sessionToken, supplierProduct, true);
+                    }
+                    var supplierResponse = JsonConvert.DeserializeObject<TripletexResponse<TripletexSupplierProduct>>(response);
+                    if (supplierResponse != null && supplierResponse.value != null)
+                    {
+                        result.Supplier = new TripletexEntity() { id = supplierResponse.value.id, url = supplierResponse.value.url };
+                    }
+                }
+                return result;
             }
             else
             {
@@ -674,8 +697,8 @@ namespace Avalia.Urdal.API.Services
                     tripletexProduct.id = id;
                 }
             }
-            tripletexProduct.costPrice = product.NetPrice ?? 0;
-            tripletexProduct.description = product.Name;
+            tripletexProduct.costExcludingVatCurrency = product.NetPrice ?? 0;
+            tripletexProduct.description = product.Description;
             tripletexProduct.name = product.Name;
             tripletexProduct.number = product.Number;
             tripletexProduct.priceExcludingVatCurrency = product.SalePrice ?? 0;
@@ -695,6 +718,53 @@ namespace Avalia.Urdal.API.Services
                     tripletexProduct.productUnit = units[0];
                 }
             }
+
+            if (product.IsActive == null || !(bool)product.IsActive)
+            {
+                tripletexProduct.isInactive = true;
+            }
+
+            return tripletexProduct;
+        }
+
+        private TripletexSupplierProduct mapProductToTripletexSupplierProduct(Product product, TripletexProduct syncedProductObj, TripletexEntity productUnit)
+        {
+            TripletexSupplierProduct tripletexProduct = new TripletexSupplierProduct();
+            if (!string.IsNullOrEmpty(product.Tripletex_Supplier_Id))
+            {
+                int id = 0;
+                if (int.TryParse(product.Tripletex_Supplier_Id, out id))
+                {
+                    tripletexProduct.id = id;
+                }
+            }
+            tripletexProduct.costExcludingVatCurrency = product.NetPrice ?? 0;
+            tripletexProduct.description = product.Description;
+            tripletexProduct.name = product.Name;
+            tripletexProduct.number = product.Number;
+            tripletexProduct.priceExcludingVatCurrency = product.SalePrice ?? 0;
+            tripletexProduct.ean = product.Barcode;
+            //tripletexProduct.isStockItem = product.StockItem ?? false;
+
+            tripletexProduct.productUnit = productUnit;
+
+            if (product.Supplier_Id != null)
+            {
+                var supplierObj = _customerRepository.GetSingle(x => x.Id == product.Supplier_Id);
+                int supplierTripletexId = 0;
+                if (supplierObj != null && !string.IsNullOrEmpty(supplierObj.Tripletex_Id) && int.TryParse(supplierObj.Tripletex_Id, out supplierTripletexId))
+                {
+                    tripletexProduct.supplier = new TripletexEntity() { id = supplierTripletexId, url = supplierObj.Tripletex_Url };
+                }
+            }
+
+            tripletexProduct.resaleProduct = new TripletexEntity() { id = syncedProductObj.id, url = syncedProductObj.url };
+
+            if (product.IsActive == null || !(bool)product.IsActive)
+            {
+                tripletexProduct.isInactive = true;
+            }
+
 
             return tripletexProduct;
         }
@@ -727,7 +797,7 @@ namespace Avalia.Urdal.API.Services
 
             productObj.Number = tripletexObj.number;
             productObj.Name = tripletexObj.name;
-            productObj.NetPrice = tripletexObj.costPrice;
+            productObj.NetPrice = tripletexObj.costExcludingVatCurrency;
             //productObj.GrosMargin = tripletexObj.profitInPercent;
             productObj.SalePrice = tripletexObj.priceExcludingVatCurrency;
             //productObj.StockItem = tripletexObj.isStockItem;
@@ -845,11 +915,11 @@ namespace Avalia.Urdal.API.Services
             }
             if (order.CustomerId != 0)
             {
-                var customerObj = _customerRepository.GetSingle(x => x.Id == order.CustomerId);
-                if (customerObj != null && !string.IsNullOrEmpty(customerObj.External_Id) && !string.IsNullOrEmpty(customerObj.Tripletex_Url))
+                var customerObj = _customerRepository.GetById(order.CustomerId);
+                if (customerObj != null && !string.IsNullOrEmpty(customerObj.Tripletex_Url))
                 {
                     var customerId = 0;
-                    if (int.TryParse(customerObj.External_Id, out customerId))
+                    if (int.TryParse(customerObj.Tripletex_Id, out customerId))
                     {
                         TripletexEntity tripletexCustomer = new TripletexEntity();
                         tripletexCustomer.id = customerId;
@@ -859,9 +929,9 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
-            if (order.Contact_Id != null)
+            if (order.Contact_Id != null && order.Contact_Id != 0)
             {
-                var customerContact = _contactRepository.GetSingle(x => x.Id == order.Contact_Id);
+                var customerContact = _contactRepository.GetById(order.Contact_Id ?? 0);
                 if (customerContact != null)
                 {
                     var contactId = 0;
@@ -947,14 +1017,6 @@ namespace Avalia.Urdal.API.Services
 
             foreach (var orderProduct in orderProducts)
             {
-                if (string.IsNullOrEmpty(orderProduct.Tripletex_Id))
-                {
-                    throw new Exception("The item does not have the Tripletex Id set!");
-                }
-            }
-
-            foreach (var orderProduct in orderProducts)
-            {
                 var productObj = allProducts.FirstOrDefault(x => x.Id == orderProduct.Product_Id);
                 string response = string.Empty;
                 TripletexVatType vatType = null;
@@ -1022,16 +1084,16 @@ namespace Avalia.Urdal.API.Services
                     line.id = id;
                 }
             }
-            line.order = order;
+            //line.order = order;
             line.count = orderProduct.Qty != null ? (float)orderProduct.Qty : 0;
             line.description = orderProduct.Comments ?? string.Empty;
 
             if (product != null)
             {
-                if (!string.IsNullOrEmpty(product.External_Id) && !string.IsNullOrEmpty(product.Tripletex_Url))
+                if (!string.IsNullOrEmpty(product.Tripletex_Id))
                 {
                     int productId = 0;
-                    if (int.TryParse(product.External_Id, out productId))
+                    if (int.TryParse(product.Tripletex_Id, out productId))
                     {
                         line.product = new TripletexEntity { id = productId, url = product.Tripletex_Url };
                     }
@@ -1043,8 +1105,8 @@ namespace Avalia.Urdal.API.Services
             }
 
             line.discount = orderProduct.Discount != null ? (float)orderProduct.Discount : 0;
-            line.unitCostCurrency = orderProduct.Price != null ? (float)orderProduct.Price : 0;
-            line.unitPriceExcludingVatCurrency = orderProduct.Sum_Ex_Vat != null ? (float)orderProduct.Sum_Ex_Vat : 0;
+            line.unitCostCurrency = orderProduct.Net_Price != null ? (float)orderProduct.Net_Price : 0;
+            line.unitPriceExcludingVatCurrency = orderProduct.Base_Price != null ? (float)orderProduct.Base_Price : 0;
             return line;
         }
 
@@ -1178,7 +1240,7 @@ namespace Avalia.Urdal.API.Services
                         orderProduct.Comments = line.description;
                         if (line.product != null)
                         {
-                            var productObj = allProducts.FirstOrDefault(x => x.External_Id == line.product.id.ToString());
+                            var productObj = allProducts.FirstOrDefault(x => x.Tripletex_Id == line.product.id.ToString());
                             if (productObj != null)
                             {
                                 orderProduct.Product_Id = productObj.Id;
@@ -1275,16 +1337,66 @@ namespace Avalia.Urdal.API.Services
 
         public Invoice SyncInvoice(Invoice invoice)
         {
+
+            var orderObj = _orderRepository.GetById(invoice.Order_Id);
+
+            var tripletexOrder = mapOrderToTripletexOrder(orderObj);
+            if(invoice.Number != null)
+            {
+                //set the same invoice number as the order number
+                tripletexOrder.number = invoice.Number.Value.ToString();
+            }
+
+            var tripletexOrderWithLines = _mapper.Map<TripletexOrderWithOrderLines>(tripletexOrder);
+
+            var orderProducts = _orderMaterialRepository.GetMultiple(x => x.Order_Id == orderObj.Id && x.Invoice_Id == invoice.Id && x.Tripletex_Id == null);
+            var orderLines = new List<TripletexOrderLine>();
+            var allProducts = _productsRepository.GetAll();
+            var vatTypes = GetTripletexEntities<TripletexVatType>(tripletexConfiguration.Api_Url + "/ledger/vatType");
+
+            foreach (var orderProduct in orderProducts)
+            {
+                var productObj = allProducts.FirstOrDefault(x => x.Id == orderProduct.Product_Id);
+                TripletexVatType vatType = null;
+                if (vatTypes != null && vatTypes.Count > 0 && orderProduct.Vat != null)
+                {
+                    vatType = vatTypes.FirstOrDefault(x => x.percentage == (float)orderProduct.Vat);
+                }
+                var tripletexOrderLine = mapOrderProductToOrderLine(tripletexOrder, vatType, orderProduct, productObj);
+                orderLines.Add(tripletexOrderLine);
+            }
+
+            tripletexOrderWithLines.orderLines = orderLines;
+
             var tripletexInvoice = mapInvoiceToTripletexInvoiceModel(invoice);
+
+            tripletexInvoice.orders = new List<TripletexOrderWithOrderLines>();
+            tripletexInvoice.orders.Add(tripletexOrderWithLines);
+
             string url = tripletexConfiguration.Api_Url + "/invoice";
             string response = MakePOSTORPUTRequest(url, _sessionToken, tripletexInvoice);
-        
+
             var tripleTexResponseObj = JsonConvert.DeserializeObject<TripletexResponse<TripletexInvoice>>(response);
             if (tripleTexResponseObj != null && tripleTexResponseObj.value != null)
             {
                 var tripletexInvoiceObj = tripleTexResponseObj.value;
                 invoice.Tripletex_Id = tripletexInvoiceObj.id.ToString();
                 invoice.Tripletex_Url = tripletexInvoiceObj.url;
+
+                var syncedOrder = tripletexInvoiceObj.orders.FirstOrDefault();
+                if(syncedOrder != null)
+                {
+                    invoice.Tripletex_Order_Id = syncedOrder.id.ToString();
+                    invoice.Tripletex_Order_Url = syncedOrder.url;
+
+                    //set the order as closed
+                    url = tripletexConfiguration.Api_Url + $"/order/{syncedOrder.id}";
+                    tripletexOrder.isClosed = true;
+                    tripletexOrder.id = syncedOrder.id;
+                    tripletexOrder.url = syncedOrder.url;
+                    MakePOSTORPUTRequest(url, _sessionToken, tripletexOrder, true);
+                }
+
                 return _invoicesRepository.Update(invoice);
             }
             throw new Exception("Something went wrong during tripletex sync");
@@ -1295,28 +1407,28 @@ namespace Avalia.Urdal.API.Services
             TripletexInvoice tripletexInvoice = new TripletexInvoice();
             tripletexInvoice.invoiceNumber = invoice.Number ?? 0;
             tripletexInvoice.comment = invoice.Comments;
-            
+
             var customerObj = JsonConvert.DeserializeObject<Customer>(invoice.CustomerData);
             int customerTripletexId = 0;
-            
+
             if (customerObj != null && customerObj.Tripletex_Id != null && int.TryParse(customerObj.Tripletex_Id, out customerTripletexId))
             {
-                tripletexInvoice.customer = new TripletexEntity() { id = customerTripletexId, url = customerObj .Tripletex_Url };
+                tripletexInvoice.customer = new TripletexEntity() { id = customerTripletexId, url = customerObj.Tripletex_Url };
             }
 
-            var orderObj = _orderRepository.GetById(invoice.Order_Id);
-            int orderTripletexId = 0;
-            if(orderObj != null && orderObj.Tripletex_Id != null && int.TryParse(orderObj.Tripletex_Id, out orderTripletexId))
-            {
-                tripletexInvoice.orders = new List<TripletexEntity>();
-                tripletexInvoice.orders.Add(new TripletexEntity() { id = orderTripletexId, url = orderObj.Tripletex_Url });
-            }
-            
-            if(invoice.Invoice_Date != null)
+            //var orderObj = _orderRepository.GetById(invoice.Order_Id);
+            //int orderTripletexId = 0;
+            //if (orderObj != null && orderObj.Tripletex_Id != null && int.TryParse(orderObj.Tripletex_Id, out orderTripletexId))
+            //{
+            //    tripletexInvoice.orders = new List<TripletexEntity>();
+            //    tripletexInvoice.orders.Add(new TripletexEntity() { id = orderTripletexId, url = orderObj.Tripletex_Url });
+            //}
+
+            if (invoice.Invoice_Date != null)
             {
                 tripletexInvoice.invoiceDate = invoice.Invoice_Date.Value.ToString(_tripletexDateFormat);
             }
-            if(invoice.Due_Date != null)
+            if (invoice.Due_Date != null)
             {
                 tripletexInvoice.invoiceDueDate = invoice.Due_Date.Value.ToString(_tripletexDateFormat);
             }
@@ -1328,7 +1440,7 @@ namespace Avalia.Urdal.API.Services
             }
 
             string invoiceNumber = String.Empty;
-            if(invoice.Number != null)
+            if (invoice.Number != null)
             {
                 invoiceNumber = invoice.Number.ToString();
             }

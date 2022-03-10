@@ -20,12 +20,12 @@ namespace Avalia.Urdal.API.Controllers
     public class ContactsController : ControllerBase
     {
         private readonly IDBRepository<Contact> _dBRepository;
-        private readonly ITripletexServices _tripletexServices;
+        private readonly ISyncForIntegrations _syncForIntegrations;
         public ContactsController(IDBRepository<Contact> dBRepository,
-            ITripletexServices tripletexServices)
+            ISyncForIntegrations syncForIntegrations)
         {
             _dBRepository = dBRepository;
-            _tripletexServices = tripletexServices;
+            _syncForIntegrations = syncForIntegrations;
         }
 
         [HttpGet]
@@ -70,9 +70,8 @@ namespace Avalia.Urdal.API.Controllers
             /*var newContactObj = _powerOfficeServices.CreateCustomer(obj);
             obj.External_Id = newContactObj.Id.ToString();*/
             // sync to tripletex
-            var newContactObj =  _tripletexServices.SyncContact(obj);
-            obj.Tripletex_Id = newContactObj.id.ToString();
-            obj.Tripletex_Url = newContactObj.url;
+            obj = _syncForIntegrations.On_ContactCreate(obj);
+
             var newObj = _dBRepository.Add(obj);
             return newObj;
         }
@@ -86,13 +85,7 @@ namespace Avalia.Urdal.API.Controllers
                 var newObj = _dBRepository.Update(obj, parameters);
 
                 //sync to tripletex
-                var contactObj = _tripletexServices.SyncContact(newObj);
-                if (contactObj != null && string.IsNullOrEmpty(newObj.Tripletex_Id))
-                {
-                    newObj.Tripletex_Id = contactObj.id.ToString();
-                    newObj.Tripletex_Url = contactObj.url;
-                    newObj = _dBRepository.Update(newObj, new Dictionary<string, object>());
-                }
+                newObj = _syncForIntegrations.On_ContactUpdate(newObj);
                 
                 return newObj;
             }

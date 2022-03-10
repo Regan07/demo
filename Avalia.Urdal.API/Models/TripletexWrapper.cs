@@ -109,13 +109,35 @@ namespace Avalia.Urdal.API.Models
         public string name { get; set; }
         public string number { get; set; }
         public string description { get; set; }
-        public float costPrice { get; set; }
+        public float costExcludingVatCurrency { get; set; }
         public float profitInPercent { get; set; }
         public float priceExcludingVatCurrency { get; set; }
         public bool isStockItem { get; set; }
         public string ean { get; set; }
         public TripletexEntity productUnit { get; set; }
+        public bool isInactive { get; set; }
+    }
 
+    public class TripletexProductSyncResult
+    {
+        public TripletexEntity Product { get; set; }
+        public TripletexEntity Supplier { get; set; }
+    }
+
+    public class TripletexSupplierProduct : TripletexEntity
+    {
+        public string name { get; set; }
+        public string number { get; set; }
+        public string description { get; set; }
+        public string ean { get; set; }
+        public float costExcludingVatCurrency { get; set; }
+        public float priceExcludingVatCurrency { get; set; }
+        public bool isStockItem { get; set; }
+        
+        public TripletexEntity productUnit { get; set; }
+        public TripletexEntity supplier { get; set; }
+        public TripletexEntity resaleProduct { get; set; }
+        public bool isInactive { get; set; }
     }
 
     public class TripletexEntity
@@ -180,19 +202,11 @@ namespace Avalia.Urdal.API.Models
         // public string invoicesDueInType { get; set; }
         public bool isClosed { get; set; }
         public string deliveryDate { get; set; }
-
     }
 
-    public class TripletexOrderDate : TripletexEntity
+    public class TripletexOrderWithOrderLines : TripletexOrder
     {
-        public TripletexEntity customer { get; set; }
-        public string orderDate { get; set; }
-        public string deliveryDate { get; set; }
-    }
-
-    public class TripletexOrderLineWithComments : TripletexEntity
-    {
-        public string description { get; set; }
+        public List<TripletexOrderLine> orderLines { get; set; }
     }
 
     public class TripletexOrderWithLines : TripletexEntity
@@ -217,6 +231,19 @@ namespace Avalia.Urdal.API.Models
 
     }
 
+    public class TripletexOrderDate : TripletexEntity
+    {
+        public TripletexEntity customer { get; set; }
+        public string orderDate { get; set; }
+        public string deliveryDate { get; set; }
+    }
+
+    public class TripletexOrderLineWithComments : TripletexEntity
+    {
+        public string description { get; set; }
+    }
+
+
     public class TripletexOrderLine : TripletexEntity
     {
         public TripletexEntity product { get; set; }
@@ -226,7 +253,7 @@ namespace Avalia.Urdal.API.Models
         public float unitPriceExcludingVatCurrency { get; set; }
         public float amountExcludingVatCurrency { get; set; }
         public float discount { get; set; }
-        public TripletexEntity order { get; set; }
+        //public TripletexEntity order { get; set; }
         public TripletexEntity vatType { get; set; }
     }
 
@@ -239,7 +266,7 @@ namespace Avalia.Urdal.API.Models
         public string kid { get; set; } 
         public string invoiceComment { get; set; }
         public string comment { get; set; } 
-        public List<TripletexEntity> orders { get; set; }
+        public List<TripletexOrderWithOrderLines> orders { get; set; }
 
         public string deliveryDate { get; set; }    
 

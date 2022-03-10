@@ -24,25 +24,22 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<Customer> _dBRepository;
         private readonly IDBRepository<Order> _ordersRepository;
         private readonly ILoggerManager _loggerManager;
-        private readonly IPowerOfficeServices _powerOfficeServices;
         private readonly IDBRepository<CustomerBuilding> _buildingsRepository;
         private readonly IDBRepository<Equipment> _equipmentsRepository;
-        private readonly ITripletexServices _tripletexServices;
+        private readonly ISyncForIntegrations _syncForIntegrations;
         public CustomersController(IDBRepository<Customer> dBRepository,
             IDBRepository<Order> ordersRepository,
-            IPowerOfficeServices powerOfficeServices,
             IDBRepository<CustomerBuilding> buildingsRepository,
             IDBRepository<Equipment> equipmentsRepository,
-            ITripletexServices tripletexServices,
+            ISyncForIntegrations syncForIntegrations,
             ILoggerManager loggerManager)
         {
             _loggerManager = loggerManager;
-            _powerOfficeServices = powerOfficeServices;
             _dBRepository = dBRepository;
             _ordersRepository = ordersRepository;
             _buildingsRepository = buildingsRepository;
             _equipmentsRepository = equipmentsRepository;
-            _tripletexServices = tripletexServices;
+            _syncForIntegrations = syncForIntegrations;
         }
 
         [HttpGet]
@@ -94,18 +91,12 @@ namespace Avalia.Urdal.API.Controllers
             {
                 obj.Custom_Number = getNumber();
             }
-                
+
             obj = sharePointFolderServices.SyncCustomerFolder(obj);
-            // sync to power office
-            var newContactId = _powerOfficeServices.CreateCustomer(obj);
-            obj.External_Id = newContactId.ToString();
+            // sync to integrations
+            obj = _syncForIntegrations.On_CustomerCreate(obj);
 
-            // sync to tripletex
-            var newContactObj = _tripletexServices.SyncCustomer(obj);
-            obj.Tripletex_Id = newContactObj.id.ToString();
-            obj.Tripletex_Url = newContactObj.url;
             var newObj = _dBRepository.Add(obj);
-
             return newObj;
         }
 
@@ -119,28 +110,16 @@ namespace Avalia.Urdal.API.Controllers
             {
                 var newObj = _dBRepository.Update(obj, parameters);
 
-                if (newObj.Custom_Number == null || newObj.Custom_Number== 0)
+                if (newObj.Custom_Number == null || newObj.Custom_Number == 0)
                 {
                     newObj.Custom_Number = getNumber();
                 }
-
-                //sync to tripletex
-                var customerObj = _tripletexServices.SyncCustomer(newObj);
-                if (customerObj != null && string.IsNullOrEmpty(newObj.Tripletex_Id))
-                {
-                    newObj.Tripletex_Id = customerObj.id.ToString();
-                    newObj.Tripletex_Url = customerObj.url;
-                    newObj = _dBRepository.Update(newObj, new Dictionary<string, object>());
-                }
-
+                
                 //sync to sharepoint
-                string customerId = _powerOfficeServices.UpdateCustomer(newObj);
-                if (customerId != null && string.IsNullOrEmpty(customerId) && string.IsNullOrEmpty(newObj.External_Id))
-                {
-                    newObj.External_Id = customerId.ToString();
-                    newObj = _dBRepository.Update(newObj, new Dictionary<string, object>());
-                }
                 newObj = sharePointFolderServices.SyncCustomerFolder(newObj);
+
+                //sync to integrations
+                newObj = _syncForIntegrations.On_CustomerUpdate(newObj);
 
                 return newObj;
             }
@@ -164,9 +143,8 @@ namespace Avalia.Urdal.API.Controllers
             {
                 try
                 {
-                    var newContactId = _powerOfficeServices.CreateCustomer(obj);
-                    obj.External_Id = newContactId.ToString();
-                    _dBRepository.Update(obj, new Dictionary<string, object>());
+                    var newObj = _syncForIntegrations.On_CustomerCreate(obj);
+                    _dBRepository.Update(newObj, new Dictionary<string, object>());
                 }
                 catch (Exception ex)
                 {
@@ -185,8 +163,9 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     throw new Exception("Customer is in use!");
                 }
-                _powerOfficeServices.DeleteCustomer(obj);
-                _tripletexServices.DeleteCustomer(obj);
+
+                _syncForIntegrations.On_CustomerDelete(obj);
+
                 return _dBRepository.Delete(obj);
             }
             else
@@ -204,14 +183,13 @@ namespace Avalia.Urdal.API.Controllers
                 var customers = _dBRepository.GetMultiple(x => ids.ids.Contains(x.Id));
                 foreach (var obj in customers)
                 {
-                    if(!canDeleteCustomer(obj))
+                    if (!canDeleteCustomer(obj))
                     {
                         throw new Exception("Customer is in use!");
                     }
-                    _tripletexServices.DeleteCustomer(obj);
                     _dBRepository.Delete(obj);
                 }
-                _powerOfficeServices.DeleteCustomers(customers);
+                _syncForIntegrations.On_CustomerDelete(customers);
                 return true;
             }
             else
@@ -223,19 +201,19 @@ namespace Avalia.Urdal.API.Controllers
         private bool canDeleteCustomer(Customer customer)
         {
             var orders = _ordersRepository.GetMultiple(x => x.CustomerId == customer.Id);
-            if(orders != null && orders.Count > 0)
+            if (orders != null && orders.Count > 0)
             {
                 return false;
             }
 
             var buildings = _buildingsRepository.GetMultiple(x => x.Customer_Id == customer.Id);
-            if(buildings != null && buildings.Count > 0)
+            if (buildings != null && buildings.Count > 0)
             {
                 return false;
             }
 
             var equipments = _equipmentsRepository.GetMultiple(x => x.Customer_Id == customer.Id);
-            if(equipments != null && equipments.Count > 0)
+            if (equipments != null && equipments.Count > 0)
             {
                 return false;
             }
@@ -253,11 +231,11 @@ namespace Avalia.Urdal.API.Controllers
                 var lastRecord = allRecords.OrderByDescending(x => x.Custom_Number).FirstOrDefault();
                 maxNumber = lastRecord.Custom_Number ?? 0;
             }
-            if(maxNumber < numStarts)
+            if (maxNumber < numStarts)
             {
                 maxNumber = numStarts;
             }
-            if(maxNumber >= numStarts)
+            if (maxNumber >= numStarts)
             {
                 maxNumber = maxNumber + 1;
             }

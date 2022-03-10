@@ -40,7 +40,6 @@ namespace Avalia.Urdal.API.Controllers
         private readonly ISmtpConfiguration _smtpConfiguration;
 
         private readonly IDBRepository<Product> _productRepo;
-        private readonly IDBRepository<OrderProduct> _orderProductRepo;
         private readonly IDBRepository<Hour> _hoursRepo;
         private readonly IDBRepository<WorkType> _workTypesRepository;
         private readonly IDBRepository<InvoiceItem> _invoiceItemRepository;
@@ -50,13 +49,12 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<User> _usersRepository;
         private readonly IDBRepository<OrderOverview> _orderOverviewRepository;
         private readonly IDBRepository<OrderParticipantStatu> _orderParticipantStatusRepository;
-        private readonly ITripletexServices _tripletexServices;
+        private readonly ISyncForIntegrations _syncForIntegrations;
         private readonly ISharePointFolderServices _sharePointFolderServices;
 
         private int userId = 0;
         public OrdersController(IDBRepository<Order> dBRepository,
             IDBRepository<Product> productRepo,
-            IDBRepository<OrderProduct> orderProductRepo,
             IDBRepository<Hour> hoursRepo,
             IConfiguration configuration,
             ISmtpConfiguration smtpConfiguration,
@@ -70,7 +68,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<OrderOverview> orderOverviewRepository,
             ISharePointFolderServices sharePointFolderServices,
             IDBRepository<OrderParticipantStatu> orderParticipantStatusRepository,
-            ITripletexServices tripletexServices
+            ISyncForIntegrations syncForIntegrations
            )
         {
             _dBRepository = dBRepository;
@@ -78,7 +76,6 @@ namespace Avalia.Urdal.API.Controllers
             _productRepo = productRepo;
             _configuration = configuration;
             _smtpConfiguration = smtpConfiguration;
-            _orderProductRepo = orderProductRepo;
             _hoursRepo = hoursRepo;
             _workTypesRepository = workTypesRepository;
             _invoiceItemRepository = invoiceItemRepository;
@@ -89,7 +86,7 @@ namespace Avalia.Urdal.API.Controllers
             _sharePointFolderServices = sharePointFolderServices;
             _orderOverviewRepository = orderOverviewRepository;
             _orderParticipantStatusRepository = orderParticipantStatusRepository;
-            _tripletexServices = tripletexServices;
+            _syncForIntegrations = syncForIntegrations;
             userId = _authServices.GetUserId();
         }
 
@@ -625,9 +622,8 @@ namespace Avalia.Urdal.API.Controllers
                 obj.CompletedOn = DateTime.Now;
             }
 
-            var tripletexOrder = _tripletexServices.SyncOrder(obj, new List<OrderOverview>());
-            obj.Tripletex_Id = tripletexOrder.id.ToString();
-            obj.Tripletex_Url = tripletexOrder.url;
+            obj = _syncForIntegrations.On_OrderCreate(obj);
+
             var newObj = _dBRepository.Add(obj);
 
             //check for response/participant status and set status to completed
@@ -687,14 +683,7 @@ namespace Avalia.Urdal.API.Controllers
 
                 newObj = _dBRepository.Update(newObj);
 
-                var tripletexOrderUpdate = _tripletexServices.SyncOrder(newObj, new List<OrderOverview>());
-
-                if (string.IsNullOrEmpty(newObj.Tripletex_Id))
-                {
-                    newObj.Tripletex_Id = tripletexOrderUpdate.id.ToString();
-                    newObj.Tripletex_Url = tripletexOrderUpdate.url;
-                    _dBRepository.Update(newObj);
-                }
+                newObj = _syncForIntegrations.On_OrderUpdate(newObj);
             }
 
 
@@ -845,15 +834,7 @@ namespace Avalia.Urdal.API.Controllers
 
                 var updatedObj = _dBRepository.Update(newObj);
 
-                var tripletexOrderUpdate = _tripletexServices.SyncOrder(updatedObj, new List<OrderOverview>());
-
-                if (string.IsNullOrEmpty(updatedObj.Tripletex_Id))
-                {
-                    updatedObj.Tripletex_Id = tripletexOrderUpdate.id.ToString();
-                    updatedObj.Tripletex_Url = tripletexOrderUpdate.url;
-                    _dBRepository.Update(updatedObj);
-                }
-
+                updatedObj = _syncForIntegrations.On_OrderUpdate(updatedObj);
 
                 //participant states in seperate table
                 Task.Run(() => manageParticipantStates(newObj));
@@ -1046,7 +1027,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 _dBRepository.Delete(obj);
 
-                _tripletexServices.DeleteOrder(obj);
+               _syncForIntegrations.On_OrderDelete(obj);
 
                 //delete relation
                 orderEquipmentRepo.DeleteMultiple(x => x.Order_Id == obj.Id);
@@ -1071,7 +1052,9 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     //delete relation
                     orderEquipmentRepo.DeleteMultiple(x => x.Order_Id == obj.Id);
-                    _tripletexServices.DeleteOrder(obj);
+
+                   _syncForIntegrations.On_OrderDelete(obj);
+
                     _dBRepository.Delete(obj);
                 }
                 return true;

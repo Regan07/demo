@@ -28,21 +28,18 @@ namespace Avalia.Urdal.API.Controllers
     public class ProductsController : ControllerBase
     {
         private readonly IDBRepository<Product> _dBRepository;
-        private readonly IPowerOfficeServices _powerOfficeServices;
         private readonly IDBRepository<ProductAttachment> _productAttachmentRepository;
-        private readonly ITripletexServices _tripletexServices;
+        private readonly ISyncForIntegrations _syncForIntegrations;
         private readonly IConfiguration _configuration;
         public ProductsController(IDBRepository<Product> dBRepository,
-            IPowerOfficeServices powerOfficeServices,
             IDBRepository<ProductAttachment> productAttachmentRepository,
-            ITripletexServices tripletexServices,
+            ISyncForIntegrations syncForIntegrations,
             IConfiguration configuration)
         {
             _configuration = configuration;
             _productAttachmentRepository = productAttachmentRepository;
             _dBRepository = dBRepository;
-            _powerOfficeServices = powerOfficeServices;
-            _tripletexServices = tripletexServices;
+            _syncForIntegrations = syncForIntegrations;
         }
 
         [HttpGet]
@@ -67,10 +64,20 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("check_is_product_number_available")]
-        public bool checkProductNumberIsUsed(string productnumber)
+        public bool checkProductNumberIsUsed(
+            [FromServices] IPowerOfficeServices powerOfficeServices,
+            string productnumber)
         {
-            var result = _powerOfficeServices.checkProductNumberExist(productnumber);
-            return result;
+            var _enabledIntegrations = _configuration.GetSection("EnabledIntegrations").Get<List<string>>();
+            if(_enabledIntegrations != null && _enabledIntegrations.Contains(Integrations.POWEROFFICE))
+            {
+                var result = powerOfficeServices.checkProductNumberExist(productnumber);
+                return result;
+            }
+            else
+            {
+                return true;//if the product does not exists, return true
+            }
         }
 
         [HttpGet]
@@ -154,13 +161,9 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         public ActionResult<Product> Post(Product obj)
         {
-            var newProductId = _powerOfficeServices.CreateProduct(obj);
-            obj.External_Id = newProductId.Id.ToString();
 
-            // sync to tripletex
-            var newTripletexProductId = _tripletexServices.SyncProduct(obj);
-            obj.Tripletex_Id = newTripletexProductId.id.ToString();
-            obj.Tripletex_Url = newTripletexProductId.url;
+            // sync to integrations
+            obj = _syncForIntegrations.On_ProductCreate(obj);
 
             var newObj = _dBRepository.Add(obj);
             return newObj;
@@ -173,20 +176,10 @@ namespace Avalia.Urdal.API.Controllers
             if (obj != null)
             {
                 var newObj = _dBRepository.Update(obj, parameters);
-                var productObj = _powerOfficeServices.UpdateProduct(obj);
-                if (productObj != null && string.IsNullOrEmpty(newObj.External_Id))
-                {
-                    newObj.External_Id = productObj.Id.ToString();
-                    newObj = _dBRepository.Update(newObj, new Dictionary<string, object>());
-                }
-                //sync to tripletex
-                var tripletexProductObj = _tripletexServices.SyncProduct(obj);
-                if (tripletexProductObj != null && string.IsNullOrEmpty(newObj.Tripletex_Id))
-                {
-                    newObj.Tripletex_Id = tripletexProductObj.id.ToString();
-                    newObj.Tripletex_Url = tripletexProductObj.url;
-                    newObj = _dBRepository.Update(newObj, new Dictionary<string, object>());
-                }
+
+                //sync for integrations
+                newObj = _syncForIntegrations.On_ProductUpdate(newObj);
+                
                 return newObj;
             }
             else
@@ -201,8 +194,8 @@ namespace Avalia.Urdal.API.Controllers
             var obj = _dBRepository.GetById(id);
             if (obj != null)
             {
-                _powerOfficeServices.DeleteProduct(obj);
-                _tripletexServices.DeleteProduct(obj);
+                _syncForIntegrations.On_ProductDelete(obj);
+                
                 return _dBRepository.Delete(obj);
             }
             else
@@ -220,11 +213,9 @@ namespace Avalia.Urdal.API.Controllers
                 var products = _dBRepository.GetMultiple(x => ids.ids.Contains(x.Id));
                 if (products != null && products.Count > 0)
                 {
-                    foreach (var item in products)
-                    {
-                        _tripletexServices.DeleteProduct(item);
-                    }
-                    _powerOfficeServices.DeleteProducts(products);
+
+                    _syncForIntegrations.On_ProductDelete(products);
+
                     _productAttachmentRepository.GetMultiple(x => ids.ids.Contains(x.ProductId));
                     _dBRepository.DeleteMultiple(x => ids.ids.Contains(x.Id));
                     return true;

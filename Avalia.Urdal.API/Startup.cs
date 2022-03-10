@@ -155,6 +155,8 @@ namespace Avalia.Urdal.API
             services.AddScoped<ICoBuilderService, CoBuilderService>();
             services.AddScoped<ICoBuilderTokenService, CoBuilderTokenService>();
             services.AddScoped<ITripletexServices, TripletexServices>();
+            services.AddScoped<ISyncForIntegrations, SyncForIntegrations>();
+
             //db entities
             services.AddScoped<IAllChartsProcedureRepository, AllChartsProcedureRepository>();
             services.AddScoped<IDBProcedureRepository, DBProcedureRepository>();

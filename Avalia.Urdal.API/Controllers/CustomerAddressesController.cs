@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Microsoft.AspNetCore.Http;
@@ -20,9 +21,16 @@ namespace Avalia.Urdal.API.Controllers
     {
 
         private readonly IDBRepository<CustomerAddress> _dBRepository;
-        public CustomerAddressesController(IDBRepository<CustomerAddress> dBRepository)
+        private readonly IDBRepository<Customer> _customersRepository;
+        private readonly ISyncForIntegrations _syncForIntegrations;
+
+        public CustomerAddressesController(IDBRepository<CustomerAddress> dBRepository,
+            IDBRepository<Customer> customersRepository,
+            ISyncForIntegrations syncForIntegrations)
         {
             _dBRepository = dBRepository;
+            _customersRepository = customersRepository;
+            _syncForIntegrations = syncForIntegrations;
         }
 
         [HttpGet]
@@ -74,6 +82,9 @@ namespace Avalia.Urdal.API.Controllers
         public ActionResult<CustomerAddress> Post(CustomerAddress obj)
         {
             var newObj = _dBRepository.Add(obj);
+
+            newObj = syncAddressToTripletex(newObj);
+
             UpdateDefaultListItem(newObj);
             return newObj;
         }
@@ -84,7 +95,11 @@ namespace Avalia.Urdal.API.Controllers
             var obj = _dBRepository.GetSingle(x => x.Id == id);
             if (obj != null)
             {
+                
                 var newObj = _dBRepository.Update(obj, parameters);
+
+                newObj = syncAddressToTripletex(newObj);
+
                 UpdateDefaultListItem(newObj);
                 return newObj;
             }
@@ -120,6 +135,16 @@ namespace Avalia.Urdal.API.Controllers
             {
                 return NotFound();
             }
+        }
+
+        private CustomerAddress syncAddressToTripletex(CustomerAddress customerAddress)
+        {
+            var customerObj = _customersRepository.GetById(customerAddress.Customer_Id);
+            if (customerObj != null)
+            {
+                customerAddress = _syncForIntegrations.On_CustomerAddressUpdate(customerObj, customerAddress);
+            }
+            return customerAddress;
         }
 
         private void UpdateDefaultListItem(CustomerAddress obj)

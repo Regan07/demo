@@ -1,0 +1,500 @@
+﻿using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.Models;
+using Microsoft.Extensions.Configuration;
+using System;
+using System.Collections.Generic;
+
+namespace Avalia.Urdal.API.Services
+{
+    public class SyncForIntegrations : ISyncForIntegrations
+    {
+        private readonly IConfiguration _configuration;
+        private readonly List<string> _enabledIntegrations;
+        private readonly ITripletexServices _tripletexServices;
+        private readonly IPowerOfficeServices _powerOfficeServices;
+
+        private readonly IDBRepository<Customer> _customersRepository;
+        private readonly IDBRepository<Product> _productsRepository;
+        private readonly IDBRepository<Contact> _contactsRepository;
+        private readonly IDBRepository<InvoiceItem> _invoiceItemsRepository;
+        private readonly IDBRepository<WorkType> _workTypesRepository;
+        private readonly IDBRepository<CustomerAddress> _customerAddressRepository;
+
+        public SyncForIntegrations(IConfiguration configuration,
+            ITripletexServices tripletexServices,
+            IPowerOfficeServices powerOfficeServices,
+            IDBRepository<Customer> customersRepository,
+            IDBRepository<Product> productsRepository,
+            IDBRepository<Order> ordersRepository,
+            IDBRepository<Contact> contactsRepository,
+            IDBRepository<InvoiceItem> invoiceItemsRepository,
+            IDBRepository<WorkType> workTypesRepository,
+            IDBRepository<CustomerAddress> customerAddressRepository)
+        {
+            _configuration = configuration;
+
+            _enabledIntegrations = _configuration.GetSection("EnabledIntegrations").Get<List<string>>();
+            if (_enabledIntegrations == null)
+            {
+                _enabledIntegrations = new List<string>();
+            }
+            _tripletexServices = tripletexServices;
+            _powerOfficeServices = powerOfficeServices;
+
+            _customersRepository = customersRepository;
+            _productsRepository = productsRepository;
+            _contactsRepository = contactsRepository;
+            _invoiceItemsRepository = invoiceItemsRepository;
+            _workTypesRepository = workTypesRepository;
+            _customerAddressRepository = customerAddressRepository;
+        }
+
+        #region Customer
+
+        public Customer On_CustomerCreate(Customer customer)
+        {
+            if (_enabledIntegrations != null && _enabledIntegrations.Count > 0)
+            {
+                if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
+                {
+                    var newContactObj = _tripletexServices.SyncCustomer(customer);
+                    if (newContactObj != null)
+                    {
+                        customer.Tripletex_Id = newContactObj.id.ToString();
+                        customer.Tripletex_Url = newContactObj.url;
+                    }
+                }
+
+                if (_enabledIntegrations.Contains(Integrations.POWEROFFICE))
+                {
+                    var newContactId = _powerOfficeServices.CreateCustomer(customer);
+                    if (newContactId != null)
+                    {
+                        customer.External_Id = newContactId.ToString();
+                    }
+                }
+            }
+
+            return customer;
+        }
+
+        public Customer On_CustomerUpdate(Customer customer)
+        {
+            if (_enabledIntegrations != null && _enabledIntegrations.Count > 0)
+            {
+                if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
+                {
+                    //sync to tripletex
+                    var customerObj = _tripletexServices.SyncCustomer(customer);
+                    if (customerObj != null && string.IsNullOrEmpty(customer.Tripletex_Id))
+                    {
+                        customer.Tripletex_Id = customerObj.id.ToString();
+                        customer.Tripletex_Url = customerObj.url;
+                        customer = _customersRepository.Update(customer);
+                    }
+                }
+
+                if (_enabledIntegrations.Contains(Integrations.POWEROFFICE))
+                {
+                    string customerId = _powerOfficeServices.UpdateCustomer(customer);
+                    if (customerId != null && string.IsNullOrEmpty(customerId) && string.IsNullOrEmpty(customer.External_Id))
+                    {
+                        customer.External_Id = customerId.ToString();
+                        customer = _customersRepository.Update(customer);
+                    }
+                }
+            }
+
+            return customer;
+        }
+
+        public CustomerAddress On_CustomerAddressUpdate(Customer customer, CustomerAddress customerAddress)
+        {
+            if (_enabledIntegrations != null && _enabledIntegrations.Count > 0)
+            {
+                if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
+                {
+                    //sync to tripletex
+                    var customerObj = _tripletexServices.SyncCustomer(customer);
+                    if (customerObj != null)
+                    {
+                        if (string.IsNullOrEmpty(customer.Tripletex_Id))
+                        {
+                            customer.Tripletex_Id = customerObj.id.ToString();
+                            customer.Tripletex_Url = customerObj.url;
+                            customer = _customersRepository.Update(customer);
+                        }
+
+                        if (string.IsNullOrEmpty(customerAddress.Tripletex_Id) && customerAddress.Type == Constants.CUSTOMER_VISITING_ADDRESS && customerObj.physicalAddress != null)
+                        {
+                            customerAddress.Tripletex_Id = customerObj.physicalAddress.id.ToString();
+                            customerAddress.Tripletex_Url = customerObj.physicalAddress.url;
+                            _customerAddressRepository.Update(customerAddress);
+                        }
+
+                        if (string.IsNullOrEmpty(customerAddress.Tripletex_Id) && customerAddress.Type == Constants.CUSTOMER_POSTAL_ADDRESS && customerObj.postalAddress != null)
+                        {
+                            customerAddress.Tripletex_Id = customerObj.postalAddress.id.ToString();
+                            customerAddress.Tripletex_Url = customerObj.postalAddress.url;
+                            _customerAddressRepository.Update(customerAddress);
+                        }
+                    }
+
+                }
+
+            }
+
+            return customerAddress;
+        }
+
+        public Customer On_CustomerDelete(Customer customer)
+        {
+            if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
+            {
+                _tripletexServices.DeleteCustomer(customer);
+            }
+
+            if (_enabledIntegrations.Contains(Integrations.POWEROFFICE))
+            {
+                _powerOfficeServices.DeleteCustomer(customer);
+            }
+
+            return customer;
+        }
+
+        public List<Customer> On_CustomerDelete(List<Customer> customers)
+        {
+            if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
+            {
+                foreach (var customer in customers)
+                {
+                    _tripletexServices.DeleteCustomer(customer);
+                }
+            }
+
+            if (_enabledIntegrations.Contains(Integrations.POWEROFFICE))
+            {
+                _powerOfficeServices.DeleteCustomers(customers);
+            }
+            return customers;
+        }
+
+        #endregion
+
+        #region Contact
+
+        public Contact On_ContactCreate(Contact contact)
+        {
+            if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
+            {
+                var newContactObj = _tripletexServices.SyncContact(contact);
+                if (newContactObj != null)
+                {
+                    contact.Tripletex_Id = newContactObj.id.ToString();
+                    contact.Tripletex_Url = newContactObj.url;
+                }
+            }
+
+            if (_enabledIntegrations.Contains(Integrations.POWEROFFICE))
+            {
+                //no contact syncing for poweroffice
+            }
+            return contact;
+        }
+
+        public Contact On_ContactUpdate(Contact contact)
+        {
+            if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
+            {
+                var contactObj = _tripletexServices.SyncContact(contact);
+                if (contactObj != null && string.IsNullOrEmpty(contact.Tripletex_Id))
+                {
+                    contact.Tripletex_Id = contactObj.id.ToString();
+                    contact.Tripletex_Url = contactObj.url;
+                    contact = _contactsRepository.Update(contact, new Dictionary<string, object>());
+                }
+            }
+
+            if (_enabledIntegrations.Contains(Integrations.POWEROFFICE))
+            {
+                //no contact syncing for poweroffice
+            }
+            return contact;
+        }
+
+        public Contact On_ContactDelete(Contact contact)
+        {
+            if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
+            {
+
+            }
+
+            if (_enabledIntegrations.Contains(Integrations.POWEROFFICE))
+            {
+                //no contact syncing for poweroffice
+            }
+            return contact;
+        }
+
+        #endregion
+
+        #region Product
+
+        public Product On_ProductCreate(Product product)
+        {
+            if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
+            {
+                var newTripletexProductId = _tripletexServices.SyncProduct(product);
+                if (newTripletexProductId != null)
+                {
+                    product.Tripletex_Id = newTripletexProductId.Product.id.ToString();
+                    product.Tripletex_Url = newTripletexProductId.Product.url;
+                    if (newTripletexProductId.Supplier != null)
+                    {
+                        product.Tripletex_Supplier_Id = newTripletexProductId.Supplier.id.ToString();
+                        product.Tripletex_Supplier_Url = newTripletexProductId.Supplier.url;
+                    }
+                }
+            }
+
+            if (_enabledIntegrations.Contains(Integrations.POWEROFFICE))
+            {
+                var newProductId = _powerOfficeServices.CreateProduct(product);
+                if (newProductId != null)
+                {
+                    product.External_Id = newProductId.Id.ToString();
+                }
+            }
+
+            return product;
+        }
+
+        public Product On_ProductUpdate(Product product)
+        {
+            if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
+            {
+                //sync to tripletex
+                var tripletexProductObj = _tripletexServices.SyncProduct(product);
+                if (tripletexProductObj != null && string.IsNullOrEmpty(product.Tripletex_Id))
+                {
+                    product.Tripletex_Id = tripletexProductObj.Product.id.ToString();
+                    product.Tripletex_Url = tripletexProductObj.Product.url;
+                    if (tripletexProductObj.Supplier != null)
+                    {
+                        product.Tripletex_Supplier_Id = tripletexProductObj.Supplier.id.ToString();
+                        product.Tripletex_Supplier_Url = tripletexProductObj.Supplier.url;
+                    }
+                    product = _productsRepository.Update(product);
+                }
+            }
+
+            if (_enabledIntegrations.Contains(Integrations.POWEROFFICE))
+            {
+                var productObj = _powerOfficeServices.UpdateProduct(product);
+                if (productObj != null && string.IsNullOrEmpty(product.External_Id))
+                {
+                    product.External_Id = productObj.Id.ToString();
+                    product = _productsRepository.Update(product);
+                }
+            }
+
+            return product;
+        }
+
+        public Product On_ProductDelete(Product product)
+        {
+            if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
+            {
+                _tripletexServices.DeleteProduct(product);
+            }
+
+            if (_enabledIntegrations.Contains(Integrations.POWEROFFICE))
+            {
+                _powerOfficeServices.DeleteProduct(product);
+            }
+
+            return product;
+        }
+
+        public List<Product> On_ProductDelete(List<Product> products)
+        {
+            if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
+            {
+                foreach (var product in products)
+                {
+                    _tripletexServices.DeleteProduct(product);
+                }
+            }
+
+            if (_enabledIntegrations.Contains(Integrations.POWEROFFICE))
+            {
+                _powerOfficeServices.DeleteProducts(products);
+            }
+
+            return products;
+        }
+
+        #endregion
+
+        #region Order
+        public Order On_OrderCreate(Order order)
+        {
+            if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
+            {
+                //var tripletexOrder = _tripletexServices.SyncOrder(order, new List<OrderOverview>());
+                //order.Tripletex_Id = tripletexOrder.id.ToString();
+                //order.Tripletex_Url = tripletexOrder.url;
+            }
+
+            if (_enabledIntegrations.Contains(Integrations.POWEROFFICE))
+            {
+
+            }
+
+            return order;
+        }
+
+        public Order On_OrderUpdate(Order order)
+        {
+            if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
+            {
+                //var tripletexOrderUpdate = _tripletexServices.SyncOrder(order, new List<OrderOverview>());
+
+                //if (string.IsNullOrEmpty(order.Tripletex_Id))
+                //{
+                //    order.Tripletex_Id = tripletexOrderUpdate.id.ToString();
+                //    order.Tripletex_Url = tripletexOrderUpdate.url;
+                //    _ordersRepository.Update(order);
+                //}
+            }
+
+            if (_enabledIntegrations.Contains(Integrations.POWEROFFICE))
+            {
+
+            }
+
+            return order;
+        }
+
+        public Order On_OrderDelete(Order order)
+        {
+            if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
+            {
+                //_tripletexServices.DeleteOrder(order);
+            }
+
+            if (_enabledIntegrations.Contains(Integrations.POWEROFFICE))
+            {
+
+            }
+
+            return order;
+        }
+        #endregion
+
+        #region OrderMaterial
+
+        public void SyncOrderProducts(int orderId, List<OrderOverview> items)
+        {
+            if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
+            {
+                //var orderObj = _ordersRepository.GetSingle(x => x.Id == orderId);
+                //if (orderObj != null && !string.IsNullOrEmpty(orderObj.Tripletex_Id))
+                //{
+                //    TripletexEntity tripletexEntity = new TripletexEntity();
+                //    int id = 0;
+                //    if (int.TryParse(orderObj.Tripletex_Id, out id))
+                //    {
+                //        tripletexEntity.id = id;
+                //        tripletexEntity.url = orderObj.Tripletex_Url;
+                //        _tripletexServices.syncOrderProducts(tripletexEntity, items);
+                //    }
+                //}
+            }
+
+        }
+
+        #endregion
+
+        #region Invoice
+
+        public Invoice SyncInvoice(Invoice invoice)
+        {
+            if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
+            {
+                //sync to tripletex
+                if (invoice.Status == Constants.INVOICE_STATUS_COMPLETED && string.IsNullOrEmpty(invoice.Tripletex_Id))
+                {
+
+                    //need to create the order first
+
+                    //_tripletexServices.SyncOrder()
+
+                    //then sync the order materials
+
+                    //then create the invoice
+                    invoice = _tripletexServices.SyncInvoice(invoice);
+
+                    //then set the order to isclosed=true
+
+                }
+
+            }
+            if (_enabledIntegrations.Contains(Integrations.POWEROFFICE))
+            {
+                if (invoice.Status == Constants.INVOICE_STATUS_COMPLETED && string.IsNullOrEmpty(invoice.External_Id))
+                {
+                    var invoiceItems = _invoiceItemsRepository.GetMultiple(x => x.Invoice_Id == invoice.Id);
+                    _powerOfficeServices.AddOutgoingInvoiceVoucher(invoice, invoiceItems); //commenting out for testing tripletex invoice
+                }
+            }
+            return invoice;
+        }
+
+        #endregion
+
+
+        #region WorkType
+
+        public WorkType AddUpdateWorkType_As_ProductInPO(WorkType obj)
+        {
+            if (String.IsNullOrEmpty(obj.External_Id))
+            {
+                var product = _powerOfficeServices.CreateProduct(new Product
+                {
+                    IsActive = true,
+                    Name = obj.Name,
+                    NetPrice = obj.Price,
+                    SalePrice = obj.Sale_Price,
+                    Number = obj.Number
+                });
+                if (product != null)
+                {
+                    obj.External_Id = product.Id.ToString();
+                }
+            }
+            else
+            {
+                var product = _powerOfficeServices.UpdateProduct(new Product
+                {
+                    IsActive = true,
+                    Name = obj.Name,
+                    NetPrice = obj.Price,
+                    SalePrice = obj.Sale_Price,
+                    Number = obj.Number,
+                    External_Id = obj.External_Id
+                });
+                if (product != null && string.IsNullOrEmpty(obj.External_Id))
+                {
+                    obj.External_Id = product.Id.ToString();
+                    obj = _workTypesRepository.Update(obj);
+                }
+            }
+            return obj;
+        }
+
+        #endregion
+    }
+}

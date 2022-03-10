@@ -7,7 +7,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
     public interface ITripletexServices
     {
         List<TripletexEmployee> GetTripletexEmployees();
-        TripletexProduct SyncProduct(Product product);
+        TripletexProductSyncResult SyncProduct(Product product);
         void DeleteProduct(Product product);
         List<T> GetTripletexProductUnits<T>(string code = null);
         TripletexContact SyncContact(Contact contact);

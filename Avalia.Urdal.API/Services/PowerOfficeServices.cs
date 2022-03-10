@@ -165,6 +165,7 @@ namespace Avalia.Urdal.API.Services
             return RemoveInvoiceItem(invoice, itemId).Result;
         }
 
+
         #region PrivateMethods
 
         private async Task<bool> Test()

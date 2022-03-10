@@ -29,19 +29,19 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IOrderOverviewServices _orderOverviewServices;
         private readonly IDBRepository<OrderOverview> _dBRepository;
         private readonly IDBRepository<Order> _ordersRepository;
-        private readonly ITripletexServices _tripletexServices;
+        private readonly ISyncForIntegrations _syncForIntegrations;
         private readonly IAuthServices _authServices;
         public OrderOverviewController(IOrderOverviewServices orderOverviewServices,
             IDBRepository<OrderOverview> dBRepository,
             IDBRepository<Order> ordersRepository,
-            ITripletexServices tripletexServices,
+            ISyncForIntegrations syncForIntegrations,
             IAuthServices authServices)
         {
             _orderOverviewServices = orderOverviewServices;
             _dBRepository = dBRepository;
             _authServices = authServices;
             _ordersRepository = ordersRepository;
-            _tripletexServices = tripletexServices;
+            _syncForIntegrations = syncForIntegrations;
 
             //delete temp files older than 1 hr
             CommonHelper.DeleteTempFiles(CommonHelper.GetTempFolderPath(), DateTime.Now.AddHours(-1), null);
@@ -90,7 +90,7 @@ namespace Avalia.Urdal.API.Controllers
             obj.Order_Index = Int32.MaxValue;
             var newObj = _dBRepository.Add(obj);
 
-            syncToTripletex(newObj.Order_Id, new List<OrderOverview> { newObj });
+            _syncForIntegrations.SyncOrderProducts(newObj.Order_Id, new List<OrderOverview> { newObj });
 
             _orderOverviewServices.SetOrderIndexForNewRows(newObj);
 
@@ -130,6 +130,8 @@ namespace Avalia.Urdal.API.Controllers
                         {
                             item.Created_On = existingObj.Created_On;
                             item.Created_By = existingObj.Created_By;
+                            item.Tripletex_Id = existingObj.Tripletex_Id;
+                            item.Tripletex_Url = existingObj.Tripletex_Url;
                         }
                         item.Modified_On = DateTime.Now;
                         item.Modified_By = userId;
@@ -138,7 +140,7 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
             }
-            syncToTripletex(order_id, items);
+            _syncForIntegrations.SyncOrderProducts(order_id, items);
             //_orderOverviewServices.SetOrderIndex(result);
             return result;
         }
@@ -258,20 +260,5 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
-        private void syncToTripletex(int orderId, List<OrderOverview> orderProducts)
-        {
-            var orderObj = _ordersRepository.GetSingle(x => x.Id == orderId);
-            if (orderObj != null && !string.IsNullOrEmpty(orderObj.Tripletex_Id))
-            {
-                TripletexEntity tripletexEntity = new TripletexEntity();
-                int id = 0;
-                if (int.TryParse(orderObj.Tripletex_Id, out id))
-                {
-                    tripletexEntity.id = id;
-                    tripletexEntity.url = orderObj.Tripletex_Url;
-                    _tripletexServices.syncOrderProducts(tripletexEntity, orderProducts);
-                }
-            }
-        }
     }
 }
