@@ -696,6 +696,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Standard_Invoice_Text { get; set; }
         public virtual string Report_Logo { get; set; }
         public virtual string WebSite_Url { get; set; }
+        public virtual string Company_Day_Start_Time { get; set; }
+        public virtual string Company_Day_End_Time { get; set; }
     }
 
     /// <summary>
@@ -849,7 +851,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string UnderlyingReason { get; set; }
         public virtual string CorrectiveActions { get; set; }
         public virtual string MeasureOfEffect { get; set; }
-        public virtual int? Responsible { get; set; }
+        public virtual int Responsible { get; set; }
         public virtual string CopyTo { get; set; }
         public virtual bool? ReminderOn { get; set; }
         public virtual DateTime? ReminderDate { get; set; }
@@ -885,8 +887,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Id { get; set; }
         public virtual string Responsible { get; set; }
         public virtual string CopyTo { get; set; }
-        public virtual bool? SendReminderToResponsible { get; set; }
-        public virtual bool? SendReminderToCopyToPersons { get; set; }
+        public virtual bool SendReminderToResponsible { get; set; }
+        public virtual bool SendReminderToCopyToPersons { get; set; }
         public virtual bool? SendReminderToAuthor { get; set; }
         public virtual bool? SendReminderToAll { get; set; }
         public virtual int? DaysBeforeSendReminder { get; set; }
