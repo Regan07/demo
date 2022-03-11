@@ -164,7 +164,7 @@ namespace Avalia.Urdal.API.Controllers
                         // 16-03-2022 10:00 17-03-2022 07:00
                         // 16-03-2022 15:00 17-03-2022 15:00
                         HourDetailModel newHour = new HourDetailModel();
-                        newHour = item;
+                        newHour.Id = item.Id;
                         newHour.End_Date = _tmpEndDate.AddDays(i);
                         var e_date = string.Format("{0: dd-MMM-yyyy}", newHour.End_Date) + ' ' + string.Format("{0: HH:mm}", _tmpEndTime);
                         newHour.End_Date = Convert.ToDateTime(e_date);
@@ -176,6 +176,51 @@ namespace Avalia.Urdal.API.Controllers
                         }
                         var _lastCal = (newHour.End_Date.Value - item.Start_Date.Value);
                         newHour.Amount = (float?)_lastCal.TotalHours;
+
+                        newHour.AbsenceTypeName = item.AbsenceTypeName;
+                        newHour.AbsenceType_Id = item.AbsenceType_Id;
+                        newHour.ApprovedByName = item.ApprovedByName;
+                        newHour.Approved_At = item.Approved_At;
+                        newHour.Break_Hr = item.Break_Hr;
+                        newHour.Comments = item.Comments;
+                        newHour.CreatedBy = item.CreatedBy;
+                        newHour.CreatedByInitial = item.CreatedByInitial;
+                        newHour.Created_At = item.Created_At;
+                        newHour.CustomerId = item.CustomerId;
+                        newHour.CustomerName = item.CustomerName;
+                        newHour.EmployeeName = item.EmployeeName;
+                        newHour.Emp_Role = item.Emp_Role;
+                        newHour.ExternalSystem_Id = item.ExternalSystem_Id;
+                        newHour.InvoiceSetAt = item.InvoiceSetAt;
+                        newHour.InvoiceSetBy = item.InvoiceSetBy;
+                        newHour.InvoiceSetByInitial = item.InvoiceSetByInitial;
+                        newHour.InvoiceSetByName = item.InvoiceSetByName;
+                        newHour.Invoice_Id = item.Invoice_Id;
+                        newHour.IsOvertime = item.IsOvertime;
+                        newHour.Not_Approved_Comment = item.Not_Approved_Comment;
+                        newHour.OrderAddress = item.OrderAddress;
+                        newHour.OrderDescription = item.OrderDescription;
+                        newHour.OrderName = item.OrderName;
+                        newHour.OrderNumber = item.OrderNumber;
+                        newHour.Order_Id = item.Order_Id;
+                        newHour.Parent_Id = item.Parent_Id;
+                        newHour.ProjectLead_Id = item.ProjectLead_Id;
+                        newHour.Salary_Hours_State = item.Salary_Hours_State;
+                        newHour.State = item.State;
+                        newHour.To_Invoice = item.To_Invoice;
+                        newHour.Type = item.Type;
+                        newHour.UpdatedByInitial = item.UpdatedByInitial;
+                        newHour.UpdatedByName = item.UpdatedByName;
+                        newHour.Updated_At = item.Updated_At;
+                        newHour.Updated_By = item.Updated_By;
+                        newHour.User_Id = item.User_Id;
+                        newHour.WorkTypeName = item.WorkTypeName;
+                        newHour.WorkTypeNumber = item.WorkTypeNumber;
+                        newHour.Work_Id = item.Work_Id;
+                        
+
+
+
                         results.Add(newHour);
                         //else
                         //{
