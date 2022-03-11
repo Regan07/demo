@@ -69,11 +69,27 @@ namespace Avalia.Urdal.API.Controllers
             var existingObj = _commonManipulations.GetSingle(x => x.Id != 0);
             if(existingObj == null)
             {
+                if (string.IsNullOrEmpty(obj.Company_Day_Start_Time))
+                {
+                    obj.Company_Day_Start_Time = "07:00";
+                }
+                if (string.IsNullOrEmpty(obj.Company_Day_End_Time))
+                {
+                    obj.Company_Day_End_Time = "15:00";
+                }
                 return _commonManipulations.Add(obj);
             }
             else
             {
                 obj.Id = existingObj.Id;
+                if (string.IsNullOrEmpty(obj.Company_Day_Start_Time))
+                {
+                    obj.Company_Day_Start_Time = "07:00";
+                }
+                if (string.IsNullOrEmpty(obj.Company_Day_End_Time))
+                {
+                    obj.Company_Day_End_Time = "15:00";
+                }
                 return _commonManipulations.Update(obj);
             }
         }
