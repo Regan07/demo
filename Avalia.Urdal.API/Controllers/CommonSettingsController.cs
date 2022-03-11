@@ -30,6 +30,14 @@ namespace Avalia.Urdal.API.Controllers
             {
                 obj = new CommonSetting();
             }
+            if (string.IsNullOrEmpty(obj.Company_Day_Start_Time))
+            {
+                obj.Company_Day_Start_Time = "07:00";
+            }
+            if (string.IsNullOrEmpty(obj.Company_Day_End_Time))
+            {
+                obj.Company_Day_End_Time = "15:00";
+            }
             return obj;
         }
 
@@ -39,6 +47,14 @@ namespace Avalia.Urdal.API.Controllers
             var obj = _commonManipulations.GetSingle(x => x.Id == id);
             if (obj != null)
             {
+                if (string.IsNullOrEmpty(obj.Company_Day_Start_Time))
+                {
+                    obj.Company_Day_Start_Time = "07:00";
+                }
+                if (string.IsNullOrEmpty(obj.Company_Day_End_Time))
+                {
+                    obj.Company_Day_End_Time = "15:00";
+                }
                 return obj;
             }
             else
