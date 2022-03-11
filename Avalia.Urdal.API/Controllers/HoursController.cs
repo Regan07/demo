@@ -143,12 +143,46 @@ namespace Avalia.Urdal.API.Controllers
             //var _checkPM= ordersRepository.GetById()
             if (!_authServices.IsAdmin())
             {
-                return hours.Where(x => x.User_Id == _authServices.GetUserId() || x.ProjectLead_Id == _authServices.GetUserId()).ToList();
+                hours= hours.Where(x => x.User_Id == _authServices.GetUserId() || x.ProjectLead_Id == _authServices.GetUserId()).ToList();
             }
-            else
+            List<HourDetailModel> results = new List<HourDetailModel>();
+            string startTime = "7:00";
+            string endTime = "15:00";
+            DateTime _tmpEndDate = DateTime.Now;
+            DateTime _tmpStratDate = DateTime.Now;
+            foreach (var item in hours)
             {
-                return hours;
+                var Todays = ( item.Start_Date.Value.Date- item.End_Date.Value.Date);
+                int _days = Todays.Days;
+                _tmpEndDate = (DateTime)item.Start_Date;
+                if (_days > 1)
+                {
+                    //TimeSpan duration = DateTime.Parse(endTime).Subtract(DateTime.Parse(startTime))
+                    for (int i = 0; i < _days; i++)
+                    {
+                        item.End_Date = _tmpEndDate= _tmpEndDate.Subtract(TimeSpan.FromDays(1));
+                        if (i != 0)
+                        {
+                            item.Start_Date = ((DateTime)item.Start_Date).Add(TimeSpan.Parse(startTime));
+                            //_tmpStratDate = (DateTime)item.End_Date;
+                        }
+                        var _lastCal = (item.Start_Date.Value.Date - item.End_Date.Value.Date);
+                        item.Amount = (float?)_lastCal.TotalHours;
+                        //else
+                        //{
+                        //    //_tmpEndDate = (DateTime)item.Start_Date;
+                        //    var ho = Todays.TotalHours;
+                        //    results.Add(item);
+                        //}
+
+                    }
+                }
+                else
+                {
+                    results.Add(item);
+                }
             }
+            return hours;
         }
         [HttpPost]
         [Route("export")]
