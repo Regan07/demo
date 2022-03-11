@@ -145,9 +145,10 @@ namespace Avalia.Urdal.API.Controllers
             {
                 hours= hours.Where(x => x.User_Id == _authServices.GetUserId() || x.ProjectLead_Id == _authServices.GetUserId()).ToList();
             }
+            //New Leave logic Start
             List<HourDetailModel> results = new List<HourDetailModel>();
             string startTime = "7:00";
-            string endTime = "15:00";
+           // string endTime = "15:00";
             DateTime _tmpEndDate = DateTime.Now;
             DateTime _tmpEndTime = DateTime.Now;
             foreach (var item in hours)
@@ -165,18 +166,6 @@ namespace Avalia.Urdal.API.Controllers
                         // 16-03-2022 15:00 17-03-2022 15:00
                         HourDetailModel newHour = new HourDetailModel();
                         newHour.Id = item.Id;
-                        newHour.End_Date = _tmpEndDate.AddDays(i);
-                        var e_date = string.Format("{0: dd-MMM-yyyy}", newHour.End_Date) + ' ' + string.Format("{0: HH:mm}", _tmpEndTime);
-                        newHour.End_Date = Convert.ToDateTime(e_date);
-                        if (i != 0)
-                        {
-                            var s_date = string.Format("{0: dd-MMM-yyyy}", newHour.End_Date) + ' ' + startTime;
-                            newHour.Start_Date = Convert.ToDateTime(s_date);
-                            //_tmpStratDate = (DateTime)item.End_Date;
-                        }
-                        var _lastCal = (newHour.End_Date.Value - item.Start_Date.Value);
-                        newHour.Amount = (float?)_lastCal.TotalHours;
-
                         newHour.AbsenceTypeName = item.AbsenceTypeName;
                         newHour.AbsenceType_Id = item.AbsenceType_Id;
                         newHour.ApprovedByName = item.ApprovedByName;
@@ -217,9 +206,19 @@ namespace Avalia.Urdal.API.Controllers
                         newHour.WorkTypeName = item.WorkTypeName;
                         newHour.WorkTypeNumber = item.WorkTypeNumber;
                         newHour.Work_Id = item.Work_Id;
-                        
+                        newHour.Start_Date = item.Start_Date;
 
-
+                        newHour.End_Date = _tmpEndDate.AddDays(i);
+                        var e_date = string.Format("{0: dd-MMM-yyyy}", newHour.End_Date) + ' ' + string.Format("{0: HH:mm}", _tmpEndTime);
+                        newHour.End_Date = Convert.ToDateTime(e_date);
+                        if (i != 0)
+                        {
+                            var s_date = string.Format("{0: dd-MMM-yyyy}", newHour.End_Date) + ' ' + startTime;
+                            newHour.Start_Date = Convert.ToDateTime(s_date);
+                            //_tmpStratDate = (DateTime)item.End_Date;
+                        }
+                        var _lastCal = (newHour.End_Date.Value - newHour.Start_Date.Value);
+                        newHour.Amount = (float?)_lastCal.TotalHours;
 
                         results.Add(newHour);
                         //else
@@ -236,6 +235,7 @@ namespace Avalia.Urdal.API.Controllers
                     results.Add(item);
                 }
             }
+            //New Leave logic end
             return results;
         }
         [HttpPost]
