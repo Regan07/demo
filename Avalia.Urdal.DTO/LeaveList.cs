@@ -10,6 +10,7 @@ namespace Avalia.Urdal.DTO
         public DateTime End_Date { get; set; }
         public string FullName { get; set; }
         public string AbsenceType { get; set; }
+        public int total_days { get; set; }
 
     }
 }
