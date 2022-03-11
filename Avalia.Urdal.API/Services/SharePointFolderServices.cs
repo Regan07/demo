@@ -3,9 +3,6 @@ using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -135,7 +132,32 @@ namespace Avalia.Urdal.API.Services
             }
             return obj;
         }
+        public User SyncEmployeeFolder(User obj)
+        {
+            if (obj == null)
+            {
+                return obj;
+            }
+            // Following logic added, to prevent issues while folder is deleted form sharepoint
+            var employeeFolderObj = _sharePointGraphServices.GetFolder(obj.SharePoint_Id);
+            if (employeeFolderObj == null)
+            {
+                obj.SharePoint_Id = null;
+            }
 
+            if (string.IsNullOrEmpty(obj.SharePoint_Id))
+            {
+                string name = obj.Id.ToString();
+                
+                var sPFolder = _sharePointGraphServices.FindOrCreateFolder(getEmployeeBaseFolder(), name);
+                if (sPFolder != null)
+                {
+                    obj.SharePoint_Link = sPFolder.WebUrl;
+                    obj.SharePoint_Id = sPFolder.Id;
+                }
+            }
+            return obj;
+        }
 
         public string findHseBaseFolderId ()
         {
@@ -347,6 +369,25 @@ namespace Avalia.Urdal.API.Services
             }
             var moduleFolderId = setting.Customer_Base_Folder_Id;
             return moduleFolderId;
+        }
+        private string getEmployeeBaseFolder()
+        {
+            var setting = _sharePointSettingRepository.GetSingle(x => x.Id != 0);
+            if (setting == null)
+            {
+                throw new Exception("SharePoint setting is missing!");
+            }
+
+            if (string.IsNullOrEmpty(setting.Employee_Base_Folder_Id))
+            {
+                var sPFolder = _sharePointGraphServices.FindOrCreateFolder(null, _sharePointFolderNames.EmployeeFolder);
+                if (sPFolder != null)
+                {
+                    setting.Employee_Base_Folder_Id = sPFolder.Id;
+                    _sharePointSettingRepository.Update(setting);
+                }
+            }
+            return setting.Employee_Base_Folder_Id; ;
         }
 
         private string getHseBaseFolder()

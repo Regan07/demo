@@ -337,6 +337,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string AccessToken { get; set; }
         public virtual string SiteId { get; set; }
         public virtual string Events_Base_Folder_Id { get; set; }
+        public virtual string Employee_Base_Folder_Id { get; set; }
     }
 
     /// <summary>
@@ -427,6 +428,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Note { get; set; }
         public virtual string Address { get; set; }
         public virtual bool? BankGuaranteeNotify { get; set; }
+        public virtual string SharePoint_Id { get; set; }
+        public virtual string SharePoint_Link { get; set; }
     }
 
     /// <summary>
@@ -846,7 +849,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string UnderlyingReason { get; set; }
         public virtual string CorrectiveActions { get; set; }
         public virtual string MeasureOfEffect { get; set; }
-        public virtual int Responsible { get; set; }
+        public virtual int? Responsible { get; set; }
         public virtual string CopyTo { get; set; }
         public virtual bool? ReminderOn { get; set; }
         public virtual DateTime? ReminderDate { get; set; }
@@ -882,8 +885,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Id { get; set; }
         public virtual string Responsible { get; set; }
         public virtual string CopyTo { get; set; }
-        public virtual bool SendReminderToResponsible { get; set; }
-        public virtual bool SendReminderToCopyToPersons { get; set; }
+        public virtual bool? SendReminderToResponsible { get; set; }
+        public virtual bool? SendReminderToCopyToPersons { get; set; }
         public virtual bool? SendReminderToAuthor { get; set; }
         public virtual bool? SendReminderToAll { get; set; }
         public virtual int? DaysBeforeSendReminder { get; set; }

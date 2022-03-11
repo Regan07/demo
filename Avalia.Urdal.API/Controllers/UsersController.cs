@@ -32,13 +32,15 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IHostingEnvironment _hostingEnvironment;
         private readonly IConfiguration _configuration;
         private readonly IMapper _mapper;
-
+        private readonly ISharePointFolderServices _sharePointFolderServices;
         public UsersController(IDBRepository<User> commonManipulations,
             IAuthServices authServices,
             ISmtpConfiguration smtpConfiguration,
             IHostingEnvironment hostingEnvironment,
             IConfiguration configuration,
-            IMapper mapper)
+            IMapper mapper,
+            ISharePointFolderServices sharePointFolderServices
+            )
         {
             _commonManipulations = commonManipulations;
             _authServices = authServices;
@@ -46,6 +48,7 @@ namespace Avalia.Urdal.API.Controllers
             _hostingEnvironment = hostingEnvironment;
             _configuration = configuration;
             _mapper = mapper;
+            _sharePointFolderServices = sharePointFolderServices;
         }
 
         [Authorize]
@@ -196,6 +199,8 @@ namespace Avalia.Urdal.API.Controllers
             var obj = _commonManipulations.GetSingle(x => x.Id == id);
             if (obj != null)
             {
+                //Create folder if not created 
+                obj = SyncEmployeeFolder(obj);
                 return obj;
             }
             else
@@ -338,6 +343,8 @@ namespace Avalia.Urdal.API.Controllers
             if(anyExistingUser != null)
             {
                 obj.Id = anyExistingUser.Id;
+
+                obj = SyncEmployeeFolder(obj);
                 return _commonManipulations.Update(obj);
             }
             else
@@ -346,10 +353,23 @@ namespace Avalia.Urdal.API.Controllers
                 obj.Password = otp;
 
                 var userObj = _commonManipulations.Add(obj);
+
+                userObj = SyncEmployeeFolder(userObj);
                 //SendPasswordSetLink(userObj, _configuration["PWA_PasswordSetLink"]);
                 return userObj;
             }
-            
+
+        }
+
+        private User SyncEmployeeFolder(User userObj)
+        {
+            if (string.IsNullOrEmpty(userObj.SharePoint_Id))
+            {
+                userObj = _sharePointFolderServices.SyncEmployeeFolder(userObj);
+                _commonManipulations.Update(userObj);
+            }
+
+            return userObj;
         }
 
         [Authorize]
@@ -359,7 +379,11 @@ namespace Avalia.Urdal.API.Controllers
             var obj = _commonManipulations.GetSingle(x => x.Id == id);
             if (obj != null)
             {
-                return _commonManipulations.Update(obj, parameters);
+                 _commonManipulations.Update(obj, parameters);
+
+                //Create folder if not created 
+                obj = SyncEmployeeFolder(obj);
+                return obj;
             }
             else
             {
