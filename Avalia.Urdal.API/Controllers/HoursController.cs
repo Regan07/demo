@@ -149,24 +149,26 @@ namespace Avalia.Urdal.API.Controllers
             string startTime = "7:00";
             string endTime = "15:00";
             DateTime _tmpEndDate = DateTime.Now;
-            DateTime _tmpStratDate = DateTime.Now;
+            DateTime _tmpEndTime = DateTime.Now;
             foreach (var item in hours)
             {
-                var Todays = ( item.Start_Date.Value.Date- item.End_Date.Value.Date);
+                var Todays = (item.End_Date.Value.Date - item.Start_Date.Value.Date);
                 int _days = Todays.Days;
                 _tmpEndDate = (DateTime)item.Start_Date;
-                if (_days > 1)
+                _tmpEndTime = (DateTime)item.End_Date;
+                if (_days > 0)
                 {
                     //TimeSpan duration = DateTime.Parse(endTime).Subtract(DateTime.Parse(startTime))
                     for (int i = 0; i < _days; i++)
                     {
-                        item.End_Date = _tmpEndDate= _tmpEndDate.Subtract(TimeSpan.FromDays(1));
+                        item.End_Date = _tmpEndDate = _tmpEndDate.Subtract(TimeSpan.FromDays(i));
+                        item.End_Date = default(DateTime).Add(_tmpEndTime.TimeOfDay);
                         if (i != 0)
                         {
                             item.Start_Date = ((DateTime)item.Start_Date).Add(TimeSpan.Parse(startTime));
                             //_tmpStratDate = (DateTime)item.End_Date;
                         }
-                        var _lastCal = (item.Start_Date.Value.Date - item.End_Date.Value.Date);
+                        var _lastCal = (item.End_Date.Value.Date - item.Start_Date.Value.Date);
                         item.Amount = (float?)_lastCal.TotalHours;
                         //else
                         //{
