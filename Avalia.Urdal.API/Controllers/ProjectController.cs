@@ -112,7 +112,8 @@ namespace Avalia.Urdal.API.Controllers
                 var existingObj = _project.GetSingle(x => x.Id == id);
                 if (obj != null)
                 {
-                    
+                    obj.Updated_By = _authServices.GetUserId();
+                    obj.Updated_On = DateTime.Now;
                     var newObj = _project.Update(obj);
                     return newObj;
                 }

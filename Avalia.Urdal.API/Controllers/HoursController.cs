@@ -28,17 +28,20 @@ namespace Avalia.Urdal.API.Controllers
     public class HoursController : ControllerBase
     {
         private readonly IDBRepository<Hour> _dBRepository;
+        private readonly IDBRepository<Holiday> _holidaysRepository;
         private readonly IDBProcedureRepository _dBProcedureManipulations;
         private readonly IAuthServices _authServices;
         private readonly IDBRepository<AbsenceType> _absenceTypeRepo;
         public HoursController(IDBRepository<Hour> commonManipulations,
              IDBProcedureRepository dBProcedureManipulations,
+              IDBRepository<Holiday> holidaysRepository,
              IAuthServices authServices, IDBRepository<AbsenceType> absenceTypeRepo)
         {
             _dBRepository = commonManipulations;
             _dBProcedureManipulations = dBProcedureManipulations;
             _authServices = authServices;
             _absenceTypeRepo = absenceTypeRepo;
+            _holidaysRepository = holidaysRepository;
         }
 
         [HttpGet]
@@ -160,7 +163,19 @@ namespace Avalia.Urdal.API.Controllers
         {
             try
             {
-                return _dBProcedureManipulations.GetLeaveList();
+                List<LeaveList> results = new List<LeaveList>();
+                   var main_holidays = _holidaysRepository.GetMultiple(x=>x.Year>=DateTime.Now.Year && x.Year <= (DateTime.Now.Year-1));// .GetMultiple(x => x.Date >= filter.StartDate.Date && x.Date <= filter.TillDate.Date);
+             
+                var _LeaveList = _dBProcedureManipulations.GetLeaveList();
+                foreach (var item in _LeaveList)
+                {
+                    var holidays = main_holidays.Where(x => x.Date >= item.Start_Date.Date && x.Date <= item.End_Date.Date);
+                    DateTime[] govHolidays = main_holidays.Select(x => x.Date).ToArray();
+                    int totalWorkingDays = CommonHelper.CountWorkingDays(item.Start_Date, item.End_Date, govHolidays.ToArray());
+                    item.total_days = totalWorkingDays;
+                    results.Add(item);
+                }
+                return results;
             }
             catch (Exception)
             {
