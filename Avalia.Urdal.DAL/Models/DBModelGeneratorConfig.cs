@@ -851,7 +851,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string UnderlyingReason { get; set; }
         public virtual string CorrectiveActions { get; set; }
         public virtual string MeasureOfEffect { get; set; }
-        public virtual int Responsible { get; set; }
+        public virtual int? Responsible { get; set; }
         public virtual string CopyTo { get; set; }
         public virtual bool? ReminderOn { get; set; }
         public virtual DateTime? ReminderDate { get; set; }
@@ -887,8 +887,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Id { get; set; }
         public virtual string Responsible { get; set; }
         public virtual string CopyTo { get; set; }
-        public virtual bool SendReminderToResponsible { get; set; }
-        public virtual bool SendReminderToCopyToPersons { get; set; }
+        public virtual bool? SendReminderToResponsible { get; set; }
+        public virtual bool? SendReminderToCopyToPersons { get; set; }
         public virtual bool? SendReminderToAuthor { get; set; }
         public virtual bool? SendReminderToAll { get; set; }
         public virtual int? DaysBeforeSendReminder { get; set; }
@@ -1450,7 +1450,7 @@ namespace Avalia.Urdal.DAL.Models
         [Key]
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
         public virtual int Id { get; set; }
-        public virtual string Number { get; set; }
+        public virtual int Number { get; set; }
         public virtual string Name { get; set; }
         public virtual DateTime? StartDate { get; set; }
         public virtual DateTime? EndDate { get; set; }
@@ -1469,6 +1469,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? Created_On { get; set; }
         public virtual int? Created_By { get; set; }
         public virtual string Responsible_Status { get; set; }
+        public virtual string Tripletex_Id { get; set; }
+        public virtual string Tripletex_Url { get; set; }
     }
 
     /// <summary>
