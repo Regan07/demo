@@ -21,7 +21,7 @@ using ProcessDrive.Libs.PDOData.Models;
 
 namespace Avalia.Urdal.API.Controllers
 {
- //   [Authorize]
+    [Authorize]
     [ServiceFilter(typeof(WebVersionCheckingFilter))]
     [Route("api/[controller]")]
     [ApiController]
@@ -147,7 +147,7 @@ namespace Avalia.Urdal.API.Controllers
             }
             List<HourDetailModel> results = new List<HourDetailModel>();
             string startTime = "7:00";
-            //string endTime = "15:00";
+            string endTime = "15:00";
             DateTime _tmpEndDate = DateTime.Now;
             DateTime _tmpEndTime = DateTime.Now;
             foreach (var item in hours)
@@ -163,24 +163,20 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         // 16-03-2022 10:00 17-03-2022 07:00
                         // 16-03-2022 15:00 17-03-2022 15:00
-                       //  HourDetailModel newHour = new HourDetailModel();
-                        //  newHour.Id = item.Id;
-                       DateTime Start_Date = DateTime.Now;
-                       DateTime End_Date = _tmpEndDate.AddDays(i);
-                        var e_date = string.Format("{0: dd-MMM-yyyy}", End_Date) + ' ' + string.Format("{0: HH:mm}", _tmpEndTime);
-                        End_Date = Convert.ToDateTime(e_date);
+                        HourDetailModel newHour = new HourDetailModel();
+                        newHour = item;
+                        newHour.End_Date = _tmpEndDate.AddDays(i);
+                        var e_date = string.Format("{0: dd-MMM-yyyy}", newHour.End_Date) + ' ' + string.Format("{0: HH:mm}", _tmpEndTime);
+                        newHour.End_Date = Convert.ToDateTime(e_date);
                         if (i != 0)
                         {
-                            var s_date = string.Format("{0: dd-MMM-yyyy}", End_Date) + ' ' + startTime;
-                            Start_Date = Convert.ToDateTime(s_date);
+                            var s_date = string.Format("{0: dd-MMM-yyyy}", newHour.End_Date) + ' ' + startTime;
+                            newHour.Start_Date = Convert.ToDateTime(s_date);
                             //_tmpStratDate = (DateTime)item.End_Date;
                         }
-                        var _lastCal = (End_Date - item.Start_Date.Value);
-                        item.Amount = (float?)_lastCal.TotalHours;
-                        item.End_Date = End_Date;
-                        item.Start_Date = Start_Date;
-                       // newHour = item;
-                        results.Add(item);
+                        var _lastCal = (newHour.End_Date.Value - item.Start_Date.Value);
+                        newHour.Amount = (float?)_lastCal.TotalHours;
+                        results.Add(newHour);
                         //else
                         //{
                         //    //_tmpEndDate = (DateTime)item.Start_Date;
