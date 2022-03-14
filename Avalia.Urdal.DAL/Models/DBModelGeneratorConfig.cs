@@ -337,6 +337,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string AccessToken { get; set; }
         public virtual string SiteId { get; set; }
         public virtual string Events_Base_Folder_Id { get; set; }
+        public virtual string Employee_Base_Folder_Id { get; set; }
     }
 
     /// <summary>
@@ -427,6 +428,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Note { get; set; }
         public virtual string Address { get; set; }
         public virtual bool? BankGuaranteeNotify { get; set; }
+        public virtual string SharePoint_Id { get; set; }
+        public virtual string SharePoint_Link { get; set; }
     }
 
     /// <summary>
@@ -693,6 +696,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Standard_Invoice_Text { get; set; }
         public virtual string Report_Logo { get; set; }
         public virtual string WebSite_Url { get; set; }
+        public virtual string Company_Day_Start_Time { get; set; }
+        public virtual string Company_Day_End_Time { get; set; }
     }
 
     /// <summary>
@@ -1445,7 +1450,7 @@ namespace Avalia.Urdal.DAL.Models
         [Key]
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
         public virtual int Id { get; set; }
-        public virtual string Number { get; set; }
+        public virtual int Number { get; set; }
         public virtual string Name { get; set; }
         public virtual DateTime? StartDate { get; set; }
         public virtual DateTime? EndDate { get; set; }
@@ -1464,6 +1469,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? Created_On { get; set; }
         public virtual int? Created_By { get; set; }
         public virtual string Responsible_Status { get; set; }
+        public virtual string Tripletex_Id { get; set; }
+        public virtual string Tripletex_Url { get; set; }
     }
 
     /// <summary>
