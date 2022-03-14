@@ -170,7 +170,7 @@ namespace Avalia.Urdal.API.Controllers
                         newHour.AbsenceType_Id = item.AbsenceType_Id;
                         newHour.ApprovedByName = item.ApprovedByName;
                         newHour.Approved_At = item.Approved_At;
-                        newHour.Break_Hr = item.Break_Hr;
+                        newHour.Break_Hr = item.Break_Hr/ _days;
                         newHour.Comments = item.Comments;
                         newHour.CreatedBy = item.CreatedBy;
                         newHour.CreatedByInitial = item.CreatedByInitial;
