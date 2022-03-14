@@ -553,7 +553,10 @@ namespace Avalia.Urdal.API.Controllers
                     // _maxHour.Amount = ((float?)(_maxHour.Amount - _breakTime));
                     if (_maxHour.To_Invoice != null)
                     {
-                        _maxHour.To_Invoice = ((float?)(_maxHour.Amount - _breakTime));
+                        if (_maxHour.To_Invoice != 0)
+                        {
+                            _maxHour.To_Invoice = ((float?)(_maxHour.Amount - _breakTime));
+                        }
                     }
 
                     double _break_days = (double)(_worrkingHours / 7.50);
