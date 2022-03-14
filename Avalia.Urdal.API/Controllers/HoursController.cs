@@ -550,23 +550,24 @@ namespace Avalia.Urdal.API.Controllers
                 if (_worrkingHours > 7.50)
                 {
                     var _maxHour= _toatlWorrkingHours.OrderByDescending(x => x.Amount).FirstOrDefault();
-                   // _maxHour.Amount = ((float?)(_maxHour.Amount - _breakTime));
-                    _maxHour.To_Invoice = ((float?)(_maxHour.Amount - _breakTime));
-
-
+                    // _maxHour.Amount = ((float?)(_maxHour.Amount - _breakTime));
+                    if (_maxHour.To_Invoice > 0.00)
+                    {
+                        _maxHour.To_Invoice = ((float?)(_maxHour.Amount - _breakTime));
+                    }
 
                     double _break_days = (double)(_worrkingHours / 7.50);
                     double _days = 0;
                     double frac = _break_days % 1;
                     _days = Math.Truncate(_break_days);
-                    if (frac <= 0.4)
+                    if (frac >= 0.4)
                     {
                         
                         _days = _days + 1;
                     }
                     _breakTime =  ((float)(_breakTime * _days));
 
-                    _maxHour.Break_Hr = (float?)(_breakTime * _days);
+                    _maxHour.Break_Hr = _breakTime;
 
                     _dBRepository.Update(_maxHour);
                     //Hour addBreak = new Hour();
