@@ -380,7 +380,7 @@ namespace Avalia.Urdal.API.Services
 
             if (string.IsNullOrEmpty(setting.Employee_Base_Folder_Id))
             {
-                var sPFolder = _sharePointGraphServices.FindOrCreateFolder(null, "EmployeeFolder");
+                var sPFolder = _sharePointGraphServices.FindOrCreateFolder(null, "EmployeesFolder");
                 if (sPFolder != null)
                 {
                     setting.Employee_Base_Folder_Id = sPFolder.Id;
