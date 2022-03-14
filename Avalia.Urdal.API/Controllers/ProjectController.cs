@@ -21,14 +21,17 @@ namespace Avalia.Urdal.API.Controllers
     {
         private readonly IDBRepository<Project> _project;
         private readonly IErrorTrackerService _errorTrackerService;
+        private readonly ISharePointFolderServices _sharePointFolderServices;
         IAuthServices _authServices;
         public ProjectController(IDBRepository<Project> project
             , IPowerOfficeServices powerOfficeServices, IAuthServices authServices, IErrorTrackerService errorTrackerService
+            , ISharePointFolderServices sharePointFolderServices
             )
         {
             _project = project;
             _authServices = authServices;
             _errorTrackerService = errorTrackerService;
+            _sharePointFolderServices = sharePointFolderServices;
         }
 
         [HttpGet]
@@ -75,6 +78,8 @@ namespace Avalia.Urdal.API.Controllers
                 obj.Created_On = DateTime.Now;
                 obj.Number = getNumber();
                 var newObj = _project.Add(obj);
+                //SharePoint Folder
+                SyncProjectFolder(newObj);
                 return newObj;
             }
             catch (Exception ex)
@@ -115,6 +120,8 @@ namespace Avalia.Urdal.API.Controllers
                     obj.Updated_By = _authServices.GetUserId();
                     obj.Updated_On = DateTime.Now;
                     var newObj = _project.Update(obj);
+                    //SharePoint Folder
+                    SyncProjectFolder(newObj);
                     return newObj;
                 }
                 else
@@ -128,7 +135,16 @@ namespace Avalia.Urdal.API.Controllers
                 throw;
             }
         }
+        private Project SyncProjectFolder(Project request)
+        {
+            if (string.IsNullOrEmpty(request.SharePoint_Id))
+            {
+                request = _sharePointFolderServices.SyncProjectFolder(request);
+                _project.Update(request);
+            }
 
+            return request;
+        }
         [HttpDelete("{id}")]
         public ActionResult<bool> Delete(int id)
         {

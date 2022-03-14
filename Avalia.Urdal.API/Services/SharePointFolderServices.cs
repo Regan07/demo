@@ -158,7 +158,32 @@ namespace Avalia.Urdal.API.Services
             }
             return obj;
         }
+        public Project SyncProjectFolder(Project obj)
+        {
+            if (obj == null)
+            {
+                return obj;
+            }
+            // Following logic added, to prevent issues while folder is deleted form sharepoint
+            var employeeFolderObj = _sharePointGraphServices.GetFolder(obj.SharePoint_Id);
+            if (employeeFolderObj == null)
+            {
+                obj.SharePoint_Id = null;
+            }
 
+            if (string.IsNullOrEmpty(obj.SharePoint_Id))
+            {
+                string name = obj.Id.ToString();
+
+                var sPFolder = _sharePointGraphServices.FindOrCreateFolder(getProjectBaseFolder(), name);
+                if (sPFolder != null)
+                {
+                    obj.SharePoint_Link = sPFolder.WebUrl;
+                    obj.SharePoint_Id = sPFolder.Id;
+                }
+            }
+            return obj;
+        }
         public string findHseBaseFolderId ()
         {
             var moduleFolderId = getHseBaseFolder();
@@ -389,7 +414,25 @@ namespace Avalia.Urdal.API.Services
             }
             return setting.Employee_Base_Folder_Id; ;
         }
+        private string getProjectBaseFolder()
+        {
+            var setting = _sharePointSettingRepository.GetSingle(x => x.Id != 0);
+            if (setting == null)
+            {
+                throw new Exception("SharePoint setting is missing!");
+            }
 
+            if (string.IsNullOrEmpty(setting.Employee_Base_Folder_Id))
+            {
+                var sPFolder = _sharePointGraphServices.FindOrCreateFolder(null, "ProjectsFolder");
+                if (sPFolder != null)
+                {
+                    setting.Employee_Base_Folder_Id = sPFolder.Id;
+                    _sharePointSettingRepository.Update(setting);
+                }
+            }
+            return setting.Employee_Base_Folder_Id; ;
+        }
         private string getHseBaseFolder()
         {
             var setting = getSharepointSetting();
