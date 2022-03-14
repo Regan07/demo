@@ -551,7 +551,7 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     var _maxHour= _toatlWorrkingHours.OrderByDescending(x => x.Amount).FirstOrDefault();
                     // _maxHour.Amount = ((float?)(_maxHour.Amount - _breakTime));
-                    if (_maxHour.To_Invoice > 0.00)
+                    if (_maxHour.To_Invoice != null || _maxHour.To_Invoice > 0.00)
                     {
                         _maxHour.To_Invoice = ((float?)(_maxHour.Amount - _breakTime));
                     }
@@ -570,38 +570,7 @@ namespace Avalia.Urdal.API.Controllers
                     _maxHour.Break_Hr = _breakTime;
 
                     _dBRepository.Update(_maxHour);
-                    //Hour addBreak = new Hour();
-                    //float _newBreakTime = (float)(_breakTime - _breakHours);
-
-                    //var userId = _authServices.GetUserId();
-                    //addBreak.User_Id = userId;
-                    //if (addBreak.User_Id == null || addBreak.User_Id == 0)
-                    //{
-                    //    throw new Exception("Hour entry can not be added without user.");
-                    //}
-
-                    //addBreak.Updated_At = DateTime.Now;
-                    //addBreak.Updated_By = userId;
-                    ////Set break time
-                    //addBreak.Start_Date = workDate.AddMinutes(_newBreakTime);
-                    //addBreak.End_Date = addBreak.Start_Date.Value.AddMinutes(_newBreakTime);
-                    //addBreak.AbsenceType_Id = _braerInfo.Id;
-                    //addBreak.Comments = "Pause/Dagspause";
-                    //addBreak.Order_Id = hour.Order_Id;
-                    //addBreak.Amount = -_newBreakTime;
-                    //addBreak.State = "not_delivered";
-                    //addBreak.Type = "non_working";
-
-
-                    //if (hour.To_Invoice != null && hour.To_Invoice != 0)
-                    //{
-                    //    addBreak.InvoiceSetBy = userId;
-                    //    addBreak.InvoiceSetAt = DateTime.Now;
-                    //}
-
-                    //var newObj = _dBRepository.Add(addBreak);
-                    //add auto break
-                    //return _worrkingHours-50;
+                   
                 }
 
             }
