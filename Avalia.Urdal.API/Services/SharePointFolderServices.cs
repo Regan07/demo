@@ -173,7 +173,7 @@ namespace Avalia.Urdal.API.Services
 
             if (string.IsNullOrEmpty(obj.SharePoint_Id))
             {
-                string name = obj.Id.ToString();
+                string name = obj.Number.ToString();
 
                 var sPFolder = _sharePointGraphServices.FindOrCreateFolder(getProjectBaseFolder(), name);
                 if (sPFolder != null)
