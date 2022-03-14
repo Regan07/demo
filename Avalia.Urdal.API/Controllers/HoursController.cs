@@ -551,7 +551,7 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     var _maxHour= _toatlWorrkingHours.OrderByDescending(x => x.Amount).FirstOrDefault();
                     // _maxHour.Amount = ((float?)(_maxHour.Amount - _breakTime));
-                    if (_maxHour.To_Invoice != null || _maxHour.To_Invoice > 0)
+                    if (_maxHour.To_Invoice != null)
                     {
                         _maxHour.To_Invoice = ((float?)(_maxHour.Amount - _breakTime));
                     }
