@@ -20,7 +20,7 @@ namespace Avalia.Urdal.API.Controllers
     [ServiceFilter(typeof(WebVersionCheckingFilter))]
     [Route("api/[controller]")]
     [ApiController]
-    public class ProjectController : ControllerBase
+    public class ProjectsController : ControllerBase
     {
         private readonly IDBRepository<Project> _project;
         private readonly IErrorTrackerService _errorTrackerService;
@@ -28,7 +28,7 @@ namespace Avalia.Urdal.API.Controllers
         IAuthServices _authServices;
         private readonly IDBRepository<User> _usersRepository;
         private int userId = 0;
-        public ProjectController(IDBRepository<Project> project
+        public ProjectsController(IDBRepository<Project> project
             , IPowerOfficeServices powerOfficeServices, IAuthServices authServices, IErrorTrackerService errorTrackerService
             , ISharePointFolderServices sharePointFolderServices
             , IDBRepository<User> usersRepository
