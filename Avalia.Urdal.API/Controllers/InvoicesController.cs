@@ -1003,6 +1003,14 @@ namespace Avalia.Urdal.API.Controllers
             {
                 numStarts_fromDB = allRecords.Max(x => x.Number ?? numStarts);
             }
+            if (numStarts_fromDB ==0)
+            {
+                numStarts_fromDB = numStarts-1;
+            }
+           else if (numStarts_fromDB < numStarts)
+            {
+                numStarts_fromDB = numStarts;
+            }
             //if (_configuration["AppMode"] == "1")
             //{
             //     if ( numStarts_fromDB< numStarts)
@@ -1011,10 +1019,8 @@ namespace Avalia.Urdal.API.Controllers
             //    }
             //     numStarts_fromDB = numStarts_fromDB + 1;
             //}
-            if (numStarts_fromDB < numStarts)
-            {
-                numStarts_fromDB = numStarts;
-            }
+
+
             numStarts_fromDB = numStarts_fromDB + 1;
             return numStarts_fromDB;
         }
