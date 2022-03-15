@@ -288,7 +288,7 @@ namespace Avalia.Urdal.DAL
         public List<LeaveList> GetLeaveList()
         {
             string query = @"
-                select _hour.Id,_hour.State, _hour.Start_Date,_hour.End_Date,responsible.Name as FullName,aType.Name as AbsenceType from [Hour] as _hour
+                select _hour.Id,_hour.State,isnull(_hour.Break_Hr,0.0) as Break_Hr,isnull(_hour.Amount,0.0) as Amount, _hour.Start_Date,_hour.End_Date,DATEDIFF( DAY,_hour.Start_Date, _hour.End_Date) AS total_days,responsible.Name as FullName,aType.Name as AbsenceType from [Hour] as _hour
                 inner join
                 [User] as responsible on responsible.Id=_hour.User_Id 
                 inner join

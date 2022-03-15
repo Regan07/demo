@@ -1,8 +1,4 @@
 ﻿using Avalia.Urdal.DAL.Models;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Services.Interfaces
 {
@@ -17,6 +13,8 @@ namespace Avalia.Urdal.API.Services.Interfaces
         ChemicalList SyncChemicalListFolder(ChemicalList obj);
         Expertise SyncExpertiseFolder(Expertise obj);
         Event SyncEventsFolder(Event obj);
+        User SyncEmployeeFolder(User obj);
+        Project SyncProjectFolder(Project obj);
         string findHseBaseFolderId();
     }
 }
