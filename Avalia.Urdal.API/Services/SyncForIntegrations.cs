@@ -72,7 +72,7 @@ namespace Avalia.Urdal.API.Services
                     var newContactId = _powerOfficeServices.CreateCustomer(customer);
                     if (newContactId != null)
                     {
-                        customer.External_Id = newContactId.ToString();
+                        customer.External_Id = newContactId;
                     }
                 }
             }
@@ -101,7 +101,7 @@ namespace Avalia.Urdal.API.Services
                     string customerId = _powerOfficeServices.UpdateCustomer(customer);
                     if (customerId != null && string.IsNullOrEmpty(customerId) && string.IsNullOrEmpty(customer.External_Id))
                     {
-                        customer.External_Id = customerId.ToString();
+                        customer.External_Id = customerId;
                         customer = _customersRepository.Update(customer);
                     }
                 }
@@ -141,9 +141,12 @@ namespace Avalia.Urdal.API.Services
                             _customerAddressRepository.Update(customerAddress);
                         }
                     }
-
                 }
 
+                if (_enabledIntegrations.Contains(Integrations.POWEROFFICE))
+                {
+                    _powerOfficeServices.UpdateCustomer(customer);
+                }
             }
 
             return customerAddress;
@@ -199,7 +202,11 @@ namespace Avalia.Urdal.API.Services
 
             if (_enabledIntegrations.Contains(Integrations.POWEROFFICE))
             {
-                //no contact syncing for poweroffice
+                var contactId = _powerOfficeServices.CreateOrUpdateContactPerson(contact);
+                if(contactId != null && contact.PowerOffice_Id == null)
+                {
+                    contact.PowerOffice_Id = contactId;
+                }
             }
             return contact;
         }
@@ -219,7 +226,12 @@ namespace Avalia.Urdal.API.Services
 
             if (_enabledIntegrations.Contains(Integrations.POWEROFFICE))
             {
-                //no contact syncing for poweroffice
+                var contactId = _powerOfficeServices.CreateOrUpdateContactPerson(contact);
+                if (contactId != null && contact.PowerOffice_Id == null)
+                {
+                    contact.PowerOffice_Id = contactId;
+                    contact = _contactsRepository.Update(contact);
+                }
             }
             return contact;
         }
@@ -233,7 +245,7 @@ namespace Avalia.Urdal.API.Services
 
             if (_enabledIntegrations.Contains(Integrations.POWEROFFICE))
             {
-                //no contact syncing for poweroffice
+                _powerOfficeServices.DeleteContactPerson(contact);
             }
             return contact;
         }

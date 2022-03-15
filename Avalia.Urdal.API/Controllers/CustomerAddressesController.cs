@@ -83,9 +83,10 @@ namespace Avalia.Urdal.API.Controllers
         {
             var newObj = _dBRepository.Add(obj);
 
+            UpdateDefaultListItem(newObj);
+
             newObj = syncAddressToTripletex(newObj);
 
-            UpdateDefaultListItem(newObj);
             return newObj;
         }
 
@@ -98,9 +99,9 @@ namespace Avalia.Urdal.API.Controllers
                 
                 var newObj = _dBRepository.Update(obj, parameters);
 
-                newObj = syncAddressToTripletex(newObj);
-
                 UpdateDefaultListItem(newObj);
+
+                newObj = syncAddressToTripletex(newObj);
                 return newObj;
             }
             else

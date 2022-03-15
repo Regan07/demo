@@ -1056,6 +1056,8 @@ namespace Avalia.Urdal.DAL.Models
 
         public virtual string Tripletex_Url { get; set; }
 
+        public virtual string PowerOffice_Id { get; set; }
+
 
     }
 

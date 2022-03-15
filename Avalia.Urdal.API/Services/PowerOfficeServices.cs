@@ -25,17 +25,15 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<DAL.Models.Product> _productManipulations;
         private readonly IDBRepository<DAL.Models.WorkType> _workTypeManipulations;
         /*private readonly IDBRepository<DAL.Models.ProductUnit> _unitManipulations;*/
-        private readonly IDBRepository<Contact> _contactManipulations;
-        private readonly IDBRepository<Invoice> _invoiceManipulations;
         private readonly IDBRepository<DAL.Models.Customer> _customerManipulations;
-        private readonly IDBRepository<ContactAddress> _contactAddressManipulations;
+        private readonly IDBRepository<CustomerAddress> _customerAddressManipulations;
         private readonly IConfiguration _configuration;
         private readonly IErrorTrackerService _errorTrackerService;
         public PowerOfficeServices(IPowerOfficeConfiguration powerOfficeConfiguration,
             IDBRepository<DAL.Models.Product> productManipulations,
             IDBRepository<Contact> contactManipulations,
             IDBRepository<DAL.Models.Customer> customerManipulations,
-            IDBRepository<ContactAddress> contactAddressManipulations,
+            IDBRepository<CustomerAddress> customerAddressManipulations,
             IDBRepository<Invoice> invoiceManipulations,
             IDBRepository<DAL.Models.WorkType> workTypeManipulations,
             IConfiguration configuration,
@@ -45,9 +43,7 @@ namespace Avalia.Urdal.API.Services
             _customerManipulations = customerManipulations;
             _powerOfficeConfiguration = powerOfficeConfiguration;
             _productManipulations = productManipulations;
-            _contactManipulations = contactManipulations;
-            _invoiceManipulations = invoiceManipulations;
-            _contactAddressManipulations = contactAddressManipulations;
+            _customerAddressManipulations = customerAddressManipulations;
             _configuration = configuration;
             _workTypeManipulations = workTypeManipulations;
             _errorTrackerService = errorTrackerService;
@@ -60,40 +56,32 @@ namespace Avalia.Urdal.API.Services
 
         public string CreateCustomer(DAL.Models.Customer customer)
         {
-            if (customer.IsSupplier != null && (bool)customer.IsSupplier)
-            {
-                return AddSupplier(customer).Result.Id.ToString();
-            } else
-            {
-                return AddCustomer(customer).Result.Id.ToString();
-            }
+            return createOrUpdateCustomerOnPo(customer).Result;
         }
 
         public string UpdateCustomer(DAL.Models.Customer customer)
         {
-            if (customer.IsSupplier != null && (bool)customer.IsSupplier)
-            {
-                return UpdateSupplier(customer).Result.Id.ToString();
-            } else
-            {
-                return UpdateContact(customer).Result.Id.ToString();
-            }
+            return createOrUpdateCustomerOnPo(customer).Result;
         }
 
         public bool DeleteCustomer(DAL.Models.Customer customer)
         {
-            if (customer.IsSupplier != null && (bool)customer.IsSupplier)
-            {
-                return DeleteSupplier(customer).Result;
-            } else
-            {
-                return DeleteContact(customer).Result;
-            }
+           return deleteCustomerOnPo(customer).Result;
         }
 
         public bool DeleteCustomers(List<DAL.Models.Customer> customers)
         {
-           return DeleteContacts(customers).Result;
+           return DeleteCustomersOnPo(customers).Result;
+        }
+
+        public string CreateOrUpdateContactPerson(Contact contact)
+        {
+            return createOrUpdateContactPerson(contact).Result.Id.ToString();
+        }
+
+        public bool DeleteContactPerson(Contact contact)
+        {
+            return deleteContactPerson(contact).Result;
         }
            
         public bool ReadProducts()
@@ -200,88 +188,125 @@ namespace Avalia.Urdal.API.Services
             var authorization = await Go.CreateAsync(authorizationSettings);
             return authorization;
         }
-        #region ContactHandlers
+        #region CustomerHandlers
 
-        private async Task<GoApi.Party.Customer> AddCustomer(DAL.Models.Customer customer)
+
+        private async Task<string> createOrUpdateCustomerOnPo(DAL.Models.Customer customer)
         {
             var api = await Authenticate();
-            GoApi.Party.Customer _customer = mapCustomer(customer, null);
-            return api.Customer.Save(_customer);
-        }
-
-        private async Task<GoApi.Party.Customer> UpdateContact(DAL.Models.Customer customerFromDb)
-        {
-            var api = await Authenticate();
-            var customerList = api.Customer.Get().ToList();
-            var getCustomer = customerList.FirstOrDefault(x => x.Id.ToString() == customerFromDb.External_Id);
-            var updateCustomer = mapCustomer(customerFromDb, getCustomer);
-            return api.Customer.Save(updateCustomer);
-        }
-
-        private async Task<bool> DeleteContact(DAL.Models.Customer customer)
-        {
-            var api = await Authenticate();
-            var customerList = api.Customer.Get().ToList();
-            GoApi.Party.Customer deleteCustomerObj = customerList.FirstOrDefault(x => x.Id.ToString() == customer.External_Id);
-            if(deleteCustomerObj != null)
+            if (customer.External_Id == null)
             {
-                return api.Customer.Delete(deleteCustomerObj);
+                //for the first time, check for customer or supplier and create the respective
+                if (customer.IsSupplier != null && (bool)customer.IsSupplier)
+                {
+                    Supplier _supplier = mapSupplier(customer, null);
+                    return api.Supplier.Save(_supplier).Id.ToString();
+                }
+                else
+                {
+
+                    GoApi.Party.Customer _customer = mapCustomer(customer, null);
+                    return api.Customer.Save(_customer).Id.ToString();
+                }
             }
             else
             {
-                return false;
+                //if it is already synced, then need to find the object 
+                long poId = 0;
+                if (long.TryParse(customer.External_Id, out poId))
+                {
+                    var customerObj = api.Customer.Get(poId);
+                    if (customerObj != null)
+                    {
+                        //then this customer
+                        customerObj = mapCustomer(customer, customerObj);
+                        return api.Customer.Save(customerObj).Id.ToString();
+                    }
+                    else
+                    {
+                        //check if this is a supplier
+                        var supplierObj = api.Supplier.Get(poId);
+                        if (supplierObj != null)
+                        {
+                            supplierObj = mapSupplier(customer, supplierObj);
+                            return api.Supplier.Save(supplierObj).Id.ToString();
+                        }
+                    }
+                }
             }
+            return null;
         }
 
-        private async Task<bool> DeleteContacts(List<DAL.Models.Customer> customers)
+        private async Task<bool> deleteCustomerOnPo(DAL.Models.Customer customer)
+        {
+            var api = await Authenticate();
+            long poId = 0;
+            if (customer.External_Id != null && long.TryParse(customer.External_Id, out poId))
+            {
+                var customerObj = api.Customer.Get(poId);
+                if (customerObj != null)
+                {
+                    return api.Customer.Delete(customerObj);
+                }
+                else
+                {
+                    //check if this is a supplier
+                    var supplierObj = api.Supplier.Get(poId);
+                    if (supplierObj != null)
+                    {
+                        return api.Supplier.Delete(supplierObj);
+                    }
+                }
+            }
+            return false;
+        }
+
+        private async Task<bool> DeleteCustomersOnPo(List<DAL.Models.Customer> customers)
         {
             var api = await Authenticate();
             var customerList = api.Customer.Get().ToList();
             var supplierList = api.Supplier.Get().ToList();
             foreach (var customer in customers)
             {
-                if (customer.IsSupplier != null && (bool)customer.IsSupplier)
+                GoApi.Party.Customer deleteCustomerObj = customerList.FirstOrDefault(x => x.Id.ToString() == customer.External_Id);
+                if (deleteCustomerObj != null)
                 {
-                    Supplier deleteCustomerObj = supplierList.FirstOrDefault(x => x.Id.ToString() == customer.External_Id);
-                    if (deleteCustomerObj != null)
-                    {
-                        api.Supplier.Delete(deleteCustomerObj);
-                    }
-                } else
+                    api.Customer.Delete(deleteCustomerObj);
+                }
+                else
                 {
-                    GoApi.Party.Customer deleteCustomerObj = customerList.FirstOrDefault(x => x.Id.ToString() == customer.External_Id);
-                    if (deleteCustomerObj != null)
+                    Supplier deleteSupplierObj = supplierList.FirstOrDefault(x => x.Id.ToString() == customer.External_Id);
+                    if (deleteSupplierObj != null)
                     {
-                        api.Customer.Delete(deleteCustomerObj);
+                        api.Supplier.Delete(deleteSupplierObj);
                     }
                 }
-                
             }
             return true;
         }
 
-        private GoApi.Party.Customer mapCustomer(DAL.Models.Customer customerFromDb, GoApi.Party.Customer customer)
+        private GoApi.Party.Customer mapCustomer(DAL.Models.Customer customerFromDb, GoApi.Party.Customer _customer)
         {
-            
-            GoApi.Party.Customer _customer = customer != null ? customer : new GoApi.Party.Customer();
+            if(_customer == null)
+            {
+                _customer = new GoApi.Party.Customer();
+            }
             _customer.Name = (customerFromDb.Name ?? "");
-            var contactAddresses = _contactAddressManipulations.GetMultiple(x => x.Contact_Id == customerFromDb.Id);
+            var contactAddresses = _customerAddressManipulations.GetMultiple(x => x.Customer_Id == customerFromDb.Id);
             if (contactAddresses != null && contactAddresses.Count > 0)
             {
-                int emailAddressType = _configuration.GetValue<int>("BesokAdddressType");
-                int primaryAddessType = _configuration.GetValue<int>("PrimaryAddressType");
-                var defaultAddress = contactAddresses.FirstOrDefault(x => x.Type == emailAddressType);
+                var defaultAddress = contactAddresses.FirstOrDefault(x => x.Type != null && x.Type == Constants.CUSTOMER_POSTAL_ADDRESS);
                 if (defaultAddress != null)
                 {
                     Address address = new Address();
                     address.Address1 = defaultAddress.Address1;
                     address.Address2 = defaultAddress.Address2;
                     address.City = defaultAddress.City;
-                    address.ZipCode = defaultAddress.Post;
+                    address.ZipCode = defaultAddress.PostCode;
                     address.IsPrimary = true;
                     _customer.MailAddress = address;
                 }
-                var otherAddresses = contactAddresses.Where(x => x.Type == primaryAddessType).ToList();
+                var otherAddresses = contactAddresses.Where(x => x.Type != Constants.CUSTOMER_POSTAL_ADDRESS).ToList();
                 if (otherAddresses != null && otherAddresses.Count > 0)
                 {
                     List<Address> addresses = new List<Address>();
@@ -291,7 +316,7 @@ namespace Avalia.Urdal.API.Services
                         address.Address1 = item.Address1;
                         address.Address2 = item.Address2;
                         address.City = item.City;
-                        address.ZipCode = item.Post;
+                        address.ZipCode = item.PostCode;
                         if (item.IsDefault != null && (bool)item.IsDefault)
                         {
                             address.IsPrimary = true;
@@ -325,62 +350,28 @@ namespace Avalia.Urdal.API.Services
             }
             return _customer;
         }
-        #endregion ContactHandlers
 
-        #region SupplierHandlers
-        private async Task<GoApi.Party.Supplier> AddSupplier(DAL.Models.Customer customer)
-        {
-            var api = await Authenticate();
-            Supplier _supplier = mapSupplier(customer, null);
-            return api.Supplier.Save(_supplier);
-        }
-
-        private async Task<GoApi.Party.Supplier> UpdateSupplier(DAL.Models.Customer customerFromDb)
-        {
-            var api = await Authenticate();
-            var supplierList = api.Supplier.Get().ToList();
-            var getSupplier = supplierList.FirstOrDefault(x => x.Id.ToString() == customerFromDb.External_Id);
-            var updateCustomer = mapSupplier(customerFromDb, getSupplier);
-            return api.Supplier.Save(updateCustomer);
-        }
-
-        private async Task<bool> DeleteSupplier(DAL.Models.Customer customer)
-        {
-            var api = await Authenticate();
-            var supplierList = api.Supplier.Get().ToList();
-            GoApi.Party.Supplier deleteSupplierObj = supplierList.FirstOrDefault(x => x.Id.ToString() == customer.External_Id);
-            if (deleteSupplierObj != null)
-            {
-                return api.Supplier.Delete(deleteSupplierObj);
-            }
-            else
-            {
-                return false;
-            }
-        }
 
         private Supplier mapSupplier(DAL.Models.Customer supplierFromDb, Supplier supplier)
         {
             Supplier _supplier = supplier != null ? supplier : new Supplier();
             _supplier.Name = (supplierFromDb.Name ?? "");
-            var contactAddresses = _contactAddressManipulations.GetMultiple(x => x.Contact_Id == supplierFromDb.Id);
-            if(contactAddresses != null && contactAddresses.Count > 0)
+            var contactAddresses = _customerAddressManipulations.GetMultiple(x => x.Customer_Id == supplierFromDb.Id);
+            if (contactAddresses != null && contactAddresses.Count > 0)
             {
-                int emailAddressType = _configuration.GetValue<int>("BesokAdddressType");
-                int primaryAddessType = _configuration.GetValue<int>("PrimaryAddressType");
-                var defaultAddress = contactAddresses.FirstOrDefault(x => x.Type == emailAddressType);
-                if(defaultAddress != null)
+                var defaultAddress = contactAddresses.FirstOrDefault(x => x.Type != null && x.Type == Constants.CUSTOMER_POSTAL_ADDRESS);
+                if (defaultAddress != null)
                 {
                     Address address = new Address();
                     address.Address1 = defaultAddress.Address1;
                     address.Address2 = defaultAddress.Address2;
                     address.City = defaultAddress.City;
-                    address.ZipCode = defaultAddress.Post;
+                    address.ZipCode = defaultAddress.PostCode;
                     address.IsPrimary = true;
                     _supplier.MailAddress = address;
                 }
-                var otherAddresses = contactAddresses.Where(x => x.Type == primaryAddessType).ToList();
-                if(otherAddresses != null && otherAddresses.Count > 0)
+                var otherAddresses = contactAddresses.Where(x => x.Type != Constants.CUSTOMER_POSTAL_ADDRESS).ToList();
+                if (otherAddresses != null && otherAddresses.Count > 0)
                 {
                     List<Address> addresses = new List<Address>();
                     foreach (var item in otherAddresses)
@@ -389,12 +380,12 @@ namespace Avalia.Urdal.API.Services
                         address.Address1 = item.Address1;
                         address.Address2 = item.Address2;
                         address.City = item.City;
-                        address.ZipCode = item.Post;
-                        if(item.IsDefault != null && (bool)item.IsDefault)
+                        address.ZipCode = item.PostCode;
+                        if (item.IsDefault != null && (bool)item.IsDefault)
                         {
                             address.IsPrimary = true;
                         }
-                        
+
                         addresses.Add(address);
                     }
                     _supplier.StreetAddresses = addresses;
@@ -404,7 +395,7 @@ namespace Avalia.Urdal.API.Services
             _supplier.WebsiteUrl = supplierFromDb.Website;
             _supplier.EmailAddress = supplierFromDb.Email;
             _supplier.PhoneNumber = supplierFromDb.Phone;
-            if(supplierFromDb.Customer_Type != null && supplierFromDb.Customer_Type == Constants.CUSTOMER_TYPE_PRIVATE.ToString())
+            if (supplierFromDb.Customer_Type != null && supplierFromDb.Customer_Type == Constants.CUSTOMER_TYPE_PRIVATE.ToString())
             {
                 _supplier.IsPerson = true;
                 _supplier.FirstName = ""; // customerFromDb.FirstName ??
@@ -422,7 +413,79 @@ namespace Avalia.Urdal.API.Services
             }
             return _supplier;
         }
-        #endregion SupplierHandlers
+
+        #endregion CustomerHandlers
+
+        #region ContactPerson
+
+        private async Task<ContactPerson> createOrUpdateContactPerson(Contact contact)
+        {
+            var customerObj = _customerManipulations.GetById(contact.Customer_Id);
+            if(customerObj != null)
+            {
+                var api = await Authenticate();
+                long poCustomerId = 0;
+                if (long.TryParse(customerObj.External_Id, out poCustomerId))
+                {
+                    var poCustomerObj = api.Customer.Get(poCustomerId);
+                    if (poCustomerObj != null)
+                    {
+                        ContactPerson contactPerson = null;
+                        long poContactId = 0;
+                        if (poCustomerObj != null && contact.PowerOffice_Id != null && long.TryParse(contact.PowerOffice_Id, out poContactId))
+                        {
+                            contactPerson = api.Customer.ContactPerson.Get(poCustomerObj, poContactId);
+                        }
+
+                        var mappedPoContact = mapContactPerson(contact, contactPerson);
+                        return api.Customer.ContactPerson.Save(poCustomerObj, mappedPoContact);
+                    }
+                }
+            }
+            return null;
+        }
+
+        private async Task<bool> deleteContactPerson(Contact contact)
+        {
+            var customerObj = _customerManipulations.GetById(contact.Customer_Id);
+            if (customerObj != null)
+            {
+                var api = await Authenticate();
+                long poCustomerId = 0;
+                if(long.TryParse(customerObj.External_Id, out poCustomerId))
+                {
+                    var poCustomerObj = api.Customer.Get(poCustomerId);
+                    long poContactId = 0;
+                    if (poCustomerObj != null && long.TryParse(contact.PowerOffice_Id, out poContactId))
+                    {
+                        ContactPerson contactPerson = api.Customer.ContactPerson.Get(poCustomerObj, poContactId);
+                        if (contactPerson != null)
+                        {
+                            return api.Customer.ContactPerson.Delete(poCustomerObj, contactPerson);
+                        }
+                    }
+                }
+                
+            }
+            return false;
+        }
+
+        private ContactPerson mapContactPerson(Contact contact, ContactPerson contactPerson)
+        {
+            if(contactPerson == null)
+            {
+                contactPerson = new ContactPerson();
+            }
+            contactPerson.FirstName = contact.FirstName;
+            contactPerson.LastName = contact.LastName;
+            contactPerson.PhoneNumber = contact.MobilePhone;
+            contactPerson.EmailAddress = contact.Email;
+            contactPerson.IsActive = contact.IsActive;
+
+            return contactPerson;
+        }
+
+        #endregion
 
         #region InvoiceHandlers
         private async Task<OutgoingInvoice> CreateInvoice(Invoice invoice)//, OutgoingInvoiceStatus status
