@@ -975,34 +975,47 @@ namespace Avalia.Urdal.API.Controllers
         private int GetInvoiceOrCreditNoteNumber()
         {
             int numStarts = 0;
-            if (_configuration["AppMode"] == "1")
+            //if (_configuration["AppMode"] == "1")
+            //{
+
+            //    try
+            //    {
+            //        numStarts = Convert.ToInt32(_configuration["PO_InvoiceOrCreditNote_StartNumber"]); // 30000;
+            //    }
+            //    catch
+            //    {
+
+            //        numStarts = 0;
+            //    }
+            //}
+            try
             {
-               
-                try
-                {
-                    numStarts = Convert.ToInt32(_configuration["PO_InvoiceOrCreditNote_StartNumber"]); // 30000;
-                }
-                catch
-                {
-
-                    numStarts = 0;
-                }
+                numStarts = Convert.ToInt32(_configuration["PO_InvoiceOrCreditNote_StartNumber"]); // 30000;
             }
+            catch
+            {
 
+                numStarts = 0;
+            }
             int numStarts_fromDB = 0;
             var allRecords = _dBRepository.GetAll();
             if (allRecords != null && allRecords.Count > 0)
             {
                 numStarts_fromDB = allRecords.Max(x => x.Number ?? numStarts);
             }
-            if (_configuration["AppMode"] == "1")
+            //if (_configuration["AppMode"] == "1")
+            //{
+            //     if ( numStarts_fromDB< numStarts)
+            //    {
+            //        numStarts_fromDB = numStarts;
+            //    }
+            //     numStarts_fromDB = numStarts_fromDB + 1;
+            //}
+            if (numStarts_fromDB < numStarts)
             {
-                 if ( numStarts_fromDB< numStarts)
-                {
-                    numStarts_fromDB = numStarts;
-                }
-                 numStarts_fromDB = numStarts_fromDB + 1;
+                numStarts_fromDB = numStarts;
             }
+            numStarts_fromDB = numStarts_fromDB + 1;
             return numStarts_fromDB;
         }
 
