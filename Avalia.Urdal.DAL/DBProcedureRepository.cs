@@ -2,6 +2,7 @@
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
 using Avalia.Urdal.DTO.DashbaordCalender;
+using Avalia.Urdal.DTO.Project;
 using Avalia.Urdal.DTO.ToDo;
 using Dapper;
 using Microsoft.Extensions.Configuration;
@@ -38,7 +39,15 @@ namespace Avalia.Urdal.DAL
         {
             return _con.Query<OrderPaginationModel>("P_PaginateOrders", parameters, commandType: CommandType.StoredProcedure).ToList();
         }
+        public int GetProjectsPaginationCount(DynamicParameters parameters)
+        {
+            return _con.Query<int>("P_GetProjectPaginationTotalCount", parameters, commandType: CommandType.StoredProcedure).FirstOrDefault();
+        }
 
+        public List<ProjectPaginationModel> PaginateProjects(DynamicParameters parameters)
+        {
+            return _con.Query<ProjectPaginationModel>("P_PaginateProjects", parameters, commandType: CommandType.StoredProcedure).ToList();
+        }
         public int GetOrdersPaginationCountForPwa(DynamicParameters parameters)
         {
             return _con.Query<int>("P_GetOrderPaginationTotalCountForPWA", parameters, commandType: CommandType.StoredProcedure).FirstOrDefault();
