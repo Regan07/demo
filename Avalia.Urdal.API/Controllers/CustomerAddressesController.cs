@@ -85,7 +85,7 @@ namespace Avalia.Urdal.API.Controllers
 
             UpdateDefaultListItem(newObj);
 
-            newObj = syncAddressToTripletex(newObj);
+            newObj = syncAddressForIntegrations(newObj);
 
             return newObj;
         }
@@ -101,7 +101,7 @@ namespace Avalia.Urdal.API.Controllers
 
                 UpdateDefaultListItem(newObj);
 
-                newObj = syncAddressToTripletex(newObj);
+                newObj = syncAddressForIntegrations(newObj);
                 return newObj;
             }
             else
@@ -138,7 +138,7 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
-        private CustomerAddress syncAddressToTripletex(CustomerAddress customerAddress)
+        private CustomerAddress syncAddressForIntegrations(CustomerAddress customerAddress)
         {
             var customerObj = _customersRepository.GetById(customerAddress.Customer_Id);
             if (customerObj != null)

@@ -14,7 +14,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
 
         Contact On_ContactCreate(Contact contact);
         Contact On_ContactUpdate(Contact contact);
-
+        Contact On_ContactDelete(Contact contact);
 
         Product On_ProductCreate(Product product);
         Product On_ProductUpdate(Product product);

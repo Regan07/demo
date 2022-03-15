@@ -76,7 +76,15 @@ namespace Avalia.Urdal.API.Services
 
         public string CreateOrUpdateContactPerson(Contact contact)
         {
-            return createOrUpdateContactPerson(contact).Result.Id.ToString();
+            var result = createOrUpdateContactPerson(contact).Result;
+            if(result != null)
+            {
+                return result.Id.ToString();
+            }
+            else
+            {
+                return null;
+            }
         }
 
         public bool DeleteContactPerson(Contact contact)
@@ -215,14 +223,24 @@ namespace Avalia.Urdal.API.Services
                 long poId = 0;
                 if (long.TryParse(customer.External_Id, out poId))
                 {
-                    var customerObj = api.Customer.Get(poId);
-                    if (customerObj != null)
+                    bool isCustomer = false;
+                    try
                     {
-                        //then this customer
-                        customerObj = mapCustomer(customer, customerObj);
-                        return api.Customer.Save(customerObj).Id.ToString();
+                        var customerObj = api.Customer.Get(poId);
+                        if (customerObj != null)
+                        {
+                            //then this customer
+                            isCustomer = true;
+                            customerObj = mapCustomer(customer, customerObj);
+                            return api.Customer.Save(customerObj).Id.ToString();
+                        }
                     }
-                    else
+                    catch (Exception ex)
+                    {
+
+                    }
+
+                    if(!isCustomer)
                     {
                         //check if this is a supplier
                         var supplierObj = api.Supplier.Get(poId);
@@ -243,12 +261,22 @@ namespace Avalia.Urdal.API.Services
             long poId = 0;
             if (customer.External_Id != null && long.TryParse(customer.External_Id, out poId))
             {
-                var customerObj = api.Customer.Get(poId);
-                if (customerObj != null)
+                bool isCustomer = false;
+                try
                 {
-                    return api.Customer.Delete(customerObj);
+                    var customerObj = api.Customer.Get(poId);
+                    if (customerObj != null)
+                    {
+                        isCustomer = true;
+                        return api.Customer.Delete(customerObj);
+                    }
                 }
-                else
+                catch(Exception ex)
+                {
+
+                }
+
+                if(!isCustomer)
                 {
                     //check if this is a supplier
                     var supplierObj = api.Supplier.Get(poId);
@@ -427,18 +455,44 @@ namespace Avalia.Urdal.API.Services
                 long poCustomerId = 0;
                 if (long.TryParse(customerObj.External_Id, out poCustomerId))
                 {
-                    var poCustomerObj = api.Customer.Get(poCustomerId);
-                    if (poCustomerObj != null)
+                    bool isCustomer = false;
+                    try
                     {
-                        ContactPerson contactPerson = null;
-                        long poContactId = 0;
-                        if (poCustomerObj != null && contact.PowerOffice_Id != null && long.TryParse(contact.PowerOffice_Id, out poContactId))
+                        var poCustomerObj = api.Customer.Get(poCustomerId);
+                        if (poCustomerObj != null)
                         {
-                            contactPerson = api.Customer.ContactPerson.Get(poCustomerObj, poContactId);
-                        }
+                            isCustomer = true;
+                            ContactPerson contactPerson = null;
+                            long poContactId = 0;
+                            if (poCustomerObj != null && contact.PowerOffice_Id != null && long.TryParse(contact.PowerOffice_Id, out poContactId))
+                            {
+                                contactPerson = api.Customer.ContactPerson.Get(poCustomerObj, poContactId);
+                            }
 
-                        var mappedPoContact = mapContactPerson(contact, contactPerson);
-                        return api.Customer.ContactPerson.Save(poCustomerObj, mappedPoContact);
+                            var mappedPoContact = mapContactPerson(contact, contactPerson);
+                            return api.Customer.ContactPerson.Save(poCustomerObj, mappedPoContact);
+                        }
+                    }
+                    catch(Exception ex)
+                    {
+                        
+                    }
+                    
+                    if(!isCustomer)
+                    {//if the customer obj is empty then try with supplier
+                        var poSupplierObj = api.Supplier.Get(poCustomerId);
+                        if(poSupplierObj != null)
+                        {
+                            ContactPerson contactPerson = null;
+                            long poContactId = 0;
+                            if (poSupplierObj != null && contact.PowerOffice_Id != null && long.TryParse(contact.PowerOffice_Id, out poContactId))
+                            {
+                                contactPerson = api.Supplier.ContactPerson.Get(poSupplierObj, poContactId);
+                            }
+
+                            var mappedPoContact = mapContactPerson(contact, contactPerson);
+                            return api.Supplier.ContactPerson.Save(poSupplierObj, mappedPoContact);
+                        }
                     }
                 }
             }
@@ -454,14 +508,40 @@ namespace Avalia.Urdal.API.Services
                 long poCustomerId = 0;
                 if(long.TryParse(customerObj.External_Id, out poCustomerId))
                 {
-                    var poCustomerObj = api.Customer.Get(poCustomerId);
+                    
                     long poContactId = 0;
-                    if (poCustomerObj != null && long.TryParse(contact.PowerOffice_Id, out poContactId))
+                    if (long.TryParse(contact.PowerOffice_Id, out poContactId))
                     {
-                        ContactPerson contactPerson = api.Customer.ContactPerson.Get(poCustomerObj, poContactId);
-                        if (contactPerson != null)
+                        bool isCustomer = false;
+                        try
                         {
-                            return api.Customer.ContactPerson.Delete(poCustomerObj, contactPerson);
+                            var poCustomerObj = api.Customer.Get(poCustomerId);
+                            if (poCustomerObj != null)
+                            {
+                                isCustomer = true;
+                                ContactPerson contactPerson = api.Customer.ContactPerson.Get(poCustomerObj, poContactId);
+                                if (contactPerson != null)
+                                {
+                                    return api.Customer.ContactPerson.Delete(poCustomerObj, contactPerson);
+                                }
+                            }
+                        }
+                        catch(Exception ex)
+                        {
+
+                        }
+
+                        if(!isCustomer)
+                        {
+                            var poSupplierObj = api.Supplier.Get(poCustomerId);
+                            if(poSupplierObj != null)
+                            {
+                                ContactPerson contactPerson = api.Supplier.ContactPerson.Get(poSupplierObj, poContactId);
+                                if (contactPerson != null)
+                                {
+                                    return api.Supplier.ContactPerson.Delete(poSupplierObj, contactPerson);
+                                }
+                            }
                         }
                     }
                 }

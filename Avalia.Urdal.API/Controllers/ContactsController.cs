@@ -103,7 +103,11 @@ namespace Avalia.Urdal.API.Controllers
             var obj = _dBRepository.GetSingle(x => x.Id == id);
             if (obj != null)
             {
-                return _dBRepository.Delete(obj);
+                _dBRepository.Delete(obj);
+
+                _syncForIntegrations.On_ContactDelete(obj);
+
+                return true;
             }
             else
             {
@@ -120,7 +124,12 @@ namespace Avalia.Urdal.API.Controllers
                 var contacts = _dBRepository.GetMultiple(x => ids.ids.Contains(x.Id));
                 if (contacts != null && contacts.Count > 0)
                 {
-                    _dBRepository.DeleteMultiple(x => ids.ids.Contains(x.Id));
+                    foreach (var contact in contacts)
+                    {
+                        _dBRepository.Delete(contact);
+                        _syncForIntegrations.On_ContactDelete(contact);
+                    }
+                   
                     return true;
                 }   
                 else
