@@ -14,6 +14,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Expertise SyncExpertiseFolder(Expertise obj);
         Event SyncEventsFolder(Event obj);
         User SyncEmployeeFolder(User obj);
+        Project SyncProjectFolder(Project obj);
         string findHseBaseFolderId();
     }
 }
