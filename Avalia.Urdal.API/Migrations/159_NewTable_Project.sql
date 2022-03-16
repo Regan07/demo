@@ -1,3 +1,5 @@
+IF OBJECT_ID(N'dbo.Project', N'U') IS NOT NULL  
+   DROP TABLE [dbo].[Project];  
 Go
 CREATE TABLE [dbo].[Project](
 	[Id] [int] IDENTITY(1,1) NOT NULL,
