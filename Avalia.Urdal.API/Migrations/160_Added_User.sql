@@ -14,6 +14,3 @@ Go
 Go
 ALTER TABLE [Project]
 ADD Tripletex_Id  varchar(100) null,Tripletex_Url varchar(1000) null
-GO
-ALTER TABLE Project
-ADD CONSTRAINT UC_ProjectNumber UNIQUE (Number);
