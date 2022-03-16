@@ -1,4 +1,11 @@
+GO
+IF EXISTS (select * from dbo.sysobjects where id = object_id(N'[dbo].[P_GetProjectPaginationTotalCount]') and OBJECTPROPERTY(id, N'IsProcedure') = 1)
+DROP PROCEDURE [dbo].[P_GetProjectPaginationTotalCount]
+
 Go
+IF EXISTS (select * from dbo.sysobjects where id = object_id(N'[dbo].[P_PaginateProjects]') and OBJECTPROPERTY(id, N'IsProcedure') = 1)
+DROP PROCEDURE [dbo].[P_PaginateProjects]
+GO
 -- =============================================  
 CREATE PROCEDURE [dbo].[P_GetProjectPaginationTotalCount]  
  -- Add the parameters for the stored procedure here  
