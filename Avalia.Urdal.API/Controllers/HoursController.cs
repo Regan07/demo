@@ -248,7 +248,7 @@ namespace Avalia.Urdal.API.Controllers
             return results;
         }
         [HttpPost]
-        [Route("filter_time")]
+        [Route("filter_timer")]
         public ActionResult<List<HourDetailModel>> Filte_Timer([FromServices] IDBRepository<Order> ordersRepository, HoursFilter filter)
         {
             Context context = _authServices.GetContext();
@@ -275,6 +275,7 @@ namespace Avalia.Urdal.API.Controllers
 
             //_authServices.GetUserId();
             hours = _dBProcedureManipulations.GetHoursWithFilters(parameters);
+            hours = hours.Where(x => x.State != "not_delivered").ToList();
             //var _checkPM= ordersRepository.GetById()
             if (!_authServices.IsAdmin())
             {
