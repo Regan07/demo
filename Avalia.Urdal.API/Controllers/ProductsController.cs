@@ -76,7 +76,7 @@ namespace Avalia.Urdal.API.Controllers
             }
             else
             {
-                return true;//if the product does not exists, return true
+                return true;//That's mean this company is not using PO and product number is available 
             }
         }
 
@@ -161,10 +161,8 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         public ActionResult<Product> Post(Product obj)
         {
-
             // sync to integrations
             obj = _syncForIntegrations.On_ProductCreate(obj);
-
             var newObj = _dBRepository.Add(obj);
             return newObj;
         }
@@ -176,10 +174,8 @@ namespace Avalia.Urdal.API.Controllers
             if (obj != null)
             {
                 var newObj = _dBRepository.Update(obj, parameters);
-
                 //sync for integrations
                 newObj = _syncForIntegrations.On_ProductUpdate(newObj);
-                
                 return newObj;
             }
             else
@@ -195,7 +191,6 @@ namespace Avalia.Urdal.API.Controllers
             if (obj != null)
             {
                 _syncForIntegrations.On_ProductDelete(obj);
-                
                 return _dBRepository.Delete(obj);
             }
             else
@@ -213,7 +208,6 @@ namespace Avalia.Urdal.API.Controllers
                 var products = _dBRepository.GetMultiple(x => ids.ids.Contains(x.Id));
                 if (products != null && products.Count > 0)
                 {
-
                     _syncForIntegrations.On_ProductDelete(products);
 
                     _productAttachmentRepository.GetMultiple(x => ids.ids.Contains(x.ProductId));

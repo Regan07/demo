@@ -499,7 +499,6 @@ namespace Avalia.Urdal.API.Controllers
                 }
 
                 newObj = _syncForIntegrations.SyncInvoice(newObj);
-
                 return newObj;
             }
             else

@@ -33,7 +33,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Order> _orderRepository;
         private readonly IDBRepository<Invoice> _invoicesRepository;
         private readonly ILoggerManager _logger;
-        private string _sessionToken = string.Empty;
+        //private string _sessionToken = string.Empty;
         private readonly int _fetchTripletexRecordsCount = 10000;
         private TripletexSetting tripletexConfiguration;
         private readonly string _tripletexDateFormat = "yyyy-MM-dd";
@@ -69,14 +69,17 @@ namespace Avalia.Urdal.API.Services
 
             var tripletexConfigurations = _tripletexSettingRepository.GetAll();
             tripletexConfiguration = tripletexConfigurations.FirstOrDefault();
-            if (tripletexConfiguration == null) throw new Exception("Tripletex configurations are missing!");
+            
+        }
 
+        private string returnSessionToken()
+        {
             var token = GetSessionToken(0);
             if (string.IsNullOrEmpty(token))
             {
                 throw new Exception("Tripletex authentication failed!");
             }
-            _sessionToken = token;
+            return token;
         }
 
         #region Events
@@ -84,7 +87,7 @@ namespace Avalia.Urdal.API.Services
         {
             _logger.LogInfo("empl token :" + tripletexConfiguration.Employee_Token);
             string url = tripletexConfiguration.Api_Url + "/event/subscription";
-            var response = MakeGETRequest(url, _sessionToken);
+            var response = MakeGETRequest(url, returnSessionToken());
             return response;
         }
 
@@ -94,7 +97,7 @@ namespace Avalia.Urdal.API.Services
             foreach (var item in eventsList)
             {
                 string url = tripletexConfiguration.Api_Url + "/event/subscription";
-                var response = MakePOSTORPUTRequest(url, _sessionToken, item);
+                var response = MakePOSTORPUTRequest(url, returnSessionToken(), item);
                 Thread.Sleep(5000);//wait for 5 secs
             }
             return true;
@@ -192,7 +195,7 @@ namespace Avalia.Urdal.API.Services
 
         public List<T> GetTripletexEntities<T>(string url)
         {
-            var response = MakeGETRequest(url, _sessionToken);
+            var response = MakeGETRequest(url, returnSessionToken());
             var records = JsonConvert.DeserializeObject<TripletexListResponse<T>>(response);
             if (records != null && records.values != null)
             {
@@ -210,7 +213,7 @@ namespace Avalia.Urdal.API.Services
             {
                 url = $"https://{url}";
             }
-            var response = MakeGETRequest(url, _sessionToken);
+            var response = MakeGETRequest(url, returnSessionToken());
             var record = JsonConvert.DeserializeObject<TripletexResponse<T>>(response);
             return record;
         }
@@ -226,6 +229,7 @@ namespace Avalia.Urdal.API.Services
 
         public TripletexCustomer SyncCustomer(Customer customer)
         {
+            string _sessionToken = returnSessionToken();
             var tripletexCustomer = mapCustomerToTripletexCustomer(customer);
             string response = string.Empty;
             string url = tripletexConfiguration.Api_Url + "/customer";
@@ -335,7 +339,7 @@ namespace Avalia.Urdal.API.Services
                 if (int.TryParse(contact.Tripletex_Id, out id))
                 {
                     string url = tripletexConfiguration.Api_Url + "/customer/" + id;
-                    MakeDELETERequest(url, _sessionToken);
+                    MakeDELETERequest(url, returnSessionToken());
                 }
             }
         }
@@ -345,7 +349,7 @@ namespace Avalia.Urdal.API.Services
             if (id > 0)
             {
                 string url = tripletexConfiguration.Api_Url + "/event/subscription/" + id;
-                MakeDELETERequest(url, _sessionToken);
+                MakeDELETERequest(url, returnSessionToken());
             }
         }
 
@@ -535,6 +539,7 @@ namespace Avalia.Urdal.API.Services
 
         public TripletexContact SyncContact(Contact contact)
         {
+            string _sessionToken = returnSessionToken();
             var tripletexContact = mapContactToTripletexContact(contact);
             string response = string.Empty;
             string url = tripletexConfiguration.Api_Url + "/contact";
@@ -626,7 +631,7 @@ namespace Avalia.Urdal.API.Services
 
         public TripletexProductSyncResult SyncProduct(Product product)
         {
-
+            string _sessionToken = returnSessionToken();
             var tripletexProduct = mapProductToTripletexProduct(product);
             string response = string.Empty;
             string url = tripletexConfiguration.Api_Url + "/product";
@@ -681,7 +686,7 @@ namespace Avalia.Urdal.API.Services
                 if (int.TryParse(product.Tripletex_Id, out id))
                 {
                     string url = tripletexConfiguration.Api_Url + "/product/" + id;
-                    MakeDELETERequest(url, _sessionToken);
+                    MakeDELETERequest(url, returnSessionToken());
                 }
             }
         }
@@ -864,7 +869,7 @@ namespace Avalia.Urdal.API.Services
             {
                 url = url + $"?commonCode={code}";
             }
-            var response = MakeGETRequest(url, _sessionToken);
+            var response = MakeGETRequest(url, returnSessionToken());
             var records = JsonConvert.DeserializeObject<TripletexListResponse<T>>(response);
             if (records != null && records.values != null)
             {
@@ -970,6 +975,7 @@ namespace Avalia.Urdal.API.Services
             string response = string.Empty;
             var tripletexOrder = mapOrderToTripletexOrder(order);
             var url = tripletexConfiguration.Api_Url + "/order";
+            string _sessionToken = returnSessionToken();
             if (tripletexOrder.id == 0)
             {
                 response = MakePOSTORPUTRequest(url, _sessionToken, tripletexOrder);
@@ -1005,7 +1011,7 @@ namespace Avalia.Urdal.API.Services
                 if (int.TryParse(order.Tripletex_Id, out id))
                 {
                     string url = tripletexConfiguration.Api_Url + "/order/" + id;
-                    MakeDELETERequest(url, _sessionToken);
+                    MakeDELETERequest(url, returnSessionToken());
                 }
             }
         }
@@ -1014,7 +1020,7 @@ namespace Avalia.Urdal.API.Services
         {
             var allProducts = _productsRepository.GetAll();
             var vatTypes = GetTripletexEntities<TripletexVatType>(tripletexConfiguration.Api_Url + "/ledger/vatType");
-
+            string _sessionToken = returnSessionToken();
             foreach (var orderProduct in orderProducts)
             {
                 var productObj = allProducts.FirstOrDefault(x => x.Id == orderProduct.Product_Id);
@@ -1068,7 +1074,7 @@ namespace Avalia.Urdal.API.Services
                 if (int.TryParse(orderProduct.Tripletex_Id, out id))
                 {
                     string url = tripletexConfiguration.Api_Url + "/order/orderline/" + id;
-                    MakeDELETERequest(url, _sessionToken);
+                    MakeDELETERequest(url, returnSessionToken());
                 }
             }
         }
@@ -1337,7 +1343,7 @@ namespace Avalia.Urdal.API.Services
 
         public Invoice SyncInvoice(Invoice invoice)
         {
-
+            string _sessionToken = returnSessionToken();
             var orderObj = _orderRepository.GetById(invoice.Order_Id);
 
             var tripletexOrder = mapOrderToTripletexOrder(orderObj);
@@ -1478,6 +1484,12 @@ namespace Avalia.Urdal.API.Services
 
         private string GetSessionToken(int userId)
         {
+
+            if (tripletexConfiguration == null || string.IsNullOrEmpty(tripletexConfiguration.Api_Url) || string.IsNullOrEmpty(tripletexConfiguration.Employee_Token) || string.IsNullOrEmpty(tripletexConfiguration.Consumer_Token))
+            {
+                throw new Exception("Tripletex configurations are missing!");
+            }
+
             string token = null;
             if (!string.IsNullOrEmpty(tripletexConfiguration.Session_Token) && tripletexConfiguration.Session_Token_Valid_Till != null)
             {

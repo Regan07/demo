@@ -95,7 +95,6 @@ namespace Avalia.Urdal.API.Controllers
             obj = sharePointFolderServices.SyncCustomerFolder(obj);
             // sync to integrations
             obj = _syncForIntegrations.On_CustomerCreate(obj);
-
             var newObj = _dBRepository.Add(obj);
             return newObj;
         }
@@ -120,7 +119,6 @@ namespace Avalia.Urdal.API.Controllers
 
                 //sync to integrations
                 newObj = _syncForIntegrations.On_CustomerUpdate(newObj);
-
                 return newObj;
             }
             else
@@ -165,7 +163,6 @@ namespace Avalia.Urdal.API.Controllers
                 }
 
                 _syncForIntegrations.On_CustomerDelete(obj);
-
                 return _dBRepository.Delete(obj);
             }
             else

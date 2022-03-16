@@ -228,12 +228,25 @@ namespace Avalia.Urdal.DAL
            
             string query = @"select ord.Id as eventId,ord.Number, responsible.Id as resourceId,responsible.Name as Title, ord.StartDate,ISNULL( ord.EndDate, ord.StartDate) as EndDate from [Order]  ord
             inner join
-            [User] as responsible on responsible.Id=ord.Responsible_Id and ord.Responsible_Id<>0 and ord.StartDate is not null ";
+            [User] as responsible on responsible.Id=ord.Responsible_Id and ord.Responsible_Id<>0 and ord.StartDate is not null {startDateQuery} 
+            union all
+            select ord.Id as eventId,ord.Number, participantUser.Id as resourceId,participantUser.Name as Title, ord.StartDate,ISNULL( ord.EndDate, ord.StartDate) as EndDate from [Order]  ord
+            inner join
+			OrderParticipantStatus as ordParticipant on ordParticipant.OrderId=ord.Id
+			inner join
+            [User] as participantUser on participantUser.Id=ordParticipant.UserId 
+			and  ord.StartDate is not null  {startDateQuery}";
             if (!string.IsNullOrEmpty(startDate) && !string.IsNullOrEmpty(endDate))
-            {
-                query = query + " and  year(ord.StartDate) >= (year(@startDate)-1) and year(ISNULL(ord.EndDate, ord.StartDate))<= (year(@endDate)+1)  ";
+            { 
+                string _filter = " and  year(ord.StartDate) >= (year(@startDate)-1)  ";
+                query = query.Replace("{startDateQuery}",_filter) ;
+
                 parameters.Add("@startDate", startDate);
-                parameters.Add("@endDate", endDate);
+               // parameters.Add("@endDate", endDate);
+            }
+            else
+            {
+                query.Replace("{startDateQuery}", " ");
             }
             query = query + " order by responsible.Name,ord.StartDate asc";
             return _con.Query<ProjectResourceCalendar_dbresult>(query, parameters, commandType: CommandType.Text).ToList();
@@ -248,19 +261,25 @@ namespace Avalia.Urdal.DAL
 
             string query = @"select ord.Id as eventId,ord.Number, responsible.Id as resourceId,responsible.Name as Title, ord.StartDate,ISNULL( ord.EndDate, ord.StartDate) as EndDate from [Order]  ord
                     inner join
-                    [User] as responsible on responsible.Id=ord.Responsible_Id  and ord.StartDate is not null  and ord.Responsible_Id=@UserId
+                    [User] as responsible on responsible.Id=ord.Responsible_Id  and ord.StartDate is not null  and ord.Responsible_Id=@UserId {startDateQuery} 
                         union all
                 select ord.Id as eventId,ord.Number, participantUser.Id as resourceId,participantUser.Name as Title, ord.StartDate,ISNULL( ord.EndDate, ord.StartDate) as EndDate from [Order]  ord
                             inner join
 			                OrderParticipantStatus as ordParticipant on ordParticipant.OrderId=ord.Id
 			                inner join
                             [User] as participantUser on participantUser.Id=ordParticipant.UserId 
-			                and ord.Responsible_Id<>0 and ord.StartDate is not null and ordParticipant.UserId=@UserId ";
+			                and  ord.StartDate is not null and ordParticipant.UserId=@UserId {startDateQuery} ";
             if (!string.IsNullOrEmpty(startDate) && !string.IsNullOrEmpty(endDate))
             {
-                query = query + " and  year(ord.StartDate) >= (year(@startDate)-1) and year(ISNULL(ord.EndDate, ord.StartDate))<= (year(@endDate)+1)  ";
+                string _filter = " and  year(ord.StartDate) >= (year(@startDate)-1)   ";
+                query = query.Replace("{startDateQuery}", _filter);
+
                 parameters.Add("@startDate", startDate);
-                parameters.Add("@endDate", endDate);
+               // parameters.Add("@endDate", endDate);
+            }
+            else
+            {
+                query.Replace("{startDateQuery}", " ");
             }
             parameters.Add("@UserId", userId);
             query = query + " order by responsible.Name,ord.StartDate asc";
@@ -269,7 +288,7 @@ namespace Avalia.Urdal.DAL
         public List<LeaveList> GetLeaveList()
         {
             string query = @"
-                select _hour.Id,_hour.State, _hour.Start_Date,_hour.End_Date,responsible.Name as FullName,aType.Name as AbsenceType from [Hour] as _hour
+                select _hour.Id,_hour.State,isnull(_hour.Break_Hr,0.0) as Break_Hr,isnull(_hour.Amount,0.0) as Amount, _hour.Start_Date,_hour.End_Date,DATEDIFF( DAY,_hour.Start_Date, _hour.End_Date) AS total_days,responsible.Name as FullName,aType.Name as AbsenceType from [Hour] as _hour
                 inner join
                 [User] as responsible on responsible.Id=_hour.User_Id 
                 inner join

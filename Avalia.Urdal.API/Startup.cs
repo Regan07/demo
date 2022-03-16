@@ -40,6 +40,7 @@ using Avalia.Urdal.API.Models.CoBuilder.Configurations;
 using Avalia.Urdal.API.Services.CoBuilder;
 using Avalia.Urdal.API.Services.CoBuilder.CoBuilderToken;
 using Avalia.Urdal.API.Services.UserAccess;
+using Avalia.Urdal.API.Services.Hours;
 //using Quartz;
 
 namespace Avalia.Urdal.API
@@ -156,7 +157,7 @@ namespace Avalia.Urdal.API
             services.AddScoped<ICoBuilderTokenService, CoBuilderTokenService>();
             services.AddScoped<ITripletexServices, TripletexServices>();
             services.AddScoped<ISyncForIntegrations, SyncForIntegrations>();
-
+            services.AddScoped<IHoursService, HoursService>();
             //db entities
             services.AddScoped<IAllChartsProcedureRepository, AllChartsProcedureRepository>();
             services.AddScoped<IDBProcedureRepository, DBProcedureRepository>();
@@ -268,6 +269,9 @@ namespace Avalia.Urdal.API
 
             services.AddScoped<IDBRepository<ProductPriceList>, DBRepository<ProductPriceList>>();
             services.AddScoped<IPDOData<ProductPriceList>, PDOData<ProductPriceList>>();
+
+            services.AddScoped<IDBRepository<Project>, DBRepository<Project>>();
+            services.AddScoped<IPDOData<Project>, PDOData<Project>>();
 
             services.AddScoped<IDBRepository<CheckList>, DBRepository<CheckList>>();
             services.AddScoped<IPDOData<CheckList>, PDOData<CheckList>>();

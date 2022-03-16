@@ -72,7 +72,6 @@ namespace Avalia.Urdal.API.Controllers
                     throw new Exception("Arbeidstype med samme nummer eksisterer allerede!");
                 }
                 obj = _syncForIntegrations.AddUpdateWorkType_As_ProductInPO(obj);
-
                 var newObj = _commonManipulations.Add(obj);
                 UpdateDefaultListItem(newObj);
                 return newObj;

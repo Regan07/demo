@@ -367,6 +367,8 @@ namespace Avalia.Urdal.DAL.Models
 
         public virtual string Events_Base_Folder_Id { get; set; }
 
+        public virtual string Employee_Base_Folder_Id { get; set; }
+
 
     }
 
@@ -655,6 +657,10 @@ namespace Avalia.Urdal.DAL.Models
 
         public virtual bool? BankGuaranteeNotify { get; set; }
 
+        public virtual string SharePoint_Id { get; set; }
+
+        public virtual string SharePoint_Link { get; set; }
+
 
     }
 
@@ -741,6 +747,65 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsOvertime { get; set; }
 
         public virtual string External_Id { get; set; }
+
+
+    }
+
+
+    /// <summary>
+    /// A class which represents the Project table.
+    /// </summary>
+    [Table("Project", Schema = "dbo")]
+    public partial class Project
+    {
+
+    
+    [Key]
+    
+    [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+
+        public virtual int Number { get; set; }
+
+        public virtual string Name { get; set; }
+
+        public virtual DateTime? StartDate { get; set; }
+
+        public virtual DateTime? EndDate { get; set; }
+
+        public virtual string Address1 { get; set; }
+
+        public virtual string Address2 { get; set; }
+
+        public virtual int? Category_Id { get; set; }
+
+        public virtual int? Status { get; set; }
+
+        public virtual int? Responsible_Id { get; set; }
+
+        public virtual string Description { get; set; }
+
+        public virtual string SharePoint_Id { get; set; }
+
+        public virtual string SharePoint_Link { get; set; }
+
+        public virtual int? ProjectLead_Id { get; set; }
+
+        public virtual int? Customer_Id { get; set; }
+
+        public virtual DateTime? Updated_On { get; set; }
+
+        public virtual int? Updated_By { get; set; }
+
+        public virtual DateTime? Created_On { get; set; }
+
+        public virtual int? Created_By { get; set; }
+
+        public virtual string Responsible_Status { get; set; }
+
+        public virtual string Tripletex_Id { get; set; }
+
+        public virtual string Tripletex_Url { get; set; }
 
 
     }
@@ -1016,6 +1081,10 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Report_Logo { get; set; }
 
         public virtual string WebSite_Url { get; set; }
+
+        public virtual string Company_Day_Start_Time { get; set; }
+
+        public virtual string Company_Day_End_Time { get; set; }
 
 
     }
@@ -1910,6 +1979,16 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? InvoiceSetBy { get; set; }
 
         public virtual DateTime? InvoiceSetAt { get; set; }
+
+        public virtual int? Approved_By { get; set; }
+
+        public virtual DateTime? Approved_At { get; set; }
+
+        public virtual string Salary_Hours_State { get; set; }
+
+        public virtual int? Salary_Approved_By { get; set; }
+
+        public virtual DateTime? Salary_Approved_At { get; set; }
 
 
     }
