@@ -1720,6 +1720,10 @@ namespace Avalia.Urdal.DAL.Models
 
         public virtual float? Leak_Check { get; set; }
 
+        public virtual int? ServiceInterval { get; set; }
+
+        public virtual int? LeakInterval { get; set; }
+
 
     }
 

@@ -393,6 +393,7 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
+        
         [HttpDelete("{id}")]
         public ActionResult<bool> Delete(
             [FromServices] IDBRepository<OrderEquipment> orderEquipmentRepo,

@@ -5,6 +5,7 @@ using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
 using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
+using Renci.SshNet;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -302,13 +303,55 @@ namespace Avalia.Urdal.API.Services
 
         public bool UploadToFtp(string filePath)
         {
-            using (var client = new WebClient())
+            if (_ftpServerConfiguration.Address.StartsWith("sftp:"))
             {
-                client.Credentials = new NetworkCredential(_ftpServerConfiguration.Username, _ftpServerConfiguration.Password);
-                client.BaseAddress = _ftpServerConfiguration.Address;
-                client.UploadFile(Path.GetFileName(filePath), WebRequestMethods.Ftp.UploadFile, filePath); //since the baseaddress
+                using (SftpClient sftp = new SftpClient(_ftpServerConfiguration.Address, _ftpServerConfiguration.Username, _ftpServerConfiguration.Password))
+                {
+                    sftp.Connect();
+                    using (FileStream filestream = File.OpenRead(filePath))
+                    {
+                        sftp.UploadFile(filestream, "/" + Path.GetFileName(filePath));
+                        sftp.Disconnect();
+                    }
+                }
+
+                //var connectionInfo = new ConnectionInfo(_ftpServerConfiguration.Address,
+                //                        _ftpServerConfiguration.Username,
+                //                        new PasswordAuthenticationMethod(_ftpServerConfiguration.Username, _ftpServerConfiguration.Password),
+                //                        new PrivateKeyAuthenticationMethod("rsa.key"));
+                //using (var client = new SftpClient(connectionInfo))
+                //{
+                //    try
+                //    {
+                //        client.Connect();
+
+                //        using (var stream = new MemoryStream())
+                //        {
+
+                //            client.UploadFile(File.)
+                //                }
+                //    }
+                //    finally
+                //    {
+                //        client.Disconnect();
+                //    }
+
+
+                //}
+
                 return true;
             }
+            else
+            {
+                using (var client = new WebClient())
+                {
+                    client.Credentials = new NetworkCredential(_ftpServerConfiguration.Username, _ftpServerConfiguration.Password);
+                    client.BaseAddress = _ftpServerConfiguration.Address;
+                    client.UploadFile(Path.GetFileName(filePath), WebRequestMethods.Ftp.UploadFile, filePath); //since the baseaddress
+                    return true;
+                }
+            }
+
         }
 
         private List<XElement> GetInvoiceLines(List<InvoiceItemEHF> invoiceItemEHFs, int type)
@@ -427,10 +470,11 @@ namespace Avalia.Urdal.API.Services
                 return string.Empty;
             }
         }
-        public List<XElement> AddAttachments(List<InvoiceAttachments> InvoiceAttachments,string id)
+        public List<XElement> AddAttachments(List<InvoiceAttachments> InvoiceAttachments, string id)
         {
             List<XElement> listOfElements = new List<XElement>();
-            if (InvoiceAttachments != null) {
+            if (InvoiceAttachments != null)
+            {
                 foreach (var item in InvoiceAttachments)
                 {
                     string resposeContentType = CommonHelper.SetResposeContentType(item.FileName);
@@ -440,7 +484,7 @@ namespace Avalia.Urdal.API.Services
                         var _docPDF = _sharePointGraphServices.GetFilePath(item.FileId);
                         if (_docPDF != null)
                         {
-                            var filePath =_sharePointGraphServices.DownloadFile(item.FileId);
+                            var filePath = _sharePointGraphServices.DownloadFile(item.FileId);
                             //if (System.IO.File.Exists(filePath))
                             //{
                             //    var tempPath = CommonHelper.GetTempFolderPath();
@@ -460,7 +504,7 @@ namespace Avalia.Urdal.API.Services
                                         ));
                             listOfElements.Add(_data);
                         }
-                     
+
                     }
 
                 }

@@ -693,6 +693,20 @@ namespace Avalia.Urdal.API.Controllers
             return newObj;
         }
 
+        [HttpPost]
+        [Route("create_orders_from_equipment")]
+        public ActionResult<int> CreateOrders(
+            [FromServices] IDBRepository<Order> ordersRepository,
+            [FromBody] List<int> equipment_ids
+            )
+        {
+
+
+
+            return 0;
+        }
+
+
         [HttpPut("{id}")]
         public ActionResult<Order> Put(int id, Order order)
         {
