@@ -5,6 +5,7 @@ using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
 using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
+using Renci.SshNet;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -300,7 +301,7 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        public bool UploadToFtp(string filePath)
+        public bool UploadToFtpOld(string filePath)
         {
             using (var client = new WebClient())
             {
@@ -309,6 +310,33 @@ namespace Avalia.Urdal.API.Services
                 client.UploadFile(Path.GetFileName(filePath), WebRequestMethods.Ftp.UploadFile, filePath); //since the baseaddress
                 return true;
             }
+        }
+        public bool UploadToFtp(string filePath)
+        {
+            if (_ftpServerConfiguration.Address.StartsWith("sftp:"))
+            {
+                using (SftpClient sftp = new SftpClient(_ftpServerConfiguration.Address, _ftpServerConfiguration.Username, _ftpServerConfiguration.Password))
+                {
+                    sftp.Connect();
+                    using (FileStream filestream = File.OpenRead(filePath))
+                    {
+                        sftp.UploadFile(filestream, "/" + Path.GetFileName(filePath));
+                        sftp.Disconnect();
+                    }
+                }
+                return true;
+            }
+            else
+            {
+                using (var client = new WebClient())
+                {
+                    client.Credentials = new NetworkCredential(_ftpServerConfiguration.Username, _ftpServerConfiguration.Password);
+                    client.BaseAddress = _ftpServerConfiguration.Address;
+                    client.UploadFile(Path.GetFileName(filePath), WebRequestMethods.Ftp.UploadFile, filePath); //since the baseaddress
+                    return true;
+                }
+            }
+
         }
 
         private List<XElement> GetInvoiceLines(List<InvoiceItemEHF> invoiceItemEHFs, int type)
