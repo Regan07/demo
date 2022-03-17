@@ -19,7 +19,7 @@ namespace Avalia.Urdal.API.Services.Customers
             _customerRepository = customerRepository;
             _contactAddressRepository=contactAddressRepository;
         }
-        public void ImportCustomerS(string filePath)
+        public void ImportCustomers(string filePath)
         {
             var customers = ExtractDataFromXlsx(filePath);
             Task.Run(() => importCustomers(customers));
