@@ -177,12 +177,22 @@ namespace Avalia.Urdal.API.Controllers
                 var newObj = _dBRepository.Update(obj, parameters);
                 if (_powerOfficeServices.IsPowerOffice_Active())
                 {
-                    var productObj = _powerOfficeServices.UpdateProduct(obj);
-                    if (productObj != null && string.IsNullOrEmpty(newObj.External_Id))
+                    if (string.IsNullOrEmpty(newObj.External_Id))
                     {
-                        newObj.External_Id = productObj.Id.ToString();
+                        var newProductId = _powerOfficeServices.CreateProduct(newObj);
+                        newObj.External_Id = newProductId.Id.ToString();
                         newObj = _dBRepository.Update(newObj, new Dictionary<string, object>());
                     }
+                    else
+                    {
+                        var productObj = _powerOfficeServices.UpdateProduct(obj);
+                        if (productObj != null && string.IsNullOrEmpty(newObj.External_Id))
+                        {
+                            newObj.External_Id = productObj.Id.ToString();
+                            newObj = _dBRepository.Update(newObj, new Dictionary<string, object>());
+                        }
+                    }
+                   
                 }
                 return newObj;
             }

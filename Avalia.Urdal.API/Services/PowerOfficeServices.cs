@@ -899,7 +899,7 @@ namespace Avalia.Urdal.API.Services
                 }
                 journalEntry.File = new JournalEntryFile { Base64EncodedData = reportContent, FileName = $"{fileName}_{invoice.Number}.pdf", FileType = JournalEntryFileType.Pdf };
                 var voucherLines = new List<JournalEntryVoucherLine>();
-                voucherLines.Add(new JournalEntryVoucherLine { Date = DateTime.Now, DebitAccountCode = 1500, CreditAccountCode = 3000, Amount = grandTotal, DebitVatCode = "0", CreditVatCode = "3" });
+                voucherLines.Add(new JournalEntryVoucherLine { Date = DateTime.Now, DebitAccountCode = 1500, CreditAccountCode = 3000, Amount = grandTotal, DebitVatCode = "0", CreditVatCode = "1" });
                 journalEntry.VoucherLines = voucherLines;
                 api.JournalEntryVoucher.Save(journalEntry);
                 return true;
