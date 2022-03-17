@@ -3,4 +3,4 @@ ALTER TABLE Invoice
 ADD CONSTRAINT UC_InvoiceNumber UNIQUE (Number);
 GO
 ALTER TABLE Project
-ADD CONSTRAINT UC_ProjectNumber UNIQUE (Number);
+ADD CONSTRAINT UC_ProjectNumber UNIQUE (Number); 
