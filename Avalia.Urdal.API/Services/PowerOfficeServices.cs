@@ -717,8 +717,8 @@ namespace Avalia.Urdal.API.Services
                         invoiceItem.Amount = item.Price ?? 0;// Price Changed into Base_Price
                         invoiceItem.Quantity = item.Qty != null ? (decimal) item.Qty : 0;
                         invoiceItem.DiscountPercent = item.Discount != null ? (decimal) item.Discount / 100 : 0;
-                        invoiceItem.AccountCode = 3900;//
-                        invoiceItem.VatCode = "3";
+                        invoiceItem.AccountCode = 6890;//
+                        invoiceItem.VatCode = "1";
 
                         lines.Add(invoiceItem);
                         itemIndex++;
@@ -769,8 +769,8 @@ namespace Avalia.Urdal.API.Services
                             invoiceItem.Amount = item.Price != null ? (decimal)item.Price : 0;
                             invoiceItem.Quantity = item.Qty != null ? (decimal) item.Qty : 0;
                             invoiceItem.DiscountPercent = item.Discount != null ? (decimal) item.Discount / 100 : 0;
-                            invoiceItem.AccountCode = 3900;// // AccountCode and Vat code are required field by 
-                            invoiceItem.VatCode = "3";
+                            invoiceItem.AccountCode = 6890;// // AccountCode and Vat code are required field by 
+                            invoiceItem.VatCode = "1";
                             lines.Add(invoiceItem);
                             itemIndex++;
                         }
