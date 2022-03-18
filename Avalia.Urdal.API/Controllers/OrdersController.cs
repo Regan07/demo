@@ -702,6 +702,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromBody] List<int> equipment_ids
             )
         {
+            List<int> createdOrderIds = new List<int>();
             if(equipment_ids != null && equipment_ids.Count > 0)
             {
                 var allEquipments = equipmentsRepository.GetMultiple(x => equipment_ids.Contains(x.Id));
@@ -805,10 +806,13 @@ namespace Avalia.Urdal.API.Controllers
                     obj = _syncForIntegrations.On_OrderCreate(obj);
 
                     var newObj = _dBRepository.Add(obj);
-
+                    createdOrderIds.Add(newObj.Id);
                 }
             }
-            
+            if(createdOrderIds != null && createdOrderIds.Count > 0)
+            {
+                return createdOrderIds[0];
+            }
             return 0;
         }
 
