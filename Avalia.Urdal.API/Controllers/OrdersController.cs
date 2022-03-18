@@ -699,6 +699,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<Equipment> equipmentsRepository,
             [FromServices] IDBRepository<OrderType> orderTypesRepository,
             [FromServices] IDBRepository<OrderCategory> orderCategoryRepository,
+            [FromServices] IDBRepository<OrderEquipment> orderEquipmentsRepository,
             [FromBody] List<int> equipment_ids
             )
         {
@@ -807,6 +808,12 @@ namespace Avalia.Urdal.API.Controllers
 
                     var newObj = _dBRepository.Add(obj);
                     createdOrderIds.Add(newObj.Id);
+
+                    //add orderequipment relation
+                    OrderEquipment orderEquipment = new OrderEquipment();
+                    orderEquipment.Order_Id = newObj.Id;
+                    orderEquipment.Equipment_Id = equipment.Id;
+                    orderEquipmentsRepository.Add(orderEquipment);
                 }
             }
             if(createdOrderIds != null && createdOrderIds.Count > 0)
