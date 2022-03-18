@@ -696,13 +696,119 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         [Route("create_orders_from_equipment")]
         public ActionResult<int> CreateOrders(
-            [FromServices] IDBRepository<Order> ordersRepository,
+            [FromServices] IDBRepository<Equipment> equipmentsRepository,
+            [FromServices] IDBRepository<OrderType> orderTypesRepository,
+            [FromServices] IDBRepository<OrderCategory> orderCategoryRepository,
             [FromBody] List<int> equipment_ids
             )
         {
+            if(equipment_ids != null && equipment_ids.Count > 0)
+            {
+                var allEquipments = equipmentsRepository.GetMultiple(x => equipment_ids.Contains(x.Id));
+                var defaultType = orderTypesRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
+                var defaultCategory = orderCategoryRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
+                foreach (var equipment in allEquipments)
+                {
+                    Order obj = new Order();
+
+                    obj.Name = $"{equipment.Number} - Order";
+
+                    obj.StartDate = DateTime.Now;
+                    obj.EndDate = null;
+                    obj.Status = Constants.CUSTOMER_ORDER_STATUS_ON_GOING;
+                    obj.ProjectLead_Id = _authServices.GetUserId();
 
 
+                    if(equipment.Customer_Id != null)
+                    {
+                        obj.CustomerId = equipment.Customer_Id ?? 0;
+                    }
+                    
+                    if(defaultType != null)
+                    {
+                        obj.Type_Id = defaultType.Id;
+                    }
+                    
+                    if(defaultCategory != null)
+                    {
+                        obj.Category_Id = defaultCategory.Id;
+                    }
 
+                    obj = validateResponsibleStatus(obj);
+
+                    if (obj.Participant == "[]" || string.IsNullOrEmpty(obj.Participant))
+                    {
+                        obj.Participant = null;
+                    }
+                    List<int> participants = new List<int>();
+                    if (!string.IsNullOrEmpty(obj.Participant_Status))
+                    {
+                        var orderStates = JsonConvert.DeserializeObject<List<OrderStateModel>>(obj.Participant_Status);
+                        if (orderStates != null)
+                        {
+                            foreach (var orderState in orderStates)
+                            {
+                                if (orderState.userid != 0)
+                                {
+                                    participants.Add(orderState.userid);
+                                }
+                            }
+                        }
+                    }
+
+                    if (participants.Count > 0)
+                    {
+                        obj.Participant = JsonConvert.SerializeObject(participants);
+                    }
+                    else
+                    {
+                        obj.Participant = null;
+                    }
+
+                    obj.Updated_By = userId;
+                    obj.Updated_On = DateTime.Now;
+                    obj.Created_By = userId;
+                    obj.Created_On = DateTime.Now;
+                    obj.Number = getNumber();
+                    //sync to sharepoint
+                    obj = _sharePointFolderServices.SyncOrderFolder(obj); //commenting as asked in task 8670, to create only during doc uploading
+
+                    //var userObj = _usersRepository.GetById(userId);
+                    if (obj.Status == Constants.CUSTOMER_ORDER_STATE_TO_BE_ASSIGNED || obj.Status == null)
+                    {
+                        if ((obj.Responsible_Id != null && obj.Responsible_Id != 0) || !string.IsNullOrEmpty(obj.Participant))
+                        {
+                            obj.Status = Constants.CUSTOMER_ORDER_STATE_ONGOING;
+                        }
+                    }
+
+                    if (obj.Status != Constants.CUSTOMER_ORDER_STATE_TO_BE_ASSIGNED || obj.Status == null)
+                    {
+                        if ((obj.Responsible_Id == null || obj.Responsible_Id == 0) && string.IsNullOrEmpty(obj.Participant))
+                        {
+                            obj.Status = Constants.CUSTOMER_ORDER_STATE_TO_BE_ASSIGNED;
+                        }
+                    }
+
+
+                    if (obj.Status == Constants.CUSTOMER_ORDER_STATE_CONTROLLED)
+                    {
+                        obj.UserWhoChangedToControlled = userId;
+                    }
+
+                    if (obj.Status == Constants.CUSTOMER_ORDER_STATE_COMPLETED)
+                    {
+                        obj.CompletedBy = userId;
+                        obj.CompletedOn = DateTime.Now;
+                    }
+
+                    obj = _syncForIntegrations.On_OrderCreate(obj);
+
+                    var newObj = _dBRepository.Add(obj);
+
+                }
+            }
+            
             return 0;
         }
 
