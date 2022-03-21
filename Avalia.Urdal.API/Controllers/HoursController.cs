@@ -308,8 +308,8 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@state", filter.State ?? string.Empty);
             if (filter.IsTimerCall)
             {
-                parameters.Add("@fromdate", filter.Start != null ? CommonHelper.GetSQLDateTime((DateTime)filter.Start) : CommonHelper.GetSQLDateTime(DateTime.Now.AddDays(-180)));//take last 20 years if date is null
-                parameters.Add("@tilldate", filter.End != null ? CommonHelper.GetSQLDateTime((DateTime)filter.End) : CommonHelper.GetSQLDateTime(DateTime.Now.AddDays(180)));//add 1 year if date is null
+                parameters.Add("@fromdate", CommonHelper.GetSQLDateTime(DateTime.Now.AddDays(-180)));//take last 20 years if date is null
+                parameters.Add("@tilldate", CommonHelper.GetSQLDateTime(DateTime.Now.AddDays(180)));//add 1 year if date is null
             }
             else
             {
