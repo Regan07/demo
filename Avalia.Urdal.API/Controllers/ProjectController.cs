@@ -6,10 +6,13 @@ using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO.Project;
+using Dapper;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
+using static Avalia.Urdal.API.Models.PaginationWrapper;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -17,21 +20,31 @@ namespace Avalia.Urdal.API.Controllers
     [ServiceFilter(typeof(WebVersionCheckingFilter))]
     [Route("api/[controller]")]
     [ApiController]
-    public class ProjectController : ControllerBase
+    public class ProjectsController : ControllerBase
     {
         private readonly IDBRepository<Project> _project;
         private readonly IErrorTrackerService _errorTrackerService;
         private readonly ISharePointFolderServices _sharePointFolderServices;
+        private readonly ISyncForIntegrations _syncForIntegrations;
+
         IAuthServices _authServices;
-        public ProjectController(IDBRepository<Project> project
-            , IPowerOfficeServices powerOfficeServices, IAuthServices authServices, IErrorTrackerService errorTrackerService
-            , ISharePointFolderServices sharePointFolderServices
+        private readonly IDBRepository<User> _usersRepository;
+        private int userId = 0;
+        public ProjectsController(IDBRepository<Project> project
+            , IPowerOfficeServices powerOfficeServices, 
+            IAuthServices authServices, IErrorTrackerService errorTrackerService
+            , ISharePointFolderServices sharePointFolderServices,
+            ISyncForIntegrations syncForIntegrations
+            , IDBRepository<User> usersRepository
             )
         {
             _project = project;
             _authServices = authServices;
             _errorTrackerService = errorTrackerService;
             _sharePointFolderServices = sharePointFolderServices;
+            _usersRepository = usersRepository;
+            _syncForIntegrations = syncForIntegrations;
+            userId = _authServices.GetUserId();
         }
 
         [HttpGet]
@@ -63,6 +76,92 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
+        [Route("paginate_filter")]
+        public ActionResult<PaginationResponse<ProjectPaginationModel>> PaginateAndFilter(
+         [FromServices] IDBProcedureRepository dBProcedureRepository,
+         OrderPaginationRequest paginationRequest)
+        {
+            int start = 0;
+            int length = 10;
+            string searchTerm = string.Empty;
+
+            int sortOrder = 0;//0 - ASC , 1 - DESC
+            if (paginationRequest.descending)
+            {
+                sortOrder = 1;
+            }
+
+            start = paginationRequest.page;
+            length = paginationRequest.rowsPerPage;
+
+            if (!string.IsNullOrEmpty(paginationRequest.search))
+            {
+                searchTerm = paginationRequest.search;
+            }
+
+            DynamicParameters parameters = new DynamicParameters();
+            parameters.Add("@customerid", paginationRequest.CustomerId);
+            string responsible = string.Empty;
+            if (paginationRequest.ResponsibleId != null && paginationRequest.ResponsibleId.Count > 0)
+            {
+                responsible = string.Join(",", paginationRequest.ResponsibleId);
+            }
+            parameters.Add("@responsibleid", responsible);
+            parameters.Add("@projectleadid", paginationRequest.ProjectLeadId);
+         //   parameters.Add("@typeid", paginationRequest.TypeId);
+            parameters.Add("@search", searchTerm);
+
+            //restrict controlled & invoiced status orders to technician
+            var userObj = _usersRepository.GetSingle(x => x.Id == userId);
+            if (paginationRequest.CustomerId == 0 &&
+                (paginationRequest.Status == null || paginationRequest.Status.Count == 0)
+                && userObj != null && userObj.Role_Id == Constants.USER_ROLE_TECHNICIAN)
+            {
+                if (paginationRequest.Status == null)
+                {
+                    paginationRequest.Status = new List<int>();
+                }
+                paginationRequest.Status.Add(Constants.CUSTOMER_ORDER_STATE_TO_BE_ASSIGNED);
+                paginationRequest.Status.Add(Constants.CUSTOMER_ORDER_STATE_ONGOING);
+                paginationRequest.Status.Add(Constants.CUSTOMER_ORDER_STATE_COMPLETED);
+            }
+
+            string status = string.Empty;
+            if (paginationRequest.Status != null && paginationRequest.Status.Count > 0)
+            {
+                status = string.Join(",", paginationRequest.Status.Select(x => x.ToString()));
+            }
+            parameters.Add("@status", status);
+
+            PaginationResponse<ProjectPaginationModel> orderPaginationResult = new PaginationResponse<ProjectPaginationModel>();
+            orderPaginationResult.total = dBProcedureRepository.GetProjectsPaginationCount(parameters);
+
+            if (length <= 0)
+            {
+                length = orderPaginationResult.total;
+            }
+
+            if (length == 0)
+            {
+                length = 1;//for safety
+            }
+
+            int offset = (start * length) - length;
+            if (offset < 0)
+            {
+                offset = 0;
+            }
+
+            parameters.Add("@offset", offset);
+            parameters.Add("@limit", length);
+
+            parameters.Add("@sortcolumn", paginationRequest.sortBy);
+            parameters.Add("@order", sortOrder);
+
+            orderPaginationResult.items = dBProcedureRepository.PaginateProjects(parameters);
+            return orderPaginationResult;
+        }
+        [HttpPost]
         public ActionResult<Project> Post(Project obj)
         {
             try
@@ -77,6 +176,10 @@ namespace Avalia.Urdal.API.Controllers
                 obj.Created_By = _authServices.GetUserId();
                 obj.Created_On = DateTime.Now;
                 obj.Number = getNumber();
+
+                //sync for integrations
+                obj = _syncForIntegrations.On_ProjectCreate(obj);
+
                 var newObj = _project.Add(obj);
                 //SharePoint Folder
                 SyncProjectFolder(newObj);
@@ -91,12 +194,12 @@ namespace Avalia.Urdal.API.Controllers
 
         private int getNumber()
         {
-            int numStarts = 10000;
+            int numStarts = 1;
 
             var allRecords = _project.GetAll();
             if (allRecords != null && allRecords.Count > 0)
             {
-                numStarts = allRecords.Max(x => x.Number );
+                numStarts = allRecords.Max(x => x.Number);
             }
 
             numStarts = numStarts + 1;
@@ -122,6 +225,10 @@ namespace Avalia.Urdal.API.Controllers
                     var newObj = _project.Update(obj);
                     //SharePoint Folder
                     SyncProjectFolder(newObj);
+
+                    //sync for integrations
+                    newObj = _syncForIntegrations.On_ProjectUpdate(newObj);
+
                     return newObj;
                 }
                 else

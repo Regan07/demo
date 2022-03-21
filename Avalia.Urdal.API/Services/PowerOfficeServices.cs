@@ -16,6 +16,7 @@ using Microsoft.Extensions.Configuration;
 using Avalia.Urdal.DAL.Interfaces;
 using GoApi.JournalEntry;
 using GoApi.Voucher;
+using Newtonsoft.Json;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -29,6 +30,8 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<CustomerAddress> _customerAddressManipulations;
         private readonly IConfiguration _configuration;
         private readonly IErrorTrackerService _errorTrackerService;
+        private readonly ILoggerManager _logger;
+
         public PowerOfficeServices(IPowerOfficeConfiguration powerOfficeConfiguration,
             IDBRepository<DAL.Models.Product> productManipulations,
             IDBRepository<Contact> contactManipulations,
@@ -37,7 +40,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Invoice> invoiceManipulations,
             IDBRepository<DAL.Models.WorkType> workTypeManipulations,
             IConfiguration configuration,
-              IErrorTrackerService errorTrackerService
+              IErrorTrackerService errorTrackerService,
+              ILoggerManager logger
             )
         {
             _customerManipulations = customerManipulations;
@@ -47,7 +51,8 @@ namespace Avalia.Urdal.API.Services
             _configuration = configuration;
             _workTypeManipulations = workTypeManipulations;
             _errorTrackerService = errorTrackerService;
-            
+            _logger = logger;
+
             //TestPO();
         }
         public bool IsPowerOffice_Active()//TODO we need to make this from DB or with best way
@@ -72,18 +77,18 @@ namespace Avalia.Urdal.API.Services
 
         public bool DeleteCustomer(DAL.Models.Customer customer)
         {
-           return deleteCustomerOnPo(customer).Result;
+            return deleteCustomerOnPo(customer).Result;
         }
 
         public bool DeleteCustomers(List<DAL.Models.Customer> customers)
         {
-           return DeleteCustomersOnPo(customers).Result;
+            return DeleteCustomersOnPo(customers).Result;
         }
 
         public string CreateOrUpdateContactPerson(Contact contact)
         {
             var result = createOrUpdateContactPerson(contact).Result;
-            if(result != null)
+            if (result != null)
             {
                 return result.Id.ToString();
             }
@@ -97,7 +102,7 @@ namespace Avalia.Urdal.API.Services
         {
             return deleteContactPerson(contact).Result;
         }
-           
+
         public bool ReadProducts()
         {
             return GetProducts().Result;
@@ -182,7 +187,7 @@ namespace Avalia.Urdal.API.Services
             {
                 return false;
             }
-           
+
         }
 
         private async Task<Go> Authenticate()
@@ -194,15 +199,15 @@ namespace Avalia.Urdal.API.Services
                 TokenStore = new BasicTokenStore(@"my.tokenstore")
             };
 
-            if(_powerOfficeConfiguration.Environment == Constants.PO_ENV_DEMO)
+            if (_powerOfficeConfiguration.Environment == Constants.PO_ENV_DEMO)
             {
                 authorizationSettings.EndPointHost = Settings.EndPointMode.Demo;
             }
-            else if(_powerOfficeConfiguration.Environment == Constants.PO_ENV_TEST)
+            else if (_powerOfficeConfiguration.Environment == Constants.PO_ENV_TEST)
             {
                 authorizationSettings.EndPointHost = Settings.EndPointMode.Test;
             }
-            else if(_powerOfficeConfiguration.Environment == Constants.PO_ENV_PRODUCTION)
+            else if (_powerOfficeConfiguration.Environment == Constants.PO_ENV_PRODUCTION)
             {
                 authorizationSettings.EndPointHost = Settings.EndPointMode.Production;
             }
@@ -254,7 +259,7 @@ namespace Avalia.Urdal.API.Services
 
                     }
 
-                    if(!isCustomer)
+                    if (!isCustomer)
                     {
                         //check if this is a supplier
                         var supplierObj = api.Supplier.Get(poId);
@@ -285,12 +290,12 @@ namespace Avalia.Urdal.API.Services
                         return api.Customer.Delete(customerObj);
                     }
                 }
-                catch(Exception ex)
+                catch (Exception ex)
                 {
 
                 }
 
-                if(!isCustomer)
+                if (!isCustomer)
                 {
                     //check if this is a supplier
                     var supplierObj = api.Supplier.Get(poId);
@@ -329,7 +334,7 @@ namespace Avalia.Urdal.API.Services
 
         private GoApi.Party.Customer mapCustomer(DAL.Models.Customer customerFromDb, GoApi.Party.Customer _customer)
         {
-            if(_customer == null)
+            if (_customer == null)
             {
                 _customer = new GoApi.Party.Customer();
             }
@@ -463,7 +468,7 @@ namespace Avalia.Urdal.API.Services
         private async Task<ContactPerson> createOrUpdateContactPerson(Contact contact)
         {
             var customerObj = _customerManipulations.GetById(contact.Customer_Id);
-            if(customerObj != null)
+            if (customerObj != null)
             {
                 var api = await Authenticate();
                 long poCustomerId = 0;
@@ -487,15 +492,15 @@ namespace Avalia.Urdal.API.Services
                             return api.Customer.ContactPerson.Save(poCustomerObj, mappedPoContact);
                         }
                     }
-                    catch(Exception ex)
+                    catch (Exception ex)
                     {
-                        
+
                     }
-                    
-                    if(!isCustomer)
+
+                    if (!isCustomer)
                     {//if the customer obj is empty then try with supplier
                         var poSupplierObj = api.Supplier.Get(poCustomerId);
-                        if(poSupplierObj != null)
+                        if (poSupplierObj != null)
                         {
                             ContactPerson contactPerson = null;
                             long poContactId = 0;
@@ -520,9 +525,9 @@ namespace Avalia.Urdal.API.Services
             {
                 var api = await Authenticate();
                 long poCustomerId = 0;
-                if(long.TryParse(customerObj.External_Id, out poCustomerId))
+                if (long.TryParse(customerObj.External_Id, out poCustomerId))
                 {
-                    
+
                     long poContactId = 0;
                     if (long.TryParse(contact.PowerOffice_Id, out poContactId))
                     {
@@ -540,15 +545,15 @@ namespace Avalia.Urdal.API.Services
                                 }
                             }
                         }
-                        catch(Exception ex)
+                        catch (Exception ex)
                         {
 
                         }
 
-                        if(!isCustomer)
+                        if (!isCustomer)
                         {
                             var poSupplierObj = api.Supplier.Get(poCustomerId);
-                            if(poSupplierObj != null)
+                            if (poSupplierObj != null)
                             {
                                 ContactPerson contactPerson = api.Supplier.ContactPerson.Get(poSupplierObj, poContactId);
                                 if (contactPerson != null)
@@ -559,14 +564,14 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
                 }
-                
+
             }
             return false;
         }
 
         private ContactPerson mapContactPerson(Contact contact, ContactPerson contactPerson)
         {
-            if(contactPerson == null)
+            if (contactPerson == null)
             {
                 contactPerson = new ContactPerson();
             }
@@ -603,7 +608,7 @@ namespace Avalia.Urdal.API.Services
             {
                 throw new Exception("No Customer found!");
             }
-           return api.OutgoingInvoice.Save(outgoingInvoice);
+            return api.OutgoingInvoice.Save(outgoingInvoice);
         }
 
         private async Task<OutgoingInvoice> EditInovice(Invoice invoice)
@@ -630,7 +635,7 @@ namespace Avalia.Urdal.API.Services
         {
             var api = await Authenticate();
             OutgoingInvoice outgoingInvoice = api.OutgoingInvoice.Get(new Guid(invoice.External_Id));
-            if(outgoingInvoice != null)
+            if (outgoingInvoice != null)
             {
                 return api.OutgoingInvoice.Delete(outgoingInvoice);
             }
@@ -666,38 +671,38 @@ namespace Avalia.Urdal.API.Services
                 var products = _productManipulations.GetAll();
                 var powerOfficeProducts = api.Product.Get().ToList();
                 int itemIndex = 0;
-                if(outgoingInvoice.OutgoingInvoiceLines != null)
+                if (outgoingInvoice.OutgoingInvoiceLines != null)
                 {
                     itemIndex = outgoingInvoice.OutgoingInvoiceLines.Count;
                 }
                 foreach (var item in items)
                 {
-                    
+
                     if (item.External_Id == null)
                     {
                         OutgoingInvoiceLine invoiceItem = new OutgoingInvoiceLine();
-                        
+
                         var productObj = products.FirstOrDefault(x => x.Id == item.Product_Id);
                         if (productObj != null)
                         {
                             var powerOfficeProductObj = powerOfficeProducts.FirstOrDefault(x => x.Id.ToString() == productObj.External_Id);
                             if (powerOfficeProductObj != null)
                             {
-                                invoiceItem.ProductCode = powerOfficeProductObj.Code; 
+                                invoiceItem.ProductCode = powerOfficeProductObj.Code;
                                 invoiceItem.Description = item.Description;
                                 invoiceItem.LineType = VoucherLineType.Normal;
                             }
                         }
-                        else if(!string.IsNullOrEmpty(item.Description))
+                        else if (!string.IsNullOrEmpty(item.Description))
                         {
                             invoiceItem.Description = item.Description;
                             invoiceItem.LineType = VoucherLineType.Text;
                         }
-                        
+
                         invoiceItem.UnitPrice = item.Base_Price != null ? (decimal)item.Base_Price : 0; // Price Changed into Base_Price
                         invoiceItem.Quantity = item.Qty != null ? (decimal)item.Qty : 0;
-                        invoiceItem.DiscountPercent = item.Discount != null ? (decimal)item.Discount/100 : 0;
-                                
+                        invoiceItem.DiscountPercent = item.Discount != null ? (decimal)item.Discount / 100 : 0;
+
                         outgoingInvoice.OutgoingInvoiceLines.Add(invoiceItem);
                         outgoingInvoice = api.OutgoingInvoice.Save(outgoingInvoice);
                         itemIndex++;
@@ -720,19 +725,19 @@ namespace Avalia.Urdal.API.Services
                                     invoiceItem.Description = item.Description;
                                 }
                             }
-                            else if(!string.IsNullOrEmpty(item.Description))
+                            else if (!string.IsNullOrEmpty(item.Description))
                             {
                                 invoiceItem.Description = item.Description;
                                 invoiceItem.LineType = VoucherLineType.Text;
                             }
                             invoiceItem.UnitPrice = item.Price != null ? (decimal)item.Price : 0;
                             invoiceItem.Quantity = item.Qty != null ? (decimal)item.Qty : 0;
-                            invoiceItem.DiscountPercent = item.Discount != null ? (decimal)item.Discount/100 : 0;
+                            invoiceItem.DiscountPercent = item.Discount != null ? (decimal)item.Discount / 100 : 0;
                         }
                         else
                         {
                             invoiceItem = new OutgoingInvoiceLine();
-                            
+
                             var productObj = products.FirstOrDefault(x => x.Id == item.Product_Id);
                             if (productObj != null)
                             {
@@ -744,14 +749,14 @@ namespace Avalia.Urdal.API.Services
                                     invoiceItem.LineType = VoucherLineType.Normal;
                                 }
                             }
-                            else if(!string.IsNullOrEmpty(item.Description))
+                            else if (!string.IsNullOrEmpty(item.Description))
                             {
                                 invoiceItem.Description = item.Description;
                                 invoiceItem.LineType = VoucherLineType.Text;
                             }
                             invoiceItem.UnitPrice = item.Price != null ? (decimal)item.Price : 0;
                             invoiceItem.Quantity = item.Qty != null ? (decimal)item.Qty : 0;
-                            invoiceItem.DiscountPercent = item.Discount != null ? (decimal)item.Discount/100 : 0;
+                            invoiceItem.DiscountPercent = item.Discount != null ? (decimal)item.Discount / 100 : 0;
                             outgoingInvoice.OutgoingInvoiceLines.Add(invoiceItem);
                             outgoingInvoice = api.OutgoingInvoice.Save(outgoingInvoice);
                             itemIndex++;
@@ -762,7 +767,7 @@ namespace Avalia.Urdal.API.Services
                     }
                 }
             }
-            outgoingInvoice =  api.OutgoingInvoice.Save(outgoingInvoice);
+            outgoingInvoice = api.OutgoingInvoice.Save(outgoingInvoice);
 
             return items;
         }
@@ -771,10 +776,10 @@ namespace Avalia.Urdal.API.Services
         {
             var api = await Authenticate();
             OutgoingInvoice outgoingInvoice = api.OutgoingInvoice.Get(new Guid(invoice.External_Id));
-            if(outgoingInvoice != null)
+            if (outgoingInvoice != null)
             {
                 var item = outgoingInvoice.OutgoingInvoiceLines.FirstOrDefault(x => x.Id == itemId);
-                if(item != null)
+                if (item != null)
                 {
                     outgoingInvoice.OutgoingInvoiceLines.Remove(item);
                 }
@@ -801,8 +806,13 @@ namespace Avalia.Urdal.API.Services
                 if (customerObj != null)
                 {
                     var customerCode = customerObj.Code;
+                    _logger.LogInfo("Code from PO = " + JsonConvert.SerializeObject(customerObj));
                     outgoingInvoice.CustomerCode = customerCode ?? 0;
                     outgoingInvoice.ContractNo = customerObj.PhoneNumber;
+                }
+                else
+                {
+                    throw new Exception($"The customer is not found on PO! External id = {invoiceObj.External_Id}");
                 }
             }
             else
@@ -810,16 +820,16 @@ namespace Avalia.Urdal.API.Services
                 throw new Exception("No Customer found!");
             }
             outgoingInvoice.CurrencyRate = 0;
-            outgoingInvoice.CurrencyCode = "NOK";
+            outgoingInvoice.CurrencyCode = _powerOfficeConfiguration.CurrencyCode;
             outgoingInvoice.InvoiceNo = invoiceObj.Number ?? 0;
             outgoingInvoice.DueDate = invoiceObj.Due_Date;
-            outgoingInvoice.DepartmentCode = "20";
+            outgoingInvoice.DepartmentCode = _powerOfficeConfiguration.DepartmentCode;
             outgoingInvoice.VoucherDate = DateTime.Today;
             outgoingInvoice.Lines = new List<OutgoingInvoiceVoucherLine>();
             var lines = new List<OutgoingInvoiceVoucherLine>();
             if (invoiceItems != null && invoiceItems.Count > 0 && outgoingInvoice != null)
             {
-               // var products = _productManipulations.GetAll();
+                // var products = _productManipulations.GetAll();
                 var powerOfficeProducts = api.Product.Get().ToList();
                 int itemIndex = 0;
                 if (outgoingInvoice.Lines != null)
@@ -850,10 +860,10 @@ namespace Avalia.Urdal.API.Services
                         }
                         invoiceItem.UnitCostPrice = item.Base_Price != null ? (decimal)item.Base_Price : 0;
                         invoiceItem.Amount = item.Price ?? 0;// Price Changed into Base_Price
-                        invoiceItem.Quantity = item.Qty != null ? (decimal) item.Qty : 0;
-                        invoiceItem.DiscountPercent = item.Discount != null ? (decimal) item.Discount / 100 : 0;
-                        invoiceItem.AccountCode = 3900;
-                        invoiceItem.VatCode = "3";
+                        invoiceItem.Quantity = item.Qty != null ? (decimal)item.Qty : 0;
+                        invoiceItem.DiscountPercent = item.Discount != null ? (decimal)item.Discount / 100 : 0;
+                        invoiceItem.AccountCode = _powerOfficeConfiguration.AccountCode;//
+                        invoiceItem.VatCode = _powerOfficeConfiguration.VatCode;
 
                         lines.Add(invoiceItem);
                         itemIndex++;
@@ -902,10 +912,10 @@ namespace Avalia.Urdal.API.Services
                             }
                             invoiceItem.UnitCostPrice = item.Base_Price != null ? (decimal)item.Base_Price : 0;
                             invoiceItem.Amount = item.Price != null ? (decimal)item.Price : 0;
-                            invoiceItem.Quantity = item.Qty != null ? (decimal) item.Qty : 0;
-                            invoiceItem.DiscountPercent = item.Discount != null ? (decimal) item.Discount / 100 : 0;
-                            invoiceItem.AccountCode = 3900; // AccountCode and Vat code are required field by 
-                            invoiceItem.VatCode = "3";
+                            invoiceItem.Quantity = item.Qty != null ? (decimal)item.Qty : 0;
+                            invoiceItem.DiscountPercent = item.Discount != null ? (decimal)item.Discount / 100 : 0;
+                            invoiceItem.AccountCode = _powerOfficeConfiguration.AccountCode;// // AccountCode and Vat code are required field by 
+                            invoiceItem.VatCode = _powerOfficeConfiguration.VatCode;
                             lines.Add(invoiceItem);
                             itemIndex++;
                         }
@@ -951,7 +961,7 @@ namespace Avalia.Urdal.API.Services
             if (_configuration["AppMode"] == "1")
             {
                 string jsonObject = Newtonsoft.Json.JsonConvert.SerializeObject(outgoingInvoice);
-               _errorTrackerService.LogError(Newtonsoft.Json.JsonConvert.SerializeObject(outgoingInvoice), "Payload for " + invoiceObj.Number.ToString()+" invoice", ErrorPriority.Log);
+                _errorTrackerService.LogError(Newtonsoft.Json.JsonConvert.SerializeObject(outgoingInvoice), "Payload for " + invoiceObj.Number.ToString() + " invoice", ErrorPriority.Log);
             }
             // invoicenNew = api.Voucher.OutgoingInvoice.Get(invoicenNew.Id.Value);
             // Console.WriteLine($"Is invoice reversed after reverse ? {invoicenNew.IsReversed}");
@@ -961,7 +971,7 @@ namespace Avalia.Urdal.API.Services
         }
         private string GetExternal_Id(int? Id)
         {
-            
+
             string External_Id = string.Empty;
             try
             {
@@ -986,59 +996,68 @@ namespace Avalia.Urdal.API.Services
                 return External_Id;
 
             }
-            catch  
+            catch
             {
 
                 return External_Id;
             }
         }
         private async Task<bool> CreateAJournalEntry(Invoice invoice, string reportContent)
+        {
+            var api = await Authenticate();
+            var supplierList = api.Supplier.Get().ToList();
+
+            JournalEntryVoucher journalEntry = new JournalEntryVoucher();
+            var fileName = "Faktura";
+            decimal grandTotal = 0;
+            if (invoice.Type == Constants.INVOICE_TYPE_INVOICE)
             {
-                var api = await Authenticate();
-                var supplierList = api.Supplier.Get().ToList();
-            
-                JournalEntryVoucher journalEntry = new JournalEntryVoucher();
-                var fileName = "Faktura";
-                decimal grandTotal = 0;
-                if (invoice.Type == Constants.INVOICE_TYPE_INVOICE)
-                {
-                    journalEntry.InvoiceNo = invoice.Number.ToString();
-                    journalEntry.VoucherType = JournalEntryVoucherType.SupplierInvoice;
-                    grandTotal = ((invoice.Grand_Total ?? 0) + (invoice.Rounding_Value ?? 0));
-                } else if (invoice.Type == Constants.INVOICE_TYPE_CREDITNOTE)
-                {
-                    journalEntry.CreditNoteNo = invoice.Number.ToString();
-                    journalEntry.VoucherType = JournalEntryVoucherType.SupplierCreditNote;
-                    fileName = "Kreditnota";
-                    grandTotal = Math.Abs(((invoice.Grand_Total ?? 0) + (invoice.Rounding_Value ?? 0)));
-                }
-                journalEntry.CurrencyCode = "NOK";
-                journalEntry.DueDate = invoice.Due_Date;
-                var contactObj = _customerManipulations.GetSingle(x => x.Id == invoice.Customer_Id); // contactId changed into customerId
-                if (contactObj != null)
-                {
-                    var supplierObj = supplierList.FirstOrDefault(x => x.Id.ToString() == contactObj.External_Id);
-                    if (supplierObj != null)
-                    {
-                        var supplierCode = supplierObj.Code;
-                        journalEntry.SupplierCode = supplierCode ?? 0;
-                    }
-                }
-                journalEntry.TotalAmount = grandTotal;
-                journalEntry.VoucherDate = DateTime.Now;
-                var vat = invoice.Grand_Total + invoice.Rounding_Value - invoice.Total_Sum;
-                string vatCode = string.Empty;
-                if (vat > 0)
-                {
-                    vatCode = vat.Value.ToString();
-                }
-                journalEntry.File = new JournalEntryFile { Base64EncodedData = reportContent, FileName = $"{fileName}_{invoice.Number}.pdf", FileType = JournalEntryFileType.Pdf };
-                var voucherLines = new List<JournalEntryVoucherLine>();
-                voucherLines.Add(new JournalEntryVoucherLine { Date = DateTime.Now, DebitAccountCode = 1500, CreditAccountCode = 3000, Amount = grandTotal, DebitVatCode = "0", CreditVatCode = "3" });
-                journalEntry.VoucherLines = voucherLines;
-                api.JournalEntryVoucher.Save(journalEntry);
-                return true;
+                journalEntry.InvoiceNo = invoice.Number.ToString();
+                journalEntry.VoucherType = JournalEntryVoucherType.SupplierInvoice;
+                grandTotal = ((invoice.Grand_Total ?? 0) + (invoice.Rounding_Value ?? 0));
             }
+            else if (invoice.Type == Constants.INVOICE_TYPE_CREDITNOTE)
+            {
+                journalEntry.CreditNoteNo = invoice.Number.ToString();
+                journalEntry.VoucherType = JournalEntryVoucherType.SupplierCreditNote;
+                fileName = "Kreditnota";
+                grandTotal = Math.Abs(((invoice.Grand_Total ?? 0) + (invoice.Rounding_Value ?? 0)));
+            }
+            journalEntry.CurrencyCode = "NOK";
+            journalEntry.DueDate = invoice.Due_Date;
+            var contactObj = _customerManipulations.GetSingle(x => x.Id == invoice.Customer_Id); // contactId changed into customerId
+            if (contactObj != null)
+            {
+                var supplierObj = supplierList.FirstOrDefault(x => x.Id.ToString() == contactObj.External_Id);
+                if (supplierObj != null)
+                {
+                    var supplierCode = supplierObj.Code;
+                    journalEntry.SupplierCode = supplierCode ?? 0;
+                }
+            }
+            journalEntry.TotalAmount = grandTotal;
+            journalEntry.VoucherDate = DateTime.Now;
+            var vat = invoice.Grand_Total + invoice.Rounding_Value - invoice.Total_Sum;
+            string vatCode = string.Empty;
+            if (vat > 0)
+            {
+                vatCode = vat.Value.ToString();
+            }
+            journalEntry.File = new JournalEntryFile { Base64EncodedData = reportContent, FileName = $"{fileName}_{invoice.Number}.pdf", FileType = JournalEntryFileType.Pdf };
+            var voucherLines = new List<JournalEntryVoucherLine>();
+            voucherLines.Add(new JournalEntryVoucherLine
+            {
+                Date = DateTime.Now,
+                DebitAccountCode = _powerOfficeConfiguration.DebitAccountCode,
+                CreditAccountCode = _powerOfficeConfiguration.CreditAccountCode,
+                Amount = grandTotal,
+                DebitVatCode = _powerOfficeConfiguration.DebitVatCode,
+                CreditVatCode = _powerOfficeConfiguration.CreditVatCode
+            });
+            journalEntry.VoucherLines = voucherLines;
+            api.JournalEntryVoucher.Save(journalEntry);
+            return true;
+        }
         #endregion JournalHandlers
 
 
@@ -1077,7 +1096,7 @@ namespace Avalia.Urdal.API.Services
             var api = await Authenticate();
             var productList = api.Product.Get().ToList();
             var getProduct = productList.FirstOrDefault(x => x.Id.ToString() == product.External_Id);
-            if(getProduct != null)
+            if (getProduct != null)
             {
                 return api.Product.Delete(getProduct);
             }
@@ -1094,11 +1113,11 @@ namespace Avalia.Urdal.API.Services
             foreach (var product in products)
             {
                 var getProduct = productList.FirstOrDefault(x => x.Id.ToString() == product.External_Id);
-                if(getProduct != null)
+                if (getProduct != null)
                 {
                     api.Product.Delete(getProduct);
                 }
-                
+
             }
             return true;
         }

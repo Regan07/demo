@@ -146,7 +146,7 @@ namespace Avalia.Urdal.API.Controllers
             }
             obj.Modified_On = DateTime.Now;
             obj.CreatedOn = DateTime.Now;
-
+            obj.External_Id = null;
             var newObj = _dBRepository.Add(obj);
             if (newObj.Status == Constants.INVOICE_STATUS_COMPLETED
                 && (newObj.Number == null || newObj.Number == 0))
@@ -965,34 +965,53 @@ namespace Avalia.Urdal.API.Controllers
         private int GetInvoiceOrCreditNoteNumber()
         {
             int numStarts = 0;
-            if (_configuration["AppMode"] == "1")
+            //if (_configuration["AppMode"] == "1")
+            //{
+
+            //    try
+            //    {
+            //        numStarts = Convert.ToInt32(_configuration["PO_InvoiceOrCreditNote_StartNumber"]); // 30000;
+            //    }
+            //    catch
+            //    {
+
+            //        numStarts = 0;
+            //    }
+            //}
+            try
+            {
+                numStarts = Convert.ToInt32(_configuration["PO_InvoiceOrCreditNote_StartNumber"]); // 30000;
+            }
+            catch
             {
 
-                try
-                {
-                    numStarts = Convert.ToInt32(_configuration["PO_InvoiceOrCreditNote_StartNumber"]); // 30000;
-                }
-                catch
-                {
-
-                    numStarts = 0;
-                }
+                numStarts = 0;
             }
-
             int numStarts_fromDB = 0;
             var allRecords = _dBRepository.GetAll();
             if (allRecords != null && allRecords.Count > 0)
             {
                 numStarts_fromDB = allRecords.Max(x => x.Number ?? numStarts);
             }
-            if (_configuration["AppMode"] == "1")
+            if (numStarts_fromDB == 0)
             {
-                if (numStarts_fromDB < numStarts)
-                {
-                    numStarts_fromDB = numStarts;
-                }
-                numStarts_fromDB = numStarts_fromDB + 1;
+                numStarts_fromDB = numStarts - 1;
             }
+            else if (numStarts_fromDB < numStarts)
+            {
+                numStarts_fromDB = numStarts;
+            }
+            //if (_configuration["AppMode"] == "1")
+            //{
+            //     if ( numStarts_fromDB< numStarts)
+            //    {
+            //        numStarts_fromDB = numStarts;
+            //    }
+            //     numStarts_fromDB = numStarts_fromDB + 1;
+            //}
+
+
+            numStarts_fromDB = numStarts_fromDB + 1;
             return numStarts_fromDB;
         }
 

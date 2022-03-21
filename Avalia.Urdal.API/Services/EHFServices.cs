@@ -301,44 +301,47 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        public bool UploadToFtp(string filePath)
+        public bool UploadToFtpOld(string filePath)
         {
-            if (_ftpServerConfiguration.Address.StartsWith("sftp:"))
+            if (_ftpServerConfiguration.Is_Sftp)
             {
                 using (SftpClient sftp = new SftpClient(_ftpServerConfiguration.Address, _ftpServerConfiguration.Username, _ftpServerConfiguration.Password))
                 {
                     sftp.Connect();
                     using (FileStream filestream = File.OpenRead(filePath))
                     {
-                        sftp.UploadFile(filestream, "/" + Path.GetFileName(filePath));
+                        sftp.UploadFile(filestream, Path.GetFileName(filePath));
                         sftp.Disconnect();
                     }
                 }
 
-                //var connectionInfo = new ConnectionInfo(_ftpServerConfiguration.Address,
-                //                        _ftpServerConfiguration.Username,
-                //                        new PasswordAuthenticationMethod(_ftpServerConfiguration.Username, _ftpServerConfiguration.Password),
-                //                        new PrivateKeyAuthenticationMethod("rsa.key"));
-                //using (var client = new SftpClient(connectionInfo))
-                //{
-                //    try
-                //    {
-                //        client.Connect();
+                return true;
+            }
+            else
+            {
+                using (var client = new WebClient())
+                {
+                    client.Credentials = new NetworkCredential(_ftpServerConfiguration.Username, _ftpServerConfiguration.Password);
+                    client.BaseAddress = _ftpServerConfiguration.Address;
+                    client.UploadFile(Path.GetFileName(filePath), WebRequestMethods.Ftp.UploadFile, filePath); //since the baseaddress
+                    return true;
+                }
+            }
 
-                //        using (var stream = new MemoryStream())
-                //        {
-
-                //            client.UploadFile(File.)
-                //                }
-                //    }
-                //    finally
-                //    {
-                //        client.Disconnect();
-                //    }
-
-
-                //}
-
+        }
+        public bool UploadToFtp(string filePath)
+        {
+            if (_ftpServerConfiguration.Address.StartsWith("sftp:"))
+            {
+                using (SftpClient sftp = new SftpClient("transfer.compello.com", _ftpServerConfiguration.Username, _ftpServerConfiguration.Password))
+                {
+                    sftp.Connect();
+                    using (FileStream filestream = File.OpenRead(filePath))
+                    {
+                        sftp.UploadFile(filestream, Path.GetFileName(filePath));
+                        sftp.Disconnect();
+                    }
+                }
                 return true;
             }
             else
