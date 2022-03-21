@@ -705,6 +705,7 @@ namespace Avalia.Urdal.API.Services
                             comments = comments + $" {hour.Comments}";
                             orderOverview.Comments = comments;
                             orderOverview.Qty = hour.Amount != null ? (decimal)hour.Amount : 0;
+                            orderOverview.Qty = orderOverview.Qty -(hour.Break_Hr != null ? (decimal)hour.Break_Hr : 0);
                             orderOverview.Entered_Qty = orderOverview.Qty;
                             orderOverview.To_Invoice = hour.To_Invoice != null ? (decimal)hour.To_Invoice : 0;
                             orderOverview.Net_Price = workTypeObj.Price != null ? (decimal)workTypeObj.Price : 0;
