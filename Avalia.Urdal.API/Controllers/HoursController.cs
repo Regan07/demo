@@ -123,8 +123,8 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@state", filter.State ?? string.Empty);
             if (filter.IsTimerCall)
             {
-                parameters.Add("@fromdate", filter.Start != null ? CommonHelper.GetSQLDateTime((DateTime)filter.Start) : CommonHelper.GetSQLDateTime(DateTime.Now.AddDays(-180)));//take last 20 years if date is null
-                parameters.Add("@tilldate", filter.End != null ? CommonHelper.GetSQLDateTime((DateTime)filter.End) : CommonHelper.GetSQLDateTime(DateTime.Now.AddDays(180)));//add 1 year if date is null
+                parameters.Add("@fromdate",   CommonHelper.GetSQLDateTime(DateTime.Now.AddDays(-180)));//take last 20 years if date is null
+                parameters.Add("@tilldate",   CommonHelper.GetSQLDateTime(DateTime.Now.AddDays(180)));//add 1 year if date is null
             }
             else
             {
@@ -169,12 +169,23 @@ namespace Avalia.Urdal.API.Controllers
             foreach (var item in hours)
             {
                 var Todays = (item.End_Date.Value.Date - item.Start_Date.Value.Date);
-                int _days = Todays.Days;
+                int _days = Todays.Days+1;
                 _tmpEndDate = (DateTime)item.Start_Date;
                 _tmpEndTime = (DateTime)item.End_Date;
                 if (_days > 0)
                 {
-                    //TimeSpan duration = DateTime.Parse(endTime).Subtract(DateTime.Parse(startTime))
+                    int bussines_days = _days;
+                    for (int i = 0; i <= _days; i++)
+                    {
+                        var st_Date = _tmpEndDate.AddDays(i);
+                        DayOfWeek day = st_Date.DayOfWeek;
+                        if ((day == DayOfWeek.Saturday) || (day == DayOfWeek.Sunday))
+                        {
+                            bussines_days--;
+                        }
+
+                    }
+                        //TimeSpan duration = DateTime.Parse(endTime).Subtract(DateTime.Parse(startTime))
                     for (int i = 0; i <= _days; i++)
                     {
                         var st_Date = _tmpEndDate.AddDays(i);
@@ -257,7 +268,7 @@ namespace Avalia.Urdal.API.Controllers
                             newHour.Amount = (float?)_lastCal.TotalHours;
                             if (item.Break_Hr > 0.5)
                             {
-                                newHour.Break_Hr = (item.Break_Hr / (_days + 1));
+                                newHour.Break_Hr = (item.Break_Hr / (bussines_days));
                             }
                             else
                             {
