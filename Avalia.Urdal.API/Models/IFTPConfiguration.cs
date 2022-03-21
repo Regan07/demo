@@ -10,5 +10,6 @@ namespace Avalia.Urdal.API.Models
         string Username { get; set; }
         string Password { get; set; }
         string Address { get; set; }
+        bool Is_Sftp { get; set; }
     }
 }

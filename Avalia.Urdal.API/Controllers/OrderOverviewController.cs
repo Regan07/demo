@@ -28,14 +28,20 @@ namespace Avalia.Urdal.API.Controllers
     {
         private readonly IOrderOverviewServices _orderOverviewServices;
         private readonly IDBRepository<OrderOverview> _dBRepository;
+        private readonly IDBRepository<Order> _ordersRepository;
+        private readonly ISyncForIntegrations _syncForIntegrations;
         private readonly IAuthServices _authServices;
         public OrderOverviewController(IOrderOverviewServices orderOverviewServices,
             IDBRepository<OrderOverview> dBRepository,
+            IDBRepository<Order> ordersRepository,
+            ISyncForIntegrations syncForIntegrations,
             IAuthServices authServices)
         {
             _orderOverviewServices = orderOverviewServices;
             _dBRepository = dBRepository;
             _authServices = authServices;
+            _ordersRepository = ordersRepository;
+            _syncForIntegrations = syncForIntegrations;
 
             //delete temp files older than 1 hr
             CommonHelper.DeleteTempFiles(CommonHelper.GetTempFolderPath(), DateTime.Now.AddHours(-1), null);
@@ -84,6 +90,8 @@ namespace Avalia.Urdal.API.Controllers
             obj.Order_Index = Int32.MaxValue;
             var newObj = _dBRepository.Add(obj);
 
+            _syncForIntegrations.SyncOrderProducts(newObj.Order_Id, new List<OrderOverview> { newObj });
+
             _orderOverviewServices.SetOrderIndexForNewRows(newObj);
 
             return newObj;
@@ -122,6 +130,8 @@ namespace Avalia.Urdal.API.Controllers
                         {
                             item.Created_On = existingObj.Created_On;
                             item.Created_By = existingObj.Created_By;
+                            item.Tripletex_Id = existingObj.Tripletex_Id;
+                            item.Tripletex_Url = existingObj.Tripletex_Url;
                         }
                         item.Modified_On = DateTime.Now;
                         item.Modified_By = userId;
@@ -130,6 +140,7 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
             }
+            _syncForIntegrations.SyncOrderProducts(order_id, items);
             //_orderOverviewServices.SetOrderIndex(result);
             return result;
         }

@@ -1,0 +1,1785 @@
+﻿using AutoMapper;
+using Avalia.Urdal.API.Helpers;
+using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.Models;
+using Microsoft.Extensions.Configuration;
+using Newtonsoft.Json;
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Net;
+using System.Runtime.Serialization.Json;
+using System.Text;
+using System.Threading;
+
+namespace Avalia.Urdal.API.Services
+{
+    public class TripletexServices : ITripletexServices
+    {
+        private readonly IConfiguration _configuration;
+        private readonly IMapper _mapper;
+        private readonly IDBRepository<CustomerAddress> _customerAddressRepository;
+        private readonly IDBRepository<Customer> _customerRepository;
+        private readonly IDBRepository<Contact> _contactRepository;
+        private readonly IDBRepository<Product> _productsRepository;
+        private readonly IDBRepository<ProductUnit> _productUnitsRepository;
+        private readonly IDBRepository<ProductGroup> _productGroupsRepository;
+        private readonly IDBRepository<TripletexSetting> _tripletexSettingRepository;
+        private readonly IDBRepository<OrderOverview> _orderMaterialRepository;
+        private readonly IDBRepository<Order> _orderRepository;
+        private readonly IDBRepository<Invoice> _invoicesRepository;
+        private readonly IDBRepository<Project> _projectsRepository;
+        private readonly ILoggerManager _logger;
+        //private string _sessionToken = string.Empty;
+        private readonly int _fetchTripletexRecordsCount = 10000;
+        private TripletexSetting tripletexConfiguration;
+        private readonly string _tripletexDateFormat = "yyyy-MM-dd";
+
+        public TripletexServices(
+            IConfiguration configuration,
+            IMapper mapper,
+            IDBRepository<CustomerAddress> customerAddressRepository,
+            IDBRepository<Customer> customerRepository,
+            IDBRepository<Product> productsRepository,
+            IDBRepository<ProductUnit> productUnitsRepository,
+            IDBRepository<Contact> contactRepository,
+            IDBRepository<ProductGroup> productGroupsRepository,
+            IDBRepository<Order> orderRepository,
+            IDBRepository<OrderOverview> orderMaterialRepository,
+            IDBRepository<TripletexSetting> tripletexSettingRepository,
+            IDBRepository<Invoice> invoicesRepository,
+            IDBRepository<Project> projectsRepository,
+            ILoggerManager logger)
+        {
+            _configuration = configuration;
+            _mapper = mapper;
+            _customerAddressRepository = customerAddressRepository;
+            _customerRepository = customerRepository;
+            _productsRepository = productsRepository;
+            _productUnitsRepository = productUnitsRepository;
+            _contactRepository = contactRepository;
+            _productGroupsRepository = productGroupsRepository;
+            _tripletexSettingRepository = tripletexSettingRepository;
+            _orderRepository = orderRepository;
+            _orderMaterialRepository = orderMaterialRepository;
+            _invoicesRepository = invoicesRepository;
+            _projectsRepository = projectsRepository;
+            _logger = logger;
+
+            var tripletexConfigurations = _tripletexSettingRepository.GetAll();
+            tripletexConfiguration = tripletexConfigurations.FirstOrDefault();
+            
+        }
+
+        private string returnSessionToken()
+        {
+            var token = GetSessionToken(0);
+            if (string.IsNullOrEmpty(token))
+            {
+                throw new Exception("Tripletex authentication failed!");
+            }
+            return token;
+        }
+
+        #region Events
+        public string ListAllSubscribedEvents()
+        {
+            _logger.LogInfo("empl token :" + tripletexConfiguration.Employee_Token);
+            string url = tripletexConfiguration.Api_Url + "/event/subscription";
+            var response = MakeGETRequest(url, returnSessionToken());
+            return response;
+        }
+
+        public bool SubscribeToEvents()
+        {
+            var eventsList = constructAllEvents();
+            foreach (var item in eventsList)
+            {
+                string url = tripletexConfiguration.Api_Url + "/event/subscription";
+                var response = MakePOSTORPUTRequest(url, returnSessionToken(), item);
+                Thread.Sleep(5000);//wait for 5 secs
+            }
+            return true;
+        }
+
+        public List<Dictionary<string, string>> constructAllEvents()
+        {
+            string apiUrl = _configuration["Api_Url"];
+            List<Dictionary<string, string>> eventsList = new List<Dictionary<string, string>>();
+            #region Customer_Events
+            {
+                //customer create
+                Dictionary<string, string> valuePairs = new Dictionary<string, string>();
+                valuePairs.Add("event", "customer.create");
+                valuePairs.Add("targetUrl", $"{apiUrl}tripletex/customer");
+                eventsList.Add(valuePairs);
+            }
+            {
+                //customer update
+                Dictionary<string, string> valuePairs = new Dictionary<string, string>();
+                valuePairs.Add("event", "customer.update");
+                valuePairs.Add("targetUrl", $"{apiUrl}tripletex/customer");
+                eventsList.Add(valuePairs);
+            }
+            {
+                //supplier create
+                Dictionary<string, string> valuePairs = new Dictionary<string, string>();
+                valuePairs.Add("event", "supplier.create");
+                valuePairs.Add("targetUrl", $"{apiUrl}tripletex/supplier");
+                eventsList.Add(valuePairs);
+            }
+            {
+                //supplier update
+                Dictionary<string, string> valuePairs = new Dictionary<string, string>();
+                valuePairs.Add("event", "supplier.update");
+                valuePairs.Add("targetUrl", $"{apiUrl}tripletex/supplier");
+                eventsList.Add(valuePairs);
+            }
+
+            #endregion
+            #region Product_Events
+            {
+                //product create
+                Dictionary<string, string> valuePairs = new Dictionary<string, string>();
+                valuePairs.Add("event", "product.create");
+                valuePairs.Add("targetUrl", $"{apiUrl}tripletex/product");
+                eventsList.Add(valuePairs);
+            }
+            {
+                //product update
+                Dictionary<string, string> valuePairs = new Dictionary<string, string>();
+                valuePairs.Add("event", "product.update");
+                valuePairs.Add("targetUrl", $"{apiUrl}tripletex/product");
+                eventsList.Add(valuePairs);
+            }
+            #endregion
+            #region Order_Events
+            {
+                //order create
+                Dictionary<string, string> valuePairs = new Dictionary<string, string>();
+                valuePairs.Add("event", "order.create");
+                valuePairs.Add("targetUrl", $"{apiUrl}tripletex/order");
+                eventsList.Add(valuePairs);
+            }
+            {
+                //order update
+                Dictionary<string, string> valuePairs = new Dictionary<string, string>();
+                valuePairs.Add("event", "order.update");
+                valuePairs.Add("targetUrl", $"{apiUrl}tripletex/order");
+                eventsList.Add(valuePairs);
+            }
+            #endregion
+            #region Customer_Contact_Events
+            {
+                // Customer contact create
+                Dictionary<string, string> valuePairs = new Dictionary<string, string>();
+                valuePairs.Add("event", "contact.create");
+                valuePairs.Add("targetUrl", $"{apiUrl}tripletex/contact");
+                eventsList.Add(valuePairs);
+            }
+            {
+                //Customer contact update
+                Dictionary<string, string> valuePairs = new Dictionary<string, string>();
+                valuePairs.Add("event", "contact.update");
+                valuePairs.Add("targetUrl", $"{apiUrl}tripletex/contact");
+                eventsList.Add(valuePairs);
+            }
+            #endregion
+            return eventsList;
+        }
+
+        #endregion
+
+        #region Entities
+
+        public List<T> GetTripletexEntities<T>(string url)
+        {
+            var response = MakeGETRequest(url, returnSessionToken());
+            var records = JsonConvert.DeserializeObject<TripletexListResponse<T>>(response);
+            if (records != null && records.values != null)
+            {
+                return records.values;
+            }
+            else
+            {
+                return new List<T>();
+            }
+        }
+
+        private TripletexResponse<T> getEntity<T>(string url)
+        {
+            if (!url.StartsWith("https://"))
+            {
+                url = $"https://{url}";
+            }
+            var response = MakeGETRequest(url, returnSessionToken());
+            var record = JsonConvert.DeserializeObject<TripletexResponse<T>>(response);
+            return record;
+        }
+
+        #endregion
+        public List<TripletexEmployee> GetTripletexEmployees()
+        {
+            string url = tripletexConfiguration.Api_Url + "/employee";
+            return GetTripletexEntities<TripletexEmployee>(url);
+        }
+
+        #region Customer
+
+        public TripletexCustomer SyncCustomer(Customer customer)
+        {
+            string _sessionToken = returnSessionToken();
+            var tripletexCustomer = mapCustomerToTripletexCustomer(customer);
+            string response = string.Empty;
+            string url = tripletexConfiguration.Api_Url + "/customer";
+
+            if (tripletexCustomer.id == 0)
+            {
+                response = MakePOSTORPUTRequest(url, _sessionToken, tripletexCustomer);
+            }
+            else
+            {
+                url = url + $"/{tripletexCustomer.id}";
+                response = MakePOSTORPUTRequest(url, _sessionToken, tripletexCustomer, true);
+            }
+            var tripleTexResponseObj = JsonConvert.DeserializeObject<TripletexResponse<TripletexCustomer>>(response);
+            if (tripleTexResponseObj != null && tripleTexResponseObj.value != null)
+            {
+                return tripleTexResponseObj.value;
+            }
+            else
+            {
+                throw new Exception("Something went wrong during tripletex syncing!");
+            }
+        }
+
+        private TripletexCustomer mapCustomerToTripletexCustomer(Customer customer)
+        {
+            TripletexCustomer tripletexCustomer = new TripletexCustomer();
+            if (!string.IsNullOrEmpty(customer.Tripletex_Id))
+            {
+                int id = 0;
+                if (int.TryParse(customer.Tripletex_Id, out id))
+                {
+                    tripletexCustomer.id = id;
+                }
+            }
+            tripletexCustomer.description = customer.Description;
+            tripletexCustomer.email = customer.Email;
+            tripletexCustomer.isCustomer = customer.IsCustomer ?? false;
+            tripletexCustomer.isSupplier = customer.IsSupplier ?? false;
+            tripletexCustomer.name = customer.Name;
+            tripletexCustomer.invoicesDueIn = customer.PaymentTerm ?? 0;
+            tripletexCustomer.organizationNumber = customer.OrganizationNumber;
+            //if (tripletexCustomer.isCustomer)
+            // {
+            tripletexCustomer.customerNumber = customer.Custom_Number ?? 0;//setting only the customernumber to avoid validation issues
+                                                                           //  }
+                                                                           //  if (tripletexCustomer.isSupplier )//setting only 
+                                                                           //   {
+                                                                           //  tripletexCustomer.supplierNumber = customer.Custom_Number ?? 0;
+                                                                           //   }
+
+            tripletexCustomer.phoneNumber = customer.Phone;
+            var contactAddresses = _customerAddressRepository.GetMultiple(x => x.Customer_Id == customer.Id);
+            if (contactAddresses != null && contactAddresses.Count > 0)
+            {
+                {
+                    var addressObj = contactAddresses.FirstOrDefault(x => x.Type == Constants.CUSTOMER_VISITING_ADDRESS);
+                    if (addressObj != null)
+                    {
+                        var physicalAddress = new TripletexCustomerAddress();
+                        if (!string.IsNullOrEmpty(addressObj.Tripletex_Id))
+                        {
+                            int id = 0;
+                            if (int.TryParse(addressObj.Tripletex_Id, out id))
+                            {
+                                physicalAddress.id = id;
+                            }
+                        }
+                        physicalAddress.addressLine1 = addressObj.Address1;
+                        physicalAddress.addressLine2 = addressObj.Address2;
+                        physicalAddress.city = addressObj.City;
+                        physicalAddress.postalCode = addressObj.PostCode;
+                        tripletexCustomer.physicalAddress = physicalAddress;
+                    }
+                }
+
+                {
+                    var addressObj = contactAddresses.FirstOrDefault(x => x.Type == Constants.CUSTOMER_POSTAL_ADDRESS);
+                    if (addressObj != null)
+                    {
+                        var postalAddress = new TripletexCustomerAddress();
+                        if (!string.IsNullOrEmpty(addressObj.Tripletex_Id))
+                        {
+                            int id = 0;
+                            if (int.TryParse(addressObj.Tripletex_Id, out id))
+                            {
+                                postalAddress.id = id;
+                            }
+                        }
+                        postalAddress.addressLine1 = addressObj.Address1;
+                        postalAddress.addressLine2 = addressObj.Address2;
+                        postalAddress.city = addressObj.City;
+                        postalAddress.postalCode = addressObj.PostCode;
+                        tripletexCustomer.postalAddress = postalAddress;
+                    }
+                }
+            }
+
+            return tripletexCustomer;
+        }
+
+        public void DeleteCustomer(Customer contact)
+        {
+            if (!string.IsNullOrEmpty(contact.Tripletex_Id))
+            {
+                int id = 0;
+                if (int.TryParse(contact.Tripletex_Id, out id))
+                {
+                    string url = tripletexConfiguration.Api_Url + "/customer/" + id;
+                    MakeDELETERequest(url, returnSessionToken());
+                }
+            }
+        }
+
+        public void DeleteASubscription(int id)
+        {
+            if (id > 0)
+            {
+                string url = tripletexConfiguration.Api_Url + "/event/subscription/" + id;
+                MakeDELETERequest(url, returnSessionToken());
+            }
+        }
+
+        public void SyncAllCustomersFromTripletex()
+        {
+            string url = tripletexConfiguration.Api_Url + "/customer";
+            var token = GetSessionToken(0);
+            if (string.IsNullOrEmpty(token))
+            {
+                throw new Exception("Tripletex authentication failed!");
+            }
+            var customer = getRecordsFromTripletex(token, url, 0, _fetchTripletexRecordsCount, new List<TripletexCustomer>());
+            if (customer != null && customer.Count > 0)
+            {
+                foreach (var item in customer)
+                {
+                    SyncCustomerFromTripletex(item);
+                    //Thread.Sleep(2000);
+                }
+            }
+        }
+
+        public void SyncAllSuppliersFromTripletex()
+        {
+            string url = tripletexConfiguration.Api_Url + "/supplier";
+            var token = GetSessionToken(0);
+            if (string.IsNullOrEmpty(token))
+            {
+                throw new Exception("Tripletex authentication failed!");
+            }
+            var customer = getRecordsFromTripletex(token, url, 0, _fetchTripletexRecordsCount, new List<TripletexCustomer>());
+            if (customer != null && customer.Count > 0)
+            {
+                foreach (var item in customer)
+                {
+                    SyncCustomerFromTripletex(item);
+                    //Thread.Sleep(2000);
+                }
+            }
+
+        }
+
+        public void SyncCustomerFromTripletex(TripletexCustomer tripletexObj)
+        {
+            var customerObj = _customerRepository.GetSingle(x => x.Tripletex_Id == tripletexObj.id.ToString());
+            if (customerObj == null)
+            {
+                customerObj = new Customer();
+            }
+            customerObj.Tripletex_Id = tripletexObj.id.ToString();
+            customerObj.Tripletex_Url = tripletexObj.url;
+            if (tripletexObj.isInactive)
+            {
+                customerObj.IsActive = false;
+            }
+            else
+            {
+                customerObj.IsActive = true;
+            }
+            customerObj.IsCustomer = tripletexObj.isCustomer;
+            customerObj.Name = tripletexObj.name;
+            if (tripletexObj.isCustomer)
+            {
+                customerObj.Custom_Number = tripletexObj.customerNumber;
+            }
+            else if (tripletexObj.isSupplier)
+            {
+                customerObj.Custom_Number = tripletexObj.supplierNumber;
+            }
+            customerObj.IsCustomer = tripletexObj.isCustomer;
+            customerObj.IsSupplier = tripletexObj.isSupplier;
+            customerObj.OrganizationNumber = tripletexObj.organizationNumber;
+            customerObj.Vat = tripletexObj.organizationNumber;
+            customerObj.Phone = tripletexObj.phoneNumber;
+            if (string.IsNullOrEmpty(tripletexObj.phoneNumber))
+            {
+                customerObj.Phone = tripletexObj.phoneNumberMobile;
+            }
+            customerObj.Description = tripletexObj.description;
+            customerObj.Email = tripletexObj.email;
+            customerObj.Invoice_Email = tripletexObj.invoiceEmail;
+            customerObj.PaymentTerm = tripletexObj.invoicesDueIn;
+            customerObj.PaymentMethod = getPaymentType(tripletexObj.invoiceSendMethod);
+            if (customerObj.Id == 0)
+            {
+                customerObj = _customerRepository.Add(customerObj);
+            }
+            else
+            {
+                customerObj = _customerRepository.Update(customerObj);
+            }
+
+            SyncAllContactFromTripletextByCustomer(customerObj.Id, customerObj.Tripletex_Id);
+        }
+
+        private int getPaymentType(string paymentMethod)
+        {
+            if (!string.IsNullOrEmpty(paymentMethod))
+            {
+                var type = 0;
+                switch (paymentMethod)
+                {
+                    case "EMAIL":
+                        type = 1;
+                        break;
+                    case "EHF":
+                        type = 3;
+                        break;
+                    default:
+                        type = 0;
+                        break;
+                }
+                return type;
+            }
+            else return 0;
+        }
+        #endregion Customer
+
+        #region Project
+
+        public TripletexProject SyncProject(Project project)
+        {
+            string _sessionToken = returnSessionToken();
+            var tripletexObj = mapProjectToTripletexModel(project);
+            string response = string.Empty;
+            string url = tripletexConfiguration.Api_Url + "/project";
+
+            if (tripletexObj.id == 0)
+            {
+                response = MakePOSTORPUTRequest(url, _sessionToken, tripletexObj);
+            }
+            else
+            {
+                url = url + $"/{tripletexObj.id}";
+                response = MakePOSTORPUTRequest(url, _sessionToken, tripletexObj, true);
+            }
+            var tripleTexResponseObj = JsonConvert.DeserializeObject<TripletexResponse<TripletexProject>>(response);
+            if (tripleTexResponseObj != null && tripleTexResponseObj.value != null)
+            {
+                return tripleTexResponseObj.value;
+            }
+            else
+            {
+                throw new Exception("Something went wrong during tripletex syncing!");
+            }
+        }
+
+        private TripletexProject mapProjectToTripletexModel(Project project)
+        {
+            TripletexProject tripletexObj = new TripletexProject();
+            if (!string.IsNullOrEmpty(project.Tripletex_Id))
+            {
+                int id = 0;
+                if (int.TryParse(project.Tripletex_Id, out id))
+                {
+                    tripletexObj.id = id;
+                }
+            }
+
+            tripletexObj.name = project.Name;
+            tripletexObj.number = project.Number.ToString();
+            tripletexObj.description = project.Description;
+            if (project.StartDate != null)
+            {
+                tripletexObj.startDate = project.StartDate.Value.ToString(_tripletexDateFormat);
+            }
+            if (project.EndDate != null)
+            {
+                tripletexObj.endDate = project.EndDate.Value.ToString(_tripletexDateFormat);
+            }
+
+            if(project.Customer_Id != null)
+            {
+                var customerObj = _customerRepository.GetById(project.Customer_Id ?? 0);
+                int customerId = 0;
+                if(customerObj != null && customerObj.Tripletex_Id != null && int.TryParse(customerObj.Tripletex_Id, out customerId))
+                {
+                    tripletexObj.customer = new TripletexEntity() { id = customerId, url = customerObj.Tripletex_Url };
+                }
+            }
+
+            if(project.Status == Constants.CUSTOMER_ORDER_STATE_COMPLETED)
+            {
+                tripletexObj.isClosed = true;
+            }
+
+            return tripletexObj;
+        }
+
+
+        #endregion
+
+        #region CustomerContact
+
+        private bool SyncAllContactFromTripletextByCustomer(int customerId, string externalId)
+        {
+            if (customerId > 0 && !string.IsNullOrEmpty(externalId))
+            {
+                string url = $"{tripletexConfiguration.Api_Url}/contact?customerId={externalId}&count=2000";
+                var values = GetTripletexEntities<TripletexContact>(url);
+                if (values != null)
+                {
+                    foreach (var item in values)
+                    {
+                        SyncAContact(item, customerId);
+                    }
+                }
+                return true;
+            }
+            else
+            {
+                return false;
+            }
+        }
+
+        public bool SyncContactByCustomer(TripletexContact tripletexContact)
+        {
+            var contactCustomer = getEntity<TripletexCustomerAddress>(tripletexContact.customer.url);
+            if (contactCustomer != null && contactCustomer.value != null)
+            {
+                var customer = contactCustomer.value;
+                var customerObj = _customerRepository.GetSingle(x => x.Tripletex_Id == customer.id.ToString());
+                if (customerObj != null)
+                {
+                    SyncAContact(tripletexContact, customerObj.Id);
+                }
+            }
+            return true;
+        }
+
+        private TripletexContact SyncAContact(TripletexContact tripletexContact, int customerId)
+        {
+            var contactObj = _contactRepository.GetSingle(x => x.Tripletex_Id == tripletexContact.id.ToString());
+            if (contactObj == null)
+            {
+                contactObj = new Contact();
+            }
+            contactObj.Customer_Id = customerId;
+            contactObj.FirstName = tripletexContact.firstName;
+            contactObj.LastName = tripletexContact.lastName;
+            contactObj.Email = tripletexContact.email;
+            contactObj.MobilePhone = tripletexContact.phoneNumberMobile;
+            contactObj.Tripletex_Id = tripletexContact.id.ToString();
+            contactObj.Tripletex_Url = tripletexContact.url;
+            contactObj.IsActive = true;
+            if (string.IsNullOrEmpty(tripletexContact.phoneNumberMobile))
+            {
+                contactObj.MobilePhone = tripletexContact.phoneNumberMobile;
+            }
+
+            if (contactObj.Id == 0)
+            {
+                contactObj = _contactRepository.Add(contactObj);
+            }
+            else
+            {
+                contactObj = _contactRepository.Update(contactObj);
+            }
+            return tripletexContact;
+        }
+
+        public TripletexContact SyncContact(Contact contact)
+        {
+            string _sessionToken = returnSessionToken();
+            var tripletexContact = mapContactToTripletexContact(contact);
+            string response = string.Empty;
+            string url = tripletexConfiguration.Api_Url + "/contact";
+
+            if (tripletexContact.id == 0)
+            {
+                response = MakePOSTORPUTRequest(url, _sessionToken, tripletexContact);
+            }
+            else
+            {
+                url = url + $"/{tripletexContact.id}";
+                response = MakePOSTORPUTRequest(url, _sessionToken, tripletexContact, true);
+            }
+            var tripleTexResponseObj = JsonConvert.DeserializeObject<TripletexResponse<TripletexContact>>(response);
+            if (tripleTexResponseObj != null && tripleTexResponseObj.value != null)
+            {
+                return tripleTexResponseObj.value;
+            }
+            else
+            {
+                throw new Exception("Something went wrong during tripletex syncing!");
+            }
+        }
+
+        private TripletexContact mapContactToTripletexContact(Contact contact)
+        {
+            TripletexContact tripletexContact = new TripletexContact();
+
+            if (!string.IsNullOrEmpty(contact.Tripletex_Id))
+            {
+                int contactId = 0;
+                if (int.TryParse(contact.Tripletex_Id, out contactId))
+                {
+                    tripletexContact.id = contactId;
+                }
+            }
+
+            var customerObj = _customerRepository.GetSingle(x => x.Id == contact.Customer_Id);
+            if (customerObj != null && !string.IsNullOrEmpty(customerObj.Tripletex_Id) && !string.IsNullOrEmpty(customerObj.Tripletex_Url))
+            {
+                int customerId = 0;
+                if (int.TryParse(customerObj.Tripletex_Id, out customerId))
+                {
+                    tripletexContact.customer = new TripletexEntity { id = customerId, url = customerObj.Tripletex_Url };
+                }
+            }
+            tripletexContact.url = contact.Tripletex_Url;
+            tripletexContact.email = contact.Email;
+            tripletexContact.firstName = contact.FirstName;
+            tripletexContact.lastName = contact.LastName;
+            tripletexContact.phoneNumberMobile = contact.MobilePhone;
+            return tripletexContact;
+        }
+
+        #endregion CustomerContact
+
+        #region Product
+
+        public void SyncAllProductsFromTripletex()
+        {
+            string url = tripletexConfiguration.Api_Url + "/product";
+            var token = GetSessionToken(0);
+            if (string.IsNullOrEmpty(token))
+            {
+                throw new Exception("Tripletex authentication failed!");
+            }
+            var products = getRecordsFromTripletex(token, url, 0, _fetchTripletexRecordsCount, new List<TripletexProduct>());
+            if (products != null && products.Count > 0)
+            {
+                foreach (var item in products)
+                {
+                    SyncProductFromTripletex(item);
+                }
+            }
+        }
+
+        public void SyncAllUnitFromTripletex()
+        {
+            string url = tripletexConfiguration.Api_Url + "/product/unit";
+            var values = GetTripletexEntities<TripletexProductUnit>(url);
+            if (values != null)
+            {
+                foreach (var item in values)
+                {
+                    SyncUnitsFromTripletex(item);
+                }
+            }
+        }
+
+        public TripletexProductSyncResult SyncProduct(Product product)
+        {
+            string _sessionToken = returnSessionToken();
+            var tripletexProduct = mapProductToTripletexProduct(product);
+            string response = string.Empty;
+            string url = tripletexConfiguration.Api_Url + "/product";
+
+            if (tripletexProduct.id == 0)
+            {
+                response = MakePOSTORPUTRequest(url, _sessionToken, tripletexProduct);
+            }
+            else
+            {
+                url = url + $"/{tripletexProduct.id}";
+                response = MakePOSTORPUTRequest(url, _sessionToken, tripletexProduct, true);
+            }
+            var tripleTexResponseObj = JsonConvert.DeserializeObject<TripletexResponse<TripletexProduct>>(response);
+            if (tripleTexResponseObj != null && tripleTexResponseObj.value != null)
+            {
+                TripletexProductSyncResult result = new TripletexProductSyncResult();
+                result.Product = new TripletexEntity() { id = tripleTexResponseObj.value.id, url = tripleTexResponseObj.value.url };
+
+                if (product.Supplier_Id != null)
+                {
+                    var supplierProduct = mapProductToTripletexSupplierProduct(product, tripleTexResponseObj.value, tripletexProduct.productUnit);
+                    url = tripletexConfiguration.Api_Url + "/product/supplierProduct";
+                    if (supplierProduct.id == 0)
+                    {
+                        response = MakePOSTORPUTRequest(url, _sessionToken, supplierProduct);
+                    }
+                    else
+                    {
+                        url = tripletexConfiguration.Api_Url + $"/product/supplierProduct/{supplierProduct.id}";
+                        response = MakePOSTORPUTRequest(url, _sessionToken, supplierProduct, true);
+                    }
+                    var supplierResponse = JsonConvert.DeserializeObject<TripletexResponse<TripletexSupplierProduct>>(response);
+                    if (supplierResponse != null && supplierResponse.value != null)
+                    {
+                        result.Supplier = new TripletexEntity() { id = supplierResponse.value.id, url = supplierResponse.value.url };
+                    }
+                }
+                return result;
+            }
+            else
+            {
+                throw new Exception("Something went wrong during tripletex syncing!");
+            }
+        }
+
+        public void DeleteProduct(Product product)
+        {
+            if (!string.IsNullOrEmpty(product.Tripletex_Id))
+            {
+                int id = 0;
+                if (int.TryParse(product.Tripletex_Id, out id))
+                {
+                    string url = tripletexConfiguration.Api_Url + "/product/" + id;
+                    MakeDELETERequest(url, returnSessionToken());
+                }
+            }
+        }
+
+        private TripletexProduct mapProductToTripletexProduct(Product product)
+        {
+            TripletexProduct tripletexProduct = new TripletexProduct();
+            if (!string.IsNullOrEmpty(product.Tripletex_Id))
+            {
+                int id = 0;
+                if (int.TryParse(product.Tripletex_Id, out id))
+                {
+                    tripletexProduct.id = id;
+                }
+            }
+            tripletexProduct.costExcludingVatCurrency = product.NetPrice ?? 0;
+            tripletexProduct.description = product.Description;
+            tripletexProduct.name = product.Name;
+            tripletexProduct.number = product.Number;
+            tripletexProduct.priceExcludingVatCurrency = product.SalePrice ?? 0;
+            tripletexProduct.ean = product.Barcode;
+            //tripletexProduct.isStockItem = product.StockItem ?? false;
+            string unit = string.Empty;
+            var unitObj = _productUnitsRepository.GetSingle(x => x.Id == product.UnitId);
+            if (unitObj != null)
+            {
+                unit = unitObj.Name;
+            }
+            if (!string.IsNullOrEmpty(unit))
+            {
+                var units = GetTripletexProductUnits<TripletexEntity>(unit);
+                if (units != null && units.Count > 0)
+                {
+                    tripletexProduct.productUnit = units[0];
+                }
+            }
+
+            if (product.IsActive == null || !(bool)product.IsActive)
+            {
+                tripletexProduct.isInactive = true;
+            }
+
+            return tripletexProduct;
+        }
+
+        private TripletexSupplierProduct mapProductToTripletexSupplierProduct(Product product, TripletexProduct syncedProductObj, TripletexEntity productUnit)
+        {
+            TripletexSupplierProduct tripletexProduct = new TripletexSupplierProduct();
+            if (!string.IsNullOrEmpty(product.Tripletex_Supplier_Id))
+            {
+                int id = 0;
+                if (int.TryParse(product.Tripletex_Supplier_Id, out id))
+                {
+                    tripletexProduct.id = id;
+                }
+            }
+            tripletexProduct.costExcludingVatCurrency = product.NetPrice ?? 0;
+            tripletexProduct.description = product.Description;
+            tripletexProduct.name = product.Name;
+            tripletexProduct.number = product.Number;
+            tripletexProduct.priceExcludingVatCurrency = product.SalePrice ?? 0;
+            tripletexProduct.ean = product.Barcode;
+            //tripletexProduct.isStockItem = product.StockItem ?? false;
+
+            tripletexProduct.productUnit = productUnit;
+
+            if (product.Supplier_Id != null)
+            {
+                var supplierObj = _customerRepository.GetSingle(x => x.Id == product.Supplier_Id);
+                int supplierTripletexId = 0;
+                if (supplierObj != null && !string.IsNullOrEmpty(supplierObj.Tripletex_Id) && int.TryParse(supplierObj.Tripletex_Id, out supplierTripletexId))
+                {
+                    tripletexProduct.supplier = new TripletexEntity() { id = supplierTripletexId, url = supplierObj.Tripletex_Url };
+                }
+            }
+
+            tripletexProduct.resaleProduct = new TripletexEntity() { id = syncedProductObj.id, url = syncedProductObj.url };
+
+            if (product.IsActive == null || !(bool)product.IsActive)
+            {
+                tripletexProduct.isInactive = true;
+            }
+
+
+            return tripletexProduct;
+        }
+
+        public void SyncProductFromTripletex(TripletexProduct tripletexObj)
+        {
+            var getAllUnits = _productUnitsRepository.GetAll();
+            var getDefaultProductGroup = _productGroupsRepository.GetSingle(x => x.IsDefault ?? false);
+            string productNumber = string.Empty;
+            string productName = string.Empty;
+            Product productObj = _productsRepository.GetSingle(x => x.Tripletex_Id == tripletexObj.id.ToString());
+            if (productObj == null)
+            {
+                productObj = new Product();
+                productObj.IsActive = true;
+                productObj.Number = tripletexObj.number;
+                productObj.Name = tripletexObj.name;
+
+                //first the add the product once to handle adding duplicate 
+                productObj = _productsRepository.Add(productObj);
+
+            }
+            else
+            {
+                productNumber = productObj.Number;
+                productName = productObj.Name;
+            }
+            productObj.Tripletex_Id = tripletexObj.id.ToString();
+            productObj.Tripletex_Url = tripletexObj.url;
+
+            productObj.Number = tripletexObj.number;
+            productObj.Name = tripletexObj.name;
+            productObj.NetPrice = tripletexObj.costExcludingVatCurrency;
+            //productObj.GrosMargin = tripletexObj.profitInPercent;
+            productObj.SalePrice = tripletexObj.priceExcludingVatCurrency;
+            //productObj.StockItem = tripletexObj.isStockItem;
+
+            // set default values
+            productObj.Tax = 25;
+
+            if (tripletexObj.productUnit != null)
+            {
+                var unitObj = getEntity<TripletexProductUnit>(tripletexObj.productUnit.url);
+                if (unitObj != null && unitObj.value != null)
+                {
+                    var getUnitObj = getAllUnits.Find(x => x.Name == unitObj.value.commonCode);
+                    if (getUnitObj != null)
+                    {
+                        productObj.UnitId = getUnitObj.Id;
+                    }
+                }
+            }
+            if (productObj.Group_Id == null && getDefaultProductGroup != null)
+            {
+                productObj.Group_Id = getDefaultProductGroup.Id;
+            }
+            if (productObj.Id == 0)
+            {
+                productObj = _productsRepository.Add(productObj);
+            }
+            else
+            {
+                productObj = _productsRepository.Update(productObj);
+                // if product number or name different then update the order materials
+                if (productNumber != productObj.Number || productName != productObj.Name)
+                {
+                    updateOrderMaterialsProducts(productObj, productNumber, productName);
+                }
+            }
+        }
+        private void updateOrderMaterialsProducts(Product product, string oldProductNumber, string oldProductName)
+        {
+            var ordersIds = _orderRepository.GetMultiple(x => x.Status != Constants.CUSTOMER_ORDER_STATUS_INVOICED).Select(x => x.Id).ToList();
+            var orderMaterials = _orderMaterialRepository.GetMultiple(x => x.Product_Id == product.Id && ordersIds.Contains(x.Order_Id));
+            foreach (var material in orderMaterials)
+            {
+                if (oldProductNumber != product.Number)
+                {
+                    material.Number = product.Number;
+                }
+                if (oldProductName != product.Name)
+                {
+                    material.Description = product.Name;
+                }
+
+                _orderMaterialRepository.Update(material);
+            }
+        }
+        #endregion Product
+
+        #region ProductUnit
+
+        public List<T> GetTripletexProductUnits<T>(string code = null)
+        {
+            string url = tripletexConfiguration.Api_Url + "/product/unit";
+            if (!string.IsNullOrEmpty(code))
+            {
+                url = url + $"?commonCode={code}";
+            }
+            var response = MakeGETRequest(url, returnSessionToken());
+            var records = JsonConvert.DeserializeObject<TripletexListResponse<T>>(response);
+            if (records != null && records.values != null)
+            {
+                return records.values;
+            }
+            else
+            {
+                return new List<T>();
+            }
+        }
+
+        public void SyncUnitsFromTripletex(TripletexProductUnit tripletexObj)
+        {
+            ProductUnit unitObj = _productUnitsRepository.GetSingle(x => x.Tripletex_Id == tripletexObj.id.ToString());
+            if (unitObj == null)
+            {
+                unitObj = new ProductUnit();
+                unitObj.IsActive = true;
+            }
+            unitObj.Tripletex_Id = tripletexObj.id.ToString();
+            unitObj.Tripletex_Url = tripletexObj.url;
+
+            unitObj.Name = tripletexObj.commonCode;
+
+            if (unitObj.Id == 0)
+            {
+                unitObj = _productUnitsRepository.Add(unitObj);
+            }
+            else
+            {
+                unitObj = _productUnitsRepository.Update(unitObj);
+            }
+        }
+
+        #endregion ProductUnit
+
+        #region Order
+        private TripletexOrder mapOrderToTripletexOrder(Order order)
+        {
+            TripletexOrder tripletexOrder = new TripletexOrder();
+            if (!string.IsNullOrEmpty(order.Tripletex_Id))
+            {
+                int id = 0;
+                if (int.TryParse(order.Tripletex_Id, out id))
+                { }
+                tripletexOrder.id = id;
+                tripletexOrder.url = order.Tripletex_Url;
+            }
+            if (order.CustomerId != 0)
+            {
+                var customerObj = _customerRepository.GetById(order.CustomerId);
+                if (customerObj != null && !string.IsNullOrEmpty(customerObj.Tripletex_Url))
+                {
+                    var customerId = 0;
+                    if (int.TryParse(customerObj.Tripletex_Id, out customerId))
+                    {
+                        TripletexEntity tripletexCustomer = new TripletexEntity();
+                        tripletexCustomer.id = customerId;
+                        tripletexCustomer.url = customerObj.Tripletex_Url;
+                        tripletexOrder.customer = tripletexCustomer;
+                    }
+                }
+            }
+
+            if (order.Contact_Id != null && order.Contact_Id != 0)
+            {
+                var customerContact = _contactRepository.GetById(order.Contact_Id ?? 0);
+                if (customerContact != null)
+                {
+                    var contactId = 0;
+                    if (int.TryParse(customerContact.Tripletex_Id, out contactId))
+                    {
+                        TripletexEntity tripletexContact = new TripletexEntity();
+                        tripletexContact.id = contactId;
+                        tripletexContact.url = customerContact.Tripletex_Url;
+                        tripletexOrder.contact = tripletexContact;
+                    }
+                }
+            }
+
+            tripletexOrder.reference = order.Your_Reference;
+            tripletexOrder.number = order.Number != null ? order.Number.ToString() : string.Empty;
+
+            tripletexOrder.invoiceComment = order.Description ?? string.Empty;
+            tripletexOrder.invoicesDueIn = order.Payment_Term ?? 14;
+            if (order.Status == Constants.CUSTOMER_ORDER_STATE_COMPLETED)
+            {
+                tripletexOrder.isClosed = true;
+            }
+            if (order.StartDate != null)
+            {
+                tripletexOrder.orderDate = order.StartDate.Value.ToString(_tripletexDateFormat);
+            }
+            if (order.EndDate != null)
+            {
+                tripletexOrder.deliveryDate = order.EndDate.Value.ToString(_tripletexDateFormat);
+            }
+
+
+            if (order != null && order.ProjectLead_Id != null)
+            {
+                var projectObj = _projectsRepository.GetById(order.ProjectLead_Id ?? 0);//need to change the id
+                int projectId = 0;
+                if (projectObj != null && projectObj.Tripletex_Id != null && int.TryParse(projectObj.Tripletex_Id, out projectId))
+                {
+                    tripletexOrder.project = new TripletexEntity() { id = projectId, url = projectObj.Tripletex_Url };
+                }
+            }
+
+            return tripletexOrder;
+        }
+
+        public TripletexOrder SyncOrder(Order order, List<OrderOverview> orderProducts)
+        {
+            string response = string.Empty;
+            var tripletexOrder = mapOrderToTripletexOrder(order);
+            var url = tripletexConfiguration.Api_Url + "/order";
+            string _sessionToken = returnSessionToken();
+            if (tripletexOrder.id == 0)
+            {
+                response = MakePOSTORPUTRequest(url, _sessionToken, tripletexOrder);
+            }
+            else
+            {
+                url = url + $"/{tripletexOrder.id}";
+                response = MakePOSTORPUTRequest(url, _sessionToken, tripletexOrder, true);
+            }
+            var tripleTexResponseObj = JsonConvert.DeserializeObject<TripletexResponse<TripletexOrder>>(response);
+            if (tripleTexResponseObj != null && tripleTexResponseObj.value != null)
+            {
+                var tripletexOrderObj = tripleTexResponseObj.value;
+
+                //sync the order products
+                if (orderProducts != null && orderProducts.Count > 0)
+                {
+                    syncOrderProducts(tripletexOrderObj, orderProducts);
+                }
+                return tripletexOrderObj;
+            }
+            else
+            {
+                throw new Exception("Something went wrong during tripletex syncing!");
+            }
+        }
+
+        public void DeleteOrder(Order order)
+        {
+            if (!string.IsNullOrEmpty(order.Tripletex_Id))
+            {
+                int id = 0;
+                if (int.TryParse(order.Tripletex_Id, out id))
+                {
+                    string url = tripletexConfiguration.Api_Url + "/order/" + id;
+                    MakeDELETERequest(url, returnSessionToken());
+                }
+            }
+        }
+
+        public void syncOrderProducts(TripletexEntity order, List<OrderOverview> orderProducts)
+        {
+            var allProducts = _productsRepository.GetAll();
+            var vatTypes = GetTripletexEntities<TripletexVatType>(tripletexConfiguration.Api_Url + "/ledger/vatType");
+            string _sessionToken = returnSessionToken();
+            foreach (var orderProduct in orderProducts)
+            {
+                var productObj = allProducts.FirstOrDefault(x => x.Id == orderProduct.Product_Id);
+                string response = string.Empty;
+                TripletexVatType vatType = null;
+                if (vatTypes != null && vatTypes.Count > 0 && orderProduct.Vat != null)
+                {
+                    vatType = vatTypes.FirstOrDefault(x => x.percentage == (float)orderProduct.Vat);
+                }
+                var tripletexOrderLine = mapOrderProductToOrderLine(order, vatType, orderProduct, productObj);
+                var url = tripletexConfiguration.Api_Url + "/order/orderline";
+                if (tripletexOrderLine.id == 0)
+                {
+                    response = MakePOSTORPUTRequest(url, _sessionToken, tripletexOrderLine);
+                }
+                else
+                {
+                    var modelToUpdate = _mapper.Map<TripletexOrderLineForUpdate>(tripletexOrderLine);
+                    url = url + $"/{tripletexOrderLine.id}";
+                    response = MakePOSTORPUTRequest(url, _sessionToken, modelToUpdate, true);
+                }
+                if (response == "Cannot update charged orderLine")
+                {
+                    //dont do anything
+                }
+                else
+                {
+                    var tripleTexResponseObj = JsonConvert.DeserializeObject<TripletexResponse<TripletexOrderLine>>(response);
+                    if (tripleTexResponseObj != null && tripleTexResponseObj.value != null)
+                    {
+                        var tripletexOrderLineObj = tripleTexResponseObj.value;
+                        //sync the order products
+                        orderProduct.Tripletex_Id = tripletexOrderLineObj.id.ToString();
+                        orderProduct.Tripletex_Url = tripletexOrderLineObj.url;
+                        _orderMaterialRepository.Update(orderProduct);
+                        //vatripleTexResponseObj.value.id;
+                    }
+                    else
+                    {
+                        throw new Exception("Something went wrong during tripletex syncing!");
+                    }
+                }
+            }
+        }
+
+        public void DeleteOrderProduct(OrderOverview orderProduct)
+        {
+            if (!string.IsNullOrEmpty(orderProduct.Tripletex_Id))
+            {
+                int id = 0;
+                if (int.TryParse(orderProduct.Tripletex_Id, out id))
+                {
+                    string url = tripletexConfiguration.Api_Url + "/order/orderline/" + id;
+                    MakeDELETERequest(url, returnSessionToken());
+                }
+            }
+        }
+
+        private TripletexOrderLine mapOrderProductToOrderLine(TripletexEntity order, TripletexEntity vatType, OrderOverview orderProduct, Product product)
+        {
+            TripletexOrderLine line = new TripletexOrderLine();
+            if (!string.IsNullOrEmpty(orderProduct.Tripletex_Id))
+            {
+                int id = 0;
+                if (int.TryParse(orderProduct.Tripletex_Id, out id))
+                {
+                    line.id = id;
+                }
+            }
+            //line.order = order;
+            line.count = orderProduct.Qty != null ? (float)orderProduct.Qty : 0;
+            line.description = orderProduct.Comments ?? string.Empty;
+
+            if (product != null)
+            {
+                if (!string.IsNullOrEmpty(product.Tripletex_Id))
+                {
+                    int productId = 0;
+                    if (int.TryParse(product.Tripletex_Id, out productId))
+                    {
+                        line.product = new TripletexEntity { id = productId, url = product.Tripletex_Url };
+                    }
+                }
+            }
+            else
+            {
+                line.description = orderProduct.Comments ?? string.Empty;
+            }
+
+            line.discount = orderProduct.Discount != null ? (float)orderProduct.Discount : 0;
+            line.unitCostCurrency = orderProduct.Net_Price != null ? (float)orderProduct.Net_Price : 0;
+            line.unitPriceExcludingVatCurrency = orderProduct.Base_Price != null ? (float)orderProduct.Base_Price : 0;
+            return line;
+        }
+
+        public void SyncAllOrdersFromTripletex()
+        {
+            string url = tripletexConfiguration.Api_Url + "/order";
+            url = url + $"?orderDateFrom={DateTime.Now.AddYears(-5).ToString("yyyy-MM-dd")}&orderDateTo={DateTime.Now.AddYears(10).ToString("yyyy-MM-dd")}";//&isClosed=false
+            var token = GetSessionToken(0);
+            if (string.IsNullOrEmpty(token))
+            {
+                throw new Exception("Tripletex authentication failed!");
+            }
+            var orders = getRecordsFromTripletex(token, url, 0, _fetchTripletexRecordsCount, new List<TripletexOrderWithLines>());
+            if (orders != null && orders.Count > 0)
+            {
+                _logger.LogInfo("Total orders found = " + orders.Count);
+                foreach (var item in orders)
+                {
+                    try
+                    {
+                        if (!item.isClosed)
+                        {
+                            SyncOrderFromTripletex(item);
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        _logger.LogError($"order sync failed for order {item.number}, error: " + ex.ToString());
+                    }
+                }
+            }
+        }
+
+        public void SyncOrderFromTripletex(TripletexOrderWithLines tripletexOrder)
+        {
+            var orderObj = _orderRepository.GetSingle(x => x.Tripletex_Id == tripletexOrder.id.ToString());
+            if (orderObj == null)
+            {
+                orderObj = new Order();
+                orderObj.Status = Constants.CUSTOMER_ORDER_STATE_TO_BE_ASSIGNED;
+            }
+            orderObj.Tripletex_Id = tripletexOrder.id.ToString();
+            orderObj.Tripletex_Url = tripletexOrder.url;
+            // use tryparse to make it as int
+            int orderNumber = 0;
+            if (int.TryParse(tripletexOrder.number, out orderNumber))
+            { }
+            orderObj.Number = orderNumber;
+
+            if (tripletexOrder.contact != null)
+            {
+                var contactObj = _contactRepository.GetSingle(x => x.Tripletex_Id != null && x.Tripletex_Id == tripletexOrder.contact.id.ToString());
+                if (contactObj != null)
+                {
+                    orderObj.Contact_Id = contactObj.Id;
+                }
+            }
+
+            orderObj.Your_Reference = tripletexOrder.reference;
+            //if (tripletexOrder.ourContactEmployee != null)
+            //{
+            //    var getOrderEmp = getEntity<TripletexEmployee>(tripletexOrder.ourContactEmployee.url);
+            //    if (getOrderEmp.value != null)
+            //    {
+            //        orderObj.OurReference = $"{getOrderEmp.value.firstName} {getOrderEmp.value.lastName}";
+            //    }
+            //}
+
+            if (tripletexOrder.customer != null)
+            {
+                var customerObj = _customerRepository.GetSingle(x => x.Tripletex_Id != null && x.Tripletex_Id == tripletexOrder.customer.id.ToString());
+                if (customerObj != null)
+                {
+                    orderObj.CustomerId = customerObj.Id;
+                }
+            }
+
+            DateTime deliveryDate;
+            if (!string.IsNullOrEmpty(tripletexOrder.deliveryDate)
+                && DateTime.TryParseExact(tripletexOrder.deliveryDate, _tripletexDateFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out deliveryDate))
+            {
+                orderObj.EndDate = deliveryDate;
+            }
+            orderObj.Description = tripletexOrder.invoiceComment;
+            //tripletexOrder.invoicesDueIn = 14;
+            //tripletexOrder.invoicesDueInType = "DAYS";
+            if (tripletexOrder.isClosed)
+            {
+                //orderObj.IsClosedOnTripletex = true;// Constants.SALES_STATE_CLOSED; //disabling this as asked by Vitali #13371
+            }
+
+            DateTime orderDate;
+            if (!string.IsNullOrEmpty(tripletexOrder.orderDate)
+                && DateTime.TryParseExact(tripletexOrder.orderDate, _tripletexDateFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out orderDate))
+            {
+                orderObj.StartDate = orderDate;
+            }
+
+            if (orderObj.Id == 0)
+            {
+                orderObj = _orderRepository.Add(orderObj);
+            }
+            else
+            {
+                orderObj = _orderRepository.Update(orderObj);
+            }
+
+            List<OrderOverview> orderProducts = new List<OrderOverview>();
+
+            var allProducts = _productsRepository.GetAll();
+            if (tripletexOrder.orderLines != null && tripletexOrder.orderLines.Count > 0)
+            {
+                foreach (var item in tripletexOrder.orderLines)
+                {
+                    var lineResponse = getEntity<TripletexOrderLine>(item.url);
+                    if (lineResponse != null && lineResponse.value != null)
+                    {
+                        var line = lineResponse.value;
+                        string lineId = line.id.ToString();
+
+                        var orderProduct = _orderMaterialRepository.GetSingle(x => x.Tripletex_Id == lineId);
+                        if (orderProduct == null)
+                        {
+                            orderProduct = new OrderOverview();
+                            orderProduct.Order_Id = orderObj.Id;
+                        }
+
+                        orderProduct.Tripletex_Id = line.id.ToString();
+                        orderProduct.Tripletex_Url = line.url;
+                        orderProduct.Qty = (decimal)line.count;
+                        orderProduct.Comments = line.description;
+                        if (line.product != null)
+                        {
+                            var productObj = allProducts.FirstOrDefault(x => x.Tripletex_Id == line.product.id.ToString());
+                            if (productObj != null)
+                            {
+                                orderProduct.Product_Id = productObj.Id;
+                                if (string.IsNullOrEmpty(orderProduct.Number))
+                                {
+                                    orderProduct.Number = productObj.Number;
+                                }
+
+                                if (string.IsNullOrEmpty(orderProduct.Description))
+                                {
+                                    orderProduct.Description = productObj.Name;
+                                }
+                                orderProduct.Unit_Id = productObj.UnitId;
+                            }
+                        }
+                        orderProduct.Discount = (decimal)line.discount;
+                        orderProduct.Price = (decimal)line.unitCostCurrency;
+                        //orderProduct.Total = line.amountExcludingVatCurrency;
+                        orderProduct.Sum_Ex_Vat = (decimal)line.unitPriceExcludingVatCurrency;
+
+                        if (orderProduct.Id == 0)
+                        {
+                            orderProduct = _orderMaterialRepository.Add(orderProduct);
+                        }
+                        else
+                        {
+                            orderProduct = _orderMaterialRepository.Update(orderProduct);
+                        }
+                        orderProducts.Add(orderProduct);
+
+                        Thread.Sleep(2000);//sleep for 2 secs
+                    }
+                }
+            }
+
+            //NEED TO BE TESTED WELL, Keeping it commented until then
+            //List<string> existingLineIds = orderProducts.Select(x => x.External_Id).ToList();
+            //deleteOrderMaterialsIfDeletedOnTripletex(orderObj.Id, existingLineIds);
+
+            //bool needToCreateProductionOrder = false;
+            //var allStocks = _stocksRepository.GetAll();
+            //foreach (var item in orderProducts)
+            //{
+            //    var stocks = allStocks.Where(x => x.ProductId == item.ProductId);
+            //    float stocksAvailable = 0;
+            //    if (stocks != null)
+            //    {
+            //        stocksAvailable = stocks.Sum(x => x.OnStock);
+            //    }
+            //    if (stocksAvailable < item.Qty)
+            //    {
+            //        isAllStockAvailable = false;
+            //        needToCreateProductionOrder = true;
+            //        break;
+            //    }
+            //}
+
+            ////if all stock is available then set the status 
+            //if (isAllStockAvailable && orderObj.State == Constants.SALES_STATE_NEW)
+            //{
+            //    orderObj.State = Constants.SALES_STATE_STOCK_AVAIL;
+            //    _orderRepository.Update(orderObj);
+            //}
+        }
+
+        private void deleteOrderMaterialsIfDeletedOnTripletex(int orderId, List<string> existingLineIds)
+        {
+            //clear the deleted lines from ordermaterials
+            var deletedItemsIds = new List<string>();
+            var existingOrderMaterials = _orderMaterialRepository.GetMultiple(x => x.Order_Id == orderId);
+            foreach (var materialObj in existingOrderMaterials)
+            {
+                if (!existingLineIds.Contains(materialObj.Tripletex_Id))
+                {
+                    deletedItemsIds.Add(materialObj.Tripletex_Id);
+                }
+            }
+            if (deletedItemsIds != null && deletedItemsIds.Count > 0)
+            {
+                foreach (var item in deletedItemsIds)
+                {
+                    var materialObj = existingOrderMaterials.FirstOrDefault(x => x.Tripletex_Id == item);
+                    if (materialObj != null)
+                    {
+                        _orderMaterialRepository.Delete(materialObj);
+                    }
+                }
+            }
+        }
+        #endregion
+
+
+        #region Invoice
+
+        public Invoice SyncInvoice(Invoice invoice)
+        {
+            string _sessionToken = returnSessionToken();
+            var orderObj = _orderRepository.GetById(invoice.Order_Id);
+
+            var tripletexOrder = mapOrderToTripletexOrder(orderObj);
+            if(invoice.Number != null)
+            {
+                //set the same invoice number as the order number
+                tripletexOrder.number = invoice.Number.Value.ToString();
+            }
+
+            var tripletexOrderWithLines = _mapper.Map<TripletexOrderWithOrderLines>(tripletexOrder);
+
+
+
+            var orderProducts = _orderMaterialRepository.GetMultiple(x => x.Order_Id == orderObj.Id && x.Invoice_Id == invoice.Id && x.Tripletex_Id == null);
+            var orderLines = new List<TripletexOrderLine>();
+            var allProducts = _productsRepository.GetAll();
+            var vatTypes = GetTripletexEntities<TripletexVatType>(tripletexConfiguration.Api_Url + "/ledger/vatType");
+
+            foreach (var orderProduct in orderProducts)
+            {
+                var productObj = allProducts.FirstOrDefault(x => x.Id == orderProduct.Product_Id);
+                TripletexVatType vatType = null;
+                if (vatTypes != null && vatTypes.Count > 0 && orderProduct.Vat != null)
+                {
+                    vatType = vatTypes.FirstOrDefault(x => x.percentage == (float)orderProduct.Vat);
+                }
+                var tripletexOrderLine = mapOrderProductToOrderLine(tripletexOrder, vatType, orderProduct, productObj);
+                orderLines.Add(tripletexOrderLine);
+            }
+
+            tripletexOrderWithLines.orderLines = orderLines;
+
+            var tripletexInvoice = mapInvoiceToTripletexInvoiceModel(invoice);
+
+            tripletexInvoice.orders = new List<TripletexOrderWithOrderLines>();
+            tripletexInvoice.orders.Add(tripletexOrderWithLines);
+
+            string url = tripletexConfiguration.Api_Url + "/invoice";
+            string response = MakePOSTORPUTRequest(url, _sessionToken, tripletexInvoice);
+
+            var tripleTexResponseObj = JsonConvert.DeserializeObject<TripletexResponse<TripletexInvoice>>(response);
+            if (tripleTexResponseObj != null && tripleTexResponseObj.value != null)
+            {
+                var tripletexInvoiceObj = tripleTexResponseObj.value;
+                invoice.Tripletex_Id = tripletexInvoiceObj.id.ToString();
+                invoice.Tripletex_Url = tripletexInvoiceObj.url;
+
+                var syncedOrder = tripletexInvoiceObj.orders.FirstOrDefault();
+                if(syncedOrder != null)
+                {
+                    invoice.Tripletex_Order_Id = syncedOrder.id.ToString();
+                    invoice.Tripletex_Order_Url = syncedOrder.url;
+
+                    //set the order as closed
+                    url = tripletexConfiguration.Api_Url + $"/order/{syncedOrder.id}";
+                    tripletexOrder.isClosed = true;
+                    tripletexOrder.id = syncedOrder.id;
+                    tripletexOrder.url = syncedOrder.url;
+                    MakePOSTORPUTRequest(url, _sessionToken, tripletexOrder, true);
+                }
+
+                return _invoicesRepository.Update(invoice);
+            }
+            throw new Exception("Something went wrong during tripletex sync");
+        }
+
+        private TripletexInvoice mapInvoiceToTripletexInvoiceModel(Invoice invoice)
+        {
+            TripletexInvoice tripletexInvoice = new TripletexInvoice();
+            tripletexInvoice.invoiceNumber = invoice.Number ?? 0;
+            tripletexInvoice.comment = invoice.Comments;
+
+            var customerObj = JsonConvert.DeserializeObject<Customer>(invoice.CustomerData);
+            int customerTripletexId = 0;
+
+            if (customerObj != null && customerObj.Tripletex_Id != null && int.TryParse(customerObj.Tripletex_Id, out customerTripletexId))
+            {
+                tripletexInvoice.customer = new TripletexEntity() { id = customerTripletexId, url = customerObj.Tripletex_Url };
+            }
+
+            //var orderObj = _orderRepository.GetById(invoice.Order_Id);
+            //int orderTripletexId = 0;
+            //if (orderObj != null && orderObj.Tripletex_Id != null && int.TryParse(orderObj.Tripletex_Id, out orderTripletexId))
+            //{
+            //    tripletexInvoice.orders = new List<TripletexEntity>();
+            //    tripletexInvoice.orders.Add(new TripletexEntity() { id = orderTripletexId, url = orderObj.Tripletex_Url });
+            //}
+
+            if (invoice.Invoice_Date != null)
+            {
+                tripletexInvoice.invoiceDate = invoice.Invoice_Date.Value.ToString(_tripletexDateFormat);
+            }
+            if (invoice.Due_Date != null)
+            {
+                tripletexInvoice.invoiceDueDate = invoice.Due_Date.Value.ToString(_tripletexDateFormat);
+            }
+
+            string customerAccNumber = string.Empty;
+            if (customerObj != null && customerObj.Custom_Number != null)
+            {
+                customerAccNumber = customerObj.Custom_Number.ToString();
+            }
+
+            string invoiceNumber = String.Empty;
+            if (invoice.Number != null)
+            {
+                invoiceNumber = invoice.Number.ToString();
+            }
+
+            //get the kid number
+            tripletexInvoice.kid = InvoiceHelper.CreateInvoiceKIDNumber(invoiceNumber, customerAccNumber);
+
+            //set ehf sent status
+            //if(invoice.se)
+            //tripletexInvoice.ehfSendStatus = 
+
+            return tripletexInvoice;
+        }
+
+
+        #endregion
+
+        private List<T> getRecordsFromTripletex<T>(string token, string url, int from, int count, List<T> records)
+        {
+            string curUrl = url + $"/?from={from}&count={count}";
+            var response = MakeGETRequest(curUrl, token);
+            var responseRecords = JsonConvert.DeserializeObject<TripletexListResponse<T>>(response);
+            if (responseRecords != null && responseRecords.count > 0 && responseRecords.values != null && responseRecords.values.Count > 0)
+            {
+                records.AddRange(responseRecords.values);
+
+                if (responseRecords.fullResultSize > count)
+                {
+                    from = from + responseRecords.values.Count;
+                    getRecordsFromTripletex(token, url, from, count, records);
+                }
+            }
+            return records;
+        }
+
+        private string GetSessionToken(int userId)
+        {
+
+            if (tripletexConfiguration == null || string.IsNullOrEmpty(tripletexConfiguration.Api_Url) || string.IsNullOrEmpty(tripletexConfiguration.Employee_Token) || string.IsNullOrEmpty(tripletexConfiguration.Consumer_Token))
+            {
+                throw new Exception("Tripletex configurations are missing!");
+            }
+
+            string token = null;
+            if (!string.IsNullOrEmpty(tripletexConfiguration.Session_Token) && tripletexConfiguration.Session_Token_Valid_Till != null)
+            {
+                var dateDiff = tripletexConfiguration.Session_Token_Valid_Till.Value.Date - DateTime.Now.Date;
+                if (dateDiff.TotalDays >= 1)
+                {
+                    return tripletexConfiguration.Session_Token;
+                }
+            }
+            var sessionValidTill = DateTime.Now.AddDays(7).Date;
+            string parameters = $"consumerToken={tripletexConfiguration.Consumer_Token}&employeeToken={tripletexConfiguration.Employee_Token}&expirationDate=" + sessionValidTill.ToString("yyyy-MM-dd");
+
+            string authUrl = tripletexConfiguration.Api_Url + "/token/session/:create?" + parameters;
+            var uploadRequest = WebRequest.Create(authUrl);
+            uploadRequest.Method = "PUT";
+
+            // Upload the file.
+            uploadRequest.ContentType = "application/json";
+            var uploadStream = uploadRequest.GetRequestStream();
+
+            var uploadResponse = uploadRequest.GetResponse();
+            var uploadSerializer = new DataContractJsonSerializer(typeof(TripletexSessionResponseWrapper));
+            var uploadInfo = (TripletexSessionResponseWrapper)uploadSerializer.ReadObject(uploadResponse.GetResponseStream());
+            // Once the file is uploaded it can be used in object creation.
+            uploadStream.Close();
+
+            if (uploadInfo != null && uploadInfo.value != null)
+            {
+                string strToConvert = $"{userId}:{uploadInfo.value.token}";
+                string convertedStr = CommonHelper.Base64Encode(strToConvert);
+                token = convertedStr;
+            }
+            tripletexConfiguration.Session_Token = token;
+            DateTime sessionExpireDate;
+            if (DateTime.TryParseExact(uploadInfo.value.expirationDate, _tripletexDateFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out sessionExpireDate))
+            {
+                tripletexConfiguration.Session_Token_Valid_Till = sessionExpireDate;
+            }
+            if (tripletexConfiguration.Id == 0)
+            {
+                _tripletexSettingRepository.Add(tripletexConfiguration);
+            }
+            else
+            {
+                _tripletexSettingRepository.Update(tripletexConfiguration);
+            }
+
+            return token;
+        }
+
+        private string MakeGETRequest(string url, string authToken)
+        {
+            try
+            {
+                HttpWebRequest request = (HttpWebRequest)WebRequest.Create(url);
+                if (!string.IsNullOrEmpty(authToken))
+                {
+                    request.Headers.Add("Authorization", $"Basic {authToken}");
+                }
+                using (HttpWebResponse response = (HttpWebResponse)request.GetResponse())
+                using (Stream stream = response.GetResponseStream())
+                using (StreamReader reader = new StreamReader(stream))
+                {
+                    return reader.ReadToEnd();
+                }
+            }
+            catch (WebException ex)
+            {
+                string errorMsg = ex.Message;
+                if (ex.Response != null)
+                {
+                    var resp = new StreamReader(ex.Response.GetResponseStream()).ReadToEnd();
+
+                    if (!string.IsNullOrEmpty(resp))
+                    {
+                        _logger.LogError(resp);
+                        var errorResp = JsonConvert.DeserializeObject<TripletexErrorResponse>(resp);
+                        if (errorResp != null && !string.IsNullOrEmpty(errorResp.message))
+                        {
+                            errorMsg = errorResp.message;
+                        }
+                        if (errorResp.validationMessages != null && errorResp.validationMessages.Count > 0)
+                        {
+                            foreach (var msg in errorResp.validationMessages)
+                            {
+                                errorMsg = errorMsg + $" {msg.message}";
+                            }
+                        }
+                    }
+                }
+
+                throw new Exception("Tripletex error: " + errorMsg);
+            }
+        }
+
+        private string MakePOSTORPUTRequest(string url, string authToken, object formData, bool isPut = false)
+        {
+            try
+            {
+                var request = (HttpWebRequest)WebRequest.Create(url);
+
+                string formDataStr = JsonConvert.SerializeObject(formData);
+                var data = Encoding.UTF8.GetBytes(formDataStr);
+
+                request.Method = "POST";
+                if (isPut)
+                {
+                    request.Method = "PUT";
+                }
+                request.ContentType = "application/json";
+                request.ContentLength = data.Length;
+                if (!string.IsNullOrEmpty(authToken))
+                {
+                    request.Headers.Add("Authorization", $"Basic {authToken}");
+                }
+
+                using (var stream = request.GetRequestStream())
+                {
+                    stream.Write(data, 0, data.Length);
+                }
+
+                var response = (HttpWebResponse)request.GetResponse();
+
+                var responseString = new StreamReader(response.GetResponseStream()).ReadToEnd();
+                return responseString;
+            }
+            catch (WebException ex)
+            {
+                string errorMsg = ex.Message;
+                if (ex.Response != null)
+                {
+                    var resp = new StreamReader(ex.Response.GetResponseStream()).ReadToEnd();
+
+                    if (!string.IsNullOrEmpty(resp))
+                    {
+                        _logger.LogError(resp);
+                        var errorResp = JsonConvert.DeserializeObject<TripletexErrorResponse>(resp);
+                        if (errorResp != null && !string.IsNullOrEmpty(errorResp.message))
+                        {
+                            errorMsg = errorResp.message;
+                        }
+                        if (errorResp.validationMessages != null && errorResp.validationMessages.Count > 0)
+                        {
+                            foreach (var msg in errorResp.validationMessages)
+                            {
+                                if (msg.message == "Cannot update charged orderLine")//if this error is occurring dont throw the exception
+                                {
+                                    return msg.message;
+                                }
+                                errorMsg = errorMsg + $" {msg.message}";
+                            }
+                        }
+                    }
+                }
+                throw new Exception("Tripletex error: " + errorMsg);
+            }
+        }
+
+        private string MakeDELETERequest(string url, string authToken)
+        {
+            try
+            {
+
+                HttpWebRequest request = (HttpWebRequest)WebRequest.Create(url);
+                request.Method = "DELETE";
+                if (!string.IsNullOrEmpty(authToken))
+                {
+                    request.Headers.Add("Authorization", $"Basic {authToken}");
+                }
+                using (HttpWebResponse response = (HttpWebResponse)request.GetResponse())
+                using (Stream stream = response.GetResponseStream())
+                using (StreamReader reader = new StreamReader(stream))
+                {
+                    return reader.ReadToEnd();
+                }
+            }
+            catch (WebException ex)
+            {
+                var resp = new StreamReader(ex.Response.GetResponseStream()).ReadToEnd();
+
+                string errorMsg = ex.Message;
+                if (!string.IsNullOrEmpty(resp))
+                {
+                    _logger.LogError(resp);
+                    var errorResp = JsonConvert.DeserializeObject<TripletexErrorResponse>(resp);
+                    if (errorResp != null && !string.IsNullOrEmpty(errorResp.message))
+                    {
+                        errorMsg = errorResp.message;
+                    }
+                    if (errorResp.validationMessages != null && errorResp.validationMessages.Count > 0)
+                    {
+                        foreach (var msg in errorResp.validationMessages)
+                        {
+                            errorMsg = errorMsg + $" {msg.message}";
+                        }
+                    }
+                }
+                throw new Exception("Tripletex error: " + errorMsg);
+            }
+        }
+    }
+}
