@@ -216,6 +216,36 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the Project table.
+    /// </summary>
+    [Table("Project", Schema = "dbo")]
+    public partial class Project
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int? Number { get; set; }
+        public virtual string Name { get; set; }
+        public virtual DateTime? StartDate { get; set; }
+        public virtual DateTime? EndDate { get; set; }
+        public virtual string Address1 { get; set; }
+        public virtual string Address2 { get; set; }
+        public virtual int? Category_Id { get; set; }
+        public virtual int? Status { get; set; }
+        public virtual int? Responsible_Id { get; set; }
+        public virtual string Description { get; set; }
+        public virtual string SharePoint_Id { get; set; }
+        public virtual string SharePoint_Link { get; set; }
+        public virtual int? ProjectLead_Id { get; set; }
+        public virtual int? Customer_Id { get; set; }
+        public virtual DateTime? Updated_On { get; set; }
+        public virtual int? Updated_By { get; set; }
+        public virtual DateTime? Created_On { get; set; }
+        public virtual int? Created_By { get; set; }
+        public virtual string Responsible_Status { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the ProductUnit table.
     /// </summary>
     [Table("ProductUnit", Schema = "dbo")]
@@ -1442,38 +1472,6 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
-    /// A class which represents the Project table.
-    /// </summary>
-    [Table("Project", Schema = "dbo")]
-    public partial class Project
-    {
-        [Key]
-        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-        public virtual int Id { get; set; }
-        public virtual int Number { get; set; }
-        public virtual string Name { get; set; }
-        public virtual DateTime? StartDate { get; set; }
-        public virtual DateTime? EndDate { get; set; }
-        public virtual string Address1 { get; set; }
-        public virtual string Address2 { get; set; }
-        public virtual int? Category_Id { get; set; }
-        public virtual int? Status { get; set; }
-        public virtual int? Responsible_Id { get; set; }
-        public virtual string Description { get; set; }
-        public virtual string SharePoint_Id { get; set; }
-        public virtual string SharePoint_Link { get; set; }
-        public virtual int? ProjectLead_Id { get; set; }
-        public virtual int? Customer_Id { get; set; }
-        public virtual DateTime? Updated_On { get; set; }
-        public virtual int? Updated_By { get; set; }
-        public virtual DateTime? Created_On { get; set; }
-        public virtual int? Created_By { get; set; }
-        public virtual string Responsible_Status { get; set; }
-        public virtual string Tripletex_Id { get; set; }
-        public virtual string Tripletex_Url { get; set; }
-    }
-
-    /// <summary>
     /// A class which represents the InvoiceItem table.
     /// </summary>
     [Table("InvoiceItem", Schema = "dbo")]
@@ -1658,6 +1656,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string CoBuilder_Folder_SharePoint_Id { get; set; }
         public virtual string CoBuilder_Folder_SharePoint_Link { get; set; }
         public virtual int? Main_Order_Id { get; set; }
+        public virtual int? Project_Id { get; set; }
     }
 
     /// <summary>

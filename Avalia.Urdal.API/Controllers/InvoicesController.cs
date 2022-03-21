@@ -149,7 +149,7 @@ namespace Avalia.Urdal.API.Controllers
             }
             obj.Modified_On = DateTime.Now;
             obj.CreatedOn = DateTime.Now;
-
+            obj.External_Id = null;
             var newObj = _dBRepository.Add(obj);
             if (newObj.Status == Constants.INVOICE_STATUS_COMPLETED
                 && (newObj.Number == null || newObj.Number == 0))

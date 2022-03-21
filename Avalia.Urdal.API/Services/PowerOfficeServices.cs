@@ -16,6 +16,7 @@ using Microsoft.Extensions.Configuration;
 using Avalia.Urdal.DAL.Interfaces;
 using GoApi.JournalEntry;
 using GoApi.Voucher;
+using Newtonsoft.Json;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -31,6 +32,8 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<ContactAddress> _contactAddressManipulations;
         private readonly IConfiguration _configuration;
         private readonly IErrorTrackerService _errorTrackerService;
+        private readonly ILoggerManager _logger;
+
         public PowerOfficeServices(IPowerOfficeConfiguration powerOfficeConfiguration,
             IDBRepository<DAL.Models.Product> productManipulations,
             IDBRepository<Contact> contactManipulations,
@@ -39,7 +42,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Invoice> invoiceManipulations,
             IDBRepository<DAL.Models.WorkType> workTypeManipulations,
             IConfiguration configuration,
-              IErrorTrackerService errorTrackerService
+              IErrorTrackerService errorTrackerService,
+              ILoggerManager logger
             )
         {
             _customerManipulations = customerManipulations;
@@ -51,7 +55,8 @@ namespace Avalia.Urdal.API.Services
             _configuration = configuration;
             _workTypeManipulations = workTypeManipulations;
             _errorTrackerService = errorTrackerService;
-            
+            _logger = logger;
+
             //TestPO();
         }
         public bool IsPowerOffice_Active()//TODO we need to make this from DB or with best way
@@ -656,8 +661,13 @@ namespace Avalia.Urdal.API.Services
                 if (customerObj != null)
                 {
                     var customerCode = customerObj.Code;
+                    _logger.LogInfo("Code from PO = " + JsonConvert.SerializeObject(customerObj ));
                     outgoingInvoice.CustomerCode = customerCode ?? 0;
                     outgoingInvoice.ContractNo = customerObj.PhoneNumber;
+                }
+                else
+                {
+                    throw new Exception($"The customer is not found on PO! External id = {invoiceObj.External_Id}");
                 }
             }
             else
@@ -707,8 +717,8 @@ namespace Avalia.Urdal.API.Services
                         invoiceItem.Amount = item.Price ?? 0;// Price Changed into Base_Price
                         invoiceItem.Quantity = item.Qty != null ? (decimal) item.Qty : 0;
                         invoiceItem.DiscountPercent = item.Discount != null ? (decimal) item.Discount / 100 : 0;
-                        invoiceItem.AccountCode = 3900;
-                        invoiceItem.VatCode = "3";
+                        invoiceItem.AccountCode = 6890;//
+                        invoiceItem.VatCode = "1";
 
                         lines.Add(invoiceItem);
                         itemIndex++;
@@ -759,8 +769,8 @@ namespace Avalia.Urdal.API.Services
                             invoiceItem.Amount = item.Price != null ? (decimal)item.Price : 0;
                             invoiceItem.Quantity = item.Qty != null ? (decimal) item.Qty : 0;
                             invoiceItem.DiscountPercent = item.Discount != null ? (decimal) item.Discount / 100 : 0;
-                            invoiceItem.AccountCode = 3900; // AccountCode and Vat code are required field by 
-                            invoiceItem.VatCode = "3";
+                            invoiceItem.AccountCode = 6890;// // AccountCode and Vat code are required field by 
+                            invoiceItem.VatCode = "1";
                             lines.Add(invoiceItem);
                             itemIndex++;
                         }
@@ -889,7 +899,7 @@ namespace Avalia.Urdal.API.Services
                 }
                 journalEntry.File = new JournalEntryFile { Base64EncodedData = reportContent, FileName = $"{fileName}_{invoice.Number}.pdf", FileType = JournalEntryFileType.Pdf };
                 var voucherLines = new List<JournalEntryVoucherLine>();
-                voucherLines.Add(new JournalEntryVoucherLine { Date = DateTime.Now, DebitAccountCode = 1500, CreditAccountCode = 3000, Amount = grandTotal, DebitVatCode = "0", CreditVatCode = "3" });
+                voucherLines.Add(new JournalEntryVoucherLine { Date = DateTime.Now, DebitAccountCode = 1500, CreditAccountCode = 3000, Amount = grandTotal, DebitVatCode = "0", CreditVatCode = "1" });
                 journalEntry.VoucherLines = voucherLines;
                 api.JournalEntryVoucher.Save(journalEntry);
                 return true;
