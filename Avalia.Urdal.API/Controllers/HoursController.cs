@@ -169,12 +169,12 @@ namespace Avalia.Urdal.API.Controllers
             foreach (var item in hours)
             {
                 var Todays = (item.End_Date.Value.Date - item.Start_Date.Value.Date);
-                int _days = Todays.Days+1;
+                int _days = Todays.Days;
                 _tmpEndDate = (DateTime)item.Start_Date;
                 _tmpEndTime = (DateTime)item.End_Date;
                 if (_days > 0)
                 {
-                    int bussines_days = _days;
+                    int bussines_days = _days+1;
                     for (int i = 0; i <= _days; i++)
                     {
                         var st_Date = _tmpEndDate.AddDays(i);
