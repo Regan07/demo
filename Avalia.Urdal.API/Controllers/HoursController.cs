@@ -457,11 +457,15 @@ namespace Avalia.Urdal.API.Controllers
                 obj.InvoiceSetBy = userId;
                 obj.InvoiceSetAt = DateTime.Now;
             }
-            
+            //getTotalWorkingHours_After_Holidays
+            if (obj.AbsenceType_Id != 0)
+            {
+                obj = getTotalWorkingHours_After_Holidays(obj);
+            }
             var newObj = _dBRepository.Add(obj);
-
+           
             //sync to order overview
-            if(newObj.State == Constants.HOUR_STATE_APPROVED)
+            if (newObj.State == Constants.HOUR_STATE_APPROVED)
             {
                 orderOverviewServices.AdddOrUpdateFromHour(new List<Hour>() { newObj });
             }
@@ -491,6 +495,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 var userId = _authServices.GetUserId();
                 float? oldToInvoice = obj.To_Invoice;
+              
                 var newObj = _dBRepository.Update(obj, parameters);
                 newObj.Updated_At = DateTime.Now;
                 newObj.Updated_By = _authServices.GetUserId();
@@ -504,7 +509,11 @@ namespace Avalia.Urdal.API.Controllers
                     newObj.InvoiceSetAt = DateTime.Now;
                     newObj.InvoiceSetBy = userId;
                 }
-
+               
+                if (obj.AbsenceType_Id != 0)
+                {
+                    newObj = getTotalWorkingHours_After_Holidays(newObj);
+                }
                 newObj = _dBRepository.Update(newObj);
 
                 //sync to order overview
@@ -683,7 +692,7 @@ namespace Avalia.Urdal.API.Controllers
             float _breakTime = (float)0.50;
             if (_breakHours ==0)
             {
-                if (_worrkingHours > 7.50)
+                if (_worrkingHours > 4)
                 {
                     var _maxHour= _toatlWorrkingHours.OrderByDescending(x => x.Amount).FirstOrDefault();
                     // _maxHour.Amount = ((float?)(_maxHour.Amount - _breakTime));
@@ -695,7 +704,7 @@ namespace Avalia.Urdal.API.Controllers
                         }
                     }
 
-                    double _break_days = (double)(_worrkingHours / 7.50);
+                    double _break_days = (double)(_worrkingHours / 8);
                     double _days = 0;
                     double frac = _break_days % 1;
                     _days = Math.Truncate(_break_days);
@@ -716,6 +725,33 @@ namespace Avalia.Urdal.API.Controllers
              
 
 
+        }
+        private Hour getTotalWorkingHours_After_Holidays(Hour hour)
+        {
+            if (hour.Amount > 8)
+            {
+                var main_holidays = _holidaysRepository.GetMultiple(x => x.Year >= DateTime.Now.Year && x.Year <= (DateTime.Now.Year - 1));// .GetMultiple(x => x.Date >= filter.StartDate.Date && x.Date <= filter.TillDate.Date);
+                var holidays = main_holidays.Where(x => x.Date >= hour.Start_Date.Value.Date && x.Date <= hour.End_Date.Value.Date);
+                DateTime[] govHolidays = main_holidays.Select(x => x.Date).ToArray();
+
+                int totalWorkingDays = CommonHelper.CountWorkingDays(hour.Start_Date.Value.Date, hour.End_Date.Value.Date, govHolidays.ToArray());
+                int _totalAppliedDays = (int)(hour.End_Date.Value.Date - hour.Start_Date.Value.Date).TotalDays;
+                var _totalHolidayHours = (_totalAppliedDays- totalWorkingDays) * 8;
+                //var _totalWorkingsHours = totalWorkingDays * 8;
+                float _newWorkinhHours = 0;
+                //96 80
+                if (hour.Amount > _totalHolidayHours)
+                {
+                    _newWorkinhHours = (float)(hour.Amount - _totalHolidayHours);
+                }
+                else
+                {
+                    _newWorkinhHours = (float)(_totalHolidayHours - hour.Amount);
+                }
+                hour.Amount = _newWorkinhHours;
+            }
+            return hour;
+           // item.total_days = totalWorkingDays;
         }
         private Hour AddAbsenceHours(Hour hour)
         {
