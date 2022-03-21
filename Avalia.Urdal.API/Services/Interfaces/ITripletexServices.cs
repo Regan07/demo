@@ -12,6 +12,9 @@ namespace Avalia.Urdal.API.Services.Interfaces
         List<T> GetTripletexProductUnits<T>(string code = null);
         TripletexContact SyncContact(Contact contact);
         TripletexCustomer SyncCustomer(Customer customer);
+
+        TripletexProject SyncProject(Project project);
+
         void DeleteCustomer(Customer customer);
         TripletexOrder SyncOrder(Order order, List<OrderOverview> orderProducts);
         void syncOrderProducts(TripletexEntity order, List<OrderOverview> orderProducts);

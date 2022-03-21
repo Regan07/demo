@@ -75,6 +75,7 @@ namespace Avalia.Urdal.API.Models
     public class TripletexProject
     {
         public int id { get; set; }
+        public string url { get; set; }
         public string name { get; set; }
         public string number { get; set; }
         public string description { get; set; }
@@ -82,8 +83,8 @@ namespace Avalia.Urdal.API.Models
         public string endDate { get; set; }
         public bool isClosed { get; set; }
         public bool isInternal { get; set; }
-        public TripletexCustomer customer { get; set; }
-        public TripletexContact contact { get; set; }
+        public TripletexEntity customer { get; set; }
+        //public TripletexContact contact { get; set; }
     }
 
     public class TripletexRecordId
@@ -202,6 +203,8 @@ namespace Avalia.Urdal.API.Models
         // public string invoicesDueInType { get; set; }
         public bool isClosed { get; set; }
         public string deliveryDate { get; set; }
+
+        public TripletexEntity project { get; set; }
     }
 
     public class TripletexOrderWithOrderLines : TripletexOrder
@@ -228,7 +231,6 @@ namespace Avalia.Urdal.API.Models
         public string deliveryDate { get; set; }
 
         public List<TripletexEntity> orderLines { get; set; }
-
     }
 
     public class TripletexOrderDate : TripletexEntity

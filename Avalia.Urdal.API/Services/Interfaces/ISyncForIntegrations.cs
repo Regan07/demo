@@ -12,6 +12,9 @@ namespace Avalia.Urdal.API.Services.Interfaces
 
         CustomerAddress On_CustomerAddressUpdate(Customer customer, CustomerAddress customerAddress);
 
+        Project On_ProjectCreate(Project project);
+        Project On_ProjectUpdate(Project project);
+
         Contact On_ContactCreate(Contact contact);
         Contact On_ContactUpdate(Contact contact);
         Contact On_ContactDelete(Contact contact);

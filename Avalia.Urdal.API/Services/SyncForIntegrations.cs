@@ -21,6 +21,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<InvoiceItem> _invoiceItemsRepository;
         private readonly IDBRepository<WorkType> _workTypesRepository;
         private readonly IDBRepository<CustomerAddress> _customerAddressRepository;
+        private readonly IDBRepository<Project> _projectsRepository;
 
         public SyncForIntegrations(IConfiguration configuration,
             ITripletexServices tripletexServices,
@@ -31,7 +32,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Contact> contactsRepository,
             IDBRepository<InvoiceItem> invoiceItemsRepository,
             IDBRepository<WorkType> workTypesRepository,
-            IDBRepository<CustomerAddress> customerAddressRepository)
+            IDBRepository<CustomerAddress> customerAddressRepository,
+            IDBRepository<Project> projectsRepository)
         {
             _configuration = configuration;
 
@@ -49,6 +51,7 @@ namespace Avalia.Urdal.API.Services
             _invoiceItemsRepository = invoiceItemsRepository;
             _workTypesRepository = workTypesRepository;
             _customerAddressRepository = customerAddressRepository;
+            _projectsRepository = projectsRepository;
         }
 
         #region Customer
@@ -185,6 +188,51 @@ namespace Avalia.Urdal.API.Services
         }
 
         #endregion
+
+
+        #region Project
+
+        public Project On_ProjectCreate(Project project)
+        {
+            if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
+            {
+                var newProjectObj = _tripletexServices.SyncProject(project);
+                if (newProjectObj != null)
+                {
+                    project.Tripletex_Id = newProjectObj.id.ToString();
+                    project.Tripletex_Url = newProjectObj.url;
+                }
+            }
+
+            if (_enabledIntegrations.Contains(Integrations.POWEROFFICE))
+            {
+               
+            }
+            return project;
+        }
+
+        public Project On_ProjectUpdate(Project project)
+        {
+            if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
+            {
+                var newProjectObj = _tripletexServices.SyncProject(project);
+                if (newProjectObj != null && string.IsNullOrEmpty(project.Tripletex_Id))
+                {
+                    project.Tripletex_Id = newProjectObj.id.ToString();
+                    project.Tripletex_Url = newProjectObj.url;
+                    _projectsRepository.Update(project);
+                }
+            }
+
+            if (_enabledIntegrations.Contains(Integrations.POWEROFFICE))
+            {
+
+            }
+            return project;
+        }
+
+        #endregion Project
+
 
         #region Contact
 
