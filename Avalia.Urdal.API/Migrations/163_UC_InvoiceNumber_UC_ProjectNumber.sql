@@ -1,10 +1,3 @@
-IF OBJECT_ID('dbo.[UC_InvoiceNumber]') IS NOT NULL 
- begin
-    ALTER TABLE dbo.[Invoice] DROP CONSTRAINT UC_InvoiceNumber
-   end
-Go
-ALTER TABLE Invoice
-ADD CONSTRAINT UC_InvoiceNumber UNIQUE (Number);
 
 GO
 IF OBJECT_ID('dbo.[UC_ProjectNumber]') IS NOT NULL 
