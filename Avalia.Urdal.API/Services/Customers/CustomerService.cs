@@ -14,10 +14,10 @@ namespace Avalia.Urdal.API.Services.Customers
     public class CustomerService: ICustomerService
     {
         private readonly IDBRepository<Customer> _customerRepository;
-        private readonly IDBRepository<ContactAddress> _contactAddressRepository;
+        private readonly IDBRepository<CustomerAddress> _contactAddressRepository;
         private readonly IDBRepository<Contact> _contactRepository;
         private readonly ISyncForIntegrations _syncForIntegrations;
-        public CustomerService(IDBRepository<Customer> customerRepository, IDBRepository<ContactAddress> contactAddressRepository
+        public CustomerService(IDBRepository<Customer> customerRepository, IDBRepository<CustomerAddress> contactAddressRepository
             , ISyncForIntegrations syncForIntegrations, IDBRepository<Contact> contactRepository)
         {
             _customerRepository = customerRepository;
@@ -56,35 +56,42 @@ namespace Avalia.Urdal.API.Services.Customers
                     if (existingObj.Id == 0)
                     {
                         existingObj = _customerRepository.Add(existingObj);
+                        //sync to integrations
+                        _syncForIntegrations.On_CustomerCreate(existingObj);
                     }
                     else
                     {
                         existingObj = _customerRepository.Update(existingObj);
+                        //sync to integrations
+                        _syncForIntegrations.On_CustomerUpdate(existingObj);
                     }
 
-                     var _address= _contactAddressRepository.GetMultiple(x => x.Address1 == item.Address1 && x.Post == item.PostCode && x.Contact_Id== existingObj.Id).FirstOrDefault() ;
+                     var _address= _contactAddressRepository.GetMultiple(x => x.Address1 == item.Address1 && x.PostCode == item.PostCode && x.Customer_Id == existingObj.Id).FirstOrDefault() ;
                     if (_address == null)
                     {
                         //insert address
-                        ContactAddress contactAddress = new ContactAddress();
+                        CustomerAddress contactAddress = new CustomerAddress();
                         contactAddress.Address1 = item.Address1;
                         contactAddress.Address2 = item.Address2;
-                        contactAddress.Post = item.PostCode;
+                        contactAddress.PostCode = item.PostCode;
                         contactAddress.City = item.City;
-                        contactAddress.Contact_Id = existingObj.Id;
+                        contactAddress.Customer_Id = existingObj.Id;
                         contactAddress.Type = 1;
-                            _contactAddressRepository.Add(contactAddress);
+                        _address = _contactAddressRepository.Add(contactAddress);
+                       
                     }
                     else
                     {
                         _address.Address1 = item.Address1;
                         _address.Address2 = item.Address2;
-                        _address.Post = item.PostCode;
+                        _address.PostCode = item.PostCode;
                         _address.City = item.City;
-                        _address.Contact_Id = existingObj.Id;
+                        _address.Customer_Id = existingObj.Id;
                         //update address
                         _contactAddressRepository.Update(_address);
                     }
+                    _syncForIntegrations.On_CustomerAddressUpdate(existingObj, _address);
+
                     var _contact= _contactRepository.GetMultiple(x => x.FirstName == item.ContactFirstName && x.LastName == item.ContactLastName && x.Email == item.Email && x.Customer_Id == existingObj.Id).FirstOrDefault();
                     if (_contact ==null)
                     {
@@ -95,7 +102,8 @@ namespace Avalia.Urdal.API.Services.Customers
                         contactObj.Email = item.Email;
                         contactObj.MobilePhone = item.ContactMobile;
                         contactObj.Customer_Id = existingObj.Id;
-                        _contactRepository.Add(contactObj);
+                        contactObj= _contactRepository.Add(contactObj);
+                        _syncForIntegrations.On_ContactCreate(contactObj);
                     }
                     else
                     {
@@ -106,9 +114,10 @@ namespace Avalia.Urdal.API.Services.Customers
                         _contact.Customer_Id = existingObj.Id;
                         //update address
                         _contactRepository.Update(_contact);
+                        _syncForIntegrations.On_ContactUpdate(_contact);
                     }
-                    //sync to integrations
-                    _syncForIntegrations.On_CustomerUpdate(existingObj);
+
+                    
                 }
                 catch (Exception ex)
                 {
