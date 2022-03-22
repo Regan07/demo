@@ -22,13 +22,14 @@ namespace Avalia.Urdal.API.Controllers
     public class WorktypesController : ControllerBase
     {
         private readonly IDBRepository<WorkType> _commonManipulations;
-        private readonly IPowerOfficeServices _powerOfficeServices;
+        private readonly ISyncForIntegrations _syncForIntegrations;
         private readonly IErrorTrackerService _errorTrackerService;
-        public WorktypesController(IDBRepository<WorkType> commonManipulations
-            ,IPowerOfficeServices powerOfficeServices, IErrorTrackerService errorTrackerService)
+        public WorktypesController(IDBRepository<WorkType> commonManipulations,
+            ISyncForIntegrations syncForIntegrations,
+            IErrorTrackerService errorTrackerService)
         {
             _commonManipulations = commonManipulations;
-            _powerOfficeServices = powerOfficeServices;
+            _syncForIntegrations = syncForIntegrations;
             _errorTrackerService = errorTrackerService;
         }
 
@@ -70,11 +71,7 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     throw new Exception("Arbeidstype med samme nummer eksisterer allerede!");
                 }
-                if (_powerOfficeServices.IsPowerOffice_Active())
-                {
-                    GoApi.Products.Product newProductId = AddUpdateWorkType_As_ProductInPO(obj);
-                    obj.External_Id = newProductId.Id.ToString();
-                }
+                obj = _syncForIntegrations.AddUpdateWorkType_As_ProductInPO(obj);
                 var newObj = _commonManipulations.Add(obj);
                 UpdateDefaultListItem(newObj);
                 return newObj;
@@ -84,35 +81,6 @@ namespace Avalia.Urdal.API.Controllers
                 _errorTrackerService.LogError(ex, this.GetType().Name + " at POST ", ErrorPriority.Severe);
                 throw;
             }
-        }
-
-        private GoApi.Products.Product AddUpdateWorkType_As_ProductInPO(WorkType obj)
-        {
-            if (String.IsNullOrEmpty(obj.External_Id))
-            {
-                return _powerOfficeServices.CreateProduct(new Product
-                {
-                    IsActive = true,
-                    Name = obj.Name,
-                    NetPrice = obj.Price,
-                    SalePrice = obj.Sale_Price,
-                    Number = obj.Number
-                });
-
-            }
-            else
-            {
-                return _powerOfficeServices.UpdateProduct(new Product
-                {
-                    IsActive = true,
-                    Name = obj.Name,
-                    NetPrice = obj.Price,
-                    SalePrice = obj.Sale_Price,
-                    Number = obj.Number,
-                    External_Id=obj.External_Id
-                });
-            }
-          
         }
 
         [HttpPut("{id}")]
@@ -128,13 +96,11 @@ namespace Avalia.Urdal.API.Controllers
                 var existingObj = _commonManipulations.GetSingle(x => x.Id == id);
                 if (obj != null)
                 {
-                    if (_powerOfficeServices.IsPowerOffice_Active())
-                    {
-                        GoApi.Products.Product newProductId = AddUpdateWorkType_As_ProductInPO(obj);
-                        obj.External_Id = newProductId.Id.ToString();
-                    }
                     obj.Id = existingObj.Id;
                     var newObj = _commonManipulations.Update(obj);
+
+                    newObj = _syncForIntegrations.AddUpdateWorkType_As_ProductInPO(newObj);
+
                     UpdateDefaultListItem(newObj);
                     return newObj;
                 }

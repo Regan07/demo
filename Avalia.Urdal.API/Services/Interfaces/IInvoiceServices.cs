@@ -13,7 +13,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         //Invoice CreateInvoiceFromOrder(int id, bool include_hours_and_products);
         Invoice CreateAkontoInvoice(int order_id);
        // string ExportInvoiceForVisma(List<int> invoiceIds);
-        string CreateInvoiceKIDNumber(string invoiceNumber, string customerAccNo);
+        //string CreateInvoiceKIDNumber(string invoiceNumber, string customerAccNo);
         string ExportToUni(List<int> invoiceIds);
     }
 }
