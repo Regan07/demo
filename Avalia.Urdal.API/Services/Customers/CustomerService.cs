@@ -71,6 +71,7 @@ namespace Avalia.Urdal.API.Services.Customers
                         contactAddress.Address2 = item.Address2;
                         contactAddress.Post = item.PostCode;
                         contactAddress.City = item.City;
+                        contactAddress.Type = 1;
                             _contactAddressRepository.Add(contactAddress);
                     }
                     else
@@ -79,10 +80,11 @@ namespace Avalia.Urdal.API.Services.Customers
                         _address.Address2 = item.Address2;
                         _address.Post = item.PostCode;
                         _address.City = item.City;
+                        _address.Type = 1;
                         //update address
                         _contactAddressRepository.Update(_address);
                     }
-                    var _contact= _contactRepository.GetMultiple(x => x.FirstName == item.ContactFirstName && x.LastName == item.ContactLastName && x.Email == item.Email).FirstOrDefault();
+                    var _contact= _contactRepository.GetMultiple(x => x.FirstName == item.ContactFirstName && x.LastName == item.ContactLastName && x.Email == item.Email && x.Customer_Id == existingObj.Id).FirstOrDefault();
                     if (_contact ==null)
                     {
                         //insert address
