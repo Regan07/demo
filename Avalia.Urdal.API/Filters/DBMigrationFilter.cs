@@ -1,4 +1,6 @@
-﻿using DbUp;
+﻿using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services.Interfaces;
+using DbUp;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -15,12 +17,13 @@ namespace Avalia.Urdal.API.Filters
     {
         private readonly IConfiguration _configuration;
         private readonly IHostingEnvironment _hostingEnvironment;
-
+        private readonly IErrorTrackerService _errorTrackerService;
         public DBMigrationFilter(IConfiguration configuration,
-            IHostingEnvironment hostingEnvironment)
+            IHostingEnvironment hostingEnvironment, IErrorTrackerService errorTrackerService)
         {
             _configuration = configuration;
             _hostingEnvironment = hostingEnvironment;
+            _errorTrackerService = errorTrackerService;
         }
 
         public Action<IApplicationBuilder> Configure(Action<IApplicationBuilder> next)
@@ -40,6 +43,7 @@ namespace Avalia.Urdal.API.Filters
                 var result=   upgrader.PerformUpgrade();
                 if (!result.Successful)
                 {
+                    _errorTrackerService.LogError(result.Error.Message, "IsUpgradeRequired", ErrorPriority.Severe);
                     //check error
                     //result.Error
                 }
