@@ -713,7 +713,7 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     Order obj = new Order();
 
-                    obj.Name = $"{equipment.Number} - Order";
+                    obj.Name = String.Empty;
 
                     obj.StartDate = DateTime.Now;
                     obj.EndDate = null;
