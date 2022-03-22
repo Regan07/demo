@@ -12,6 +12,10 @@ using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.API.Services.Customers;
+using Avalia.Urdal.API.Helpers;
+using System.IO;
+using System.Net.Http.Headers;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -194,7 +198,37 @@ namespace Avalia.Urdal.API.Controllers
                 return NotFound();
             }
         }
+        [HttpPost, DisableRequestSizeLimit]
+        [Route("import_from_excel")]
+        public async Task<ActionResult<bool>> ImportExcel([FromServices] ICustomerService customerServices)
+        {
+            var files = Request.Form.Files;
+            if (files != null && files.Count > 0)
+            {
+                for (int i = 0; i < files.Count; i++)
+                {
+                    var file = files[i];
+                    string storagePath = CommonHelper.GetTempFolderPath();
+                    if (!Directory.Exists(storagePath))
+                    {
+                        Directory.CreateDirectory(storagePath);
+                    }
+                    if (file.Length > 0)
+                    {
+                        string fileName = ContentDispositionHeaderValue.Parse(file.ContentDisposition).FileName.Trim('"');
+                        string newFileName = Guid.NewGuid() + Path.GetExtension(fileName);
+                        string fullPath = Path.Combine(storagePath, newFileName);
+                        using (var stream = new FileStream(fullPath, FileMode.Create))
+                        {
+                            await file.CopyToAsync(stream);
+                        }
 
+                        customerServices.ImportCustomers(fullPath);
+                    }
+                }
+            }
+            return true;
+        }
         private bool canDeleteCustomer(Customer customer)
         {
             var orders = _ordersRepository.GetMultiple(x => x.CustomerId == customer.Id);
