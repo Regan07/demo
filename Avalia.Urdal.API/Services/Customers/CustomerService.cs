@@ -50,7 +50,8 @@ namespace Avalia.Urdal.API.Services.Customers
                     existingObj.Email = item.Email;
                     existingObj.Invoice_Email = item.InvoiceEmail;
                     existingObj.OrganizationNumber = item.OrganizationNumber;
-                    existingObj.IsCustomer = true;
+                    existingObj.IsCustomer = item.IsCustomer;
+                    existingObj.IsSupplier = item.IsSupplier;
                     //TODO : sync to integrations pending
                     if (existingObj.Id == 0)
                     {
@@ -62,7 +63,7 @@ namespace Avalia.Urdal.API.Services.Customers
                     }
 
                      var _address= _contactAddressRepository.GetMultiple(x => x.Address1 == item.Address1 && x.Post == item.PostCode && x.Contact_Id== existingObj.Id).FirstOrDefault() ;
-                    if (_address.Id == 0)
+                    if (_address == null)
                     {
                         //insert address
                         ContactAddress contactAddress = new ContactAddress();
@@ -82,7 +83,7 @@ namespace Avalia.Urdal.API.Services.Customers
                         _contactAddressRepository.Update(_address);
                     }
                     var _contact= _contactRepository.GetMultiple(x => x.FirstName == item.ContactFirstName && x.LastName == item.ContactLastName && x.Email == item.Email).FirstOrDefault();
-                    if (_contact.Id == 0)
+                    if (_contact ==null)
                     {
                         //insert address
                         Contact contactObj = new Contact();
@@ -189,6 +190,7 @@ namespace Avalia.Urdal.API.Services.Customers
                             //ContactEmail
                             model.ContactEmail = cells[$"S{row}"].Text;
                         }
+                        model.IsCustomer = true;//TODO It should come from excel sheet
                         models.Add(model);
                     }
                     else { 

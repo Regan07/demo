@@ -20,5 +20,7 @@
         public string ContactLastName { get; set; }
         public string ContactMobile { get; set; }
         public string ContactEmail { get; set; }
+        public bool IsSupplier { get; set; }
+        public bool IsCustomer { get; set; }
     }
 }
