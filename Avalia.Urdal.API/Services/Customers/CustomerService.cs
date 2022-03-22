@@ -1,4 +1,5 @@
 ﻿using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using OfficeOpenXml;
@@ -14,10 +15,12 @@ namespace Avalia.Urdal.API.Services.Customers
     {
         private readonly IDBRepository<Customer> _customerRepository;
         private readonly IDBRepository<ContactAddress> _contactAddressRepository;
-        public CustomerService(IDBRepository<Customer> customerRepository, IDBRepository<ContactAddress> contactAddressRepository)
+        private readonly ISyncForIntegrations _syncForIntegrations;
+        public CustomerService(IDBRepository<Customer> customerRepository, IDBRepository<ContactAddress> contactAddressRepository, ISyncForIntegrations syncForIntegrations)
         {
             _customerRepository = customerRepository;
             _contactAddressRepository=contactAddressRepository;
+            _syncForIntegrations = syncForIntegrations;
         }
         public void ImportCustomers(string filePath)
         {
@@ -63,7 +66,7 @@ namespace Avalia.Urdal.API.Services.Customers
                         contactAddress.Address2 = item.Address2;
                         contactAddress.Post = item.PostCode;
                         contactAddress.City = item.City;
-                        _contactAddressRepository.Add(contactAddress);
+                            _contactAddressRepository.Add(contactAddress);
                     }
                     else
                     {
@@ -74,7 +77,8 @@ namespace Avalia.Urdal.API.Services.Customers
                         //update address
                         _contactAddressRepository.Update(_address);
                     }
-                    
+                    //sync to integrations
+                     _syncForIntegrations.On_CustomerUpdate(existingObj);
                 }
                 catch (Exception ex)
                 {
