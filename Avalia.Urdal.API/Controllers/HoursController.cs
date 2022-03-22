@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services.CommonSettings;
 using Avalia.Urdal.API.Services.Hours;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
@@ -31,17 +32,19 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<Holiday> _holidaysRepository;
         private readonly IDBProcedureRepository _dBProcedureManipulations;
         private readonly IAuthServices _authServices;
-        private readonly IDBRepository<AbsenceType> _absenceTypeRepo;
+        private readonly IDBRepository<AbsenceType> _absenceTypeRepo; 
+        private readonly ICommonSettingService _commonSettingService;
         public HoursController(IDBRepository<Hour> commonManipulations,
              IDBProcedureRepository dBProcedureManipulations,
               IDBRepository<Holiday> holidaysRepository,
-             IAuthServices authServices, IDBRepository<AbsenceType> absenceTypeRepo)
+             IAuthServices authServices, IDBRepository<AbsenceType> absenceTypeRepo, ICommonSettingService commonSettingService)
         {
             _dBRepository = commonManipulations;
             _dBProcedureManipulations = dBProcedureManipulations;
             _authServices = authServices;
             _absenceTypeRepo = absenceTypeRepo;
             _holidaysRepository = holidaysRepository;
+            _commonSettingService = commonSettingService;
         }
 
         [HttpGet]
@@ -688,9 +691,7 @@ namespace Avalia.Urdal.API.Controllers
         }
         private Hour getTotalWorkingHours_After_Holidays(Hour hour)
         {
-            string startTime = "7:00";
-            string endTime = "15:00";
-
+                var settings = _commonSettingService.Get();
             
                 var main_holidays = _holidaysRepository.GetMultiple(x => x.Year >= DateTime.Now.Year && x.Year <= (DateTime.Now.Year - 1));// .GetMultiple(x => x.Date >= filter.StartDate.Date && x.Date <= filter.TillDate.Date);
                 var holidays = main_holidays.Where(x => x.Date >= hour.Start_Date.Value.Date && x.Date <= hour.End_Date.Value.Date);
@@ -725,12 +726,12 @@ namespace Avalia.Urdal.API.Controllers
                         }
                         else
                         {
-                            e_date = string.Format("{0: dd-MMM-yyyy}", st_Date) + ' ' + endTime;
+                            e_date = string.Format("{0: dd-MMM-yyyy}", st_Date) + ' ' + settings.Company_Day_End_Time;
                         }
                         //hour.End_Date = Convert.ToDateTime(e_date);
                         if (i != 0)
                         {
-                            var s_date = string.Format("{0: dd-MMM-yyyy}", hour.End_Date) + ' ' + startTime;
+                            var s_date = string.Format("{0: dd-MMM-yyyy}", hour.End_Date) + ' ' + settings.Company_Day_Start_Time;
                             //hour.Start_Date = Convert.ToDateTime(s_date);
                         }
                         var _lastCal = (Convert.ToDateTime(e_date) - Convert.ToDateTime(st_Date));
