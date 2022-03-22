@@ -43,10 +43,11 @@ namespace Avalia.Urdal.API.Services.Customers
                         existingObj.Custom_Number = item.Custom_Number;
                     }
                     existingObj.Name = item.Name;
-                    existingObj.Phone = item.Phone;
-                //    existingObj.Email = item.Email;
+                    existingObj.Phone = item.Mobile;
+                    existingObj.Email = item.Email;
+                    existingObj.Invoice_Email = item.InvoiceEmail;
                     existingObj.OrganizationNumber = item.OrganizationNumber;
-
+                    existingObj.IsCustomer = true;
                     //TODO : sync to integrations pending
                     if (existingObj.Id == 0)
                     {
@@ -117,35 +118,54 @@ namespace Avalia.Urdal.API.Services.Customers
                             model.Name = cells[$"B{row}"].Text;
                         }
                         {
-                            //Address1
-                            model.Address1 = cells[$"C{row}"].Text;
+                            //OrganizationNumber
+                            model.OrganizationNumber = cells[$"C{row}"].Text; ;
+                        }
+                        {
+                            //Mobile
+                            model.Mobile = cells[$"E{row}"].Text; ;
+                        }
+                        {
+                            //Email
+                            model.Email = cells[$"F{row}"].Text;
                         }
                         {
                             //Address2
-                            model.Address2 = cells[$"D{row}"].Text; ;
+                            model.Address1 = cells[$"G{row}"].Text; ;
                         }
                         {
                         //PostCode
-                        model.PostCode = cells[$"E{row}"].Text; ;
+                        model.PostCode = cells[$"H{row}"].Text; ;
                         }
                         {
                         //City
-                           model.City = cells[$"F{row}"].Text; ;
+                        model.City = cells[$"I{row}"].Text; ;
                          }
                         {
-                        //Mobile
-                        model.Mobile = cells[$"G{row}"].Text; ;
-                         }
+                        //Country
+                        model.Country = cells[$"J{row}"].Text; ;
+                        }
                         {
-                            //OrganizationNumber
-                            model.OrganizationNumber = cells[$"I{row}"].Text; ;
-                          }
+                        //InvoiceEmail
+                        model.InvoiceEmail = cells[$"T{row}"].Text;
+                        }
                         {
-                            //OrganizationNumber
-                            model.Mobile = cells[$"J{row}"].Text; ;
-                         }
-
-                        models.Add(model);
+                        //ContactFirstName
+                        model.ContactFirstName = cells[$"K{row}"].Text;
+                        }
+                        {
+                        //ContactLastName
+                        model.ContactLastName = cells[$"L{row}"].Text;
+                        }
+                        {
+                        //ContactMobile
+                        model.ContactMobile = cells[$"R{row}"].Text;
+                        }
+                        {
+                        //ContactEmail
+                        model.ContactEmail = cells[$"S{row}"].Text;
+                        }
+                    models.Add(model);
                     
                 }
             }

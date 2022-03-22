@@ -13,5 +13,12 @@
         public string Address2 { get; set; }
         public string PostCode { get; set; }
         public string City { get; set; }
+        public string Country { get; set; }
+        public string InvoiceEmail { get; set; }
+
+        public string ContactFirstName { get; set; }
+        public string ContactLastName { get; set; }
+        public string ContactMobile { get; set; }
+        public string ContactEmail { get; set; }
     }
 }
