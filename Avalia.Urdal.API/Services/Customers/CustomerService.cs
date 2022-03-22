@@ -15,12 +15,15 @@ namespace Avalia.Urdal.API.Services.Customers
     {
         private readonly IDBRepository<Customer> _customerRepository;
         private readonly IDBRepository<ContactAddress> _contactAddressRepository;
+        private readonly IDBRepository<Contact> _contactRepository;
         private readonly ISyncForIntegrations _syncForIntegrations;
-        public CustomerService(IDBRepository<Customer> customerRepository, IDBRepository<ContactAddress> contactAddressRepository, ISyncForIntegrations syncForIntegrations)
+        public CustomerService(IDBRepository<Customer> customerRepository, IDBRepository<ContactAddress> contactAddressRepository
+            , ISyncForIntegrations syncForIntegrations, IDBRepository<Contact> contactRepository)
         {
             _customerRepository = customerRepository;
             _contactAddressRepository=contactAddressRepository;
             _syncForIntegrations = syncForIntegrations;
+            _contactRepository = contactRepository;
         }
         public void ImportCustomers(string filePath)
         {
@@ -78,8 +81,28 @@ namespace Avalia.Urdal.API.Services.Customers
                         //update address
                         _contactAddressRepository.Update(_address);
                     }
+                    var _contact= _contactRepository.GetMultiple(x => x.FirstName == item.ContactFirstName && x.LastName == item.ContactLastName && x.Email == item.Email).FirstOrDefault();
+                    if (_contact.Id == 0)
+                    {
+                        //insert address
+                        Contact contactObj = new Contact();
+                        contactObj.FirstName = item.ContactFirstName;
+                        contactObj.LastName = item.ContactLastName;
+                        contactObj.Email = item.Email;
+                        contactObj.MobilePhone = item.ContactMobile;
+                        _contactRepository.Add(contactObj);
+                    }
+                    else
+                    {
+                        _contact.FirstName = item.ContactFirstName;
+                        _contact.LastName = item.ContactLastName;
+                        _contact.Email = item.Email;
+                        _contact.MobilePhone = item.ContactMobile;
+                        //update address
+                        _contactRepository.Update(_contact);
+                    }
                     //sync to integrations
-                     _syncForIntegrations.On_CustomerUpdate(existingObj);
+                    _syncForIntegrations.On_CustomerUpdate(existingObj);
                 }
                 catch (Exception ex)
                 {
