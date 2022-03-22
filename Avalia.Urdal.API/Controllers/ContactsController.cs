@@ -20,9 +20,12 @@ namespace Avalia.Urdal.API.Controllers
     public class ContactsController : ControllerBase
     {
         private readonly IDBRepository<Contact> _dBRepository;
-        public ContactsController(IDBRepository<Contact> dBRepository)
+        private readonly ISyncForIntegrations _syncForIntegrations;
+        public ContactsController(IDBRepository<Contact> dBRepository,
+            ISyncForIntegrations syncForIntegrations)
         {
             _dBRepository = dBRepository;
+            _syncForIntegrations = syncForIntegrations;
         }
 
         [HttpGet]
@@ -66,6 +69,9 @@ namespace Avalia.Urdal.API.Controllers
         {
             /*var newContactObj = _powerOfficeServices.CreateCustomer(obj);
             obj.External_Id = newContactObj.Id.ToString();*/
+            // sync to tripletex
+            obj = _syncForIntegrations.On_ContactCreate(obj);
+
             var newObj = _dBRepository.Add(obj);
             return newObj;
         }
@@ -77,6 +83,9 @@ namespace Avalia.Urdal.API.Controllers
             if (obj != null)
             {
                 var newObj = _dBRepository.Update(obj, parameters);
+
+                //sync to tripletex
+                newObj = _syncForIntegrations.On_ContactUpdate(newObj);
                 
                 return newObj;
             }
@@ -94,7 +103,11 @@ namespace Avalia.Urdal.API.Controllers
             var obj = _dBRepository.GetSingle(x => x.Id == id);
             if (obj != null)
             {
-                return _dBRepository.Delete(obj);
+                _dBRepository.Delete(obj);
+
+                _syncForIntegrations.On_ContactDelete(obj);
+
+                return true;
             }
             else
             {
@@ -111,7 +124,12 @@ namespace Avalia.Urdal.API.Controllers
                 var contacts = _dBRepository.GetMultiple(x => ids.ids.Contains(x.Id));
                 if (contacts != null && contacts.Count > 0)
                 {
-                    _dBRepository.DeleteMultiple(x => ids.ids.Contains(x.Id));
+                    foreach (var contact in contacts)
+                    {
+                        _dBRepository.Delete(contact);
+                        _syncForIntegrations.On_ContactDelete(contact);
+                    }
+                   
                     return true;
                 }   
                 else

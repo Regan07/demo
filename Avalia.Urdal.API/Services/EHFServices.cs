@@ -5,6 +5,7 @@ using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
 using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
+using Renci.SshNet;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -123,7 +124,7 @@ namespace Avalia.Urdal.API.Services
                 sumMva = CommonHelper.Truncate((decimal)sumMva, 2);
                 var getTotalAmount = Math.Round(sumExVat + sumMva, 2);
                 // string getTotalOfInvoice = getInvoice.GetInvoiceSumExVat + getInvoice.GetInvoiceMVA != null ? (getInvoice.GetInvoiceSumExVat + getInvoice.GetInvoiceMVA).Value.ToString("0.00", CultureInfo.InvariantCulture) : null;
-                string paymentAutoCode = _invoiceServices.CreateInvoiceKIDNumber(getInvoice.InvoiceEHF.Number, customer.Custom_Number != null ? customer.Custom_Number.ToString() : string.Empty);
+                string paymentAutoCode = InvoiceHelper.CreateInvoiceKIDNumber(getInvoice.InvoiceEHF.Number, customer.Custom_Number != null ? customer.Custom_Number.ToString() : string.Empty);
                 XNamespace rootXmlns = $"urn:oasis:names:specification:ubl:schema:xsd:{nameSpace}";
                 XmlWriterSettings settings = new XmlWriterSettings();
                 settings.Indent = true;
@@ -300,15 +301,60 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        public bool UploadToFtp(string filePath)
+        public bool UploadToFtpOld(string filePath)
         {
-            using (var client = new WebClient())
+            if (_ftpServerConfiguration.Is_Sftp)
             {
-                client.Credentials = new NetworkCredential(_ftpServerConfiguration.Username, _ftpServerConfiguration.Password);
-                client.BaseAddress = _ftpServerConfiguration.Address;
-                client.UploadFile(Path.GetFileName(filePath), WebRequestMethods.Ftp.UploadFile, filePath); //since the baseaddress
+                using (SftpClient sftp = new SftpClient(_ftpServerConfiguration.Address, _ftpServerConfiguration.Username, _ftpServerConfiguration.Password))
+                {
+                    sftp.Connect();
+                    using (FileStream filestream = File.OpenRead(filePath))
+                    {
+                        sftp.UploadFile(filestream, Path.GetFileName(filePath));
+                        sftp.Disconnect();
+                    }
+                }
+
                 return true;
             }
+            else
+            {
+                using (var client = new WebClient())
+                {
+                    client.Credentials = new NetworkCredential(_ftpServerConfiguration.Username, _ftpServerConfiguration.Password);
+                    client.BaseAddress = _ftpServerConfiguration.Address;
+                    client.UploadFile(Path.GetFileName(filePath), WebRequestMethods.Ftp.UploadFile, filePath); //since the baseaddress
+                    return true;
+                }
+            }
+
+        }
+        public bool UploadToFtp(string filePath)
+        {
+            if (_ftpServerConfiguration.Address.StartsWith("sftp:"))
+            {
+                using (SftpClient sftp = new SftpClient("transfer.compello.com", _ftpServerConfiguration.Username, _ftpServerConfiguration.Password))
+                {
+                    sftp.Connect();
+                    using (FileStream filestream = File.OpenRead(filePath))
+                    {
+                        sftp.UploadFile(filestream, Path.GetFileName(filePath));
+                        sftp.Disconnect();
+                    }
+                }
+                return true;
+            }
+            else
+            {
+                using (var client = new WebClient())
+                {
+                    client.Credentials = new NetworkCredential(_ftpServerConfiguration.Username, _ftpServerConfiguration.Password);
+                    client.BaseAddress = _ftpServerConfiguration.Address;
+                    client.UploadFile(Path.GetFileName(filePath), WebRequestMethods.Ftp.UploadFile, filePath); //since the baseaddress
+                    return true;
+                }
+            }
+
         }
 
         private List<XElement> GetInvoiceLines(List<InvoiceItemEHF> invoiceItemEHFs, int type)
@@ -427,10 +473,11 @@ namespace Avalia.Urdal.API.Services
                 return string.Empty;
             }
         }
-        public List<XElement> AddAttachments(List<InvoiceAttachments> InvoiceAttachments,string id)
+        public List<XElement> AddAttachments(List<InvoiceAttachments> InvoiceAttachments, string id)
         {
             List<XElement> listOfElements = new List<XElement>();
-            if (InvoiceAttachments != null) {
+            if (InvoiceAttachments != null)
+            {
                 foreach (var item in InvoiceAttachments)
                 {
                     string resposeContentType = CommonHelper.SetResposeContentType(item.FileName);
@@ -440,7 +487,7 @@ namespace Avalia.Urdal.API.Services
                         var _docPDF = _sharePointGraphServices.GetFilePath(item.FileId);
                         if (_docPDF != null)
                         {
-                            var filePath =_sharePointGraphServices.DownloadFile(item.FileId);
+                            var filePath = _sharePointGraphServices.DownloadFile(item.FileId);
                             //if (System.IO.File.Exists(filePath))
                             //{
                             //    var tempPath = CommonHelper.GetTempFolderPath();
@@ -460,7 +507,7 @@ namespace Avalia.Urdal.API.Services
                                         ));
                             listOfElements.Add(_data);
                         }
-                     
+
                     }
 
                 }

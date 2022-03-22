@@ -1,3 +1,5 @@
+IF OBJECT_ID(N'dbo.Project', N'U') IS NOT NULL  
+   DROP TABLE [dbo].[Project];  
 Go
 CREATE TABLE [dbo].[Project](
 	[Id] [int] IDENTITY(1,1) NOT NULL,
@@ -27,6 +29,3 @@ CREATE TABLE [dbo].[Project](
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
 ) ON [PRIMARY];
 
-Go
-ALTER TABLE Project
-ADD UNIQUE ([Number]);

@@ -28,18 +28,18 @@ namespace Avalia.Urdal.API.Controllers
     public class ProductsController : ControllerBase
     {
         private readonly IDBRepository<Product> _dBRepository;
-        private readonly IPowerOfficeServices _powerOfficeServices;
         private readonly IDBRepository<ProductAttachment> _productAttachmentRepository;
+        private readonly ISyncForIntegrations _syncForIntegrations;
         private readonly IConfiguration _configuration;
         public ProductsController(IDBRepository<Product> dBRepository,
-            IPowerOfficeServices powerOfficeServices,
             IDBRepository<ProductAttachment> productAttachmentRepository,
+            ISyncForIntegrations syncForIntegrations,
             IConfiguration configuration)
         {
             _configuration = configuration;
             _productAttachmentRepository = productAttachmentRepository;
             _dBRepository = dBRepository;
-            _powerOfficeServices = powerOfficeServices;
+            _syncForIntegrations = syncForIntegrations;
         }
 
         [HttpGet]
@@ -64,18 +64,20 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("check_is_product_number_available")]
-        public bool checkProductNumberIsUsed(string productnumber)
+        public bool checkProductNumberIsUsed(
+            [FromServices] IPowerOfficeServices powerOfficeServices,
+            string productnumber)
         {
-            if (_powerOfficeServices.IsPowerOffice_Active())
+            var _enabledIntegrations = _configuration.GetSection("EnabledIntegrations").Get<List<string>>();
+            if(_enabledIntegrations != null && _enabledIntegrations.Contains(Integrations.POWEROFFICE))
             {
-                var result = _powerOfficeServices.checkProductNumberExist(productnumber);
+                var result = powerOfficeServices.checkProductNumberExist(productnumber);
                 return result;
             }
             else
             {
                 return true;//That's mean this company is not using PO and product number is available 
             }
-            
         }
 
         [HttpGet]
@@ -159,11 +161,8 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         public ActionResult<Product> Post(Product obj)
         {
-            if (_powerOfficeServices.IsPowerOffice_Active())
-            {
-                var newProductId = _powerOfficeServices.CreateProduct(obj);
-                obj.External_Id = newProductId.Id.ToString();
-            }
+            // sync to integrations
+            obj = _syncForIntegrations.On_ProductCreate(obj);
             var newObj = _dBRepository.Add(obj);
             return newObj;
         }
@@ -175,15 +174,8 @@ namespace Avalia.Urdal.API.Controllers
             if (obj != null)
             {
                 var newObj = _dBRepository.Update(obj, parameters);
-                if (_powerOfficeServices.IsPowerOffice_Active())
-                {
-                    var productObj = _powerOfficeServices.UpdateProduct(obj);
-                    if (productObj != null && string.IsNullOrEmpty(newObj.External_Id))
-                    {
-                        newObj.External_Id = productObj.Id.ToString();
-                        newObj = _dBRepository.Update(newObj, new Dictionary<string, object>());
-                    }
-                }
+                //sync for integrations
+                newObj = _syncForIntegrations.On_ProductUpdate(newObj);
                 return newObj;
             }
             else
@@ -198,10 +190,7 @@ namespace Avalia.Urdal.API.Controllers
             var obj = _dBRepository.GetById(id);
             if (obj != null)
             {
-                if (_powerOfficeServices.IsPowerOffice_Active())
-                {
-                    _powerOfficeServices.DeleteProduct(obj);
-                }
+                _syncForIntegrations.On_ProductDelete(obj);
                 return _dBRepository.Delete(obj);
             }
             else
@@ -219,10 +208,8 @@ namespace Avalia.Urdal.API.Controllers
                 var products = _dBRepository.GetMultiple(x => ids.ids.Contains(x.Id));
                 if (products != null && products.Count > 0)
                 {
-                    if (_powerOfficeServices.IsPowerOffice_Active())
-                    {
-                        _powerOfficeServices.DeleteProducts(products);
-                    }
+                    _syncForIntegrations.On_ProductDelete(products);
+
                     _productAttachmentRepository.GetMultiple(x => ids.ids.Contains(x.ProductId));
                     _dBRepository.DeleteMultiple(x => ids.ids.Contains(x.Id));
                     return true;

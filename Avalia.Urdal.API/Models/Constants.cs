@@ -136,6 +136,15 @@ namespace Avalia.Urdal.API.Models
         public static int CUSTOMER_TYPE_PRIVATE = 1;
         public static int CUSTOMER_TYPE_BUSINESS = 2;
 
+        // customer address type
+        public static int CUSTOMER_POSTAL_ADDRESS = 1;
+        public static int CUSTOMER_VISITING_ADDRESS = 2;
 
+        // customer order status
+        public static int CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED = 1;
+        public static int CUSTOMER_ORDER_STATUS_ON_GOING = 2;
+        public static int CUSTOMER_ORDER_STATUS_COMPLETED = 3;
+        public static int CUSTOMER_ORDER_STATUS_CONTROLLED = 4;
+        public static int CUSTOMER_ORDER_STATUS_INVOICED = 5;
     }
 }

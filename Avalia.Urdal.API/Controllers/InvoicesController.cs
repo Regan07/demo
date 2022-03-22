@@ -39,7 +39,6 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<Hour> _hoursRepository;
         private readonly IDBRepository<OrderProduct> _orderProductRepository;
         private readonly IDBRepository<Product> _productRepository;
-        private readonly IDBRepository<Customer> _customerRepository;
         private readonly IDBRepository<EquipmentChecklist> _equipmentChecklistRepository;
         private readonly IDBRepository<InvoiceChecklist> _invoiceChecklistRepository;
         private readonly IDBRepository<OrderOverview> _orderOverviewRepository;
@@ -48,17 +47,15 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<InvoiceAttachmentFile> _invoiceAttachmentFileRepository;
         private readonly IConfiguration _configuration;
         private readonly IAuthServices _authServices;
-        private readonly IPowerOfficeServices _powerOfficeServices;
+        private readonly ISyncForIntegrations _syncForIntegrations;
 
         public InvoicesController(IDBRepository<Invoice> dBRepository,
             IInvoiceServices invoiceServices,
-            IPowerOfficeServices powerOfficeServices,
             IHostingEnvironment hostingEnvironment,
             IDBRepository<InvoiceItem> invoiceItemRepository,
             IDBRepository<Hour> hoursRepository,
             IDBRepository<OrderProduct> orderProductRepository,
             IDBRepository<Product> productRepository,
-            IDBRepository<Customer> customerRepository,
             IDBRepository<EquipmentChecklist> equipmentChecklistRepository,
             IDBRepository<InvoiceChecklist> invoiceChecklistRepository,
             IDBRepository<OrderOverview> orderOverviewRepository,
@@ -66,17 +63,16 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<User> usersRepository,
             IDBRepository<InvoiceAttachmentFile> invoiceAttachmentFileRepository,
             IConfiguration configuration,
-            IAuthServices authServices)
+            IAuthServices authServices,
+            ISyncForIntegrations syncForIntegrations)
         {
             _dBRepository = dBRepository;
             _invoiceServices = invoiceServices;
-            _powerOfficeServices = powerOfficeServices;
             _hostingEnvironment = hostingEnvironment;
             _invoiceItemRepository = invoiceItemRepository;
             _hoursRepository = hoursRepository;
             _orderProductRepository = orderProductRepository;
             _productRepository = productRepository;
-            _customerRepository = customerRepository;
             _equipmentChecklistRepository = equipmentChecklistRepository;
             _invoiceChecklistRepository = invoiceChecklistRepository;
             _orderOverviewRepository = orderOverviewRepository;
@@ -85,6 +81,7 @@ namespace Avalia.Urdal.API.Controllers
             _configuration = configuration;
             _authServices = authServices;
             _invoiceAttachmentFileRepository = invoiceAttachmentFileRepository;
+            _syncForIntegrations = syncForIntegrations;
         }
 
         [HttpGet]
@@ -118,7 +115,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet]
         [Route("get_kid_number")]
         public ActionResult<string> GetKidNumber(
-            [FromServices]IDBRepository<Customer> customerRepository,
+            [FromServices] IDBRepository<Customer> customerRepository,
             string invoice_number, int customer_id)
         {
             string customerAccNumber = string.Empty;
@@ -127,13 +124,13 @@ namespace Avalia.Urdal.API.Controllers
             {
                 customerAccNumber = customerObj.Custom_Number.ToString();
             }
-            return _invoiceServices.CreateInvoiceKIDNumber(invoice_number, customerAccNumber);
+            return InvoiceHelper.CreateInvoiceKIDNumber(invoice_number, customerAccNumber);
         }
 
         [HttpPost]
         public ActionResult<Invoice> Post(
             [FromServices] IAuthServices authServices,
-            [FromServices]IDBRepository<Order> _ordersRepository,
+            [FromServices] IDBRepository<Order> _ordersRepository,
             Invoice obj)
         {
             var userId = _authServices.GetUserId();
@@ -149,7 +146,7 @@ namespace Avalia.Urdal.API.Controllers
             }
             obj.Modified_On = DateTime.Now;
             obj.CreatedOn = DateTime.Now;
-
+            obj.External_Id = null;
             var newObj = _dBRepository.Add(obj);
             if (newObj.Status == Constants.INVOICE_STATUS_COMPLETED
                 && (newObj.Number == null || newObj.Number == 0))
@@ -203,10 +200,10 @@ namespace Avalia.Urdal.API.Controllers
                     _dBRepository.Update(refInvoiceObj);
                 }
             }
-           
+
             return newObj;
         }
-        private void SaveInvoiceAttachments(List<InvoiceAttachments> invoiceAttachments,int Invoice_Id)
+        private void SaveInvoiceAttachments(List<InvoiceAttachments> invoiceAttachments, int Invoice_Id)
         {
             _invoiceAttachmentFileRepository.DeleteMultiple(x => x.Invoice_Id == Invoice_Id);
             int _position = 0;
@@ -214,13 +211,13 @@ namespace Avalia.Urdal.API.Controllers
             {
                 _invoiceAttachmentFileRepository.Add(new InvoiceAttachmentFile
                 {
-                    FileName=item.FileName,
-                    FilePath=item.FileId,
-                    Invoice_Id= Invoice_Id,
-                    Position= _position,
-                    Storage_Types=0,//share point ,1 local,2 aws or etc
+                    FileName = item.FileName,
+                    FilePath = item.FileId,
+                    Invoice_Id = Invoice_Id,
+                    Position = _position,
+                    Storage_Types = 0,//share point ,1 local,2 aws or etc
                 });
-                _position= _position+1;
+                _position = _position + 1;
             }
             //_invoiceAttachmentFileRepository
         }
@@ -229,14 +226,14 @@ namespace Avalia.Urdal.API.Controllers
         public List<InvoiceAttachments> GetInvoiceAttachmentFile(int Invoice_Id)
         {
             List<InvoiceAttachments> invoiceAttachments = new List<InvoiceAttachments>();
-             var _data = _invoiceAttachmentFileRepository.GetMultiple(x => x.Invoice_Id == Invoice_Id).OrderBy(x=>x.Position);
+            var _data = _invoiceAttachmentFileRepository.GetMultiple(x => x.Invoice_Id == Invoice_Id).OrderBy(x => x.Position);
             foreach (var item in _data)
             {
                 invoiceAttachments.Add(new InvoiceAttachments
                 {
-                    FileId=item.FilePath,
-                    FileName=item.FileName,
-                    Position= (int)item.Position
+                    FileId = item.FilePath,
+                    FileName = item.FileName,
+                    Position = (int)item.Position
                 });
             }
             return invoiceAttachments;
@@ -251,7 +248,7 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     SaveInvoiceAttachments(request.InvoiceAttachments, request.Invoice_Id);
                 }
-                
+
                 return true;
             }
             catch (Exception ex)
@@ -401,7 +398,6 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPut("{id}")]
         public ActionResult<Invoice> Put(
             [FromServices] IAuthServices authServices,
-            [FromServices] IPowerOfficeServices powerOfficeServices,
             [FromServices] IDBRepository<Order> _ordersRepository,
             int id, [FromBody] Dictionary<string, object> parameters,
             string fileName)
@@ -501,14 +497,8 @@ namespace Avalia.Urdal.API.Controllers
                     string base64Content = Convert.ToBase64String(bytes);
                     // powerOfficeServices.AddJournal(newObj, base64Content);
                 }
-                if (newObj.Status == Constants.INVOICE_STATUS_COMPLETED && string.IsNullOrEmpty(newObj.External_Id))
-                {
-                    if (_powerOfficeServices.IsPowerOffice_Active())
-                    {
-                        var invoiceItems = _invoiceItemRepository.GetMultiple(x => x.Invoice_Id == obj.Id);
-                        powerOfficeServices.AddOutgoingInvoiceVoucher(obj, invoiceItems);
-                    }
-                }
+
+                newObj = _syncForIntegrations.SyncInvoice(newObj);
                 return newObj;
             }
             else
@@ -567,7 +557,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("generate_ehf")]
-        public ActionResult<InvoiceCompleteActionResult> GenerateEHF([FromServices]IDBProcedureRepository procedureRepo,
+        public ActionResult<InvoiceCompleteActionResult> GenerateEHF([FromServices] IDBProcedureRepository procedureRepo,
             [FromServices] IEHFServices iEHFServices,
             InvoiceParams invoiceParams)
         {
@@ -715,7 +705,7 @@ namespace Avalia.Urdal.API.Controllers
                 _invoiceItemRepository.DeleteMultiple(x => x.Invoice_Id == obj.Id);
 
                 // Delete From power office
-               // _powerOfficeServices.DeleteInvoice(obj);
+                // _powerOfficeServices.DeleteInvoice(obj);
 
                 //release invoiced entries
                 releaseInvoicedHours(obj.Id);
@@ -749,7 +739,7 @@ namespace Avalia.Urdal.API.Controllers
                     var deleted = _dBRepository.Delete(obj);
                     _invoiceItemRepository.DeleteMultiple(x => x.Invoice_Id == obj.Id);
 
-                   // _powerOfficeServices.DeleteInvoice(obj);
+                    // _powerOfficeServices.DeleteInvoice(obj);
 
                     releaseInvoicedHours(obj.Id);
 
@@ -767,8 +757,8 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         [Route("generate_pdf/{id}")]
         public ActionResult<string> GeneratePdf(int id, HtmlContentModel htmlContent,
-            [FromServices]IDBRepository<CommonSetting> settingsRepository,
-            [FromServices]IDBRepository<OrderChecklist> orderChecklistRepository,
+            [FromServices] IDBRepository<CommonSetting> settingsRepository,
+            [FromServices] IDBRepository<OrderChecklist> orderChecklistRepository,
             [FromServices] IPdfMergerServices pdfMergerServices,
             [FromServices] ISharePointGraphServices sharePointGraphServices,
             [FromServices] IAuthServices authServices)
@@ -792,7 +782,7 @@ namespace Avalia.Urdal.API.Controllers
             }
             if (checklists != null && checklists.Count > 0)
             {
-                
+
                 if (System.IO.File.Exists(Path.Combine(filesLocation, Path.GetFileName(pdfPath))))
                 {
                     System.IO.File.Delete(Path.Combine(filesLocation, Path.GetFileName(pdfPath)));
@@ -832,8 +822,8 @@ namespace Avalia.Urdal.API.Controllers
                 }
 
 
-           
-               
+
+
             }
             //Get AttachmentFiles
             var _attachmentFiles = GetInvoiceAttachmentFile(id);
@@ -862,13 +852,13 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     System.IO.File.Copy(pdfPath, firstFileDestFilePath);
                 }
-              
+
                 pdfPath = pdfMergerServices.MergeDocuments(filesLocation, Path.GetFileName(pdfPath));
             }
 
             return Path.GetFileName(pdfPath);
         }
-        
+
         private string GeneratePdfReport(Invoice invoiceObj, string content, string fileName, CommonSetting generalSetting)
         {
             string tempDir = CommonHelper.GetTempFolderPath();
@@ -906,7 +896,7 @@ namespace Avalia.Urdal.API.Controllers
                     dueDate = invoiceObj.Due_Date.Value.ToString("dd.MM.yyyy");
                 }
             }
-            headerText = headerText.Replace("{{Report_Logo}}", generalSetting.Report_Logo); 
+            headerText = headerText.Replace("{{Report_Logo}}", generalSetting.Report_Logo);
             headerText = headerText.Replace("{{invoice_number}}", invoiceNumber);
             headerText = headerText.Replace("{{invoice_due_date}}", dueDate);
 
@@ -918,7 +908,7 @@ namespace Avalia.Urdal.API.Controllers
                 customerAccNumber = customerObj.Custom_Number.ToString();
             }
 
-            string kidNumber = _invoiceServices.CreateInvoiceKIDNumber(invoiceNumber, customerAccNumber);
+            string kidNumber = InvoiceHelper.CreateInvoiceKIDNumber(invoiceNumber, customerAccNumber);
 
             var footerTemplateFile = _hostingEnvironment.WebRootPath + "/InvoicePDFTemplates/PdfFooterTemplate.txt";
             var footerText = string.Empty;
@@ -975,34 +965,53 @@ namespace Avalia.Urdal.API.Controllers
         private int GetInvoiceOrCreditNoteNumber()
         {
             int numStarts = 0;
-            if (_configuration["AppMode"] == "1")
+            //if (_configuration["AppMode"] == "1")
+            //{
+
+            //    try
+            //    {
+            //        numStarts = Convert.ToInt32(_configuration["PO_InvoiceOrCreditNote_StartNumber"]); // 30000;
+            //    }
+            //    catch
+            //    {
+
+            //        numStarts = 0;
+            //    }
+            //}
+            try
             {
-               
-                try
-                {
-                    numStarts = Convert.ToInt32(_configuration["PO_InvoiceOrCreditNote_StartNumber"]); // 30000;
-                }
-                catch
-                {
-
-                    numStarts = 0;
-                }
+                numStarts = Convert.ToInt32(_configuration["PO_InvoiceOrCreditNote_StartNumber"]); // 30000;
             }
+            catch
+            {
 
+                numStarts = 0;
+            }
             int numStarts_fromDB = 0;
             var allRecords = _dBRepository.GetAll();
             if (allRecords != null && allRecords.Count > 0)
             {
                 numStarts_fromDB = allRecords.Max(x => x.Number ?? numStarts);
             }
-            if (_configuration["AppMode"] == "1")
+            if (numStarts_fromDB == 0)
             {
-                 if ( numStarts_fromDB< numStarts)
-                {
-                    numStarts_fromDB = numStarts;
-                }
-                 numStarts_fromDB = numStarts_fromDB + 1;
+                numStarts_fromDB = numStarts - 1;
             }
+            else if (numStarts_fromDB < numStarts)
+            {
+                numStarts_fromDB = numStarts;
+            }
+            //if (_configuration["AppMode"] == "1")
+            //{
+            //     if ( numStarts_fromDB< numStarts)
+            //    {
+            //        numStarts_fromDB = numStarts;
+            //    }
+            //     numStarts_fromDB = numStarts_fromDB + 1;
+            //}
+
+
+            numStarts_fromDB = numStarts_fromDB + 1;
             return numStarts_fromDB;
         }
 
@@ -1077,54 +1086,54 @@ namespace Avalia.Urdal.API.Controllers
             _invoiceActivitiesRepository.Add(invoiceActivity);
         }
 
-        private void saveInvoiceItemsInPowerOffice(int invoiceId, int orderId, Invoice invoice)
-        {
-            var products = _productRepository.GetAll();
+        //private void saveInvoiceItemsInPowerOffice(int invoiceId, int orderId, Invoice invoice)
+        //{
+        //    var products = _productRepository.GetAll();
 
-            List<InvoiceItem> invoiceItems = new List<InvoiceItem>();
-            // x.OrderId == orderId && (x.Invoice_Id == null || x.Invoice_Id == 0) && (x.Invoice_Item_Id == null || x.Invoice_Item_Id == 0)
-            var storedInvoiceItems = _invoiceItemRepository.GetMultiple(x => x.Invoice_Id == invoiceId);
-            /*foreach (var item in storedInvoiceItems)
-            {
-                InvoiceItem invoiceItem = new InvoiceItem();
-                invoiceItem.Discount = item.Discount;
-                invoiceItem.Invoice_Id = invoiceId;
-                *//*invoiceItem.IsFreeText = item.IsFreeText;*//*
+        //    List<InvoiceItem> invoiceItems = new List<InvoiceItem>();
+        //    // x.OrderId == orderId && (x.Invoice_Id == null || x.Invoice_Id == 0) && (x.Invoice_Item_Id == null || x.Invoice_Item_Id == 0)
+        //    var storedInvoiceItems = _invoiceItemRepository.GetMultiple(x => x.Invoice_Id == invoiceId);
+        //    /*foreach (var item in storedInvoiceItems)
+        //    {
+        //        InvoiceItem invoiceItem = new InvoiceItem();
+        //        invoiceItem.Discount = item.Discount;
+        //        invoiceItem.Invoice_Id = invoiceId;
+        //        *//*invoiceItem.IsFreeText = item.IsFreeText;*//*
 
-                var productObj = products.FirstOrDefault(x => x.Id == item.Product_Id);
-                if (productObj != null)
-                {
-                    invoiceItem.Number = productObj.Number;
-                    *//*if (string.IsNullOrEmpty(item.Product_Text))
-                    {
-                        item.Product_Text = productObj.Name;
-                    }*//*
-                }
-                invoiceItem.Price = (int)item.Price;
-                invoiceItem.Description = item.Description;
-                invoiceItem.Product_Id = item.Product_Id;
-                invoiceItem.Qty = (int)item.Qty;
-                invoiceItem.Sum_Ex_Vat = item.Sum_Ex_Vat;
-                *//*invoiceItem.Total_Sum = (int)item.Total_Sum;*//*
-                invoiceItem.Vat = item.Vat;
+        //        var productObj = products.FirstOrDefault(x => x.Id == item.Product_Id);
+        //        if (productObj != null)
+        //        {
+        //            invoiceItem.Number = productObj.Number;
+        //            *//*if (string.IsNullOrEmpty(item.Product_Text))
+        //            {
+        //                item.Product_Text = productObj.Name;
+        //            }*//*
+        //        }
+        //        invoiceItem.Price = (int)item.Price;
+        //        invoiceItem.Description = item.Description;
+        //        invoiceItem.Product_Id = item.Product_Id;
+        //        invoiceItem.Qty = (int)item.Qty;
+        //        invoiceItem.Sum_Ex_Vat = item.Sum_Ex_Vat;
+        //        *//*invoiceItem.Total_Sum = (int)item.Total_Sum;*//*
+        //        invoiceItem.Vat = item.Vat;
 
-                *//*invoiceItem = _invoiceItemRepository.Add(invoiceItem);
-                invoiceItems.Add(invoiceItem);*/
+        //        *//*invoiceItem = _invoiceItemRepository.Add(invoiceItem);
+        //        invoiceItems.Add(invoiceItem);*/
 
-            /*item.Invoice_Id = invoiceId;*/
-            /*item.Invoice_Item_Id = invoiceItem.Id;*/
-            /*_invoiceItemRepository.Update(item);*//*
-        }*/
+        //    /*item.Invoice_Id = invoiceId;*/
+        //    /*item.Invoice_Item_Id = invoiceItem.Id;*/
+        //    /*_invoiceItemRepository.Update(item);*//*
+        //}*/
 
-            //sync to poweroffice
-            var savedItems = _powerOfficeServices.AddInvoiceItems(invoice.External_Id, storedInvoiceItems);
-            if (savedItems != null)
-            {
-                foreach (var item in savedItems)
-                {
-                    _invoiceItemRepository.Update(item);
-                }
-            }
-        }
+        //    //sync to poweroffice
+        //    var savedItems = _powerOfficeServices.AddInvoiceItems(invoice.External_Id, storedInvoiceItems);
+        //    if (savedItems != null)
+        //    {
+        //        foreach (var item in savedItems)
+        //        {
+        //            _invoiceItemRepository.Update(item);
+        //        }
+        //    }
+        //}
     }
 }
