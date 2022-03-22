@@ -27,6 +27,10 @@ namespace Avalia.Urdal.API.Services.CommonSettings
             {
                 obj.Company_Day_End_Time = "15:00";
             }
+            if (obj.HasProjectModule == null)
+            {
+                obj.HasProjectModule = false;
+            }
             return obj;
         }
     }
