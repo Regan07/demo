@@ -227,6 +227,10 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
             }
+            else
+            {
+                throw new Exception("Import file is missing!");
+            }
             return true;
         }
         private bool canDeleteCustomer(Customer customer)
