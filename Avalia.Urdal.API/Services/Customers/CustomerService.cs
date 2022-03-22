@@ -100,26 +100,25 @@ namespace Avalia.Urdal.API.Services.Customers
                 {
                     row++;
                     var number = cells[$"A{row}"].Text;
-                    string name = cells[$"B{row}"].Text;
-                    string Address = cells[$"C{row}"].Text;
+                   // string name = cells[$"B{row}"].Text;
                    
                         ImportCustomer model = new ImportCustomer();
                         {
                         //number
                            var value = number;
-                            int parsedValue = 0;
-                            if (int.TryParse(value, out parsedValue))
+                            int customerNumber = 0;
+                            if (int.TryParse(value, out customerNumber))
                             {
-                                model.Custom_Number = parsedValue;
+                                model.Custom_Number = customerNumber;
                             }
                         }
                         {
                             //Name
-                            model.Name = name;
+                            model.Name = cells[$"B{row}"].Text;
                         }
                         {
                             //Address1
-                            model.Address1 = Address;
+                            model.Address1 = cells[$"C{row}"].Text;
                         }
                         {
                             //Address2
@@ -143,7 +142,7 @@ namespace Avalia.Urdal.API.Services.Customers
                           }
                         {
                             //OrganizationNumber
-                            model.Phone = cells[$"J{row}"].Text; ;
+                            model.Mobile = cells[$"J{row}"].Text; ;
                          }
 
                         models.Add(model);

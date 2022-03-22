@@ -1,0 +1,56 @@
+﻿using Avalia.Urdal.API.Services.CommonSettings;
+using Microsoft.Extensions.DependencyInjection;
+using Avalia.Urdal.API.ReportServices.Interfaces;
+using Avalia.Urdal.API.ReportServices;
+using Avalia.Urdal.API.Services.Interface;
+using Avalia.Urdal.API.Services.CoBuilder;
+using Avalia.Urdal.API.Services.CoBuilder.CoBuilderToken;
+using Avalia.Urdal.API.Services.UserAccess;
+using Avalia.Urdal.API.Services.Hours;
+using Avalia.Urdal.API.Services.Customers;
+using Avalia.Urdal.API.Services.NotificationServices;
+using Avalia.Urdal.API.Services.DashbaordCalender;
+using Avalia.Urdal.API.Services.Charts;
+using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.API.Services;
+
+namespace Avalia.Urdal.API.ServiceRegistrations
+{
+    public static class AppServicesRegistrationExtension
+    {
+        public static void RegisterAppServices(this IServiceCollection services)
+        {
+            services.AddScoped<IDashboardServices, DashboardServices>();
+            services.AddScoped<IUniMicroReportServices, UniMicroReportServices>();
+            services.AddScoped<IDocumentTemplateServices, DocumentTemplateServices>();
+            services.AddScoped<IProductServices, ProductServices>();
+            services.AddScoped<ICustomerService, CustomerService>();
+            services.AddScoped<IInvoiceServices, InvoiceServices>();
+            services.AddScoped<ISharePointFolderServices, SharePointFolderServices>();
+            services.AddScoped<IEquipmentReportServices, EquipmentReportServices>();
+            services.AddScoped<IEHFServices, EHFServices>();
+            services.AddScoped<IPdfMergerServices, PdfMergerServices>();
+            services.AddScoped<IOrderOverviewServices, OrderOverviewServices>();
+            services.AddScoped<IHolidaysServices, HolidaysServices>();
+            services.AddScoped<IUserStatusReportServices, UserStatusReportServices>();
+            services.AddScoped<IUserAccessService, UserAccessService>();
+            services.AddScoped<IPowerOfficeServices, PowerOfficeServices>();
+            services.AddScoped<ISharePointGraphServices, SharePointGraphServices>();
+            services.AddScoped<ISecondarySharePointGraphServices, SecondarySharePointGraphServices>();
+            services.AddScoped<IOrderServices, OrderServices>();
+            services.AddScoped<IHtmlToPdfConverter, HtmlToPdfConverter>();
+            services.AddScoped<IEventServices, EventServices>();
+            services.AddScoped<IChecklistApiServices, ChecklistApiServices>();
+            services.AddSingleton<IErrorTrackerService, ErrorTrackerService>();
+            services.AddScoped<INotificationTemplateService, NotificationTemplateService>();
+            services.AddScoped<IDashbaordCalenderService, DashbaordCalenderService>();
+            services.AddScoped<IOrderChartsService, OrderChartsService>();
+            services.AddScoped<ICoBuilderService, CoBuilderService>();
+            services.AddScoped<ICoBuilderTokenService, CoBuilderTokenService>();
+            services.AddScoped<ITripletexServices, TripletexServices>();
+            services.AddScoped<ISyncForIntegrations, SyncForIntegrations>();
+            services.AddScoped<IHoursService, HoursService>();
+            services.AddScoped<ICommonSettingService, CommonSettingService>();
+        }
+ }
+}
