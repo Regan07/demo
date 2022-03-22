@@ -13,6 +13,11 @@ using Avalia.Urdal.API.Services.DashbaordCalender;
 using Avalia.Urdal.API.Services.Charts;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.API.Services;
+using Avalia.Urdal.DAL.ReminderDAL;
+using Avalia.Urdal.API.Services.CronJobs.Services;
+using Avalia.Urdal.API.Services.CronJobs.Services.SendNotifications;
+using Avalia.Urdal.API.Services.NotificationServices.NotificationTypeServices;
+using Avalia.Urdal.DAL.AllChartsDAL;
 
 namespace Avalia.Urdal.API.ServiceRegistrations
 {
@@ -20,6 +25,8 @@ namespace Avalia.Urdal.API.ServiceRegistrations
     {
         public static void RegisterAppServices(this IServiceCollection services)
         {
+            services.AddScoped<IAllChartsProcedureRepository, AllChartsProcedureRepository>();
+
             services.AddScoped<IDashboardServices, DashboardServices>();
             services.AddScoped<IUniMicroReportServices, UniMicroReportServices>();
             services.AddScoped<IDocumentTemplateServices, DocumentTemplateServices>();
@@ -51,6 +58,11 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<ISyncForIntegrations, SyncForIntegrations>();
             services.AddScoped<IHoursService, HoursService>();
             services.AddScoped<ICommonSettingService, CommonSettingService>();
+            //NotificationsQueueEmail & HostedService services
+            services.AddSingleton<IReminderProcedureRepository, ReminderProcedureRepository>();
+            services.AddSingleton<IManageNotificationsService, ManageNotificationsService>();
+            services.AddSingleton<ISendNotificationsService, SendNotificationsService>();
+            services.AddSingleton<INotificationTypesService, NotificationTypesService>();// Iho
         }
  }
 }
