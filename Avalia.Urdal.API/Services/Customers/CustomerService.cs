@@ -75,6 +75,7 @@ namespace Avalia.Urdal.API.Services.Customers
                         contactAddress.Address2 = item.Address2;
                         contactAddress.PostCode = item.PostCode;
                         contactAddress.City = item.City;
+                        contactAddress.Country = item.Country;
                         contactAddress.Customer_Id = existingObj.Id;
                         contactAddress.Type = 1;
                         _address = _contactAddressRepository.Add(contactAddress);
@@ -86,6 +87,7 @@ namespace Avalia.Urdal.API.Services.Customers
                         _address.Address2 = item.Address2;
                         _address.PostCode = item.PostCode;
                         _address.City = item.City;
+                        _address.Country = item.Country;
                         _address.Customer_Id = existingObj.Id;
                         //update address
                         _contactAddressRepository.Update(_address);
@@ -101,6 +103,7 @@ namespace Avalia.Urdal.API.Services.Customers
                         contactObj.LastName = item.ContactLastName;
                         contactObj.Email = item.Email;
                         contactObj.MobilePhone = item.ContactMobile;
+                        contactObj.Telephone = item.ContactPhone;
                         contactObj.Customer_Id = existingObj.Id;
                         contactObj= _contactRepository.Add(contactObj);
                         _syncForIntegrations.On_ContactCreate(contactObj);
@@ -111,6 +114,7 @@ namespace Avalia.Urdal.API.Services.Customers
                         _contact.LastName = item.ContactLastName;
                         _contact.Email = item.Email;
                         _contact.MobilePhone = item.ContactMobile;
+                        _contact.Telephone = item.ContactPhone;
                         _contact.Customer_Id = existingObj.Id;
                         //update address
                         _contactRepository.Update(_contact);
@@ -197,6 +201,10 @@ namespace Avalia.Urdal.API.Services.Customers
                             model.ContactLastName = cells[$"L{row}"].Text;
                         }
                         {
+                            //ContactEmail
+                            model.ContactPhone = cells[$"Q{row}"].Text;
+                        }
+                        {
                             //ContactMobile
                             model.ContactMobile = cells[$"R{row}"].Text;
                         }
@@ -204,6 +212,7 @@ namespace Avalia.Urdal.API.Services.Customers
                             //ContactEmail
                             model.ContactEmail = cells[$"S{row}"].Text;
                         }
+                      
                         model.IsCustomer = true;//TODO It should come from excel sheet
                         models.Add(model);
                     }
