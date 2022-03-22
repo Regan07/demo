@@ -121,8 +121,16 @@ namespace Avalia.Urdal.API.Controllers
             var parameters = new DynamicParameters();
             parameters.Add("@type", filter.Type ?? string.Empty);
             parameters.Add("@state", filter.State ?? string.Empty);
-            parameters.Add("@fromdate", filter.Start != null ? CommonHelper.GetSQLDateTime((DateTime)filter.Start) : CommonHelper.GetSQLDateTime(DateTime.Now.AddYears(-20)));//take last 20 years if date is null
-            parameters.Add("@tilldate", filter.End != null ? CommonHelper.GetSQLDateTime((DateTime)filter.End) : CommonHelper.GetSQLDateTime(DateTime.Now.AddYears(1)));//add 1 year if date is null
+            if (filter.IsTimerCall)
+            {
+                parameters.Add("@fromdate",   CommonHelper.GetSQLDateTime(DateTime.Now.AddDays(-180)));//take last 20 years if date is null
+                parameters.Add("@tilldate",   CommonHelper.GetSQLDateTime(DateTime.Now.AddDays(180)));//add 1 year if date is null
+            }
+            else
+            {
+                parameters.Add("@fromdate", filter.Start != null ? CommonHelper.GetSQLDateTime((DateTime)filter.Start) : CommonHelper.GetSQLDateTime(DateTime.Now.AddYears(-20)));//take last 20 years if date is null
+                parameters.Add("@tilldate", filter.End != null ? CommonHelper.GetSQLDateTime((DateTime)filter.End) : CommonHelper.GetSQLDateTime(DateTime.Now.AddYears(1)));//add 1 year if date is null
+            }
 
             string orders = string.Empty;
             if (filter.Orders != null && filter.Orders.Count > 0)
@@ -137,18 +145,25 @@ namespace Avalia.Urdal.API.Controllers
                 employees = string.Join(',', filter.Users);
             }
             parameters.Add("@employees", employees);
-          
+
             //_authServices.GetUserId();
             hours = _dBProcedureManipulations.GetHoursWithFilters(parameters);
             //var _checkPM= ordersRepository.GetById()
             if (!_authServices.IsAdmin())
             {
-                hours= hours.Where(x => x.User_Id == _authServices.GetUserId() || x.ProjectLead_Id == _authServices.GetUserId()).ToList();
+                hours = hours.Where(x => x.User_Id == _authServices.GetUserId() || x.ProjectLead_Id == _authServices.GetUserId()).ToList();
             }
             //New Leave logic Start
+            List<HourDetailModel> results = CheckHoursList(hours);
+            //New Leave logic end
+            return results;
+        }
+
+        private   List<HourDetailModel> CheckHoursList(List<HourDetailModel> hours)
+        {
             List<HourDetailModel> results = new List<HourDetailModel>();
             string startTime = "7:00";
-           // string endTime = "15:00";
+            string endTime = "15:00";
             DateTime _tmpEndDate = DateTime.Now;
             DateTime _tmpEndTime = DateTime.Now;
             foreach (var item in hours)
@@ -159,77 +174,111 @@ namespace Avalia.Urdal.API.Controllers
                 _tmpEndTime = (DateTime)item.End_Date;
                 if (_days > 0)
                 {
-                    //TimeSpan duration = DateTime.Parse(endTime).Subtract(DateTime.Parse(startTime))
+                    int bussines_days = _days+1;
                     for (int i = 0; i <= _days; i++)
                     {
-                        // 16-03-2022 10:00 17-03-2022 07:00
-                        // 16-03-2022 15:00 17-03-2022 15:00
-                        HourDetailModel newHour = new HourDetailModel();
-                        newHour.Id = item.Id;
-                        newHour.AbsenceTypeName = item.AbsenceTypeName;
-                        newHour.AbsenceType_Id = item.AbsenceType_Id;
-                        newHour.ApprovedByName = item.ApprovedByName;
-                        newHour.Approved_At = item.Approved_At;
-                       
-                        newHour.Comments = item.Comments;
-                        newHour.CreatedBy = item.CreatedBy;
-                        newHour.CreatedByInitial = item.CreatedByInitial;
-                        newHour.Created_At = item.Created_At;
-                        newHour.CustomerId = item.CustomerId;
-                        newHour.CustomerName = item.CustomerName;
-                        newHour.EmployeeName = item.EmployeeName;
-                        newHour.Emp_Role = item.Emp_Role;
-                        newHour.ExternalSystem_Id = item.ExternalSystem_Id;
-                        newHour.InvoiceSetAt = item.InvoiceSetAt;
-                        newHour.InvoiceSetBy = item.InvoiceSetBy;
-                        newHour.InvoiceSetByInitial = item.InvoiceSetByInitial;
-                        newHour.InvoiceSetByName = item.InvoiceSetByName;
-                        newHour.Invoice_Id = item.Invoice_Id;
-                        newHour.IsOvertime = item.IsOvertime;
-                        newHour.Not_Approved_Comment = item.Not_Approved_Comment;
-                        newHour.OrderAddress = item.OrderAddress;
-                        newHour.OrderDescription = item.OrderDescription;
-                        newHour.OrderName = item.OrderName;
-                        newHour.OrderNumber = item.OrderNumber;
-                        newHour.Order_Id = item.Order_Id;
-                        newHour.Parent_Id = item.Parent_Id;
-                        newHour.ProjectLead_Id = item.ProjectLead_Id;
-                        newHour.Salary_Hours_State = item.Salary_Hours_State;
-                        newHour.State = item.State;
-                        newHour.To_Invoice = item.To_Invoice;
-                        newHour.Type = item.Type;
-                        newHour.UpdatedByInitial = item.UpdatedByInitial;
-                        newHour.UpdatedByName = item.UpdatedByName;
-                        newHour.Updated_At = item.Updated_At;
-                        newHour.Updated_By = item.Updated_By;
-                        newHour.User_Id = item.User_Id;
-                        newHour.WorkTypeName = item.WorkTypeName;
-                        newHour.WorkTypeNumber = item.WorkTypeNumber;
-                        newHour.Work_Id = item.Work_Id;
-                        newHour.Start_Date = item.Start_Date;
+                        var st_Date = _tmpEndDate.AddDays(i);
+                        DayOfWeek day = st_Date.DayOfWeek;
+                        if ((day == DayOfWeek.Saturday) || (day == DayOfWeek.Sunday))
+                        {
+                            bussines_days--;
+                        }
 
-                        newHour.End_Date = _tmpEndDate.AddDays(i);
-                        var e_date = string.Format("{0: dd-MMM-yyyy}", newHour.End_Date) + ' ' + string.Format("{0: HH:mm}", _tmpEndTime);
-                        newHour.End_Date = Convert.ToDateTime(e_date);
-                        if (i != 0)
+                    }
+                        //TimeSpan duration = DateTime.Parse(endTime).Subtract(DateTime.Parse(startTime))
+                    for (int i = 0; i <= _days; i++)
+                    {
+                        var st_Date = _tmpEndDate.AddDays(i);
+                        DayOfWeek day = st_Date.DayOfWeek;
+                        int workingDays = 1;
+                        if ((day == DayOfWeek.Saturday) || (day == DayOfWeek.Sunday))
                         {
-                            var s_date = string.Format("{0: dd-MMM-yyyy}", newHour.End_Date) + ' ' + startTime;
-                            newHour.Start_Date = Convert.ToDateTime(s_date);
-                            //_tmpStratDate = (DateTime)item.End_Date;
+                            workingDays = 0;
                         }
-                        var _lastCal = (newHour.End_Date.Value - newHour.Start_Date.Value);
-                        newHour.Amount = (float?)_lastCal.TotalHours;
-                        if (item.Break_Hr > 0.5)
+                        if (workingDays > 0)
                         {
-                            newHour.Break_Hr = (item.Break_Hr / (_days+1));
-                        }
-                        else
-                        {
-                            newHour.Break_Hr = item.Break_Hr;
-                        }
+                            // 16-03-2022 10:00 17-03-2022 07:00
+                            // 16-03-2022 15:00 17-03-2022 15:00
+                            HourDetailModel newHour = new HourDetailModel();
+                            newHour.Id = item.Id;
+                            newHour.AbsenceTypeName = item.AbsenceTypeName;
+                            newHour.AbsenceType_Id = item.AbsenceType_Id;
+                            newHour.ApprovedByName = item.ApprovedByName;
+                            newHour.Approved_At = item.Approved_At;
+
+                            newHour.Comments = item.Comments;
+                            newHour.CreatedBy = item.CreatedBy;
+                            newHour.CreatedByInitial = item.CreatedByInitial;
+                            newHour.Created_At = item.Created_At;
+                            newHour.CustomerId = item.CustomerId;
+                            newHour.CustomerName = item.CustomerName;
+                            newHour.EmployeeName = item.EmployeeName;
+                            newHour.Emp_Role = item.Emp_Role;
+                            newHour.ExternalSystem_Id = item.ExternalSystem_Id;
+                            newHour.InvoiceSetAt = item.InvoiceSetAt;
+                            newHour.InvoiceSetBy = item.InvoiceSetBy;
+                            newHour.InvoiceSetByInitial = item.InvoiceSetByInitial;
+                            newHour.InvoiceSetByName = item.InvoiceSetByName;
+                            newHour.Invoice_Id = item.Invoice_Id;
+                            newHour.IsOvertime = item.IsOvertime;
+                            newHour.Not_Approved_Comment = item.Not_Approved_Comment;
+                            newHour.OrderAddress = item.OrderAddress;
+                            newHour.OrderDescription = item.OrderDescription;
+                            newHour.OrderName = item.OrderName;
+                            newHour.OrderNumber = item.OrderNumber;
+                            newHour.Order_Id = item.Order_Id;
+                            newHour.Parent_Id = item.Parent_Id;
+                            newHour.ProjectLead_Id = item.ProjectLead_Id;
+                            newHour.Salary_Hours_State = item.Salary_Hours_State;
+                            newHour.State = item.State;
+                            newHour.To_Invoice = item.To_Invoice;
+                            newHour.Type = item.Type;
+                            newHour.UpdatedByInitial = item.UpdatedByInitial;
+                            newHour.UpdatedByName = item.UpdatedByName;
+                            newHour.Updated_At = item.Updated_At;
+                            newHour.Updated_By = item.Updated_By;
+                            newHour.User_Id = item.User_Id;
+                            newHour.WorkTypeName = item.WorkTypeName;
+                            newHour.WorkTypeNumber = item.WorkTypeNumber;
+                            newHour.Work_Id = item.Work_Id;
+                            newHour.Start_Date = item.Start_Date;
+
+                            newHour.End_Date = _tmpEndDate.AddDays(i);
+                            var e_date = string.Format("{0: dd-MMM-yyyy}", newHour.End_Date) + ' ' + string.Format("{0: HH:mm}", _tmpEndTime);
+                            if (i == 0)
+                            {
+                                e_date = string.Format("{0: dd-MMM-yyyy}", newHour.End_Date) + ' ' + string.Format("{0: HH:mm}", _tmpEndTime);
+                            }
+                            else if (i == _days)
+                            {
+                                e_date = string.Format("{0: dd-MMM-yyyy}", newHour.End_Date) + ' ' + string.Format("{0: HH:mm}", _tmpEndTime);
+                            }
+                            else
+                            {
+                                e_date = string.Format("{0: dd-MMM-yyyy}", newHour.End_Date) + ' ' + endTime;
+                            }
+                            newHour.End_Date = Convert.ToDateTime(e_date);
+                            if (i != 0)
+                            {
+                                var s_date = string.Format("{0: dd-MMM-yyyy}", newHour.End_Date) + ' ' + startTime;
+                                newHour.Start_Date = Convert.ToDateTime(s_date);
+                                //_tmpStratDate = (DateTime)item.End_Date;
+                            }
+                            var _lastCal = (newHour.End_Date.Value - newHour.Start_Date.Value);
+                            newHour.Amount = (float?)_lastCal.TotalHours;
+                            if (item.Break_Hr > 0.5)
+                            {
+                                newHour.Break_Hr = (item.Break_Hr / (bussines_days));
+                            }
+                            else
+                            {
+                                newHour.Break_Hr = item.Break_Hr;
+                            }
                             //   newHour.Break_Hr = item.Break_Hr / _days;
 
+
                             results.Add(newHour);
+                        }
                         //else
                         //{
                         //    //_tmpEndDate = (DateTime)item.Start_Date;
@@ -244,9 +293,10 @@ namespace Avalia.Urdal.API.Controllers
                     results.Add(item);
                 }
             }
-            //New Leave logic end
+
             return results;
         }
+
         [HttpPost]
         [Route("filter_timer")]
         public ActionResult<List<HourDetailModel>> Filte_Timer([FromServices] IDBRepository<Order> ordersRepository, HoursFilter filter)
@@ -256,9 +306,16 @@ namespace Avalia.Urdal.API.Controllers
             var parameters = new DynamicParameters();
             parameters.Add("@type", filter.Type ?? string.Empty);
             parameters.Add("@state", filter.State ?? string.Empty);
-            parameters.Add("@fromdate", filter.Start != null ? CommonHelper.GetSQLDateTime((DateTime)filter.Start) : CommonHelper.GetSQLDateTime(DateTime.Now.AddYears(-20)));//take last 20 years if date is null
-            parameters.Add("@tilldate", filter.End != null ? CommonHelper.GetSQLDateTime((DateTime)filter.End) : CommonHelper.GetSQLDateTime(DateTime.Now.AddYears(1)));//add 1 year if date is null
-
+            if (filter.IsTimerCall)
+            {
+                parameters.Add("@fromdate", CommonHelper.GetSQLDateTime(DateTime.Now.AddDays(-180)));//take last 20 years if date is null
+                parameters.Add("@tilldate", CommonHelper.GetSQLDateTime(DateTime.Now.AddDays(180)));//add 1 year if date is null
+            }
+            else
+            {
+                parameters.Add("@fromdate", filter.Start != null ? CommonHelper.GetSQLDateTime((DateTime)filter.Start) : CommonHelper.GetSQLDateTime(DateTime.Now.AddYears(-20)));//take last 20 years if date is null
+                parameters.Add("@tilldate", filter.End != null ? CommonHelper.GetSQLDateTime((DateTime)filter.End) : CommonHelper.GetSQLDateTime(DateTime.Now.AddYears(1)));//add 1 year if date is null
+            }
             string orders = string.Empty;
             if (filter.Orders != null && filter.Orders.Count > 0)
             {
@@ -282,104 +339,7 @@ namespace Avalia.Urdal.API.Controllers
                 hours = hours.Where(x => x.User_Id == _authServices.GetUserId() || x.ProjectLead_Id == _authServices.GetUserId()).ToList();
             }
             //New Leave logic Start
-            List<HourDetailModel> results = new List<HourDetailModel>();
-            string startTime = "7:00";
-            // string endTime = "15:00";
-            DateTime _tmpEndDate = DateTime.Now;
-            DateTime _tmpEndTime = DateTime.Now;
-            foreach (var item in hours)
-            {
-                var Todays = (item.End_Date.Value.Date - item.Start_Date.Value.Date);
-                int _days = Todays.Days;
-                _tmpEndDate = (DateTime)item.Start_Date;
-                _tmpEndTime = (DateTime)item.End_Date;
-                if (_days > 0)
-                {
-                    //TimeSpan duration = DateTime.Parse(endTime).Subtract(DateTime.Parse(startTime))
-                    for (int i = 0; i <= _days; i++)
-                    {
-                        // 16-03-2022 10:00 17-03-2022 07:00
-                        // 16-03-2022 15:00 17-03-2022 15:00
-                        HourDetailModel newHour = new HourDetailModel();
-                        newHour.Id = item.Id;
-                        newHour.AbsenceTypeName = item.AbsenceTypeName;
-                        newHour.AbsenceType_Id = item.AbsenceType_Id;
-                        newHour.ApprovedByName = item.ApprovedByName;
-                        newHour.Approved_At = item.Approved_At;
-
-                        newHour.Comments = item.Comments;
-                        newHour.CreatedBy = item.CreatedBy;
-                        newHour.CreatedByInitial = item.CreatedByInitial;
-                        newHour.Created_At = item.Created_At;
-                        newHour.CustomerId = item.CustomerId;
-                        newHour.CustomerName = item.CustomerName;
-                        newHour.EmployeeName = item.EmployeeName;
-                        newHour.Emp_Role = item.Emp_Role;
-                        newHour.ExternalSystem_Id = item.ExternalSystem_Id;
-                        newHour.InvoiceSetAt = item.InvoiceSetAt;
-                        newHour.InvoiceSetBy = item.InvoiceSetBy;
-                        newHour.InvoiceSetByInitial = item.InvoiceSetByInitial;
-                        newHour.InvoiceSetByName = item.InvoiceSetByName;
-                        newHour.Invoice_Id = item.Invoice_Id;
-                        newHour.IsOvertime = item.IsOvertime;
-                        newHour.Not_Approved_Comment = item.Not_Approved_Comment;
-                        newHour.OrderAddress = item.OrderAddress;
-                        newHour.OrderDescription = item.OrderDescription;
-                        newHour.OrderName = item.OrderName;
-                        newHour.OrderNumber = item.OrderNumber;
-                        newHour.Order_Id = item.Order_Id;
-                        newHour.Parent_Id = item.Parent_Id;
-                        newHour.ProjectLead_Id = item.ProjectLead_Id;
-                        newHour.Salary_Hours_State = item.Salary_Hours_State;
-                        newHour.State = item.State;
-                        newHour.To_Invoice = item.To_Invoice;
-                        newHour.Type = item.Type;
-                        newHour.UpdatedByInitial = item.UpdatedByInitial;
-                        newHour.UpdatedByName = item.UpdatedByName;
-                        newHour.Updated_At = item.Updated_At;
-                        newHour.Updated_By = item.Updated_By;
-                        newHour.User_Id = item.User_Id;
-                        newHour.WorkTypeName = item.WorkTypeName;
-                        newHour.WorkTypeNumber = item.WorkTypeNumber;
-                        newHour.Work_Id = item.Work_Id;
-                        newHour.Start_Date = item.Start_Date;
-
-                        newHour.End_Date = _tmpEndDate.AddDays(i);
-                        var e_date = string.Format("{0: dd-MMM-yyyy}", newHour.End_Date) + ' ' + string.Format("{0: HH:mm}", _tmpEndTime);
-                        newHour.End_Date = Convert.ToDateTime(e_date);
-                        if (i != 0)
-                        {
-                            var s_date = string.Format("{0: dd-MMM-yyyy}", newHour.End_Date) + ' ' + startTime;
-                            newHour.Start_Date = Convert.ToDateTime(s_date);
-                            //_tmpStratDate = (DateTime)item.End_Date;
-                        }
-                        var _lastCal = (newHour.End_Date.Value - newHour.Start_Date.Value);
-                        newHour.Amount = (float?)_lastCal.TotalHours;
-                        if (item.Break_Hr > 0.5)
-                        {
-                            newHour.Break_Hr = (item.Break_Hr / (_days + 1));
-                        }
-                        else
-                        {
-                            newHour.Break_Hr = item.Break_Hr;
-                        }
-                        //   newHour.Break_Hr = item.Break_Hr / _days;
-
-                        results.Add(newHour);
-                        //else
-                        //{
-                        //    //_tmpEndDate = (DateTime)item.Start_Date;
-                        //    var ho = Todays.TotalHours;
-                        //    results.Add(item);
-                        //}
-
-                    }
-                }
-                else
-                {
-                    results.Add(item);
-                }
-            }
+            List<HourDetailModel> results = CheckHoursList(hours);
             //New Leave logic end
             return results;
         }
@@ -457,11 +417,15 @@ namespace Avalia.Urdal.API.Controllers
                 obj.InvoiceSetBy = userId;
                 obj.InvoiceSetAt = DateTime.Now;
             }
-            
+            //getTotalWorkingHours_After_Holidays
+            if (obj.AbsenceType_Id != 0)
+            {
+                obj = getTotalWorkingHours_After_Holidays(obj);
+            }
             var newObj = _dBRepository.Add(obj);
-
+           
             //sync to order overview
-            if(newObj.State == Constants.HOUR_STATE_APPROVED)
+            if (newObj.State == Constants.HOUR_STATE_APPROVED)
             {
                 orderOverviewServices.AdddOrUpdateFromHour(new List<Hour>() { newObj });
             }
@@ -491,6 +455,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 var userId = _authServices.GetUserId();
                 float? oldToInvoice = obj.To_Invoice;
+              
                 var newObj = _dBRepository.Update(obj, parameters);
                 newObj.Updated_At = DateTime.Now;
                 newObj.Updated_By = _authServices.GetUserId();
@@ -504,7 +469,11 @@ namespace Avalia.Urdal.API.Controllers
                     newObj.InvoiceSetAt = DateTime.Now;
                     newObj.InvoiceSetBy = userId;
                 }
-
+               
+                if (obj.AbsenceType_Id != 0)
+                {
+                    newObj = getTotalWorkingHours_After_Holidays(newObj);
+                }
                 newObj = _dBRepository.Update(newObj);
 
                 //sync to order overview
@@ -683,7 +652,7 @@ namespace Avalia.Urdal.API.Controllers
             float _breakTime = (float)0.50;
             if (_breakHours ==0)
             {
-                if (_worrkingHours > 7.50)
+                if (_worrkingHours >= 4)
                 {
                     var _maxHour= _toatlWorrkingHours.OrderByDescending(x => x.Amount).FirstOrDefault();
                     // _maxHour.Amount = ((float?)(_maxHour.Amount - _breakTime));
@@ -695,7 +664,7 @@ namespace Avalia.Urdal.API.Controllers
                         }
                     }
 
-                    double _break_days = (double)(_worrkingHours / 7.50);
+                    double _break_days = (double)(_worrkingHours / 8);
                     double _days = 0;
                     double frac = _break_days % 1;
                     _days = Math.Truncate(_break_days);
@@ -716,6 +685,68 @@ namespace Avalia.Urdal.API.Controllers
              
 
 
+        }
+        private Hour getTotalWorkingHours_After_Holidays(Hour hour)
+        {
+            string startTime = "7:00";
+            string endTime = "15:00";
+
+            
+                var main_holidays = _holidaysRepository.GetMultiple(x => x.Year >= DateTime.Now.Year && x.Year <= (DateTime.Now.Year - 1));// .GetMultiple(x => x.Date >= filter.StartDate.Date && x.Date <= filter.TillDate.Date);
+                var holidays = main_holidays.Where(x => x.Date >= hour.Start_Date.Value.Date && x.Date <= hour.End_Date.Value.Date);
+                DateTime[] govHolidays = main_holidays.Select(x => x.Date).ToArray();
+                //int totalWorkingDays = CommonHelper.CountWorkingDays(hour.Start_Date.Value.Date, hour.Start_Date.Value.Date, govHolidays.ToArray());
+                int _totalAppliedDays = (int)(hour.End_Date.Value.Date - hour.Start_Date.Value.Date).Days+1;
+
+                var _tmpStartDate = (DateTime)hour.Start_Date;
+                var _tmpEndTime = (DateTime)hour.End_Date;
+                var Todays = (hour.End_Date.Value.Date - hour.Start_Date.Value.Date);
+                int _days = Todays.Days;
+                float hour_Amount =0 ;
+                for (int i = 0; i <= _days; i++)
+                {
+                    var st_Date = _tmpStartDate.AddDays(i);
+                    int totalWorkingDays = CommonHelper.CountWorkingDays(st_Date.Date, st_Date.Date, govHolidays.ToArray());
+                    DayOfWeek day = st_Date.DayOfWeek;
+                if ((day == DayOfWeek.Saturday) || (day == DayOfWeek.Sunday))
+                {
+                    totalWorkingDays = 0;
+                }
+                if (totalWorkingDays > 0)
+                    {
+                        var e_date = string.Format("{0: dd-MMM-yyyy}", st_Date) + ' ' + string.Format("{0: HH:mm}", _tmpEndTime);
+                        if (i == 0)
+                        {
+                            e_date = string.Format("{0: dd-MMM-yyyy}", st_Date) + ' ' + string.Format("{0: HH:mm}", _tmpEndTime);
+                        }
+                        else if (i == _days)
+                        {
+                            e_date = string.Format("{0: dd-MMM-yyyy}", st_Date) + ' ' + string.Format("{0: HH:mm}", _tmpEndTime);
+                        }
+                        else
+                        {
+                            e_date = string.Format("{0: dd-MMM-yyyy}", st_Date) + ' ' + endTime;
+                        }
+                        //hour.End_Date = Convert.ToDateTime(e_date);
+                        if (i != 0)
+                        {
+                            var s_date = string.Format("{0: dd-MMM-yyyy}", hour.End_Date) + ' ' + startTime;
+                            //hour.Start_Date = Convert.ToDateTime(s_date);
+                        }
+                        var _lastCal = (Convert.ToDateTime(e_date) - Convert.ToDateTime(st_Date));
+                        hour_Amount += (float)_lastCal.TotalHours;
+                    }
+                    else
+                    {
+                        hour_Amount += 0;
+                    }
+                
+                hour.Amount = hour_Amount;
+
+
+            }
+            return hour;
+           // item.total_days = totalWorkingDays;
         }
         private Hour AddAbsenceHours(Hour hour)
         {

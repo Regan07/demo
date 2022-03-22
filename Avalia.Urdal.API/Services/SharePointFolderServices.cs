@@ -1,4 +1,5 @@
-﻿using Avalia.Urdal.API.Models;
+﻿using Avalia.Urdal.API.Helpers;
+using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
@@ -147,7 +148,7 @@ namespace Avalia.Urdal.API.Services
 
             if (string.IsNullOrEmpty(obj.SharePoint_Id))
             {
-                string name = obj.Id.ToString();
+                string name = CommonHelper.getSafeNameForSharepoint(obj.Name).Replace(" ","_") +"_"+ obj.Id.ToString();
                 
                 var sPFolder = _sharePointGraphServices.FindOrCreateFolder(getEmployeeBaseFolder(), name);
                 if (sPFolder != null)
