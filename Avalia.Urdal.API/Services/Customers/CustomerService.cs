@@ -124,12 +124,13 @@ namespace Avalia.Urdal.API.Services.Customers
                 {
                     row++;
                     var number = cells[$"A{row}"].Text;
-                   // string name = cells[$"B{row}"].Text;
-                   
+                    // string name = cells[$"B{row}"].Text;
+                    if (!string.IsNullOrEmpty(number))
+                    {
                         ImportCustomer model = new ImportCustomer();
                         {
-                        //number
-                           var value = number;
+                            //number
+                            var value = number;
                             int customerNumber = 0;
                             if (int.TryParse(value, out customerNumber))
                             {
@@ -157,39 +158,42 @@ namespace Avalia.Urdal.API.Services.Customers
                             model.Address1 = cells[$"G{row}"].Text; ;
                         }
                         {
-                        //PostCode
-                        model.PostCode = cells[$"H{row}"].Text; ;
+                            //PostCode
+                            model.PostCode = cells[$"H{row}"].Text; ;
                         }
                         {
-                        //City
-                        model.City = cells[$"I{row}"].Text; ;
-                         }
-                        {
-                        //Country
-                        model.Country = cells[$"J{row}"].Text; ;
+                            //City
+                            model.City = cells[$"I{row}"].Text; ;
                         }
                         {
-                        //InvoiceEmail
-                        model.InvoiceEmail = cells[$"T{row}"].Text;
+                            //Country
+                            model.Country = cells[$"J{row}"].Text; ;
                         }
                         {
-                        //ContactFirstName
-                        model.ContactFirstName = cells[$"K{row}"].Text;
+                            //InvoiceEmail
+                            model.InvoiceEmail = cells[$"T{row}"].Text;
                         }
                         {
-                        //ContactLastName
-                        model.ContactLastName = cells[$"L{row}"].Text;
+                            //ContactFirstName
+                            model.ContactFirstName = cells[$"K{row}"].Text;
                         }
                         {
-                        //ContactMobile
-                        model.ContactMobile = cells[$"R{row}"].Text;
+                            //ContactLastName
+                            model.ContactLastName = cells[$"L{row}"].Text;
                         }
                         {
-                        //ContactEmail
-                        model.ContactEmail = cells[$"S{row}"].Text;
+                            //ContactMobile
+                            model.ContactMobile = cells[$"R{row}"].Text;
                         }
-                    models.Add(model);
-                    
+                        {
+                            //ContactEmail
+                            model.ContactEmail = cells[$"S{row}"].Text;
+                        }
+                        models.Add(model);
+                    }
+                    else { 
+                        read = false; 
+                    }
                 }
             }
             return models;
