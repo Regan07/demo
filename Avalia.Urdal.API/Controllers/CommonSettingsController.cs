@@ -45,6 +45,10 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     obj.Company_Day_End_Time = "15:00";
                 }
+                if (obj.HasProjectModule == null)
+                {
+                    obj.HasProjectModule = false;
+                }
                 return obj;
             }
             else
@@ -67,6 +71,7 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     obj.Company_Day_End_Time = "15:00";
                 }
+                obj.HasProjectModule = false;
                 return _commonManipulations.Add(obj);
             }
             else
@@ -80,6 +85,7 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     obj.Company_Day_End_Time = "15:00";
                 }
+                obj.HasProjectModule = existingObj.HasProjectModule;
                 return _commonManipulations.Update(obj);
             }
         }
