@@ -1,0 +1,40 @@
+﻿using Avalia.Urdal.API.Models;
+using Avalia.Urdal.DAL.Models;
+using System.Collections.Generic;
+
+namespace Avalia.Urdal.API.Services.Interfaces
+{
+    public interface ITripletexServices
+    {
+        List<TripletexEmployee> GetTripletexEmployees();
+        TripletexProductSyncResult SyncProduct(Product product);
+        void DeleteProduct(Product product);
+        List<T> GetTripletexProductUnits<T>(string code = null);
+        TripletexContact SyncContact(Contact contact);
+        TripletexCustomer SyncCustomer(Customer customer);
+
+        TripletexProject SyncProject(Project project);
+
+        void DeleteCustomer(Customer customer);
+        TripletexOrder SyncOrder(Order order, List<OrderOverview> orderProducts);
+        void syncOrderProducts(TripletexEntity order, List<OrderOverview> orderProducts);
+
+        Invoice SyncInvoice(Invoice invoice);
+
+        void SyncOrderFromTripletex(TripletexOrderWithLines tripletexOrder);
+        void DeleteOrder(Order order);
+        void DeleteOrderProduct(OrderOverview orderProduct);
+        bool SubscribeToEvents();
+        string ListAllSubscribedEvents();
+        void SyncCustomerFromTripletex(TripletexCustomer tripletexObj);
+        void SyncProductFromTripletex(TripletexProduct triplextexProduct);
+        bool SyncContactByCustomer(TripletexContact tripletexContact);
+        void SyncAllCustomersFromTripletex();
+        void SyncAllSuppliersFromTripletex();
+        void SyncAllOrdersFromTripletex();
+        void SyncAllProductsFromTripletex();
+        void SyncAllUnitFromTripletex();
+        void DeleteASubscription(int id);
+        
+    }
+}

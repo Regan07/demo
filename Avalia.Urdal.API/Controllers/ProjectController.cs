@@ -25,12 +25,16 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<Project> _project;
         private readonly IErrorTrackerService _errorTrackerService;
         private readonly ISharePointFolderServices _sharePointFolderServices;
+        private readonly ISyncForIntegrations _syncForIntegrations;
+
         IAuthServices _authServices;
         private readonly IDBRepository<User> _usersRepository;
         private int userId = 0;
         public ProjectsController(IDBRepository<Project> project
-            , IPowerOfficeServices powerOfficeServices, IAuthServices authServices, IErrorTrackerService errorTrackerService
-            , ISharePointFolderServices sharePointFolderServices
+            , IPowerOfficeServices powerOfficeServices, 
+            IAuthServices authServices, IErrorTrackerService errorTrackerService
+            , ISharePointFolderServices sharePointFolderServices,
+            ISyncForIntegrations syncForIntegrations
             , IDBRepository<User> usersRepository
             )
         {
@@ -39,6 +43,7 @@ namespace Avalia.Urdal.API.Controllers
             _errorTrackerService = errorTrackerService;
             _sharePointFolderServices = sharePointFolderServices;
             _usersRepository = usersRepository;
+            _syncForIntegrations = syncForIntegrations;
             userId = _authServices.GetUserId();
         }
 
@@ -69,6 +74,7 @@ namespace Avalia.Urdal.API.Controllers
             var result = pDOData.Run(query);
             return result;
         }
+
         [HttpPost]
         [Route("paginate_filter")]
         public ActionResult<PaginationResponse<ProjectPaginationModel>> PaginateAndFilter(
@@ -170,6 +176,10 @@ namespace Avalia.Urdal.API.Controllers
                 obj.Created_By = _authServices.GetUserId();
                 obj.Created_On = DateTime.Now;
                 obj.Number = getNumber();
+
+                //sync for integrations
+                obj = _syncForIntegrations.On_ProjectCreate(obj);
+
                 var newObj = _project.Add(obj);
                 //SharePoint Folder
                 SyncProjectFolder(newObj);
@@ -189,7 +199,7 @@ namespace Avalia.Urdal.API.Controllers
             var allRecords = _project.GetAll();
             if (allRecords != null && allRecords.Count > 0)
             {
-                numStarts = allRecords.Max(x => x.Number ?? numStarts);
+                numStarts = (int)allRecords.Max(x => x.Number);
             }
 
             numStarts = numStarts + 1;
@@ -215,6 +225,10 @@ namespace Avalia.Urdal.API.Controllers
                     var newObj = _project.Update(obj);
                     //SharePoint Folder
                     SyncProjectFolder(newObj);
+
+                    //sync for integrations
+                    newObj = _syncForIntegrations.On_ProjectUpdate(newObj);
+
                     return newObj;
                 }
                 else

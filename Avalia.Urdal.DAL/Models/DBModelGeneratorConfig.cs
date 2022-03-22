@@ -84,6 +84,10 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string External_Id { get; set; }
         public virtual string CoBuilder_GTIN { get; set; }
         public virtual string CoBuilder_ProductNumber { get; set; }
+        public virtual string Tripletex_Id { get; set; }
+        public virtual string Tripletex_Url { get; set; }
+        public virtual string Tripletex_Supplier_Id { get; set; }
+        public virtual string Tripletex_Supplier_Url { get; set; }
     }
 
     /// <summary>
@@ -243,6 +247,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? Created_On { get; set; }
         public virtual int? Created_By { get; set; }
         public virtual string Responsible_Status { get; set; }
+        public virtual string Tripletex_Id { get; set; }
+        public virtual string Tripletex_Url { get; set; }
     }
 
     /// <summary>
@@ -258,6 +264,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsActive { get; set; }
         public virtual bool? IsDefault { get; set; }
         public virtual int? Position { get; set; }
+        public virtual string Tripletex_Id { get; set; }
+        public virtual string Tripletex_Url { get; set; }
     }
 
     /// <summary>
@@ -460,6 +468,22 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? BankGuaranteeNotify { get; set; }
         public virtual string SharePoint_Id { get; set; }
         public virtual string SharePoint_Link { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the TripletexSetting table.
+    /// </summary>
+    [Table("TripletexSetting", Schema = "dbo")]
+    public partial class TripletexSetting
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Session_Token { get; set; }
+        public virtual DateTime? Session_Token_Valid_Till { get; set; }
+        public virtual string Api_Url { get; set; }
+        public virtual string Consumer_Token { get; set; }
+        public virtual string Employee_Token { get; set; }
     }
 
     /// <summary>
@@ -728,6 +752,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string WebSite_Url { get; set; }
         public virtual string Company_Day_Start_Time { get; set; }
         public virtual string Company_Day_End_Time { get; set; }
+        public virtual bool? HasProjectModule { get; set; }
     }
 
     /// <summary>
@@ -748,6 +773,9 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Note { get; set; }
         public virtual int? Position { get; set; }
         public virtual bool? IsActive { get; set; }
+        public virtual string Tripletex_Id { get; set; }
+        public virtual string Tripletex_Url { get; set; }
+        public virtual string PowerOffice_Id { get; set; }
     }
 
     /// <summary>
@@ -804,6 +832,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual float? BeltsDiscount { get; set; }
         public virtual string External_Id { get; set; }
         public virtual string Customer_Type { get; set; }
+        public virtual string Tripletex_Id { get; set; }
+        public virtual string Tripletex_Url { get; set; }
     }
 
     /// <summary>
@@ -823,6 +853,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string City { get; set; }
         public virtual string Country { get; set; }
         public virtual bool? IsDefault { get; set; }
+        public virtual string Tripletex_Id { get; set; }
+        public virtual string Tripletex_Url { get; set; }
     }
 
     /// <summary>
@@ -881,7 +913,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string UnderlyingReason { get; set; }
         public virtual string CorrectiveActions { get; set; }
         public virtual string MeasureOfEffect { get; set; }
-        public virtual int Responsible { get; set; }
+        public virtual int? Responsible { get; set; }
         public virtual string CopyTo { get; set; }
         public virtual bool? ReminderOn { get; set; }
         public virtual DateTime? ReminderDate { get; set; }
@@ -917,8 +949,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Id { get; set; }
         public virtual string Responsible { get; set; }
         public virtual string CopyTo { get; set; }
-        public virtual bool SendReminderToResponsible { get; set; }
-        public virtual bool SendReminderToCopyToPersons { get; set; }
+        public virtual bool? SendReminderToResponsible { get; set; }
+        public virtual bool? SendReminderToCopyToPersons { get; set; }
         public virtual bool? SendReminderToAuthor { get; set; }
         public virtual bool? SendReminderToAll { get; set; }
         public virtual int? DaysBeforeSendReminder { get; set; }
@@ -1117,6 +1149,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual float? GWP { get; set; }
         public virtual float? CO2 { get; set; }
         public virtual float? Leak_Check { get; set; }
+        public virtual int? ServiceInterval { get; set; }
+        public virtual int? LeakInterval { get; set; }
     }
 
     /// <summary>
@@ -1368,6 +1402,10 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? EHFSentCount { get; set; }
         public virtual DateTime? EHFSentOn { get; set; }
         public virtual int? EHFSentBy { get; set; }
+        public virtual string Tripletex_Id { get; set; }
+        public virtual string Tripletex_Url { get; set; }
+        public virtual string Tripletex_Order_Id { get; set; }
+        public virtual string Tripletex_Order_Url { get; set; }
     }
 
     /// <summary>
@@ -1657,6 +1695,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string CoBuilder_Folder_SharePoint_Link { get; set; }
         public virtual int? Main_Order_Id { get; set; }
         public virtual int? Project_Id { get; set; }
+        public virtual string Tripletex_Id { get; set; }
+        public virtual string Tripletex_Url { get; set; }
     }
 
     /// <summary>
@@ -1764,6 +1804,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? Is_Rate { get; set; }
         public virtual bool? IsTaxRow { get; set; }
         public virtual int? RelatedTaxProductRowId { get; set; }
+        public virtual string Tripletex_Id { get; set; }
+        public virtual string Tripletex_Url { get; set; }
     }
 
     /// <summary>

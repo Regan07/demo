@@ -7,5 +7,6 @@ namespace Avalia.Urdal.API.Services.Customers
 {
     public interface ICustomerService
     {
+       void ImportCustomers(string filePath);
     }
 }

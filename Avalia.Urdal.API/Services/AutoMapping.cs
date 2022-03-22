@@ -27,6 +27,8 @@ namespace Avalia.Urdal.API.Services
             CreateMap<DrainFill, DrainFillViewModel>();
             CreateMap<Building, CustomerRelateBuildingModel>();
             CreateMap<Event, EventViewModel>();
+            CreateMap<TripletexOrderLine, TripletexOrderLineForUpdate>();
+            CreateMap<TripletexOrder, TripletexOrderWithOrderLines>();
         }
     }
 }
