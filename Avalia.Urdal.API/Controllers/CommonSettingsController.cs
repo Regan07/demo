@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services.CommonSettings;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Microsoft.AspNetCore.Http;
@@ -17,28 +18,17 @@ namespace Avalia.Urdal.API.Controllers
     public class CommonSettingsController : ControllerBase
     {
         private readonly IDBRepository<CommonSetting> _commonManipulations;
-        public CommonSettingsController(IDBRepository<CommonSetting> commonManipulations)
+        private readonly ICommonSettingService _commonSettingService;
+        public CommonSettingsController(IDBRepository<CommonSetting> commonManipulations, ICommonSettingService commonSettingService)
         {
             _commonManipulations = commonManipulations;
+            _commonSettingService = commonSettingService;
         }
 
         [HttpGet]
         public ActionResult<CommonSetting> Get()
         {
-            var obj = _commonManipulations.GetSingle(x =>x.Id != 0);
-            if(obj == null)
-            {
-                obj = new CommonSetting();
-            }
-            if (string.IsNullOrEmpty(obj.Company_Day_Start_Time))
-            {
-                obj.Company_Day_Start_Time = "07:00";
-            }
-            if (string.IsNullOrEmpty(obj.Company_Day_End_Time))
-            {
-                obj.Company_Day_End_Time = "15:00";
-            }
-            return obj;
+            return _commonSettingService.Get();
         }
 
         [HttpGet("{id}")]
