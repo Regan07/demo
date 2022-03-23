@@ -411,7 +411,12 @@ namespace Avalia.Urdal.API.Controllers
             var userId = _authServices.GetUserId();
             obj.Updated_At = DateTime.Now;
             obj.Updated_By = _authServices.GetUserId();
-            if(obj.User_Id == null || obj.User_Id == 0)
+            if (obj.Amount == 0)
+            {
+                var calculateHours = (Convert.ToDateTime(obj.End_Date) - Convert.ToDateTime(obj.Start_Date));
+                obj.Amount = (float)calculateHours.TotalHours;
+            }
+            if (obj.User_Id == null || obj.User_Id == 0)
             {
                 throw new Exception("Hour entry can not be added without user.");
             }
@@ -421,7 +426,7 @@ namespace Avalia.Urdal.API.Controllers
                 obj.InvoiceSetAt = DateTime.Now;
             }
             //getTotalWorkingHours_After_Holidays
-            if (obj.AbsenceType_Id != 0)
+            if (obj.AbsenceType_Id != 0 && obj.AbsenceType_Id == 0)
             {
                 obj = getTotalWorkingHours_After_Holidays(obj);
             }
@@ -457,7 +462,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 var userId = _authServices.GetUserId();
                 float? oldToInvoice = obj.To_Invoice;
-              
+               
                 var newObj = _dBRepository.Update(obj, parameters);
                 newObj.Updated_At = DateTime.Now;
                 newObj.Updated_By = _authServices.GetUserId();
@@ -471,11 +476,16 @@ namespace Avalia.Urdal.API.Controllers
                     newObj.InvoiceSetAt = DateTime.Now;
                     newObj.InvoiceSetBy = userId;
                 }
-               
+                if (newObj.Amount == 0 && obj.AbsenceType_Id==0)
+                {
+                    var calculateHours = (Convert.ToDateTime(newObj.End_Date) - Convert.ToDateTime(newObj.Start_Date));
+                    newObj.Amount = (float)calculateHours.TotalHours;
+                }
                 if (obj.AbsenceType_Id != 0)
                 {
                     newObj = getTotalWorkingHours_After_Holidays(newObj);
                 }
+
                 newObj = _dBRepository.Update(newObj);
 
                 //checkBreakTime
