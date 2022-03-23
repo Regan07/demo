@@ -426,15 +426,14 @@ namespace Avalia.Urdal.API.Controllers
                 obj = getTotalWorkingHours_After_Holidays(obj);
             }
             var newObj = _dBRepository.Add(obj);
-           
+
+            //checkBreakTime
+            newObj= checkBreakTime(newObj);
             //sync to order overview
             if (newObj.State == Constants.HOUR_STATE_APPROVED)
             {
                 orderOverviewServices.AdddOrUpdateFromHour(new List<Hour>() { newObj });
             }
-
-            //checkBreakTime
-            checkBreakTime(newObj);
 
             return newObj;
            /* if (obj.Type == Constants.HOUR_TYPE_WORKING)
@@ -479,11 +478,13 @@ namespace Avalia.Urdal.API.Controllers
                 }
                 newObj = _dBRepository.Update(newObj);
 
-                //sync to order overview
-                orderOverviewServices.AdddOrUpdateFromHour(new List<Hour>() { newObj });
-
                 //checkBreakTime
-                checkBreakTime(newObj);
+                newObj= checkBreakTime(newObj);
+                //sync to order overview
+                if (newObj.State == Constants.HOUR_STATE_APPROVED)
+                {
+                    orderOverviewServices.AdddOrUpdateFromHour(new List<Hour>() { newObj });
+                }
                 return newObj;
             }
             else
@@ -644,7 +645,7 @@ namespace Avalia.Urdal.API.Controllers
                 return NotFound();
             }
         }
-        private void checkBreakTime(Hour hour)
+        private Hour checkBreakTime(Hour hour)
         {
             DateTime workDate = (DateTime)hour.Start_Date;
             var _braerInfo = _absenceTypeRepo.GetMultiple(x => x.Type == -1).FirstOrDefault();//-1 mean it is break
@@ -653,6 +654,10 @@ namespace Avalia.Urdal.API.Controllers
             var _worrkingHours = _toatlWorrkingHours.Sum(x=>x.Amount);
             var _breakHours =  _toatlWorrkingHours.Sum(x => x.Break_Hr);// _toatlWorrkingHours.Where(c=>c.AbsenceType_Id== _braerInfo.Id).Sum(x => x.Break_Hr);
             float _breakTime = (float)0.50;
+            if (_breakHours == null)
+            {
+                _breakHours = 0;
+            }
             if (_breakHours ==0)
             {
                 if (_worrkingHours >= 4)
@@ -680,12 +685,14 @@ namespace Avalia.Urdal.API.Controllers
 
                     _maxHour.Break_Hr = _breakTime;
 
-                    _dBRepository.Update(_maxHour);
+                    hour= _dBRepository.Update(_maxHour);
                    
                 }
 
             }
-             
+            return hour;
+
+
 
 
         }
