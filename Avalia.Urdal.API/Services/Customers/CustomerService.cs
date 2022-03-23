@@ -55,14 +55,27 @@ namespace Avalia.Urdal.API.Services.Customers
                     if (existingObj.Id == 0)
                     {
                         existingObj = _customerRepository.Add(existingObj);
-                        //sync to integrations
-                        _syncForIntegrations.On_CustomerCreate(existingObj);
+                        
+                        try
+                        {//sync to integrations
+                            _syncForIntegrations.On_CustomerCreate(existingObj);
+                        }
+                        catch 
+                        {
+
+                        }
                     }
                     else
                     {
                         existingObj = _customerRepository.Update(existingObj);
-                        //sync to integrations
-                        _syncForIntegrations.On_CustomerUpdate(existingObj);
+                        try
+                        {
+                            //sync to integrations
+                            _syncForIntegrations.On_CustomerUpdate(existingObj);
+                        }
+                        catch 
+                        {
+                        }
                     }
 
                      var _address= _contactAddressRepository.GetMultiple(x => x.Address1 == item.Address1 && x.PostCode == item.PostCode && x.Customer_Id == existingObj.Id).FirstOrDefault() ;
@@ -91,8 +104,15 @@ namespace Avalia.Urdal.API.Services.Customers
                         contactAddress.Type = 1;
                         _address = _contactAddressRepository.Add(contactAddress);
                         //sync to integrations
-                        _syncForIntegrations.On_CustomerAddressUpdate(existingObj, _address);
+                        try
+                        {
+                            _syncForIntegrations.On_CustomerAddressUpdate(existingObj, _address);
 
+
+                        }
+                        catch 
+                        {
+                        }
                     }
                     else
                     {
@@ -104,8 +124,14 @@ namespace Avalia.Urdal.API.Services.Customers
                         _address.Customer_Id = existingObj.Id;
                         //update address
                         _contactAddressRepository.Update(_address);
-                        //sync to integrations
-                        _syncForIntegrations.On_CustomerAddressUpdate(existingObj, _address);
+                        try
+                        {
+                            //sync to integrations
+                            _syncForIntegrations.On_CustomerAddressUpdate(existingObj, _address);
+                        }
+                        catch 
+                        {
+                        }
                     }
                    
 
@@ -133,8 +159,14 @@ namespace Avalia.Urdal.API.Services.Customers
                         contactObj.Telephone = item.ContactPhone;
                         contactObj.Customer_Id = existingObj.Id;
                         contactObj= _contactRepository.Add(contactObj);
-                        //sync to integrations
-                        _syncForIntegrations.On_ContactCreate(contactObj);
+                        try
+                        {
+                            //sync to integrations
+                            _syncForIntegrations.On_ContactCreate(contactObj);
+                        }
+                        catch
+                        {
+                        }
                     }
                     else
                     {
@@ -146,8 +178,15 @@ namespace Avalia.Urdal.API.Services.Customers
                         _contact.Customer_Id = existingObj.Id;
                         //update address
                         _contactRepository.Update(_contact);
-                        //sync to integrations
-                        _syncForIntegrations.On_ContactUpdate(_contact);
+                        try
+                        {
+                            //sync to integrations
+                            _syncForIntegrations.On_ContactUpdate(_contact);
+                        }
+                        catch 
+                        {
+
+                        }
                     }
 
                     
