@@ -285,6 +285,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             //NotificationsQueueEmail & HostedService services
             services.AddSingleton<IDBRepository<NotificationsQueueEmail>, DBRepository<NotificationsQueueEmail>>();
             services.AddSingleton<IPDOData<NotificationsQueueEmail>, PDOData<NotificationsQueueEmail>>();
+
+            services.AddScoped<IDBRepository<Offer>, DBRepository<Offer>>();
+            services.AddScoped<IPDOData<Offer>, PDOData<Offer>>();
         }
  }
 }

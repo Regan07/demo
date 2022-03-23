@@ -18,6 +18,7 @@ using Avalia.Urdal.API.Services.CronJobs.Services;
 using Avalia.Urdal.API.Services.CronJobs.Services.SendNotifications;
 using Avalia.Urdal.API.Services.NotificationServices.NotificationTypeServices;
 using Avalia.Urdal.DAL.AllChartsDAL;
+using Avalia.Urdal.DAL.Offer;
 
 namespace Avalia.Urdal.API.ServiceRegistrations
 {
@@ -63,6 +64,8 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddSingleton<IManageNotificationsService, ManageNotificationsService>();
             services.AddSingleton<ISendNotificationsService, SendNotificationsService>();
             services.AddSingleton<INotificationTypesService, NotificationTypesService>();// Iho
+            //offer
+            services.AddScoped<IOfferProcedureRepository, OfferProcedureRepository>();
         }
  }
 }
