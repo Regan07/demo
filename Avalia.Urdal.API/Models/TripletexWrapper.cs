@@ -84,6 +84,8 @@ namespace Avalia.Urdal.API.Models
         public bool isClosed { get; set; }
         public bool isInternal { get; set; }
         public TripletexEntity customer { get; set; }
+
+        public TripletexEntity projectManager { get; set; }
         //public TripletexContact contact { get; set; }
     }
 

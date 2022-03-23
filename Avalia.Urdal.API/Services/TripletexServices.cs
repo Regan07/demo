@@ -33,6 +33,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Order> _orderRepository;
         private readonly IDBRepository<Invoice> _invoicesRepository;
         private readonly IDBRepository<Project> _projectsRepository;
+        private readonly IDBRepository<User> _usersRepository;
         private readonly ILoggerManager _logger;
         //private string _sessionToken = string.Empty;
         private readonly int _fetchTripletexRecordsCount = 10000;
@@ -53,6 +54,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<TripletexSetting> tripletexSettingRepository,
             IDBRepository<Invoice> invoicesRepository,
             IDBRepository<Project> projectsRepository,
+            IDBRepository<User> usersRepository,
             ILoggerManager logger)
         {
             _configuration = configuration;
@@ -68,6 +70,7 @@ namespace Avalia.Urdal.API.Services
             _orderMaterialRepository = orderMaterialRepository;
             _invoicesRepository = invoicesRepository;
             _projectsRepository = projectsRepository;
+            _usersRepository = usersRepository;
             _logger = logger;
 
             var tripletexConfigurations = _tripletexSettingRepository.GetAll();
@@ -534,7 +537,18 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
-            if(project.Status == Constants.CUSTOMER_ORDER_STATE_COMPLETED)
+            if(project.ProjectLead_Id != null)
+            {
+                var userObj = _usersRepository.GetById(project.ProjectLead_Id ?? 0);
+                int userId = 0;
+                if(userObj != null && userObj.Tripletex_Id != null && int.TryParse(userObj.Tripletex_Id, out userId))
+                {
+                    tripletexObj.projectManager = new TripletexEntity() { id = userId, url = userObj.Tripletex_Url };
+                }
+            }
+            
+
+            if (project.Status == Constants.CUSTOMER_ORDER_STATE_COMPLETED)
             {
                 tripletexObj.isClosed = true;
             }
@@ -1046,9 +1060,9 @@ namespace Avalia.Urdal.API.Services
             }
 
 
-            if (order != null && order.ProjectLead_Id != null)
+            if (order != null && order.Project_Id != null)
             {
-                var projectObj = _projectsRepository.GetById(order.ProjectLead_Id ?? 0);//need to change the id
+                var projectObj = _projectsRepository.GetById(order.Project_Id ?? 0);//need to change the id
                 int projectId = 0;
                 if (projectObj != null && projectObj.Tripletex_Id != null && int.TryParse(projectObj.Tripletex_Id, out projectId))
                 {
