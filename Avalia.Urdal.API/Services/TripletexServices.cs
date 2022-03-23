@@ -534,7 +534,9 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
-            if(project.Status == Constants.CUSTOMER_ORDER_STATE_COMPLETED)
+            tripletexObj.projectManager = new TripletexEntity() { id = 1711647, url = "api.tripletex.io/v2/employee/1711647" };
+
+            if (project.Status == Constants.CUSTOMER_ORDER_STATE_COMPLETED)
             {
                 tripletexObj.isClosed = true;
             }
@@ -1046,9 +1048,9 @@ namespace Avalia.Urdal.API.Services
             }
 
 
-            if (order != null && order.ProjectLead_Id != null)
+            if (order != null && order.Project_Id != null)
             {
-                var projectObj = _projectsRepository.GetById(order.ProjectLead_Id ?? 0);//need to change the id
+                var projectObj = _projectsRepository.GetById(order.Project_Id ?? 0);//need to change the id
                 int projectId = 0;
                 if (projectObj != null && projectObj.Tripletex_Id != null && int.TryParse(projectObj.Tripletex_Id, out projectId))
                 {
