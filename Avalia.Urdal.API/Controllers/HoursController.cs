@@ -481,7 +481,10 @@ namespace Avalia.Urdal.API.Controllers
                 //checkBreakTime
                 newObj= checkBreakTime(newObj);
                 //sync to order overview
-                orderOverviewServices.AdddOrUpdateFromHour(new List<Hour>() { newObj });
+                if (newObj.State == Constants.HOUR_STATE_APPROVED)
+                {
+                    orderOverviewServices.AdddOrUpdateFromHour(new List<Hour>() { newObj });
+                }
                 return newObj;
             }
             else
@@ -651,6 +654,10 @@ namespace Avalia.Urdal.API.Controllers
             var _worrkingHours = _toatlWorrkingHours.Sum(x=>x.Amount);
             var _breakHours =  _toatlWorrkingHours.Sum(x => x.Break_Hr);// _toatlWorrkingHours.Where(c=>c.AbsenceType_Id== _braerInfo.Id).Sum(x => x.Break_Hr);
             float _breakTime = (float)0.50;
+            if (_breakHours == null)
+            {
+                _breakHours = 0;
+            }
             if (_breakHours ==0)
             {
                 if (_worrkingHours >= 4)
