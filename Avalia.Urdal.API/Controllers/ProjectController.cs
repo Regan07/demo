@@ -199,7 +199,7 @@ namespace Avalia.Urdal.API.Controllers
             var allRecords = _project.GetAll();
             if (allRecords != null && allRecords.Count > 0)
             {
-                numStarts = allRecords.Max(x => x.Number);
+                numStarts = (int)allRecords.Max(x => x.Number);
             }
 
             numStarts = numStarts + 1;

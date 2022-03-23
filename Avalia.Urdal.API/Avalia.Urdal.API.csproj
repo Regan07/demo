@@ -200,6 +200,12 @@
     <None Update="Migrations\105_alter_building_sp.sql">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
+    <None Update="Migrations\168_Updates_Order_webpages_TripletexSetting_.sql">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
+    <None Update="Migrations\167_Added_HasProjectModeul_In_ComSettings.sql">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
     <None Update="Migrations\166_Added_ProjectPage_In_WebPage.sql">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>

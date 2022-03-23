@@ -14,13 +14,16 @@ namespace Avalia.Urdal.API.Services.Customers
     public class CustomerService: ICustomerService
     {
         private readonly IDBRepository<Customer> _customerRepository;
-        private readonly IDBRepository<ContactAddress> _contactAddressRepository;
+        private readonly IDBRepository<CustomerAddress> _contactAddressRepository;
+        private readonly IDBRepository<Contact> _contactRepository;
         private readonly ISyncForIntegrations _syncForIntegrations;
-        public CustomerService(IDBRepository<Customer> customerRepository, IDBRepository<ContactAddress> contactAddressRepository, ISyncForIntegrations syncForIntegrations)
+        public CustomerService(IDBRepository<Customer> customerRepository, IDBRepository<CustomerAddress> contactAddressRepository
+            , ISyncForIntegrations syncForIntegrations, IDBRepository<Contact> contactRepository)
         {
             _customerRepository = customerRepository;
             _contactAddressRepository=contactAddressRepository;
             _syncForIntegrations = syncForIntegrations;
+            _contactRepository = contactRepository;
         }
         public void ImportCustomers(string filePath)
         {
@@ -43,42 +46,82 @@ namespace Avalia.Urdal.API.Services.Customers
                         existingObj.Custom_Number = item.Custom_Number;
                     }
                     existingObj.Name = item.Name;
-                    existingObj.Phone = item.Phone;
-                //    existingObj.Email = item.Email;
+                    existingObj.Phone = item.Mobile;
+                    existingObj.Email = item.Email;
+                    existingObj.Invoice_Email = item.InvoiceEmail;
                     existingObj.OrganizationNumber = item.OrganizationNumber;
-
+                    existingObj.IsCustomer = item.IsCustomer;
+                    existingObj.IsSupplier = item.IsSupplier;
                     //TODO : sync to integrations pending
                     if (existingObj.Id == 0)
                     {
                         existingObj = _customerRepository.Add(existingObj);
+                        //sync to integrations
+                        _syncForIntegrations.On_CustomerCreate(existingObj);
                     }
                     else
                     {
                         existingObj = _customerRepository.Update(existingObj);
+                        //sync to integrations
+                        _syncForIntegrations.On_CustomerUpdate(existingObj);
                     }
 
-                     var _address= _contactAddressRepository.GetMultiple(x => x.Address1 == item.Address1 && x.Post == item.PostCode && x.Contact_Id== existingObj.Id).FirstOrDefault() ;
-                    if (_address.Id == 0)
+                     var _address= _contactAddressRepository.GetMultiple(x => x.Address1 == item.Address1 && x.PostCode == item.PostCode && x.Customer_Id == existingObj.Id).FirstOrDefault() ;
+                    if (_address == null)
                     {
                         //insert address
-                        ContactAddress contactAddress = new ContactAddress();
+                        CustomerAddress contactAddress = new CustomerAddress();
                         contactAddress.Address1 = item.Address1;
                         contactAddress.Address2 = item.Address2;
-                        contactAddress.Post = item.PostCode;
+                        contactAddress.PostCode = item.PostCode;
                         contactAddress.City = item.City;
-                            _contactAddressRepository.Add(contactAddress);
+                        contactAddress.Country = item.Country;
+                        contactAddress.Customer_Id = existingObj.Id;
+                        contactAddress.Type = 1;
+                        _address = _contactAddressRepository.Add(contactAddress);
+                       
                     }
                     else
                     {
                         _address.Address1 = item.Address1;
                         _address.Address2 = item.Address2;
-                        _address.Post = item.PostCode;
+                        _address.PostCode = item.PostCode;
                         _address.City = item.City;
+                        _address.Country = item.Country;
+                        _address.Customer_Id = existingObj.Id;
                         //update address
                         _contactAddressRepository.Update(_address);
                     }
-                    //sync to integrations
-                     _syncForIntegrations.On_CustomerUpdate(existingObj);
+                    _syncForIntegrations.On_CustomerAddressUpdate(existingObj, _address);
+
+                    var _contact= _contactRepository.GetMultiple(x => x.FirstName == item.ContactFirstName && x.LastName == item.ContactLastName && x.Email == item.Email && x.Customer_Id == existingObj.Id).FirstOrDefault();
+                    if (_contact ==null)
+                    {
+                        //insert address
+                        Contact contactObj = new Contact();
+                        contactObj.FirstName = item.ContactFirstName;
+                        contactObj.LastName = item.ContactLastName;
+                        contactObj.Email = item.Email;
+                        contactObj.MobilePhone = item.ContactMobile;
+                        contactObj.Telephone = item.ContactPhone;
+                        contactObj.Customer_Id = existingObj.Id;
+                        contactObj= _contactRepository.Add(contactObj);
+                        _syncForIntegrations.On_ContactCreate(contactObj);
+                    }
+                    else
+                    {
+                        _contact.FirstName = item.ContactFirstName;
+                        _contact.LastName = item.ContactLastName;
+                        _contact.Email = item.Email;
+                        _contact.MobilePhone = item.ContactMobile;
+                        _contact.Telephone = item.ContactPhone;
+                        _contact.Customer_Id = existingObj.Id;
+                        //update address
+                        _contactRepository.Update(_contact);
+                        _syncForIntegrations.On_ContactUpdate(_contact);
+                    }
+
+                    
                 }
                 catch (Exception ex)
                 {
@@ -100,12 +143,13 @@ namespace Avalia.Urdal.API.Services.Customers
                 {
                     row++;
                     var number = cells[$"A{row}"].Text;
-                   // string name = cells[$"B{row}"].Text;
-                   
+                    // string name = cells[$"B{row}"].Text;
+                    if (!string.IsNullOrEmpty(number))
+                    {
                         ImportCustomer model = new ImportCustomer();
                         {
-                        //number
-                           var value = number;
+                            //number
+                            var value = number;
                             int customerNumber = 0;
                             if (int.TryParse(value, out customerNumber))
                             {
@@ -117,36 +161,64 @@ namespace Avalia.Urdal.API.Services.Customers
                             model.Name = cells[$"B{row}"].Text;
                         }
                         {
-                            //Address1
-                            model.Address1 = cells[$"C{row}"].Text;
+                            //OrganizationNumber
+                            model.OrganizationNumber = cells[$"C{row}"].Text; ;
+                        }
+                        {
+                            //Mobile
+                            model.Mobile = cells[$"E{row}"].Text; ;
+                        }
+                        {
+                            //Email
+                            model.Email = cells[$"F{row}"].Text;
                         }
                         {
                             //Address2
-                            model.Address2 = cells[$"D{row}"].Text; ;
+                            model.Address1 = cells[$"G{row}"].Text; ;
                         }
                         {
-                        //PostCode
-                        model.PostCode = cells[$"E{row}"].Text; ;
+                            //PostCode
+                            model.PostCode = cells[$"H{row}"].Text; ;
                         }
                         {
-                        //City
-                           model.City = cells[$"F{row}"].Text; ;
-                         }
+                            //City
+                            model.City = cells[$"I{row}"].Text; ;
+                        }
                         {
-                        //Mobile
-                        model.Mobile = cells[$"G{row}"].Text; ;
-                         }
+                            //Country
+                            model.Country = cells[$"J{row}"].Text; ;
+                        }
                         {
-                            //OrganizationNumber
-                            model.OrganizationNumber = cells[$"I{row}"].Text; ;
-                          }
+                            //InvoiceEmail
+                            model.InvoiceEmail = cells[$"T{row}"].Text;
+                        }
                         {
-                            //OrganizationNumber
-                            model.Mobile = cells[$"J{row}"].Text; ;
-                         }
-
+                            //ContactFirstName
+                            model.ContactFirstName = cells[$"K{row}"].Text;
+                        }
+                        {
+                            //ContactLastName
+                            model.ContactLastName = cells[$"L{row}"].Text;
+                        }
+                        {
+                            //ContactEmail
+                            model.ContactPhone = cells[$"Q{row}"].Text;
+                        }
+                        {
+                            //ContactMobile
+                            model.ContactMobile = cells[$"R{row}"].Text;
+                        }
+                        {
+                            //ContactEmail
+                            model.ContactEmail = cells[$"S{row}"].Text;
+                        }
+                      
+                        model.IsCustomer = true;//TODO It should come from excel sheet
                         models.Add(model);
-                    
+                    }
+                    else { 
+                        read = false; 
+                    }
                 }
             }
             return models;
