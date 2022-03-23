@@ -553,7 +553,9 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         public ActionResult<Order> Post(Order obj)
         {
-
+            // remove tripletex reference from new orders
+            obj.Tripletex_Id = null;
+            obj.Tripletex_Url = null;
             obj = validateResponsibleStatus(obj);
 
             if (obj.Participant == "[]" || string.IsNullOrEmpty(obj.Participant))
