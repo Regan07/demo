@@ -52,7 +52,6 @@ namespace Avalia.Urdal.API.Services.Customers
                     existingObj.OrganizationNumber = item.OrganizationNumber;
                     existingObj.IsCustomer = item.IsCustomer;
                     existingObj.IsSupplier = item.IsSupplier;
-                    //TODO : sync to integrations pending
                     if (existingObj.Id == 0)
                     {
                         existingObj = _customerRepository.Add(existingObj);
@@ -67,7 +66,19 @@ namespace Avalia.Urdal.API.Services.Customers
                     }
 
                      var _address= _contactAddressRepository.GetMultiple(x => x.Address1 == item.Address1 && x.PostCode == item.PostCode && x.Customer_Id == existingObj.Id).FirstOrDefault() ;
+                    bool _hasRecord = true;
                     if (_address == null)
+                    {
+                        _hasRecord = false;
+                    }
+                    else
+                    {
+                        if (_address.Id == 0)
+                        {
+                            _hasRecord = false;
+                        }
+                    }
+                    if (!_hasRecord)
                     {
                         //insert address
                         CustomerAddress contactAddress = new CustomerAddress();
@@ -79,7 +90,9 @@ namespace Avalia.Urdal.API.Services.Customers
                         contactAddress.Customer_Id = existingObj.Id;
                         contactAddress.Type = 1;
                         _address = _contactAddressRepository.Add(contactAddress);
-                       
+                        //sync to integrations
+                        _syncForIntegrations.On_CustomerAddressUpdate(existingObj, _address);
+
                     }
                     else
                     {
@@ -91,10 +104,24 @@ namespace Avalia.Urdal.API.Services.Customers
                         _address.Customer_Id = existingObj.Id;
                         //update address
                         _contactAddressRepository.Update(_address);
+                        //sync to integrations
+                        _syncForIntegrations.On_CustomerAddressUpdate(existingObj, _address);
                     }
-                    _syncForIntegrations.On_CustomerAddressUpdate(existingObj, _address);
+                   
 
                     var _contact= _contactRepository.GetMultiple(x => x.FirstName == item.ContactFirstName && x.LastName == item.ContactLastName && x.Email == item.Email && x.Customer_Id == existingObj.Id).FirstOrDefault();
+                    _hasRecord = true;
+                    if (_contact == null)
+                    {
+                        _hasRecord = false;
+                    }
+                    else
+                    {
+                        if (_contact.Id == 0)
+                        {
+                            _hasRecord = false;
+                        }
+                    }
                     if (_contact ==null)
                     {
                         //insert address
@@ -106,6 +133,7 @@ namespace Avalia.Urdal.API.Services.Customers
                         contactObj.Telephone = item.ContactPhone;
                         contactObj.Customer_Id = existingObj.Id;
                         contactObj= _contactRepository.Add(contactObj);
+                        //sync to integrations
                         _syncForIntegrations.On_ContactCreate(contactObj);
                     }
                     else
@@ -118,6 +146,7 @@ namespace Avalia.Urdal.API.Services.Customers
                         _contact.Customer_Id = existingObj.Id;
                         //update address
                         _contactRepository.Update(_contact);
+                        //sync to integrations
                         _syncForIntegrations.On_ContactUpdate(_contact);
                     }
 
@@ -125,7 +154,7 @@ namespace Avalia.Urdal.API.Services.Customers
                 }
                 catch (Exception ex)
                 {
-                   // _logger.LogError($"ImportProducts - P.No:{item.Number} -{ex.ToString()}");
+                    throw new Exception(ex.Message);
                 }
             }
         }
