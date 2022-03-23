@@ -426,7 +426,7 @@ namespace Avalia.Urdal.API.Controllers
                 obj.InvoiceSetAt = DateTime.Now;
             }
             //getTotalWorkingHours_After_Holidays
-            if (obj.AbsenceType_Id != 0 && obj.AbsenceType_Id == 0)
+            if (obj.AbsenceType_Id != 0)
             {
                 obj = getTotalWorkingHours_After_Holidays(obj);
             }
@@ -476,7 +476,7 @@ namespace Avalia.Urdal.API.Controllers
                     newObj.InvoiceSetAt = DateTime.Now;
                     newObj.InvoiceSetBy = userId;
                 }
-                if (newObj.Amount == 0 && obj.AbsenceType_Id==0)
+                if (newObj.Amount == 0)
                 {
                     var calculateHours = (Convert.ToDateTime(newObj.End_Date) - Convert.ToDateTime(newObj.Start_Date));
                     newObj.Amount = (float)calculateHours.TotalHours;
