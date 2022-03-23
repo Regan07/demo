@@ -165,10 +165,11 @@ namespace Avalia.Urdal.API.Controllers
         private   List<HourDetailModel> CheckHoursList(List<HourDetailModel> hours)
         {
             List<HourDetailModel> results = new List<HourDetailModel>();
-            string startTime = "7:00";
-            string endTime = "15:00";
+          //  string startTime = "7:00";
+          //  string endTime = "15:00";
             DateTime _tmpEndDate = DateTime.Now;
             DateTime _tmpEndTime = DateTime.Now;
+            var settings = _commonSettingService.Get();
             foreach (var item in hours)
             {
                 var Todays = (item.End_Date.Value.Date - item.Start_Date.Value.Date);
@@ -260,12 +261,12 @@ namespace Avalia.Urdal.API.Controllers
                                 }
                                 else
                                 {
-                                    e_date = string.Format("{0: dd-MMM-yyyy}", newHour.End_Date) + ' ' + endTime;
+                                    e_date = string.Format("{0: dd-MMM-yyyy}", newHour.End_Date) + ' ' + settings.Company_Day_End_Time;
                                 }
                                 newHour.End_Date = Convert.ToDateTime(e_date);
                                 if (i != 0)
                                 {
-                                    var s_date = string.Format("{0: dd-MMM-yyyy}", newHour.End_Date) + ' ' + startTime;
+                                    var s_date = string.Format("{0: dd-MMM-yyyy}", newHour.End_Date) + ' ' + settings.Company_Day_Start_Time;
                                     newHour.Start_Date = Convert.ToDateTime(s_date);
                                     //_tmpStratDate = (DateTime)item.End_Date;
                                 }
@@ -412,9 +413,11 @@ namespace Avalia.Urdal.API.Controllers
             Hour obj)
         {
             var userId = _authServices.GetUserId();
-            obj.Updated_At = DateTime.Now;
+            obj.Created_At = DateTime.Now;
+            obj.Updated_At = obj.Created_At;
             obj.Updated_By = _authServices.GetUserId();
-           
+            obj.CreatedBy = obj.Updated_By;
+
             if (obj.Amount == 0)
             {
                 var calculateHours = (Convert.ToDateTime(obj.End_Date) - Convert.ToDateTime(obj.Start_Date));
