@@ -411,11 +411,17 @@ namespace Avalia.Urdal.API.Controllers
             var userId = _authServices.GetUserId();
             obj.Updated_At = DateTime.Now;
             obj.Updated_By = _authServices.GetUserId();
+           
             if (obj.Amount == 0)
             {
                 var calculateHours = (Convert.ToDateTime(obj.End_Date) - Convert.ToDateTime(obj.Start_Date));
                 obj.Amount = (float)calculateHours.TotalHours;
+                if (obj.Work_Id > 0)
+                {
+                    obj.To_Invoice = obj.Amount;
+                }
             }
+
             if (obj.User_Id == null || obj.User_Id == 0)
             {
                 throw new Exception("Hour entry can not be added without user.");
@@ -480,7 +486,12 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     var calculateHours = (Convert.ToDateTime(newObj.End_Date) - Convert.ToDateTime(newObj.Start_Date));
                     newObj.Amount = (float)calculateHours.TotalHours;
+                    if (newObj.Work_Id> 0)
+                    {
+                        newObj.To_Invoice = newObj.Amount;
+                    }
                 }
+
                 if (obj.AbsenceType_Id != 0)
                 {
                     newObj = getTotalWorkingHours_After_Holidays(newObj);
