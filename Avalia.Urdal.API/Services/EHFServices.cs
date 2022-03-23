@@ -331,9 +331,9 @@ namespace Avalia.Urdal.API.Services
         }
         public bool UploadToFtp(string filePath)
         {
-            if (_ftpServerConfiguration.Address.StartsWith("sftp:"))
+            if (_ftpServerConfiguration.Is_Sftp)
             {
-                using (SftpClient sftp = new SftpClient("transfer.compello.com", _ftpServerConfiguration.Username, _ftpServerConfiguration.Password))
+                using (SftpClient sftp = new SftpClient(_ftpServerConfiguration.Address, _ftpServerConfiguration.Username, _ftpServerConfiguration.Password))
                 {
                     sftp.Connect();
                     using (FileStream filestream = File.OpenRead(filePath))
