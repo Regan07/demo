@@ -426,15 +426,14 @@ namespace Avalia.Urdal.API.Controllers
                 obj = getTotalWorkingHours_After_Holidays(obj);
             }
             var newObj = _dBRepository.Add(obj);
-           
+
+            //checkBreakTime
+            newObj= checkBreakTime(newObj);
             //sync to order overview
             if (newObj.State == Constants.HOUR_STATE_APPROVED)
             {
                 orderOverviewServices.AdddOrUpdateFromHour(new List<Hour>() { newObj });
             }
-
-            //checkBreakTime
-            checkBreakTime(newObj);
 
             return newObj;
            /* if (obj.Type == Constants.HOUR_TYPE_WORKING)
@@ -479,11 +478,10 @@ namespace Avalia.Urdal.API.Controllers
                 }
                 newObj = _dBRepository.Update(newObj);
 
+                //checkBreakTime
+                newObj= checkBreakTime(newObj);
                 //sync to order overview
                 orderOverviewServices.AdddOrUpdateFromHour(new List<Hour>() { newObj });
-
-                //checkBreakTime
-                checkBreakTime(newObj);
                 return newObj;
             }
             else
@@ -644,7 +642,7 @@ namespace Avalia.Urdal.API.Controllers
                 return NotFound();
             }
         }
-        private void checkBreakTime(Hour hour)
+        private Hour checkBreakTime(Hour hour)
         {
             DateTime workDate = (DateTime)hour.Start_Date;
             var _braerInfo = _absenceTypeRepo.GetMultiple(x => x.Type == -1).FirstOrDefault();//-1 mean it is break
@@ -680,12 +678,14 @@ namespace Avalia.Urdal.API.Controllers
 
                     _maxHour.Break_Hr = _breakTime;
 
-                    _dBRepository.Update(_maxHour);
+                    hour= _dBRepository.Update(_maxHour);
                    
                 }
 
             }
-             
+            return hour;
+
+
 
 
         }
