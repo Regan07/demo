@@ -1,13 +1,16 @@
-﻿using Avalia.Urdal.API.Services.Charts;
+﻿using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.API.Services.Charts;
 using Avalia.Urdal.DTO.Charts;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Avalia.Urdal.API.Controllers
 {
+    [Authorize]
+    [ServiceFilter(typeof(WebVersionCheckingFilter))]
     [Route("api/[controller]")]
     [ApiController]
-    [Authorize]
+    
     public class ChartsController : ControllerBase
     {
         private readonly IOrderChartsService _orderChartsService;

@@ -2436,6 +2436,45 @@ namespace Avalia.Urdal.DAL.Models
 
 
     /// <summary>
+    /// A class which represents the PowerOfficeConfiguration table.
+    /// </summary>
+    [Table("PowerOfficeConfiguration", Schema = "dbo")]
+    public partial class PowerOfficeConfiguration
+    {
+
+    
+    [Key]
+    
+    [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+
+        public virtual string ApplicationKey { get; set; }
+
+        public virtual string ClientKey { get; set; }
+
+        public virtual int? Environment { get; set; }
+
+        public virtual int? AccountCode { get; set; }
+
+        public virtual string VatCode { get; set; }
+
+        public virtual int? DebitAccountCode { get; set; }
+
+        public virtual int? CreditAccountCode { get; set; }
+
+        public virtual string DebitVatCode { get; set; }
+
+        public virtual string CreditVatCode { get; set; }
+
+        public virtual string DepartmentCode { get; set; }
+
+        public virtual string CurrencyCode { get; set; }
+
+
+    }
+
+
+    /// <summary>
     /// A class which represents the MonthLock table.
     /// </summary>
     [Table("MonthLock", Schema = "dbo")]
@@ -2961,6 +3000,31 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsDefault { get; set; }
 
         public virtual int? Position { get; set; }
+
+
+    }
+
+
+    /// <summary>
+    /// A class which represents the EhfConfiguration table.
+    /// </summary>
+    [Table("EhfConfiguration", Schema = "dbo")]
+    public partial class EhfConfiguration
+    {
+
+    
+    [Key]
+    
+    [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+
+        public virtual string Username { get; set; }
+
+        public virtual string Password { get; set; }
+
+        public virtual string Address { get; set; }
+
+        public virtual bool? Is_Sftp { get; set; }
 
 
     }

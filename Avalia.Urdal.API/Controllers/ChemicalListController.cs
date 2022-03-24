@@ -15,9 +15,11 @@ using Microsoft.Extensions.Configuration;
 using System.Net.Http.Headers;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
+using Microsoft.AspNetCore.Authorization;
 
 namespace Avalia.Urdal.API.Controllers
 {
+    [Authorize]
     [ServiceFilter(typeof(WebVersionCheckingFilter))]
     [Route("api/[controller]")]
     [ApiController]

@@ -405,5 +405,15 @@ namespace Avalia.Urdal.API.Helpers
             var invalidChars = new char[] { '~', '#', '%', '&', '*', '{', '}', ':', '<', '>', '?', '/', '|', '“', '\\' };
             return string.Join("_", name.Split(invalidChars));
         }
+
+        public static string ReplaceAllWhiteSpacesWithUnderscore(string value)
+        {
+            return value.Replace(" ", "_");
+        }
+
+        public static string ReplaceAllSpecialCharsWithUnderscore(string value)
+        {
+            return Regex.Replace(value, @"([^a-zA-Z0-9_]|^\s)", "_");
+        }
     }
 }

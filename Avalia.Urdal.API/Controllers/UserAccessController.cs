@@ -16,9 +16,9 @@ using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
 {
+    [Authorize]
     [Route("api/[controller]")]
     [ApiController]
-    [Authorize]
     [ServiceFilter(typeof(WebVersionCheckingFilter))]
     public class UserAccessController : ControllerBase
     {

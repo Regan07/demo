@@ -25,6 +25,8 @@ namespace Avalia.Urdal.API.ServiceRegistrations
     {
         public static void RegisterAppServices(this IServiceCollection services)
         {
+            services.AddScoped<ITenantServices, TenantServices>();
+
             services.AddScoped<IAllChartsProcedureRepository, AllChartsProcedureRepository>();
 
             services.AddScoped<IDashboardServices, DashboardServices>();

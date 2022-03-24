@@ -6,6 +6,7 @@ using Avalia.Urdal.API.Filters;
 
 namespace Avalia.Urdal.API.Controllers
 {
+    [Authorize]
     [ServiceFilter(typeof(WebVersionCheckingFilter))]
     [Route("api/[controller]")]
     [ApiController]
@@ -18,7 +19,6 @@ namespace Avalia.Urdal.API.Controllers
             _dBRepository = dBRepository;
         }
 
-        [Authorize]
         [HttpGet]
         public ActionResult<EventNotificationSetting> Get()
         {
@@ -34,7 +34,6 @@ namespace Avalia.Urdal.API.Controllers
         }
 
 
-        [Authorize]
         [HttpPost]
         public ActionResult<EventNotificationSetting> Post(EventNotificationSetting notification)
         {

@@ -19,10 +19,12 @@ using Avalia.Urdal.DTO;
 using System.Diagnostics;
 using Avalia.Urdal.API.Filters;
 using Microsoft.Extensions.Configuration;
+using Microsoft.AspNetCore.Authorization;
 
 namespace Avalia.Urdal.API.Controllers
 {
     [ServiceFilter(typeof(WebVersionCheckingFilter))]
+    [Authorize]
     [Route("api/[controller]")]
     [ApiController]
     public class ProductsController : ControllerBase

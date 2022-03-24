@@ -13,10 +13,10 @@ using System.Net;
 
 namespace Avalia.Urdal.API.Controllers
 {
+    [Authorize]
     [ServiceFilter(typeof(WebVersionCheckingFilter))]
     [Route("api/[controller]")]
     [ApiController]
-    [Authorize]
     public class NotificationTemplateController : ControllerBase
     {
         private readonly INotificationTemplateService _notificationTemplateService;
