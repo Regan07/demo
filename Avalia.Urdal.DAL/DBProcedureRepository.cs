@@ -151,6 +151,10 @@ namespace Avalia.Urdal.DAL
         {
             return _con.Query<OrderPaginationModel>("P_GetMyOrdersWithGlobalState", parameters, commandType: CommandType.StoredProcedure).ToList();
         }
+        public List<OrderPaginationModel> GetMyProjectsWithGlobalState(DynamicParameters parameters)
+        {
+            return _con.Query<OrderPaginationModel>("P_GetMyProjectsWithGlobalState", parameters, commandType: CommandType.StoredProcedure).ToList();
+        }
 
         public List<OrderPaginationModel> GetOrders(DynamicParameters parameters)
         {
