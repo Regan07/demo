@@ -1905,6 +1905,25 @@ namespace Avalia.Urdal.DAL.Models
 
 
     /// <summary>
+    /// A class which represents the EnabledIntegration table.
+    /// </summary>
+    [Table("EnabledIntegration", Schema = "dbo")]
+    public partial class EnabledIntegration
+    {
+
+    
+    [Key]
+    
+    [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+
+        public virtual string Integrations { get; set; }
+
+
+    }
+
+
+    /// <summary>
     /// A class which represents the Holiday table.
     /// </summary>
     [Table("Holiday", Schema = "dbo")]

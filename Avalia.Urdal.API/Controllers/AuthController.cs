@@ -94,6 +94,7 @@ namespace Avalia.Urdal.API.Controllers
                 List<int> permissionIds = new List<int>();
 
                 string dbName = "Urdal";//default for now
+                string domain = string.Empty;
 
                 if (!string.IsNullOrEmpty(login.UserName) && !string.IsNullOrEmpty(login.Password))
                 {
@@ -240,8 +241,8 @@ namespace Avalia.Urdal.API.Controllers
                     new Claim(Constants.IS_ADMIN, user.IsAdmin.ToString()),
                     new Claim(Constants.USER_ROLE, roleid),
                     new Claim(Constants.FROM_PWA, login.FromPwa.ToString()),
-                    new Claim(Constants.DOMAIN, "urdal"),
-                    new Claim(Constants.DBNAME, "Urdal"),
+                    new Claim(Constants.DOMAIN,domain),
+                    new Claim(Constants.DBNAME, dbName),
                     new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
                 };
 

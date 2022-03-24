@@ -288,6 +288,10 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<IDBRepository<TripletexSetting>, DBRepository<TripletexSetting>>();
             services.AddScoped<IPDOData<TripletexSetting>, PDOData<TripletexSetting>>();
+
+            services.AddScoped<IDBRepository<EnabledIntegration>, DBRepository<EnabledIntegration>>();
+            services.AddScoped<IPDOData<EnabledIntegration>, PDOData<EnabledIntegration>>();
+
             //NotificationsQueueEmail & HostedService services
             services.AddSingleton<IDBRepository<NotificationsQueueEmail>, DBRepository<NotificationsQueueEmail>>();
             services.AddSingleton<IPDOData<NotificationsQueueEmail>, PDOData<NotificationsQueueEmail>>();

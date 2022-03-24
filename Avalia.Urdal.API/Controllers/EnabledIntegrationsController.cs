@@ -1,0 +1,55 @@
+﻿using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.Models;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Newtonsoft.Json;
+using System.Collections.Generic;
+
+namespace Avalia.Urdal.API.Controllers
+{
+    [Authorize]
+    [Route("api/[controller]")]
+    [ApiController]
+    public class EnabledIntegrationsController : ControllerBase
+    {
+
+        private readonly IDBRepository<EnabledIntegration> _dbRepository;
+
+        public EnabledIntegrationsController(IDBRepository<EnabledIntegration> dbRepository)
+        {
+            _dbRepository = dbRepository;
+        }
+
+        [HttpGet]
+        public ActionResult<List<string>> Get()
+        {
+            List<string> integrations = new List<string>();
+            var record = _dbRepository.GetSingle(x => x.Id != 0);
+            if(record != null && !string.IsNullOrEmpty(record.Integrations))
+            {
+                integrations = JsonConvert.DeserializeObject<List<string>>(record.Integrations);
+            }
+            return integrations;
+        }
+
+        [HttpPost]
+        public ActionResult<bool> Post([FromBody] List<string> integrtions)
+        {
+            var record = _dbRepository.GetSingle(x => x.Id != 0);
+
+            if(record == null)
+            {
+                record = new EnabledIntegration();
+                record.Integrations = JsonConvert.SerializeObject(integrtions);
+                _dbRepository.Add(record);
+            }
+            else
+            {
+                record.Integrations = JsonConvert.SerializeObject(integrtions);
+                _dbRepository.Update(record);
+            }
+            return true;
+        }
+    }
+}
