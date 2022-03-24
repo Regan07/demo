@@ -832,6 +832,7 @@ namespace Avalia.Urdal.API.Controllers
             var obj = _dBRepository.GetSingle(x => x.Id == id);
             if (obj != null)
             {
+                order.Number = obj.Number;
                 order = validateResponsibleStatus(order);
 
                 if (order.Participant == "[]" || string.IsNullOrEmpty(order.Participant))
