@@ -278,6 +278,13 @@ namespace Avalia.Urdal.API.Controllers
                 //sync norwegian holidays 
                 Task.Run(() => holidaysServices.SyncHolidays("nor"));
 
+                bool isSuperAdmin = false;
+
+                if (Constants.SuperAdmins.Contains(user.UserName))
+                {
+                    isSuperAdmin = true;
+                }
+
                 return Ok(new
                 {
                     Token = new JwtSecurityTokenHandler().WriteToken(token),
@@ -288,7 +295,8 @@ namespace Avalia.Urdal.API.Controllers
                     user.IsAdmin,
                     user.Role_Id,
                     commonSetting,
-                    modules
+                    modules,
+                    isSuperAdmin
                 });
             }
             return BadRequest();

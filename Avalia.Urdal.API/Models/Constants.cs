@@ -148,5 +148,12 @@ namespace Avalia.Urdal.API.Models
         public static int CUSTOMER_ORDER_STATUS_COMPLETED = 3;
         public static int CUSTOMER_ORDER_STATUS_CONTROLLED = 4;
         public static int CUSTOMER_ORDER_STATUS_INVOICED = 5;
+
+
+        public static List<string> SuperAdmins = new List<string>() {
+                                                            "ruban@processdrive.com",
+                                                            "subash@processdrive.com",
+                                                            "kent@avalia.no"
+                                                };
     }
 }
