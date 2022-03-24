@@ -6,6 +6,7 @@ using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO;
 using Avalia.Urdal.DTO.Project;
 using Dapper;
 using Microsoft.AspNetCore.Authorization;
@@ -280,6 +281,16 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
-       
+        [HttpGet]
+        [Route("get_user_active_projects/{user_id}")]
+        public ActionResult<List<OrderPaginationModel>> GetUserActiveOrders(
+            [FromServices] IDBProcedureRepository dBProcedureRepository,
+            int user_id
+            )
+        {
+            DynamicParameters parameters = new DynamicParameters();
+            parameters.Add("@user_id", user_id);
+            return dBProcedureRepository.GetMyProjectsWithGlobalState(parameters);
+        }
     }
 }
