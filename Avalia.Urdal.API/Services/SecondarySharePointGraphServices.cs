@@ -56,6 +56,29 @@ namespace Avalia.Urdal.API.Services
             return user;
         }
 
+
+        public List<SharePointDomain> GetDomains(string accessToken)
+        {
+            List<SharePointDomain> sharePointDomains = new List<SharePointDomain>();
+            var authProvider = new DelegateAuthenticationProvider(
+            (requestMessage) =>
+            {
+                requestMessage.Headers.Authorization = new AuthenticationHeaderValue("bearer", accessToken);
+                return Task.FromResult(0);
+            });
+            var _graphClient = new GraphServiceClient(authProvider);
+            var domains = _graphClient.Domains.Request().GetAsync().Result;
+            foreach (var item in domains)
+            {
+                SharePointDomain domain = new SharePointDomain();
+                domain.Id = item.Id;
+                domain.IsDefault = item.IsDefault ?? false;
+
+                sharePointDomains.Add(domain);
+            }
+            return sharePointDomains;
+        }
+
         public void GetCurrentUserMemberOf(string accessToken)
         {
             var authProvider = new DelegateAuthenticationProvider(

@@ -150,6 +150,7 @@ namespace Avalia.Urdal.API.Services
             return user;
         }
 
+
         public List<SharePointUser> GetUsers()
         {
             List<SharePointUser> sharePointUsers = new List<SharePointUser>();

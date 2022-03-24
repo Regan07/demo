@@ -13,6 +13,7 @@ using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL;
+using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Microsoft.AspNetCore.Authorization;
@@ -31,10 +32,13 @@ namespace Avalia.Urdal.API.Controllers
     public class AuthController : ControllerBase
     {
         private readonly IConfiguration _configuration;
-        
-        public AuthController(IConfiguration configuration)
+        private readonly ISecondarySharePointGraphServices _sharePointGraphServices;
+
+        public AuthController(IConfiguration configuration,
+            ISecondarySharePointGraphServices sharePointGraphServices)
         {
             _configuration = configuration;
+            _sharePointGraphServices = sharePointGraphServices;
         }
 
         [AllowAnonymous]
@@ -74,20 +78,11 @@ namespace Avalia.Urdal.API.Controllers
         [AllowAnonymous]
         [HttpPost]
         public ActionResult Post(
-            [FromServices] ISecondarySharePointGraphServices sharePointGraphServices,
+            [FromServices] IAdminDBRepository<Tenant> adminDBRepository,
             [FromServices] IHolidayAPIConfiguration holidayAPIConfiguration,
             [FromServices] IGraphAPIConfiguration graphAPIConfiguration,
             LoginModel login)
         {
-
-            string dbName = "Urdal";
-            IHolidaysServices holidaysServices = new HolidaysServices(_configuration, dbName, holidayAPIConfiguration);
-            IDBRepository<User> _commonManipulations = new DBRepository<User>(_configuration, dbName);
-            IDBRepository<SharePointCredential> _sharePointCredential = new DBRepository<SharePointCredential>(_configuration, dbName);
-            IDBRepository<CommonSetting> _commonSettingRepo = new DBRepository<CommonSetting>(_configuration, dbName);
-            IDBRepository<Module> _modulesRepo = new DBRepository<Module>(_configuration, dbName);
-            IDBRepository<SharePointSetting> sharePointSettingRepository = new DBRepository<SharePointSetting>(_configuration, dbName);
-
 
             string superAdminUsername = "superadmin";
             string superAdminPassword = "Admin123!";
@@ -97,6 +92,8 @@ namespace Avalia.Urdal.API.Controllers
                 User user = null;
                 OAuthTokenResponse authResult = null;
                 List<int> permissionIds = new List<int>();
+
+                string dbName = "Urdal";//default for now
 
                 if (!string.IsNullOrEmpty(login.UserName) && !string.IsNullOrEmpty(login.Password))
                 {
@@ -128,13 +125,32 @@ namespace Avalia.Urdal.API.Controllers
 
                     authResult = GraphTokenHelper.GetAccessTokenWithAuthorizationCode(url, clientId, secretKey, login.Code, callBackUrl, scopes);
 
+                    var sp_user = _sharePointGraphServices.GetCurrentUser(authResult.AccessToken);
+                    if(sp_user == null)
+                    {
+                        return Unauthorized();
+                    }
+
+                    string customerDomain = getCustomerDomain(authResult.AccessToken, sp_user.UserPrincipalName);
+
+                    var tenant = adminDBRepository.GetSingle(x => x.CustomerDomain == customerDomain);
+                    if(tenant == null)
+                    {
+                        throw new Exception("No tenant found!");
+                    }
+
+                    dbName = tenant.DBName;
+
+                    IDBRepository<User> _commonManipulations = new DBRepository<User>(_configuration, dbName);
+                    IDBRepository<SharePointSetting> sharePointSettingRepository = new DBRepository<SharePointSetting>(_configuration, dbName);
+
                     //check for same site
                     var sharePointSetting = sharePointSettingRepository.GetSingle(x => x.Id != 0);
                     if (sharePointSetting != null && !string.IsNullOrEmpty(sharePointSetting.BaseUrl))
                     {
                         try
                         {
-                            var site = sharePointGraphServices.GetSiteId(authResult.AccessToken, sharePointSetting.BaseUrl, sharePointSetting.SiteUrl);
+                            var site = _sharePointGraphServices.GetSiteId(authResult.AccessToken, sharePointSetting.BaseUrl, sharePointSetting.SiteUrl);
                             if (site != null && sharePointSetting.SiteId != site.id)
                             {
                                 return Unauthorized();
@@ -145,7 +161,7 @@ namespace Avalia.Urdal.API.Controllers
                             return Unauthorized();
                         }
                     }
-                    var sp_user = sharePointGraphServices.GetCurrentUser(authResult.AccessToken);
+                    
 
                     //validate by password
                     if (sp_user != null)
@@ -191,6 +207,12 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     return Unauthorized();
                 }
+
+                IDBRepository<SharePointCredential> _sharePointCredential = new DBRepository<SharePointCredential>(_configuration, dbName);
+                IDBRepository<CommonSetting> _commonSettingRepo = new DBRepository<CommonSetting>(_configuration, dbName);
+                IDBRepository<Module> _modulesRepo = new DBRepository<Module>(_configuration, dbName);
+                IHolidaysServices holidaysServices = new HolidaysServices(_configuration, dbName, holidayAPIConfiguration);
+
                 //save or update sp creds to our db
                 if (user.Id != superAdminId && authResult != null)
                 {
@@ -259,6 +281,25 @@ namespace Avalia.Urdal.API.Controllers
                 });
             }
             return BadRequest();
+        }
+
+        private string getCustomerDomain(string accessToken, string userEmail)
+        {
+            string customerDomain = string.Empty;
+            var domains = _sharePointGraphServices.GetDomains(accessToken);
+            if (domains != null && domains.Any(x => x.IsDefault))
+            {
+                var defaultDomainObj = domains.FirstOrDefault(x => x.IsDefault);
+                if (defaultDomainObj != null)
+                {
+                    customerDomain = defaultDomainObj.Id;
+                }
+            }
+            if (string.IsNullOrEmpty(customerDomain))
+            {
+                customerDomain = userEmail.Split("@")[1];
+            }
+            return customerDomain;
         }
 
         private void MakeSureSharePointCreds(

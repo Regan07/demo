@@ -159,6 +159,12 @@ namespace Avalia.Urdal.API.Models
         public string Email { get; set; }
     }
 
+    public class SharePointDomain
+    {
+        public string Id { get; set; }
+        public bool IsDefault { get; set; }
+    }
+
     public class SharePointProperty
     {
         public string Name { get; set; }

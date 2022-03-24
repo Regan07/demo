@@ -10,6 +10,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
     {
         SharePointSiteModel GetSiteId(string accessToken, string baseUrl, string siteUrl);
         Microsoft.Graph.User GetCurrentUser(string accessToken);
+        List<SharePointDomain> GetDomains(string accessToken);
         void GetCurrentUserMemberOf(string accessToken);
         List<SharePointIdAndNameModel> GetLists(string accessToken, string _siteId);
         List<SharePointFolder> GetRootFolders(string accessToken, string _siteId, string _listId);
