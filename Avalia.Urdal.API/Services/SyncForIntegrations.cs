@@ -3,6 +3,7 @@ using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Microsoft.Extensions.Configuration;
+using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
 
@@ -15,6 +16,7 @@ namespace Avalia.Urdal.API.Services
         private readonly ITripletexServices _tripletexServices;
         private readonly IPowerOfficeServices _powerOfficeServices;
 
+        private readonly IDBRepository<EnabledIntegration> _enabledIntegrationsRepository;
         private readonly IDBRepository<Customer> _customersRepository;
         private readonly IDBRepository<Product> _productsRepository;
         private readonly IDBRepository<Contact> _contactsRepository;
@@ -26,6 +28,7 @@ namespace Avalia.Urdal.API.Services
         public SyncForIntegrations(IConfiguration configuration,
             ITripletexServices tripletexServices,
             IPowerOfficeServices powerOfficeServices,
+            IDBRepository<EnabledIntegration> enabledIntegrationsRepository,
             IDBRepository<Customer> customersRepository,
             IDBRepository<Product> productsRepository,
             IDBRepository<Order> ordersRepository,
@@ -37,7 +40,16 @@ namespace Avalia.Urdal.API.Services
         {
             _configuration = configuration;
 
-            _enabledIntegrations = _configuration.GetSection("EnabledIntegrations").Get<List<string>>();
+            _enabledIntegrationsRepository = enabledIntegrationsRepository;
+
+            var integrationsObj = _enabledIntegrationsRepository.GetSingle(x => x.Id != 0);
+
+            if(integrationsObj != null && !string.IsNullOrEmpty(integrationsObj.Integrations))
+            {
+                _enabledIntegrations = JsonConvert.DeserializeObject<List<string>>(integrationsObj.Integrations);
+            }
+
+            //_enabledIntegrations = _configuration.GetSection("EnabledIntegrations").Get<List<string>>();
             if (_enabledIntegrations == null)
             {
                 _enabledIntegrations = new List<string>();

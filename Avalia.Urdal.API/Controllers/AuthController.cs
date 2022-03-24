@@ -134,6 +134,16 @@ namespace Avalia.Urdal.API.Controllers
 
                     string customerDomain = getCustomerDomain(authResult.AccessToken, sp_user.UserPrincipalName);
 
+                    if (string.IsNullOrEmpty(customerDomain))
+                    {
+                        throw new Exception("No domain is specified!");
+                    }
+
+                    if (customerDomain == "onmicrosoft.com")
+                    {
+                        throw new Exception($"Domain '{customerDomain}' is not allowed, please use your organization's domain.");
+                    }
+
                     var tenant = adminDBRepository.GetSingle(x => x.CustomerDomain == customerDomain);
                     if(tenant == null)
                     {
