@@ -1,6 +1,7 @@
 ﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.API.Services.OfferServcies.OfferOrderOverviewServices;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Dapper;
@@ -38,24 +39,14 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("get_view/{order_id}/{invoicedFilter}")]
-        public ActionResult<List<OrderOverviewViewModel>> GetView(
-            [FromServices] IDBProcedureRepository dBProcedureRepository,
+        public ActionResult<List<OfferOrderOverview>> GetView(
+            [FromServices] IOfferOrderOverviewService dBProcedureRepository,
             int order_id, int invoicedFilter)
         {
-            DynamicParameters parameters = new DynamicParameters();
-            parameters.Add("@order_id", order_id);
-            var _list = dBProcedureRepository.GetOrderOverviewView(parameters);
-            if (_list != null)
-            {
-                if (invoicedFilter == 1)//Invoiced
-                {
-                    return _list.Where(x => x.Invoiced != null).ToList();
-                }
-                else if (invoicedFilter == 2)//Not Invoiced
-                {
-                    return _list.Where(x => x.Invoiced == null).ToList();
-                }
-            }
+            //DynamicParameters parameters = new DynamicParameters();
+            //parameters.Add("@order_id", order_id);
+            var _list = dBProcedureRepository.GetOverView(order_id);
+          
             return _list;//ALL
             //return _orderOverviewServices.GetOverView(order_id);
         }
@@ -79,7 +70,7 @@ namespace Avalia.Urdal.API.Controllers
             obj.Order_Index = Int32.MaxValue;
             var newObj = _offerOrderRepository.Add(obj);
 
-            _orderOverviewServices.SetOrderIndexForNewRows(newObj);
+           // _orderOverviewServices.SetOrderIndexForNewRows(newObj);
 
             return newObj;
         }
