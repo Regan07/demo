@@ -151,17 +151,21 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("query")]
-        public ActionResult<dynamic> Query([FromServices] IPDOData<Building> pDOData, PDOQuery query)//, Query query
+        public ActionResult<dynamic> Query(
+            [FromServices] ITenantProvider tenantProvider,
+            [FromServices] IPDOData<Building> pDOData, PDOQuery query)//, Query query
         {
-            var result = pDOData.Run(query);
+            var result = pDOData.Run(tenantProvider.GetDBName(), query);
             return result;
         }
 
         [HttpPost]
         [Route("query_history")]
-        public ActionResult<dynamic> QueryHistory([FromServices] IPDOData<BuildingHistory> pDOData, PDOQuery query)//, Query query
+        public ActionResult<dynamic> QueryHistory(
+            [FromServices] ITenantProvider tenantProvider,
+            [FromServices] IPDOData<BuildingHistory> pDOData, PDOQuery query)//, Query query
         {
-            var result = pDOData.Run(query);
+            var result = pDOData.Run(tenantProvider.GetDBName(), query);
             return result;
         }
 
