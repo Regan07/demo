@@ -1,4 +1,5 @@
 ﻿using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DTO.UserAccess;
 using Dapper;
 using Microsoft.Extensions.Configuration;
@@ -16,13 +17,21 @@ namespace Avalia.Urdal.API.Services.UserAccess
         private readonly IConfiguration _configuration;
         private IDbConnection _con;
         private readonly IAuthServices _authServices;
-        
-        public UserAccessService(IConfiguration configuration, IAuthServices authServices)
+        private readonly ITenantProvider _tenantProvider;
+
+        public UserAccessService(IConfiguration configuration, 
+            ITenantProvider tenantProvider,
+            IAuthServices authServices)
         {
             _authServices = authServices;
             _configuration = configuration;
-            _con = new SqlConnection(_configuration.GetConnectionString("DatabaseConnString"));
+            _tenantProvider = tenantProvider;
+            string connString = _configuration.GetConnectionString("DatabaseConnString");
+            string dbName = _tenantProvider.GetDBName();
+            connString = string.Format(connString, dbName);
+            _con = new SqlConnection(connString);
         }
+
         public UserAccessResponse GetListAsync(string language,int UserRoleId)
         {
             UserAccessResponse userAccessResponse = new UserAccessResponse();

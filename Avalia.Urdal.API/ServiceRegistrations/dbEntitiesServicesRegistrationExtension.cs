@@ -17,6 +17,7 @@ using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DAL.Interfaces;
 using ProcessDrive.Libs.PDOData;
 using Avalia.Urdal.DAL;
+using Avalia.Urdal.DAL.AdminModels;
 
 namespace Avalia.Urdal.API.ServiceRegistrations
 {
@@ -24,7 +25,12 @@ namespace Avalia.Urdal.API.ServiceRegistrations
     {
         public static void dbEntitiesServicesRegistration_AppServices(this IServiceCollection services)
         {
-           
+
+            //Admin DB entities
+            services.AddScoped<IAdminDBRepository<Tenant>, AdminDBRepository<Tenant>>();
+
+
+
             services.AddScoped<IDBProcedureRepository, DBProcedureRepository>();
 
             services.AddScoped<IDBRepository<SharePointSetting>, DBRepository<SharePointSetting>>();

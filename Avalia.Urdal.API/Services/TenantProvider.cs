@@ -1,0 +1,20 @@
+﻿using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.DAL.Interfaces;
+
+namespace Avalia.Urdal.API.Services
+{
+    public class TenantProvider : ITenantProvider
+    {
+        private readonly IAuthServices _authServices;
+        public TenantProvider(IAuthServices authServices)
+        {
+            _authServices = authServices;
+        }
+
+        public string GetDBName()
+        {
+            return _authServices.GetDbName();
+        }
+
+    }
+}

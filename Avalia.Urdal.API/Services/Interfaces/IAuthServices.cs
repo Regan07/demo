@@ -13,5 +13,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Context GetContext();
         string GetFromPwa();
         bool IsAdmin();
+        string GetDbName();
+        string GetDomain();
     }
 }

@@ -17,11 +17,28 @@ namespace Avalia.Urdal.DAL
     {
         private readonly IDbConnection _con;
         private readonly IConfiguration _configuration;
-        public DBRepository(IConfiguration configuration)
+        private readonly ITenantProvider _tenantProvider;
+        public DBRepository(IConfiguration configuration,
+            ITenantProvider tenantProvider)
         {
             _configuration = configuration;
-            _con = new SqlConnection(_configuration.GetConnectionString("DatabaseConnString"));
+            _tenantProvider = tenantProvider;
+            string connString = _configuration.GetConnectionString("DatabaseConnString");
+            string dbName = _tenantProvider.GetDBName();
+            connString = string.Format(connString, dbName);
+            _con = new SqlConnection(connString);
         }
+
+        public DBRepository(
+            IConfiguration configuration,
+            string dbName)
+        {
+            _configuration = configuration;
+            string connString = _configuration.GetConnectionString("DatabaseConnString");
+            connString = string.Format(connString, dbName);
+            _con = new SqlConnection(connString);
+        }
+
 
         public T Add(T obj)
         {

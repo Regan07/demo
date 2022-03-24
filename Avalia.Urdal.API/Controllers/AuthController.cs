@@ -10,7 +10,9 @@ using System.Threading.Tasks;
 using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services;
 using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Microsoft.AspNetCore.Authorization;
@@ -29,22 +31,10 @@ namespace Avalia.Urdal.API.Controllers
     public class AuthController : ControllerBase
     {
         private readonly IConfiguration _configuration;
-        private readonly IDBRepository<User> _commonManipulations;
-        private readonly IDBRepository<SharePointCredential> _sharePointCredential;
-        private readonly IDBRepository<CommonSetting> _commonSettingRepo;
-        private readonly IDBRepository<Module> _modulesRepo;
-
-        public AuthController(IConfiguration configuration,
-            IDBRepository<User> commonManipulations,
-            IDBRepository<SharePointCredential> sharePointCredential,
-            IDBRepository<Module> modulesRepo,
-            IDBRepository<CommonSetting> commonSettingRepo)
+        
+        public AuthController(IConfiguration configuration)
         {
-            _modulesRepo = modulesRepo;
             _configuration = configuration;
-            _commonManipulations = commonManipulations;
-            _sharePointCredential = sharePointCredential;
-            _commonSettingRepo = commonSettingRepo;
         }
 
         [AllowAnonymous]
@@ -52,14 +42,14 @@ namespace Avalia.Urdal.API.Controllers
         [Route("get_sharepoint_auth_url")]
         public ActionResult<SharePointAuthUrlResponse> GetSpAuthUrl(
             [FromServices] IGraphAPIConfiguration graphAPIConfiguration,
-            [FromServices] IDBRepository<SharePointSetting> sharePointSettingRepository,
+            //[FromServices] IDBRepository<SharePointSetting> sharePointSettingRepository,
             bool fromPwa = false)
         {
             SharePointAuthUrlResponse response = new SharePointAuthUrlResponse();
 
-            var sharePointSetting = sharePointSettingRepository.GetSingle(x => x.Id != 0);
-            if (sharePointSetting != null && !string.IsNullOrEmpty(sharePointSetting.BaseUrl))
-            {
+            //var sharePointSetting = sharePointSettingRepository.GetSingle(x => x.Id != 0);
+           // if (sharePointSetting != null && !string.IsNullOrEmpty(sharePointSetting.BaseUrl))
+           // {
                 response.SharePointConfigDone = true;
                 string clientId = graphAPIConfiguration.ClientId;
                 string callBackUrl = graphAPIConfiguration.CallbackUrl;
@@ -68,29 +58,37 @@ namespace Avalia.Urdal.API.Controllers
                     callBackUrl = graphAPIConfiguration.CallbackUrlPWA;
                 }
                 string scopes = graphAPIConfiguration.Scopes;
-                string sharepointUrl = sharePointSetting.BaseUrl;
+               // string sharepointUrl = sharePointSetting.BaseUrl;
                 string url = graphAPIConfiguration.MSLoginUrl;
                 var authUrl = $"{url}?client_id={clientId}&response_type=code&redirect_uri={callBackUrl}" +
                     $"&response_mode=query&scope={scopes}&state={Guid.NewGuid().ToString()}";
                 response.Url = authUrl;
-            }
-            else
-            {
-                response.SharePointConfigDone = false;
-            }
+            //}
+            //else
+            //{
+            //    response.SharePointConfigDone = false;
+            //}
             return response;
         }
 
         [AllowAnonymous]
         [HttpPost]
         public ActionResult Post(
-            [FromServices]ISecondarySharePointGraphServices sharePointGraphServices,
-            [FromServices]IHolidaysServices holidaysServices,
+            [FromServices] ISecondarySharePointGraphServices sharePointGraphServices,
+            [FromServices] IHolidayAPIConfiguration holidayAPIConfiguration,
             [FromServices] IGraphAPIConfiguration graphAPIConfiguration,
-            [FromServices] IDBRepository<SharePointSetting> sharePointSettingRepository,
             LoginModel login)
         {
-           
+
+            string dbName = "Urdal";
+            IHolidaysServices holidaysServices = new HolidaysServices(_configuration, dbName, holidayAPIConfiguration);
+            IDBRepository<User> _commonManipulations = new DBRepository<User>(_configuration, dbName);
+            IDBRepository<SharePointCredential> _sharePointCredential = new DBRepository<SharePointCredential>(_configuration, dbName);
+            IDBRepository<CommonSetting> _commonSettingRepo = new DBRepository<CommonSetting>(_configuration, dbName);
+            IDBRepository<Module> _modulesRepo = new DBRepository<Module>(_configuration, dbName);
+            IDBRepository<SharePointSetting> sharePointSettingRepository = new DBRepository<SharePointSetting>(_configuration, dbName);
+
+
             string superAdminUsername = "superadmin";
             string superAdminPassword = "Admin123!";
             int superAdminId = -100;
@@ -99,12 +97,12 @@ namespace Avalia.Urdal.API.Controllers
                 User user = null;
                 OAuthTokenResponse authResult = null;
                 List<int> permissionIds = new List<int>();
-              
+
                 if (!string.IsNullOrEmpty(login.UserName) && !string.IsNullOrEmpty(login.Password))
                 {
-                 
+
                     user = CheckStaticUser(login);
-               //     Task.Run(() => AcquireSharePointToken(user, login));
+                    //     Task.Run(() => AcquireSharePointToken(user, login));
                     // user = new User();
                     //user.Id = superAdminId;
                     //user.Name = "SuperAdmin";
@@ -113,9 +111,9 @@ namespace Avalia.Urdal.API.Controllers
                     //user.Email = "";
                     //user.Role_Id = 1;
                 }
-                else 
+                else
                 {
-                    
+
                     string clientId = graphAPIConfiguration.ClientId;
                     string secretKey = graphAPIConfiguration.SecretKey;
                     string callBackUrl = graphAPIConfiguration.CallbackUrl;
@@ -142,7 +140,7 @@ namespace Avalia.Urdal.API.Controllers
                                 return Unauthorized();
                             }
                         }
-                        catch(Exception ex)
+                        catch (Exception ex)
                         {
                             return Unauthorized();
                         }
@@ -197,7 +195,7 @@ namespace Avalia.Urdal.API.Controllers
                 if (user.Id != superAdminId && authResult != null)
                 {
                     var expiresIn = DateTime.Now.AddSeconds(authResult.ExpiresIn).AddMinutes(-5);//adding -5 mins for safety
-                    MakeSureSharePointCreds(user, authResult.AccessToken, authResult.RefreshToken, expiresIn, login.FromPwa);
+                    MakeSureSharePointCreds(_sharePointCredential, user, authResult.AccessToken, authResult.RefreshToken, expiresIn, login.FromPwa);
                 }
                 string roleid = string.Empty;
                 if (user.Role_Id != null)
@@ -220,6 +218,8 @@ namespace Avalia.Urdal.API.Controllers
                     new Claim(Constants.IS_ADMIN, user.IsAdmin.ToString()),
                     new Claim(Constants.USER_ROLE, roleid),
                     new Claim(Constants.FROM_PWA, login.FromPwa.ToString()),
+                    new Claim(Constants.DOMAIN, "urdal"),
+                    new Claim(Constants.DBNAME, "Urdal"),
                     new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
                 };
 
@@ -236,7 +236,7 @@ namespace Avalia.Urdal.API.Controllers
 
                 var commonSetting = _commonSettingRepo.GetSingle(x => x.Id != 0);
                 var modules = _modulesRepo.GetAll();
-                
+
                 if (commonSetting == null)
                 {
                     commonSetting = new CommonSetting();
@@ -260,33 +260,9 @@ namespace Avalia.Urdal.API.Controllers
             }
             return BadRequest();
         }
-        private   async Task<string> AcquireSharePointToken(User user,LoginModel login)
-        {
-            try
-            {
-                var tenant = "c939fc01-a191-405d-b462-225038c808ac";
-                var resource = "https://graph.microsoft.com/";
-                var instance = "https://login.microsoftonline.com/";
-                var clientID = "eeeabf2e-cf63-4eac-b474-b2e3c5f4d896";
-                var secret = "-PO02.Nf27A57zKQ31qL7l.cN0FJq.2a~V";
-                var authority = $"{instance}{tenant}";
-                
-                var authContext = new AuthenticationContext(authority);
-                var credentials = new ClientCredential(clientID, secret);
-                var authResult = await authContext.AcquireTokenAsync(resource, credentials);
-                //offline_access user.read sites.manage.all directory.read.all
-                var expiresIn = authResult.ExpiresOn.AddMinutes(-5);//adding -5 mins for safety
-                MakeSureSharePointCreds(user, authResult.AccessToken, authResult.AccessToken, expiresIn.DateTime, login.FromPwa);
-                return authResult.AccessToken;
-            }
-            catch (Exception ex)
-            {
 
-                throw;
-            }
-        }
-   
         private void MakeSureSharePointCreds(
+            IDBRepository<SharePointCredential> _sharePointCredential,
             User user, string accessToken, string refreshToken, DateTime accessTokenExpiresAt, bool fromPwa)
         {
             var obj = _sharePointCredential.GetSingle(x => x.User_Id == user.Id);
@@ -340,7 +316,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 users.Add(new User { UserName = "superadmin", Password = "Admin123!", Id = -1 });
                 users.Add(new User { UserName = "kentkjernes@gmail.com", Password = "kentkjernes", Id = -2 });
-              
+
                 var _data = users.Where(c => c.UserName == login.UserName).FirstOrDefault();
                 if (_data != null)
                 {
@@ -354,7 +330,7 @@ namespace Avalia.Urdal.API.Controllers
                         user.Email = "";
                         user.Role_Id = 1;
                     }
-                  
+
                 }
                 return user;
             }

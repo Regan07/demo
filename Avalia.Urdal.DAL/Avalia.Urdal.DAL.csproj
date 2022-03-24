@@ -15,6 +15,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <None Update="AdminModels\AdminDBModelGeneratorConfig.tt">
+      <Generator>TextTemplatingFileGenerator</Generator>
+      <LastGenOutput>AdminDBModelGeneratorConfig.cs</LastGenOutput>
+    </None>
     <None Update="Models\DBModelGeneratorConfig.tt">
       <Generator>TextTemplatingFileGenerator</Generator>
       <LastGenOutput>DBModelGeneratorConfig.cs</LastGenOutput>
@@ -30,6 +34,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Update="AdminModels\AdminDBModelGeneratorConfig.cs">
+      <DesignTime>True</DesignTime>
+      <AutoGen>True</AutoGen>
+      <DependentUpon>AdminDBModelGeneratorConfig.tt</DependentUpon>
+    </Compile>
     <Compile Update="Models\DBModelGeneratorConfig.cs">
       <DesignTime>True</DesignTime>
       <AutoGen>True</AutoGen>

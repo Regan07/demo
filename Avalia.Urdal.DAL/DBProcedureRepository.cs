@@ -17,12 +17,18 @@ namespace Avalia.Urdal.DAL
 {
     public class DBProcedureRepository : IDBProcedureRepository
     {
-        private IDbConnection _con;
+        private readonly IDbConnection _con;
         private readonly IConfiguration _configuration;
-        public DBProcedureRepository(IConfiguration configuration)
+        private readonly ITenantProvider _tenantProvider;
+        public DBProcedureRepository(IConfiguration configuration,
+            ITenantProvider tenantProvider)
         {
             _configuration = configuration;
-            _con = new SqlConnection(_configuration.GetConnectionString("DatabaseConnString"));
+            _tenantProvider = tenantProvider;
+            string connString = _configuration.GetConnectionString("DatabaseConnString");
+            string dbName = _tenantProvider.GetDBName();
+            connString = string.Format(connString, dbName);
+            _con = new SqlConnection(connString);
         }
 
         public List<HourDetailModel> GetHoursWithFilters(DynamicParameters parameters)

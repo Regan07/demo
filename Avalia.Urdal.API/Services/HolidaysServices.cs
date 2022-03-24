@@ -27,6 +27,15 @@ namespace Avalia.Urdal.API.Services
             _holidayAPIConfiguration = holidayAPIConfiguration;
         }
 
+        public HolidaysServices(
+            IConfiguration configuration,
+            string dbName,
+            IHolidayAPIConfiguration holidayAPIConfiguration)
+        {
+            _holidaysRepository = new DBRepository<Holiday>(configuration, dbName);
+            _holidayAPIConfiguration = holidayAPIConfiguration;
+        }
+
         public void SyncHolidays(string countryCode)
         {
 

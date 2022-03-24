@@ -1,4 +1,5 @@
-﻿using Avalia.Urdal.DAL.Models;
+﻿using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
 using Avalia.Urdal.DTO.Enum;
 using Dapper;
@@ -14,13 +15,20 @@ namespace Avalia.Urdal.DAL.ReminderDAL
 {
     public class ReminderProcedureRepository: IReminderProcedureRepository
     {
-        private IDbConnection _con;
+        private readonly IDbConnection _con;
         private readonly IConfiguration _configuration;
-        public ReminderProcedureRepository(IConfiguration configuration)
+        private readonly ITenantProvider _tenantProvider;
+        public ReminderProcedureRepository(IConfiguration configuration,
+            ITenantProvider tenantProvider)
         {
             _configuration = configuration;
-            _con = new SqlConnection(_configuration.GetConnectionString("DatabaseConnString"));
+            _tenantProvider = tenantProvider;
+            string connString = _configuration.GetConnectionString("DatabaseConnString");
+            string dbName = _tenantProvider.GetDBName();
+            connString = string.Format(connString, dbName);
+            _con = new SqlConnection(connString);
         }
+
         #region Notifications
         public int SetNotificationsInQueue()
         {

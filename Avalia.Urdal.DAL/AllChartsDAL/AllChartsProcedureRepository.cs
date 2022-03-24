@@ -1,4 +1,5 @@
-﻿using Avalia.Urdal.DTO.Charts;
+﻿using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DTO.Charts;
 using Dapper;
 using Microsoft.Extensions.Configuration;
 using System;
@@ -12,12 +13,18 @@ namespace Avalia.Urdal.DAL.AllChartsDAL
 {
     public class AllChartsProcedureRepository: IAllChartsProcedureRepository
     {
-        private IDbConnection _con;
+        private readonly IDbConnection _con;
         private readonly IConfiguration _configuration;
-        public AllChartsProcedureRepository(IConfiguration configuration)
+        private readonly ITenantProvider _tenantProvider;
+        public AllChartsProcedureRepository(IConfiguration configuration,
+            ITenantProvider tenantProvider)
         {
             _configuration = configuration;
-            _con = new SqlConnection(_configuration.GetConnectionString("DatabaseConnString"));
+            _tenantProvider = tenantProvider;
+            string connString = _configuration.GetConnectionString("DatabaseConnString");
+            string dbName = _tenantProvider.GetDBName();
+            connString = string.Format(connString, dbName);
+            _con = new SqlConnection(connString);
         }
 
         public List<OrdersCost_Vs_Earning_Chart> GetOrdersCost_Vs_Earning_Chart(int orderId)

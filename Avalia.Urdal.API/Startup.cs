@@ -23,6 +23,7 @@ using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Services.CronJobs;
 using Avalia.Urdal.API.Models.CoBuilder.Configurations;
 using Avalia.Urdal.API.ServiceRegistrations;
+using Avalia.Urdal.DAL.Interfaces;
 //using Quartz;
 
 namespace Avalia.Urdal.API
@@ -95,6 +96,7 @@ namespace Avalia.Urdal.API
             services.AddSingleton<ILoggerManager, LoggerManager>();
             services.AddTransient<IStartupFilter, DBMigrationFilter>();
             services.AddSingleton<IAuthServices, AuthServices>();
+            services.AddSingleton<ITenantProvider, TenantProvider>();
 
             services.AddSingleton<ISmtpConfiguration>(Configuration.GetSection("SmtpConfiguration").Get<SmtpConfiguration>());
             services.AddSingleton<IPDODataConfiguration>(Configuration.GetSection("PDODataConfiguration").Get<PDODataConfiguration>());
@@ -116,7 +118,9 @@ namespace Avalia.Urdal.API
 
 
             //services.AddHostedService<ReminderJob>();
-            services.AddHostedService<ReminderJobV1>();
+
+            //services.AddHostedService<ReminderJobV1>();//only this was enabled
+
             // every 5 minutes
             //services.AddCronJob<AdvanceCronJob>(c =>
             //{
