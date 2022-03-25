@@ -2,6 +2,7 @@
 using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
 using System;
@@ -16,6 +17,7 @@ namespace Avalia.Urdal.API.Controllers
     [ServiceFilter(typeof(WebVersionCheckingFilter))]
     [Route("api/[controller]")]
     [ApiController]
+    [Authorize]
     public class ExpertiseAttachmentController : ControllerBase
     {
         private readonly IDBRepository<ExpertiseAttachment> _commonManipulations;
