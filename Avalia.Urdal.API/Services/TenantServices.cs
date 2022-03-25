@@ -34,6 +34,11 @@ namespace Avalia.Urdal.API.Services
             dbName = CommonHelper.ReplaceAllWhiteSpacesWithUnderscore(dbName);
             dbName = CommonHelper.ReplaceAllSpecialCharsWithUnderscore(dbName);
 
+            var domain = tenant.CustomerDomain;
+            domain = CommonHelper.ReplaceAllSpecialCharsWithUnderscore(domain);
+            domain = CommonHelper.ReplaceAllWhiteSpacesWithUnderscore(domain);
+
+            tenant.Domain = domain;
             tenant.DBName = dbName;
 
             var existingTenants = _tenantsRepository.GetAll();
