@@ -247,11 +247,11 @@ namespace Avalia.Urdal.API.Services.UserAccess
               
 
                 //Settings Menus
-                foreach (var item in _data.Where(x => x.Parent_Id == 0 && x.isSettings == true))
+                foreach (var item in _data.Where(x => x.Parent_Id == 0 && x.isSettings == true).OrderBy(x => x.Order_No))
                 {
                     bool _hasChildPage = false;
                     List<UserMenus> childPages = new List<UserMenus>();
-                    foreach (var subPage in _data.Where(x => x.Parent_Id == item.WebPageId))
+                    foreach (var subPage in _data.Where(x => x.Parent_Id == item.WebPageId).OrderBy(x => x.Order_No))
                     {
                         childPages.Add(new UserMenus
                         {
