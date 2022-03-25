@@ -376,6 +376,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string SiteId { get; set; }
         public virtual string Events_Base_Folder_Id { get; set; }
         public virtual string Employee_Base_Folder_Id { get; set; }
+        public virtual string Offers_Base_Folder_Id { get; set; }
+        public virtual string Project_Base_Folder_Id { get; set; }
     }
 
     /// <summary>
@@ -627,6 +629,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? Updated_By { get; set; }
         public virtual DateTime? Created_On { get; set; }
         public virtual int? Created_By { get; set; }
+        public virtual string SharePoint_Id { get; set; }
+        public virtual string SharePoint_Link { get; set; }
     }
 
     /// <summary>

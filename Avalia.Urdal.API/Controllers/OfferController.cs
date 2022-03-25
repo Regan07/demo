@@ -26,12 +26,14 @@ namespace Avalia.Urdal.API.Controllers
     {
         private readonly IDBRepository<Offer> _offerRepository;
         private readonly IErrorTrackerService _errorTrackerService;
+        private readonly ISharePointFolderServices _sharePointFolderServices;
 
         IAuthServices _authServices;
         private readonly IDBRepository<User> _usersRepository;
         private int userId = 0;
         public OfferController(IDBRepository<Offer> offerRepository,
             IAuthServices authServices, IErrorTrackerService errorTrackerService,
+              ISharePointFolderServices sharePointFolderServices,
             IDBRepository<User> usersRepository
             )
         {
@@ -39,6 +41,7 @@ namespace Avalia.Urdal.API.Controllers
             _authServices = authServices;
             _errorTrackerService = errorTrackerService;
             _usersRepository = usersRepository;
+            _sharePointFolderServices = sharePointFolderServices;
             userId = _authServices.GetUserId();
         }
 
@@ -163,7 +166,7 @@ namespace Avalia.Urdal.API.Controllers
                 obj.Created_By = _authServices.GetUserId();
                 obj.Created_On = DateTime.Now;
                 obj.Number = getNumber();
-
+                SyncProjectFolder(obj);
                 var newObj = _offerRepository.Add(obj);
               
                 return newObj;
@@ -174,7 +177,16 @@ namespace Avalia.Urdal.API.Controllers
                 throw;
             }
         }
+        private Offer SyncProjectFolder(Offer request)
+        {
+            if (string.IsNullOrEmpty(request.SharePoint_Id))
+            {
+                request = _sharePointFolderServices.SyncOfferFolder(request);
+                _offerRepository.Update(request);
+            }
 
+            return request;
+        }
         private int getNumber()
         {
             int numStarts = 0;
@@ -206,7 +218,7 @@ namespace Avalia.Urdal.API.Controllers
                     obj.Updated_By = _authServices.GetUserId();
                     obj.Updated_On = DateTime.Now;
                     var newObj = _offerRepository.Update(obj);
-                  
+                    SyncProjectFolder(obj);
                     return newObj;
                 }
                 else

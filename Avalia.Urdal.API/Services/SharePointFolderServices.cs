@@ -185,6 +185,32 @@ namespace Avalia.Urdal.API.Services
             }
             return obj;
         }
+        public Offer SyncOfferFolder(Offer obj)
+        {
+            if (obj == null)
+            {
+                return obj;
+            }
+            // Following logic added, to prevent issues while folder is deleted form sharepoint
+            var folderObj = _sharePointGraphServices.GetFolder(obj.SharePoint_Id);
+            if (folderObj == null)
+            {
+                obj.SharePoint_Id = null;
+            }
+
+            if (string.IsNullOrEmpty(obj.SharePoint_Id))
+            {
+                string name = obj.Number.ToString();
+
+                var sPFolder = _sharePointGraphServices.FindOrCreateFolder(getOfferBaseFolder(), name);
+                if (sPFolder != null)
+                {
+                    obj.SharePoint_Link = sPFolder.WebUrl;
+                    obj.SharePoint_Id = sPFolder.Id;
+                }
+            }
+            return obj;
+        }
         public string findHseBaseFolderId ()
         {
             var moduleFolderId = getHseBaseFolder();
@@ -423,16 +449,35 @@ namespace Avalia.Urdal.API.Services
                 throw new Exception("SharePoint setting is missing!");
             }
 
-            if (string.IsNullOrEmpty(setting.Employee_Base_Folder_Id))
+            if (string.IsNullOrEmpty(setting.Project_Base_Folder_Id))
             {
                 var sPFolder = _sharePointGraphServices.FindOrCreateFolder(null, "ProjectsFolder");
                 if (sPFolder != null)
                 {
-                    setting.Employee_Base_Folder_Id = sPFolder.Id;
+                    setting.Project_Base_Folder_Id = sPFolder.Id;
                     _sharePointSettingRepository.Update(setting);
                 }
             }
-            return setting.Employee_Base_Folder_Id; ;
+            return setting.Project_Base_Folder_Id; ;
+        }
+        private string getOfferBaseFolder()
+        {
+            var setting = _sharePointSettingRepository.GetSingle(x => x.Id != 0);
+            if (setting == null)
+            {
+                throw new Exception("SharePoint setting is missing!");
+            }
+
+            if (string.IsNullOrEmpty(setting.Offers_Base_Folder_Id))
+            {
+                var sPFolder = _sharePointGraphServices.FindOrCreateFolder(null, "Offers");
+                if (sPFolder != null)
+                {
+                    setting.Offers_Base_Folder_Id = sPFolder.Id;
+                    _sharePointSettingRepository.Update(setting);
+                }
+            }
+            return setting.Offers_Base_Folder_Id; 
         }
         private string getHseBaseFolder()
         {
