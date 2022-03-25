@@ -1,6 +1,7 @@
 ﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.API.Services.OfferServcies.OfferOrderOverviewServices;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DAL.Offer;
@@ -27,13 +28,14 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<Offer> _offerRepository;
         private readonly IErrorTrackerService _errorTrackerService;
         private readonly ISharePointFolderServices _sharePointFolderServices;
-
+        private readonly IOfferOrderOverviewService _offerOrderOverviewService;
         IAuthServices _authServices;
         private readonly IDBRepository<User> _usersRepository;
         private int userId = 0;
         public OfferController(IDBRepository<Offer> offerRepository,
             IAuthServices authServices, IErrorTrackerService errorTrackerService,
               ISharePointFolderServices sharePointFolderServices,
+              IOfferOrderOverviewService offerOrderOverviewService,
             IDBRepository<User> usersRepository
             )
         {
@@ -42,6 +44,7 @@ namespace Avalia.Urdal.API.Controllers
             _errorTrackerService = errorTrackerService;
             _usersRepository = usersRepository;
             _sharePointFolderServices = sharePointFolderServices;
+            _offerOrderOverviewService = offerOrderOverviewService;
             userId = _authServices.GetUserId();
         }
 
@@ -260,6 +263,27 @@ namespace Avalia.Urdal.API.Controllers
                 return NotFound();
             }
         }
-
+        [HttpGet]
+        [Route("get_view/{order_id}/{invoicedFilter}")]
+        public ActionResult<List<OfferOrderOverviewViewModel>> GetView(
+         int offer_Id, int invoicedFilter)
+        {
+            DynamicParameters parameters = new DynamicParameters();
+            parameters.Add("@Offer_Id", offer_Id);
+            var _list = _offerOrderOverviewService.GetOrderOverviewView(parameters);
+            if (_list != null)
+            {
+                if (invoicedFilter == 1)//Invoiced
+                {
+                    return _list.Where(x => x.Invoiced != null).ToList();
+                }
+                else if (invoicedFilter == 2)//Not Invoiced
+                {
+                    return _list.Where(x => x.Invoiced == null).ToList();
+                }
+            }
+            return _list;//ALL
+            //return _orderOverviewServices.GetOverView(order_id);
+        }
     }
 }
