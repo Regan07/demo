@@ -1,4 +1,8 @@
-﻿-- =============================================  
+﻿Go
+IF EXISTS (select * from dbo.sysobjects where id = object_id(N'[dbo].[P_GetMyProjectsWithGlobalState]') and OBJECTPROPERTY(id, N'IsProcedure') = 1)
+DROP PROCEDURE [dbo].[P_GetMyProjectsWithGlobalState]
+Go
+-- =============================================  
 -- Author:  <Author,,Name>  
 -- Create date: <Create Date,,>  
 -- Description: <Description,,>  
