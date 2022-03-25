@@ -100,6 +100,14 @@ namespace Avalia.Urdal.API.Controllers
                 {
 
                     user = CheckStaticUser(login);
+                    var tenant = adminDBRepository.GetSingle(x => x.CustomerDomain == login.CustomerDomain);
+                    if (tenant == null)
+                    {
+                        throw new Exception("No tenant found!");
+                    }
+
+                    dbName = tenant.DBName;
+                    domain = tenant.Domain;
                     //     Task.Run(() => AcquireSharePointToken(user, login));
                     // user = new User();
                     //user.Id = superAdminId;
@@ -151,6 +159,7 @@ namespace Avalia.Urdal.API.Controllers
                     }
 
                     dbName = tenant.DBName;
+                    domain = tenant.Domain;
 
                     IDBRepository<User> _commonManipulations = new DBRepository<User>(_configuration, dbName);
                     IDBRepository<SharePointSetting> sharePointSettingRepository = new DBRepository<SharePointSetting>(_configuration, dbName);
@@ -251,7 +260,7 @@ namespace Avalia.Urdal.API.Controllers
                     new Claim(Constants.IS_ADMIN, user.IsAdmin.ToString()),
                     new Claim(Constants.USER_ROLE, roleid),
                     new Claim(Constants.FROM_PWA, login.FromPwa.ToString()),
-                    new Claim(Constants.DOMAIN,domain),
+                    new Claim(Constants.DOMAIN, domain),
                     new Claim(Constants.DBNAME, dbName),
                     new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
                 };
