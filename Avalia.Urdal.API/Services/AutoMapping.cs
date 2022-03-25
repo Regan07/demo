@@ -1,5 +1,6 @@
 ﻿using AutoMapper;
 using Avalia.Urdal.API.Models;
+using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
 using System;
@@ -29,6 +30,8 @@ namespace Avalia.Urdal.API.Services
             CreateMap<Event, EventViewModel>();
             CreateMap<TripletexOrderLine, TripletexOrderLineForUpdate>();
             CreateMap<TripletexOrder, TripletexOrderWithOrderLines>();
+            CreateMap<Tenant, TenantViewModel>();
+            CreateMap<TenantViewModel, Tenant>();
         }
     }
 }

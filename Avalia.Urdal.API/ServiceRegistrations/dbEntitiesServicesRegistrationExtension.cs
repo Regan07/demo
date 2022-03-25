@@ -295,6 +295,12 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IDBRepository<PowerOfficeConfiguration>, DBRepository<PowerOfficeConfiguration>>();
             services.AddScoped<IPDOData<PowerOfficeConfiguration>, PDOData<PowerOfficeConfiguration>>();
 
+            services.AddScoped<IDBRepository<CoBuilderConfiguration>, DBRepository<CoBuilderConfiguration>>();
+            services.AddScoped<IPDOData<CoBuilderConfiguration>, PDOData<CoBuilderConfiguration>>();
+
+            services.AddScoped<IDBRepository<SystemConfiguration>, DBRepository<SystemConfiguration>>();
+            services.AddScoped<IPDOData<SystemConfiguration>, PDOData<SystemConfiguration>>();
+
             //NotificationsQueueEmail & HostedService services
             services.AddSingleton<IDBRepository<NotificationsQueueEmail>, DBRepository<NotificationsQueueEmail>>();
             services.AddSingleton<IPDOData<NotificationsQueueEmail>, PDOData<NotificationsQueueEmail>>();

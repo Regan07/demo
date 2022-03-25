@@ -1,11 +1,16 @@
-﻿using Avalia.Urdal.API.Filters;
+﻿using AutoMapper;
+using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Configuration;
+using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -20,12 +25,18 @@ namespace Avalia.Urdal.API.Controllers
     {
 
         private readonly IAdminDBRepository<Tenant> _dBRepository;
+        private readonly IConfiguration _configuration;
         private readonly IAuthServices _authServices;
+        private readonly IMapper _mapper;
         public TenantsController(IAdminDBRepository<Tenant> dBRepository,
-            IAuthServices authServices)
+            IConfiguration configuration,
+            IAuthServices authServices,
+            IMapper mapper)
         {
             _dBRepository = dBRepository;
+            _configuration = configuration;
             _authServices = authServices;
+            _mapper = mapper;
         }
 
         private void makeSureSuperAdmin()
@@ -45,13 +56,22 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet("{id}")]
-        public ActionResult<Tenant> Get(int id)
+        public ActionResult<TenantViewModel> Get(int id)
         {
             makeSureSuperAdmin();
             var obj = _dBRepository.GetSingle(x => x.Id == id);
             if (obj != null)
             {
-                return obj;
+                IDBRepository<EnabledIntegration> enabledIntegrationRepo = new DBRepository<EnabledIntegration>(_configuration, obj.DBName);
+                List<string> integrations = new List<string>();
+                var record = enabledIntegrationRepo.GetSingle(x => x.Id != 0);
+                if (record != null && !string.IsNullOrEmpty(record.Integrations))
+                {
+                    integrations = JsonConvert.DeserializeObject<List<string>>(record.Integrations);
+                }
+                var result = _mapper.Map<TenantViewModel>(obj);
+                result.EnabledIntegrations = integrations;
+                return result;
             }
             else
             {
@@ -63,16 +83,17 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         public ActionResult<Tenant> Post(
             [FromServices]ITenantServices tenantServices,
-            Tenant obj)
+            TenantViewModel obj)
         {
             makeSureSuperAdmin();
             return tenantServices.CreateNew(obj);
         }
 
         [HttpPut("{id}")]
-        public ActionResult<Tenant> Put(int id, Tenant tenant)
+        public ActionResult<Tenant> Put(int id, TenantViewModel model)
         {
             makeSureSuperAdmin();
+            var tenant = _mapper.Map<Tenant>(model);
             var obj = _dBRepository.GetSingle(x => x.Id == id);
             if (obj != null)
             {
@@ -80,6 +101,26 @@ namespace Avalia.Urdal.API.Controllers
                 obj.CustomerDomain = tenant.CustomerDomain;
                 obj.IsActive = tenant.IsActive;
                 var newObj = _dBRepository.Update(obj);
+
+                //enable integrations
+                if (model.EnabledIntegrations != null && model.EnabledIntegrations.Count > 0)
+                {
+                    IDBRepository<EnabledIntegration> enabledIntegrationRepo = new DBRepository<EnabledIntegration>(_configuration, newObj.DBName);
+                    var record = enabledIntegrationRepo.GetSingle(x => x.Id != 0);
+
+                    if (record == null)
+                    {
+                        record = new EnabledIntegration();
+                        record.Integrations = JsonConvert.SerializeObject(model.EnabledIntegrations);
+                        enabledIntegrationRepo.Add(record);
+                    }
+                    else
+                    {
+                        record.Integrations = JsonConvert.SerializeObject(model.EnabledIntegrations);
+                        enabledIntegrationRepo.Update(record);
+                    }
+                }
+
                 return newObj;
             }
             else

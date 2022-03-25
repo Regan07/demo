@@ -1,0 +1,51 @@
+﻿using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.Models;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+
+namespace Avalia.Urdal.API.Controllers
+{
+    [Authorize]
+    [ServiceFilter(typeof(WebVersionCheckingFilter))]
+    [Route("api/[controller]")]
+    [ApiController]
+    public class CoBuilderConfigurationController : ControllerBase
+    {
+        private readonly IDBRepository<CoBuilderConfiguration> _dbRepository;
+
+        public CoBuilderConfigurationController(IDBRepository<CoBuilderConfiguration> dbRepository)
+        {
+            _dbRepository = dbRepository;
+        }
+
+        [HttpGet]
+        public ActionResult<CoBuilderConfiguration> Get()
+        {
+            var record = _dbRepository.GetSingle(x => x.Id != 0);
+            if (record == null)
+            {
+                record = new CoBuilderConfiguration();
+            }
+            return record;
+        }
+
+        [HttpPost]
+        public ActionResult<CoBuilderConfiguration> Post(CoBuilderConfiguration model)
+        {
+            var record = _dbRepository.GetSingle(x => x.Id != 0);
+
+            if (record == null)
+            {
+                record = model;
+                return _dbRepository.Add(record);
+            }
+            else
+            {
+                model.Id = record.Id;
+                return _dbRepository.Update(record);
+            }
+        }
+    }
+}

@@ -1,10 +1,15 @@
-﻿using Avalia.Urdal.API.Helpers;
+﻿using AutoMapper;
+using Avalia.Urdal.API.Helpers;
+using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.Models;
 using DbUp;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
+using Newtonsoft.Json;
 using System;
 using System.IO;
 using System.Linq;
@@ -16,18 +21,22 @@ namespace Avalia.Urdal.API.Services
         private readonly IHostingEnvironment _hostingEnvironment;
         private readonly IAdminDBRepository<Tenant> _tenantsRepository;
         private readonly IConfiguration _configuration;
+        private readonly IMapper _mapper;
         public TenantServices(
             IHostingEnvironment hostingEnvironment,
             IAdminDBRepository<Tenant> tenantsRepository,
-            IConfiguration configuration)
+            IConfiguration configuration,
+            IMapper mapper)
         {
             _hostingEnvironment = hostingEnvironment;
             _tenantsRepository = tenantsRepository;
             _configuration = configuration;
+            _mapper = mapper;
         }
 
-        public Tenant CreateNew(Tenant tenant)
+        public Tenant CreateNew(TenantViewModel model)
         {
+            var tenant = _mapper.Map<Tenant>(model);
             //construct the dbname
             string dbNamePrefix = _configuration["DBNamePrefix"];
             var dbName = $"{dbNamePrefix}_{tenant.CustomerDomain}_{tenant.Name}";
@@ -42,6 +51,12 @@ namespace Avalia.Urdal.API.Services
             tenant.DBName = dbName;
 
             var existingTenants = _tenantsRepository.GetAll();
+
+            if (existingTenants.Any(x => x.CustomerDomain.ToLower() == tenant.CustomerDomain.ToLower()))
+            {
+                throw new Exception("Tenant with same domain exist!");
+            }
+
             if (existingTenants.Any(x => x.Domain.ToLower() == tenant.Domain.ToLower()))
             {
                 throw new Exception("Tenant with same domain exist!");
@@ -58,6 +73,25 @@ namespace Avalia.Urdal.API.Services
 
             //create the DB
             createTheTenantDB(tenant.DBName);
+
+            //enable integrations
+            if(model.EnabledIntegrations != null && model.EnabledIntegrations.Count > 0)
+            {
+                IDBRepository<EnabledIntegration> enabledIntegrationRepo = new DBRepository<EnabledIntegration>(_configuration, tenant.DBName);
+                var record = enabledIntegrationRepo.GetSingle(x => x.Id != 0);
+
+                if (record == null)
+                {
+                    record = new EnabledIntegration();
+                    record.Integrations = JsonConvert.SerializeObject(model.EnabledIntegrations);
+                    enabledIntegrationRepo.Add(record);
+                }
+                else
+                {
+                    record.Integrations = JsonConvert.SerializeObject(model.EnabledIntegrations);
+                    enabledIntegrationRepo.Update(record);
+                }
+            }
 
             return newObj;
         }

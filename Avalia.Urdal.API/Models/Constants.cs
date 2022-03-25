@@ -149,6 +149,8 @@ namespace Avalia.Urdal.API.Models
         public static int CUSTOMER_ORDER_STATUS_CONTROLLED = 4;
         public static int CUSTOMER_ORDER_STATUS_INVOICED = 5;
 
+        public static string TENANT_LOGOS_PATH = "system_logos";
+
 
         public static List<string> SuperAdmins = new List<string>() {
                                                             "ruban@processdrive.com",

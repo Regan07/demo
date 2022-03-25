@@ -4,5 +4,6 @@
     {
         public const string TRIPLETEX = "tripletex";
         public const string POWEROFFICE = "poweroffice";
+        public const string COBUILDER = "cobuilder";
     }
 }

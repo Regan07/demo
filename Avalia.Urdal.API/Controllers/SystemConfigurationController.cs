@@ -1,0 +1,104 @@
+﻿using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.API.Models;
+using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.Models;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using System;
+using System.IO;
+using System.Linq;
+using System.Net.Http.Headers;
+using System.Threading.Tasks;
+
+namespace Avalia.Urdal.API.Controllers
+{
+    [Authorize]
+    [ServiceFilter(typeof(WebVersionCheckingFilter))]
+    [Route("api/[controller]")]
+    [ApiController]
+    public class SystemConfigurationController : ControllerBase
+    {
+        private readonly IDBRepository<SystemConfiguration> _dbRepository;
+        private readonly IHostingEnvironment _hostingEnvironment;
+
+        public SystemConfigurationController(IDBRepository<SystemConfiguration> dbRepository,
+            IHostingEnvironment hostingEnvironment)
+        {
+            _dbRepository = dbRepository;
+            _hostingEnvironment = hostingEnvironment;
+        }
+
+        [HttpGet]
+        public ActionResult<SystemConfiguration> Get()
+        {
+            var record = _dbRepository.GetSingle(x => x.Id != 0);
+            if (record == null)
+            {
+                record = new SystemConfiguration();
+            }
+            return record;
+        }
+
+        [HttpPost]
+        public ActionResult<SystemConfiguration> Post(SystemConfiguration model)
+        {
+            var record = _dbRepository.GetSingle(x => x.Id != 0);
+
+            if (record == null)
+            {
+                record = model;
+                return _dbRepository.Add(record);
+            }
+            else
+            {
+                model.Id = record.Id;
+                return _dbRepository.Update(record);
+            }
+        }
+
+        [HttpPost, DisableRequestSizeLimit]
+        [Route("upload_logo")]
+        public async Task<ActionResult<SystemConfiguration>> Upload()//user id
+        {
+            string filePath = null;
+            var files = Request.Form.Files;
+            if (files != null && files.Count > 0)
+            {
+                var file = files[0];
+                string folderName = Constants.TENANT_LOGOS_PATH;
+                string webRootPath = _hostingEnvironment.WebRootPath;
+                string newPath = Path.Combine(webRootPath, folderName);
+                if (!Directory.Exists(newPath))
+                {
+                    Directory.CreateDirectory(newPath);
+                }
+                if (file.Length > 0)
+                {
+                    string fileName = ContentDispositionHeaderValue.Parse(file.ContentDisposition).FileName.Trim('"');
+                    string newFileName = Guid.NewGuid() + Path.GetExtension(fileName);
+                    string fullPath = Path.Combine(newPath, newFileName);
+                    using (var stream = new FileStream(fullPath, FileMode.Create))
+                    {
+                        await file.CopyToAsync(stream);
+                    }
+                    filePath = $"{folderName}/{newFileName}";
+                }
+            }
+            var existingObj = _dbRepository.GetAll().FirstOrDefault();
+            if (existingObj == null)
+            {
+                existingObj = new SystemConfiguration();
+                existingObj.Logo = filePath;
+                return _dbRepository.Add(existingObj);
+            }
+            else
+            {
+                existingObj.Logo = filePath;
+                return _dbRepository.Update(existingObj);
+            }
+        }
+
+    }
+}

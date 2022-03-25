@@ -374,6 +374,31 @@ namespace Avalia.Urdal.DAL.Models
 
 
     /// <summary>
+    /// A class which represents the CoBuilderConfiguration table.
+    /// </summary>
+    [Table("CoBuilderConfiguration", Schema = "dbo")]
+    public partial class CoBuilderConfiguration
+    {
+
+    
+    [Key]
+    
+    [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+
+        public virtual string ApiUrl { get; set; }
+
+        public virtual string UserName { get; set; }
+
+        public virtual string Password { get; set; }
+
+        public virtual string APIKey { get; set; }
+
+
+    }
+
+
+    /// <summary>
     /// A class which represents the InvoiceAttachment_File table.
     /// </summary>
     [Table("InvoiceAttachment_File", Schema = "dbo")]
@@ -810,6 +835,29 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Tripletex_Id { get; set; }
 
         public virtual string Tripletex_Url { get; set; }
+
+
+    }
+
+
+    /// <summary>
+    /// A class which represents the SystemConfiguration table.
+    /// </summary>
+    [Table("SystemConfiguration", Schema = "dbo")]
+    public partial class SystemConfiguration
+    {
+
+    
+    [Key]
+    
+    [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+
+        public virtual string ThemeColor { get; set; }
+
+        public virtual string Logo { get; set; }
+
+        public virtual string FromEmailAddress { get; set; }
 
 
     }
