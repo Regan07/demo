@@ -15,6 +15,7 @@ using Avalia.Urdal.API.Filters;
 
 namespace Avalia.Urdal.API.Controllers
 {
+    [Authorize]
     [ServiceFilter(typeof(WebVersionCheckingFilter))]
     [Route("api/[controller]")]
     [ApiController]
@@ -36,8 +37,7 @@ namespace Avalia.Urdal.API.Controllers
             _sharepointCredRepository = sharepointCredRepository;
             _authServices = authServices;
         }
-
-        [Authorize]
+        
         [HttpGet]
         public ActionResult<SharePointSetting> Get()
         {

@@ -46,7 +46,6 @@ namespace Avalia.Urdal.API.Controllers
         [Route("get_sharepoint_auth_url")]
         public ActionResult<SharePointAuthUrlResponse> GetSpAuthUrl(
             [FromServices] IGraphAPIConfiguration graphAPIConfiguration,
-            //[FromServices] IDBRepository<SharePointSetting> sharePointSettingRepository,
             bool fromPwa = false)
         {
             SharePointAuthUrlResponse response = new SharePointAuthUrlResponse();
@@ -95,6 +94,7 @@ namespace Avalia.Urdal.API.Controllers
 
                 string dbName = "Urdal";//default for now
                 string domain = string.Empty;
+                var sharePointConfigDone = false;
 
                 if (!string.IsNullOrEmpty(login.UserName) && !string.IsNullOrEmpty(login.Password))
                 {
@@ -168,6 +168,7 @@ namespace Avalia.Urdal.API.Controllers
                     var sharePointSetting = sharePointSettingRepository.GetSingle(x => x.Id != 0);
                     if (sharePointSetting != null && !string.IsNullOrEmpty(sharePointSetting.BaseUrl))
                     {
+                        sharePointConfigDone = true;
                         try
                         {
                             var site = _sharePointGraphServices.GetSiteId(authResult.AccessToken, sharePointSetting.BaseUrl, sharePointSetting.SiteUrl);
@@ -232,6 +233,16 @@ namespace Avalia.Urdal.API.Controllers
                 IDBRepository<CommonSetting> _commonSettingRepo = new DBRepository<CommonSetting>(_configuration, dbName);
                 IDBRepository<Module> _modulesRepo = new DBRepository<Module>(_configuration, dbName);
                 IHolidaysServices holidaysServices = new HolidaysServices(_configuration, dbName, holidayAPIConfiguration);
+                IDBRepository<SharePointSetting> _sharePointSettingRepository = new DBRepository<SharePointSetting>(_configuration, dbName);
+
+                if (!sharePointConfigDone)
+                {
+                    var _sharePointSetting = _sharePointSettingRepository.GetSingle(x => x.Id != 0);
+                    if (_sharePointSetting != null && !string.IsNullOrEmpty(_sharePointSetting.BaseUrl))
+                    {
+                        sharePointConfigDone = true;
+                    }
+                }
 
                 //save or update sp creds to our db
                 if (user.Id != superAdminId && authResult != null)
@@ -305,7 +316,8 @@ namespace Avalia.Urdal.API.Controllers
                     user.Role_Id,
                     commonSetting,
                     modules,
-                    isSuperAdmin
+                    isSuperAdmin,
+                    sharePointConfigDone
                 });
             }
             return BadRequest();
