@@ -1,9 +1,10 @@
-﻿using System.Threading.Tasks;
+﻿using Avalia.Urdal.DAL.Models;
+using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Services.CoBuilder.CoBuilderToken
 {
     public interface ICoBuilderTokenService
     {
-        Task<string> GetTokenAsync();
+        Task<string> GetTokenAsync(CoBuilderConfiguration coBuilderConfiguration);
     }
 }

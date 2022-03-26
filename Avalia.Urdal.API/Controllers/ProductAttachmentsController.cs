@@ -2,6 +2,7 @@
 using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
 using System;
@@ -13,6 +14,7 @@ using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
 {
+    [Authorize]
     [ServiceFilter(typeof(WebVersionCheckingFilter))]
     [Route("api/[controller]")]
     [ApiController]
@@ -58,7 +60,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("download/{id}")]
-        public async Task<IActionResult> Download(int id)//file name
+        public ActionResult<string> Download(int id)//file name
         {
             var obj = _commonManipulations.GetSingle(x => x.Id == id);
             if (obj != null)
@@ -67,17 +69,20 @@ namespace Avalia.Urdal.API.Controllers
                 string filePath = Path.Combine(storagePath, obj.FileGuid);
                 if (!System.IO.File.Exists(filePath))
                 {
-                    return Content("File not exists!");
+                    throw new Exception("File not exists!");
                 }
 
-                var memory = new MemoryStream();
-                using (var stream = new FileStream(filePath, FileMode.Open))
+                string tempPath = CommonHelper.GetTempFolderPath();
+                string tempFilePath = Path.Combine(tempPath, System.IO.Path.GetFileName(filePath));
+
+                if(System.IO.File.Exists(tempFilePath))
                 {
-                    await stream.CopyToAsync(memory);
+                    System.IO.File.Delete(tempFilePath);
                 }
-                memory.Position = 0;
-                string mimeType = MimeTypeMap.GetMimeType(Path.GetExtension(filePath));
-                return File(memory, mimeType, obj.FileOriginalName);
+
+                System.IO.File.Copy(filePath, tempFilePath, true);
+
+                return System.IO.Path.GetFileName(tempPath);
             }
             else
             {

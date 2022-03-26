@@ -49,7 +49,9 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("share_overall_report")]
-        public ActionResult<bool> ShareReport(EquipmentOverAllReportShareModel shareReportModel)
+        public ActionResult<bool> ShareReport(
+            [FromServices] ISmtpMailboxServices smtpMailboxServices,
+            EquipmentOverAllReportShareModel shareReportModel)
         {
             List<AttachmentModel> attachments = new List<AttachmentModel>();
             if (shareReportModel.FileSendType == 1)//pdf only
@@ -83,6 +85,7 @@ namespace Avalia.Urdal.API.Controllers
                 attachment2.PhysicalPath = xlsxFile;
                 attachments.Add(attachment2);
             }
+            var _smtpConfiguration = smtpMailboxServices.GetSmtpConfiguration();
             MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, $"{_configuration["SystemName"]} Timerrapport", string.Empty, attachments);
             return true;
         }

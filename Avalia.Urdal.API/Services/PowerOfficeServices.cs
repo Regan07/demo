@@ -22,8 +22,8 @@ namespace Avalia.Urdal.API.Services
 {
     public class PowerOfficeServices : IPowerOfficeServices
     {
-        private readonly IPowerOfficeConfiguration _powerOfficeConfiguration;
-        //private readonly IDBRepository<PowerOfficeConfiguration> _powerOfficeConfigRepository;
+        private readonly PowerOfficeConfiguration _powerOfficeConfiguration;
+        private readonly IDBRepository<PowerOfficeConfiguration> _powerOfficeConfigRepository;
         private readonly IDBRepository<DAL.Models.Product> _productManipulations;
         private readonly IDBRepository<DAL.Models.WorkType> _workTypeManipulations;
         /*private readonly IDBRepository<DAL.Models.ProductUnit> _unitManipulations;*/
@@ -33,7 +33,9 @@ namespace Avalia.Urdal.API.Services
         private readonly IErrorTrackerService _errorTrackerService;
         private readonly ILoggerManager _logger;
 
-        public PowerOfficeServices(IPowerOfficeConfiguration powerOfficeConfiguration,
+        public PowerOfficeServices(
+            //IPowerOfficeConfiguration powerOfficeConfiguration,
+            IDBRepository<PowerOfficeConfiguration> powerOfficeConfigRepository,
             IDBRepository<DAL.Models.Product> productManipulations,
             IDBRepository<Contact> contactManipulations,
             IDBRepository<DAL.Models.Customer> customerManipulations,
@@ -46,7 +48,7 @@ namespace Avalia.Urdal.API.Services
             )
         {
             _customerManipulations = customerManipulations;
-            _powerOfficeConfiguration = powerOfficeConfiguration;
+            _powerOfficeConfigRepository = powerOfficeConfigRepository;
             _productManipulations = productManipulations;
             _customerAddressManipulations = customerAddressManipulations;
             _configuration = configuration;
@@ -54,12 +56,19 @@ namespace Avalia.Urdal.API.Services
             _errorTrackerService = errorTrackerService;
             _logger = logger;
 
+            _powerOfficeConfiguration = _powerOfficeConfigRepository.GetSingle(x => x.Id != 0);
+
+            if(_powerOfficeConfiguration == null)
+            {
+                _powerOfficeConfiguration = new PowerOfficeConfiguration();
+            }
+
             //TestPO();
         }
-        public bool IsPowerOffice_Active()//TODO we need to make this from DB or with best way
-        {
-            return _powerOfficeConfiguration.Has_PowerOffice;
-        }
+        //public bool IsPowerOffice_Active()//TODO we need to make this from DB or with best way
+        //{
+        //    return _powerOfficeConfiguration.Has_PowerOffice;
+        //}
 
         public bool TestPO()
         {
@@ -178,17 +187,9 @@ namespace Avalia.Urdal.API.Services
 
         private async Task<bool> Test()
         {
-            if (_powerOfficeConfiguration.Has_PowerOffice)
-            {
-                var api = await Authenticate();
-                var customerList = api.Customer.Get().ToList();
-                return true;
-            }
-            else
-            {
-                return false;
-            }
-
+            var api = await Authenticate();
+            var customerList = api.Customer.Get().ToList();
+            return true;
         }
 
         private async Task<Go> Authenticate()
@@ -863,7 +864,8 @@ namespace Avalia.Urdal.API.Services
                         invoiceItem.Amount = item.Price ?? 0;// Price Changed into Base_Price
                         invoiceItem.Quantity = item.Qty != null ? (decimal)item.Qty : 0;
                         invoiceItem.DiscountPercent = item.Discount != null ? (decimal)item.Discount / 100 : 0;
-                        invoiceItem.AccountCode = _powerOfficeConfiguration.AccountCode;//
+                        long accountCode = _powerOfficeConfiguration.AccountCode ?? 0;
+                        invoiceItem.AccountCode = accountCode;//
                         invoiceItem.VatCode = _powerOfficeConfiguration.VatCode;
 
                         lines.Add(invoiceItem);
@@ -915,7 +917,8 @@ namespace Avalia.Urdal.API.Services
                             invoiceItem.Amount = item.Price != null ? (decimal)item.Price : 0;
                             invoiceItem.Quantity = item.Qty != null ? (decimal)item.Qty : 0;
                             invoiceItem.DiscountPercent = item.Discount != null ? (decimal)item.Discount / 100 : 0;
-                            invoiceItem.AccountCode = _powerOfficeConfiguration.AccountCode;// // AccountCode and Vat code are required field by 
+                            long accountCode = _powerOfficeConfiguration.AccountCode ?? 0;
+                            invoiceItem.AccountCode = accountCode;// // AccountCode and Vat code are required field by 
                             invoiceItem.VatCode = _powerOfficeConfiguration.VatCode;
                             lines.Add(invoiceItem);
                             itemIndex++;

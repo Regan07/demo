@@ -1,6 +1,7 @@
 ﻿using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
 using Microsoft.Extensions.Configuration;
@@ -22,24 +23,31 @@ namespace Avalia.Urdal.API.Services
     {
         XNamespace cacXmlns = "urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2";
         XNamespace cbcXmlns = "urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2";
-        private readonly IFTPConfiguration _ftpServerConfiguration;
-        private readonly IInvoiceServices _invoiceServices;
+        private readonly EhfConfiguration _ftpServerConfiguration;
         private readonly ILoggerManager _logger;
         private readonly ISmtpConfiguration _smtpConfiguration;
         private readonly IConfiguration _configuration;
         private readonly ISharePointGraphServices _sharePointGraphServices;
-        public EHFServices(IFTPConfiguration ftpServerConfiguration,
-            IInvoiceServices invoiceServices,
+        private readonly IDBRepository<EhfConfiguration> _ehfConfigurationRepository;
+        public EHFServices(
+            //IFTPConfiguration ftpServerConfiguration,
             ILoggerManager logger,
             ISmtpConfiguration smtpConfiguration,
-            IConfiguration configuration, ISharePointGraphServices sharePointGraphServices)
+            IConfiguration configuration, ISharePointGraphServices sharePointGraphServices,
+            IDBRepository<EhfConfiguration> ehfConfigurationRepository)
         {
-            _ftpServerConfiguration = ftpServerConfiguration;
-            _invoiceServices = invoiceServices;
+           // _ftpServerConfiguration = ftpServerConfiguration;
             _logger = logger;
             _smtpConfiguration = smtpConfiguration;
             _configuration = configuration;
             _sharePointGraphServices = sharePointGraphServices;
+            _ehfConfigurationRepository = ehfConfigurationRepository;
+
+            _ftpServerConfiguration = _ehfConfigurationRepository.GetSingle(x => x.Id != 0);
+            if(_ftpServerConfiguration == null)
+            {
+                _ftpServerConfiguration = new EhfConfiguration();
+            }
         }
 
         public bool GenerateEHFInvoiceReport(string filePath, InvoiceResultEHF getInvoice, InvoiceParams invoiceParams)
@@ -303,7 +311,7 @@ namespace Avalia.Urdal.API.Services
 
         public bool UploadToFtpOld(string filePath)
         {
-            if (_ftpServerConfiguration.Is_Sftp)
+            if (_ftpServerConfiguration.Is_Sftp != null && (bool)_ftpServerConfiguration.Is_Sftp)
             {
                 using (SftpClient sftp = new SftpClient(_ftpServerConfiguration.Address, _ftpServerConfiguration.Username, _ftpServerConfiguration.Password))
                 {
@@ -331,7 +339,7 @@ namespace Avalia.Urdal.API.Services
         }
         public bool UploadToFtp(string filePath)
         {
-            if (_ftpServerConfiguration.Is_Sftp)
+            if (_ftpServerConfiguration.Is_Sftp != null && (bool)_ftpServerConfiguration.Is_Sftp)
             {
                 using (SftpClient sftp = new SftpClient(_ftpServerConfiguration.Address, _ftpServerConfiguration.Username, _ftpServerConfiguration.Password))
                 {

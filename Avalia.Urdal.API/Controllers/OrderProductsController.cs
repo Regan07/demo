@@ -36,7 +36,6 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<InvoiceItem> _invoiceItemRepository;
         private readonly IDBRepository<OrderOverview> _orderOverviewRepository;
         private readonly IConfiguration _configuration;
-        private readonly ISmtpConfiguration _smtpConfiguration;
         private readonly IAuthServices _authServices;
         public OrderProductsController(IDBRepository<OrderProduct> dBRepository,
             IDBRepository<Product> productRepository,
@@ -48,7 +47,6 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<InvoiceItem> invoiceItemRepository,
             IDBRepository<OrderOverview> orderOverviewRepository,
             IConfiguration configuration,
-            ISmtpConfiguration smtpConfiguration,
             IAuthServices authServices)
         {
             _dBRepository = dBRepository;
@@ -61,7 +59,6 @@ namespace Avalia.Urdal.API.Controllers
             _invoiceItemRepository = invoiceItemRepository;
             _orderOverviewRepository = orderOverviewRepository;
             _configuration = configuration;
-            _smtpConfiguration = smtpConfiguration;
             _authServices = authServices;
         }
 
@@ -285,7 +282,9 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("share")]
-        public ActionResult<bool> ShareReport(ShareProductReportModel shareReportModel)
+        public ActionResult<bool> ShareReport(
+            [FromServices] ISmtpMailboxServices smtpMailboxServices,
+            ShareProductReportModel shareReportModel)
         {
             List<AttachmentModel> attachments = new List<AttachmentModel>();
             if (shareReportModel.FileSendType == 1)//pdf only
@@ -319,13 +318,16 @@ namespace Avalia.Urdal.API.Controllers
                 attachment2.PhysicalPath = xlsxFile;
                 attachments.Add(attachment2);
             }
+            var _smtpConfiguration = smtpMailboxServices.GetSmtpConfiguration();
             MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, $"{_configuration["SystemName"]} Ordrerapport", string.Empty, attachments);
             return true;
         }
 
         [HttpPost]
         [Route("share_per_employee_report")]
-        public ActionResult<bool> SharePerEmployeeReport(ShareProductUsagePerEmployeeReportModel shareReportModel)
+        public ActionResult<bool> SharePerEmployeeReport(
+            [FromServices] ISmtpMailboxServices smtpMailboxServices,
+            ShareProductUsagePerEmployeeReportModel shareReportModel)
         {
             List<AttachmentModel> attachments = new List<AttachmentModel>();
             if (shareReportModel.FileSendType == 1)//pdf only
@@ -359,6 +361,7 @@ namespace Avalia.Urdal.API.Controllers
                 attachment2.PhysicalPath = xlsxFile;
                 attachments.Add(attachment2);
             }
+            var _smtpConfiguration = smtpMailboxServices.GetSmtpConfiguration();
             MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, $"{_configuration["SystemName"]} Ordrerapport", string.Empty, attachments);
             return true;
         }

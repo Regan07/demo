@@ -244,12 +244,13 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
-        public ActionResult<Event> Post([FromServices] ISmtpConfiguration _smtpConfiguration,
+        public ActionResult<Event> Post([FromServices] ISmtpMailboxServices smtpMailboxServices,
                                         [FromServices] IDBRepository<User> userRepository,
                                         [FromServices] ISharePointFolderServices sharePointFolderServices, Event obj)
         {
             try
             {
+                var _smtpConfiguration = smtpMailboxServices.GetSmtpConfiguration();
                 //sync to sharepoint
                 obj = sharePointFolderServices.SyncEventsFolder(obj);
                 obj.ModifiedAt = DateTime.Now;

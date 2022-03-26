@@ -37,7 +37,6 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<Order> _dBRepository;
         private readonly IAuthServices _authServices;
         private readonly IConfiguration _configuration;
-        private readonly ISmtpConfiguration _smtpConfiguration;
 
         private readonly IDBRepository<Product> _productRepo;
         private readonly IDBRepository<Hour> _hoursRepo;
@@ -57,7 +56,6 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<Product> productRepo,
             IDBRepository<Hour> hoursRepo,
             IConfiguration configuration,
-            ISmtpConfiguration smtpConfiguration,
             IAuthServices authServices,
             IDBRepository<WorkType> workTypesRepository,
             IDBRepository<InvoiceItem> invoiceItemRepository,
@@ -75,7 +73,6 @@ namespace Avalia.Urdal.API.Controllers
             _authServices = authServices;
             _productRepo = productRepo;
             _configuration = configuration;
-            _smtpConfiguration = smtpConfiguration;
             _hoursRepo = hoursRepo;
             _workTypesRepository = workTypesRepository;
             _invoiceItemRepository = invoiceItemRepository;
@@ -1305,7 +1302,9 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("share")]
-        public ActionResult<bool> ShareReport(ShareOrderReportModel shareReportModel)
+        public ActionResult<bool> ShareReport(
+            [FromServices] ISmtpMailboxServices smtpMailboxServices,
+            ShareOrderReportModel shareReportModel)
         {
             List<AttachmentModel> attachments = new List<AttachmentModel>();
             if (shareReportModel.FileSendType == 1)//pdf only
@@ -1339,6 +1338,7 @@ namespace Avalia.Urdal.API.Controllers
                 attachment2.PhysicalPath = xlsxFile;
                 attachments.Add(attachment2);
             }
+            var _smtpConfiguration = smtpMailboxServices.GetSmtpConfiguration();
             MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, $"{_configuration["SystemName"]} Ordrerapport", string.Empty, attachments);
             return true;
         }

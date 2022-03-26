@@ -64,7 +64,9 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("send/{id}")]
-        public ActionResult<bool> SendReport([FromServices] IDBRepository<UniMicroSetting> integrationSettings,
+        public ActionResult<bool> SendReport(
+            [FromServices] ISmtpMailboxServices smtpMailboxServices,
+            [FromServices] IDBRepository<UniMicroSetting> integrationSettings,
             [FromServices] IDBRepository<UniMicroReport> externalReports,
             [FromServices] IAuthServices authServices,
             int id)
@@ -83,6 +85,7 @@ namespace Avalia.Urdal.API.Controllers
             List<string> to = new List<string>();
             if (integrationSetting != null) to.Add(integrationSetting.SystemEmailAddress);
 
+            var _smtpConfiguration = smtpMailboxServices.GetSmtpConfiguration();
             MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, to, null, null, $"{_configuration["SystemName"]} Timerrapport", string.Empty, attachments);
 
             //update reportObj 
@@ -139,7 +142,9 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("share/{id}")]
-        public ActionResult<bool> ShareReport(int id, IntegrationReportShareModel model)
+        public ActionResult<bool> ShareReport(
+            [FromServices] ISmtpMailboxServices smtpMailboxServices,
+            int id, IntegrationReportShareModel model)
         {
             List<AttachmentModel> attachments = new List<AttachmentModel>();
             var records = _unimicroReportServices.GetUniMicroReport(id);
@@ -148,6 +153,8 @@ namespace Avalia.Urdal.API.Controllers
             attachment.OriginalFileName = Path.GetFileName(filePath);
             attachment.PhysicalPath = filePath;
             attachments.Add(attachment);
+
+            var _smtpConfiguration = smtpMailboxServices.GetSmtpConfiguration();
             MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, model.To, null, null, $"{_configuration["SystemName"]} Timerrapport", string.Empty, attachments);
             return true;
         }

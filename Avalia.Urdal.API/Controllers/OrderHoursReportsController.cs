@@ -8,6 +8,7 @@ using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.HoursReport;
 using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.API.TimeSheetReportServices;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
@@ -29,24 +30,18 @@ namespace Avalia.Urdal.API.Controllers
     {
         private readonly IDBRepository<Order> _dBRepository;
         private readonly IDBRepository<User> _userRepository;
-        private readonly IDBRepository<Customer> _customerRepository;
         private readonly IDBProcedureRepository _dBProcedureRepository;
         private readonly IConfiguration _configuration;
-        private readonly ISmtpConfiguration _smtpConfiguration;
 
         public OrderHoursReportsController(IDBRepository<Order> dBRepository,
            IDBProcedureRepository dBProcedureRepository,
            IDBRepository<User> userRepository,
-           IDBRepository<Customer> customerRepository,
-           IConfiguration configuration,
-           ISmtpConfiguration smtpConfiguration)
+           IConfiguration configuration)
         {
             _dBRepository = dBRepository;
             _dBProcedureRepository = dBProcedureRepository;
             _userRepository = userRepository;
-            _customerRepository = customerRepository;
             _configuration = configuration;
-            _smtpConfiguration = smtpConfiguration;
         }
 
         [HttpPost]
@@ -79,7 +74,9 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("share")]
-        public ActionResult<bool> ShareReport(ShareReportModel shareReportModel)
+        public ActionResult<bool> ShareReport(
+            [FromServices] ISmtpMailboxServices smtpMailboxServices,
+            ShareReportModel shareReportModel)
         {
             List<AttachmentModel> attachments = new List<AttachmentModel>();
             if (shareReportModel.FileSendType == 1)//pdf only
@@ -111,6 +108,7 @@ namespace Avalia.Urdal.API.Controllers
                 attachment2.PhysicalPath = xlsxFile;
                 attachments.Add(attachment2);
             }
+            var _smtpConfiguration = smtpMailboxServices.GetSmtpConfiguration();
             MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, $"{_configuration["SystemName"]} Timerrapport", string.Empty, attachments);
             return true;
         }

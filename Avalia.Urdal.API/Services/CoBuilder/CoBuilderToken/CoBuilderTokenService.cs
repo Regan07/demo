@@ -1,5 +1,7 @@
 ﻿using Avalia.Urdal.API.Models.CoBuilder;
 using Avalia.Urdal.API.Models.CoBuilder.Configurations;
+using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.Models;
 using Microsoft.Extensions.Caching.Memory;
 using System;
 using System.Collections.Generic;
@@ -13,15 +15,13 @@ namespace Avalia.Urdal.API.Services.CoBuilder.CoBuilderToken
     public class CoBuilderTokenService : ICoBuilderTokenService
     {
         private readonly IMemoryCache cache;
-        private readonly ICoBuilderAPIConfiguration _cobuilderAPIConfiguration;
         // https://referbruv.com/blog/posts/using-imemorycache-for-token-caching-in-an-aspnet-core-application
-        public CoBuilderTokenService(IMemoryCache cache, ICoBuilderAPIConfiguration cobuilderAPIConfiguration)
+        public CoBuilderTokenService(IMemoryCache cache)
         {
             this.cache = cache;
-            _cobuilderAPIConfiguration = cobuilderAPIConfiguration;
         }
 
-        public async Task<string> GetTokenAsync()
+        public async Task<string> GetTokenAsync(CoBuilderConfiguration coBuilderConfiguration)
         {
             string token = string.Empty;
 
@@ -30,7 +30,7 @@ namespace Avalia.Urdal.API.Services.CoBuilder.CoBuilderToken
             // error handling mechanism is mandatory
             if (!cache.TryGetValue("CoBuilder_TOKEN", out token))
             {
-                var tokenmodel =await this.GetTokenFromApi();
+                var tokenmodel =await this.GetTokenFromApi(coBuilderConfiguration);
 
                 // keep the value within cache for 
                 // given amount of time
@@ -48,7 +48,7 @@ namespace Avalia.Urdal.API.Services.CoBuilder.CoBuilderToken
             return token;
         }
 
-        private async Task<TokenData> GetTokenFromApi()
+        private async Task<TokenData> GetTokenFromApi(CoBuilderConfiguration coBuilderConfiguration)
         {
             // get api implementation happens here
             CoBuilderLoginResponse loginResponse = null;
@@ -57,7 +57,7 @@ namespace Avalia.Urdal.API.Services.CoBuilder.CoBuilderToken
             {
                 HttpClient client = new HttpClient();
                 var queryString = HttpUtility.ParseQueryString(string.Empty);
-                var uri = _cobuilderAPIConfiguration.ApiUrl + "/login?username=" + _cobuilderAPIConfiguration.UserName + "&password=" + _cobuilderAPIConfiguration.Password;
+                var uri = coBuilderConfiguration.ApiUrl + "/login?username=" + coBuilderConfiguration.UserName + "&password=" + coBuilderConfiguration.Password;
                 HttpResponseMessage response = await client.GetAsync(uri);
                 if (response.IsSuccessStatusCode)
                 {
