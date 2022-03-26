@@ -54,7 +54,7 @@ namespace Avalia.Urdal.API.Controllers
             else
             {
                 model.Id = record.Id;
-                return _dbRepository.Update(record);
+                return _dbRepository.Update(model);
             }
         }
 

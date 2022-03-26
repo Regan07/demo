@@ -23,6 +23,7 @@ namespace Avalia.Urdal.API.Services
     public class PowerOfficeServices : IPowerOfficeServices
     {
         private readonly IPowerOfficeConfiguration _powerOfficeConfiguration;
+        //private readonly IDBRepository<PowerOfficeConfiguration> _powerOfficeConfigRepository;
         private readonly IDBRepository<DAL.Models.Product> _productManipulations;
         private readonly IDBRepository<DAL.Models.WorkType> _workTypeManipulations;
         /*private readonly IDBRepository<DAL.Models.ProductUnit> _unitManipulations;*/
