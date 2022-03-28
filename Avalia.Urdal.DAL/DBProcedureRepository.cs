@@ -240,8 +240,7 @@ namespace Avalia.Urdal.DAL
             DynamicParameters parameters = new DynamicParameters();
            
             string query = @"Declare @MinYear int
-select @MinYear=year(isnull(min(StartDate),getdate())) from [Order]
-select @MinYear;
+select @MinYear=year(isnull(min(StartDate),getdate())) from [Order];
 
 select ord.Id as eventId,ord.Number, responsible.Id as resourceId,responsible.Name as Title, ord.StartDate,ISNULL( ord.EndDate, ord.StartDate) as EndDate from [Order]  ord
             inner join
