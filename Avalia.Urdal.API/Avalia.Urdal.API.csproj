@@ -368,6 +368,12 @@
     <None Update="Migrations\171_Offer_table.sql">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
+    <None Update="Migrations\172_modify_SharePointSetting_table .sql">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
+    <None Update="Migrations\171_modify_SharePointSetting_table.sql">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
     <None Update="Migrations\170_NewProc_For_Projects.sql">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
