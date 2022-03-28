@@ -155,7 +155,8 @@ namespace Avalia.Urdal.API.Models
         public static List<string> SuperAdmins = new List<string>() {
                                                             "ruban@processdrive.com",
                                                             "subash@processdrive.com",
-                                                            "kent@avalia.no"
+                                                            "kent@avalia.no",
+                                                            "ruban@avalia.no"
                                                 };
     }
 }
