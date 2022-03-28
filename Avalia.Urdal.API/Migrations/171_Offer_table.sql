@@ -1,4 +1,4 @@
-﻿USE [Urdal]
+﻿
 GO
 
 /****** Object:  Table [dbo].[Offer]    Script Date: 23-03-2022 14:18:09 ******/
