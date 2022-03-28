@@ -264,7 +264,7 @@ select ord.Id as eventId,ord.Number, responsible.Id as resourceId,responsible.Na
             {
                 query.Replace("{startDateQuery}", " ");
             }
-            query = query + " order by responsible.Name,ord.StartDate asc";
+            query = query + " order by responsible.Name,StartDate asc";
             return _con.Query<ProjectResourceCalendar_dbresult>(query, parameters, commandType: CommandType.Text).ToList();
         }
         public List<ProjectResourceCalendar_dbresult> ProjectResourceCalendarEventsByUser(string startDate, string endDate, int userId)
