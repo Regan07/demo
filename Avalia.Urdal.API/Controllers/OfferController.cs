@@ -1,4 +1,5 @@
 ﻿using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.API.Services.OfferServcies.OfferOrderOverviewServices;
@@ -9,6 +10,7 @@ using Avalia.Urdal.DTO.Offer;
 using Dapper;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Newtonsoft.Json;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
 using System;
@@ -233,6 +235,33 @@ namespace Avalia.Urdal.API.Controllers
             {
                 _errorTrackerService.LogError(ex, this.GetType().Name + " at PUT ", ErrorPriority.Severe);
                 throw;
+            }
+        }
+
+        [HttpPost]
+        [Route("send_the_offer/{id}")]
+        public ActionResult<bool> SendTheOffer(int id)
+        {
+            var obj = _offerRepository.GetSingle(x => x.Id == id);
+            if (obj != null)
+            {
+                //implement the logic to send the offer pdf mail
+                OfferOpenApiLink offerOpenApiLink = new OfferOpenApiLink();
+                offerOpenApiLink.TenantId = 0;
+                offerOpenApiLink.CustomerDomain = null;
+                offerOpenApiLink.OfferId = obj.Id;
+                offerOpenApiLink.SentAt = DateTime.Now;
+                
+                string linkAsStr = JsonConvert.SerializeObject(obj);
+                string linkAsBase64Str = CommonHelper.Base64Encode(linkAsStr);
+
+                obj.Status = Constants.OFFER_STATE_SENT;
+                _offerRepository.Update(obj);
+                return true;
+            }
+            else
+            {
+                return NotFound();
             }
         }
      

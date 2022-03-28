@@ -1395,15 +1395,16 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     if (request.Include_Sub_Project==false)
                     {
-                        if ((bool)commanSetting.HasProjectModule)
-                        {
-                            getAllOrders = getAllOrders.Where(x => x.Project_Id == request.Project_Id).ToList();
-                        }
-                        else
-                        {
-                            getAllOrders = getAllOrders.Where(x => x.Id == request.Project_Id).ToList();
-                        }
-                        
+                        //if ((bool)commanSetting.HasProjectModule)
+                        //{
+                        //    getAllOrders = getAllOrders.Where(x => x.Project_Id == request.Project_Id).ToList();
+                        //}
+                        //else
+                        //{
+                        //    getAllOrders = getAllOrders.Where(x => x.Id == request.Project_Id).ToList();
+                        //}
+                        getAllOrders = getAllOrders.Where(x => x.Id == request.Project_Id).ToList();
+
                     }
                     else if (request.Include_Sub_Project)
                     {

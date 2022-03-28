@@ -365,6 +365,15 @@
     <None Update="Migrations\151_Web_Pages.sql">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
+    <None Update="Migrations\171_Offer_table.sql">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
+    <None Update="Migrations\173_drop_UC.sql">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
+    <None Update="Migrations\172_modify_SharePointSetting_table .sql">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
     <None Update="Migrations\171_modify_SharePointSetting_table.sql">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>

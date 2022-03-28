@@ -26,12 +26,11 @@ namespace Avalia.Urdal.API.Models
         public static string HOUR_STATE_APPROVED = "approved";
 
         //Offer elements
-        public static string OFFER_STATE_DRAFT = "draft";
-        public static string OFFER_STATE_NEW = "new";
-        public static string OFFER_STATE_SENT = "sent";
-        public static string OFFER_STATE_ACCEPTED = "accepted";
-        public static string OFFER_STATE_NOT_ACCEPTED = "not_accepted";
-
+        public static int OFFER_STATE_DRAFT = 1;
+        public static int OFFER_STATE_NEW = 2;
+        public static int OFFER_STATE_SENT = 3;
+        public static int OFFER_STATE_ACCEPTED = 4;
+        public static int OFFER_STATE_DECLINED = 5;
 
         //Order elements
         public static string ORDER_STATE_DRAFT = "draft";
@@ -146,5 +145,9 @@ namespace Avalia.Urdal.API.Models
         public static int CUSTOMER_ORDER_STATUS_COMPLETED = 3;
         public static int CUSTOMER_ORDER_STATUS_CONTROLLED = 4;
         public static int CUSTOMER_ORDER_STATUS_INVOICED = 5;
+
+
+        //offer status
+
     }
 }
