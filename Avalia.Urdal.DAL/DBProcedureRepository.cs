@@ -242,11 +242,11 @@ namespace Avalia.Urdal.DAL
             string query = @"Declare @MinYear int
 select @MinYear=year(isnull(min(StartDate),getdate())) from [Order];
 
-select ord.Id as eventId,ord.Number, responsible.Id as resourceId,responsible.Name as Title, ord.StartDate,ISNULL( ord.EndDate, ord.StartDate) as EndDate from [Order]  ord
+select ord.Id as eventId,ord.Number, responsible.Id as resourceId,responsible.Name as Title, ord.StartDate,ISNULL( ord.EndDate,  getdate()) as EndDate from [Order]  ord
             inner join
             [User] as responsible on responsible.Id=ord.Responsible_Id and ord.Responsible_Id<>0 and ord.StartDate is not null {startDateQuery} 
             union all
-            select ord.Id as eventId,ord.Number, participantUser.Id as resourceId,participantUser.Name as Title, ord.StartDate,ISNULL( ord.EndDate, ord.StartDate) as EndDate from [Order]  ord
+            select ord.Id as eventId,ord.Number, participantUser.Id as resourceId,participantUser.Name as Title, ord.StartDate,ISNULL( ord.EndDate,  getdate()) as EndDate from [Order]  ord
             inner join
 			OrderParticipantStatus as ordParticipant on ordParticipant.OrderId=ord.Id
 			inner join
