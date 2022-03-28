@@ -239,7 +239,11 @@ namespace Avalia.Urdal.DAL
         {
             DynamicParameters parameters = new DynamicParameters();
            
-            string query = @"select ord.Id as eventId,ord.Number, responsible.Id as resourceId,responsible.Name as Title, ord.StartDate,ISNULL( ord.EndDate, ord.StartDate) as EndDate from [Order]  ord
+            string query = @"Declare @MinYear int
+select @MinYear=year(isnull(min(StartDate),getdate())) from [Order]
+select @MinYear;
+
+select ord.Id as eventId,ord.Number, responsible.Id as resourceId,responsible.Name as Title, ord.StartDate,ISNULL( ord.EndDate, ord.StartDate) as EndDate from [Order]  ord
             inner join
             [User] as responsible on responsible.Id=ord.Responsible_Id and ord.Responsible_Id<>0 and ord.StartDate is not null {startDateQuery} 
             union all
@@ -251,7 +255,7 @@ namespace Avalia.Urdal.DAL
 			and  ord.StartDate is not null  {startDateQuery}";
             if (!string.IsNullOrEmpty(startDate) && !string.IsNullOrEmpty(endDate))
             { 
-                string _filter = " and  year(ord.StartDate) >= (year(@startDate)-1)  ";
+                string _filter = " and  year(ord.StartDate) >= @MinYear  ";
                 query = query.Replace("{startDateQuery}",_filter) ;
 
                 parameters.Add("@startDate", startDate);
