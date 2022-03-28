@@ -1163,7 +1163,22 @@ namespace Avalia.Urdal.API.Services
 
         private string getSafeName(string name)
         {
-            return string.Join("_", name.Split(invalidChars));
+            string invalidChars = new string(Path.GetInvalidFileNameChars()) + new string(Path.GetInvalidPathChars());
+            foreach (char c in invalidChars)
+            {
+                name = name.Replace(c.ToString(), "_");
+            }
+            char[] defInvalidChars = new char[] { '~', '#', '%', '&', '*', '{', '}', '\\', ':', '<', '>', '?', '+', '/', '|', '“' };
+            foreach (char c in defInvalidChars)
+            {
+                name = name.Replace(c.ToString(), "_");
+            }
+            while (new List<string> { ".", "/", "*", "|", ":" }.Contains(name.Last().ToString()))
+            {
+                name = name.Remove(name.Length - 1);
+            }
+
+            return name;
         }
 
 
