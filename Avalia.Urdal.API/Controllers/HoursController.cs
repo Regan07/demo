@@ -430,7 +430,14 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
             }
+            if (obj.Work_Id != null)
+            {
+                if (obj.Work_Id > 0)
+                {
+                    obj.To_Invoice = 0;
+                }
 
+            }
             if (obj.User_Id == null || obj.User_Id == 0)
             {
                 throw new Exception("Hour entry can not be added without user.");
@@ -504,7 +511,14 @@ namespace Avalia.Urdal.API.Controllers
                         
                     }
                 }
+                if (newObj.Work_Id != null)
+                {
+                    if (newObj.Work_Id > 0)
+                    {
+                        newObj.To_Invoice = 0;
+                    }
 
+                }
                 if (obj.AbsenceType_Id !=null)
                 {
                     newObj = getTotalWorkingHours_After_Holidays(newObj);
