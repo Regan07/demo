@@ -45,6 +45,10 @@ namespace Avalia.Urdal.API.Services.Customers
                         existingObj.IsActive = true;
                         existingObj.Custom_Number = item.Custom_Number;
                     }
+                    if (existingObj.Custom_Number == null || existingObj.Custom_Number == 0)
+                    {
+                        existingObj.Custom_Number = getNumber();
+                    }
                     existingObj.Name = item.Name;
                     existingObj.Phone = item.Mobile;
                     existingObj.Email = item.Email;
@@ -290,6 +294,27 @@ namespace Avalia.Urdal.API.Services.Customers
                 }
             }
             return models;
+        }
+        private int getNumber()
+        {
+            int numStarts = 200000;
+            int maxNumber = 0;
+            var allRecords = _customerRepository.GetAll();
+            if (allRecords != null && allRecords.Count > 0)
+            {
+                var lastRecord = allRecords.OrderByDescending(x => x.Custom_Number).FirstOrDefault();
+                maxNumber = lastRecord.Custom_Number ?? 0;
+            }
+            if (maxNumber < numStarts)
+            {
+                maxNumber = numStarts;
+            }
+            if (maxNumber >= numStarts)
+            {
+                maxNumber = maxNumber + 1;
+            }
+
+            return maxNumber;
         }
     }
 }

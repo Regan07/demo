@@ -294,6 +294,10 @@ namespace Avalia.Urdal.API.Controllers
 
                         }
                     }
+                    else
+                    {
+                        results.Add(item);
+                    }
                 }
                 else
                 {
