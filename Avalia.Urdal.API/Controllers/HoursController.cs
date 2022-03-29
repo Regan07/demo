@@ -430,9 +430,9 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
             }
-            if (obj.Work_Id != null)
+            if (obj.AbsenceType_Id != null)
             {
-                if (obj.Work_Id > 0)
+                if (obj.AbsenceType_Id > 0)
                 {
                     obj.To_Invoice = 0;
                 }
@@ -511,9 +511,9 @@ namespace Avalia.Urdal.API.Controllers
                         
                     }
                 }
-                if (newObj.Work_Id != null)
+                if (newObj.AbsenceType_Id != null)
                 {
-                    if (newObj.Work_Id > 0)
+                    if (newObj.AbsenceType_Id > 0)
                     {
                         newObj.To_Invoice = 0;
                     }
@@ -576,9 +576,9 @@ namespace Avalia.Urdal.API.Controllers
                         newObj.InvoiceSetBy = userId;
                         newObj.Updated_At = DateTime.Now;
                         newObj.Updated_By = userId;
-                        if (newObj.Work_Id != null)
+                        if (newObj.AbsenceType_Id != null)
                         {
-                            if (newObj.Work_Id > 0)
+                            if (newObj.AbsenceType_Id > 0)
                             {
                                 newObj.To_Invoice = 0;
                             }
@@ -595,15 +595,28 @@ namespace Avalia.Urdal.API.Controllers
 
                         newObj.Approved_At = DateTime.Now;
                         newObj.Approved_By = userId;
-                        if (newObj.Work_Id != null)
+                        if (newObj.AbsenceType_Id != null)
                         {
-                            if (newObj.Work_Id > 0)
+                            if (newObj.AbsenceType_Id > 0)
                             {
                                 newObj.To_Invoice = 0;
                             }
 
                         }
                         newObj = _dBRepository.Update(newObj);
+                    }
+
+                    if (newObj.AbsenceType_Id != null && newObj.To_Invoice!=0)
+                    {
+                        if (newObj.AbsenceType_Id != null)
+                        {
+                            if (newObj.AbsenceType_Id > 0)
+                            {
+                                newObj.To_Invoice = 0;
+                                newObj = _dBRepository.Update(newObj);
+                            }
+
+                        }
                     }
                     result.Add(newObj);
                 }
