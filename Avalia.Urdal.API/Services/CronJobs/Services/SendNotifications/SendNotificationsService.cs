@@ -64,6 +64,20 @@ namespace Avalia.Urdal.API.Services.CronJobs.Services.SendNotifications
                 {
                     UpdateNotificationStatus(_data, _failed, result.errorMessage);
                 }
+            }//ToDo
+            else if (request.notification_type.Trim() == Enum_NotificationCode.Expertise_Expires_Reminder.ToString())
+            {
+                //send Bank Guarantee notifcation
+                UpdateNotificationStatus(_data, _in_process);
+                var result = Send_ToDo_NotificationEmail(_data);
+                if (result.status)
+                {
+                    UpdateNotificationStatus(_data, _sent, result.errorMessage);
+                }
+                else
+                {
+                    UpdateNotificationStatus(_data, _failed, result.errorMessage);
+                }
             }
         }
         private ResultBase Send_BankGuarantee_NotificationEmail(NotificationsQueueEmail model)
@@ -136,6 +150,40 @@ namespace Avalia.Urdal.API.Services.CronJobs.Services.SendNotifications
             {
                 _emailResult.status = false;
                 _emailResult.errorMessage = "no email address is available for send an email for task id #" + model.Rel_Id.ToString();
+                return _emailResult;
+            }
+
+
+        }
+        private ResultBase Send_Expertise_Expires_Reminder_NotificationEmail(NotificationsQueueEmail model)
+        {
+            ResultBase _emailResult = new ResultBase();
+            string toEmailAddress = string.Empty;
+            List<string> _toEmailList = new List<string>();
+
+            //
+            var _mailData = _reminderProcedure.GetExpertiseEmails_ById(model.Rel_Id);
+            if (_mailData != null)
+            {
+                toEmailAddress = _mailData.ToEmailAddress;
+                _toEmailList.Add(_mailData.ToEmailAddress);
+            }
+            if (_toEmailList.Count > 0)
+            {
+                //get email body
+                var _messageBody = _notificationTemplateService.GetNotificationTemplateByCode(Enum_NotificationCode.Expertise_Expires_Reminder);
+
+                string _emailBody = _messageBody.EmailTemplate.Replace("{Title}", _mailData.Title).Replace("{ExpiresDate}", _mailData.Expires.Date.ToString("dd.MM.yyyy"));
+
+                _emailResult = MailSender.SendMailWithReults(_smtpConfiguration, _smtpConfiguration.From, _toEmailList, null, null, "Expertise expires reminder " + _mailData.Title, _emailBody, null);
+                _emailResult.errorMessage = _emailResult.errorMessage + "|" + toEmailAddress;
+                return _emailResult;
+
+            }
+            else
+            {
+                _emailResult.status = false;
+                _emailResult.errorMessage = "no email address is available for send an email for expertise expires reminder id #" + model.Rel_Id.ToString();
                 return _emailResult;
             }
 
