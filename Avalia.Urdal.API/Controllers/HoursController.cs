@@ -339,7 +339,7 @@ namespace Avalia.Urdal.API.Controllers
 
             //_authServices.GetUserId();
             hours = _dBProcedureManipulations.GetHoursWithFilters(parameters);
-            hours = hours.Where(x => x.State != "not_delivered").ToList();
+         //   hours = hours.Where(x => x.State != "not_delivered").ToList();
             //var _checkPM= ordersRepository.GetById()
             if (!_authServices.IsAdmin())
             {
@@ -613,7 +613,6 @@ namespace Avalia.Urdal.API.Controllers
                             if (newObj.AbsenceType_Id > 0)
                             {
                                 newObj.To_Invoice = 0;
-                                newObj = _dBRepository.Update(newObj);
                             }
 
                         }
