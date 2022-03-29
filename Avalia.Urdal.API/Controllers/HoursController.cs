@@ -430,7 +430,14 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
             }
+            if (obj.AbsenceType_Id != null)
+            {
+                if (obj.AbsenceType_Id > 0)
+                {
+                    obj.To_Invoice = 0;
+                }
 
+            }
             if (obj.User_Id == null || obj.User_Id == 0)
             {
                 throw new Exception("Hour entry can not be added without user.");
@@ -504,7 +511,14 @@ namespace Avalia.Urdal.API.Controllers
                         
                     }
                 }
+                if (newObj.AbsenceType_Id != null)
+                {
+                    if (newObj.AbsenceType_Id > 0)
+                    {
+                        newObj.To_Invoice = 0;
+                    }
 
+                }
                 if (obj.AbsenceType_Id !=null)
                 {
                     newObj = getTotalWorkingHours_After_Holidays(newObj);
@@ -553,12 +567,23 @@ namespace Avalia.Urdal.API.Controllers
                     obj.Updated_By = userId;
                     float? oldToInvoice = obj.To_Invoice;
                     var newObj = _dBRepository.Update(obj, parameters);
+
+                   
+
                     if (oldToInvoice != newObj.To_Invoice)
                     {
                         newObj.InvoiceSetAt = DateTime.Now;
                         newObj.InvoiceSetBy = userId;
                         newObj.Updated_At = DateTime.Now;
                         newObj.Updated_By = userId;
+                        if (newObj.AbsenceType_Id != null)
+                        {
+                            if (newObj.AbsenceType_Id > 0)
+                            {
+                                newObj.To_Invoice = 0;
+                            }
+
+                        }
                         newObj = _dBRepository.Update(newObj);
                     }
                 
@@ -570,7 +595,28 @@ namespace Avalia.Urdal.API.Controllers
 
                         newObj.Approved_At = DateTime.Now;
                         newObj.Approved_By = userId;
+                        if (newObj.AbsenceType_Id != null)
+                        {
+                            if (newObj.AbsenceType_Id > 0)
+                            {
+                                newObj.To_Invoice = 0;
+                            }
+
+                        }
                         newObj = _dBRepository.Update(newObj);
+                    }
+
+                    if (newObj.AbsenceType_Id != null && newObj.To_Invoice!=0)
+                    {
+                        if (newObj.AbsenceType_Id != null)
+                        {
+                            if (newObj.AbsenceType_Id > 0)
+                            {
+                                newObj.To_Invoice = 0;
+                                newObj = _dBRepository.Update(newObj);
+                            }
+
+                        }
                     }
                     result.Add(newObj);
                 }
