@@ -601,7 +601,7 @@ namespace Avalia.Urdal.API.Controllers
                 existingRecord = oldHours.Where(x => x.Work_Id == obj.Work_Id && x.Order_Id==obj.Order_Id).FirstOrDefault();
                 if (existingRecord!=null)
                 {
-                    return new ResultBase { status = false, errorCode = 3,errorMessage= existingRecord.Amount.ToString() };
+                    return new ResultBase { status = false, errorCode = 3,errorMessage= Newtonsoft.Json.JsonConvert.SerializeObject(existingRecord) };
                 }
                 else
                 {
