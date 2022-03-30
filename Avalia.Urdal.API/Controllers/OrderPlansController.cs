@@ -45,7 +45,8 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("bulk_save")]
-        public ActionResult<List<OrderPlan>> BulkSave(List<OrderPlan> models)
+        public ActionResult<List<OrderPlan>> BulkSave(
+            [FromBody] List<OrderPlan> models)
         {
             List<OrderPlan> result = new List<OrderPlan>();
             if (models != null && models.Count > 0)
