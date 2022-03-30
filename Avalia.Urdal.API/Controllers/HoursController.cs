@@ -557,7 +557,21 @@ namespace Avalia.Urdal.API.Controllers
             List<Hour> oldHours = new List<Hour>();
             if (obj.AbsenceType_Id != null || obj.AbsenceType_Id != 0)
             {
-                  oldHours = _dBRepository.GetMultiple(x => x.User_Id == userId && x.Start_Date.Value.Date.Year >= startDate.Date.Year && x.Start_Date.Value.Date.Month >= startDate.Date.AddMonths(1).Month);
+                
+                oldHours = _dBRepository.GetMultiple(x => x.User_Id == userId && x.Start_Date.Value.Date.Year >= startDate.Date.Year && x.Start_Date.Value.Date.Month >= startDate.Date.AddMonths(-1).Month);
+                if (oldHours == null)
+                {
+                    var Todays = (obj.End_Date.Value.Date - obj.Start_Date.Value.Date);
+                    int _days = Todays.Days;
+                    if (_days == 0)
+                    {
+                        if ((obj.Amount) > 8)
+                        {
+                            return new ResultBase { status = false, errorCode = 2, errorMessage = obj.Start_Date.ToString() };
+                        }
+                    }
+                }
+
                     DateTime _tmpStartDate = DateTime.Now;
                     DateTime _tmpEndTime = DateTime.Now;
                     foreach (var item in oldHours)
@@ -572,14 +586,19 @@ namespace Avalia.Urdal.API.Controllers
                     int _daysIndex = 0;
                             if (_days > 0)
                             {
-                                for (int i = 0; i <= _days; i++)
+                                for (int i = 1; i <= _days; i++)
                                 {
                                     if (_tmpStartDate.Date == startDate.Date)
-                                    {       
-                                        if (item.Amount>= 8){// can't post break for same date
+                                    {
+                                var worrkingHours = oldHours.Where(x=> x.Start_Date.Value.Date == startDate.Date).Sum(x => x.Amount);
+                                if (worrkingHours == 0)
+                                {
+                                    worrkingHours = item.Amount;
+                                }
+                                if (worrkingHours >= 8){// can't post break for same date
                                             return new ResultBase { status = false, errorCode = 1,errorMessage= _tmpStartDate.ToString() };
                                         }
-                                        if (  (item.Amount + obj.Amount) > 8)// can't post 8+ hours break for same date
+                                        if (  (worrkingHours + obj.Amount) > 8)// can't post 8+ hours break for same date
                                         {
                                          return new ResultBase { status = false, errorCode =2, errorMessage = _tmpStartDate.ToString() };
                                         }
@@ -591,7 +610,7 @@ namespace Avalia.Urdal.API.Controllers
                                         
                                     }
                             _daysIndex = _daysIndex + 1;
-                     _tmpStartDate = _tmpStartDate.AddDays(_daysIndex);
+                     _tmpStartDate = _tmpStartDate.AddDays(1);
                                 }
                   
                             }
