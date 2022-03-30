@@ -248,7 +248,6 @@ namespace Avalia.Urdal.API.Controllers
             )
         {
             OfferDetailViewModel viewModel = new OfferDetailViewModel();
-            DynamicParameters dynamicParameters = new DynamicParameters();
 
             var offer = _offerRepository.GetById(id);
             if(offer == null)
@@ -258,6 +257,8 @@ namespace Avalia.Urdal.API.Controllers
 
             viewModel.Offer = offer;
 
+            //get the orderoverview from proc
+            DynamicParameters dynamicParameters = new DynamicParameters();
             dynamicParameters.Add("@Offer_Id", id);
             viewModel.OfferOverviews = dBProcedureRepository.GetOrderOverviewView(dynamicParameters);
             if(offer.Customer_Id != null)
