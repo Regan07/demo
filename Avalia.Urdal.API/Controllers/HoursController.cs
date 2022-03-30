@@ -547,7 +547,6 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         [Route("check_record")]
         public ActionResult<Hour> CheckRecord(
-          [FromServices] IOrderOverviewServices orderOverviewServices,
           Hour obj)
         {
            Hour existingRecord = new Hour();
