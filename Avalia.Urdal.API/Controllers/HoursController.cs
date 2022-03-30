@@ -553,23 +553,40 @@ namespace Avalia.Urdal.API.Controllers
             var userId = _authServices.GetUserId();
             DateTime startDate = (DateTime)obj.Start_Date;
             DateTime endDate = (DateTime)obj.End_Date;
-            var   oldHours = _dBRepository.GetMultiple(x => x.User_Id == userId && x.Start_Date.Value.Date == startDate.Date && x.End_Date.Value.Date == endDate.Date);
-            if (obj.AbsenceType_Id != null || obj.AbsenceType_Id!=0)
+            List<Hour> oldHours = new List<Hour>();
+            if (obj.AbsenceType_Id != null || obj.AbsenceType_Id != 0)
             {
-              //  var _worrkingHours = oldHours.Where(x=>x.AbsenceType_Id!=null).Sum(x => x.Amount);
-                var _breakHours = oldHours.Where(x => x.AbsenceType_Id != null).Sum(x => x.Break_Hr);
-                if (_breakHours >= 0.50)
-                {
-                    existingRecord = oldHours.FirstOrDefault();
-                }
-                else
-                {
-                    existingRecord = oldHours.Where(x => x.AbsenceType_Id == obj.AbsenceType_Id).FirstOrDefault();
-                }
-                
+                  oldHours = _dBRepository.GetMultiple(x => x.User_Id == userId && x.Start_Date.Value.Date.Year >= startDate.Date.Year && x.Start_Date.Value.Date.Month >= startDate.Date.Month);
+                    DateTime _tmpStartDate = DateTime.Now;
+                    DateTime _tmpEndTime = DateTime.Now;
+                    foreach (var item in oldHours)
+                    {
+                        var Todays = (item.End_Date.Value.Date - item.Start_Date.Value.Date);
+                        int _days = Todays.Days;
+                        _tmpStartDate = (DateTime)item.Start_Date;
+                            if (_days == 0)//if start and end date is same
+                            {
+                                _days = 1;
+                            }
+                            if (_days > 0)
+                            {
+                                for (int i = 0; i <= _days; i++)
+                                {
+                                    if (_tmpStartDate == startDate.Date)
+                                    {       
+                                        if (item.Amount>= 8){ 
+                                            throw new Exception("You have already posted absence for " + _tmpStartDate.ToString()); 
+                                        }
+                                    }
+                                   _tmpStartDate.AddDays(i);
+                                }
+                  
+                            }
+                    }
             }
             else
             {
+                oldHours = _dBRepository.GetMultiple(x => x.User_Id == userId && x.Start_Date.Value.Date == startDate.Date && x.End_Date.Value.Date == endDate.Date);
                 existingRecord = oldHours.Where(x => x.Work_Id == obj.Work_Id && x.Order_Id==obj.Order_Id).FirstOrDefault();
             }
             return existingRecord;
