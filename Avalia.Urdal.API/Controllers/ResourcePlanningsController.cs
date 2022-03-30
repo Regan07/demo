@@ -96,7 +96,7 @@ namespace Avalia.Urdal.API.Controllers
                 }
             }
             //var allOrders = ordersRepository.GetMultiple(x => x.StartDate != null && x.StartDate)
-
+            selectedOrders = selectedOrders.Distinct().ToList();
             foreach (var order in selectedOrders)
             {
                 List<User> employees = new List<User>();
@@ -120,8 +120,8 @@ namespace Avalia.Urdal.API.Controllers
                         }
                     }
                 }
-
-                if(employees.Count > 0)
+                employees= employees.Distinct().ToList();
+                if (employees.Count > 0)
                 {
                     if(order.OccurOnSpecificDays != null && (bool)order.OccurOnSpecificDays)
                     {
@@ -232,7 +232,8 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         viewModel.OrderNumber = order.Number.ToString();
                     }
-                    viewModel.EmployeeColor = user.Color; 
+                    viewModel.EmployeeColor = user.Color;
+                    viewModel.CanChangeDate = true;//only on specific date events can be changed with date
                     resourcePlanningViewModels.Add(viewModel);
                 }
             }

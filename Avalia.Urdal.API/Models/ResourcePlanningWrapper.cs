@@ -21,5 +21,6 @@ namespace Avalia.Urdal.API.Models
         public string OrderNumber { get; set; }
         public string OrderName { get; set; }
         public string EmployeeColor { get; set; }
+        public bool CanChangeDate { get; set; }
     }
 }
