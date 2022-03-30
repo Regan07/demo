@@ -157,7 +157,7 @@ namespace Avalia.Urdal.API.Controllers
                 bool addEvent = false;
                 //check if order falls between the current date
                 if(order.StartDate != null && order.EndDate != null
-                    && order.StartDate.Value.Date >= item.Date && order.EndDate.Value.Date <= item.Date)
+                    && order.StartDate.Value.Date <= item.Date && order.EndDate.Value.Date >= item.Date)
                 {
                     addEvent = true;
                 }
