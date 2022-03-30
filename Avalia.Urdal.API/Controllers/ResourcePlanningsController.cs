@@ -117,10 +117,10 @@ namespace Avalia.Urdal.API.Controllers
 
                 if(employees.Count > 0)
                 {
-                    if(order.OccurOnEveryDay == null || !(bool)order.OccurOnEveryDay)
+                    if(order.OccurOnSpecificDays != null && (bool)order.OccurOnSpecificDays)
                     {
-                        //it occurs on all dates
-                        var viewModels = constructForEveryDayOccurance(order, employees, allDates, allPlans);
+                        //it occurs on selected dates
+                        var viewModels = constructForSelectedDayOccurance(order, employees, allPlannedDates, allPlans);
                         if (viewModels != null && viewModels.Count > 0)
                         {
                             resourcePlanningViewModels.AddRange(viewModels);
@@ -128,9 +128,9 @@ namespace Avalia.Urdal.API.Controllers
                     }
                     else
                     {
-                        //it occurs on selected dates
-                        var viewModels = constructForSelectedDayOccurance(order, employees, allPlannedDates, allPlans);
-                        if(viewModels != null && viewModels.Count > 0)
+                        //it occurs on all dates
+                        var viewModels = constructForEveryDayOccurance(order, employees, allDates, allPlans);
+                        if (viewModels != null && viewModels.Count > 0)
                         {
                             resourcePlanningViewModels.AddRange(viewModels);
                         }

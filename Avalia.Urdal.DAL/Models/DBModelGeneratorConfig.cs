@@ -2877,7 +2877,7 @@ namespace Avalia.Urdal.DAL.Models
 
         public virtual int? Project_Id { get; set; }
 
-        public virtual bool? OccurOnEveryDay { get; set; }
+        public virtual bool? OccurOnSpecificDays { get; set; }
 
 
     }

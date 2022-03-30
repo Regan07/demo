@@ -242,13 +242,36 @@ namespace Avalia.Urdal.API.Controllers
         [Route("get_offer_in_detail/{id}")]
         public ActionResult<OfferDetailViewModel> GetOfferDetail(
             [FromServices] IOfferOrderOverviewService dBProcedureRepository,
-
+            [FromServices] IDBRepository<Customer> customersRepository,
+            [FromServices] IDBRepository<CustomerAddress> customersAddressRepository,
             int id
             )
         {
             OfferDetailViewModel viewModel = new OfferDetailViewModel();
-            viewModel.OfferOverviews = dBProcedureRepository.GetOverView(id);
+            DynamicParameters dynamicParameters = new DynamicParameters();
 
+            var offer = _offerRepository.GetById(id);
+            if(offer == null)
+            {
+                return NotFound();
+            }
+
+            viewModel.Offer = offer;
+
+            dynamicParameters.Add("@Offer_Id", id);
+            viewModel.OfferOverviews = dBProcedureRepository.GetOrderOverviewView(dynamicParameters);
+            if(offer.Customer_Id != null)
+            {
+                viewModel.Customer = customersRepository.GetById(offer.Customer_Id ?? 0);
+                if(viewModel.Customer != null)
+                {
+                    viewModel.CustomerAddress = customersAddressRepository.GetSingle(x =>x.Customer_Id == viewModel.Customer.Id && x.IsDefault != null && (bool)x.IsDefault);
+                    if(viewModel.CustomerAddress == null)
+                    {
+                        viewModel.CustomerAddress = customersAddressRepository.GetSingle(x => x.Customer_Id == viewModel.Customer.Id);
+                    }
+                }
+            }
 
             return viewModel;
         }

@@ -1,4 +1,5 @@
 ﻿using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO.Offer;
 using System;
 using System.Collections.Generic;
 
@@ -12,7 +13,7 @@ namespace Avalia.Urdal.API.Models
     public class OfferDetailViewModel
     {
         public Offer Offer { get; set; }
-        public List<OfferOrderOverview> OfferOverviews { get; set; }
+        public List<OfferOrderOverviewViewModel> OfferOverviews { get; set; }
         public Customer Customer { get; set; }
         public CustomerAddress CustomerAddress { get; set; }
             
