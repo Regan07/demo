@@ -75,6 +75,16 @@ namespace Avalia.Urdal.DAL.ReminderDAL
             return _con.Query<BankGuaranteeEmailData>(query, parameters, commandType: CommandType.Text).ToList();
         }
         #endregion
+           public Expertise_EmailDataBase GetExpertiseEmails_ById(int id)
+        {
+            string query = @"select Exper.*,usr.Email  as ToEmailAddress,usr.Name as FullName  from Expertise as  Exper
+                    inner join
+                    [User] as usr on usr.Id= Exper.UserId and Exper.Id=@id";
+
+            DynamicParameters parameters = new DynamicParameters();
+            parameters.Add("@id", id);
+            return _con.Query<Expertise_EmailDataBase>(query, parameters, commandType: CommandType.Text).FirstOrDefault();
+        }
         #region ToDo Email data
         public ToDoEmailData GetToDoEmails_ById(int id)
         {

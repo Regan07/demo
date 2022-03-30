@@ -239,11 +239,14 @@ namespace Avalia.Urdal.DAL
         {
             DynamicParameters parameters = new DynamicParameters();
            
-            string query = @"select ord.Id as eventId,ord.Number, responsible.Id as resourceId,responsible.Name as Title, ord.StartDate,ISNULL( ord.EndDate, ord.StartDate) as EndDate from [Order]  ord
+            string query = @"Declare @MinYear int
+select @MinYear=year(isnull(min(StartDate),getdate())) from [Order];
+
+select ord.Id as eventId,ord.Number, responsible.Id as resourceId,responsible.Name as Title,  FORMAT(ord.StartDate,'dd.MM.yyyy HH.mm.ss')as StartDate,FORMAT(ISNULL(ord.EndDate,  getdate()),'dd.MM.yyyy HH.mm.ss') as EndDate from [Order]  ord
             inner join
             [User] as responsible on responsible.Id=ord.Responsible_Id and ord.Responsible_Id<>0 and ord.StartDate is not null {startDateQuery} 
             union all
-            select ord.Id as eventId,ord.Number, participantUser.Id as resourceId,participantUser.Name as Title, ord.StartDate,ISNULL( ord.EndDate, ord.StartDate) as EndDate from [Order]  ord
+            select ord.Id as eventId,ord.Number, participantUser.Id as resourceId,participantUser.Name as Title,  FORMAT(ord.StartDate,'dd.MM.yyyy HH.mm.ss')as StartDate,FORMAT(ISNULL(ord.EndDate,  getdate()),'dd.MM.yyyy HH.mm.ss') as EndDate from [Order]  ord
             inner join
 			OrderParticipantStatus as ordParticipant on ordParticipant.OrderId=ord.Id
 			inner join
@@ -251,7 +254,7 @@ namespace Avalia.Urdal.DAL
 			and  ord.StartDate is not null  {startDateQuery}";
             if (!string.IsNullOrEmpty(startDate) && !string.IsNullOrEmpty(endDate))
             { 
-                string _filter = " and  year(ord.StartDate) >= (year(@startDate)-1)  ";
+                string _filter = " and  year(ord.StartDate) >= @MinYear  ";
                 query = query.Replace("{startDateQuery}",_filter) ;
 
                 parameters.Add("@startDate", startDate);
@@ -261,7 +264,7 @@ namespace Avalia.Urdal.DAL
             {
                 query.Replace("{startDateQuery}", " ");
             }
-            query = query + " order by responsible.Name,ord.StartDate asc";
+            query = query + " order by responsible.Name,StartDate asc";
             return _con.Query<ProjectResourceCalendar_dbresult>(query, parameters, commandType: CommandType.Text).ToList();
         }
         public List<ProjectResourceCalendar_dbresult> ProjectResourceCalendarEventsByUser(string startDate, string endDate, int userId)
