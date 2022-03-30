@@ -555,7 +555,7 @@ namespace Avalia.Urdal.API.Controllers
             DateTime startDate = (DateTime)obj.Start_Date;
             DateTime endDate = (DateTime)obj.End_Date;
             List<Hour> oldHours = new List<Hour>();
-            if (obj.AbsenceType_Id != null || obj.AbsenceType_Id != 0)
+            if (obj.AbsenceType_Id != null && obj.AbsenceType_Id != 0)
             {
                 
                 oldHours = _dBRepository.GetMultiple(x => x.User_Id == userId && x.Start_Date.Value.Date.Year >= startDate.Date.Year && x.Start_Date.Value.Date.Month >= startDate.Date.AddMonths(-1).Month);
