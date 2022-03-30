@@ -575,8 +575,15 @@ namespace Avalia.Urdal.API.Controllers
                                     if (_tmpStartDate.Date == startDate.Date)
                                     {       
                                         if (item.Amount>= 8){ 
+                                    // 1
                                             throw new Exception("You have already posted absence for " + _tmpStartDate.ToString()); 
                                         }
+                                        if (8 > Todays.amt + ProductView.amt)
+                                {
+                                    //2
+                                }
+                                       //0
+                                        
                                     }
                             _tmpStartDate= _tmpStartDate.AddDays(i);
                                 }
@@ -588,6 +595,8 @@ namespace Avalia.Urdal.API.Controllers
             {
                 oldHours = _dBRepository.GetMultiple(x => x.User_Id == userId && x.Start_Date.Value.Date == startDate.Date && x.End_Date.Value.Date == endDate.Date);
                 existingRecord = oldHours.Where(x => x.Work_Id == obj.Work_Id && x.Order_Id==obj.Order_Id).FirstOrDefault();
+                //3 same work
+                //0
             }
             return existingRecord;
 
