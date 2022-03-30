@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Net;
 using System.Threading.Tasks;
 using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
@@ -546,7 +547,7 @@ namespace Avalia.Urdal.API.Controllers
         }
         [HttpPost]
         [Route("check_record")]
-        public ActionResult<Hour> CheckRecord(
+        public ActionResult<ResultBase> CheckRecord(
           Hour obj)
         {
            Hour existingRecord = new Hour();
@@ -574,14 +575,17 @@ namespace Avalia.Urdal.API.Controllers
                                 {
                                     if (_tmpStartDate.Date == startDate.Date)
                                     {       
-                                        if (item.Amount>= 8){ 
-                                    // 1
-                                            throw new Exception("You have already posted absence for " + _tmpStartDate.ToString()); 
+                                        if (item.Amount>= 8){// can't post break for same date
+                                            return new ResultBase { status = false, errorCode = 1,errorMessage= _tmpStartDate.ToString() };
                                         }
-                                        if (8 > Todays.amt + ProductView.amt)
-                                {
-                                    //2
-                                }
+                                        if (  (item.Amount + obj.Amount) >= 8)// can't post 8+ hours break for same date
+                                        {
+                                         return new ResultBase { status = false, errorCode =2, errorMessage = _tmpStartDate.ToString() };
+                                        }
+                                        else
+                                        {
+                                         return new ResultBase { status = true, errorCode = 0 };
+                                         }
                                        //0
                                         
                                     }
@@ -595,10 +599,16 @@ namespace Avalia.Urdal.API.Controllers
             {
                 oldHours = _dBRepository.GetMultiple(x => x.User_Id == userId && x.Start_Date.Value.Date == startDate.Date && x.End_Date.Value.Date == endDate.Date);
                 existingRecord = oldHours.Where(x => x.Work_Id == obj.Work_Id && x.Order_Id==obj.Order_Id).FirstOrDefault();
-                //3 same work
-                //0
+                if (existingRecord!=null)
+                {
+                    return new ResultBase { status = false, errorCode = 3 };
+                }
+                else
+                {
+                    return new ResultBase { status = true, errorCode = 0 };
+                }
             }
-            return existingRecord;
+            return new ResultBase { status = true, errorCode = 0 };
 
         }
         [HttpPut]
