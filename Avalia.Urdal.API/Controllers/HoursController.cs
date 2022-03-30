@@ -557,7 +557,7 @@ namespace Avalia.Urdal.API.Controllers
             List<Hour> oldHours = new List<Hour>();
             if (obj.AbsenceType_Id != null || obj.AbsenceType_Id != 0)
             {
-                  oldHours = _dBRepository.GetMultiple(x => x.User_Id == userId && x.Start_Date.Value.Date.Year >= startDate.Date.Year && x.Start_Date.Value.Date.Month >= startDate.Date.Month);
+                  oldHours = _dBRepository.GetMultiple(x => x.User_Id == userId && x.Start_Date.Value.Date.Year >= startDate.Date.Year && x.Start_Date.Value.Date.Month >= startDate.Date.AddMonths(1).Month);
                     DateTime _tmpStartDate = DateTime.Now;
                     DateTime _tmpEndTime = DateTime.Now;
                     foreach (var item in oldHours)
@@ -600,8 +600,15 @@ namespace Avalia.Urdal.API.Controllers
                 oldHours = _dBRepository.GetMultiple(x => x.User_Id == userId && x.Start_Date.Value.Date == startDate.Date && x.End_Date.Value.Date == endDate.Date);
                 existingRecord = oldHours.Where(x => x.Work_Id == obj.Work_Id && x.Order_Id==obj.Order_Id).FirstOrDefault();
                 if (existingRecord!=null)
-                {
-                    return new ResultBase { status = false, errorCode = 3,errorMessage= Newtonsoft.Json.JsonConvert.SerializeObject(existingRecord) };
+                {//var e_date = string.Format("{0: dd-MMM-yyyy}", st_Date) + ' ' + string.Format("{0: HH:mm}", _tmpEndTime);
+                    if(existingRecord.Start_Date==obj.Start_Date && existingRecord.End_Date == obj.End_Date)
+                    {
+                        return new ResultBase { status = false, errorCode = 3, errorMessage = Newtonsoft.Json.JsonConvert.SerializeObject(existingRecord) };
+                    }
+                    else
+                    {
+                        return new ResultBase { status = true, errorCode = 0 };
+                    }
                 }
                 else
                 {
