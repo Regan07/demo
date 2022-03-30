@@ -550,7 +550,7 @@ namespace Avalia.Urdal.API.Controllers
           Hour obj)
         {
            Hour existingRecord = new Hour();
-            var userId = _authServices.GetUserId();
+            var userId = obj.User_Id;
             DateTime startDate = (DateTime)obj.Start_Date;
             DateTime endDate = (DateTime)obj.End_Date;
             List<Hour> oldHours = new List<Hour>();
@@ -572,13 +572,13 @@ namespace Avalia.Urdal.API.Controllers
                             {
                                 for (int i = 0; i <= _days; i++)
                                 {
-                                    if (_tmpStartDate == startDate.Date)
+                                    if (_tmpStartDate.Date == startDate.Date)
                                     {       
                                         if (item.Amount>= 8){ 
                                             throw new Exception("You have already posted absence for " + _tmpStartDate.ToString()); 
                                         }
                                     }
-                                   _tmpStartDate.AddDays(i);
+                            _tmpStartDate= _tmpStartDate.AddDays(i);
                                 }
                   
                             }
