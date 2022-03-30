@@ -29,6 +29,8 @@ namespace Avalia.Urdal.API.Services
             CreateMap<Event, EventViewModel>();
             CreateMap<TripletexOrderLine, TripletexOrderLineForUpdate>();
             CreateMap<TripletexOrder, TripletexOrderWithOrderLines>();
+            CreateMap<ResourcePlanning, ResourcePlanningViewModel>();
+            CreateMap<OrderPlan, ResourcePlanningViewModel>();
         }
     }
 }
