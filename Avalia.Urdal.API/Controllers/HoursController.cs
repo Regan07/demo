@@ -578,7 +578,7 @@ namespace Avalia.Urdal.API.Controllers
                                         if (item.Amount>= 8){// can't post break for same date
                                             return new ResultBase { status = false, errorCode = 1,errorMessage= _tmpStartDate.ToString() };
                                         }
-                                        if (  (item.Amount + obj.Amount) >= 8)// can't post 8+ hours break for same date
+                                        if (  (item.Amount + obj.Amount) > 8)// can't post 8+ hours break for same date
                                         {
                                          return new ResultBase { status = false, errorCode =2, errorMessage = _tmpStartDate.ToString() };
                                         }
