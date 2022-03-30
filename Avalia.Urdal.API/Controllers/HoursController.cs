@@ -544,7 +544,26 @@ namespace Avalia.Urdal.API.Controllers
                 return NotFound();
             }
         }
+        [HttpPost]
+        [Route("check_record")]
+        public ActionResult<Hour> CheckRecord(
+          [FromServices] IOrderOverviewServices orderOverviewServices,
+          Hour obj)
+        {
+           Hour existingRecord = new Hour();
+            var userId = _authServices.GetUserId();
+             var   oldHours = _dBRepository.GetMultiple(x => x.User_Id == userId && x.Start_Date.Value.Date == obj.Start_Date.Value.Date);
+            if (obj.AbsenceType_Id != null || obj.AbsenceType_Id!=0)
+            {
+                existingRecord = oldHours.Where(x => x.AbsenceType_Id == obj.AbsenceType_Id).FirstOrDefault();
+            }
+            else
+            {
+                existingRecord = oldHours.Where(x => x.Work_Id == obj.Work_Id && x.Order_Id==obj.Order_Id).FirstOrDefault();
+            }
+            return existingRecord;
 
+        }
         [HttpPut]
         [Route("bulk_update")]
         public ActionResult<List<Hour>> BulkUpdate(
