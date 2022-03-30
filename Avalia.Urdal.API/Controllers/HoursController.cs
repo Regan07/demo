@@ -551,7 +551,9 @@ namespace Avalia.Urdal.API.Controllers
         {
            Hour existingRecord = new Hour();
             var userId = _authServices.GetUserId();
-             var   oldHours = _dBRepository.GetMultiple(x => x.User_Id == userId && x.Start_Date.Value.Date == obj.Start_Date.Value.Date);
+            DateTime startDate = (DateTime)obj.Start_Date;
+            DateTime endDate = (DateTime)obj.End_Date;
+            var   oldHours = _dBRepository.GetMultiple(x => x.User_Id == userId && x.Start_Date.Value.Date == startDate.Date && x.End_Date.Value.Date == endDate.Date);
             if (obj.AbsenceType_Id != null || obj.AbsenceType_Id!=0)
             {
                 existingRecord = oldHours.Where(x => x.AbsenceType_Id == obj.AbsenceType_Id).FirstOrDefault();
