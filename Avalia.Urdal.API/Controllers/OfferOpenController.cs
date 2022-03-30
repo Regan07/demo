@@ -5,6 +5,7 @@ using Avalia.Urdal.DAL.Models;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Newtonsoft.Json;
+using System;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -23,6 +24,17 @@ namespace Avalia.Urdal.API.Controllers
         [Route("verify_token")]
         public ActionResult VerifyToken(OfferOpenApiModel model)
         {
+
+            OfferOpenApiLink offerOpenApiLink = new OfferOpenApiLink();
+            offerOpenApiLink.TenantId = 0;
+            offerOpenApiLink.CustomerDomain = null;
+            offerOpenApiLink.OfferId = 1;
+            offerOpenApiLink.SentAt = DateTime.Now;
+
+            string linkAsStr = JsonConvert.SerializeObject(offerOpenApiLink);
+            string linkAsBase64Str = CommonHelper.Base64Encode(linkAsStr);
+
+            model.AuthToken = linkAsBase64Str;
             var tenant = getTenant(model);
             if(tenant == null)
             {
