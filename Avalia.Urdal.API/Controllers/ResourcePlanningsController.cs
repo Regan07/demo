@@ -38,7 +38,13 @@ namespace Avalia.Urdal.API.Controllers
             ResourcePlanningFilter filter)
         {
             List<ResourcePlanningViewModel> resourcePlanningViewModels = new List<ResourcePlanningViewModel>();
-            var allOrders = ordersRepository.GetAll();
+            var allOrders = ordersRepository.GetMultiple(x => x.StartDate != null || x.EndDate != null);
+
+            if (filter.Show_UnAssigned)
+            {
+                allOrders = allOrders.Where(x => x.Status == Constants.CUSTOMER_ORDER_STATE_TO_BE_ASSIGNED).ToList();
+            }
+
             var allPlans = _dBRepository.GetAll();
             var allUsers = usersRepository.GetAll();
             var allPlannedDates = orderPlansRepository.GetAll();
@@ -148,32 +154,53 @@ namespace Avalia.Urdal.API.Controllers
             List<ResourcePlanningViewModel> resourcePlanningViewModels = new List<ResourcePlanningViewModel>();
             foreach (var item in allDates)
             {
-                foreach (var user in users)
+                bool addEvent = false;
+                //check if order falls between the current date
+                if(order.StartDate != null && order.EndDate != null
+                    && order.StartDate.Value.Date >= item.Date && order.EndDate.Value.Date <= item.Date)
                 {
-                    ResourcePlanningViewModel viewModel = new ResourcePlanningViewModel();
-                    
-                    var resourcePlanObj = allResourcePlannings.FirstOrDefault(x => x.OrderId == order.Id && x.EmployeeId == user.Id && x.DateOn.Date == item.Date);
-                    if (resourcePlanObj != null)
-                    {
-                        viewModel = _mapper.Map<ResourcePlanningViewModel>(resourcePlanObj);
-                    }
-                    else
-                    {
-                        //need to construct 
-                        viewModel.DateOn = item.Date;
-                        viewModel.StartAt = "07:00";
-                        viewModel.EndAt = "15:00";
-                        viewModel.OrderId = order.Id;
-                        viewModel.EmployeeId = user.Id;
-                    }
-                    viewModel.OrderName = order.Name;
-                    if (order.Number != null)
-                    {
-                        viewModel.OrderNumber = order.Number.ToString();
-                    }
-                    viewModel.EmployeeColor = user.Color;
-                    resourcePlanningViewModels.Add(viewModel);
+                    addEvent = true;
                 }
+                else if(order.StartDate != null && order.EndDate == null
+                    && order.StartDate.Value.Date == item.Date)
+                {
+                    addEvent = true;
+                }
+                else if(order.StartDate == null && order.EndDate != null
+                    && order.EndDate.Value.Date == item.Date)
+                {
+                    addEvent = true;
+                }
+                if(addEvent)
+                {
+                    foreach (var user in users)
+                    {
+                        ResourcePlanningViewModel viewModel = new ResourcePlanningViewModel();
+
+                        var resourcePlanObj = allResourcePlannings.FirstOrDefault(x => x.OrderId == order.Id && x.EmployeeId == user.Id && x.DateOn.Date == item.Date);
+                        if (resourcePlanObj != null)
+                        {
+                            viewModel = _mapper.Map<ResourcePlanningViewModel>(resourcePlanObj);
+                        }
+                        else
+                        {
+                            //need to construct 
+                            viewModel.DateOn = item.Date;
+                            viewModel.StartAt = "07:00";
+                            viewModel.EndAt = "15:00";
+                            viewModel.OrderId = order.Id;
+                            viewModel.EmployeeId = user.Id;
+                        }
+                        viewModel.OrderName = order.Name;
+                        if (order.Number != null)
+                        {
+                            viewModel.OrderNumber = order.Number.ToString();
+                        }
+                        viewModel.EmployeeColor = user.Color;
+                        resourcePlanningViewModels.Add(viewModel);
+                    }
+                }
+                
             }
             return resourcePlanningViewModels;
         }

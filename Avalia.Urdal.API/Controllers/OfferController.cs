@@ -171,9 +171,9 @@ namespace Avalia.Urdal.API.Controllers
                 obj.Created_By = _authServices.GetUserId();
                 obj.Created_On = DateTime.Now;
                 obj.Number = getNumber();
-                SyncProjectFolder(obj);
+                
                 var newObj = _offerRepository.Add(obj);
-              
+                SyncProjectFolder(newObj);
                 return newObj;
             }
             catch (Exception ex)
