@@ -583,7 +583,6 @@ namespace Avalia.Urdal.API.Controllers
                             {
                                 _days = 1;
                             }
-                    int _daysIndex = 0;
                             if (_days > 0)
                             {
                                 for (int i = 1; i <= _days; i++)
@@ -609,7 +608,7 @@ namespace Avalia.Urdal.API.Controllers
                                        //0
                                         
                                     }
-                            _daysIndex = _daysIndex + 1;
+                           
                      _tmpStartDate = _tmpStartDate.AddDays(1);
                                 }
                   
