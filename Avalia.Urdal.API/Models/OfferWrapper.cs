@@ -16,7 +16,7 @@ namespace Avalia.Urdal.API.Models
         public List<OfferOrderOverviewViewModel> OfferOverviews { get; set; }
         public Customer Customer { get; set; }
         public CustomerAddress CustomerAddress { get; set; }
-            
+        public CommonSetting CommonSetting { get; set; }
     }
 
     public class OfferOpenApiModel
@@ -36,5 +36,11 @@ namespace Avalia.Urdal.API.Models
     public class OfferOpenApiLinkWithDBName : OfferOpenApiLink
     {
         public string DbName { get; set; }
+    }
+
+    public class OfferSendModel
+    {
+        public int OfferId { get; set;}
+        public string HtmlContent { get; set; }
     }
 }

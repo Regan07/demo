@@ -9,12 +9,16 @@ using Avalia.Urdal.DAL.Offer;
 using Avalia.Urdal.DTO.Offer;
 using Dapper;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
+using Shark.PdfConvert;
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using static Avalia.Urdal.API.Models.PaginationWrapper;
@@ -31,16 +35,19 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IErrorTrackerService _errorTrackerService;
         private readonly ISharePointFolderServices _sharePointFolderServices;
         private readonly IOfferOrderOverviewService _offerOrderOverviewService;
-        IAuthServices _authServices;
+        private readonly IAuthServices _authServices;
         private readonly IDBRepository<User> _usersRepository;
+        private readonly IConfiguration _configuration;
         private int userId = 0;
         public OfferController(IDBRepository<Offer> offerRepository,
             IAuthServices authServices, IErrorTrackerService errorTrackerService,
               ISharePointFolderServices sharePointFolderServices,
               IOfferOrderOverviewService offerOrderOverviewService,
-            IDBRepository<User> usersRepository
+            IDBRepository<User> usersRepository,
+            IConfiguration configuration
             )
         {
+            _configuration = configuration;
             _offerRepository = offerRepository;
             _authServices = authServices;
             _errorTrackerService = errorTrackerService;
@@ -171,7 +178,7 @@ namespace Avalia.Urdal.API.Controllers
                 obj.Created_By = _authServices.GetUserId();
                 obj.Created_On = DateTime.Now;
                 obj.Number = getNumber();
-                
+
                 var newObj = _offerRepository.Add(obj);
                 SyncProjectFolder(newObj);
                 return newObj;
@@ -244,13 +251,14 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IOfferOrderOverviewService dBProcedureRepository,
             [FromServices] IDBRepository<Customer> customersRepository,
             [FromServices] IDBRepository<CustomerAddress> customersAddressRepository,
+            [FromServices] IDBRepository<CommonSetting> commonSettingRepository,
             int id
             )
         {
             OfferDetailViewModel viewModel = new OfferDetailViewModel();
 
             var offer = _offerRepository.GetById(id);
-            if(offer == null)
+            if (offer == null)
             {
                 return NotFound();
             }
@@ -261,27 +269,31 @@ namespace Avalia.Urdal.API.Controllers
             DynamicParameters dynamicParameters = new DynamicParameters();
             dynamicParameters.Add("@Offer_Id", id);
             viewModel.OfferOverviews = dBProcedureRepository.GetOrderOverviewView(dynamicParameters);
-            if(offer.Customer_Id != null)
+            if (offer.Customer_Id != null)
             {
                 viewModel.Customer = customersRepository.GetById(offer.Customer_Id ?? 0);
-                if(viewModel.Customer != null)
+                if (viewModel.Customer != null)
                 {
-                    viewModel.CustomerAddress = customersAddressRepository.GetSingle(x =>x.Customer_Id == viewModel.Customer.Id && x.IsDefault != null && (bool)x.IsDefault);
-                    if(viewModel.CustomerAddress == null)
+                    viewModel.CustomerAddress = customersAddressRepository.GetSingle(x => x.Customer_Id == viewModel.Customer.Id && x.IsDefault != null && (bool)x.IsDefault);
+                    if (viewModel.CustomerAddress == null)
                     {
                         viewModel.CustomerAddress = customersAddressRepository.GetSingle(x => x.Customer_Id == viewModel.Customer.Id);
                     }
                 }
             }
-
+            viewModel.CommonSetting = commonSettingRepository.GetSingle(x => x.Id != 0);
             return viewModel;
         }
 
         [HttpPost]
-        [Route("send_the_offer/{id}")]
-        public ActionResult<bool> SendTheOffer(int id)
+        [Route("send_the_offer")]
+        public ActionResult<bool> SendTheOffer(
+            [FromServices] IHostingEnvironment hostingEnvironment,
+            [FromServices] IDBRepository<Customer> customerRepository,
+            [FromServices] ISmtpConfiguration smtpConfiguration,//need to change this
+            OfferSendModel model)
         {
-            var obj = _offerRepository.GetSingle(x => x.Id == id);
+            var obj = _offerRepository.GetSingle(x => x.Id == model.OfferId);
             if (obj != null)
             {
                 //implement the logic to send the offer pdf mail
@@ -290,11 +302,47 @@ namespace Avalia.Urdal.API.Controllers
                 offerOpenApiLink.CustomerDomain = null;
                 offerOpenApiLink.OfferId = obj.Id;
                 offerOpenApiLink.SentAt = DateTime.Now;
-                
+
                 string linkAsStr = JsonConvert.SerializeObject(obj);
                 string linkAsBase64Str = CommonHelper.Base64Encode(linkAsStr);
 
+                //generate the pdf
+                string offerNumber = string.Empty;
+                if (obj.Number != null)
+                {
+                    offerNumber = obj.Number.ToString();
+                }
+                var pdfPath = GeneratePdfReport(model.HtmlContent, offerNumber);
+
+                string customerName = string.Empty;
+                var customerObj = customerRepository.GetById(obj.Customer_Id ?? 0);
+                if (customerObj != null)
+                {
+                    customerName = customerObj.Name;
+                }
+
+                if (customerObj == null || string.IsNullOrEmpty(customerObj.Email))
+                {
+                    throw new Exception("No email found to send offer!");
+                }
+
+                string webUrl = _configuration["WebUrl"];
+
+                var mailBodyFilePath = Path.Combine(hostingEnvironment.WebRootPath, "MailTemplates", "OfferMailBody.txt");
+                var bodyContent = System.IO.File.ReadAllText(mailBodyFilePath);
+                bodyContent = bodyContent.Replace("{{customer_name}}", customerName);
+                string acceptLink = $"{webUrl}offermail_status?state=accepted&token={linkAsBase64Str}";
+                bodyContent = bodyContent.Replace("{accept_link}", acceptLink);
+                string declineLink = $"{webUrl}offermail_status?state=declined&token={linkAsBase64Str}";
+                bodyContent = bodyContent.Replace("{decline_link}", declineLink);
+
+                string subject = $"Tilbud {offerNumber}";
+                AttachmentModel attachmentModel = new AttachmentModel() { OriginalFileName = Path.GetFileName(pdfPath), PhysicalPath = pdfPath };
+                MailSender.SendMailAsync(smtpConfiguration, smtpConfiguration.From, new List<string> { customerObj.Email }, null, null,
+                                subject, bodyContent, new List<AttachmentModel> { attachmentModel });
+
                 obj.Status = Constants.OFFER_STATE_SENT;
+
                 _offerRepository.Update(obj);
                 return true;
             }
@@ -303,7 +351,25 @@ namespace Avalia.Urdal.API.Controllers
                 return NotFound();
             }
         }
-     
+
+        private string GeneratePdfReport(string content, string offerNumber)
+        {
+            string tempDir = CommonHelper.GetTempFolderPath();
+            string fileName = $"{offerNumber}.pdf";
+            string filePath = tempDir + fileName;
+
+            string htmlContent = CommonHelper.Base64Decode(content);
+            PdfConvert.Convert(new PdfConversionSettings
+            {
+                Title = $"{_configuration["SystemName"]} Rapport",
+                Content = htmlContent,
+                OutputPath = filePath,
+                PdfToolPath = _configuration["WkHtmlExePath"]
+            });
+
+            return filePath;
+        }
+
         [HttpDelete("{id}")]
         public ActionResult<bool> Delete(int id)
         {
