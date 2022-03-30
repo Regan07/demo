@@ -694,6 +694,8 @@ namespace Avalia.Urdal.DAL.Models
 
         public virtual string Tripletex_Url { get; set; }
 
+        public virtual string Color { get; set; }
+
 
     }
 
@@ -1583,6 +1585,33 @@ namespace Avalia.Urdal.DAL.Models
 
 
     /// <summary>
+    /// A class which represents the ResourcePlanning table.
+    /// </summary>
+    [Table("ResourcePlanning", Schema = "dbo")]
+    public partial class ResourcePlanning
+    {
+
+    
+    [Key]
+    
+    [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+
+        public virtual int OrderId { get; set; }
+
+        public virtual int EmployeeId { get; set; }
+
+        public virtual DateTime DateOn { get; set; }
+
+        public virtual string StartAt { get; set; }
+
+        public virtual string EndAt { get; set; }
+
+
+    }
+
+
+    /// <summary>
     /// A class which represents the Expertise table.
     /// </summary>
     [Table("Expertise", Schema = "dbo")]
@@ -1803,6 +1832,31 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string SharePoint_Id { get; set; }
 
         public virtual string SharePoint_Link { get; set; }
+
+
+    }
+
+
+    /// <summary>
+    /// A class which represents the OrderPlan table.
+    /// </summary>
+    [Table("OrderPlan", Schema = "dbo")]
+    public partial class OrderPlan
+    {
+
+    
+    [Key]
+    
+    [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+
+        public virtual int OrderId { get; set; }
+
+        public virtual DateTime DateOn { get; set; }
+
+        public virtual string StartAt { get; set; }
+
+        public virtual string EndAt { get; set; }
 
 
     }
@@ -2822,6 +2876,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Tripletex_Url { get; set; }
 
         public virtual int? Project_Id { get; set; }
+
+        public virtual bool? OccurOnEveryDay { get; set; }
 
 
     }

@@ -1,10 +1,21 @@
-﻿using System;
+﻿using Avalia.Urdal.DAL.Models;
+using System;
+using System.Collections.Generic;
 
 namespace Avalia.Urdal.API.Models
 {
-    public class OfferOpenApiWrapper
+    public class OfferWrapper
     {
 
+    }
+
+    public class OfferDetailViewModel
+    {
+        public Offer Offer { get; set; }
+        public List<OfferOrderOverview> OfferOverviews { get; set; }
+        public Customer Customer { get; set; }
+        public CustomerAddress CustomerAddress { get; set; }
+            
     }
 
     public class OfferOpenApiModel

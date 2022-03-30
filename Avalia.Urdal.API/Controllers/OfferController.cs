@@ -238,6 +238,21 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
+        [HttpGet]
+        [Route("get_offer_in_detail/{id}")]
+        public ActionResult<OfferDetailViewModel> GetOfferDetail(
+            [FromServices] IOfferOrderOverviewService dBProcedureRepository,
+
+            int id
+            )
+        {
+            OfferDetailViewModel viewModel = new OfferDetailViewModel();
+            viewModel.OfferOverviews = dBProcedureRepository.GetOverView(id);
+
+
+            return viewModel;
+        }
+
         [HttpPost]
         [Route("send_the_offer/{id}")]
         public ActionResult<bool> SendTheOffer(int id)
