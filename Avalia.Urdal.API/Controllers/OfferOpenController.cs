@@ -1,9 +1,12 @@
 ﻿using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
+using Avalia.Urdal.DAL;
+using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
 using System;
 
@@ -14,10 +17,17 @@ namespace Avalia.Urdal.API.Controllers
     [ApiController]
     public class OfferOpenController : ControllerBase
     {
-        private readonly IDBRepository<Offer> _offersRepository;
-        public OfferOpenController(IDBRepository<Offer> offersRepository)
+        private readonly IAdminDBRepository<Tenant> _adminDBRepository;
+        private readonly IConfiguration _configuration;
+        private readonly ISmtpConfiguration _smtpConfiguration;
+        public OfferOpenController(
+            IAdminDBRepository<Tenant> adminDBRepository,
+            IConfiguration configuration,
+            ISmtpConfiguration smtpConfiguration)
         {
-            _offersRepository = offersRepository;
+            _configuration = configuration;
+            _adminDBRepository = adminDBRepository;
+            _smtpConfiguration = smtpConfiguration;
         }
 
         [HttpPost]
@@ -25,7 +35,7 @@ namespace Avalia.Urdal.API.Controllers
         public ActionResult VerifyToken(OfferOpenApiModel model)
         {
             var tenant = getTenant(model);
-            if(tenant == null)
+            if (tenant == null)
             {
                 return Unauthorized();
             }
@@ -42,16 +52,17 @@ namespace Avalia.Urdal.API.Controllers
                 return Unauthorized();
             }
 
-            var offerObj = _offersRepository.GetById(tenant.OfferId);
-            if(offerObj != null)
+            IDBRepository<Offer> offersRepository = new DBRepository<Offer>(_configuration, tenant.DbName);
+            var offerObj = offersRepository.GetById(tenant.OfferId);
+            if (offerObj != null)
             {
                 offerObj.Status = Constants.OFFER_STATE_ACCEPTED;
-                _offersRepository.Update(offerObj);
+                offersRepository.Update(offerObj);
 
                 //notify the offer creater on acceptance
-                if(offerObj.Created_By != null)
+                if (offerObj.Created_By != null)
                 {
-
+                    notifyCreatorOfTheOffer(tenant, offerObj);
                 }
             }
             else
@@ -71,18 +82,18 @@ namespace Avalia.Urdal.API.Controllers
             {
                 return Unauthorized();
             }
-
-            var offerObj = _offersRepository.GetById(tenant.OfferId);
+            IDBRepository<Offer> offersRepository = new DBRepository<Offer>(_configuration, tenant.DbName);
+            var offerObj = offersRepository.GetById(tenant.OfferId);
             if (offerObj != null)
             {
                 offerObj.Status = Constants.OFFER_STATE_DECLINED;
                 offerObj.DeclinedComments = model.DeclinedComments;
-                _offersRepository.Update(offerObj);
+                offersRepository.Update(offerObj);
 
                 //notify the offer creater on declined
                 if (offerObj.Created_By != null)
                 {
-
+                    notifyCreatorOfTheOffer(tenant, offerObj);
                 }
             }
             else
@@ -93,16 +104,48 @@ namespace Avalia.Urdal.API.Controllers
             return Ok();
         }
 
+        private void notifyCreatorOfTheOffer(OfferOpenApiLinkWithDBName tenant, Offer offer)
+        {
+            IDBRepository<User> usersRepository = new DBRepository<User>(_configuration, tenant.DbName);
+            var userObj = usersRepository.GetById(offer.Created_By ?? 0);
+            if(userObj != null && !string.IsNullOrEmpty(userObj.Email))
+            {
+                string status = string.Empty;
+                if(offer.Status == Constants.OFFER_STATE_DECLINED)
+                {
+                    status = "Declined";
+                }
+                else if(offer.Status == Constants.OFFER_STATE_ACCEPTED)
+                {
+                    status = "Accepted";
+                }
+                string offerNumber = string.Empty;
+                if(offer.Number != null)
+                {
+                    offerNumber = $"Tilbud: {offer.Number} - {status}";
+                }
+                string webUrl = _configuration["WebUrl"];
+                string offerUrl = $"{webUrl}offers/{offer.Id}/detail";
+                string body = $"Hi, Your offer <a href='{offerUrl}'>{offer.Number}</a> has been {status}.";
+                MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, new System.Collections.Generic.List<string> { userObj.Email }, null, null, offerNumber, body, null);
+            }
+        }
+
         private OfferOpenApiLinkWithDBName getTenant(OfferOpenApiModel model)
         {
-            if(!string.IsNullOrEmpty(model.AuthToken))
+            if (!string.IsNullOrEmpty(model.AuthToken))
             {
                 //need to implement the logic to get tenant here
                 string linkAsBase64Str = CommonHelper.Base64Decode(model.AuthToken);
                 var offerOpenApiLinkWithDBName = JsonConvert.DeserializeObject<OfferOpenApiLinkWithDBName>(linkAsBase64Str);
-                if(offerOpenApiLinkWithDBName != null)
+                if (offerOpenApiLinkWithDBName != null)
                 {
-                    offerOpenApiLinkWithDBName.DbName = "Urdal";
+                    var tenant = _adminDBRepository.GetById(offerOpenApiLinkWithDBName.TenantId);
+                    if (tenant == null)
+                    {
+                        return null;
+                    }
+                    offerOpenApiLinkWithDBName.DbName = tenant.DBName;
                     return offerOpenApiLinkWithDBName;
                 }
             }

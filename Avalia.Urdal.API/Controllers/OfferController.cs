@@ -3,6 +3,7 @@ using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.API.Services.OfferServcies.OfferOrderOverviewServices;
+using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DAL.Offer;
@@ -83,9 +84,11 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("query")]
-        public ActionResult<dynamic> Query([FromServices] IPDOData<Offer> pDOData, PDOQuery query)//, Query query
+        public ActionResult<dynamic> Query(
+            [FromServices] ITenantProvider tenantProvider,
+            [FromServices] IPDOData<Offer> pDOData, PDOQuery query)//, Query query
         {
-            var result = pDOData.Run(query);
+            var result = pDOData.Run(tenantProvider.GetDBName(), query);
             return result;
         }
 
@@ -293,8 +296,9 @@ namespace Avalia.Urdal.API.Controllers
         [Route("send_the_offer")]
         public ActionResult<bool> SendTheOffer(
             [FromServices] IDBRepository<Customer> customerRepository,
-            [FromServices] ISmtpConfiguration smtpConfiguration,//need to change this
+            [FromServices] ISmtpMailboxServices smtpMailboxServices,//need to change this
             [FromServices] IDBRepository<CommonSetting> commonSettingRepository,
+            [FromServices] IAdminDBRepository<Tenant> tenantsRepository, 
             OfferSendModel model)
         {
             var obj = _offerRepository.GetSingle(x => x.Id == model.OfferId);
@@ -302,8 +306,13 @@ namespace Avalia.Urdal.API.Controllers
             {
                 //implement the logic to send the offer pdf mail
                 OfferOpenApiLink offerOpenApiLink = new OfferOpenApiLink();
-                offerOpenApiLink.TenantId = 0;
-                offerOpenApiLink.CustomerDomain = null;
+                var tenantObj = tenantsRepository.GetSingle(x => x.Domain == _authServices.GetDomain());
+                if(tenantObj == null)
+                {
+                    throw new Exception("Critital: No tenant is found! Please contact support.");
+                }
+                offerOpenApiLink.TenantId = tenantObj.Id;
+                offerOpenApiLink.CustomerDomain = tenantObj.CustomerDomain;
                 offerOpenApiLink.OfferId = obj.Id;
                 offerOpenApiLink.SentAt = DateTime.Now;
 
@@ -349,6 +358,8 @@ namespace Avalia.Urdal.API.Controllers
 
                 string subject = $"Tilbud {offerNumber}";
                 AttachmentModel attachmentModel = new AttachmentModel() { OriginalFileName = Path.GetFileName(pdfPath), PhysicalPath = pdfPath };
+                var smtpConfiguration = smtpMailboxServices.GetSmtpConfiguration();
+
                 MailSender.SendMailAsync(smtpConfiguration, smtpConfiguration.From, new List<string> { customerObj.Email }, null, null,
                                 subject, bodyContent, new List<AttachmentModel> { attachmentModel });
 

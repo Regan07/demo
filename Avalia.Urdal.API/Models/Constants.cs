@@ -150,7 +150,6 @@ namespace Avalia.Urdal.API.Models
 
         public static string TENANT_LOGOS_PATH = "system_logos";
 
-
         public static List<string> SuperAdmins = new List<string>() {
                                                             "ruban@processdrive.com",
                                                             "subash@processdrive.com",
