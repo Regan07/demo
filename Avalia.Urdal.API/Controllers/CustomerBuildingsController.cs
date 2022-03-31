@@ -67,6 +67,8 @@ namespace Avalia.Urdal.API.Controllers
                 CustomerBuildingViewModel model = new CustomerBuildingViewModel();
                 model.Id = obj.Id;
                 model.Building_Id = obj.Building_Id;
+                model.IsMainContact = obj.IsMainContact;
+                model.Customer_Id = obj.Customer_Id;
                 model.Contacts = obj.Contacts;
                 model.Contacts_List = new List<Contact>();
                 var customerObj = customers.FirstOrDefault(x => x.Id == obj.Customer_Id);
