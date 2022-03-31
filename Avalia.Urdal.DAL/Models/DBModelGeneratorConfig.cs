@@ -1201,6 +1201,8 @@ namespace Avalia.Urdal.DAL.Models
 
         public virtual int? OrderId { get; set; }
 
+        public virtual bool? IsUserActionSubmitted { get; set; }
+
 
     }
 
