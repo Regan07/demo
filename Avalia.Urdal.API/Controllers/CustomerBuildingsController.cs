@@ -260,15 +260,15 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
         [HttpPost]
-        [Route("set_as_main_customer/{building_Id}/{customer_Id}")]
-        public ActionResult<ResultBase> SetAsMainCustomer(int building_Id, int customer_Id)//Building id
+        [Route("set_as_main_customer/{building_Id}/{id}")]
+        public ActionResult<ResultBase> SetAsMainCustomer(int building_Id, int id)//Building id
         {
             try
             {
                 var existingRecords = _dBRepository.GetMultiple(x => x.Building_Id == building_Id);
                 foreach (var item in existingRecords)
                 {
-                    if (item.Customer_Id == customer_Id)
+                    if (item.Id == id)
                     {
                         item.IsMainContact = true;
                     }
