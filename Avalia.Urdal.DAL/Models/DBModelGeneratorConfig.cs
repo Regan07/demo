@@ -595,8 +595,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string SharePoint_Link { get; set; }
         public virtual string SharePoint_Id { get; set; }
         public virtual DateTime? Planned_Visit { get; set; }
-        public virtual DateTime? Next_Visit { get; set; }
         public virtual int? ServiceInterval { get; set; }
+        public virtual DateTime? Last_visit { get; set; }
     }
 
     /// <summary>
@@ -610,6 +610,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Id { get; set; }
         public virtual int Building_Id { get; set; }
         public virtual int Contact_Id { get; set; }
+        public virtual bool? IsMainContact { get; set; }
     }
 
     /// <summary>
@@ -877,6 +878,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Customer_Id { get; set; }
         public virtual int Building_Id { get; set; }
         public virtual string Contacts { get; set; }
+        public virtual bool? IsMainContact { get; set; }
     }
 
     /// <summary>

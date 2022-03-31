@@ -38,13 +38,15 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IAuthServices _authServices;
         private readonly IDBRepository<User> _usersRepository;
         private readonly IConfiguration _configuration;
+        private readonly IHostingEnvironment _hostingEnvironment;
         private int userId = 0;
         public OfferController(IDBRepository<Offer> offerRepository,
             IAuthServices authServices, IErrorTrackerService errorTrackerService,
               ISharePointFolderServices sharePointFolderServices,
               IOfferOrderOverviewService offerOrderOverviewService,
             IDBRepository<User> usersRepository,
-            IConfiguration configuration
+            IConfiguration configuration,
+            IHostingEnvironment hostingEnvironment
             )
         {
             _configuration = configuration;
@@ -54,6 +56,8 @@ namespace Avalia.Urdal.API.Controllers
             _usersRepository = usersRepository;
             _sharePointFolderServices = sharePointFolderServices;
             _offerOrderOverviewService = offerOrderOverviewService;
+            _hostingEnvironment = hostingEnvironment;
+
             userId = _authServices.GetUserId();
         }
 
@@ -288,9 +292,9 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         [Route("send_the_offer")]
         public ActionResult<bool> SendTheOffer(
-            [FromServices] IHostingEnvironment hostingEnvironment,
             [FromServices] IDBRepository<Customer> customerRepository,
             [FromServices] ISmtpConfiguration smtpConfiguration,//need to change this
+            [FromServices] IDBRepository<CommonSetting> commonSettingRepository,
             OfferSendModel model)
         {
             var obj = _offerRepository.GetSingle(x => x.Id == model.OfferId);
@@ -312,7 +316,14 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     offerNumber = obj.Number.ToString();
                 }
-                var pdfPath = GeneratePdfReport(model.HtmlContent, offerNumber);
+
+                var commonSetting = commonSettingRepository.GetSingle(x => x.Id != 0);
+                if(commonSetting == null)
+                {
+                    commonSetting = new CommonSetting();
+                }
+
+                var pdfPath = GeneratePdfReport(model.HtmlContent, offerNumber, commonSetting);
 
                 string customerName = string.Empty;
                 var customerObj = customerRepository.GetById(obj.Customer_Id ?? 0);
@@ -328,7 +339,7 @@ namespace Avalia.Urdal.API.Controllers
 
                 string webUrl = _configuration["WebUrl"];
 
-                var mailBodyFilePath = Path.Combine(hostingEnvironment.WebRootPath, "MailTemplates", "OfferMailBody.txt");
+                var mailBodyFilePath = Path.Combine(_hostingEnvironment.WebRootPath, "MailTemplates", "OfferMailBody.txt");
                 var bodyContent = System.IO.File.ReadAllText(mailBodyFilePath);
                 bodyContent = bodyContent.Replace("{{customer_name}}", customerName);
                 string acceptLink = $"{webUrl}offermail_status?state=accepted&token={linkAsBase64Str}";
@@ -352,11 +363,54 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
-        private string GeneratePdfReport(string content, string offerNumber)
+        [HttpPost]
+        [Route("generate_pdf/{id}")]
+        public ActionResult<string> GeneratePdf(
+            [FromServices] IDBRepository<Customer> customerRepository,
+            [FromServices] IDBRepository<CommonSetting> commonSettingRepository,
+            int id,
+            HtmlContentModel htmlContent)
+        {
+            var obj = _offerRepository.GetSingle(x => x.Id == id);
+            if (obj != null)
+            {
+                string offerNumber = string.Empty;
+                if (obj.Number != null)
+                {
+                    offerNumber = obj.Number.ToString();
+                }
+
+                var commonSetting = commonSettingRepository.GetSingle(x => x.Id != 0);
+                if (commonSetting == null)
+                {
+                    commonSetting = new CommonSetting();
+                }
+                return Path.GetFileName(GeneratePdfReport(htmlContent.Content, offerNumber, commonSetting));
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        private string GeneratePdfReport(string content, string offerNumber, CommonSetting commonSetting)
         {
             string tempDir = CommonHelper.GetTempFolderPath();
             string fileName = $"{offerNumber}.pdf";
             string filePath = tempDir + fileName;
+
+
+            var footerTemplatePath = Path.Combine(_hostingEnvironment.WebRootPath, "OfferTemplates/OfferPdfFooter.txt");
+            var footerHtml = System.IO.File.ReadAllText(footerTemplatePath);
+
+            footerHtml = footerHtml.Replace("{{company_name}}", commonSetting.PartyName);
+            footerHtml = footerHtml.Replace("{{contact_telephone}}", commonSetting.ContactTelephone);
+            footerHtml = footerHtml.Replace("{{street_name}}", commonSetting.StreetName);
+            footerHtml = footerHtml.Replace("{{city}}", commonSetting.CityName);
+            footerHtml = footerHtml.Replace("{{post}}", commonSetting.PostalZone);
+            footerHtml = footerHtml.Replace("{{contact_email}}", commonSetting.ContactEmail);
+            footerHtml = footerHtml.Replace("{{organization_number}}", commonSetting.OrganizationNumber);
+            footerHtml = footerHtml.Replace("{{website}}", commonSetting.WebSite_Url);
 
             string htmlContent = CommonHelper.Base64Decode(content);
             PdfConvert.Convert(new PdfConversionSettings
@@ -364,7 +418,8 @@ namespace Avalia.Urdal.API.Controllers
                 Title = $"{_configuration["SystemName"]} Rapport",
                 Content = htmlContent,
                 OutputPath = filePath,
-                PdfToolPath = _configuration["WkHtmlExePath"]
+                PdfToolPath = _configuration["WkHtmlExePath"],
+                PageFooterHtml = footerHtml
             });
 
             return filePath;
