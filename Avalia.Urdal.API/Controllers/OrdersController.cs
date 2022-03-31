@@ -858,7 +858,7 @@ namespace Avalia.Urdal.API.Controllers
                     obj.ProjectLead_Id = _authServices.GetUserId();
 
                     var _mainCustomer = customerBuildingRepository.GetMultiple(x => x.Building_Id == item.Id && x.IsMainContact == true).FirstOrDefault();
-                    if (_mainCustomer.Customer_Id != 0)
+                    if (_mainCustomer !=null)
                     {
                         obj.CustomerId = _mainCustomer.Customer_Id;
                     }
@@ -946,11 +946,14 @@ namespace Avalia.Urdal.API.Controllers
                     var newObj = _dBRepository.Add(obj);
                     createdOrderIds.Add(newObj.Id);
 
-                    //set vistes
+                    //set Visit date and time
                     item.Planned_Visit = DateTime.UtcNow;
-                    if (item.ServiceInterval != 0)
+                    if (item.ServiceInterval != null)
                     {
-                        item.Next_Visit = DateTime.UtcNow.AddDays((double)item.ServiceInterval);
+                        if (item.ServiceInterval != 0)
+                        {
+                            item.Next_Visit = DateTime.UtcNow.AddDays((double)item.ServiceInterval);
+                        }
                     }
                     buildingRepository.Update(item);
 
