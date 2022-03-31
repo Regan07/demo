@@ -946,6 +946,14 @@ namespace Avalia.Urdal.API.Controllers
                     var newObj = _dBRepository.Add(obj);
                     createdOrderIds.Add(newObj.Id);
 
+                    //set vistes
+                    item.Planned_Visit = DateTime.UtcNow;
+                    if (item.ServiceInterval != 0)
+                    {
+                        item.Next_Visit = DateTime.UtcNow.AddDays((double)item.ServiceInterval);
+                    }
+                    buildingRepository.Update(item);
+
                     //add OrderBuilding relation
                     OrderBuilding orderBuilding = new OrderBuilding();
                     orderBuilding.Order_Id = newObj.Id;
