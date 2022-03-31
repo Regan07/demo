@@ -831,11 +831,12 @@ namespace Avalia.Urdal.API.Controllers
         [Route("create_orders_from_facility")]
         public ActionResult<int> CreateOrdersFromFacility(
            [FromServices] IDBRepository<Building> buildingRepository,
-           [FromServices] IDBRepository<BuildingContact> buildingContactRepository,
+           [FromServices] IDBRepository<CustomerBuilding> customerBuildingRepository,
            [FromServices] IDBRepository<OrderType> orderTypesRepository,
            [FromServices] IDBRepository<OrderCategory> orderCategoryRepository,
             [FromServices] IDBRepository<Equipment> equipmentsRepository,
            [FromServices] IDBRepository<OrderEquipment> orderEquipmentsRepository,
+            [FromServices] IDBRepository<OrderBuilding> orderBuildingRepository,
            [FromBody] List<int> building_ids
            )
         {
@@ -856,10 +857,10 @@ namespace Avalia.Urdal.API.Controllers
                     obj.Status = Constants.CUSTOMER_ORDER_STATUS_ON_GOING;
                     obj.ProjectLead_Id = _authServices.GetUserId();
 
-                    var _mainCustomer = buildingContactRepository.GetMultiple(x => x.Building_Id == item.Id && x.IsMainContact == true).FirstOrDefault();
-                    if (_mainCustomer.Contact_Id != 0)
+                    var _mainCustomer = customerBuildingRepository.GetMultiple(x => x.Building_Id == item.Id && x.IsMainContact == true).FirstOrDefault();
+                    if (_mainCustomer.Customer_Id != 0)
                     {
-                        obj.CustomerId = _mainCustomer.Contact_Id ;
+                        obj.CustomerId = _mainCustomer.Customer_Id;
                     }
 
                     if (defaultType != null)
@@ -944,7 +945,14 @@ namespace Avalia.Urdal.API.Controllers
 
                     var newObj = _dBRepository.Add(obj);
                     createdOrderIds.Add(newObj.Id);
-                    foreach (var equipment in equipmentsRepository.GetMultiple(x=>x.Customer_Id== _mainCustomer.Contact_Id))
+
+                    //add OrderBuilding relation
+                    OrderBuilding orderBuilding = new OrderBuilding();
+                    orderBuilding.Order_Id = newObj.Id;
+                    orderBuilding.Building_Id = item.Id;
+                    orderBuildingRepository.Add(orderBuilding);
+
+                    foreach (var equipment in equipmentsRepository.GetMultiple(x=>x.Customer_Id== _mainCustomer.Customer_Id))
                     {
                         //add orderequipment relation
                         OrderEquipment orderEquipment = new OrderEquipment();
@@ -952,7 +960,8 @@ namespace Avalia.Urdal.API.Controllers
                         orderEquipment.Equipment_Id = equipment.Id;
                         orderEquipmentsRepository.Add(orderEquipment);
                     }
-                  
+
+                
                 }
             }
             if (createdOrderIds != null && createdOrderIds.Count > 0)
