@@ -277,17 +277,17 @@ namespace Avalia.Urdal.API.Controllers
                 obj = _dBRepository.Update(resourcePlanning);
             }
 
-            if(model.OrderPlanId != 0)
-            {
-                var planObj = _orderPlansRepository.GetById(model.OrderPlanId);
-                if(planObj != null)
-                {
-                    planObj.DateOn = obj.DateOn;
-                    planObj.StartAt = obj.StartAt;
-                    planObj.EndAt = obj.EndAt;
-                    _orderPlansRepository.Update(planObj);
-                }
-            }
+            //if(model.OrderPlanId != 0)
+            //{
+            //    var planObj = _orderPlansRepository.GetById(model.OrderPlanId);
+            //    if(planObj != null)
+            //    {
+            //        planObj.DateOn = obj.DateOn;
+            //        planObj.StartAt = obj.StartAt;
+            //        planObj.EndAt = obj.EndAt;
+            //        _orderPlansRepository.Update(planObj);
+            //    }
+            //}
 
             return obj;
         }
