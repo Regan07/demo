@@ -1,4 +1,5 @@
-﻿using Avalia.Urdal.DTO.Offer;
+﻿using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DTO.Offer;
 using Dapper;
 using Microsoft.Extensions.Configuration;
 using System;
@@ -14,10 +15,16 @@ namespace Avalia.Urdal.DAL.Offer
     {
         private IDbConnection _con;
         private readonly IConfiguration _configuration;
-        public OfferProcedureRepository(IConfiguration configuration)
+        private readonly ITenantProvider _tenantProvider;
+        public OfferProcedureRepository(IConfiguration configuration,
+            ITenantProvider tenantProvider)
         {
             _configuration = configuration;
-            _con = new SqlConnection(_configuration.GetConnectionString("DatabaseConnString"));
+            _tenantProvider = tenantProvider;
+            string connString = _configuration.GetConnectionString("DatabaseConnString");
+            string dbName = _tenantProvider.GetDBName();
+            connString = string.Format(connString, dbName);
+            _con = new SqlConnection(connString);
         }
         public List<OfferPaginationModel> GetList(DynamicParameters parameters)
         {
