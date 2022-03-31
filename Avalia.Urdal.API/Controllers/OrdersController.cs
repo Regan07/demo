@@ -1307,6 +1307,16 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
+        [HttpPost]
+        [Route("create_order_from_offer/{offer_id}")]
+        public ActionResult<Order> CreateFromOffer(
+            [FromServices] IOfferServices offerServices,
+            int offer_id)
+        {
+            var nextOrderNumber = getNumber();
+            return offerServices.CreateOrderFromOffer(offer_id, nextOrderNumber);
+        }
+
         [HttpDelete("{id}")]
         public ActionResult<bool> Delete(
             [FromServices] IDBRepository<OrderEquipment> orderEquipmentRepo,

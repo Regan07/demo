@@ -611,8 +611,6 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Building_Id { get; set; }
         public virtual int Contact_Id { get; set; }
         public virtual bool? IsMainContact { get; set; }
-        public virtual DateTime? Last_visit { get; set; }
-        public virtual DateTime? Building { get; set; }
     }
 
     /// <summary>
