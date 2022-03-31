@@ -51,7 +51,7 @@ namespace Avalia.Urdal.API.Controllers
 
             var allPlans = _dBRepository.GetAll();
             var allUsers = usersRepository.GetAll();
-            var allPlannedDates = _orderPlansRepository.GetAll();
+            var allPlannedDates = _orderPlansRepository.GetMultiple(x =>x.DateOn.Date >= filter.Start.Date && x.DateOn.Date <= filter.End.Date);
 
             List<Order> selectedOrders = new List<Order>();
 
