@@ -952,7 +952,7 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         if (item.ServiceInterval != 0)
                         {
-                            item.Planned_Visit = DateTime.UtcNow.AddDays((double)item.ServiceInterval);
+                            item.Planned_Visit = DateTime.UtcNow.AddMonths((int)item.ServiceInterval);
                         }
                     }
                     buildingRepository.Update(item);
