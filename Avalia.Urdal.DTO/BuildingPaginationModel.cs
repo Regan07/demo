@@ -24,6 +24,6 @@ namespace Avalia.Urdal.DTO
         public string Customer_Name { get; set; }
         public int? CustomerId { get; set; }
         public DateTime? Planned_Visit { get; set; }
-        public DateTime? Next_Visit { get; set; }
+        public DateTime? Last_visit { get; set; }
     }
 }
