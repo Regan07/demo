@@ -6,6 +6,7 @@ using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 
@@ -55,7 +56,33 @@ namespace Avalia.Urdal.API.Controllers
                 return NotFound();
             }
         }
+        [HttpPost]
+        [Route("set_as_main_customer/{id}/{contactId}")]
+        public ActionResult<ResultBase> SetAsMainCustomer(int id, int contactId)//Building id
+        {
+            try
+            {
+                var existingRecords = _dBRepository.GetMultiple(x => x.Building_Id == id);
+                foreach (var item in existingRecords)
+                {
+                    if (item.Id == contactId)
+                    {
+                        item.IsMainContact = true;
+                    }
+                    else
+                    {
+                        item.IsMainContact = false;
+                    }
+                    _dBRepository.Update(item);
+                }
+                return new ResultBase { status = true, errorCode =0, errorMessage ="saved" };
+            }
+            catch (Exception ex)
+            {
 
+                return new ResultBase { status = false, errorCode = 1, errorMessage =ex.Message};
+            }
+        }
         [HttpPost]
         [Route("bulk_save/{id}")]
         public ActionResult<List<BuildingContact>> BulkSave(int id, BulkSave model)//Building id
