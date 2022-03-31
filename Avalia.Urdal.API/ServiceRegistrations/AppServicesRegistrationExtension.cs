@@ -68,6 +68,7 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             //offer
             services.AddScoped<IOfferProcedureRepository, OfferProcedureRepository>();
             services.AddScoped<IOfferOrderOverviewService, OfferOrderOverviewService>(); 
+            services.AddScoped<IOfferServices, OfferServices>();
         }
  }
 }

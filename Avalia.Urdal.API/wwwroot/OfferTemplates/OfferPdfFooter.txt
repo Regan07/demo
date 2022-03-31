@@ -1,0 +1,50 @@
+﻿<!DOCTYPE html>
+<html>
+    <head>
+        <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+        <style>
+            html {
+              font-family: 'Roboto', sans-serif;
+              font-size: 14px;
+            }
+        </style>
+    </head>
+    <body>
+        <form id="firstPage">
+            <table align="center" border="0" cellpadding="4" cellspacing="0" class="table bordertop table-bordered table-hover custom-table rep-style" height="20px" width="100%">
+                <tbody>
+                  <tr width="100%">
+                    <td width="20%"><b>Adresse</b></td>
+                    <td width="20%"><b>Telefon</b></td>
+                    <td width="20%"><b>Hovedkontor</b></td>
+                  </tr>
+                  <tr width="100%">
+                    <td width="20%">{{company_name}}</td>
+                    <td width="20%">{{contact_telephone}}</td>
+                    <td width="20%">{{company_name}}</td>
+                  </tr>
+                  <tr width="100%">
+                    <td width="20%">{{street_name}}</td>
+                    <td width="20%"></td>
+                    <td width="20%"></td>
+                  </tr>
+                  <tr width="100%">
+                    <td width="20%">{{city}} {{post}}</td>
+                    <td width="20%"><b>E-post/nettside</b></td>
+                    <td width="20%"><b>Organisasjonsnr</b></td>
+                  </tr>
+                  <tr width="100%">
+                    <td width="20%"><b></b></td>
+                    <td width="20%">{{contact_email}}</td>
+                    <td width="20%">{{organization_number}}</td>
+                  </tr>
+                  <tr width="100%">
+                    <td width="20%"></td>
+                    <td width="20%">{{website}}</td>
+                    <td width="20%">Foretaksregisteret</td>
+                  </tr>
+              </tbody>
+            </table>
+         </form>
+    </body>
+</html>
