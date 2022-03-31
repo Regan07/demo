@@ -1,6 +1,12 @@
 Go
+ IF NOT EXISTS(SELECT 1 FROM sys.columns 
+          WHERE Name = N'Approved_By'
+          AND Object_ID = Object_ID(N'[Hour]'))
+BEGIN
 ALTER TABLE [Hour]
 ADD  Approved_By int null,Approved_At datetime null
+
+END
 
 GO
 ALTER PROCEDURE [dbo].[P_GetHoursWithFiltersInDetails]

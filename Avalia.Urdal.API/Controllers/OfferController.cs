@@ -303,7 +303,7 @@ namespace Avalia.Urdal.API.Controllers
                 offerOpenApiLink.OfferId = obj.Id;
                 offerOpenApiLink.SentAt = DateTime.Now;
 
-                string linkAsStr = JsonConvert.SerializeObject(obj);
+                string linkAsStr = JsonConvert.SerializeObject(offerOpenApiLink);
                 string linkAsBase64Str = CommonHelper.Base64Encode(linkAsStr);
 
                 //generate the pdf
