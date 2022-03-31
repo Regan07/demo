@@ -259,7 +259,33 @@ namespace Avalia.Urdal.API.Controllers
                 return NotFound();
             }
         }
+        [HttpPost]
+        [Route("set_as_main_customer/{id}/{contactId}")]
+        public ActionResult<ResultBase> SetAsMainCustomer(int id, int contactId)//Building id
+        {
+            try
+            {
+                var existingRecords = _dBRepository.GetMultiple(x => x.Building_Id == id);
+                foreach (var item in existingRecords)
+                {
+                    if (item.Id == contactId)
+                    {
+                        item.IsMainContact = true;
+                    }
+                    else
+                    {
+                        item.IsMainContact = false;
+                    }
+                    _dBRepository.Update(item);
+                }
+                return new ResultBase { status = true, errorCode = 0, errorMessage = "saved" };
+            }
+            catch (Exception ex)
+            {
 
+                return new ResultBase { status = false, errorCode = 1, errorMessage = ex.Message };
+            }
+        }
         private void addBuildingHistory(int buildingId, List<CustomerBuilding> buildings)
         {
             var existingObjs = _buildingHistoryRepository.GetMultiple(x => x.Building_Id == buildingId);

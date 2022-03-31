@@ -398,6 +398,9 @@
     <None Update="Migrations\184_add_orderplan_table.sql">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
+    <None Update="Migrations\191_modify_CustomerBuilding_table.sql">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
     <None Update="Migrations\190_modify_hours_report_proc.sql">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>

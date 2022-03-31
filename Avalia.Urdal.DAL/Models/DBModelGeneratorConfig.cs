@@ -878,6 +878,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Customer_Id { get; set; }
         public virtual int Building_Id { get; set; }
         public virtual string Contacts { get; set; }
+        public virtual bool? IsMainContact { get; set; }
     }
 
     /// <summary>
