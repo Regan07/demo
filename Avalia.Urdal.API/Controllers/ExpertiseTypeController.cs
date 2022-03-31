@@ -18,6 +18,7 @@ namespace Avalia.Urdal.API.Controllers
     [ServiceFilter(typeof(WebVersionCheckingFilter))]
     [Route("api/[controller]")]
     [ApiController]
+    [Authorize]
     public class ExpertiseTypeController : ControllerBase
     {
         private readonly IDBRepository<ExpertiseType> _commonManipulations;

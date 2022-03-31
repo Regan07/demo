@@ -1,0 +1,46 @@
+﻿using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO.Offer;
+using System;
+using System.Collections.Generic;
+
+namespace Avalia.Urdal.API.Models
+{
+    public class OfferWrapper
+    {
+
+    }
+
+    public class OfferDetailViewModel
+    {
+        public Offer Offer { get; set; }
+        public List<OfferOrderOverviewViewModel> OfferOverviews { get; set; }
+        public Customer Customer { get; set; }
+        public CustomerAddress CustomerAddress { get; set; }
+        public CommonSetting CommonSetting { get; set; }
+    }
+
+    public class OfferOpenApiModel
+    {
+        public string AuthToken { get; set; }
+        public string DeclinedComments { get; set; }
+    }
+
+    public class OfferOpenApiLink
+    {
+        public int OfferId { get; set; }
+        public int TenantId { get; set; }
+        public string CustomerDomain { get; set; }
+        public DateTime SentAt { get; set; }
+    }
+
+    public class OfferOpenApiLinkWithDBName : OfferOpenApiLink
+    {
+        public string DbName { get; set; }
+    }
+
+    public class OfferSendModel
+    {
+        public int OfferId { get; set;}
+        public string HtmlContent { get; set; }
+    }
+}

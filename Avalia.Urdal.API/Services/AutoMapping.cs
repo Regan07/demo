@@ -32,6 +32,10 @@ namespace Avalia.Urdal.API.Services
             CreateMap<TripletexOrder, TripletexOrderWithOrderLines>();
             CreateMap<Tenant, TenantViewModel>();
             CreateMap<TenantViewModel, Tenant>();
+            CreateMap<ResourcePlanning, ResourcePlanningViewModel>();
+            CreateMap<OrderPlan, ResourcePlanningViewModel>();
+            CreateMap<OfferProduct, OrderProduct>();
+            CreateMap<OfferOrderOverview, OrderOverview>();
         }
     }
 }

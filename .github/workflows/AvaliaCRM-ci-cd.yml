@@ -171,4 +171,26 @@ jobs:
         Copy-Item -Path $migrationFilesPath\* -Destination $pathToAppMigrations_JE -Recurse -Force
         Copy-Item -Path $buildPath\$envFile_JE -Destination $pathToApp_JE\appsettings.json -Recurse -Force
         Remove-Item -Path $pathToApp_JE\app_offline.htm
+        # start RE
+        $envFile_RE = 'app_settings\novap_digital\appsettings.RE.json'
+        $pathToApp_RE = 'C:\inetpub\wwwroot\digitool-web-apps\novapdigital\RE\api'
+        $pathToAppMigrations_RE = 'C:\inetpub\wwwroot\digitool-web-apps\novapdigital\RE\api\Migrations'
+        Remove-Item -Path $pathToApp_RE\app_offline.htm -ErrorAction Ignore
+        New-Item -Path $pathToApp_RE -Name "app_offline.htm" -ItemType "file"
+        Start-Sleep -s 10
+        Copy-Item -Path $buildPath\* -Destination $pathToApp_RE -Exclude $exclude -Recurse -Force
+        Copy-Item -Path $migrationFilesPath\* -Destination $pathToAppMigrations_RE -Recurse -Force
+        Copy-Item -Path $buildPath\$envFile_RE -Destination $pathToApp_RE\appsettings.json -Recurse -Force
+        Remove-Item -Path $pathToApp_RE\app_offline.htm
+        # start AVALIA
+        $envFile_AVALIA = 'app_settings\novap_digital\appsettings.Avalia.json'
+        $pathToApp_AVALIA = 'C:\inetpub\wwwroot\digitool-web-apps\novapdigital\AVALIA\api'
+        $pathToAppMigrations_AVALIA = 'C:\inetpub\wwwroot\digitool-web-apps\novapdigital\AVALIA\api\Migrations'
+        Remove-Item -Path $pathToApp_AVALIA\app_offline.htm -ErrorAction Ignore
+        New-Item -Path $pathToApp_AVALIA -Name "app_offline.htm" -ItemType "file"
+        Start-Sleep -s 10
+        Copy-Item -Path $buildPath\* -Destination $pathToApp_AVALIA -Exclude $exclude -Recurse -Force
+        Copy-Item -Path $migrationFilesPath\* -Destination $pathToAppMigrations_AVALIA -Recurse -Force
+        Copy-Item -Path $buildPath\$envFile_AVALIA -Destination $pathToApp_AVALIA\appsettings.json -Recurse -Force
+        Remove-Item -Path $pathToApp_AVALIA\app_offline.htm
         

@@ -10,6 +10,7 @@ using System.Threading.Tasks;
 using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services.CommonSettings;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
@@ -50,7 +51,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<OrderParticipantStatu> _orderParticipantStatusRepository;
         private readonly ISyncForIntegrations _syncForIntegrations;
         private readonly ISharePointFolderServices _sharePointFolderServices;
-
+        private readonly ICommonSettingService _commonSettingService;
         private int userId = 0;
         public OrdersController(IDBRepository<Order> dBRepository,
             IDBRepository<Product> productRepo,
@@ -66,7 +67,8 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<OrderOverview> orderOverviewRepository,
             ISharePointFolderServices sharePointFolderServices,
             IDBRepository<OrderParticipantStatu> orderParticipantStatusRepository,
-            ISyncForIntegrations syncForIntegrations
+            ISyncForIntegrations syncForIntegrations,
+            ICommonSettingService commonSettingService
            )
         {
             _dBRepository = dBRepository;
@@ -85,6 +87,7 @@ namespace Avalia.Urdal.API.Controllers
             _orderParticipantStatusRepository = orderParticipantStatusRepository;
             _syncForIntegrations = syncForIntegrations;
             userId = _authServices.GetUserId();
+            _commonSettingService = commonSettingService;
         }
 
         [HttpGet]
@@ -831,6 +834,7 @@ namespace Avalia.Urdal.API.Controllers
             var obj = _dBRepository.GetSingle(x => x.Id == id);
             if (obj != null)
             {
+                order.Number = obj.Number;
                 order = validateResponsibleStatus(order);
 
                 if (order.Participant == "[]" || string.IsNullOrEmpty(order.Participant))
@@ -1149,6 +1153,16 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
+        [HttpPost]
+        [Route("create_order_from_offer/{offer_id}")]
+        public ActionResult<Order> CreateFromOffer(
+            [FromServices] IOfferServices offerServices,
+            int offer_id)
+        {
+            var nextOrderNumber = getNumber();
+            return offerServices.CreateOrderFromOffer(offer_id, nextOrderNumber);
+        }
+
         [HttpDelete("{id}")]
         public ActionResult<bool> Delete(
             [FromServices] IDBRepository<OrderEquipment> orderEquipmentRepo,
@@ -1386,13 +1400,23 @@ namespace Avalia.Urdal.API.Controllers
             List<OrderReportResult> results = new List<OrderReportResult>();
             var getAllOrders = _dBRepository.GetAll();
             var getAllProducts = _productRepo.GetAll();
+            var commanSetting = _commonSettingService.Get();
             if (request != null)
             {
                 if (request.Project_Id != null && request.Project_Id != 0)
                 {
                     if (request.Include_Sub_Project==false)
                     {
+                        //if ((bool)commanSetting.HasProjectModule)
+                        //{
+                        //    getAllOrders = getAllOrders.Where(x => x.Project_Id == request.Project_Id).ToList();
+                        //}
+                        //else
+                        //{
+                        //    getAllOrders = getAllOrders.Where(x => x.Id == request.Project_Id).ToList();
+                        //}
                         getAllOrders = getAllOrders.Where(x => x.Id == request.Project_Id).ToList();
+
                     }
                     else if (request.Include_Sub_Project)
                     {

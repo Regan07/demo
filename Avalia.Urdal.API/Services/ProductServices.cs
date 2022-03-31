@@ -558,10 +558,14 @@ namespace Avalia.Urdal.API.Services
 
                         {
                             //Supplier_Id
-                            var value = cells[$"L{row}"].Text.Trim();
+                            var value = cells[$"L{row}"].Text;
                             if (!string.IsNullOrEmpty(value))
                             {
-                                var obj = suppliers.FirstOrDefault(x => x.Name == value);
+                                var obj = suppliers.FirstOrDefault(x => x.Name == value);// It is old one and not working properly 
+                                if (obj == null)//with trim
+                                {
+                                    obj = suppliers.FirstOrDefault(x => x.Name == value.Trim());// It is old one and not working properly 
+                                }
                                 if (obj != null)
                                 {
                                     model.Supplier_Id = obj.Id;
