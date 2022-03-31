@@ -1,6 +1,12 @@
 Go
+ IF NOT EXISTS(SELECT 1 FROM sys.columns 
+          WHERE Name = N'Salary_Hours_State'
+          AND Object_ID = Object_ID(N'[Hour]'))
+BEGIN
 ALTER TABLE [Hour]
 ADD Salary_Hours_State varchar(20) null, Salary_Approved_By int null,Salary_Approved_At datetime null
+
+END
 Go
 ALTER PROCEDURE [dbo].[P_GetHoursWithFiltersInDetails]  
     -- Add the parameters for the stored procedure here  
