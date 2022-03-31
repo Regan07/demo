@@ -947,12 +947,12 @@ namespace Avalia.Urdal.API.Controllers
                     createdOrderIds.Add(newObj.Id);
 
                     //set Visit date and time
-                    item.Planned_Visit = DateTime.UtcNow;
+                    item.Last_visit = DateTime.UtcNow;
                     if (item.ServiceInterval != null)
                     {
                         if (item.ServiceInterval != 0)
                         {
-                            item.Next_Visit = DateTime.UtcNow.AddDays((double)item.ServiceInterval);
+                            item.Planned_Visit = DateTime.UtcNow.AddDays((double)item.ServiceInterval);
                         }
                     }
                     buildingRepository.Update(item);
