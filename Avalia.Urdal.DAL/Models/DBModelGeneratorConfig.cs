@@ -1085,6 +1085,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string SharePoint_Id { get; set; }
         public virtual string SharePoint_Link { get; set; }
         public virtual string DeclinedComments { get; set; }
+        public virtual int? OrderId { get; set; }
     }
 
     /// <summary>
@@ -1837,6 +1838,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Tripletex_Id { get; set; }
         public virtual string Tripletex_Url { get; set; }
         public virtual bool? OccurOnSpecificDays { get; set; }
+        public virtual int? OfferId { get; set; }
     }
 
     /// <summary>
