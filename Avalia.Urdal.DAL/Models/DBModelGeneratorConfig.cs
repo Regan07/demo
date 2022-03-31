@@ -403,31 +403,6 @@ namespace Avalia.Urdal.DAL.Models
 
 
     /// <summary>
-    /// A class which represents the CoBuilderConfiguration table.
-    /// </summary>
-    [Table("CoBuilderConfiguration", Schema = "dbo")]
-    public partial class CoBuilderConfiguration
-    {
-
-    
-    [Key]
-    
-    [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-        public virtual int Id { get; set; }
-
-        public virtual string ApiUrl { get; set; }
-
-        public virtual string UserName { get; set; }
-
-        public virtual string Password { get; set; }
-
-        public virtual string APIKey { get; set; }
-
-
-    }
-
-
-    /// <summary>
     /// A class which represents the InvoiceAttachment_File table.
     /// </summary>
     [Table("InvoiceAttachment_File", Schema = "dbo")]

@@ -5,6 +5,7 @@ using Avalia.Urdal.API.Services.OfferServcies.OfferOrderOverviewServices;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Dapper;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
@@ -15,6 +16,7 @@ using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
 {
+    [Authorize]
     [ServiceFilter(typeof(WebVersionCheckingFilter))]
     [Route("api/[controller]")]
     [ApiController]
@@ -53,9 +55,11 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("query")]
-        public ActionResult<dynamic> Query([FromServices] IPDOData<OfferOrderOverview> pDOData, PDOQuery query)//, Query query
+        public ActionResult<dynamic> Query(
+             [FromServices] ITenantProvider tenantProvider,
+            [FromServices] IPDOData<OfferOrderOverview> pDOData, PDOQuery query)//, Query query
         {
-            var result = pDOData.Run(query);
+            var result = pDOData.Run(tenantProvider.GetDBName(), query);
             return result;
         }
 
