@@ -85,7 +85,7 @@ namespace Avalia.Urdal.API
                     In = "header",
                     Name = "Authorization",
                     Type = "apiKey"
-                });
+                }); 
 
                 c.OperationFilter<SecurityRequirementsOperationFilter>();
             });

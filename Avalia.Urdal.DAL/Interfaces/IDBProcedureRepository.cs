@@ -39,6 +39,7 @@ namespace Avalia.Urdal.DAL.Interfaces
         InvoiceResultEHF GetInvoiceEHFResult(DynamicParameters parameters);
         List<OrderPaginationModel> GetMyOrders(DynamicParameters parameters);
         List<OrderPaginationModel> GetMyOrdersWithGlobalState(DynamicParameters parameters);
+        List<OrderPaginationModel> GetMyProjectsWithGlobalState(DynamicParameters parameters);
         List<OrderPaginationModel> GetOrders(DynamicParameters parameters);
         List<OrderPaginationModelWithCompleted> GetMyOrdersIncludingCompleted(DynamicParameters parameters);
         List<OrderOverviewViewModel> GetOrderOverviewView(DynamicParameters parameters);

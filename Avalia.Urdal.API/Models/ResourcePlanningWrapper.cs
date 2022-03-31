@@ -1,0 +1,26 @@
+﻿using Avalia.Urdal.DAL.Models;
+using System;
+using System.Collections.Generic;
+
+namespace Avalia.Urdal.API.Models
+{
+    public class ResourcePlanningWrapper
+    {
+    }
+
+    public class ResourcePlanningFilter
+    {
+        public DateTime Start { get; set; }
+        public DateTime End { get; set; }
+        public List<int> Employees { get; set; }
+        public bool Show_UnAssigned { get; set; }
+    }
+
+    public class ResourcePlanningViewModel : ResourcePlanning
+    {
+        public string OrderNumber { get; set; }
+        public string OrderName { get; set; }
+        public string EmployeeColor { get; set; }
+        public bool CanChangeDate { get; set; }
+    }
+}

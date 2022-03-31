@@ -1,0 +1,478 @@
+﻿using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.API.Helpers;
+using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.API.Services.OfferServcies.OfferOrderOverviewServices;
+using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DAL.Offer;
+using Avalia.Urdal.DTO.Offer;
+using Dapper;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Configuration;
+using Newtonsoft.Json;
+using ProcessDrive.Libs.PDOData;
+using ProcessDrive.Libs.PDOData.Models;
+using Shark.PdfConvert;
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+using static Avalia.Urdal.API.Models.PaginationWrapper;
+
+namespace Avalia.Urdal.API.Controllers
+{
+    [Authorize]
+    [ServiceFilter(typeof(WebVersionCheckingFilter))]
+    [Route("api/[controller]")]
+    [ApiController]
+    public class OfferController : Controller
+    {
+        private readonly IDBRepository<Offer> _offerRepository;
+        private readonly IErrorTrackerService _errorTrackerService;
+        private readonly ISharePointFolderServices _sharePointFolderServices;
+        private readonly IOfferOrderOverviewService _offerOrderOverviewService;
+        private readonly IAuthServices _authServices;
+        private readonly IDBRepository<User> _usersRepository;
+        private readonly IConfiguration _configuration;
+        private readonly IHostingEnvironment _hostingEnvironment;
+        private int userId = 0;
+        public OfferController(IDBRepository<Offer> offerRepository,
+            IAuthServices authServices, IErrorTrackerService errorTrackerService,
+              ISharePointFolderServices sharePointFolderServices,
+              IOfferOrderOverviewService offerOrderOverviewService,
+            IDBRepository<User> usersRepository,
+            IConfiguration configuration,
+            IHostingEnvironment hostingEnvironment
+            )
+        {
+            _configuration = configuration;
+            _offerRepository = offerRepository;
+            _authServices = authServices;
+            _errorTrackerService = errorTrackerService;
+            _usersRepository = usersRepository;
+            _sharePointFolderServices = sharePointFolderServices;
+            _offerOrderOverviewService = offerOrderOverviewService;
+            _hostingEnvironment = hostingEnvironment;
+
+            userId = _authServices.GetUserId();
+        }
+
+        [HttpGet]
+        public ActionResult<List<Offer>> Get()
+        {
+            return _offerRepository.GetAll().OrderBy(x => x.Name).ToList();
+        }
+
+        [HttpGet("{id}")]
+        public ActionResult<Offer> Get(int id)
+        {
+            var obj = _offerRepository.GetSingle(x => x.Id == id);
+            if (obj != null)
+            {
+                return obj;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpPost]
+        [Route("query")]
+        public ActionResult<dynamic> Query([FromServices] IPDOData<Offer> pDOData, PDOQuery query)//, Query query
+        {
+            var result = pDOData.Run(query);
+            return result;
+        }
+
+        [HttpPost]
+        [Route("paginate_filter")]
+        public ActionResult<PaginationResponse<OfferPaginationModel>> PaginateAndFilter(
+         [FromServices] IOfferProcedureRepository dBProcedureRepository,
+         OfferPaginationRequest paginationRequest)
+        {
+            int start = 0;
+            int length = 10;
+            string searchTerm = string.Empty;
+
+            int sortOrder = 0;//0 - ASC , 1 - DESC
+            if (paginationRequest.descending)
+            {
+                sortOrder = 1;
+            }
+
+            start = paginationRequest.page;
+            length = paginationRequest.rowsPerPage;
+
+            if (!string.IsNullOrEmpty(paginationRequest.search))
+            {
+                searchTerm = paginationRequest.search;
+            }
+
+            DynamicParameters parameters = new DynamicParameters();
+            parameters.Add("@customerid", paginationRequest.CustomerId);
+            parameters.Add("@search", searchTerm);
+
+            //restrict controlled & invoiced status orders to technician
+            var userObj = _usersRepository.GetSingle(x => x.Id == userId);
+            if (paginationRequest.CustomerId == 0 &&
+                (paginationRequest.Status == null || paginationRequest.Status.Count == 0)
+                && userObj != null && userObj.Role_Id == Constants.USER_ROLE_TECHNICIAN)
+            {
+                if (paginationRequest.Status == null)
+                {
+                    paginationRequest.Status = new List<int>();
+                }
+                paginationRequest.Status.Add(Constants.CUSTOMER_ORDER_STATE_TO_BE_ASSIGNED);
+                paginationRequest.Status.Add(Constants.CUSTOMER_ORDER_STATE_ONGOING);
+                paginationRequest.Status.Add(Constants.CUSTOMER_ORDER_STATE_COMPLETED);
+            }
+
+            string status = string.Empty;
+            if (paginationRequest.Status != null && paginationRequest.Status.Count > 0)
+            {
+                status = string.Join(",", paginationRequest.Status.Select(x => x.ToString()));
+            }
+            parameters.Add("@status", status);
+
+            PaginationResponse<OfferPaginationModel> orderPaginationResult = new PaginationResponse<OfferPaginationModel>();
+            orderPaginationResult.total = dBProcedureRepository.GetPaginationCount(parameters);
+
+            if (length <= 0)
+            {
+                length = orderPaginationResult.total;
+            }
+
+            if (length == 0)
+            {
+                length = 1;//for safety
+            }
+
+            int offset = (start * length) - length;
+            if (offset < 0)
+            {
+                offset = 0;
+            }
+
+            parameters.Add("@offset", offset);
+            parameters.Add("@limit", length);
+
+            parameters.Add("@sortcolumn", paginationRequest.sortBy);
+            parameters.Add("@order", sortOrder);
+
+            orderPaginationResult.items = dBProcedureRepository.GetList(parameters);
+            return orderPaginationResult;
+        }
+        [HttpPost]
+        public ActionResult<Offer> Post(Offer obj)
+        {
+            try
+            {
+                var allExistingObjs = _offerRepository.GetAll();
+                if (allExistingObjs.Any(x => x.Number == obj.Number))
+                {
+                    throw new Exception("Offer med samme nummer eksisterer allerede!");
+                }
+                obj.Updated_By = _authServices.GetUserId();
+                obj.Updated_On = DateTime.Now;
+                obj.Created_By = _authServices.GetUserId();
+                obj.Created_On = DateTime.Now;
+                obj.Number = getNumber();
+
+                var newObj = _offerRepository.Add(obj);
+                SyncProjectFolder(newObj);
+                return newObj;
+            }
+            catch (Exception ex)
+            {
+                _errorTrackerService.LogError(ex, this.GetType().Name + " at POST ", ErrorPriority.Severe);
+                throw;
+            }
+        }
+        private Offer SyncProjectFolder(Offer request)
+        {
+            if (string.IsNullOrEmpty(request.SharePoint_Id))
+            {
+                request = _sharePointFolderServices.SyncOfferFolder(request);
+                _offerRepository.Update(request);
+            }
+
+            return request;
+        }
+        private int getNumber()
+        {
+            int numStarts = 0;
+
+            var allRecords = _offerRepository.GetAll();
+            if (allRecords != null && allRecords.Count > 0)
+            {
+                numStarts = (int)allRecords.Max(x => x.Number);
+            }
+
+            numStarts = numStarts + 1;
+
+            return numStarts;
+        }
+
+        [HttpPut("{id}")]
+        public ActionResult<Offer> Put(int id, Offer obj)
+        {
+            try
+            {
+                var allExistingObjs = _offerRepository.GetAll();
+                if (allExistingObjs.Any(x => x.Id != id && x.Number == obj.Number))
+                {
+                    throw new Exception("Offer med samme nummer eksisterer allerede!");
+                }
+                var existingObj = _offerRepository.GetSingle(x => x.Id == id);
+                if (obj != null)
+                {
+                    obj.Updated_By = _authServices.GetUserId();
+                    obj.Updated_On = DateTime.Now;
+                    var newObj = _offerRepository.Update(obj);
+                    SyncProjectFolder(obj);
+                    return newObj;
+                }
+                else
+                {
+                    return NotFound();
+                }
+            }
+            catch (Exception ex)
+            {
+                _errorTrackerService.LogError(ex, this.GetType().Name + " at PUT ", ErrorPriority.Severe);
+                throw;
+            }
+        }
+
+        [HttpGet]
+        [Route("get_offer_in_detail/{id}")]
+        public ActionResult<OfferDetailViewModel> GetOfferDetail(
+            [FromServices] IOfferOrderOverviewService dBProcedureRepository,
+            [FromServices] IDBRepository<Customer> customersRepository,
+            [FromServices] IDBRepository<CustomerAddress> customersAddressRepository,
+            [FromServices] IDBRepository<CommonSetting> commonSettingRepository,
+            int id
+            )
+        {
+            OfferDetailViewModel viewModel = new OfferDetailViewModel();
+
+            var offer = _offerRepository.GetById(id);
+            if (offer == null)
+            {
+                return NotFound();
+            }
+
+            viewModel.Offer = offer;
+
+            //get the orderoverview from proc
+            DynamicParameters dynamicParameters = new DynamicParameters();
+            dynamicParameters.Add("@Offer_Id", id);
+            viewModel.OfferOverviews = dBProcedureRepository.GetOrderOverviewView(dynamicParameters);
+            if (offer.Customer_Id != null)
+            {
+                viewModel.Customer = customersRepository.GetById(offer.Customer_Id ?? 0);
+                if (viewModel.Customer != null)
+                {
+                    viewModel.CustomerAddress = customersAddressRepository.GetSingle(x => x.Customer_Id == viewModel.Customer.Id && x.IsDefault != null && (bool)x.IsDefault);
+                    if (viewModel.CustomerAddress == null)
+                    {
+                        viewModel.CustomerAddress = customersAddressRepository.GetSingle(x => x.Customer_Id == viewModel.Customer.Id);
+                    }
+                }
+            }
+            viewModel.CommonSetting = commonSettingRepository.GetSingle(x => x.Id != 0);
+            return viewModel;
+        }
+
+        [HttpPost]
+        [Route("send_the_offer")]
+        public ActionResult<bool> SendTheOffer(
+            [FromServices] IDBRepository<Customer> customerRepository,
+            [FromServices] ISmtpConfiguration smtpConfiguration,//need to change this
+            [FromServices] IDBRepository<CommonSetting> commonSettingRepository,
+            OfferSendModel model)
+        {
+            var obj = _offerRepository.GetSingle(x => x.Id == model.OfferId);
+            if (obj != null)
+            {
+                //implement the logic to send the offer pdf mail
+                OfferOpenApiLink offerOpenApiLink = new OfferOpenApiLink();
+                offerOpenApiLink.TenantId = 0;
+                offerOpenApiLink.CustomerDomain = null;
+                offerOpenApiLink.OfferId = obj.Id;
+                offerOpenApiLink.SentAt = DateTime.Now;
+
+                string linkAsStr = JsonConvert.SerializeObject(offerOpenApiLink);
+                string linkAsBase64Str = CommonHelper.Base64Encode(linkAsStr);
+
+                //generate the pdf
+                string offerNumber = string.Empty;
+                if (obj.Number != null)
+                {
+                    offerNumber = obj.Number.ToString();
+                }
+
+                var commonSetting = commonSettingRepository.GetSingle(x => x.Id != 0);
+                if(commonSetting == null)
+                {
+                    commonSetting = new CommonSetting();
+                }
+
+                var pdfPath = GeneratePdfReport(model.HtmlContent, offerNumber, commonSetting);
+
+                string customerName = string.Empty;
+                var customerObj = customerRepository.GetById(obj.Customer_Id ?? 0);
+                if (customerObj != null)
+                {
+                    customerName = customerObj.Name;
+                }
+
+                if (customerObj == null || string.IsNullOrEmpty(customerObj.Email))
+                {
+                    throw new Exception("No email found to send offer!");
+                }
+
+                string webUrl = _configuration["WebUrl"];
+
+                var mailBodyFilePath = Path.Combine(_hostingEnvironment.WebRootPath, "MailTemplates", "OfferMailBody.txt");
+                var bodyContent = System.IO.File.ReadAllText(mailBodyFilePath);
+                bodyContent = bodyContent.Replace("{{customer_name}}", customerName);
+                string acceptLink = $"{webUrl}offermail_status?state=accepted&token={linkAsBase64Str}";
+                bodyContent = bodyContent.Replace("{accept_link}", acceptLink);
+                string declineLink = $"{webUrl}offermail_status?state=declined&token={linkAsBase64Str}";
+                bodyContent = bodyContent.Replace("{decline_link}", declineLink);
+
+                string subject = $"Tilbud {offerNumber}";
+                AttachmentModel attachmentModel = new AttachmentModel() { OriginalFileName = Path.GetFileName(pdfPath), PhysicalPath = pdfPath };
+                MailSender.SendMailAsync(smtpConfiguration, smtpConfiguration.From, new List<string> { customerObj.Email }, null, null,
+                                subject, bodyContent, new List<AttachmentModel> { attachmentModel });
+
+                obj.Status = Constants.OFFER_STATE_SENT;
+
+                _offerRepository.Update(obj);
+                return true;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpPost]
+        [Route("generate_pdf/{id}")]
+        public ActionResult<string> GeneratePdf(
+            [FromServices] IDBRepository<Customer> customerRepository,
+            [FromServices] IDBRepository<CommonSetting> commonSettingRepository,
+            int id,
+            HtmlContentModel htmlContent)
+        {
+            var obj = _offerRepository.GetSingle(x => x.Id == id);
+            if (obj != null)
+            {
+                string offerNumber = string.Empty;
+                if (obj.Number != null)
+                {
+                    offerNumber = obj.Number.ToString();
+                }
+
+                var commonSetting = commonSettingRepository.GetSingle(x => x.Id != 0);
+                if (commonSetting == null)
+                {
+                    commonSetting = new CommonSetting();
+                }
+                return Path.GetFileName(GeneratePdfReport(htmlContent.Content, offerNumber, commonSetting));
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        private string GeneratePdfReport(string content, string offerNumber, CommonSetting commonSetting)
+        {
+            string tempDir = CommonHelper.GetTempFolderPath();
+            string fileName = $"{offerNumber}.pdf";
+            string filePath = tempDir + fileName;
+
+
+            var footerTemplatePath = Path.Combine(_hostingEnvironment.WebRootPath, "OfferTemplates/OfferPdfFooter.txt");
+            var footerHtml = System.IO.File.ReadAllText(footerTemplatePath);
+
+            footerHtml = footerHtml.Replace("{{company_name}}", commonSetting.PartyName);
+            footerHtml = footerHtml.Replace("{{contact_telephone}}", commonSetting.ContactTelephone);
+            footerHtml = footerHtml.Replace("{{street_name}}", commonSetting.StreetName);
+            footerHtml = footerHtml.Replace("{{city}}", commonSetting.CityName);
+            footerHtml = footerHtml.Replace("{{post}}", commonSetting.PostalZone);
+            footerHtml = footerHtml.Replace("{{contact_email}}", commonSetting.ContactEmail);
+            footerHtml = footerHtml.Replace("{{organization_number}}", commonSetting.OrganizationNumber);
+            footerHtml = footerHtml.Replace("{{website}}", commonSetting.WebSite_Url);
+
+            string htmlContent = CommonHelper.Base64Decode(content);
+            PdfConvert.Convert(new PdfConversionSettings
+            {
+                Title = $"{_configuration["SystemName"]} Rapport",
+                Content = htmlContent,
+                OutputPath = filePath,
+                PdfToolPath = _configuration["WkHtmlExePath"],
+                PageFooterHtml = footerHtml
+            });
+
+            return filePath;
+        }
+
+        [HttpDelete("{id}")]
+        public ActionResult<bool> Delete(int id)
+        {
+            var obj = _offerRepository.GetSingle(x => x.Id == id);
+            if (obj != null)
+            {
+                return _offerRepository.Delete(obj);
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpDelete]
+        [Route("delete_multiple")]
+        public ActionResult<bool> DeleteMultiple(MultipleIntIds ids)
+        {
+            if (ids != null && ids.ids != null)
+            {
+                return _offerRepository.DeleteMultiple(x => ids.ids.Contains(x.Id));
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+        [HttpGet]
+        [Route("get_view/{order_id}/{invoicedFilter}")]
+        public ActionResult<List<OfferOrderOverviewViewModel>> GetView(
+         int offer_Id, int invoicedFilter)
+        {
+            DynamicParameters parameters = new DynamicParameters();
+            parameters.Add("@Offer_Id", offer_Id);
+            var _list = _offerOrderOverviewService.GetOrderOverviewView(parameters);
+            if (_list != null)
+            {
+                if (invoicedFilter == 1)//Invoiced
+                {
+                    return _list.Where(x => x.Invoiced != null).ToList();
+                }
+                else if (invoicedFilter == 2)//Not Invoiced
+                {
+                    return _list.Where(x => x.Invoiced == null).ToList();
+                }
+            }
+            return _list;//ALL
+            //return _orderOverviewServices.GetOverView(order_id);
+        }
+    }
+}

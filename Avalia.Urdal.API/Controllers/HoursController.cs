@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Net;
 using System.Threading.Tasks;
 using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
@@ -132,7 +133,7 @@ namespace Avalia.Urdal.API.Controllers
             else
             {
                 parameters.Add("@fromdate", filter.Start != null ? CommonHelper.GetSQLDateTime((DateTime)filter.Start) : CommonHelper.GetSQLDateTime(DateTime.Now.AddYears(-20)));//take last 20 years if date is null
-                parameters.Add("@tilldate", filter.End != null ? CommonHelper.GetSQLDateTime((DateTime)filter.End) : CommonHelper.GetSQLDateTime(DateTime.Now.AddYears(1)));//add 1 year if date is null
+                parameters.Add("@tilldate", filter.End != null ? CommonHelper.GetSQLDateTime((DateTime)filter.End.Value.AddDays(1)) : CommonHelper.GetSQLDateTime(DateTime.Now.AddYears(1)));//add 1 year if date is null
             }
 
             string orders = string.Empty;
@@ -294,6 +295,10 @@ namespace Avalia.Urdal.API.Controllers
 
                         }
                     }
+                    else
+                    {
+                        results.Add(item);
+                    }
                 }
                 else
                 {
@@ -321,7 +326,7 @@ namespace Avalia.Urdal.API.Controllers
             else
             {
                 parameters.Add("@fromdate", filter.Start != null ? CommonHelper.GetSQLDateTime((DateTime)filter.Start) : CommonHelper.GetSQLDateTime(DateTime.Now.AddYears(-20)));//take last 20 years if date is null
-                parameters.Add("@tilldate", filter.End != null ? CommonHelper.GetSQLDateTime((DateTime)filter.End) : CommonHelper.GetSQLDateTime(DateTime.Now.AddYears(1)));//add 1 year if date is null
+                parameters.Add("@tilldate", filter.End != null ? CommonHelper.GetSQLDateTime((DateTime)filter.End.Value.AddDays(1)) : CommonHelper.GetSQLDateTime(DateTime.Now.AddYears(1)));//add 1 year if date is null
             }
             string orders = string.Empty;
             if (filter.Orders != null && filter.Orders.Count > 0)
@@ -339,7 +344,7 @@ namespace Avalia.Urdal.API.Controllers
 
             //_authServices.GetUserId();
             hours = _dBProcedureManipulations.GetHoursWithFilters(parameters);
-            hours = hours.Where(x => x.State != "not_delivered").ToList();
+         //   hours = hours.Where(x => x.State != "not_delivered").ToList();
             //var _checkPM= ordersRepository.GetById()
             if (!_authServices.IsAdmin())
             {
@@ -432,7 +437,14 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
             }
+            if (obj.AbsenceType_Id != null)
+            {
+                if (obj.AbsenceType_Id > 0)
+                {
+                    obj.To_Invoice = 0;
+                }
 
+            }
             if (obj.User_Id == null || obj.User_Id == 0)
             {
                 throw new Exception("Hour entry can not be added without user.");
@@ -506,7 +518,14 @@ namespace Avalia.Urdal.API.Controllers
                         
                     }
                 }
+                if (newObj.AbsenceType_Id != null)
+                {
+                    if (newObj.AbsenceType_Id > 0)
+                    {
+                        newObj.To_Invoice = 0;
+                    }
 
+                }
                 if (obj.AbsenceType_Id !=null)
                 {
                     newObj = getTotalWorkingHours_After_Holidays(newObj);
@@ -528,7 +547,99 @@ namespace Avalia.Urdal.API.Controllers
                 return NotFound();
             }
         }
+        [HttpPost]
+        [Route("check_record")]
+        public ActionResult<ResultBase> CheckRecord(
+          Hour obj)
+        {
+           Hour existingRecord = new Hour();
+            var userId = obj.User_Id;
+            DateTime startDate = (DateTime)obj.Start_Date;
+            DateTime endDate = (DateTime)obj.End_Date;
+            List<Hour> oldHours = new List<Hour>();
+            if (obj.AbsenceType_Id != null && obj.AbsenceType_Id != 0)
+            {
+                
+                oldHours = _dBRepository.GetMultiple(x => x.User_Id == userId && x.Start_Date.Value.Date.Year >= startDate.Date.Year && x.Start_Date.Value.Date.Month >= startDate.Date.AddMonths(-1).Month);
+                if (oldHours == null)
+                {
+                    var Todays = (obj.End_Date.Value.Date - obj.Start_Date.Value.Date);
+                    int _days = Todays.Days;
+                    if (_days == 0)
+                    {
+                        if ((obj.Amount) > 8)
+                        {
+                            return new ResultBase { status = false, errorCode = 2, errorMessage = obj.Start_Date.ToString() };
+                        }
+                    }
+                }
 
+                    DateTime _tmpStartDate = DateTime.Now;
+                    DateTime _tmpEndTime = DateTime.Now;
+                    foreach (var item in oldHours)
+                    {
+                        var Todays = (item.End_Date.Value.Date - item.Start_Date.Value.Date);
+                        int _days = Todays.Days;
+                        _tmpStartDate = (DateTime)item.Start_Date;
+                            if (_days == 0)//if start and end date is same
+                            {
+                                _days = 1;
+                            }
+                            if (_days > 0)
+                            {
+                                for (int i = 1; i <= _days; i++)
+                                {
+                                    if (_tmpStartDate.Date == startDate.Date)
+                                    {
+                                var worrkingHours = oldHours.Where(x=> x.Start_Date.Value.Date == startDate.Date).Sum(x => x.Amount);
+                                if (worrkingHours == 0)
+                                {
+                                    worrkingHours = item.Amount;
+                                }
+                                if (worrkingHours >= 8){// can't post break for same date
+                                            return new ResultBase { status = false, errorCode = 1,errorMessage= _tmpStartDate.ToString() };
+                                        }
+                                        if (  (worrkingHours + obj.Amount) > 8)// can't post 8+ hours break for same date
+                                        {
+                                         return new ResultBase { status = false, errorCode =2, errorMessage = _tmpStartDate.ToString() };
+                                        }
+                                        else
+                                        {
+                                         return new ResultBase { status = true, errorCode = 0 };
+                                         }
+                                       //0
+                                        
+                                    }
+                           
+                     _tmpStartDate = _tmpStartDate.AddDays(1);
+                                }
+                  
+                            }
+                    }
+            }
+            else
+            {
+                oldHours = _dBRepository.GetMultiple(x => x.User_Id == userId && x.Start_Date.Value.Date == startDate.Date && x.End_Date.Value.Date == endDate.Date);
+                existingRecord = oldHours.Where(x => x.Work_Id == obj.Work_Id && x.Order_Id==obj.Order_Id).FirstOrDefault();
+                if (existingRecord!=null)
+                {//var e_date = string.Format("{0: dd-MMM-yyyy}", st_Date) + ' ' + string.Format("{0: HH:mm}", _tmpEndTime);
+                    if(existingRecord.Start_Date==obj.Start_Date && existingRecord.End_Date == obj.End_Date)
+                    {
+                        return new ResultBase { status = false, errorCode = 3, errorMessage = Newtonsoft.Json.JsonConvert.SerializeObject(existingRecord) };
+                    }
+                    else
+                    {
+                        return new ResultBase { status = true, errorCode = 0 };
+                    }
+                }
+                else
+                {
+                    return new ResultBase { status = true, errorCode = 0 };
+                }
+            }
+            return new ResultBase { status = true, errorCode = 0 };
+
+        }
         [HttpPut]
         [Route("bulk_update")]
         public ActionResult<List<Hour>> BulkUpdate(
@@ -555,12 +666,23 @@ namespace Avalia.Urdal.API.Controllers
                     obj.Updated_By = userId;
                     float? oldToInvoice = obj.To_Invoice;
                     var newObj = _dBRepository.Update(obj, parameters);
+
+                   
+
                     if (oldToInvoice != newObj.To_Invoice)
                     {
                         newObj.InvoiceSetAt = DateTime.Now;
                         newObj.InvoiceSetBy = userId;
                         newObj.Updated_At = DateTime.Now;
                         newObj.Updated_By = userId;
+                        if (newObj.AbsenceType_Id != null)
+                        {
+                            if (newObj.AbsenceType_Id > 0)
+                            {
+                                newObj.To_Invoice = 0;
+                            }
+
+                        }
                         newObj = _dBRepository.Update(newObj);
                     }
                 
@@ -572,7 +694,27 @@ namespace Avalia.Urdal.API.Controllers
 
                         newObj.Approved_At = DateTime.Now;
                         newObj.Approved_By = userId;
+                        if (newObj.AbsenceType_Id != null)
+                        {
+                            if (newObj.AbsenceType_Id > 0)
+                            {
+                                newObj.To_Invoice = 0;
+                            }
+
+                        }
                         newObj = _dBRepository.Update(newObj);
+                    }
+
+                    if (newObj.AbsenceType_Id != null && newObj.To_Invoice!=0)
+                    {
+                        if (newObj.AbsenceType_Id != null)
+                        {
+                            if (newObj.AbsenceType_Id > 0)
+                            {
+                                newObj.To_Invoice = 0;
+                            }
+
+                        }
                     }
                     result.Add(newObj);
                 }
@@ -684,7 +826,7 @@ namespace Avalia.Urdal.API.Controllers
         private Hour checkBreakTime(Hour hour)
         {
             DateTime workDate = (DateTime)hour.Start_Date;
-            var _braerInfo = _absenceTypeRepo.GetMultiple(x => x.Type == -1).FirstOrDefault();//-1 mean it is break
+           // var _braerInfo = _absenceTypeRepo.GetMultiple(x => x.Type == -1).FirstOrDefault();//-1 mean it is break
 
             var _toatlWorrkingHours = _dBRepository.GetMultiple(x => x.User_Id == hour.User_Id && x.Start_Date.Value.Date == workDate.Date );
             var _worrkingHours = _toatlWorrkingHours.Sum(x=>x.Amount);

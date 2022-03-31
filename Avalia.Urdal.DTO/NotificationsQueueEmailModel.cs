@@ -24,4 +24,9 @@ namespace Avalia.Urdal.DTO
         public string Title { get; set; }
         public DateTime DueDate { get; set; }
     }
+    public class Expertise_EmailDataBase: EmailDataBase
+    {
+        public string Title { get; set; }
+        public DateTime Expires { get; set; }
+    }
 }

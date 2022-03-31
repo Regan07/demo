@@ -369,6 +369,35 @@ namespace Avalia.Urdal.DAL.Models
 
         public virtual string Employee_Base_Folder_Id { get; set; }
 
+        public virtual string Offers_Base_Folder_Id { get; set; }
+
+        public virtual string Project_Base_Folder_Id { get; set; }
+
+
+    }
+
+
+    /// <summary>
+    /// A class which represents the CoBuilderConfiguration table.
+    /// </summary>
+    [Table("CoBuilderConfiguration", Schema = "dbo")]
+    public partial class CoBuilderConfiguration
+    {
+
+    
+    [Key]
+    
+    [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+
+        public virtual string ApiUrl { get; set; }
+
+        public virtual string UserName { get; set; }
+
+        public virtual string Password { get; set; }
+
+        public virtual string APIKey { get; set; }
+
 
     }
 
@@ -690,6 +719,8 @@ namespace Avalia.Urdal.DAL.Models
 
         public virtual string Tripletex_Url { get; set; }
 
+        public virtual string Color { get; set; }
+
 
     }
 
@@ -973,6 +1004,12 @@ namespace Avalia.Urdal.DAL.Models
 
         public virtual string SharePoint_Id { get; set; }
 
+        public virtual DateTime? Planned_Visit { get; set; }
+
+        public virtual DateTime? Next_Visit { get; set; }
+
+        public virtual int? ServiceInterval { get; set; }
+
 
     }
 
@@ -1145,6 +1182,55 @@ namespace Avalia.Urdal.DAL.Models
 
 
     /// <summary>
+    /// A class which represents the Offer table.
+    /// </summary>
+    [Table("Offer", Schema = "dbo")]
+    public partial class Offer
+    {
+
+    
+    [Key]
+    
+    [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+
+        public virtual int? Number { get; set; }
+
+        public virtual string Name { get; set; }
+
+        public virtual string Your_Reference { get; set; }
+
+        public virtual DateTime? StartDate { get; set; }
+
+        public virtual DateTime? EndDate { get; set; }
+
+        public virtual int? Status { get; set; }
+
+        public virtual string Description { get; set; }
+
+        public virtual int? Customer_Id { get; set; }
+
+        public virtual DateTime? Updated_On { get; set; }
+
+        public virtual int? Updated_By { get; set; }
+
+        public virtual DateTime? Created_On { get; set; }
+
+        public virtual int? Created_By { get; set; }
+
+        public virtual string SharePoint_Id { get; set; }
+
+        public virtual string SharePoint_Link { get; set; }
+
+        public virtual string DeclinedComments { get; set; }
+
+        public virtual int? OrderId { get; set; }
+
+
+    }
+
+
+    /// <summary>
     /// A class which represents the Contact table.
     /// </summary>
     [Table("Contact", Schema = "dbo")]
@@ -1257,6 +1343,99 @@ namespace Avalia.Urdal.DAL.Models
 
 
     /// <summary>
+    /// A class which represents the OfferOrderOverview table.
+    /// </summary>
+    [Table("OfferOrderOverview", Schema = "dbo")]
+    public partial class OfferOrderOverview
+    {
+
+    
+    [Key]
+    
+    [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+
+        public virtual int Offer_Id { get; set; }
+
+        public virtual int Entry_Type { get; set; }
+
+        public virtual int Entry_Id { get; set; }
+
+        public virtual string Number { get; set; }
+
+        public virtual string Description { get; set; }
+
+        public virtual decimal? Qty { get; set; }
+
+        public virtual decimal? To_Invoice { get; set; }
+
+        public virtual decimal? Net_Price { get; set; }
+
+        public virtual decimal? Base_Price { get; set; }
+
+        public virtual int? Unit_Id { get; set; }
+
+        public virtual decimal? Discount { get; set; }
+
+        public virtual decimal? Vat { get; set; }
+
+        public virtual decimal? Sum_Ex_Vat { get; set; }
+
+        public virtual decimal? Price { get; set; }
+
+        public virtual decimal? Cost { get; set; }
+
+        public virtual decimal? DB { get; set; }
+
+        public virtual decimal? DG { get; set; }
+
+        public virtual int? Invoice_Id { get; set; }
+
+        public virtual bool? Is_Excluded { get; set; }
+
+        public virtual int? Order_Index { get; set; }
+
+        public virtual string Comments { get; set; }
+
+        public virtual bool? Is_Parent_Row { get; set; }
+
+        public virtual int? Parent_Row { get; set; }
+
+        public virtual bool? Is_Akonto { get; set; }
+
+        public virtual decimal? Entered_Qty { get; set; }
+
+        public virtual bool? Is_Hour_Or_UsedProduct { get; set; }
+
+        public virtual string Color { get; set; }
+
+        public virtual DateTime? Created_On { get; set; }
+
+        public virtual int? Created_By { get; set; }
+
+        public virtual DateTime? Modified_On { get; set; }
+
+        public virtual int? Modified_By { get; set; }
+
+        public virtual int? Invoice_Item_Id { get; set; }
+
+        public virtual int? Product_Id { get; set; }
+
+        public virtual bool? Is_Rate { get; set; }
+
+        public virtual bool? IsTaxRow { get; set; }
+
+        public virtual int? RelatedTaxProductRowId { get; set; }
+
+        public virtual string Tripletex_Id { get; set; }
+
+        public virtual string Tripletex_Url { get; set; }
+
+
+    }
+
+
+    /// <summary>
     /// A class which represents the CustomerAddress table.
     /// </summary>
     [Table("CustomerAddress", Schema = "dbo")]
@@ -1288,6 +1467,47 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Tripletex_Id { get; set; }
 
         public virtual string Tripletex_Url { get; set; }
+
+
+    }
+
+
+    /// <summary>
+    /// A class which represents the OfferProduct table.
+    /// </summary>
+    [Table("OfferProduct", Schema = "dbo")]
+    public partial class OfferProduct
+    {
+
+    
+    [Key]
+    
+    [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+
+        public virtual int OrderId { get; set; }
+
+        public virtual int? ProductId { get; set; }
+
+        public virtual string Product_Text { get; set; }
+
+        public virtual int UserId { get; set; }
+
+        public virtual float Qty { get; set; }
+
+        public virtual DateTime? DateUsed { get; set; }
+
+        public virtual int? Invoice_Id { get; set; }
+
+        public virtual float? Price { get; set; }
+
+        public virtual int? Invoice_Item_Id { get; set; }
+
+        public virtual int? Supplier_Id { get; set; }
+
+        public virtual float? Cost { get; set; }
+
+        public virtual string Comments { get; set; }
 
 
     }
@@ -1392,6 +1612,33 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Building_Id { get; set; }
 
         public virtual int Equipment_Id { get; set; }
+
+
+    }
+
+
+    /// <summary>
+    /// A class which represents the ResourcePlanning table.
+    /// </summary>
+    [Table("ResourcePlanning", Schema = "dbo")]
+    public partial class ResourcePlanning
+    {
+
+    
+    [Key]
+    
+    [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+
+        public virtual int OrderId { get; set; }
+
+        public virtual int EmployeeId { get; set; }
+
+        public virtual DateTime DateOn { get; set; }
+
+        public virtual string StartAt { get; set; }
+
+        public virtual string EndAt { get; set; }
 
 
     }
@@ -1618,6 +1865,31 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string SharePoint_Id { get; set; }
 
         public virtual string SharePoint_Link { get; set; }
+
+
+    }
+
+
+    /// <summary>
+    /// A class which represents the OrderPlan table.
+    /// </summary>
+    [Table("OrderPlan", Schema = "dbo")]
+    public partial class OrderPlan
+    {
+
+    
+    [Key]
+    
+    [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+
+        public virtual int OrderId { get; set; }
+
+        public virtual DateTime DateOn { get; set; }
+
+        public virtual string StartAt { get; set; }
+
+        public virtual string EndAt { get; set; }
 
 
     }
@@ -2637,6 +2909,10 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Tripletex_Url { get; set; }
 
         public virtual int? Project_Id { get; set; }
+
+        public virtual bool? OccurOnSpecificDays { get; set; }
+
+        public virtual int? OfferId { get; set; }
 
 
     }
