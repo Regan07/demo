@@ -982,17 +982,17 @@ namespace Avalia.Urdal.API.Controllers
             return 0;
         }
         [HttpPost]
-        [Route("copy_order/{order_ids}/{copy_as_sub_order}")]
-        public ActionResult<ResultBase> CopyOrder(List<int> order_ids, bool copy_as_sub_order)
+        [Route("copy_order")]
+        public ActionResult<ResultBase> CopyOrder(CopyOrderModel request)
         {
             try
             {
-                if (order_ids != null && order_ids.Count > 0)
+                if (request.order_ids != null && request.order_ids.Count > 0)
                 {
-                    var allBuildings = _dBRepository.GetMultiple(x => order_ids.Contains(x.Id));
+                    var allBuildings = _dBRepository.GetMultiple(x => request.order_ids.Contains(x.Id));
                     foreach (var item in allBuildings)
                     {
-                        if (copy_as_sub_order == false)
+                        if (request.copy_as_sub_order == false)
                         {
                             item.Main_Order_Id = 0;
                         }
