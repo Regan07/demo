@@ -218,6 +218,13 @@ namespace Avalia.Urdal.API.Controllers
                 }
             }
             var objs = _dBRepository.GetMultiple(x => x.Building_Id == id);
+
+            var _hasMainCustomer = objs.Where(x => x.IsMainContact == true);
+            if (_hasMainCustomer == null)
+            {
+                var _record = objs.FirstOrDefault();
+                _dBRepository.Update(_record);
+            }
             addBuildingHistory(id, objs);
             return objs;
         }
