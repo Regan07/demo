@@ -62,6 +62,7 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         foreach (var employee in model.Employees)
                         {
+                            model.EmployeeId = employee;
                             var existingObj = allRecords.FirstOrDefault(x => x.OrderId == model.OrderId && x.EmployeeId != null && x.EmployeeId == employee && x.DateOn.Date == model.DateOn.Date);
                             if (existingObj == null)
                             {
