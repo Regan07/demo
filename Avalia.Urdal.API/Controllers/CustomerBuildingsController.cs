@@ -220,9 +220,10 @@ namespace Avalia.Urdal.API.Controllers
             var objs = _dBRepository.GetMultiple(x => x.Building_Id == id);
 
             var _hasMainCustomer = objs.Where(x => x.IsMainContact == true);
-            if (_hasMainCustomer == null)
+            if (_hasMainCustomer.Count() == 0)
             {
                 var _record = objs.FirstOrDefault();
+                _record.IsMainContact = true;
                 _dBRepository.Update(_record);
             }
             addBuildingHistory(id, objs);
@@ -325,10 +326,13 @@ namespace Avalia.Urdal.API.Controllers
         private void setMainCustomerAuto(CustomerBuilding customerBuilding)
         {
             var _hasMainCustomer = _dBRepository.GetMultiple(x => x.IsMainContact == true);
-            if (_hasMainCustomer == null)
+            if (_hasMainCustomer != null)
             {
-                customerBuilding.IsMainContact = true;
-                _dBRepository.Update(customerBuilding);
+                if (_hasMainCustomer.Count == 0)
+                {
+                    customerBuilding.IsMainContact = true;
+                    _dBRepository.Update(customerBuilding);
+                }
             }
         }
     }
