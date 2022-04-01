@@ -364,7 +364,7 @@ namespace Avalia.Urdal.API.Controllers
                                 subject, bodyContent, new List<AttachmentModel> { attachmentModel });
 
                 obj.Status = Constants.OFFER_STATE_SENT;
-
+                obj.IsUserActionSubmitted = null;
                 _offerRepository.Update(obj);
                 return true;
             }

@@ -1201,6 +1201,8 @@ namespace Avalia.Urdal.DAL.Models
 
         public virtual int? OrderId { get; set; }
 
+        public virtual bool? IsUserActionSubmitted { get; set; }
+
 
     }
 
@@ -1865,6 +1867,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string StartAt { get; set; }
 
         public virtual string EndAt { get; set; }
+
+        public virtual int? EmployeeId { get; set; }
 
 
     }

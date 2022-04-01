@@ -33,7 +33,9 @@ namespace Avalia.Urdal.API.Services
             CreateMap<Tenant, TenantViewModel>();
             CreateMap<TenantViewModel, Tenant>();
             CreateMap<ResourcePlanning, ResourcePlanningViewModel>();
+            CreateMap<ResourcePlanningViewModel, ResourcePlanning>();
             CreateMap<OrderPlan, ResourcePlanningViewModel>();
+            CreateMap<OrderPlan, OrderPlanViewModel>();
             CreateMap<OfferProduct, OrderProduct>();
             CreateMap<OfferOrderOverview, OrderOverview>();
         }

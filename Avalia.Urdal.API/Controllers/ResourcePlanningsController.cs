@@ -21,24 +21,28 @@ namespace Avalia.Urdal.API.Controllers
     public class ResourcePlanningsController : ControllerBase
     {
         private readonly IDBRepository<ResourcePlanning> _dBRepository;
+        private readonly IDBRepository<OrderPlan> _orderPlansRepository;
+        private readonly IDBRepository<Order> _ordersRepository;
         private readonly IMapper _mapper;
         public ResourcePlanningsController(IDBRepository<ResourcePlanning> dBRepository,
+             IDBRepository<OrderPlan> orderPlansRepository,
+             IDBRepository<Order> ordersRepository,
             IMapper mapper)
         {
             _dBRepository = dBRepository;
+            _orderPlansRepository = orderPlansRepository;
+            _ordersRepository = ordersRepository;
             _mapper = mapper;
         }
 
         [HttpPost]
         [Route("get_view")]
         public ActionResult<List<ResourcePlanningViewModel>> GetView(
-            [FromServices] IDBRepository<Order> ordersRepository,
             [FromServices] IDBRepository<User> usersRepository,
-            [FromServices] IDBRepository<OrderPlan> orderPlansRepository,
             ResourcePlanningFilter filter)
         {
             List<ResourcePlanningViewModel> resourcePlanningViewModels = new List<ResourcePlanningViewModel>();
-            var allOrders = ordersRepository.GetMultiple(x => x.StartDate != null || x.EndDate != null);
+            var allOrders = _ordersRepository.GetMultiple(x => x.StartDate != null || x.EndDate != null);
 
             if (filter.Show_UnAssigned)
             {
@@ -47,7 +51,7 @@ namespace Avalia.Urdal.API.Controllers
 
             var allPlans = _dBRepository.GetAll();
             var allUsers = usersRepository.GetAll();
-            var allPlannedDates = orderPlansRepository.GetAll();
+            var allPlannedDates = _orderPlansRepository.GetMultiple(x =>x.DateOn.Date >= filter.Start.Date && x.DateOn.Date <= filter.End.Date);
 
             List<Order> selectedOrders = new List<Order>();
 
@@ -191,7 +195,7 @@ namespace Avalia.Urdal.API.Controllers
                             viewModel.OrderId = order.Id;
                             viewModel.EmployeeId = user.Id;
                         }
-                        viewModel.OrderName = order.Name;
+                        viewModel.OrderName = order.Name ?? String.Empty;
                         if (order.Number != null)
                         {
                             viewModel.OrderNumber = order.Number.ToString();
@@ -212,10 +216,11 @@ namespace Avalia.Urdal.API.Controllers
             var currentOrderPlannedDates = allPlannedDates.Where(x => x.OrderId == order.Id);
             foreach (var item in currentOrderPlannedDates)
             {
-                foreach (var user in users)
+                if (item.EmployeeId != null && users.Any(x =>x.Id == item.EmployeeId))
                 {
+                    var userObj = users.FirstOrDefault(x => x.Id == item.EmployeeId);
                     ResourcePlanningViewModel viewModel = new ResourcePlanningViewModel();
-                    var resourcePlanObj = allResourcePlannings.FirstOrDefault(x => x.OrderId == order.Id && x.EmployeeId == user.Id && x.DateOn.Date == item.DateOn.Date);
+                    var resourcePlanObj = allResourcePlannings.FirstOrDefault(x => x.OrderId == order.Id && x.EmployeeId == item.EmployeeId && x.DateOn.Date == item.DateOn.Date);
                     if (resourcePlanObj != null)
                     {
                         viewModel = _mapper.Map<ResourcePlanningViewModel>(resourcePlanObj);
@@ -224,15 +229,17 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         //need to construct 
                         viewModel = _mapper.Map<ResourcePlanningViewModel>(item);
+                        viewModel.Id = 0;
                         viewModel.OrderId = order.Id;
-                        viewModel.EmployeeId = user.Id;
+                        viewModel.EmployeeId = userObj.Id;
                     }
-                    viewModel.OrderName = order.Name;
+                    viewModel.OrderName = order.Name ?? String.Empty;
                     if(order.Number != null)
                     {
                         viewModel.OrderNumber = order.Number.ToString();
                     }
-                    viewModel.EmployeeColor = user.Color;
+                    viewModel.OrderPlanId = item.Id;
+                    viewModel.EmployeeColor = userObj.Color;
                     viewModel.CanChangeDate = true;//only on specific date events can be changed with date
                     resourcePlanningViewModels.Add(viewModel);
                 }
@@ -241,16 +248,50 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
-        public ActionResult<ResourcePlanning> Post(ResourcePlanning resourcePlanning)
+        public ActionResult<ResourcePlanning> Post(ResourcePlanningViewModel model)
         {
+
+            //check if date falls between the order date
+            var orderObj = _ordersRepository.GetById(model.OrderId);
+            if(orderObj == null)
+            {
+                return NotFound();
+            }
+
+            if(orderObj.StartDate != null && orderObj.StartDate.Value.Date > model.DateOn.Date)
+            {
+                throw new Exception("The start date of the order does not fall between this date");
+            }
+
+            if (orderObj.EndDate != null && orderObj.EndDate.Value.Date < model.DateOn.Date)
+            {
+                throw new Exception("The end date of the order does not fall between this date");
+            }
+
+            ResourcePlanning obj;
+            var resourcePlanning = _mapper.Map<ResourcePlanning>(model);
             if (resourcePlanning.Id == 0)
             {
-                return _dBRepository.Add(resourcePlanning);
+                obj = _dBRepository.Add(resourcePlanning);
             }
             else
             {
-                return _dBRepository.Update(resourcePlanning);
+                obj = _dBRepository.Update(resourcePlanning);
             }
+
+            if (model.OrderPlanId != 0)
+            {
+                var planObj = _orderPlansRepository.GetById(model.OrderPlanId);
+                if (planObj != null)
+                {
+                    planObj.DateOn = obj.DateOn;
+                    planObj.StartAt = obj.StartAt;
+                    planObj.EndAt = obj.EndAt;
+                    _orderPlansRepository.Update(planObj);
+                }
+            }
+
+            return obj;
         }
     }
 }

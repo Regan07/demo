@@ -532,38 +532,42 @@ namespace Avalia.Urdal.API.Services
 
         public WorkType AddUpdateWorkType_As_ProductInPO(WorkType obj)
         {
-            if (String.IsNullOrEmpty(obj.External_Id))
+            if(_enabledIntegrations.Contains(Integrations.POWEROFFICE))
             {
-                var product = _powerOfficeServices.CreateProduct(new Product
+                if (String.IsNullOrEmpty(obj.External_Id))
                 {
-                    IsActive = true,
-                    Name = obj.Name,
-                    NetPrice = obj.Price,
-                    SalePrice = obj.Sale_Price,
-                    Number = obj.Number
-                });
-                if (product != null)
+                    var product = _powerOfficeServices.CreateProduct(new Product
+                    {
+                        IsActive = true,
+                        Name = obj.Name,
+                        NetPrice = obj.Price,
+                        SalePrice = obj.Sale_Price,
+                        Number = obj.Number
+                    });
+                    if (product != null)
+                    {
+                        obj.External_Id = product.Id.ToString();
+                    }
+                }
+                else
                 {
-                    obj.External_Id = product.Id.ToString();
+                    var product = _powerOfficeServices.UpdateProduct(new Product
+                    {
+                        IsActive = true,
+                        Name = obj.Name,
+                        NetPrice = obj.Price,
+                        SalePrice = obj.Sale_Price,
+                        Number = obj.Number,
+                        External_Id = obj.External_Id
+                    });
+                    if (product != null && string.IsNullOrEmpty(obj.External_Id))
+                    {
+                        obj.External_Id = product.Id.ToString();
+                        obj = _workTypesRepository.Update(obj);
+                    }
                 }
             }
-            else
-            {
-                var product = _powerOfficeServices.UpdateProduct(new Product
-                {
-                    IsActive = true,
-                    Name = obj.Name,
-                    NetPrice = obj.Price,
-                    SalePrice = obj.Sale_Price,
-                    Number = obj.Number,
-                    External_Id = obj.External_Id
-                });
-                if (product != null && string.IsNullOrEmpty(obj.External_Id))
-                {
-                    obj.External_Id = product.Id.ToString();
-                    obj = _workTypesRepository.Update(obj);
-                }
-            }
+            
             return obj;
         }
 

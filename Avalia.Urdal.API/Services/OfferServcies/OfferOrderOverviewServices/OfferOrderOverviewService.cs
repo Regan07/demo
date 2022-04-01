@@ -18,46 +18,34 @@ namespace Avalia.Urdal.API.Services.OfferServcies.OfferOrderOverviewServices
         private readonly IConfiguration _configuration;
         private readonly IDBRepository<Offer> _ordersRepository;
         private readonly IDBRepository<Customer> _customersRepository;
-        private readonly IDBRepository<OrderProduct> _orderProductsRepository;
-      //  private readonly IDBRepository<Hour> _hoursRepository;
-      //  private readonly IDBRepository<Invoice> _invoicesRepository;
-     //   private readonly IDBRepository<InvoiceItem> _invoiceItemsRepository;
         private readonly IDBRepository<Product> _productsRepository;
-        private readonly IDBRepository<User> _usersRepository;
-        private readonly IDBRepository<WorkType> _workTypesRepository;
         private readonly IDBRepository<ProductUnit> _unitsRepository;
         private readonly IDBRepository<OfferOrderOverview> _orderOverviewRepository;
         private readonly IDBRepository<ProductTax> _productTaxRepository;
+        private readonly ITenantProvider _tenantProvider;
         private IDbConnection _con;
         public OfferOrderOverviewService(
             IConfiguration configuration,
             IDBRepository<Offer> ordersRepository,
             IDBRepository<Customer> customersRepository,
-            IDBRepository<OrderProduct> orderProductsRepository,
-            IDBRepository<Hour> hoursRepository,
-            IDBRepository<Invoice> invoicesRepository,
-            IDBRepository<InvoiceItem> invoiceItemsRepository,
             IDBRepository<Product> productsRepository,
             IDBRepository<User> usersRepository,
-            IDBRepository<WorkType> workTypesRepository,
-            IDBRepository<ProductUnit> unitsRepository,
             IDBRepository<OfferOrderOverview> orderOverviewRepository,
-            IDBRepository<ProductTax> productTaxRepository)
+            IDBRepository<ProductTax> productTaxRepository,
+            ITenantProvider tenantProvider)
         {
             _configuration = configuration;
             _ordersRepository = ordersRepository;
             _customersRepository = customersRepository;
-            _orderProductsRepository = orderProductsRepository;
-          //  _hoursRepository = hoursRepository;
-           // _invoicesRepository = invoicesRepository;
-          //  _invoiceItemsRepository = invoiceItemsRepository;
             _productsRepository = productsRepository;
-            _usersRepository = usersRepository;
-            _workTypesRepository = workTypesRepository;
-            _unitsRepository = unitsRepository;
             _orderOverviewRepository = orderOverviewRepository;
             _productTaxRepository = productTaxRepository;
-            _con = new SqlConnection(_configuration.GetConnectionString("DatabaseConnString"));
+
+            _tenantProvider = tenantProvider;
+            string connString = _configuration.GetConnectionString("DatabaseConnString");
+            string dbName = _tenantProvider.GetDBName();
+            connString = string.Format(connString, dbName);
+            _con = new SqlConnection(connString);
         }
 
         public void AdddOrUpdateFromHour(List<Hour> hours)

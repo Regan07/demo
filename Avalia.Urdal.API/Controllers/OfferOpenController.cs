@@ -56,7 +56,13 @@ namespace Avalia.Urdal.API.Controllers
             var offerObj = offersRepository.GetById(tenant.OfferId);
             if (offerObj != null)
             {
+                if (offerObj.IsUserActionSubmitted != null && (bool)offerObj.IsUserActionSubmitted)
+                {
+                    return Unauthorized();
+                }
+
                 offerObj.Status = Constants.OFFER_STATE_ACCEPTED;
+                offerObj.IsUserActionSubmitted = true;
                 offersRepository.Update(offerObj);
 
                 //notify the offer creater on acceptance
@@ -86,8 +92,14 @@ namespace Avalia.Urdal.API.Controllers
             var offerObj = offersRepository.GetById(tenant.OfferId);
             if (offerObj != null)
             {
+                if(offerObj.IsUserActionSubmitted != null && (bool)offerObj.IsUserActionSubmitted)
+                {
+                    return Unauthorized();
+                }
+
                 offerObj.Status = Constants.OFFER_STATE_DECLINED;
                 offerObj.DeclinedComments = model.DeclinedComments;
+                offerObj.IsUserActionSubmitted = true;
                 offersRepository.Update(offerObj);
 
                 //notify the offer creater on declined
