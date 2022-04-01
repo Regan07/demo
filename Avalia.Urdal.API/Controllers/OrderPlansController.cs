@@ -51,12 +51,24 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         [Route("bulk_save")]
         public ActionResult<List<OrderPlan>> BulkSave(
+            [FromServices] IDBRepository<ResourcePlanning> resourcesRepository,
             [FromBody] List<OrderPlanSaveModel> models)
         {
             List<OrderPlan> result = new List<OrderPlan>();
             if (models != null && models.Count > 0)
             {
                 var allRecords = _dBRepository.GetMultiple(x => x.OrderId == models.FirstOrDefault().OrderId);
+
+                if (allRecords == null || allRecords.Count == 0)
+                {
+                    //then this is the first time the plans are added, so check for already existing resourceplanning and delete them
+                    var resourcePlannings = resourcesRepository.GetMultiple(x => x.OrderId == models.FirstOrDefault().OrderId);
+                    foreach (var resourcePlanning in resourcePlannings)
+                    {
+                        resourcesRepository.Delete(resourcePlanning);
+                    }
+                }
+
                 foreach (var model in models)
                 {
                     if(model.Employees != null && model.Employees.Count > 0)
