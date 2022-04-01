@@ -299,6 +299,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] ISmtpMailboxServices smtpMailboxServices,//need to change this
             [FromServices] IDBRepository<CommonSetting> commonSettingRepository,
             [FromServices] IAdminDBRepository<Tenant> tenantsRepository, 
+            [FromServices] IDBRepository<SystemConfiguration> systemConfigurationRepository,
             OfferSendModel model)
         {
             var obj = _offerRepository.GetSingle(x => x.Id == model.OfferId);
@@ -351,6 +352,15 @@ namespace Avalia.Urdal.API.Controllers
                 var mailBodyFilePath = Path.Combine(_hostingEnvironment.WebRootPath, "MailTemplates", "OfferMailBody.txt");
                 var bodyContent = System.IO.File.ReadAllText(mailBodyFilePath);
                 bodyContent = bodyContent.Replace("{{customer_name}}", customerName);
+                var systemConfig = systemConfigurationRepository.GetSingle(x => x.Id != 0);
+                if(systemConfig == null)
+                {
+                    systemConfig = new SystemConfiguration();
+                }
+                string systemLogo = _configuration["WebAPIUrl"] + systemConfig.Logo;
+                bodyContent = bodyContent.Replace("{{system_logo}}", systemLogo);
+                bodyContent = bodyContent.Replace("{{system_name}}", commonSetting.PartyName);
+
                 string acceptLink = $"{webUrl}offermail_status?state=accepted&token={linkAsBase64Str}";
                 bodyContent = bodyContent.Replace("{accept_link}", acceptLink);
                 string declineLink = $"{webUrl}offermail_status?state=declined&token={linkAsBase64Str}";

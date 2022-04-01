@@ -1,6 +1,8 @@
 ﻿using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.CronJobs.Services;
 using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.DAL.AdminModels;
+using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DTO;
 using Microsoft.Extensions.Hosting;
 using System;
@@ -16,8 +18,13 @@ namespace Avalia.Urdal.API.Services.CronJobs
         private Timer _timer;
         private readonly IManageNotificationsService _manageNotificationsService;
         private readonly IErrorTrackerService _errorTrackerService;
-        public ReminderJobV1(IManageNotificationsService manageNotificationsService, IErrorTrackerService errorTrackerService)
+        private readonly IAdminDBRepository<Tenant> _tenantsRepository;
+        public ReminderJobV1(
+            IAdminDBRepository<Tenant> tenantsRepository,
+            IManageNotificationsService manageNotificationsService, 
+            IErrorTrackerService errorTrackerService)
         {
+            _tenantsRepository = tenantsRepository;
             _manageNotificationsService = manageNotificationsService;
             _errorTrackerService = errorTrackerService;
         }

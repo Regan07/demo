@@ -366,8 +366,8 @@
                   <table role="presentation" border="0" cellpadding="0" cellspacing="0">
 					<tr>
 						<td style="text-align: center;">
-							<img src="https://localhost:44315//system_logos/d2f99bc8-1a60-4bf8-8160-3d97acd36fca.jpg" alt=""
-								style="background-size: contain;background-repeat: no-repeat;"/>
+							<img src="{{system_logo}}" alt=""
+								style="background-size: contain;background-repeat: no-repeat;" width="80" height="80"/>
 						</td>
 					</tr>
 					<tr>
@@ -396,7 +396,7 @@
                           </tbody>
                         </table>
                         <p>Best regards</p>
-						<p>Urdal AS</p>
+						<p>{{system_name}}</p>
                       </td>
                     </tr>
                   </table>
