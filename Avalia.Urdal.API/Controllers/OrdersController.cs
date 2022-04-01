@@ -4,6 +4,7 @@ using System.Drawing;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Net;
 using System.Net.Http.Headers;
 using System.Threading;
 using System.Threading.Tasks;
@@ -813,7 +814,6 @@ namespace Avalia.Urdal.API.Controllers
 
                     var newObj = _dBRepository.Add(obj);
                     createdOrderIds.Add(newObj.Id);
-
                     //add orderequipment relation
                     OrderEquipment orderEquipment = new OrderEquipment();
                     orderEquipment.Order_Id = newObj.Id;
@@ -981,7 +981,45 @@ namespace Avalia.Urdal.API.Controllers
             }
             return 0;
         }
+        [HttpPost]
+        [Route("copy_order/{order_ids}/{copy_as_sub_order}")]
+        public ActionResult<ResultBase> CopyOrder(List<int> order_ids, bool copy_as_sub_order)
+        {
+            try
+            {
+                if (order_ids != null && order_ids.Count > 0)
+                {
+                    var allBuildings = _dBRepository.GetMultiple(x => order_ids.Contains(x.Id));
+                    foreach (var item in allBuildings)
+                    {
+                        if (copy_as_sub_order == false)
+                        {
+                            item.Main_Order_Id = 0;
+                        }
+                        item.SharePoint_Id = string.Empty;
+                        item.SharePoint_Link = string.Empty;
+                        item.CoBuilder_Folder_SharePoint_Id = string.Empty;
+                        item.CoBuilder_Folder_SharePoint_Link = string.Empty;
+                        item.Tripletex_Id = string.Empty;
+                        item.Tripletex_Url = string.Empty;
+                        item.Number = 0;
+                        item.OfferId = 0;
+                        Post(item);
+                    }
+                    return new ResultBase { status = true, errorCode = (int)HttpStatusCode.OK };
+                }
+                else
+                {
+                    return new ResultBase { status = false, errorCode = (int)HttpStatusCode.OK, errorMessage = "ids are missing" };
+                }
+            }
+            catch (Exception ex)
+            {
 
+                return new ResultBase { status = false, errorCode = (int)HttpStatusCode.BadRequest, errorMessage = ex.Message };
+            }
+            
+        }
         [HttpPut("{id}")]
         public ActionResult<Order> Put(int id, Order order)
         {
@@ -1507,10 +1545,10 @@ namespace Avalia.Urdal.API.Controllers
             MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, $"{_configuration["SystemName"]} Ordrerapport", string.Empty, attachments);
             return true;
         }
+     
+            #region Privatemethods
 
-        #region Privatemethods
-
-        private int getNumber()
+            private int getNumber()
         {
             int numStarts = 10000;
 
