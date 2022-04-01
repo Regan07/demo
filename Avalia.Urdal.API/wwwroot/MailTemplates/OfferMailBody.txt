@@ -367,7 +367,7 @@
 					<tr>
 						<td style="text-align: center;">
 							<img src="{{system_logo}}" alt=""
-								style="background-size: contain;background-repeat: no-repeat;"/>
+								style="background-size: contain;background-repeat: no-repeat;" width="80" height="80"/>
 						</td>
 					</tr>
 					<tr>
