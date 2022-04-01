@@ -44,6 +44,7 @@ namespace Avalia.Urdal.API.Controllers
                     result.Add(viewModel);
                 }
             }
+            result = result.OrderBy(x => x.EmployeeName).ToList();
             return result;
         }
 
