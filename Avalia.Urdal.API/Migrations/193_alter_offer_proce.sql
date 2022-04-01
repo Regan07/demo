@@ -12,19 +12,20 @@ BEGIN
  SET NOCOUNT ON;  
  WITH Records AS  
  (  
-  SELECT   
-   [Project].Id,  
-   Number,  
-   [Project].Name,  
-   StartDate,  
-   CP.Name AS CustomerName,  
-   Status,  
-   [Project].Description,  
-   IIF(@customerid = 0, @customerid, Customer_Id) AS CustomerFilter,  
+  SELECT  
+            [Offer].Id,  
+            [Offer].Number,  
+            [Offer].Name,  
+            StartDate,  
+   Customer_Id,  
+            CP.Name AS CustomerName,  
+   [Offer].Description,  
+            Status,  
+            IIF(@customerid = 0, @customerid, Customer_Id) AS CustomerFilter,  
    IIF(@status = '', 0, Status) AS StatusFilter  
-   FROM [Offer]  
-   LEFT JOIN [dbo].[Customer] CP ON CP.Id = Customer_Id  
- )  
+            FROM [Offer]  
+            LEFT JOIN [dbo].[Customer] CP ON CP.Id = Customer_Id  
+    )  
  SELECT  
   COUNT(*) as Total  
  FROM Records  
