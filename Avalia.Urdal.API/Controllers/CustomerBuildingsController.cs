@@ -177,6 +177,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             var newObj = _dBRepository.Add(obj);
             addBuildingHistory(newObj.Building_Id, new List<CustomerBuilding> { newObj });
+            setMainCustomerAuto(newObj);
             return newObj;
         }
 
@@ -188,6 +189,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 var newObj = _dBRepository.Update(obj, parameters);
                 addBuildingHistory(newObj.Building_Id, new List<CustomerBuilding> { newObj });
+                setMainCustomerAuto(newObj);
                 return newObj;
             }
             else
@@ -216,6 +218,14 @@ namespace Avalia.Urdal.API.Controllers
                 }
             }
             var objs = _dBRepository.GetMultiple(x => x.Building_Id == id);
+
+            var _hasMainCustomer = objs.Where(x => x.IsMainContact == true);
+            if (_hasMainCustomer.Count() == 0)
+            {
+                var _record = objs.FirstOrDefault();
+                _record.IsMainContact = true;
+                _dBRepository.Update(_record);
+            }
             addBuildingHistory(id, objs);
             return objs;
         }
@@ -312,6 +322,18 @@ namespace Avalia.Urdal.API.Controllers
                 item.Customer_Id = building.Customer_Id;
                 _equipmentRepository.Update(item);
             }*/
+        }
+        private void setMainCustomerAuto(CustomerBuilding customerBuilding)
+        {
+            var _hasMainCustomer = _dBRepository.GetMultiple(x => x.IsMainContact == true);
+            if (_hasMainCustomer != null)
+            {
+                if (_hasMainCustomer.Count == 0)
+                {
+                    customerBuilding.IsMainContact = true;
+                    _dBRepository.Update(customerBuilding);
+                }
+            }
         }
     }
 }
