@@ -37,7 +37,17 @@ namespace Avalia.Urdal.API.Controllers
             var tenant = getTenant(model);
             if (tenant == null)
             {
-                return Unauthorized();
+                return StatusCode(Constants.INVALID_TOKEN_STATUS_CODE);//invalid token
+            }
+
+            IDBRepository<Offer> offersRepository = new DBRepository<Offer>(_configuration, tenant.DbName);
+            var offerObj = offersRepository.GetById(tenant.OfferId);
+            if (offerObj != null)
+            {
+                if (offerObj.IsUserActionSubmitted != null && (bool)offerObj.IsUserActionSubmitted)
+                {
+                    return StatusCode(Constants.INVALID_TOKEN_STATUS_CODE);
+                }
             }
             return Ok();
         }
@@ -49,7 +59,7 @@ namespace Avalia.Urdal.API.Controllers
             var tenant = getTenant(model);
             if (tenant == null)
             {
-                return Unauthorized();
+                return StatusCode(Constants.INVALID_TOKEN_STATUS_CODE);
             }
 
             IDBRepository<Offer> offersRepository = new DBRepository<Offer>(_configuration, tenant.DbName);
@@ -58,7 +68,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 if (offerObj.IsUserActionSubmitted != null && (bool)offerObj.IsUserActionSubmitted)
                 {
-                    return Unauthorized();
+                    return StatusCode(Constants.INVALID_TOKEN_STATUS_CODE);
                 }
 
                 offerObj.Status = Constants.OFFER_STATE_ACCEPTED;
@@ -73,7 +83,7 @@ namespace Avalia.Urdal.API.Controllers
             }
             else
             {
-                return NotFound();
+                return StatusCode(Constants.INVALID_TOKEN_STATUS_CODE);
             }
 
             return Ok();
@@ -86,15 +96,15 @@ namespace Avalia.Urdal.API.Controllers
             var tenant = getTenant(model);
             if (tenant == null)
             {
-                return Unauthorized();
+                return StatusCode(Constants.INVALID_TOKEN_STATUS_CODE);
             }
             IDBRepository<Offer> offersRepository = new DBRepository<Offer>(_configuration, tenant.DbName);
             var offerObj = offersRepository.GetById(tenant.OfferId);
             if (offerObj != null)
             {
-                if(offerObj.IsUserActionSubmitted != null && (bool)offerObj.IsUserActionSubmitted)
+                if (offerObj.IsUserActionSubmitted != null && (bool)offerObj.IsUserActionSubmitted)
                 {
-                    return Unauthorized();
+                    return StatusCode(Constants.INVALID_TOKEN_STATUS_CODE);
                 }
 
                 offerObj.Status = Constants.OFFER_STATE_DECLINED;
@@ -110,7 +120,7 @@ namespace Avalia.Urdal.API.Controllers
             }
             else
             {
-                return NotFound();
+                return StatusCode(Constants.INVALID_TOKEN_STATUS_CODE);
             }
 
             return Ok();
@@ -120,19 +130,19 @@ namespace Avalia.Urdal.API.Controllers
         {
             IDBRepository<User> usersRepository = new DBRepository<User>(_configuration, tenant.DbName);
             var userObj = usersRepository.GetById(offer.Created_By ?? 0);
-            if(userObj != null && !string.IsNullOrEmpty(userObj.Email))
+            if (userObj != null && !string.IsNullOrEmpty(userObj.Email))
             {
                 string status = string.Empty;
-                if(offer.Status == Constants.OFFER_STATE_DECLINED)
+                if (offer.Status == Constants.OFFER_STATE_DECLINED)
                 {
                     status = "Declined";
                 }
-                else if(offer.Status == Constants.OFFER_STATE_ACCEPTED)
+                else if (offer.Status == Constants.OFFER_STATE_ACCEPTED)
                 {
                     status = "Accepted";
                 }
                 string offerNumber = string.Empty;
-                if(offer.Number != null)
+                if (offer.Number != null)
                 {
                     offerNumber = $"Tilbud: {offer.Number} - {status}";
                 }

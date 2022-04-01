@@ -829,11 +829,14 @@ namespace Avalia.Urdal.API.Controllers
 
 
         [HttpPut("{id}")]
-        public ActionResult<Order> Put(int id, Order order)
+        public ActionResult<Order> Put(
+            int id, Order order)
         {
             var obj = _dBRepository.GetSingle(x => x.Id == id);
             if (obj != null)
             {
+                bool eventOccuresOnSpecificDay = obj.OccurOnSpecificDays ?? false;
+
                 order.Number = obj.Number;
                 order = validateResponsibleStatus(order);
 
