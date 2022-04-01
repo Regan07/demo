@@ -194,6 +194,12 @@ namespace Avalia.Urdal.API.Controllers
                             viewModel.EndAt = "15:00";
                             viewModel.OrderId = order.Id;
                             viewModel.EmployeeId = user.Id;
+
+                            //add it in DB
+                            var newObj = _dBRepository.Add(viewModel);
+                            viewModel.Id = newObj.Id;
+
+                            allResourcePlannings.Add(newObj);
                         }
                         viewModel.OrderName = order.Name ?? String.Empty;
                         if (order.Number != null)
@@ -232,6 +238,12 @@ namespace Avalia.Urdal.API.Controllers
                         viewModel.Id = 0;
                         viewModel.OrderId = order.Id;
                         viewModel.EmployeeId = userObj.Id;
+
+                        //add it in DB
+                        var newObj = _dBRepository.Add(viewModel);
+                        viewModel.Id = newObj.Id;
+
+                        allResourcePlannings.Add(newObj);
                     }
                     viewModel.OrderName = order.Name ?? String.Empty;
                     if(order.Number != null)
@@ -248,9 +260,9 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
-        public ActionResult<ResourcePlanning> Post(ResourcePlanningViewModel model)
+        public ActionResult<ResourcePlaningSaveResult> Post(ResourcePlanningViewModel model)
         {
-
+            ResourcePlaningSaveResult result = new ResourcePlaningSaveResult();
             //check if date falls between the order date
             var orderObj = _ordersRepository.GetById(model.OrderId);
             if(orderObj == null)
@@ -260,12 +272,24 @@ namespace Avalia.Urdal.API.Controllers
 
             if(orderObj.StartDate != null && orderObj.StartDate.Value.Date > model.DateOn.Date)
             {
-                throw new Exception("The start date of the order does not fall between this date");
+                //throw new Exception("The start date of the order does not fall between this date");
+                result.StatusCode = 101;
+                return result;
             }
 
             if (orderObj.EndDate != null && orderObj.EndDate.Value.Date < model.DateOn.Date)
             {
-                throw new Exception("The end date of the order does not fall between this date");
+                ///throw new Exception("The end date of the order does not fall between this date");
+                result.StatusCode = 102;
+                return result;
+            }
+
+            //check for same event 
+            var sameEventInDifferentDate = _dBRepository.GetSingle(x => x.Id != model.Id && x.OrderId == model.OrderId && x.DateOn.Date == model.DateOn.Date && x.EmployeeId == model.EmployeeId);
+            if(sameEventInDifferentDate != null)
+            {
+                result.StatusCode = 103;//same event already exists!
+                return result;
             }
 
             ResourcePlanning obj;
@@ -290,8 +314,9 @@ namespace Avalia.Urdal.API.Controllers
                     _orderPlansRepository.Update(planObj);
                 }
             }
-
-            return obj;
+            result.ResourcePlanning = obj;
+            result.StatusCode = 200;
+            return result;
         }
     }
 }
