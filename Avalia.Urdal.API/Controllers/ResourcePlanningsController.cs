@@ -195,7 +195,7 @@ namespace Avalia.Urdal.API.Controllers
                             viewModel.OrderId = order.Id;
                             viewModel.EmployeeId = user.Id;
                         }
-                        viewModel.OrderName = order.Name;
+                        viewModel.OrderName = order.Name ?? String.Empty;
                         if (order.Number != null)
                         {
                             viewModel.OrderNumber = order.Number.ToString();
@@ -216,10 +216,11 @@ namespace Avalia.Urdal.API.Controllers
             var currentOrderPlannedDates = allPlannedDates.Where(x => x.OrderId == order.Id);
             foreach (var item in currentOrderPlannedDates)
             {
-                foreach (var user in users)
+                if (item.EmployeeId != null && users.Any(x =>x.Id == item.EmployeeId))
                 {
+                    var userObj = users.FirstOrDefault(x => x.Id == item.EmployeeId);
                     ResourcePlanningViewModel viewModel = new ResourcePlanningViewModel();
-                    var resourcePlanObj = allResourcePlannings.FirstOrDefault(x => x.OrderId == order.Id && x.EmployeeId == user.Id && x.DateOn.Date == item.DateOn.Date);
+                    var resourcePlanObj = allResourcePlannings.FirstOrDefault(x => x.OrderId == order.Id && x.EmployeeId == item.EmployeeId && x.DateOn.Date == item.DateOn.Date);
                     if (resourcePlanObj != null)
                     {
                         viewModel = _mapper.Map<ResourcePlanningViewModel>(resourcePlanObj);
@@ -228,16 +229,17 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         //need to construct 
                         viewModel = _mapper.Map<ResourcePlanningViewModel>(item);
+                        viewModel.Id = 0;
                         viewModel.OrderId = order.Id;
-                        viewModel.EmployeeId = user.Id;
+                        viewModel.EmployeeId = userObj.Id;
                     }
-                    viewModel.OrderName = order.Name;
+                    viewModel.OrderName = order.Name ?? String.Empty;
                     if(order.Number != null)
                     {
                         viewModel.OrderNumber = order.Number.ToString();
                     }
                     viewModel.OrderPlanId = item.Id;
-                    viewModel.EmployeeColor = user.Color;
+                    viewModel.EmployeeColor = userObj.Color;
                     viewModel.CanChangeDate = true;//only on specific date events can be changed with date
                     resourcePlanningViewModels.Add(viewModel);
                 }
@@ -277,17 +279,17 @@ namespace Avalia.Urdal.API.Controllers
                 obj = _dBRepository.Update(resourcePlanning);
             }
 
-            //if(model.OrderPlanId != 0)
-            //{
-            //    var planObj = _orderPlansRepository.GetById(model.OrderPlanId);
-            //    if(planObj != null)
-            //    {
-            //        planObj.DateOn = obj.DateOn;
-            //        planObj.StartAt = obj.StartAt;
-            //        planObj.EndAt = obj.EndAt;
-            //        _orderPlansRepository.Update(planObj);
-            //    }
-            //}
+            if (model.OrderPlanId != 0)
+            {
+                var planObj = _orderPlansRepository.GetById(model.OrderPlanId);
+                if (planObj != null)
+                {
+                    planObj.DateOn = obj.DateOn;
+                    planObj.StartAt = obj.StartAt;
+                    planObj.EndAt = obj.EndAt;
+                    _orderPlansRepository.Update(planObj);
+                }
+            }
 
             return obj;
         }

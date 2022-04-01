@@ -1868,6 +1868,8 @@ namespace Avalia.Urdal.DAL.Models
 
         public virtual string EndAt { get; set; }
 
+        public virtual int? EmployeeId { get; set; }
+
 
     }
 

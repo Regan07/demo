@@ -1,4 +1,5 @@
-﻿using Avalia.Urdal.API.Filters;
+﻿using AutoMapper;
+using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
@@ -23,30 +24,33 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet("{order_id}")]
-        public ActionResult<List<OrderPlan>> GetPlans(int order_id)
+        public ActionResult<List<OrderPlanViewModel>> GetPlans(
+            [FromServices] IDBRepository<User> usersRepository,
+            [FromServices] IMapper mapper,
+            int order_id)
         {
-            return _dBRepository.GetMultiple(x => x.OrderId == order_id);
-        }
+            List<OrderPlanViewModel> result = new List<OrderPlanViewModel>();
 
-        [HttpPost]
-        public ActionResult<OrderPlan> Post(OrderPlan model)
-        {
-            var existingObj = _dBRepository.GetSingle(x => x.OrderId == model.OrderId && x.DateOn.Date == model.DateOn.Date);
-            if (existingObj == null)
+            var allUsers = usersRepository.GetAll();
+            var records = _dBRepository.GetMultiple(x => x.OrderId == order_id);
+            foreach (var item in records)
             {
-                return _dBRepository.Add(model);
+                var viewModel = mapper.Map<OrderPlanViewModel>(item);
+                var userObj = allUsers.FirstOrDefault(x => x.Id == item.EmployeeId);
+                if(userObj != null)
+                {
+                    viewModel.EmployeeName = userObj.Name;
+                    viewModel.EmployeeColor = userObj.Color;
+                    result.Add(viewModel);
+                }
             }
-            else
-            {
-                model.Id = existingObj.Id;
-                return _dBRepository.Update(model);
-            }
+            return result;
         }
 
         [HttpPost]
         [Route("bulk_save")]
         public ActionResult<List<OrderPlan>> BulkSave(
-            [FromBody] List<OrderPlan> models)
+            [FromBody] List<OrderPlanSaveModel> models)
         {
             List<OrderPlan> result = new List<OrderPlan>();
             if (models != null && models.Count > 0)
@@ -54,16 +58,23 @@ namespace Avalia.Urdal.API.Controllers
                 var allRecords = _dBRepository.GetMultiple(x => x.OrderId == models.FirstOrDefault().OrderId);
                 foreach (var model in models)
                 {
-                    var existingObj = allRecords.FirstOrDefault(x => x.OrderId == model.OrderId && x.DateOn.Date == model.DateOn.Date);
-                    if (existingObj == null)
+                    if(model.Employees != null && model.Employees.Count > 0)
                     {
-                        result.Add(_dBRepository.Add(model));
+                        foreach (var employee in model.Employees)
+                        {
+                            var existingObj = allRecords.FirstOrDefault(x => x.OrderId == model.OrderId && x.EmployeeId != null && x.EmployeeId == employee && x.DateOn.Date == model.DateOn.Date);
+                            if (existingObj == null)
+                            {
+                                result.Add(_dBRepository.Add(model));
+                            }
+                            else
+                            {
+                                model.Id = existingObj.Id;
+                                result.Add(_dBRepository.Update(model));
+                            }
+                        }
                     }
-                    else
-                    {
-                        model.Id = existingObj.Id;
-                        result.Add(_dBRepository.Update(model));
-                    }
+                    
                 }
             }
             return result;

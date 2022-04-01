@@ -24,4 +24,15 @@ namespace Avalia.Urdal.API.Models
         public bool CanChangeDate { get; set; }
         public int OrderPlanId { get; set; }
     }
+
+    public class OrderPlanSaveModel : OrderPlan
+    {
+        public List<int> Employees { get; set; }
+    }
+
+    public class OrderPlanViewModel : OrderPlan
+    {
+        public string EmployeeName { get; set; }
+        public string EmployeeColor { get; set; }
+    }
 }
