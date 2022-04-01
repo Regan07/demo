@@ -996,6 +996,10 @@ namespace Avalia.Urdal.API.Controllers
                         {
                             item.Main_Order_Id = 0;
                         }
+                        else
+                        {
+                            item.Main_Order_Id = item.Id;
+                        }
                         item.SharePoint_Id = string.Empty;
                         item.SharePoint_Link = string.Empty;
                         item.CoBuilder_Folder_SharePoint_Id = string.Empty;
