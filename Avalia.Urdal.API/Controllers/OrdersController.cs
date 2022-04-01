@@ -4,6 +4,7 @@ using System.Drawing;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Net;
 using System.Net.Http.Headers;
 using System.Threading;
 using System.Threading.Tasks;
@@ -812,7 +813,6 @@ namespace Avalia.Urdal.API.Controllers
 
                     var newObj = _dBRepository.Add(obj);
                     createdOrderIds.Add(newObj.Id);
-
                     //add orderequipment relation
                     OrderEquipment orderEquipment = new OrderEquipment();
                     orderEquipment.Order_Id = newObj.Id;
@@ -826,8 +826,199 @@ namespace Avalia.Urdal.API.Controllers
             }
             return 0;
         }
+        [HttpPost]
+        [Route("create_orders_from_facility")]
+        public ActionResult<int> CreateOrdersFromFacility(
+           [FromServices] IDBRepository<Building> buildingRepository,
+           [FromServices] IDBRepository<CustomerBuilding> customerBuildingRepository,
+           [FromServices] IDBRepository<OrderType> orderTypesRepository,
+           [FromServices] IDBRepository<OrderCategory> orderCategoryRepository,
+            [FromServices] IDBRepository<Equipment> equipmentsRepository,
+           [FromServices] IDBRepository<OrderEquipment> orderEquipmentsRepository,
+            [FromServices] IDBRepository<OrderBuilding> orderBuildingRepository,
+           [FromBody] List<int> building_ids
+           )
+        {
+            List<int> createdOrderIds = new List<int>();
+            if (building_ids != null && building_ids.Count > 0)
+            {
+                var allBuildings = buildingRepository.GetMultiple(x => building_ids.Contains(x.Id));
+                var defaultType = orderTypesRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
+                var defaultCategory = orderCategoryRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
+                foreach (var item in allBuildings)
+                {
+                    Order obj = new Order();
+
+                    obj.Name = String.Empty;
+
+                    obj.StartDate = DateTime.Now;
+                    obj.EndDate = null;
+                    obj.Status = Constants.CUSTOMER_ORDER_STATUS_ON_GOING;
+                    obj.ProjectLead_Id = _authServices.GetUserId();
+
+                    var _mainCustomer = customerBuildingRepository.GetMultiple(x => x.Building_Id == item.Id && x.IsMainContact == true).FirstOrDefault();
+                    if (_mainCustomer !=null)
+                    {
+                        obj.CustomerId = _mainCustomer.Customer_Id;
+                    }
+
+                    if (defaultType != null)
+                    {
+                        obj.Type_Id = defaultType.Id;
+                    }
+
+                    if (defaultCategory != null)
+                    {
+                        obj.Category_Id = defaultCategory.Id;
+                    }
+
+                    obj = validateResponsibleStatus(obj);
+
+                    if (obj.Participant == "[]" || string.IsNullOrEmpty(obj.Participant))
+                    {
+                        obj.Participant = null;
+                    }
+                    List<int> participants = new List<int>();
+                    if (!string.IsNullOrEmpty(obj.Participant_Status))
+                    {
+                        var orderStates = JsonConvert.DeserializeObject<List<OrderStateModel>>(obj.Participant_Status);
+                        if (orderStates != null)
+                        {
+                            foreach (var orderState in orderStates)
+                            {
+                                if (orderState.userid != 0)
+                                {
+                                    participants.Add(orderState.userid);
+                                }
+                            }
+                        }
+                    }
+
+                    if (participants.Count > 0)
+                    {
+                        obj.Participant = JsonConvert.SerializeObject(participants);
+                    }
+                    else
+                    {
+                        obj.Participant = null;
+                    }
+
+                    obj.Updated_By = userId;
+                    obj.Updated_On = DateTime.Now;
+                    obj.Created_By = userId;
+                    obj.Created_On = DateTime.Now;
+                    obj.Number = getNumber();
+                    //sync to sharepoint
+                    obj = _sharePointFolderServices.SyncOrderFolder(obj); //commenting as asked in task 8670, to create only during doc uploading
+
+                    //var userObj = _usersRepository.GetById(userId);
+                    if (obj.Status == Constants.CUSTOMER_ORDER_STATE_TO_BE_ASSIGNED || obj.Status == null)
+                    {
+                        if ((obj.Responsible_Id != null && obj.Responsible_Id != 0) || !string.IsNullOrEmpty(obj.Participant))
+                        {
+                            obj.Status = Constants.CUSTOMER_ORDER_STATE_ONGOING;
+                        }
+                    }
+
+                    if (obj.Status != Constants.CUSTOMER_ORDER_STATE_TO_BE_ASSIGNED || obj.Status == null)
+                    {
+                        if ((obj.Responsible_Id == null || obj.Responsible_Id == 0) && string.IsNullOrEmpty(obj.Participant))
+                        {
+                            obj.Status = Constants.CUSTOMER_ORDER_STATE_TO_BE_ASSIGNED;
+                        }
+                    }
 
 
+                    if (obj.Status == Constants.CUSTOMER_ORDER_STATE_CONTROLLED)
+                    {
+                        obj.UserWhoChangedToControlled = userId;
+                    }
+
+                    if (obj.Status == Constants.CUSTOMER_ORDER_STATE_COMPLETED)
+                    {
+                        obj.CompletedBy = userId;
+                        obj.CompletedOn = DateTime.Now;
+                    }
+
+                    obj = _syncForIntegrations.On_OrderCreate(obj);
+
+                    var newObj = _dBRepository.Add(obj);
+                    createdOrderIds.Add(newObj.Id);
+
+                    //set Visit date and time
+                    item.Last_visit = DateTime.UtcNow;
+                    if (item.ServiceInterval != null)
+                    {
+                        if (item.ServiceInterval != 0)
+                        {
+                            item.Planned_Visit = DateTime.UtcNow.AddMonths((int)item.ServiceInterval);
+                        }
+                    }
+                    buildingRepository.Update(item);
+
+                    //add OrderBuilding relation
+                    OrderBuilding orderBuilding = new OrderBuilding();
+                    orderBuilding.Order_Id = newObj.Id;
+                    orderBuilding.Building_Id = item.Id;
+                    orderBuildingRepository.Add(orderBuilding);
+
+                    foreach (var equipment in equipmentsRepository.GetMultiple(x=>x.Customer_Id== _mainCustomer.Customer_Id))
+                    {
+                        //add orderequipment relation
+                        OrderEquipment orderEquipment = new OrderEquipment();
+                        orderEquipment.Order_Id = newObj.Id;
+                        orderEquipment.Equipment_Id = equipment.Id;
+                        orderEquipmentsRepository.Add(orderEquipment);
+                    }
+
+                
+                }
+            }
+            if (createdOrderIds != null && createdOrderIds.Count > 0)
+            {
+                return createdOrderIds[0];
+            }
+            return 0;
+        }
+        [HttpPost]
+        [Route("copy_order/{order_ids}/{copy_as_sub_order}")]
+        public ActionResult<ResultBase> CopyOrder(List<int> order_ids, bool copy_as_sub_order)
+        {
+            try
+            {
+                if (order_ids != null && order_ids.Count > 0)
+                {
+                    var allBuildings = _dBRepository.GetMultiple(x => order_ids.Contains(x.Id));
+                    foreach (var item in allBuildings)
+                    {
+                        if (copy_as_sub_order == false)
+                        {
+                            item.Main_Order_Id = 0;
+                        }
+                        item.SharePoint_Id = string.Empty;
+                        item.SharePoint_Link = string.Empty;
+                        item.CoBuilder_Folder_SharePoint_Id = string.Empty;
+                        item.CoBuilder_Folder_SharePoint_Link = string.Empty;
+                        item.Tripletex_Id = string.Empty;
+                        item.Tripletex_Url = string.Empty;
+                        item.Number = 0;
+                        item.OfferId = 0;
+                        Post(item);
+                    }
+                    return new ResultBase { status = true, errorCode = (int)HttpStatusCode.OK };
+                }
+                else
+                {
+                    return new ResultBase { status = false, errorCode = (int)HttpStatusCode.OK, errorMessage = "ids are missing" };
+                }
+            }
+            catch (Exception ex)
+            {
+
+                return new ResultBase { status = false, errorCode = (int)HttpStatusCode.BadRequest, errorMessage = ex.Message };
+            }
+            
+        }
         [HttpPut("{id}")]
         public ActionResult<Order> Put(
             int id, Order order)
@@ -1359,10 +1550,10 @@ namespace Avalia.Urdal.API.Controllers
             MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, $"{_configuration["SystemName"]} Ordrerapport", string.Empty, attachments);
             return true;
         }
+     
+            #region Privatemethods
 
-        #region Privatemethods
-
-        private int getNumber()
+            private int getNumber()
         {
             int numStarts = 10000;
 

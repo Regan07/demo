@@ -52,6 +52,20 @@ namespace Avalia.Urdal.API.Services.NotificationServices
 
             });
 
+            //Due_Task_Reminder
+            guaranteeKeyWords = new List<NotificationTypeKeyWords>();
+            guaranteeKeyWords.Add(new NotificationTypeKeyWords { IsMandatory = true, Keyword = "{Title}" });
+            guaranteeKeyWords.Add(new NotificationTypeKeyWords { IsMandatory = true, Keyword = "{ExpireDate}" });
+            notificationTypes.Add(new NotificationTypes
+            {
+                Email_ExampleTemplate = "Dear User,<br/> This is an expertise expires reminder notification for expertise #{Title}. It will be expired on {ExpireDate} <br/> Thanks!",
+                SMS_ExampleTemplate = "Dear User,<br/> This is an expertise expires reminder notification for expertise #{Title}. It will be expired on {ExpireDate} Thanks!",
+                Title = "Expertise Expires Reminder",
+                TypeCode = "Expertise_Expires_Reminder",
+                notificationTypeKeyWords = guaranteeKeyWords
+
+            });
+
             return notificationTypes;
         }
     }

@@ -424,7 +424,10 @@ namespace Avalia.Urdal.API.Controllers
             obj.Updated_At = obj.Created_At;
             obj.Updated_By = _authServices.GetUserId();
             obj.CreatedBy = obj.Updated_By;
-
+            if (obj.Break_Hr == null)
+            {
+                obj.Break_Hr = 0;
+            }
             if (obj.Amount == 0)
             {
                 var calculateHours = (Convert.ToDateTime(obj.End_Date) - Convert.ToDateTime(obj.Start_Date));
@@ -493,6 +496,10 @@ namespace Avalia.Urdal.API.Controllers
                 float? oldToInvoice = obj.To_Invoice;
                
                 var newObj = _dBRepository.Update(obj, parameters);
+                if (newObj.Break_Hr == null)
+                {
+                    newObj.Break_Hr = 0;
+                }
                 newObj.Updated_At = DateTime.Now;
                 newObj.Updated_By = _authServices.GetUserId();
                 if (newObj.User_Id == null || newObj.User_Id == 0)
