@@ -357,7 +357,7 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     systemConfig = new SystemConfiguration();
                 }
-                string systemLogo = _configuration["WebAPIUrl"] + Constants.TENANT_LOGOS_PATH + "/" + systemConfig.Logo;
+                string systemLogo = _configuration["WebAPIUrl"] + systemConfig.Logo;
                 bodyContent = bodyContent.Replace("{{system_logo}}", systemLogo);
                 bodyContent = bodyContent.Replace("{{system_name}}", commonSetting.PartyName);
 
