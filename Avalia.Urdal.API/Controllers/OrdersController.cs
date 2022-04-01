@@ -1004,6 +1004,7 @@ namespace Avalia.Urdal.API.Controllers
                         item.Tripletex_Url = string.Empty;
                         item.Number = 0;
                         item.OfferId = 0;
+                        item.Id = 0;
                         Post(item);
                     }
                     return new ResultBase { status = true, errorCode = (int)HttpStatusCode.OK };
