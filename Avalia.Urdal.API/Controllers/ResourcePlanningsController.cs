@@ -198,7 +198,12 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     selectedOrders.AddRange(orderObjs);
                 }
+                if (selectedOrders.Count > 0)
+                {
+                    addedOrderIds = selectedOrders.Select(x => x.Id).ToList();
+                }
             }
+            selectedOrders = selectedOrders.Distinct().ToList();
             foreach (var order in selectedOrders)
             {
                 foreach (var item in allDates)
