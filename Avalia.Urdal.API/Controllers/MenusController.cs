@@ -1,0 +1,63 @@
+﻿using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.API.Models.WebPage;
+using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using System;
+using System.Net;
+
+namespace Avalia.Urdal.API.Controllers
+{
+    [Route("api/[controller]")]
+    [ApiController]
+    [Authorize]
+    [ServiceFilter(typeof(WebVersionCheckingFilter))]
+    public class MenusController : Controller
+    {
+        private readonly IDBRepository<WebPage> _webPageDb;
+        private readonly IAuthServices _authServices;
+        private int userId = 0;
+        public MenusController(IDBRepository<WebPage> webPageDb, IAuthServices authServices)
+        {
+            _authServices = authServices;
+             userId = _authServices.GetUserId();
+            _webPageDb = webPageDb;
+        }
+        [HttpPost]
+        public ActionResult<ResultBase> Post(WebPageModel request)
+        {
+            try
+            {
+                if (request.WebPageId != 0)
+                {
+                    var _existingRecord = _webPageDb.GetById(request.WebPageId);
+                   
+                    if (!string.IsNullOrEmpty(request.Name_EN))
+                    {
+                        _existingRecord.Name_EN = request.Name_EN;
+                    }
+                    if (!string.IsNullOrEmpty(request.Name_NO))
+                    {
+                        _existingRecord.Name_NO = request.Name_NO;
+                    }
+                   
+                    if (!string.IsNullOrEmpty(request.Icon))
+                    {
+                        _existingRecord.Icon = request.Icon;
+                    }
+                    _webPageDb.Update(_existingRecord);
+                }
+                
+                return new ResultBase { status = true, errorCode = (int)HttpStatusCode.OK };
+            }
+            catch (Exception ex)
+            {
+
+                return new ResultBase { status = false, errorCode = (int)HttpStatusCode.BadRequest, errorMessage = ex.Message };
+            }
+        }
+    }
+}

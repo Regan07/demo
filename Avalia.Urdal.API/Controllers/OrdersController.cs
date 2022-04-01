@@ -813,7 +813,6 @@ namespace Avalia.Urdal.API.Controllers
 
                     var newObj = _dBRepository.Add(obj);
                     createdOrderIds.Add(newObj.Id);
-
                     //add orderequipment relation
                     OrderEquipment orderEquipment = new OrderEquipment();
                     orderEquipment.Order_Id = newObj.Id;
