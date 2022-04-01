@@ -32,6 +32,7 @@ namespace Avalia.Urdal.API.Services.OfferServcies.OfferOrderOverviewServices
             IDBRepository<User> usersRepository,
             IDBRepository<OfferOrderOverview> orderOverviewRepository,
             IDBRepository<ProductTax> productTaxRepository,
+            IDBRepository<ProductUnit> unitsRepository,
             ITenantProvider tenantProvider)
         {
             _configuration = configuration;
@@ -40,6 +41,7 @@ namespace Avalia.Urdal.API.Services.OfferServcies.OfferOrderOverviewServices
             _productsRepository = productsRepository;
             _orderOverviewRepository = orderOverviewRepository;
             _productTaxRepository = productTaxRepository;
+            _unitsRepository = unitsRepository;
 
             _tenantProvider = tenantProvider;
             string connString = _configuration.GetConnectionString("DatabaseConnString");
