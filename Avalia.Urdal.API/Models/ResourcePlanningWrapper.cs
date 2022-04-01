@@ -23,6 +23,7 @@ namespace Avalia.Urdal.API.Models
         public string EmployeeColor { get; set; }
         public bool CanChangeDate { get; set; }
         public int OrderPlanId { get; set; }
+        public bool IsUnAssigned { get; set; }
     }
 
     public class ResourcePlaningSaveResult

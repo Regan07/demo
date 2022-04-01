@@ -37,7 +37,7 @@ namespace Avalia.Urdal.API.Controllers
             var tenant = getTenant(model);
             if (tenant == null)
             {
-                return Unauthorized();
+                return StatusCode(Constants.INVALID_TOKEN_STATUS_CODE);//invalid token
             }
 
             IDBRepository<Offer> offersRepository = new DBRepository<Offer>(_configuration, tenant.DbName);
@@ -46,7 +46,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 if (offerObj.IsUserActionSubmitted != null && (bool)offerObj.IsUserActionSubmitted)
                 {
-                    return Unauthorized();
+                    return StatusCode(Constants.INVALID_TOKEN_STATUS_CODE);
                 }
             }
             return Ok();
@@ -59,7 +59,7 @@ namespace Avalia.Urdal.API.Controllers
             var tenant = getTenant(model);
             if (tenant == null)
             {
-                return Unauthorized();
+                return StatusCode(Constants.INVALID_TOKEN_STATUS_CODE);
             }
 
             IDBRepository<Offer> offersRepository = new DBRepository<Offer>(_configuration, tenant.DbName);
@@ -68,7 +68,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 if (offerObj.IsUserActionSubmitted != null && (bool)offerObj.IsUserActionSubmitted)
                 {
-                    return Unauthorized();
+                    return StatusCode(Constants.INVALID_TOKEN_STATUS_CODE);
                 }
 
                 offerObj.Status = Constants.OFFER_STATE_ACCEPTED;
@@ -83,7 +83,7 @@ namespace Avalia.Urdal.API.Controllers
             }
             else
             {
-                return NotFound();
+                return StatusCode(Constants.INVALID_TOKEN_STATUS_CODE);
             }
 
             return Ok();
@@ -96,7 +96,7 @@ namespace Avalia.Urdal.API.Controllers
             var tenant = getTenant(model);
             if (tenant == null)
             {
-                return Unauthorized();
+                return StatusCode(Constants.INVALID_TOKEN_STATUS_CODE);
             }
             IDBRepository<Offer> offersRepository = new DBRepository<Offer>(_configuration, tenant.DbName);
             var offerObj = offersRepository.GetById(tenant.OfferId);
@@ -104,7 +104,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 if (offerObj.IsUserActionSubmitted != null && (bool)offerObj.IsUserActionSubmitted)
                 {
-                    return Unauthorized();
+                    return StatusCode(Constants.INVALID_TOKEN_STATUS_CODE);
                 }
 
                 offerObj.Status = Constants.OFFER_STATE_DECLINED;
@@ -120,7 +120,7 @@ namespace Avalia.Urdal.API.Controllers
             }
             else
             {
-                return NotFound();
+                return StatusCode(Constants.INVALID_TOKEN_STATUS_CODE);
             }
 
             return Ok();

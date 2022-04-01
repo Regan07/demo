@@ -156,5 +156,7 @@ namespace Avalia.Urdal.API.Models
                                                             "kent@avalia.no",
                                                             "ruban@avalia.no"
                                                 };
+
+        public static int INVALID_TOKEN_STATUS_CODE = 170;
     }
 }

@@ -46,8 +46,15 @@ namespace Avalia.Urdal.API.Controllers
 
             if (filter.Show_UnAssigned)
             {
-                allOrders = allOrders.Where(x => x.Status == Constants.CUSTOMER_ORDER_STATE_TO_BE_ASSIGNED).ToList();
+                var unAssignedOrders = allOrders.Where(x => x.Status == Constants.CUSTOMER_ORDER_STATE_TO_BE_ASSIGNED).ToList();
+                var unAssignedOrderEvents = constructUnAssignedOrders(filter, unAssignedOrders);
+                if(unAssignedOrders != null && unAssignedOrders.Count > 0)
+                {
+                    resourcePlanningViewModels.AddRange(unAssignedOrderEvents);
+                }
             }
+
+            allOrders = allOrders.Where(x => x.Status != Constants.CUSTOMER_ORDER_STATE_TO_BE_ASSIGNED).ToList();
 
             var allPlans = _dBRepository.GetAll();
             var allUsers = usersRepository.GetAll();
@@ -150,6 +157,91 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             return resourcePlanningViewModels;
+        }
+
+        private List<ResourcePlanningViewModel> constructUnAssignedOrders(ResourcePlanningFilter filter, List<Order> unassignedOrders)
+        {
+            List<ResourcePlanningViewModel> resultModels = new List<ResourcePlanningViewModel>();
+
+            List<Order> selectedOrders = new List<Order>();
+            var ordersWithStartAndEndDates = unassignedOrders.Where(x => x.StartDate != null && x.EndDate != null).ToList();
+
+
+            var ordersWithOnlyStartDate = unassignedOrders.Where(x => x.StartDate != null && x.EndDate == null
+                                                    && x.StartDate.Value.Date == filter.Start.Date).ToList();
+
+            if (ordersWithOnlyStartDate != null && ordersWithOnlyStartDate.Count > 0)
+            {
+                selectedOrders.AddRange(ordersWithOnlyStartDate);
+            }
+
+            var ordersWithOnlyEndDate = unassignedOrders.Where(x => x.StartDate == null && x.EndDate != null
+                                                        && x.EndDate.Value.Date == filter.End.Date).ToList();
+
+            if (ordersWithOnlyEndDate != null && ordersWithOnlyEndDate.Count > 0)
+            {
+                selectedOrders.AddRange(ordersWithOnlyEndDate);
+            }
+            List<int> addedOrderIds = new List<int>();
+            if (selectedOrders.Count > 0)
+            {
+                addedOrderIds = selectedOrders.Select(x => x.Id).ToList();
+            }
+            var allDates = CommonHelper.GetAllBetweenDates(filter.Start, filter.End);
+            foreach (var date in allDates)
+            {
+
+                var orderObjs = ordersWithStartAndEndDates.Where(x => !addedOrderIds.Contains(x.Id) && x.StartDate != null && x.StartDate.Value.Date <= date &&
+                                                            x.EndDate != null && x.EndDate.Value.Date >= date).ToList();
+
+                if (orderObjs != null)
+                {
+                    selectedOrders.AddRange(orderObjs);
+                }
+            }
+            foreach (var order in selectedOrders)
+            {
+                foreach (var item in allDates)
+                {
+                    bool addEvent = false;
+                    //check if order falls between the current date
+                    if (order.StartDate != null && order.EndDate != null
+                        && order.StartDate.Value.Date <= item.Date && order.EndDate.Value.Date >= item.Date)
+                    {
+                        addEvent = true;
+                    }
+                    else if (order.StartDate != null && order.EndDate == null
+                        && order.StartDate.Value.Date == item.Date)
+                    {
+                        addEvent = true;
+                    }
+                    else if (order.StartDate == null && order.EndDate != null
+                        && order.EndDate.Value.Date == item.Date)
+                    {
+                        addEvent = true;
+                    }
+                    if (addEvent)
+                    {
+                        ResourcePlanningViewModel viewModel = new ResourcePlanningViewModel();
+                        viewModel.IsUnAssigned = true;
+                        viewModel.EmployeeId = 0;
+                        viewModel.OrderId = order.Id;
+                        viewModel.DateOn = item.Date;
+                        viewModel.StartAt = "07:00";
+                        viewModel.EndAt = "15:00";
+                        viewModel.OrderName = order.Name ?? String.Empty;
+                        if (order.Number != null)
+                        {
+                            viewModel.OrderNumber = order.Number.ToString();
+                        }
+
+                        resultModels.Add(viewModel);
+                    }
+                }
+            }
+            
+
+            return resultModels;
         }
 
         private List<ResourcePlanningViewModel> constructForEveryDayOccurance(Order order, List<User> users,
