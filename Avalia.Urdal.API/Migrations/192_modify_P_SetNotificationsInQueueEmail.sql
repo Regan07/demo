@@ -55,6 +55,6 @@ SELECT toDo.Id,'Due_Task_Reminder' as Notification_Type,'pending' as Notificatio
 (SELECT id      
    FROM  NotificationsQueueEmail notfy    
    WHERE notfy.Rel_Id = Exper.Id    and notfy.Notification_Type='Expertise_Expires_Reminder'    
-    and Exper.[Notification]=CAST (DATEADD(day,+1,GETDATE()) AS DATE)       
+    and Exper.[Notification]=CAST (GETDATE() AS DATE)
    )  
-   and Exper.[Notification] is not null and  CAST([Notification] AS DATE) = CAST (DATEADD(day,+1,GETDATE()) AS DATE)  
+   and Exper.[Notification] is not null and  CAST([Notification] AS DATE) = CAST (GETDATE() AS DATE)  
