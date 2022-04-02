@@ -41,7 +41,10 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         _existingRecord.Name_NO = request.Name_NO;
                     }
-                   
+                    if (_existingRecord.Order_No!= request.Order_No)
+                    {
+                        _existingRecord.Order_No = request.Order_No;
+                    }
                     //if (!string.IsNullOrEmpty(request.Icon))
                     //{
                     //    _existingRecord.Icon = request.Icon;
