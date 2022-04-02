@@ -19,11 +19,9 @@ namespace Avalia.Urdal.API.Controllers
     {
         private readonly IDBRepository<WebPage> _webPageDb;
         private readonly IAuthServices _authServices;
-        private int userId = 0;
         public MenusController(IDBRepository<WebPage> webPageDb, IAuthServices authServices)
         {
             _authServices = authServices;
-             userId = _authServices.GetUserId();
             _webPageDb = webPageDb;
         }
         [HttpPost]
