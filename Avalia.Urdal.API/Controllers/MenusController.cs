@@ -42,10 +42,10 @@ namespace Avalia.Urdal.API.Controllers
                         _existingRecord.Name_NO = request.Name_NO;
                     }
                    
-                    if (!string.IsNullOrEmpty(request.Icon))
-                    {
-                        _existingRecord.Icon = request.Icon;
-                    }
+                    //if (!string.IsNullOrEmpty(request.Icon))
+                    //{
+                    //    _existingRecord.Icon = request.Icon;
+                    //}
                     _webPageDb.Update(_existingRecord);
                 }
                 

@@ -8,6 +8,8 @@ namespace Avalia.Urdal.DTO.UserAccess
         public int WebPageId { get; set; }
         public int RoleId { get; set; }
         public string Name{ get; set; }
+        public string Name_EN { get; set; }
+        public string Name_NO { get; set; }
         public int? Order_No { get; set; }
         public bool CanAccessPage { get; set; }
         public int Parent_Id { get; set; }

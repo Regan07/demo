@@ -31,7 +31,7 @@ namespace Avalia.Urdal.API.Services.UserAccess
             List<UserAccessList> mobileMenus = new List<UserAccessList>();
             try
             {
-                var query = @"SELECT ISNULL(useraccess.ID, 0) as Id, wp.[Id] as WebPageId,wp.Icon,wp.Is_Mobile_Page,wp.Is_Setting_Page,wp.Parent_Id,isnull(useraccess.CanAccessPage,0) as CanAccessPage,IIF(@language='no',wp.Name_NO,wp.Name_EN ) as Name,isnull(useraccess.[RoleId],@UserRoleId) as RoleId FROM WebPage as wp
+                var query = @"SELECT ISNULL(useraccess.ID, 0) as Id, wp.[Id] as WebPageId,wp.Icon,wp.Is_Mobile_Page,wp.Name_NO,wp.Name_EN,wp.Is_Setting_Page,wp.Parent_Id,isnull(useraccess.CanAccessPage,0) as CanAccessPage,IIF(@language='no',wp.Name_NO,wp.Name_EN ) as Name,isnull(useraccess.[RoleId],@UserRoleId) as RoleId FROM WebPage as wp
                          outer apply(select usr.Id, usr.[RoleId], usr.[CanAccessPage]
                          FROM UserAccess as usr where
                           usr.WebPageId = wp.id and usr.RoleId = @UserRoleId) as useraccess
@@ -125,6 +125,8 @@ namespace Avalia.Urdal.API.Services.UserAccess
                             Is_Setting_Page = subPage.Is_Setting_Page,
                             Is_Mobile_Page=subPage.Is_Mobile_Page,
                             Name = subPage.Name,
+                            Name_EN=subPage.Name_EN,
+                            Name_NO=subPage.Name_NO,
                             icon = subPage.icon,
                             Parent_Id = subPage.Parent_Id,
                             WebPageId = subPage.WebPageId,
@@ -138,6 +140,8 @@ namespace Avalia.Urdal.API.Services.UserAccess
                         Is_Setting_Page = item.Is_Setting_Page,
                         Is_Mobile_Page = item.Is_Mobile_Page,
                         Name = item.Name,
+                        Name_EN = item.Name_EN,
+                        Name_NO = item.Name_NO,
                         icon = item.icon,
                         Parent_Id = item.Parent_Id,
                         WebPageId = item.WebPageId,
