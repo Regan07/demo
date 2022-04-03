@@ -24,7 +24,7 @@ jobs:
         dotnet publish -c Release
     - name: Deploy to IIS on Avalia .17
       run: |
-        $envFile = 'appsettings.Digitool.json'
+        $envFile = 'appsettings.DigitoolStaging.json'
         $buildPath = '.\Avalia.Urdal.API\bin\Release\netcoreapp2.1\publish\'
         $migrationFilesPath = '.\Avalia.Urdal.API\Migrations\'
         $pathToApp = 'C:\inetpub\wwwroot\digitool-staging-api'
