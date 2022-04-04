@@ -14,5 +14,6 @@ namespace Avalia.Urdal.DAL.ReminderDAL
         List<BankGuaranteeEmailData> GetOrderParticipantEmails_ByOrderId(int id);
         ToDoEmailData GetToDoEmails_ById(int id);
         Expertise_EmailDataBase GetExpertiseEmails_ById(int id);
+        List<EmailDataBase> GetEmail_Address_By_Role_Id(int Role_Id);
     }
 }

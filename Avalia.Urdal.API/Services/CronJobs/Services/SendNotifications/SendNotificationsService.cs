@@ -161,7 +161,7 @@ namespace Avalia.Urdal.API.Services.CronJobs.Services.SendNotifications
             ResultBase _emailResult = new ResultBase();
             string toEmailAddress = string.Empty;
             List<string> _toEmailList = new List<string>();
-
+            List<string> _ccEmailList = new List<string>();
             //
             var _mailData = _reminderProcedure.GetExpertiseEmails_ById(model.Rel_Id);
             if (_mailData != null)
@@ -169,6 +169,13 @@ namespace Avalia.Urdal.API.Services.CronJobs.Services.SendNotifications
                 toEmailAddress = _mailData.ToEmailAddress;
                 _toEmailList.Add(_mailData.ToEmailAddress);
             }
+            //get admin users emails
+            var _adminEmails = _reminderProcedure.GetEmail_Address_By_Role_Id(1);//role id=1 admin
+            foreach (var admin in _adminEmails)
+            {
+                _ccEmailList.Add(admin.ToEmailAddress);
+            }
+           
             if (_toEmailList.Count > 0)
             {
                 //get email body
@@ -176,7 +183,7 @@ namespace Avalia.Urdal.API.Services.CronJobs.Services.SendNotifications
 
                 string _emailBody = _messageBody.EmailTemplate.Replace("{Title}", _mailData.Title).Replace("{ExpireDate}", _mailData.Expires.Date.ToString("dd.MM.yyyy"));
 
-                _emailResult = MailSender.SendMailWithReults(_smtpConfiguration, _smtpConfiguration.From, _toEmailList, null, null, "Expertise expires reminder for " + _mailData.Title, _emailBody, null);
+                _emailResult = MailSender.SendMailWithReults(_smtpConfiguration, _smtpConfiguration.From, _toEmailList, _ccEmailList, null, "Expertise expires reminder for " + _mailData.Title, _emailBody, null);
                 _emailResult.errorMessage = _emailResult.errorMessage + "|" + toEmailAddress;
                 return _emailResult;
 
