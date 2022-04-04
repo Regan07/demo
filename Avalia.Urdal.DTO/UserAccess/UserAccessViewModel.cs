@@ -20,7 +20,7 @@ namespace Avalia.Urdal.DTO.UserAccess
         public string icon { get; set; }
         public List<UserAccessList> ChildPages { get; set; }
     }
-    public class UserAccessResponse
+              public class UserAccessResponse
     {
         public List<UserAccessList> main_menus { get; set; }
         public List<UserAccessList> settings_menus { get; set; }
