@@ -7,6 +7,7 @@ using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DAL.ReminderDAL;
 using Avalia.Urdal.DTO;
 using Avalia.Urdal.DTO.Enum;
+using Microsoft.Extensions.Configuration;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -15,6 +16,7 @@ namespace Avalia.Urdal.API.Services.CronJobs.Services.SendNotifications
 {
     public class SendNotificationsService : ISendNotificationsService
     {
+        private readonly IConfiguration _configuration;
         private readonly ISmtpConfiguration _smtpConfiguration;
         private readonly IDBRepository<NotificationsQueueEmail> _notificationsQueueEmail;
         private readonly IReminderProcedureRepository _reminderProcedure;
@@ -22,14 +24,17 @@ namespace Avalia.Urdal.API.Services.CronJobs.Services.SendNotifications
         private readonly string _in_process="in-process";
         private readonly string _sent = "sent";
         private readonly string _failed = "failed";
-        public SendNotificationsService(ISmtpConfiguration smtpConfiguration, IDBRepository<NotificationsQueueEmail> notificationsQueueEmail
-            , IReminderProcedureRepository reminderProcedure
+        public SendNotificationsService(
+            IConfiguration configuration,
+            ISmtpConfiguration smtpConfiguration, IDBRepository<NotificationsQueueEmail> notificationsQueueEmail
+            //, IReminderProcedureRepository reminderProcedure
             , INotificationTypesService notificationTemplateService
             )
         {
+            _configuration = configuration;
             _smtpConfiguration = smtpConfiguration;
             _notificationsQueueEmail = notificationsQueueEmail;
-            _reminderProcedure = reminderProcedure;
+            _reminderProcedure = new ReminderProcedureRepository(_configuration, "");
             _notificationTemplateService = notificationTemplateService;
         }
         public void SetEmailNotification(NotificationsQueueEmailModel request)

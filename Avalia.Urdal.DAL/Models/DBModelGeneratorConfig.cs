@@ -865,6 +865,10 @@ namespace Avalia.Urdal.DAL.Models
 
         public virtual string FromEmailAddress { get; set; }
 
+        public virtual bool? HasProjectModule { get; set; }
+
+        public virtual bool? HasEquipmentAndFacilityAddress { get; set; }
+
 
     }
 
