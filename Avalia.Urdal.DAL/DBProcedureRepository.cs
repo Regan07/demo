@@ -36,6 +36,11 @@ namespace Avalia.Urdal.DAL
             var result = _con.Query<HourDetailModel>($"P_GetHoursWithFiltersInDetails", parameters, commandType: CommandType.StoredProcedure).ToList();
             return result;
         }
+        public List<HourDetailModel> GetHoursReport(DynamicParameters parameters)
+        {
+            var result = _con.Query<HourDetailModel>($"P_GetHoursWithFiltersInDetails_Report", parameters, commandType: CommandType.StoredProcedure).ToList();
+            return result;
+        }
         public int GetOrdersPaginationCount(DynamicParameters parameters)
         {
             return _con.Query<int>("P_GetOrderPaginationTotalCount", parameters, commandType: CommandType.StoredProcedure).FirstOrDefault();
@@ -281,11 +286,13 @@ select ord.Id as eventId,ord.Number, responsible.Id as resourceId,responsible.Na
             }
             DynamicParameters parameters = new DynamicParameters();
 
-            string query = @"select ord.Id as eventId,ord.Number, responsible.Id as resourceId,responsible.Name as Title, ord.StartDate,ISNULL( ord.EndDate, ord.StartDate) as EndDate from [Order]  ord
+            string query = @"Declare @MinYear int
+select @MinYear=year(isnull(min(StartDate),getdate())) from [Order];
+select ord.Id as eventId,ord.Number, responsible.Id as resourceId,responsible.Name as Title, ord.StartDate,FORMAT(ISNULL(ord.EndDate,  getdate()),'dd.MM.yyyy HH.mm.ss') as EndDate from [Order]  ord
                     inner join
                     [User] as responsible on responsible.Id=ord.Responsible_Id  and ord.StartDate is not null  and ord.Responsible_Id=@UserId {startDateQuery} 
                         union all
-                select ord.Id as eventId,ord.Number, participantUser.Id as resourceId,participantUser.Name as Title, ord.StartDate,ISNULL( ord.EndDate, ord.StartDate) as EndDate from [Order]  ord
+                select ord.Id as eventId,ord.Number, participantUser.Id as resourceId,participantUser.Name as Title, ord.StartDate,FORMAT(ISNULL(ord.EndDate,  getdate()),'dd.MM.yyyy HH.mm.ss') as EndDate from [Order]  ord
                             inner join
 			                OrderParticipantStatus as ordParticipant on ordParticipant.OrderId=ord.Id
 			                inner join
@@ -293,7 +300,7 @@ select ord.Id as eventId,ord.Number, responsible.Id as resourceId,responsible.Na
 			                and  ord.StartDate is not null and ordParticipant.UserId=@UserId {startDateQuery} ";
             if (!string.IsNullOrEmpty(startDate) && !string.IsNullOrEmpty(endDate))
             {
-                string _filter = " and  year(ord.StartDate) >= (year(@startDate)-1)   ";
+                string _filter = " and  year(ord.StartDate) >= @MinYear    ";
                 query = query.Replace("{startDateQuery}", _filter);
 
                 parameters.Add("@startDate", startDate);
@@ -304,7 +311,7 @@ select ord.Id as eventId,ord.Number, responsible.Id as resourceId,responsible.Na
                 query.Replace("{startDateQuery}", " ");
             }
             parameters.Add("@UserId", userId);
-            query = query + " order by responsible.Name,ord.StartDate asc";
+            query = query + " order by responsible.Name,StartDate asc";
             return _con.Query<ProjectResourceCalendar_dbresult>(query, parameters, commandType: CommandType.Text).ToList();
         }
         public List<LeaveList> GetLeaveList()

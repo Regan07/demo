@@ -71,6 +71,15 @@ namespace Avalia.Urdal.API.Controllers
                 }
                 var result = _mapper.Map<TenantViewModel>(obj);
                 result.EnabledIntegrations = integrations;
+
+                IDBRepository<SystemConfiguration> systemConfigRepo = new DBRepository<SystemConfiguration>(_configuration, obj.DBName);
+                var systemConfig = systemConfigRepo.GetSingle(x => x.Id != 0);
+                if(systemConfig == null)
+                {
+                    systemConfig = new SystemConfiguration();
+                }
+                result.SystemConfiguration = systemConfig;
+
                 return result;
             }
             else
@@ -118,6 +127,21 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         record.Integrations = JsonConvert.SerializeObject(model.EnabledIntegrations);
                         enabledIntegrationRepo.Update(record);
+                    }
+                }
+
+                if(model.SystemConfiguration != null)
+                {
+                    IDBRepository<SystemConfiguration> systemConfigRepo = new DBRepository<SystemConfiguration>(_configuration, obj.DBName);
+                    var existingObj = systemConfigRepo.GetSingle(x => x.Id != 0);
+                    if(existingObj == null)
+                    {
+                        systemConfigRepo.Add(model.SystemConfiguration);
+                    }
+                    else
+                    {
+                        model.SystemConfiguration.Id = existingObj.Id;
+                        systemConfigRepo.Update(model.SystemConfiguration);
                     }
                 }
 

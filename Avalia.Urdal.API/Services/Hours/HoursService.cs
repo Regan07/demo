@@ -54,7 +54,7 @@ namespace Avalia.Urdal.API.Services.Hours
             parameters.Add("@employees", employees);
 
             //_authServices.GetUserId();
-            hours = _dBProcedureManipulations.GetHoursWithFilters(parameters);
+            hours = _dBProcedureManipulations.GetHoursReport(parameters);
             if (filter.State == "invoiced")
             {
                 hours = hours.Where(x => x.Invoice_Id > 0 && x.State =="approved").ToList();

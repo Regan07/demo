@@ -415,5 +415,30 @@ namespace Avalia.Urdal.API.Controllers
             result.StatusCode = 200;
             return result;
         }
+
+        [HttpPost]
+        [Route("delete")]
+        public ActionResult<bool> Delete(ResourcePlanningViewModel model)
+        {
+            var obj = _dBRepository.GetSingle(x => x.Id == model.Id);
+
+            if(obj == null)
+            {
+                return NotFound();
+            }
+
+            _dBRepository.Delete(obj);
+
+            if (model.OrderPlanId != 0)
+            {
+                var planObj = _orderPlansRepository.GetById(model.OrderPlanId);
+                if (planObj != null)
+                {
+                    _orderPlansRepository.Delete(planObj);
+                }
+            }
+
+            return true;
+        }
     }
 }

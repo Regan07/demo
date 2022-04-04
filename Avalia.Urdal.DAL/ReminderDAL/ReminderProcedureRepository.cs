@@ -17,14 +17,11 @@ namespace Avalia.Urdal.DAL.ReminderDAL
     {
         private readonly IDbConnection _con;
         private readonly IConfiguration _configuration;
-        private readonly ITenantProvider _tenantProvider;
-        public ReminderProcedureRepository(IConfiguration configuration,
-            ITenantProvider tenantProvider)
+       // private readonly ITenantProvider _tenantProvider;
+        public ReminderProcedureRepository(IConfiguration configuration, string dbName)
         {
             _configuration = configuration;
-            _tenantProvider = tenantProvider;
             string connString = _configuration.GetConnectionString("DatabaseConnString");
-            string dbName = _tenantProvider.GetDBName();
             connString = string.Format(connString, dbName);
             _con = new SqlConnection(connString);
         }

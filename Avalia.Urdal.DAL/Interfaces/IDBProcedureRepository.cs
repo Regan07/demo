@@ -13,6 +13,7 @@ namespace Avalia.Urdal.DAL.Interfaces
     public interface IDBProcedureRepository
     {
         List<HourDetailModel> GetHoursWithFilters(DynamicParameters parameters);
+        List<HourDetailModel> GetHoursReport(DynamicParameters parameters);
         int GetOrdersPaginationCount(DynamicParameters parameters);
         List<OrderPaginationModel> PaginateOrders(DynamicParameters parameters);
         int GetProjectsPaginationCount(DynamicParameters parameters);

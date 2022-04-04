@@ -865,6 +865,10 @@ namespace Avalia.Urdal.DAL.Models
 
         public virtual string FromEmailAddress { get; set; }
 
+        public virtual bool? HasProjectModule { get; set; }
+
+        public virtual bool? HasEquipmentAndFacilityAddress { get; set; }
+
 
     }
 
@@ -981,9 +985,9 @@ namespace Avalia.Urdal.DAL.Models
 
         public virtual DateTime? Planned_Visit { get; set; }
 
-        public virtual DateTime? Next_Visit { get; set; }
-
         public virtual int? ServiceInterval { get; set; }
+
+        public virtual DateTime? Last_visit { get; set; }
 
 
     }
@@ -1005,6 +1009,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Building_Id { get; set; }
 
         public virtual int Contact_Id { get; set; }
+
+        public virtual bool? IsMainContact { get; set; }
 
 
     }
@@ -1531,6 +1537,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Building_Id { get; set; }
 
         public virtual string Contacts { get; set; }
+
+        public virtual bool? IsMainContact { get; set; }
 
 
     }

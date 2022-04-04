@@ -7,6 +7,7 @@ using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DAL.ReminderDAL;
 using Avalia.Urdal.DTO;
 using Avalia.Urdal.DTO.Enum;
+using Microsoft.Extensions.Configuration;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -15,6 +16,7 @@ namespace Avalia.Urdal.API.Services.CronJobs.Services.SendNotifications
 {
     public class SendNotificationsService : ISendNotificationsService
     {
+        private readonly IConfiguration _configuration;
         private readonly ISmtpConfiguration _smtpConfiguration;
         private readonly IDBRepository<NotificationsQueueEmail> _notificationsQueueEmail;
         private readonly IReminderProcedureRepository _reminderProcedure;
@@ -22,14 +24,17 @@ namespace Avalia.Urdal.API.Services.CronJobs.Services.SendNotifications
         private readonly string _in_process="in-process";
         private readonly string _sent = "sent";
         private readonly string _failed = "failed";
-        public SendNotificationsService(ISmtpConfiguration smtpConfiguration, IDBRepository<NotificationsQueueEmail> notificationsQueueEmail
-            , IReminderProcedureRepository reminderProcedure
+        public SendNotificationsService(
+            IConfiguration configuration,
+            ISmtpConfiguration smtpConfiguration, IDBRepository<NotificationsQueueEmail> notificationsQueueEmail
+            //, IReminderProcedureRepository reminderProcedure
             , INotificationTypesService notificationTemplateService
             )
         {
+            _configuration = configuration;
             _smtpConfiguration = smtpConfiguration;
             _notificationsQueueEmail = notificationsQueueEmail;
-            _reminderProcedure = reminderProcedure;
+            _reminderProcedure = new ReminderProcedureRepository(_configuration, "");
             _notificationTemplateService = notificationTemplateService;
         }
         public void SetEmailNotification(NotificationsQueueEmailModel request)
@@ -64,12 +69,13 @@ namespace Avalia.Urdal.API.Services.CronJobs.Services.SendNotifications
                 {
                     UpdateNotificationStatus(_data, _failed, result.errorMessage);
                 }
-            }//ToDo
+            }
+            //Send_Expertise_Expires_Reminder_NotificationEmail
             else if (request.notification_type.Trim() == Enum_NotificationCode.Expertise_Expires_Reminder.ToString())
             {
                 //send Bank Guarantee notifcation
                 UpdateNotificationStatus(_data, _in_process);
-                var result = Send_ToDo_NotificationEmail(_data);
+                var result = Send_Expertise_Expires_Reminder_NotificationEmail(_data);
                 if (result.status)
                 {
                     UpdateNotificationStatus(_data, _sent, result.errorMessage);
@@ -173,9 +179,9 @@ namespace Avalia.Urdal.API.Services.CronJobs.Services.SendNotifications
                 //get email body
                 var _messageBody = _notificationTemplateService.GetNotificationTemplateByCode(Enum_NotificationCode.Expertise_Expires_Reminder);
 
-                string _emailBody = _messageBody.EmailTemplate.Replace("{Title}", _mailData.Title).Replace("{ExpiresDate}", _mailData.Expires.Date.ToString("dd.MM.yyyy"));
+                string _emailBody = _messageBody.EmailTemplate.Replace("{Title}", _mailData.Title).Replace("{ExpireDate}", _mailData.Expires.Date.ToString("dd.MM.yyyy"));
 
-                _emailResult = MailSender.SendMailWithReults(_smtpConfiguration, _smtpConfiguration.From, _toEmailList, null, null, "Expertise expires reminder " + _mailData.Title, _emailBody, null);
+                _emailResult = MailSender.SendMailWithReults(_smtpConfiguration, _smtpConfiguration.From, _toEmailList, null, null, "Expertise expires reminder for " + _mailData.Title, _emailBody, null);
                 _emailResult.errorMessage = _emailResult.errorMessage + "|" + toEmailAddress;
                 return _emailResult;
 
