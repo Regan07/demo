@@ -27,13 +27,16 @@ jobs:
         $envFile = 'appsettings.Digitool.json'
         $buildPath = '.\Avalia.Urdal.API\bin\Release\netcoreapp2.1\publish\'
         $migrationFilesPath = '.\Avalia.Urdal.API\Migrations\'
+        $adminMigrationFilesPath = '.\Avalia.Urdal.API\AdminMigrations\'
         $pathToApp = 'C:\inetpub\wwwroot\digitool-live-api'
         $pathToAppMigrations = 'C:\inetpub\wwwroot\digitool-live-api\Migrations'
+        $pathToAppAdminMigrations = 'C:\inetpub\wwwroot\digitool-live-api\AdminMigrations'
         $exclude = @('*.json','*.config','*.sql')
         Remove-Item -Path $pathToApp\app_offline.htm -ErrorAction Ignore
         New-Item -Path $pathToApp -Name "app_offline.htm" -ItemType "file"
         Start-Sleep -s 10
         Copy-Item -Path $buildPath\* -Destination $pathToApp -Exclude $exclude -Recurse -Force
         Copy-Item -Path $migrationFilesPath\* -Destination $pathToAppMigrations -Recurse -Force
+        Copy-Item -Path $adminMigrationFilesPath\* -Destination $pathToAppAdminMigrations -Recurse -Force
         Copy-Item -Path $buildPath\$envFile -Destination $pathToApp\appsettings.json -Recurse -Force
         Remove-Item -Path $pathToApp\app_offline.htm
