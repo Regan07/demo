@@ -963,7 +963,7 @@ namespace Avalia.Urdal.API.Controllers
                     orderBuilding.Building_Id = item.Id;
                     orderBuildingRepository.Add(orderBuilding);
 
-                    foreach (var equipment in equipmentsRepository.GetMultiple(x=>x.Customer_Id== _mainCustomer.Customer_Id))
+                    foreach (var equipment in equipmentsRepository.GetMultiple(x=>x.Building_Id== item.Id))
                     {
                         //add orderequipment relation
                         OrderEquipment orderEquipment = new OrderEquipment();

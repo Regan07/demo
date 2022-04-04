@@ -1839,6 +1839,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Tripletex_Url { get; set; }
         public virtual bool? OccurOnSpecificDays { get; set; }
         public virtual int? OfferId { get; set; }
+        public virtual string Address { get; set; }
     }
 
     /// <summary>

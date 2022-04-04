@@ -392,6 +392,9 @@
     <None Update="Migrations\182_modify_user_table.sql">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
+    <None Update="Migrations\194_modify_order_table.sql">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
     <None Update="Migrations\183_modify_order_table.sql">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
