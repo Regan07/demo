@@ -99,7 +99,9 @@ namespace Avalia.Urdal.API.Controllers
             {
                 parameters.Add("@dueDate", paginationRequest.dueDate);
             }
-            
+
+            parameters.Add("@projectId", paginationRequest.ProjectId != null && paginationRequest.ProjectId > 0 ? paginationRequest.ProjectId : 0);
+
             return dBProcedureRepository.GetToDoPaginationList(parameters);
         }
             [HttpPost]
@@ -216,6 +218,7 @@ namespace Avalia.Urdal.API.Controllers
                 _exitData.UpdatedDate = DateTime.Now;
                 _exitData.DueDate = obj.DueDate;
                 _exitData.AssignedTo = obj.AssignedTo;
+                _exitData.ProjectId = obj.ProjectId;
                 if (obj.AssignedTo!=0 && obj.AssignedTo!= _exitData.AssignedTo)
                 {
                     _exitData.AssignedDate = DateTime.Now;
