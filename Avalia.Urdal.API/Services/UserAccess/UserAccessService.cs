@@ -197,28 +197,28 @@ namespace Avalia.Urdal.API.Services.UserAccess
             {
                 string query = string.Empty;
                 DynamicParameters parameters = new DynamicParameters();
-               // if (_authServices.IsAdmin())
-               // {
-               //     query = @"select wp.Path as [to],wp.Order_No,isnull(wp.Is_Setting_Page,0) as isSettings,wp.[Id] as WebPageId,wp.Parent_Id,wp.ModuleId,wp.Icon, IIF(@language='no',wp.Name_NO,wp.Name_EN ) as title  from WebPage as wp  
-               //     where  Is_Mobile_Page=0 and wp.IsEnabled=1";
- 
-               // }
-               // else
-               // {
-               //     query= @"select wp.Path as [to],wp.Order_No,isnull(wp.Is_Setting_Page,0) as isSettings,wp.[Id] as WebPageId,wp.Parent_Id,wp.ModuleId,wp.Icon, IIF(@language='no',wp.Name_NO,wp.Name_EN ) as title  from UserAccess as useraccess
-			            //inner join
-			            //WebPage as wp on wp.id=useraccess.WebPageId and Is_Mobile_Page=0 and wp.IsEnabled=1
-			            //inner join
-			            //[User] as usr on usr.Role_Id=useraccess.RoleId and usr.Id=@userId";
-               //     parameters.Add("@userId", _authServices.GetUserId());
-               // }
+                // if (_authServices.IsAdmin())
+                // {
+                query = @"select wp.Path as [to],wp.Order_No,isnull(wp.Is_Setting_Page,0) as isSettings,wp.[Id] as WebPageId,wp.Parent_Id,wp.ModuleId,wp.Icon, IIF(@language='no',wp.Name_NO,wp.Name_EN ) as title  from WebPage as wp  
+                    where  Is_Mobile_Page=0 and wp.IsEnabled=1";
 
-                query = @"select wp.Path as [to],wp.Order_No,isnull(wp.Is_Setting_Page,0) as isSettings,wp.[Id] as WebPageId,wp.Parent_Id,wp.ModuleId,wp.Icon, IIF(@language='no',wp.Name_NO,wp.Name_EN ) as title  from UserAccess as useraccess
-			            inner join
-			            WebPage as wp on wp.id=useraccess.WebPageId and Is_Mobile_Page=0 and wp.IsEnabled=1 and useraccess.CanAccessPage=1
-			            inner join
-			            [User] as usr on usr.Role_Id=useraccess.RoleId and usr.Id=@userId ";
-                parameters.Add("@userId", _authServices.GetUserId());
+                // }
+                // else
+                // {
+                //     query= @"select wp.Path as [to],wp.Order_No,isnull(wp.Is_Setting_Page,0) as isSettings,wp.[Id] as WebPageId,wp.Parent_Id,wp.ModuleId,wp.Icon, IIF(@language='no',wp.Name_NO,wp.Name_EN ) as title  from UserAccess as useraccess
+                //inner join
+                //WebPage as wp on wp.id=useraccess.WebPageId and Is_Mobile_Page=0 and wp.IsEnabled=1
+                //inner join
+                //[User] as usr on usr.Role_Id=useraccess.RoleId and usr.Id=@userId";
+                //     parameters.Add("@userId", _authServices.GetUserId());
+                // }
+
+                // query = @"select wp.Path as [to],wp.Order_No,isnull(wp.Is_Setting_Page,0) as isSettings,wp.[Id] as WebPageId,wp.Parent_Id,wp.ModuleId,wp.Icon, IIF(@language='no',wp.Name_NO,wp.Name_EN ) as title  from UserAccess as useraccess
+                //inner join
+                //WebPage as wp on wp.id=useraccess.WebPageId and Is_Mobile_Page=0 and wp.IsEnabled=1 and useraccess.CanAccessPage=1
+                //inner join
+                //[User] as usr on usr.Role_Id=useraccess.RoleId and usr.Id=@userId ";
+                // parameters.Add("@userId", _authServices.GetUserId());
 
 
                 parameters.Add("@language", language);
@@ -316,35 +316,35 @@ namespace Avalia.Urdal.API.Services.UserAccess
             {
                 string query = string.Empty;
                 DynamicParameters parameters = new DynamicParameters();
-               //     if (_authServices.IsAdmin())
-               //     {
+                //     if (_authServices.IsAdmin())
+                //     {
 
-               //     query = @"select wp.Path as [to],wp.[Id] as WebPageId,wp.Order_No,isnull(wp.Is_Setting_Page,0) as isSettings,wp.Parent_Id,wp.ModuleId,wp.Icon, IIF(@language='no',wp.Name_NO,wp.Name_EN ) as title,1 as [type]  from WebPage as wp   where  Is_Mobile_Page=1 and wp.IsEnabled=1
-               //          union all
-               //         select Url as [to],-1 as WebPageId,Order_No,0 as Is_Setting_Page,0 as Parent_Id,ModuleId,Icon,name as title,2 as [type] from Modules where [Type]=2 and IsEnabled=1  ";
-               //     }
-               //     else
-               //     {
-               //     query = @"select wp.Path as [to],wp.[Id] as WebPageId,wp.Order_No,isnull(wp.Is_Setting_Page,0) as isSettings,wp.Parent_Id,wp.ModuleId,wp.Icon, IIF(@language='no',wp.Name_NO,wp.Name_EN ) as title,1 as [type]  from UserAccess as useraccess
-			            //inner join
-			            //WebPage as wp on wp.id=useraccess.WebPageId and wp.Is_Mobile_Page=1 and wp.IsEnabled=1
-			            //inner join
-			            //[User] as usr on usr.Role_Id=useraccess.RoleId and usr.Id=@userId
-               //     union all
-               //     select Url as [to],-1 as WebPageId,Order_No,0 as Is_Setting_Page,0 as Parent_Id,ModuleId,Icon,name as title,2 as [type] from Modules where [Type]=2 and IsEnabled=1 ";
+                query = @"select wp.Path as [to],wp.[Id] as WebPageId,wp.Order_No,isnull(wp.Is_Setting_Page,0) as isSettings,wp.Parent_Id,wp.ModuleId,wp.Icon, IIF(@language='no',wp.Name_NO,wp.Name_EN ) as title,1 as [type]  from WebPage as wp   where  Is_Mobile_Page=1 and wp.IsEnabled=1
+                         union all
+                        select Url as [to],-1 as WebPageId,Order_No,0 as Is_Setting_Page,0 as Parent_Id,ModuleId,Icon,name as title,2 as [type] from Modules where [Type]=2 and IsEnabled=1  ";
+                //     }
+                //     else
+                //     {
+                //     query = @"select wp.Path as [to],wp.[Id] as WebPageId,wp.Order_No,isnull(wp.Is_Setting_Page,0) as isSettings,wp.Parent_Id,wp.ModuleId,wp.Icon, IIF(@language='no',wp.Name_NO,wp.Name_EN ) as title,1 as [type]  from UserAccess as useraccess
+                //inner join
+                //WebPage as wp on wp.id=useraccess.WebPageId and wp.Is_Mobile_Page=1 and wp.IsEnabled=1
+                //inner join
+                //[User] as usr on usr.Role_Id=useraccess.RoleId and usr.Id=@userId
+                //     union all
+                //     select Url as [to],-1 as WebPageId,Order_No,0 as Is_Setting_Page,0 as Parent_Id,ModuleId,Icon,name as title,2 as [type] from Modules where [Type]=2 and IsEnabled=1 ";
 
-               //     parameters.Add("@userId", _authServices.GetUserId());
-               //     }
+                //     parameters.Add("@userId", _authServices.GetUserId());
+                //     }
 
-                query = @"select wp.Path as [to],wp.[Id] as WebPageId,wp.Order_No,isnull(wp.Is_Setting_Page,0) as isSettings,wp.Parent_Id,wp.ModuleId,wp.Icon, IIF(@language='no',wp.Name_NO,wp.Name_EN ) as title,1 as [type]  from UserAccess as useraccess
-			            inner join
-			            WebPage as wp on wp.id=useraccess.WebPageId and wp.Is_Mobile_Page=1 and wp.IsEnabled=1 and useraccess.CanAccessPage=1   
-			            inner join
-			            [User] as usr on usr.Role_Id=useraccess.RoleId and usr.Id=@userId 
-                    union all
-                    select Url as [to],-1 as WebPageId,Order_No,0 as Is_Setting_Page,0 as Parent_Id,ModuleId,Icon,name as title,2 as [type] from Modules where [Type]=2 and IsEnabled=1 ";
+                // query = @"select wp.Path as [to],wp.[Id] as WebPageId,wp.Order_No,isnull(wp.Is_Setting_Page,0) as isSettings,wp.Parent_Id,wp.ModuleId,wp.Icon, IIF(@language='no',wp.Name_NO,wp.Name_EN ) as title,1 as [type]  from UserAccess as useraccess
+                //inner join
+                //WebPage as wp on wp.id=useraccess.WebPageId and wp.Is_Mobile_Page=1 and wp.IsEnabled=1 and useraccess.CanAccessPage=1   
+                //inner join
+                //[User] as usr on usr.Role_Id=useraccess.RoleId and usr.Id=@userId 
+                //     union all
+                //     select Url as [to],-1 as WebPageId,Order_No,0 as Is_Setting_Page,0 as Parent_Id,ModuleId,Icon,name as title,2 as [type] from Modules where [Type]=2 and IsEnabled=1 ";
 
-                parameters.Add("@userId", _authServices.GetUserId());
+                // parameters.Add("@userId", _authServices.GetUserId());
 
                 parameters.Add("@language", language);
                 // parameters.Add("@menuForMobileWebApp", menuForMobileWebApp);
