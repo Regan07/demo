@@ -965,7 +965,7 @@ namespace Avalia.Urdal.API.Controllers
                     orderBuilding.Building_Id = item.Id;
                     orderBuildingRepository.Add(orderBuilding);
 
-                    foreach (var equipment in equipmentsRepository.GetMultiple(x=>x.Customer_Id== _mainCustomer.Customer_Id))
+                    foreach (var equipment in equipmentsRepository.GetMultiple(x=>x.Building_Id== item.Id))
                     {
                         //add orderequipment relation
                         OrderEquipment orderEquipment = new OrderEquipment();
@@ -984,19 +984,23 @@ namespace Avalia.Urdal.API.Controllers
             return 0;
         }
         [HttpPost]
-        [Route("copy_order/{order_ids}/{copy_as_sub_order}")]
-        public ActionResult<ResultBase> CopyOrder(List<int> order_ids, bool copy_as_sub_order)
+        [Route("copy_order")]
+        public ActionResult<ResultBase> CopyOrder(CopyOrderModel request)
         {
             try
             {
-                if (order_ids != null && order_ids.Count > 0)
+                if (request.order_ids != null && request.order_ids.Count > 0)
                 {
-                    var allBuildings = _dBRepository.GetMultiple(x => order_ids.Contains(x.Id));
+                    var allBuildings = _dBRepository.GetMultiple(x => request.order_ids.Contains(x.Id));
                     foreach (var item in allBuildings)
                     {
-                        if (copy_as_sub_order == false)
+                        if (request.copy_as_sub_order == false)
                         {
                             item.Main_Order_Id = 0;
+                        }
+                        else
+                        {
+                            item.Main_Order_Id = item.Id;
                         }
                         item.SharePoint_Id = string.Empty;
                         item.SharePoint_Link = string.Empty;
@@ -1006,6 +1010,7 @@ namespace Avalia.Urdal.API.Controllers
                         item.Tripletex_Url = string.Empty;
                         item.Number = 0;
                         item.OfferId = 0;
+                        item.Id = 0;
                         Post(item);
                     }
                     return new ResultBase { status = true, errorCode = (int)HttpStatusCode.OK };
