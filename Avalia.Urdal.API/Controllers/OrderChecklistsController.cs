@@ -297,12 +297,12 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPut]
         [Route("update_updatedon/{id}")]
-        public ActionResult<OrderChecklist> UpdateUpdatedOn(int id, [FromBody] DateTime date)
+        public ActionResult<OrderChecklist> UpdateUpdatedOn(int id, OrderChecklist record)
         {
             var obj = _dBRepository.GetSingle(x => x.Id == id);
             if (obj != null)
             {
-                obj.Updated_On = date;
+                obj.Updated_On = record.Updated_On;
                 return _dBRepository.Update(obj);
             }
             else
