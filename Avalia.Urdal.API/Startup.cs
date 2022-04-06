@@ -119,7 +119,7 @@ namespace Avalia.Urdal.API
 
             //services.AddHostedService<ReminderJob>();
 
-            //services.AddHostedService<ReminderJobV1>();//only this was enabled
+            services.AddHostedService<ReminderJobV1>();//only this was enabled
 
             // every 5 minutes
             //services.AddCronJob<AdvanceCronJob>(c =>

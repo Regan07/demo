@@ -1,9 +1,11 @@
 ﻿using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.CronJobs.Services;
 using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DTO;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using System;
 using System.Collections.Generic;
@@ -16,34 +18,44 @@ namespace Avalia.Urdal.API.Services.CronJobs
     public class ReminderJobV1 : IHostedService, IDisposable
     {
         private Timer _timer;
-        private readonly IManageNotificationsService _manageNotificationsService;
         private readonly IErrorTrackerService _errorTrackerService;
+        private readonly IConfiguration _configuration;
+        private readonly ISmtpConfiguration _smtpConfiguration;
         private readonly IAdminDBRepository<Tenant> _tenantsRepository;
         public ReminderJobV1(
-            IAdminDBRepository<Tenant> tenantsRepository,
-            IManageNotificationsService manageNotificationsService, 
+            IConfiguration configuration,
+            ISmtpConfiguration smtpConfiguration,
             IErrorTrackerService errorTrackerService)
         {
-            _tenantsRepository = tenantsRepository;
-            _manageNotificationsService = manageNotificationsService;
+            _configuration = configuration;
+            _smtpConfiguration = smtpConfiguration;
+            _tenantsRepository = new AdminDBRepository<Tenant>(_configuration.GetConnectionString("AdminConnString"));
             _errorTrackerService = errorTrackerService;
+            
         }
         public Task StartAsync(CancellationToken cancellationToken)
         {
-            _timer = new Timer(DoJob, null,0, (int)TimeSpanUtil.ConvertMinutesToMilliseconds(30));
+            _timer = new Timer(DoJob, null,0, (int)TimeSpanUtil.ConvertMinutesToMilliseconds(30));//the job will be called again after 30 mins
             return Task.CompletedTask;
         }
         void DoJob(object state)
         {
-          //  Console.WriteLine(DateTime.Now.ToString() + " Task start");
-            // Debug.WriteLine("Hello World");
-           //_errorTrackerService.LogError("Reminder Job is Working Fine", "Reminder Job is Working Fine", ErrorPriority.Log);
-           _manageNotificationsService.SetNotificationsInQueue();
-            Task.Factory.StartNew(() =>
+            var allTenants = _tenantsRepository.GetMultiple(x =>x.IsActive != null && (bool)x.IsActive);
+
+            foreach (var tenant in allTenants)
             {
-                _manageNotificationsService.SendNotifications();
-            });
-            //Console.WriteLine(DateTime.Now.ToString() + " Task completed");
+                IManageNotificationsService _manageNotificationsService = new ManageNotificationsService(_errorTrackerService, _smtpConfiguration, _configuration, tenant.DBName);
+                //  Console.WriteLine(DateTime.Now.ToString() + " Task start");
+                // Debug.WriteLine("Hello World");
+                //_errorTrackerService.LogError("Reminder Job is Working Fine", "Reminder Job is Working Fine", ErrorPriority.Log);
+                _manageNotificationsService.SetNotificationsInQueue();
+                Task.Factory.StartNew(() =>
+                {
+                    _manageNotificationsService.SendNotifications();
+                });
+                //Console.WriteLine(DateTime.Now.ToString() + " Task completed");
+                Thread.Sleep((int)TimeSpanUtil.ConvertSecondsToMilliseconds(5));//sleep for 5 secs before going to next tenant
+            }
         }
 
         public Task StopAsync(CancellationToken cancellationToken)

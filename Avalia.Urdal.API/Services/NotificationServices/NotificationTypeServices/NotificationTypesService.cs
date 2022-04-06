@@ -2,6 +2,7 @@
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DAL.ReminderDAL;
 using Avalia.Urdal.DTO.Enum;
+using Microsoft.Extensions.Configuration;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -10,9 +11,11 @@ namespace Avalia.Urdal.API.Services.NotificationServices.NotificationTypeService
     public class NotificationTypesService: INotificationTypesService
     {
         private readonly IReminderProcedureRepository _notificationTemplate;
-        public NotificationTypesService(IReminderProcedureRepository notificationTemplate)
+        private readonly IConfiguration _configuration;
+        public NotificationTypesService(IConfiguration configuration, string dBName)
         {
-            _notificationTemplate = notificationTemplate;
+            _configuration = configuration;
+            _notificationTemplate = new ReminderProcedureRepository(_configuration, dBName);
         }
 
         public NotificationTemplate GetNotificationTemplateByCode(Enum_NotificationCode TypeCode)

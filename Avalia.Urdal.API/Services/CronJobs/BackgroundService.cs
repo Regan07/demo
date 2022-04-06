@@ -6,46 +6,46 @@ using System.Threading.Tasks;
 namespace Avalia.Urdal.API.Services.CronJobs
 {
     //this is a basic corn job
-    public abstract class BackgroundService : IHostedService, IDisposable
-    {
-        private Task _executingTask;
-        private readonly CancellationTokenSource _stoppingCts = new CancellationTokenSource();
+    //public abstract class BackgroundService : IHostedService, IDisposable
+    //{
+    //    private Task _executingTask;
+    //    private readonly CancellationTokenSource _stoppingCts = new CancellationTokenSource();
 
-        protected abstract Task ExecuteAsync(CancellationToken stoppingToken);
+    //    protected abstract Task ExecuteAsync(CancellationToken stoppingToken);
 
-        public virtual Task StartAsync(CancellationToken cancellationToken)
-        {
-            _executingTask = ExecuteAsync(_stoppingCts.Token);
+    //    public virtual Task StartAsync(CancellationToken cancellationToken)
+    //    {
+    //        _executingTask = ExecuteAsync(_stoppingCts.Token);
 
-            if (_executingTask.IsCompleted)
-            {
-                return _executingTask;
-            }
+    //        if (_executingTask.IsCompleted)
+    //        {
+    //            return _executingTask;
+    //        }
 
-            return Task.CompletedTask;
-        }
+    //        return Task.CompletedTask;
+    //    }
 
-        public virtual async Task StopAsync(CancellationToken cancellationToken)
-        {
-            if (_executingTask == null)
-            {
-                return;
-            }
+    //    public virtual async Task StopAsync(CancellationToken cancellationToken)
+    //    {
+    //        if (_executingTask == null)
+    //        {
+    //            return;
+    //        }
 
-            try
-            {
-                _stoppingCts.Cancel();
-            }
-            finally
-            {
-                await Task.WhenAny(_executingTask, Task.Delay(Timeout.Infinite, cancellationToken));
-            }
+    //        try
+    //        {
+    //            _stoppingCts.Cancel();
+    //        }
+    //        finally
+    //        {
+    //            await Task.WhenAny(_executingTask, Task.Delay(Timeout.Infinite, cancellationToken));
+    //        }
 
-        }
+    //    }
 
-        public virtual void Dispose()
-        {
-            _stoppingCts.Cancel();
-        }
-    }
+    //    public virtual void Dispose()
+    //    {
+    //        _stoppingCts.Cancel();
+    //    }
+    //}
 }
