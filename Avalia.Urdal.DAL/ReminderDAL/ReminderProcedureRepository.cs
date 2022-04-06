@@ -117,6 +117,14 @@ namespace Avalia.Urdal.DAL.ReminderDAL
             return _con.Query<NotificationTemplate>(query, parameters, commandType: CommandType.Text).FirstOrDefault();
         }
         #endregion
+        public List<EmailDataBase> GetEmail_Address_By_Role_Id(int Role_Id)
+        {
+            string query = @"select  usr.Email  as ToEmailAddress,usr.Name as FullName  from  
+                    [User] as usr where usr.Role_Id=@Role_Id and Is_Active=1";
+            DynamicParameters parameters = new DynamicParameters();
+            parameters.Add("@Role_Id", Role_Id);
+            return _con.Query<EmailDataBase>(query, parameters, commandType: CommandType.Text).ToList();
+        }
 
     }
 }

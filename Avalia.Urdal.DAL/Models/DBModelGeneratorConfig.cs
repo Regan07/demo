@@ -252,6 +252,8 @@ namespace Avalia.Urdal.DAL.Models
 
         public virtual int? TaskStatusId { get; set; }
 
+        public virtual int? ProjectId { get; set; }
+
 
     }
 
@@ -1321,6 +1323,8 @@ namespace Avalia.Urdal.DAL.Models
 
         public virtual string Tripletex_Url { get; set; }
 
+        public virtual bool? IsPrivateCustomer { get; set; }
+
 
     }
 
@@ -2036,6 +2040,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? ServiceInterval { get; set; }
 
         public virtual int? LeakInterval { get; set; }
+
+        public virtual bool? IsServiceAgreement { get; set; }
 
 
     }
@@ -2900,6 +2906,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? OccurOnSpecificDays { get; set; }
 
         public virtual int? OfferId { get; set; }
+
+        public virtual string Address { get; set; }
 
 
     }

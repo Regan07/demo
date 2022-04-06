@@ -296,6 +296,8 @@ namespace Avalia.Urdal.API.Controllers
             }
             else
             {
+                bool filterServiceAgreement = (paginationRequest.ServiceAgreement != null && paginationRequest.ServiceAgreement == true);
+                parameters.Add("@serviceagreement", filterServiceAgreement); // for now it added only for paginate equipments alone
                 productsPaginationResult.items = dBProcedureRepository.PaginateEquipments(parameters);
             }
 
