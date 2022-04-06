@@ -36,6 +36,7 @@ namespace Avalia.Urdal.DAL
             var result = _con.Query<HourDetailModel>($"P_GetHoursWithFiltersInDetails", parameters, commandType: CommandType.StoredProcedure).ToList();
             return result;
         }
+
         public List<HourDetailModel> GetHoursReport(DynamicParameters parameters)
         {
             var result = _con.Query<HourDetailModel>($"P_GetHoursWithFiltersInDetails_Report", parameters, commandType: CommandType.StoredProcedure).ToList();

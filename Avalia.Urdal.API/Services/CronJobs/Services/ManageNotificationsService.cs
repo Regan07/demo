@@ -4,6 +4,7 @@ using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DAL.ReminderDAL;
+using Microsoft.Extensions.Configuration;
 using System;
 
 namespace Avalia.Urdal.API.Services.CronJobs.Services
@@ -13,13 +14,18 @@ namespace Avalia.Urdal.API.Services.CronJobs.Services
         private readonly IErrorTrackerService _errorTrackerService;
         private readonly IReminderProcedureRepository _dBProcedureRepository;
         private readonly ISendNotificationsService _sendNotificationsService;
-        public ManageNotificationsService(IReminderProcedureRepository dBProcedureRepository
-            , IErrorTrackerService errorTrackerService
-            , ISendNotificationsService sendNotificationsService)
+        private readonly ISmtpConfiguration _smtpConfiguration;
+        private readonly IConfiguration _configuration;
+        public ManageNotificationsService(
+            IErrorTrackerService errorTrackerService,
+            ISmtpConfiguration smtpConfiguration,
+            IConfiguration configuration, string dbName)
         {
+            _configuration = configuration;
+            _smtpConfiguration = smtpConfiguration;
             _errorTrackerService = errorTrackerService;
-            _dBProcedureRepository = dBProcedureRepository;
-            _sendNotificationsService = sendNotificationsService;
+            _dBProcedureRepository = new ReminderProcedureRepository(_configuration, dbName);
+            _sendNotificationsService = new SendNotificationsService(_configuration, _smtpConfiguration, dbName);
         }
         public void SendNotifications()
         {

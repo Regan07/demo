@@ -23,6 +23,11 @@ namespace Avalia.Urdal.DAL
             _con = new SqlConnection(_configuration.GetConnectionString("AdminConnString"));
         }
 
+        public AdminDBRepository(string connString)
+        {
+            _con = new SqlConnection(connString);
+        }
+
         public T Add(T obj)
         {
             _con.Insert(obj);

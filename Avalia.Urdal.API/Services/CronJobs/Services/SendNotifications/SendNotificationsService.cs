@@ -2,6 +2,7 @@
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.NotificationServices;
 using Avalia.Urdal.API.Services.NotificationServices.NotificationTypeServices;
+using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DAL.ReminderDAL;
@@ -26,16 +27,15 @@ namespace Avalia.Urdal.API.Services.CronJobs.Services.SendNotifications
         private readonly string _failed = "failed";
         public SendNotificationsService(
             IConfiguration configuration,
-            ISmtpConfiguration smtpConfiguration, IDBRepository<NotificationsQueueEmail> notificationsQueueEmail
-            //, IReminderProcedureRepository reminderProcedure
-            , INotificationTypesService notificationTemplateService
+            ISmtpConfiguration smtpConfiguration, 
+            string dbName
             )
         {
             _configuration = configuration;
             _smtpConfiguration = smtpConfiguration;
-            _notificationsQueueEmail = notificationsQueueEmail;
-            _reminderProcedure = new ReminderProcedureRepository(_configuration, "");
-            _notificationTemplateService = notificationTemplateService;
+            _notificationsQueueEmail = new DBRepository<NotificationsQueueEmail>(_configuration, dbName);
+            _reminderProcedure = new ReminderProcedureRepository(_configuration, dbName);
+            _notificationTemplateService = new NotificationTypesService(_configuration, dbName);
         }
         public void SetEmailNotification(NotificationsQueueEmailModel request)
         {
