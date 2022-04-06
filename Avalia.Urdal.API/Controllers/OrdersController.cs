@@ -177,7 +177,6 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@status", status);
 
             PaginationResponse<OrderPaginationModel> orderPaginationResult = new PaginationResponse<OrderPaginationModel>();
-            orderPaginationResult.total = dBProcedureRepository.GetOrdersPaginationCount(parameters);
 
             if (length <= 0)
             {
@@ -205,6 +204,7 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@zipto", paginationRequest.ZipTo != null && paginationRequest.ZipTo > 0 ? paginationRequest.ZipTo : 0);
 
             orderPaginationResult.items = dBProcedureRepository.PaginateOrders(parameters);
+            orderPaginationResult.total = orderPaginationResult.items != null && orderPaginationResult.items.Count > 0 ? (int)orderPaginationResult.items.First().Total : 0;
             return orderPaginationResult;
         }
 
