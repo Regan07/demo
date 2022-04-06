@@ -350,7 +350,6 @@
     </style>
   </head>
   <body>
-    <span class="preheader">This is preheader text. Some clients will show this text as a preview.</span>
     <table role="presentation" border="0" cellpadding="0" cellspacing="0" class="body">
       <tr>
         <td>&nbsp;</td>
@@ -378,7 +377,7 @@
                     <tr>
                       <td>
                         <p>Hi {{customer_name}},</p>
-                        <p>We offer you attached products with exciting benefits. Please have a look at the attached file!</p>
+                        <p>Here is the offer from us, please checkout the pdf attachment.</p>
                         <table role="presentation" border="0" cellpadding="0" cellspacing="0" class="btn">
                           <tbody>
                             <tr>
