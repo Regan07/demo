@@ -180,7 +180,7 @@ namespace Avalia.Urdal.API.Controllers
 
             if (length <= 0)
             {
-                length = orderPaginationResult.total;
+                length = Int32.MaxValue;
             }
 
             if (length == 0)
