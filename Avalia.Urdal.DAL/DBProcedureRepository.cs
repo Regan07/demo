@@ -36,16 +36,12 @@ namespace Avalia.Urdal.DAL
             var result = _con.Query<HourDetailModel>($"P_GetHoursWithFiltersInDetails", parameters, commandType: CommandType.StoredProcedure).ToList();
             return result;
         }
+
         public List<HourDetailModel> GetHoursReport(DynamicParameters parameters)
         {
             var result = _con.Query<HourDetailModel>($"P_GetHoursWithFiltersInDetails_Report", parameters, commandType: CommandType.StoredProcedure).ToList();
             return result;
         }
-        public int GetOrdersPaginationCount(DynamicParameters parameters)
-        {
-            return _con.Query<int>("P_GetOrderPaginationTotalCount", parameters, commandType: CommandType.StoredProcedure).FirstOrDefault();
-        }
-
         public List<OrderPaginationModel> PaginateOrders(DynamicParameters parameters)
         {
             return _con.Query<OrderPaginationModel>("P_PaginateOrders", parameters, commandType: CommandType.StoredProcedure).ToList();

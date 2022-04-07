@@ -85,7 +85,7 @@ namespace Avalia.Urdal.API.Filters
                             var result = upgrader.PerformUpgrade();
                             if (!result.Successful)
                             {
-                                _errorTrackerService.LogError(result.Error.Message, "IsUpgradeRequired", ErrorPriority.Severe);
+                                _errorTrackerService.LogError(result.Error.Message, $"IsUpgradeRequired - Tenant : {tenant.Domain}", ErrorPriority.Severe);
                                 //check error
                                 //result.Error
                             }

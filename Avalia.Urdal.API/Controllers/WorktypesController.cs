@@ -119,11 +119,13 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpDelete("{id}")]
-        public ActionResult<bool> Delete(int id)
+        public ActionResult<bool> Delete([FromServices] IDBRepository<Hour> hourRepository, int id)
         {
             var obj = _commonManipulations.GetSingle(x => x.Id == id);
             if (obj != null)
             {
+                var hourUsingWorktype = hourRepository.GetSingle(x => x.Work_Id != null && x.Work_Id == id);
+                if (hourUsingWorktype != null) throw new Exception("This Worktype used in hours, so can't delete it ..."); 
                 return _commonManipulations.Delete(obj);
             }
             else
@@ -134,10 +136,12 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpDelete]
         [Route("delete_multiple")]
-        public ActionResult<bool> DeleteMultiple(MultipleIntIds ids)
+        public ActionResult<bool> DeleteMultiple([FromServices] IDBRepository<Hour> hourRepository, MultipleIntIds ids)
         {
             if (ids != null && ids.ids != null)
             {
+                var hourUsingWorktype = hourRepository.GetSingle(x => x.Work_Id != null && ids.ids.Contains(x.Work_Id ?? 0));
+                if (hourUsingWorktype != null) throw new Exception("One of the worktype used in hours, so can't delete it ...");
                 return _commonManipulations.DeleteMultiple(x => ids.ids.Contains(x.Id));
             }
             else

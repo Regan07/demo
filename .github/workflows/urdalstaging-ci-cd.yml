@@ -1,10 +1,10 @@
-name: live-ci-cd
+name: urdal_staging-ci-cd
 
 on:
   push:
-    branches: [ master ]
+    branches: [ urdal_staging ]
   pull_request:
-    branches: [ master ]
+    branches: [ urdal_staging ]
 
 jobs:
   build:
@@ -24,16 +24,19 @@ jobs:
         dotnet publish -c Release
     - name: Deploy to IIS on Avalia .17
       run: |
-        $envFile = 'appsettings.Live.json'
+        $envFile = 'appsettings.UrdalStaging.json'
         $buildPath = '.\Avalia.Urdal.API\bin\Release\netcoreapp2.1\publish\'
         $migrationFilesPath = '.\Avalia.Urdal.API\Migrations\'
-        $pathToApp = 'C:\inetpub\wwwroot\urdal-api'
-        $pathToAppMigrations = 'C:\inetpub\wwwroot\urdal-api\Migrations'
+        $adminMigrationFilesPath = '.\Avalia.Urdal.API\AdminMigrations\'
+        $pathToApp = 'C:\inetpub\wwwroot\urdal-dev-api'
+        $pathToAppMigrations = 'C:\inetpub\wwwroot\urdal-dev-api\Migrations'
+        $pathToAppAdminMigrations = 'C:\inetpub\wwwroot\urdal-dev-api\AdminMigrations'
         $exclude = @('*.json','*.config','*.sql')
         Remove-Item -Path $pathToApp\app_offline.htm -ErrorAction Ignore
         New-Item -Path $pathToApp -Name "app_offline.htm" -ItemType "file"
         Start-Sleep -s 10
         Copy-Item -Path $buildPath\* -Destination $pathToApp -Exclude $exclude -Recurse -Force
         Copy-Item -Path $migrationFilesPath\* -Destination $pathToAppMigrations -Recurse -Force
+        Copy-Item -Path $adminMigrationFilesPath\* -Destination $pathToAppAdminMigrations -Recurse -Force
         Copy-Item -Path $buildPath\$envFile -Destination $pathToApp\appsettings.json -Recurse -Force
         Remove-Item -Path $pathToApp\app_offline.htm
