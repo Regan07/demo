@@ -30,13 +30,11 @@ namespace Avalia.Urdal.API.Services
         private readonly ISharePointGraphServices _sharePointGraphServices;
         private readonly IDBRepository<EhfConfiguration> _ehfConfigurationRepository;
         public EHFServices(
-            //IFTPConfiguration ftpServerConfiguration,
             ILoggerManager logger,
             ISmtpConfiguration smtpConfiguration,
             IConfiguration configuration, ISharePointGraphServices sharePointGraphServices,
             IDBRepository<EhfConfiguration> ehfConfigurationRepository)
         {
-           // _ftpServerConfiguration = ftpServerConfiguration;
             _logger = logger;
             _smtpConfiguration = smtpConfiguration;
             _configuration = configuration;
