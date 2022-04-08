@@ -31,13 +31,16 @@ namespace Avalia.Urdal.API.Controllers
     {
         private readonly IDBRepository<Product> _dBRepository;
         private readonly IDBRepository<ProductAttachment> _productAttachmentRepository;
+        private readonly IDBRepository<ProductPriceHistory> _productPriceHistoryRepository;
         private readonly ISyncForIntegrations _syncForIntegrations;
         private readonly IConfiguration _configuration;
         public ProductsController(IDBRepository<Product> dBRepository,
             IDBRepository<ProductAttachment> productAttachmentRepository,
+            IDBRepository<ProductPriceHistory> productPriceHistoryRepository,
             ISyncForIntegrations syncForIntegrations,
             IConfiguration configuration)
         {
+            _productPriceHistoryRepository = productPriceHistoryRepository;
             _configuration = configuration;
             _productAttachmentRepository = productAttachmentRepository;
             _dBRepository = dBRepository;
