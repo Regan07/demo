@@ -15,6 +15,7 @@ namespace Avalia.Urdal.API.Models
         public Offer Offer { get; set; }
         public List<OfferOrderOverviewViewModel> OfferOverviews { get; set; }
         public Customer Customer { get; set; }
+        public Contact Contact { get; set; }
         public CustomerAddress CustomerAddress { get; set; }
         public CommonSetting CommonSetting { get; set; }
     }

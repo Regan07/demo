@@ -99,7 +99,9 @@ namespace Avalia.Urdal.API.Controllers
             {
                 parameters.Add("@dueDate", paginationRequest.dueDate);
             }
-            
+
+            parameters.Add("@projectId", paginationRequest.ProjectId != null && paginationRequest.ProjectId > 0 ? paginationRequest.ProjectId : 0);
+
             return dBProcedureRepository.GetToDoPaginationList(parameters);
         }
             [HttpPost]
@@ -208,18 +210,14 @@ namespace Avalia.Urdal.API.Controllers
             var _exitData = _toDoList.GetSingle(x => x.Id == id);
             if (_exitData != null)
             {
-                _exitData.Title = obj.Title;
-                _exitData.Description = obj.Description;
-                _exitData.TaskStatusId = obj.TaskStatusId;
-                _exitData.ToDoListId = obj.ToDoListId;
-                _exitData.UpdatedBy = _authServices.GetUserId();
-                _exitData.UpdatedDate = DateTime.Now;
-                _exitData.DueDate = obj.DueDate;
-                _exitData.AssignedTo = obj.AssignedTo;
-                if (obj.AssignedTo!=0 && obj.AssignedTo!= _exitData.AssignedTo)
+                obj.Id = _exitData.Id;
+                obj.UpdatedBy = _authServices.GetUserId();
+                obj.UpdatedDate = DateTime.Now;
+                if (obj.AssignedTo != 0 && obj.AssignedTo != _exitData.AssignedTo)
                 {
-                    _exitData.AssignedDate = DateTime.Now;
+                    obj.AssignedDate = DateTime.Now;
                 }
+
                 //if (obj.TaskStatus == "In Process")
                 //{
                 //    if (obj.StartDate == null)
@@ -243,7 +241,7 @@ namespace Avalia.Urdal.API.Controllers
                 //        _exitData.CompleteDate = obj.CompleteDate;
                 //    }
                 //}
-                var newObj = _toDoList.Update(_exitData);
+                var newObj = _toDoList.Update(obj);
                 return newObj;
             }
             else

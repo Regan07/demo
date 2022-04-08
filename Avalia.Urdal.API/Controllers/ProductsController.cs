@@ -31,13 +31,16 @@ namespace Avalia.Urdal.API.Controllers
     {
         private readonly IDBRepository<Product> _dBRepository;
         private readonly IDBRepository<ProductAttachment> _productAttachmentRepository;
+        private readonly IDBRepository<ProductPriceHistory> _productPriceHistoryRepository;
         private readonly ISyncForIntegrations _syncForIntegrations;
         private readonly IConfiguration _configuration;
         public ProductsController(IDBRepository<Product> dBRepository,
             IDBRepository<ProductAttachment> productAttachmentRepository,
+            IDBRepository<ProductPriceHistory> productPriceHistoryRepository,
             ISyncForIntegrations syncForIntegrations,
             IConfiguration configuration)
         {
+            _productPriceHistoryRepository = productPriceHistoryRepository;
             _configuration = configuration;
             _productAttachmentRepository = productAttachmentRepository;
             _dBRepository = dBRepository;
@@ -172,12 +175,16 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPut("{id}")]
-        public ActionResult<Product> Put(int id, [FromBody] Dictionary<string, object> parameters)
+        public ActionResult<Product> Put([FromServices] IProductServices productServices,
+            int id, [FromBody] Dictionary<string, object> parameters)
         {
             var obj = _dBRepository.GetById(id);
             if (obj != null)
             {
+                var oldObj = CommonHelper.Clone(obj);
                 var newObj = _dBRepository.Update(obj, parameters);
+                // updating price history
+                productServices.HandlePriceHistoryUpdateOnProductUpdate(oldObj, newObj);
                 //sync for integrations
                 newObj = _syncForIntegrations.On_ProductUpdate(newObj);
                 return newObj;

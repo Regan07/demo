@@ -19,11 +19,9 @@ namespace Avalia.Urdal.API.Controllers
     {
         private readonly IDBRepository<WebPage> _webPageDb;
         private readonly IAuthServices _authServices;
-        private int userId = 0;
         public MenusController(IDBRepository<WebPage> webPageDb, IAuthServices authServices)
         {
             _authServices = authServices;
-             userId = _authServices.GetUserId();
             _webPageDb = webPageDb;
         }
         [HttpPost]
@@ -43,11 +41,14 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         _existingRecord.Name_NO = request.Name_NO;
                     }
-                   
-                    if (!string.IsNullOrEmpty(request.Icon))
+                    if (_existingRecord.Order_No!= request.Order_No)
                     {
-                        _existingRecord.Icon = request.Icon;
+                        _existingRecord.Order_No = request.Order_No;
                     }
+                    //if (!string.IsNullOrEmpty(request.Icon))
+                    //{
+                    //    _existingRecord.Icon = request.Icon;
+                    //}
                     _webPageDb.Update(_existingRecord);
                 }
                 

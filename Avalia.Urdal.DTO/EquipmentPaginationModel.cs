@@ -28,5 +28,6 @@ namespace Avalia.Urdal.DTO
         public DateTime? Next_Visit { get; set; }
         public string Machine { get; set; }
         public string Refrigerant_Name { get; set; }
+        public int Total { get; set; }
     }
 }

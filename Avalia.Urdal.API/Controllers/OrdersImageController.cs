@@ -196,7 +196,8 @@ namespace Avalia.Urdal.API.Controllers
         }*/
         [HttpPost, DisableRequestSizeLimit]
         [Route("upload")]
-        public ActionResult<bool> Upload() {
+        public ActionResult<bool> Upload() 
+        {
             try
             {
                 bool _result = false;

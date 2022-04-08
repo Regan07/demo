@@ -1,0 +1,147 @@
+﻿GO
+-- =============================================  
+ALTER PROCEDURE [dbo].[P_PaginateOrders]
+    -- Add the parameters for the stored procedure here
+    @offset int,
+    @limit int,
+    @search varchar(255),
+    @sortcolumn varchar(50),
+    @order int,
+    @customerid int,
+    @responsibleid  varchar(max),
+	@projectleadid int,
+    @typeid int,
+	@status varchar(MAX),
+	@zipfrom int,
+	@zipto int
+AS
+BEGIN
+    -- SET NOCOUNT ON added to prevent extra result sets from
+    -- interfering with SELECT statements.
+    SET NOCOUNT ON;
+    WITH Records AS
+    (
+        SELECT
+            [Order].Id,
+            [Order].Number,
+            [Order].Name,
+            [Order].Type_Id,
+            StartDate,
+			CustomerId,
+            CP.Name AS CustomerName,
+            US.Initial AS ResponsibleName,
+			Emp.Name AS ProjectLead_Name,
+			[Order].ProjectLead_Id,
+            [Order].Responsible_Id,
+            [Order].SharePoint_Id,
+			[Order].Heading,
+			[Order].Description,
+			Tasks_Performed,
+			[B].Zip As Building_zip,
+            OT.Name AS Type,
+            Status,
+			Participant,
+			(Select [User].Initial FROM [User] WHERE [User].Id IN (Select * FROM SplitString(SUBSTRING(Participant, 2, LEN(Participant) - 2), ','))
+						FOR JSON AUTO) AS Participant_Name,
+			( Select Building.Address, Building.Short_Name FROM Building Where Building.Id 
+				IN (Select OrderBuilding.Building_Id FROM OrderBuilding Where OrderBuilding.Order_Id = [Order].Id) FOR JSON AUTO
+			) AS Buildings,
+            IIF(@customerid = 0, @customerid, CustomerId) AS CustomerFilter,
+             IIF(@responsibleid = '', 0, Responsible_Id) AS ResponsibleFilter,
+			(select TOP(1)* FROM SplitString(@responsibleid, ',') Intersect (Select * FROM SplitString(SUBSTRING(Participant, 2, LEN(Participant) - 2), ','))) AS ParticipantCount,
+			IIF(@projectleadid = 0, @projectleadid, ProjectLead_Id) AS ProjectLeadFilter,
+            IIF(@typeid = 0, @typeid, Type_Id) AS TypeFilter,
+			IIF(@status = '', 0, Status) AS StatusFilter
+            FROM [Order]
+            LEFT JOIN [dbo].[Customer] CP ON CP.Id = CustomerId
+            LEFT JOIN [dbo].[User] US ON US.Id = Responsible_Id
+			LEFT JOIN [dbo].[User] Emp ON Emp.Id = ProjectLead_Id
+            LEFT JOIN [dbo].[OrderType] OT ON OT.Id = Type_Id
+			LEFT JOIN [dbo].[OrderBuilding] OB ON OB.Order_Id = [dbo].[Order].Id
+			LEFT JOIN [dbo].[Building] B ON B.Id = OB.Building_Id
+    )
+    SELECT
+        Id,
+        Number,
+        Name,
+        Type_Id,
+		CustomerId,
+        CustomerName,
+        ResponsibleName,
+		ProjectLead_Name,
+		ProjectLead_Id,
+        Responsible_Id,
+        SharePoint_Id,
+		Heading,
+        StartDate,
+        Type,
+        Status,
+		Description,
+		Buildings,
+		Tasks_Performed,
+		Participant,
+		Participant_Name,
+		Building_zip,
+		count(Id) over() as Total
+    FROM Records
+    WHERE
+    CustomerFilter = @customerid
+	AND ProjectLeadFilter = @projectleadid
+   AND ( (ResponsibleFilter IN (select * FROM SplitString(@responsibleid, ',')))
+			OR 
+		  (ParticipantCount > 0)
+		)
+
+	AND ((@zipfrom = 0 AND @zipto = 0) OR 
+			(@zipfrom > 0 AND @zipto > 0 AND Building_zip >= @zipfrom AND Building_zip <= @zipto) OR
+			(@zipfrom > 0 AND @zipto = 0 AND Building_zip = @zipfrom) OR
+			(@zipfrom = 0 AND @zipto > 0 AND Building_zip = @zipto))
+    AND TypeFilter = @typeid
+    AND
+        (
+        Number LIKE '%'+@search+'%'
+        OR Name LIKE '%'+@search+'%'
+        OR CustomerName LIKE '%'+@search+'%'
+		OR Heading LIKE '%'+@search+'%'
+        OR ResponsibleName LIKE '%'+@search+'%'
+		OR Participant_Name LIKE '%'+@search+'%'
+		OR ProjectLead_Name LIKE '%'+@search+'%'
+        OR CONVERT(VARCHAR(25), Records.StartDate, 126) LIKE '%'+@search+'%'
+        OR Type LIKE '%'+@search+'%'
+        OR Status LIKE '%'+@search+'%'
+		OR Description LIKE '%'+@search+'%'
+		OR Tasks_Performed LIKE '%'+@search+'%'
+        OR (Id IN (Select OrderEquipment.Order_Id from OrderEquipment WHERE OrderEquipment.Equipment_Id IN
+                    (Select Equipment.Id from Equipment WHERE Equipment.Number LIKE '%'+@search+'%' OR Equipment.Serial_Number LIKE '%'+@search+'%' OR Equipment.Barcode LIKE '%'+@search+'%')))
+        )
+	AND (StatusFilter IN (SELECT * FROM [dbo].SplitString(@status, ','))) 
+    ORDER BY
+    CASE WHEN @sortcolumn = 'id' AND @order = 0 THEN Name END ASC,
+    CASE WHEN @sortcolumn = 'id' AND @order = 1 THEN Name END DESC,
+    CASE WHEN @sortcolumn = 'name' AND @order = 0 THEN Name END ASC,
+    CASE WHEN @sortcolumn = 'name' AND @order = 1 THEN Name END DESC,
+    CASE WHEN @sortcolumn = 'number' AND @order = 0 THEN Number END ASC,
+    CASE WHEN @sortcolumn = 'number' AND @order = 1 THEN Number END DESC,
+    CASE WHEN @sortcolumn = 'customername' AND @order = 0 THEN CustomerName END ASC,
+    CASE WHEN @sortcolumn = 'customername' AND @order = 1 THEN CustomerName END DESC,
+    CASE WHEN @sortcolumn = 'responsiblename' AND @order = 0 THEN ResponsibleName END ASC,
+    CASE WHEN @sortcolumn = 'responsiblename' AND @order = 1 THEN ResponsibleName END DESC,
+	CASE WHEN @sortcolumn = 'participant_name' AND @order = 0 THEN Participant_Name END ASC,
+    CASE WHEN @sortcolumn = 'participant_name' AND @order = 1 THEN Participant_Name END DESC,
+    CASE WHEN @sortcolumn = 'startdate' AND @order = 0 THEN StartDate END ASC,
+    CASE WHEN @sortcolumn = 'startdate' AND @order = 1 THEN StartDate END DESC,
+    CASE WHEN @sortcolumn = 'type' AND @order = 0 THEN Type END ASC,
+    CASE WHEN @sortcolumn = 'type' AND @order = 1 THEN Type END DESC,
+    CASE WHEN @sortcolumn = 'status' AND @order = 0 THEN Status END ASC,
+    CASE WHEN @sortcolumn = 'status' AND @order = 1 THEN Status END DESC,
+	CASE WHEN @sortcolumn = 'heading' AND @order = 0 THEN Heading END ASC,
+    CASE WHEN @sortcolumn = 'heading' AND @order = 1 THEN Heading END DESC,
+	CASE WHEN @sortcolumn = 'description' AND @order = 0 THEN Description END ASC,
+    CASE WHEN @sortcolumn = 'description' AND @order = 1 THEN Description END DESC,
+	CASE WHEN @sortcolumn = 'tasks_performed' AND @order = 0 THEN Tasks_Performed END ASC,
+    CASE WHEN @sortcolumn = 'tasks_performed' AND @order = 1 THEN Tasks_Performed END DESC,
+	CASE WHEN @sortcolumn = 'projectlead_name' AND @order = 0 THEN ProjectLead_Name END ASC,
+    CASE WHEN @sortcolumn = 'projectlead_name' AND @order = 1 THEN ProjectLead_Name END DESC
+    offset @offset rows
+    FETCH NEXT @limit rows only
+END

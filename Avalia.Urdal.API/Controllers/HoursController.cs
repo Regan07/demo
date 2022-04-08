@@ -133,7 +133,7 @@ namespace Avalia.Urdal.API.Controllers
             else
             {
                 parameters.Add("@fromdate", filter.Start != null ? CommonHelper.GetSQLDateTime((DateTime)filter.Start) : CommonHelper.GetSQLDateTime(DateTime.Now.AddYears(-20)));//take last 20 years if date is null
-                parameters.Add("@tilldate", filter.End != null ? CommonHelper.GetSQLDateTime((DateTime)filter.End.Value.AddDays(1)) : CommonHelper.GetSQLDateTime(DateTime.Now.AddYears(1)));//add 1 year if date is null
+                parameters.Add("@tilldate", filter.End != null ? CommonHelper.GetSQLDateTime((DateTime)filter.End.Value) : CommonHelper.GetSQLDateTime(DateTime.Now.AddYears(1)));//add 1 year if date is null
             }
 
             string orders = string.Empty;
@@ -326,7 +326,7 @@ namespace Avalia.Urdal.API.Controllers
             else
             {
                 parameters.Add("@fromdate", filter.Start != null ? CommonHelper.GetSQLDateTime((DateTime)filter.Start) : CommonHelper.GetSQLDateTime(DateTime.Now.AddYears(-20)));//take last 20 years if date is null
-                parameters.Add("@tilldate", filter.End != null ? CommonHelper.GetSQLDateTime((DateTime)filter.End.Value.AddDays(1)) : CommonHelper.GetSQLDateTime(DateTime.Now.AddYears(1)));//add 1 year if date is null
+                parameters.Add("@tilldate", filter.End != null ? CommonHelper.GetSQLDateTime((DateTime)filter.End.Value) : CommonHelper.GetSQLDateTime(DateTime.Now.AddYears(1)));//add 1 year if date is null
             }
             string orders = string.Empty;
             if (filter.Orders != null && filter.Orders.Count > 0)
@@ -360,8 +360,8 @@ namespace Avalia.Urdal.API.Controllers
         public ActionResult<string> Export([FromServices] IHoursService hoursService, HoursFilter filter)
         {
             return Path.GetFileName(hoursService.ExportHoursReportAsXlsx(filter));
-
         }
+
         [HttpGet]
         [Route("get_leaves_list")]
         public ActionResult<List<LeaveList>> GetLeavesList()
@@ -772,9 +772,6 @@ namespace Avalia.Urdal.API.Controllers
                     result.Add(newObj);
                 }
             }
-
-            //sync to order overview
-            Task.Run(() => orderOverviewServices.AdddOrUpdateFromHour(result));
 
             return result;
         }

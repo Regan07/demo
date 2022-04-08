@@ -112,22 +112,19 @@ namespace Avalia.Urdal.API.Controllers
                 var newObj = _dBRepository.Update(obj);
 
                 //enable integrations
-                if (model.EnabledIntegrations != null && model.EnabledIntegrations.Count > 0)
+                if (model.EnabledIntegrations == null) model.EnabledIntegrations = new List<string>();
+                IDBRepository<EnabledIntegration> enabledIntegrationRepo = new DBRepository<EnabledIntegration>(_configuration, newObj.DBName);
+                var record = enabledIntegrationRepo.GetSingle(x => x.Id != 0);
+                if (record == null)
                 {
-                    IDBRepository<EnabledIntegration> enabledIntegrationRepo = new DBRepository<EnabledIntegration>(_configuration, newObj.DBName);
-                    var record = enabledIntegrationRepo.GetSingle(x => x.Id != 0);
-
-                    if (record == null)
-                    {
-                        record = new EnabledIntegration();
-                        record.Integrations = JsonConvert.SerializeObject(model.EnabledIntegrations);
-                        enabledIntegrationRepo.Add(record);
-                    }
-                    else
-                    {
-                        record.Integrations = JsonConvert.SerializeObject(model.EnabledIntegrations);
-                        enabledIntegrationRepo.Update(record);
-                    }
+                    record = new EnabledIntegration();
+                    record.Integrations = JsonConvert.SerializeObject(model.EnabledIntegrations);
+                    enabledIntegrationRepo.Add(record);
+                }
+                else
+                {
+                    record.Integrations = JsonConvert.SerializeObject(model.EnabledIntegrations);
+                    enabledIntegrationRepo.Update(record);
                 }
 
                 if(model.SystemConfiguration != null)

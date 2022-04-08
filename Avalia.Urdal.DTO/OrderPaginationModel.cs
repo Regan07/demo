@@ -28,7 +28,8 @@ namespace Avalia.Urdal.DTO
         public string Buildings { get; set; }
         public bool IsActive { get; set; }
 
-        public int Is_My_Order_Or_UnAssigned { get; set; }//1-myorder, 2-unassigned
+        public int Is_My_Order_Or_UnAssigned { get; set; }//1-myorder, 2-unassigned,
+        public int? Total { get; set; }
     }
 
     public class OrderPaginationModelWithCompleted : OrderPaginationModel

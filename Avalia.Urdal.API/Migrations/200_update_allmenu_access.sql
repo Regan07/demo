@@ -1,0 +1,1 @@
+﻿  Update UserAccess Set CanAccessPage = 1

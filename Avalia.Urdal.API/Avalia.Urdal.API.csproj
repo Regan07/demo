@@ -89,6 +89,12 @@
     <None Update="Migrations\003_product_attachment_table.sql">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
+    <None Update="Migrations\198_modify_todo.sql">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
+    <None Update="Migrations\195_modify_customer-and-equipment.sql">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
     <None Update="Migrations\106_event_dependency_table_creation .sql">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
@@ -393,6 +399,9 @@
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
     <None Update="Migrations\182_modify_user_table.sql">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
+    <None Update="Migrations\194_modify_order_table.sql">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
     <None Update="Migrations\183_modify_order_table.sql">

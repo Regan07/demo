@@ -252,6 +252,8 @@ namespace Avalia.Urdal.DAL.Models
 
         public virtual int? TaskStatusId { get; set; }
 
+        public virtual int? ProjectId { get; set; }
+
 
     }
 
@@ -1209,6 +1211,8 @@ namespace Avalia.Urdal.DAL.Models
 
         public virtual bool? IsUserActionSubmitted { get; set; }
 
+        public virtual int? Contact_Id { get; set; }
+
 
     }
 
@@ -1320,6 +1324,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Tripletex_Id { get; set; }
 
         public virtual string Tripletex_Url { get; set; }
+
+        public virtual bool? IsPrivateCustomer { get; set; }
 
 
     }
@@ -2036,6 +2042,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? ServiceInterval { get; set; }
 
         public virtual int? LeakInterval { get; set; }
+
+        public virtual bool? IsServiceAgreement { get; set; }
 
 
     }
@@ -2901,6 +2909,8 @@ namespace Avalia.Urdal.DAL.Models
 
         public virtual int? OfferId { get; set; }
 
+        public virtual string Address { get; set; }
+
 
     }
 
@@ -2927,6 +2937,35 @@ namespace Avalia.Urdal.DAL.Models
 
 
     /// <summary>
+    /// A class which represents the EquipmentPart table.
+    /// </summary>
+    [Table("EquipmentPart", Schema = "dbo")]
+    public partial class EquipmentPart
+    {
+
+    
+    [Key]
+    
+    [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+
+        public virtual int EquipmentId { get; set; }
+
+        public virtual string Model { get; set; }
+
+        public virtual string Description { get; set; }
+
+        public virtual string Type { get; set; }
+
+        public virtual string SerialNumber { get; set; }
+
+        public virtual int? Year { get; set; }
+
+
+    }
+
+
+    /// <summary>
     /// A class which represents the OrderCategory table.
     /// </summary>
     [Table("OrderCategory", Schema = "dbo")]
@@ -2944,6 +2983,35 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsActive { get; set; }
 
         public virtual bool? IsDefault { get; set; }
+
+
+    }
+
+
+    /// <summary>
+    /// A class which represents the ProductPriceHistory table.
+    /// </summary>
+    [Table("ProductPriceHistory", Schema = "dbo")]
+    public partial class ProductPriceHistory
+    {
+
+    
+    [Key]
+    
+    [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+
+        public virtual int ProductId { get; set; }
+
+        public virtual string WayOfUpdate { get; set; }
+
+        public virtual double? SalePrice { get; set; }
+
+        public virtual double? NetPrice { get; set; }
+
+        public virtual DateTime? DateOn { get; set; }
+
+        public virtual int UpdatedBy { get; set; }
 
 
     }

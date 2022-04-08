@@ -29,6 +29,8 @@ namespace Avalia.Urdal.API.Models
             public int ProjectLeadId { get; set; }
             public int TypeId { get; set; }
             public List<int> Status { get; set; }
+            public int? ZipFrom { get; set; }
+            public int? ZipTo { get; set; }
         }
 
         public class ProductPaginationRequest : PaginationRequest
@@ -45,6 +47,7 @@ namespace Avalia.Urdal.API.Models
             public DateTime? From_Date { get; set; }
             public DateTime? To_Date { get; set; }
             public int? Building_Id { get; set; }
+            public bool? ServiceAgreement { get; set; }
 
             public int? PlannedFilter { get; set; }//1-unplanned, 2-planned in 3 months
         }

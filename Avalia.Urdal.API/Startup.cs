@@ -100,14 +100,10 @@ namespace Avalia.Urdal.API
 
             services.AddSingleton<ISmtpConfiguration>(Configuration.GetSection("SmtpConfiguration").Get<SmtpConfiguration>());
             services.AddSingleton<IPDODataConfiguration>(Configuration.GetSection("PDODataConfiguration").Get<PDODataConfiguration>());
-         //   services.AddSingleton<IFTPConfiguration>(Configuration.GetSection("FTPConfiguration").Get<FTPConfiguration>());
             services.AddSingleton<ISharePointFolderNames>(Configuration.GetSection("SharePointFolderNames").Get<SharePointFolderNames>());
             services.AddSingleton<IHolidayAPIConfiguration>(Configuration.GetSection("HolidayAPIConfiguration").Get<HolidayAPIConfiguration>());
-          //  services.AddSingleton<IPowerOfficeConfiguration>(Configuration.GetSection("PowerOfficeConfiguration").Get<PowerOfficeConfiguration>());
             services.AddSingleton<IGraphAPIConfiguration>(Configuration.GetSection("GraphAPIConfig").Get<GraphAPIConfiguration>());
             services.AddSingleton<IChecklistApiConfiguration>(Configuration.GetSection("ChecklistApiConfiguration").Get<ChecklistApiConfiguration>());
-         //   services.AddSingleton<ICoBuilderAPIConfiguration>(Configuration.GetSection("CoBuilderAPIConfiguration").Get<CoBuilderAPIConfiguration>());
-            // services.AddSingleton<ISharePointServices, SharePointServices>();
 
             services.AddScoped<WebVersionCheckingFilter>();
 
@@ -119,7 +115,7 @@ namespace Avalia.Urdal.API
 
             //services.AddHostedService<ReminderJob>();
 
-            //services.AddHostedService<ReminderJobV1>();//only this was enabled
+            services.AddHostedService<ReminderJobV1>();//only this was enabled
 
             // every 5 minutes
             //services.AddCronJob<AdvanceCronJob>(c =>
