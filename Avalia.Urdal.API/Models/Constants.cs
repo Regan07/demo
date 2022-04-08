@@ -150,9 +150,15 @@ namespace Avalia.Urdal.API.Models
 
         public static string TENANT_LOGOS_PATH = "system_logos";
 
+        // product price history
+        public static string PRODUCT_PRICE_IMPORT_BY_MASS_ADJUSTMENT = "by_mass_adjust";
+        public static string PRODUCT_PRICE_IMPORT_BY_IMPORT = "by_import";
+        public static string PRODUCT_PRICE_IMPORT_BY_DIRECT_UPDATE = "by_direct_update";
+
         public static List<string> SuperAdmins = new List<string>() {
                                                             "ruban@processdrive.com",
                                                             "subash@processdrive.com",
+                                                            "moses@processdrive.com",
                                                             "kent@avalia.no",
                                                             "ruban@avalia.no",
                                                             "avalia@malermesterurdal.no"
