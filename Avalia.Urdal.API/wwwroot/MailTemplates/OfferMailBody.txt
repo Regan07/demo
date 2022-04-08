@@ -366,7 +366,7 @@
 					<tr>
 						<td style="text-align: center;">
 							<img src="{{system_logo}}" alt=""
-								style="background-size: contain;background-repeat: no-repeat;" width="70%"/>
+								style="background-size: contain;background-repeat: no-repeat;" width="50%"/>
 						</td>
 					</tr>
 					<tr>
@@ -379,8 +379,7 @@
                         <p>Hei {{customer_name}},</p>
                         <p>Vedlagt finner du tilbud fra oss</p>
                         <p>Du kan velge å akseptere eller avslå ved hjelp av knappene under</p>
-                        <p>Dersom du avslår vil det hjelpe oss veldig at du gir oss en</p>
-                        <p>kommentar på hvorfor</p>
+                        <p>Dersom du avslår vil det hjelpe oss veldig at du gir oss en kommentar på hvorfor</p>
                         <table role="presentation" border="0" cellpadding="0" cellspacing="0" class="btn">
                           <tbody>
                             <tr>
@@ -397,6 +396,7 @@
                             </tr>
                           </tbody>
                         </table>
+                        <br/>
                         <p>Med vennlig hilsen</p>
 						<p>{{system_name}}</p>
                       </td>
