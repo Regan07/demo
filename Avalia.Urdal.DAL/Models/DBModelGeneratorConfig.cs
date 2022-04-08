@@ -1213,6 +1213,10 @@ namespace Avalia.Urdal.DAL.Models
 
         public virtual int? Contact_Id { get; set; }
 
+        public virtual int? Payment_Term { get; set; }
+
+        public virtual int? Our_Reference { get; set; }
+
 
     }
 
