@@ -193,6 +193,57 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
+        [HttpPost]
+        [Route("generate_pdf/{id}")]
+        public ActionResult<string> GeneratePdf(
+            [FromServices] IHostingEnvironment hostingEnvironment,
+             [FromServices] IAuthServices authServices,
+            [FromServices] IChecklistPdfMappingServices checklistPdfMappingServices,
+            [FromServices] IDBRepository<CheckList> checklistTemplatesRepository,
+            [FromServices] IDBRepository<OrderChecklist> orderChecklistRepository,
+            int id,
+           [FromBody] List<ChecklistPdfTemplateFieldDataSet> fields)
+        {
+            var obj = orderChecklistRepository.GetSingle(x => x.Id == id);
+            if (obj != null)
+            {
+                /*var checklistObj = _dBRepository.GetSingle(x => x.Id == obj.Checklist_Id);
+                if (checklistObj != null && !string.IsNullOrEmpty(checklistObj.PdfTemplatePath))
+                {
+                    var domain = authServices.GetDomain();
+                    string templatePath = Path.Combine(hostingEnvironment.WebRootPath, domain, Constants.CHECKLIST_PDF_TEMPALTE_LOCATION);
+                    if (!Directory.Exists(templatePath))
+                    {
+                        Directory.CreateDirectory(templatePath);
+                    }
+
+                    var filePath = Path.Combine(templatePath, checklistObj.PdfTemplatePath);
+                    if (!System.IO.File.Exists(filePath))
+                    {
+                        throw new Exception("File not exists!");
+                    }
+                    var pdfPath = checklistPdfMappingServices.MapChecklistToPdf(filePath, obj.Name, fields);
+                    if (System.IO.File.Exists(pdfPath))
+                    {
+                        return Path.GetFileName(pdfPath);
+                    }
+                    else
+                    {
+                        throw new Exception("No Pdf File found, something went wrong!");
+                    }
+                }
+                else
+                {
+                    throw new Exception("No Pdf Template found!");
+                }*/
+                return "Will be return";
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
         [HttpDelete]
         [Route("delete_multiple")]
         public ActionResult<bool> DeleteMultiple(MultipleIntIds ids)
