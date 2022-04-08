@@ -58,7 +58,7 @@ namespace Avalia.Urdal.API.Services
         }
 
 
-        public Product HandlePriceHistoryUpdateOnProductUpdate(Product oldObject, Product newObject, bool isFromImport = false)
+        public void HandlePriceHistoryUpdateOnProductUpdate(Product oldObject, Product newObject, bool isFromImport = false)
         {
             bool canCreatePriceHistory = false;
             if (oldObject == null) canCreatePriceHistory = true;
@@ -76,7 +76,6 @@ namespace Avalia.Urdal.API.Services
 
                 _productPriceHistoryRepository.Add(productPriceHistory);
             }
-            return newObject;
         }
 
         private void importProducts(List<Product> products)
