@@ -18,6 +18,7 @@ namespace Avalia.Urdal.API.Models
         public Contact Contact { get; set; }
         public CustomerAddress CustomerAddress { get; set; }
         public CommonSetting CommonSetting { get; set; }
+        public User Our_Reference_User { get; set; }
     }
 
     public class OfferOpenApiModel

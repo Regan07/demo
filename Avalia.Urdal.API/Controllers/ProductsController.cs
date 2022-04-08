@@ -166,11 +166,14 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
-        public ActionResult<Product> Post(Product obj)
+        public ActionResult<Product> Post([FromServices] IProductServices productServices, 
+                                        Product obj)
         {
             // sync to integrations
             obj = _syncForIntegrations.On_ProductCreate(obj);
             var newObj = _dBRepository.Add(obj);
+            // create price history
+            productServices.HandlePriceHistoryUpdateOnProductUpdate(null, newObj);
             return newObj;
         }
 

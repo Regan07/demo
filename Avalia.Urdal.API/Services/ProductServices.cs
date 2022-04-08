@@ -58,21 +58,24 @@ namespace Avalia.Urdal.API.Services
         }
 
 
-        public Product HandlePriceHistoryUpdateOnProductUpdate(Product oldObject, Product newObject)
+        public void HandlePriceHistoryUpdateOnProductUpdate(Product oldObject, Product newObject, bool isFromImport = false)
         {
-            if (oldObject.NetPrice != newObject.NetPrice || oldObject.SalePrice != newObject.SalePrice)//first of all, the pricevalidfrom should have been edited
+            bool canCreatePriceHistory = false;
+            if (oldObject == null) canCreatePriceHistory = true;
+            else if (oldObject.NetPrice != newObject.NetPrice || oldObject.SalePrice != newObject.SalePrice) canCreatePriceHistory = true;
+            
+            if (canCreatePriceHistory)
             {
                 ProductPriceHistory productPriceHistory = new ProductPriceHistory();
                 productPriceHistory.ProductId = newObject.Id;
                 productPriceHistory.UpdatedBy = _authServices.GetUserId();
                 productPriceHistory.DateOn = DateTime.Now;
-                productPriceHistory.WayOfUpdate = Constants.PRODUCT_PRICE_IMPORT_BY_DIRECT_UPDATE;
+                productPriceHistory.WayOfUpdate = isFromImport ? Constants.PRODUCT_PRICE_IMPORT_BY_IMPORT : Constants.PRODUCT_PRICE_IMPORT_BY_DIRECT_UPDATE;
                 productPriceHistory.NetPrice = newObject.NetPrice;
                 productPriceHistory.SalePrice = newObject.SalePrice;
 
                 _productPriceHistoryRepository.Add(productPriceHistory);
             }
-            return newObject;
         }
 
         private void importProducts(List<Product> products)
@@ -91,6 +94,8 @@ namespace Avalia.Urdal.API.Services
                 try
                 {
                     var existingObj = existingObjs.FirstOrDefault(x => x.Id == product.Id);
+                    Product oldProductObj = null;
+                    if (existingObj != null) oldProductObj = CommonHelper.Clone(existingObj);
                     if (existingObj == null)
                     {
                         existingObj = new Product();
@@ -155,6 +160,8 @@ namespace Avalia.Urdal.API.Services
                         existingObj = _productRepository.Update(existingObj);
                     }
 
+                    // price history syncing
+                    HandlePriceHistoryUpdateOnProductUpdate(oldProductObj, existingObj, true);
                 }
                 catch (Exception ex)
                 {
