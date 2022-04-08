@@ -257,6 +257,7 @@ namespace Avalia.Urdal.API.Controllers
         public ActionResult<OfferDetailViewModel> GetOfferDetail(
             [FromServices] IOfferOrderOverviewService dBProcedureRepository,
             [FromServices] IDBRepository<Customer> customersRepository,
+            [FromServices] IDBRepository<Contact> contactsRepository,
             [FromServices] IDBRepository<CustomerAddress> customersAddressRepository,
             [FromServices] IDBRepository<CommonSetting> commonSettingRepository,
             int id
@@ -287,6 +288,10 @@ namespace Avalia.Urdal.API.Controllers
                         viewModel.CustomerAddress = customersAddressRepository.GetSingle(x => x.Customer_Id == viewModel.Customer.Id);
                     }
                 }
+            }
+            if(offer.Contact_Id != null)
+            {
+                viewModel.Contact = contactsRepository.GetById(offer.Contact_Id ?? 0);
             }
             viewModel.CommonSetting = commonSettingRepository.GetSingle(x => x.Id != 0);
             return viewModel;
@@ -333,7 +338,7 @@ namespace Avalia.Urdal.API.Controllers
                     commonSetting = new CommonSetting();
                 }
 
-                var pdfPath = GeneratePdfReport(model.HtmlContent, offerNumber, commonSetting);
+                var pdfPath = GeneratePdfReport(model.HtmlContent, offerNumber);
 
                 string customerName = string.Empty;
                 var customerObj = customerRepository.GetById(obj.Customer_Id ?? 0);
@@ -388,7 +393,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("generate_pdf/{id}")]
         public ActionResult<string> GeneratePdf(
             [FromServices] IDBRepository<Customer> customerRepository,
-            [FromServices] IDBRepository<CommonSetting> commonSettingRepository,
+            //[FromServices] IDBRepository<CommonSetting> commonSettingRepository,
             int id,
             HtmlContentModel htmlContent)
         {
@@ -401,12 +406,12 @@ namespace Avalia.Urdal.API.Controllers
                     offerNumber = obj.Number.ToString();
                 }
 
-                var commonSetting = commonSettingRepository.GetSingle(x => x.Id != 0);
-                if (commonSetting == null)
-                {
-                    commonSetting = new CommonSetting();
-                }
-                return Path.GetFileName(GeneratePdfReport(htmlContent.Content, offerNumber, commonSetting));
+                //var commonSetting = commonSettingRepository.GetSingle(x => x.Id != 0);
+                //if (commonSetting == null)
+                //{
+                //    commonSetting = new CommonSetting();
+                //}
+                return Path.GetFileName(GeneratePdfReport(htmlContent.Content, offerNumber));
             }
             else
             {
@@ -414,24 +419,24 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
-        private string GeneratePdfReport(string content, string offerNumber, CommonSetting commonSetting)
+        private string GeneratePdfReport(string content, string offerNumber)//, CommonSetting commonSetting
         {
             string tempDir = CommonHelper.GetTempFolderPath();
             string fileName = $"{offerNumber}.pdf";
             string filePath = tempDir + fileName;
 
 
-            var footerTemplatePath = Path.Combine(_hostingEnvironment.WebRootPath, "OfferTemplates/OfferPdfFooter.txt");
-            var footerHtml = System.IO.File.ReadAllText(footerTemplatePath);
+            //var footerTemplatePath = Path.Combine(_hostingEnvironment.WebRootPath, "OfferTemplates/OfferPdfFooter.txt");
+            //var footerHtml = System.IO.File.ReadAllText(footerTemplatePath);
 
-            footerHtml = footerHtml.Replace("{{company_name}}", commonSetting.PartyName);
-            footerHtml = footerHtml.Replace("{{contact_telephone}}", commonSetting.ContactTelephone);
-            footerHtml = footerHtml.Replace("{{street_name}}", commonSetting.StreetName);
-            footerHtml = footerHtml.Replace("{{city}}", commonSetting.CityName);
-            footerHtml = footerHtml.Replace("{{post}}", commonSetting.PostalZone);
-            footerHtml = footerHtml.Replace("{{contact_email}}", commonSetting.ContactEmail);
-            footerHtml = footerHtml.Replace("{{organization_number}}", commonSetting.OrganizationNumber);
-            footerHtml = footerHtml.Replace("{{website}}", commonSetting.WebSite_Url);
+            //footerHtml = footerHtml.Replace("{{company_name}}", commonSetting.PartyName);
+            //footerHtml = footerHtml.Replace("{{contact_telephone}}", commonSetting.ContactTelephone);
+            //footerHtml = footerHtml.Replace("{{street_name}}", commonSetting.StreetName);
+            //footerHtml = footerHtml.Replace("{{city}}", commonSetting.CityName);
+            //footerHtml = footerHtml.Replace("{{post}}", commonSetting.PostalZone);
+            //footerHtml = footerHtml.Replace("{{contact_email}}", commonSetting.ContactEmail);
+            //footerHtml = footerHtml.Replace("{{organization_number}}", commonSetting.OrganizationNumber);
+            //footerHtml = footerHtml.Replace("{{website}}", commonSetting.WebSite_Url);
 
             string htmlContent = CommonHelper.Base64Decode(content);
             PdfConvert.Convert(new PdfConversionSettings
@@ -440,7 +445,7 @@ namespace Avalia.Urdal.API.Controllers
                 Content = htmlContent,
                 OutputPath = filePath,
                 PdfToolPath = _configuration["WkHtmlExePath"],
-                PageFooterHtml = footerHtml
+                //PageFooterHtml = footerHtml
             });
 
             return filePath;
