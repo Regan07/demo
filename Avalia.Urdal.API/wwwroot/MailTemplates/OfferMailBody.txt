@@ -366,7 +366,7 @@
 					<tr>
 						<td style="text-align: center;">
 							<img src="{{system_logo}}" alt=""
-								style="background-size: contain;background-repeat: no-repeat;" width="80" height="80"/>
+								style="background-size: contain;background-repeat: no-repeat;" width="70%"/>
 						</td>
 					</tr>
 					<tr>
@@ -376,25 +376,28 @@
 					</tr>
                     <tr>
                       <td>
-                        <p>Hi {{customer_name}},</p>
-                        <p>Here is the offer from us, please checkout the pdf attachment.</p>
+                        <p>Hei {{customer_name}},</p>
+                        <p>Vedlagt finner du tilbud fra oss</p>
+                        <p>Du kan velge å akseptere eller avslå ved hjelp av knappene under</p>
+                        <p>Dersom du avslår vil det hjelpe oss veldig at du gir oss en</p>
+                        <p>kommentar på hvorfor</p>
                         <table role="presentation" border="0" cellpadding="0" cellspacing="0" class="btn">
                           <tbody>
                             <tr>
                               <td width="110px">
 								<a class="accept" href="{accept_link}" target="_blank">
 									<i class="fa fa-check"></i>
-									Accept
+									Aksepter
 								</a> 
 							  </td>
 							  <td> <a class="decline" href="{decline_link}" target="_blank">
 									<i class="fa fa-close"></i>
-									Decline</a>
+									Avslå</a>
 							  </td>
                             </tr>
                           </tbody>
                         </table>
-                        <p>Best regards</p>
+                        <p>Med vennlig hilsen</p>
 						<p>{{system_name}}</p>
                       </td>
                     </tr>

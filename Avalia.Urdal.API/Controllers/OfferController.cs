@@ -366,7 +366,7 @@ namespace Avalia.Urdal.API.Controllers
                 string declineLink = $"{webUrl}offermail_status?state=declined&token={linkAsBase64Str}";
                 bodyContent = bodyContent.Replace("{decline_link}", declineLink);
 
-                string subject = $"Tilbud {offerNumber}";
+                string subject = $"Vedlagt tilbud fra  {commonSetting.PartyName}";
                 AttachmentModel attachmentModel = new AttachmentModel() { OriginalFileName = Path.GetFileName(pdfPath), PhysicalPath = pdfPath };
                 var smtpConfiguration = smtpMailboxServices.GetSmtpConfiguration();
 
