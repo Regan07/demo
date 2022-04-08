@@ -1217,6 +1217,8 @@ namespace Avalia.Urdal.DAL.Models
 
         public virtual int? Our_Reference { get; set; }
 
+        public virtual int? Project_Id { get; set; }
+
 
     }
 

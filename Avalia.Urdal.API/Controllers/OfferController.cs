@@ -260,6 +260,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<Contact> contactsRepository,
             [FromServices] IDBRepository<CustomerAddress> customersAddressRepository,
             [FromServices] IDBRepository<CommonSetting> commonSettingRepository,
+            [FromServices] IDBRepository<Project> projectRepository,
             int id
             )
         {
@@ -296,6 +297,10 @@ namespace Avalia.Urdal.API.Controllers
             if(offer.Our_Reference != null)
             {
                 viewModel.Our_Reference_User = _usersRepository.GetById(offer.Our_Reference ?? 0);
+            }
+            if(offer.Project_Id != null)
+            {
+                viewModel.Project = projectRepository.GetById(offer.Project_Id ?? 0);
             }
             viewModel.CommonSetting = commonSettingRepository.GetSingle(x => x.Id != 0);
             return viewModel;
