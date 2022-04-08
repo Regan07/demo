@@ -6,8 +6,10 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Net.Http;
+using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
+using System.Security.Cryptography;
 
 namespace Avalia.Urdal.API.Helpers
 {
@@ -27,6 +29,24 @@ namespace Avalia.Urdal.API.Helpers
             return r;
         }
 
+        public static string ToHashHmac(string key, string message)
+        {
+            Encoding encoding = Encoding.UTF8;
+            var keyByte = encoding.GetBytes(key);
+            using (var hmacsha256 = new HMACSHA256(keyByte))
+            {
+                hmacsha256.ComputeHash(encoding.GetBytes(message));
+
+                return ByteToString(hmacsha256.Hash);
+            }
+        }
+        static string ByteToString(byte[] buff)
+        {
+            string sbinary = "";
+            for (int i = 0; i < buff.Length; i++)
+                sbinary += buff[i].ToString("X2"); /* hex format */
+            return sbinary;
+        }
         public static string GetSQLDateTime(DateTime date)
         {
             string sqlFormattedDate = date.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);

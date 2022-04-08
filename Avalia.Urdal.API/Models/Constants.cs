@@ -18,6 +18,9 @@ namespace Avalia.Urdal.API.Models
         public const string DBNAME = "dbname";
         public const string DOMAIN = "domain";
 
+        // checklist
+        public const string CHECKLIST_PDF_TEMPALTE_LOCATION = "checklist_pdf_templates";
+
         //HOURS elements
         public static string HOUR_TYPE_WORKING = "working";
         public static string HOUR_TYPE_NON_WORKING = "non_working";
@@ -154,7 +157,8 @@ namespace Avalia.Urdal.API.Models
                                                             "ruban@processdrive.com",
                                                             "subash@processdrive.com",
                                                             "kent@avalia.no",
-                                                            "ruban@avalia.no"
+                                                            "ruban@avalia.no",
+                                                            "moses@processdrive.com"
                                                 };
 
         public static int INVALID_TOKEN_STATUS_CODE = 410;

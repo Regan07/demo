@@ -74,6 +74,15 @@
     <Reference Include="ProcessDrive.Libs.PDOData">
       <HintPath>..\packages\ProcessDrive.Libs.PDOData.dll</HintPath>
     </Reference>
+    <Reference Include="Spire.Doc">
+      <HintPath>..\packages\spire-netcoreapp2.0\Spire.Doc.dll</HintPath>
+    </Reference>
+    <Reference Include="Spire.License">
+      <HintPath>..\packages\spire-netcoreapp2.0\Spire.License.dll</HintPath>
+    </Reference>
+    <Reference Include="Spire.Pdf">
+      <HintPath>..\packages\spire-netcoreapp2.0\Spire.Pdf.dll</HintPath>
+    </Reference>
   </ItemGroup>
 
   <ItemGroup>
@@ -87,6 +96,12 @@
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
     <None Update="Migrations\003_product_attachment_table.sql">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
+    <None Update="Migrations\204_modify_checklist.sql">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
+    <None Update="Migrations\203_modify_system_configuration.sql">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
     <None Update="Migrations\198_modify_todo.sql">

@@ -6,15 +6,19 @@ using System.Net.Http.Headers;
 using System.Text;
 using System.Threading.Tasks;
 using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
+using Spire.Pdf;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -89,6 +93,99 @@ namespace Avalia.Urdal.API.Controllers
             if (obj != null)
             {
                 return _dBRepository.Delete(obj);
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+
+        [HttpPost, DisableRequestSizeLimit]
+        [Route("upload_pdf_template/{checklist_template_id}")]
+        public async Task<ActionResult<bool>> Upload(
+             [FromServices] IHostingEnvironment hostingEnvironment,
+             [FromServices] IAuthServices authServices,
+             int checklist_id)
+        {
+            var checklistObj = _dBRepository.GetSingle(x => x.Id == checklist_id);
+            if (checklistObj != null)
+            {
+                var files = Request.Form.Files;
+
+                if (files != null && files.Count > 0)
+                {
+                    var domain = authServices.GetDomain();
+                    var file = files[0];
+                    string templatePath = Path.Combine(hostingEnvironment.WebRootPath, domain, Constants.CHECKLIST_PDF_TEMPALTE_LOCATION);
+                    if (!Directory.Exists(templatePath))
+                    {
+                        Directory.CreateDirectory(templatePath);
+                    }
+                    if (file.Length > 0)
+                    {
+                        string fileName = ContentDispositionHeaderValue.Parse(file.ContentDisposition).FileName.Trim('"');
+                        checklistObj.TemplateOriginalName = fileName;
+                        string newFileName = Guid.NewGuid() + Path.GetExtension(fileName);
+                        string fullPath = Path.Combine(templatePath, newFileName);
+                        using (var stream = new FileStream(fullPath, FileMode.Create))
+                        {
+                            await file.CopyToAsync(stream);
+                        }
+
+                        //Load pdf file and check for it has form elements
+                        PdfDocument doc = new PdfDocument();
+                        doc.LoadFromFile(fullPath);
+                        if (doc.Form == null) throw new Exception("There is no form elements in template");
+
+
+                        checklistObj.PdfTemplatePath = newFileName;
+                        _dBRepository.Update(checklistObj);
+                    }
+                }
+                return true;
+            }
+            else
+            {
+                return NotFound();
+            }
+
+        }
+
+        [HttpGet]
+        [Route("download_pdf_template/{checklist_template_id}")]
+        public ActionResult<string> Download(
+            [FromServices] IHostingEnvironment hostingEnvironment,
+             [FromServices] IAuthServices authServices,
+            int checklist_id)//file name
+        {
+            var checklistObj = _dBRepository.GetSingle(x => x.Id == checklist_id);
+            if (checklistObj != null)
+            {
+                var domain = authServices.GetDomain();
+                string templatePath = Path.Combine(hostingEnvironment.WebRootPath, domain, Constants.CHECKLIST_PDF_TEMPALTE_LOCATION);
+                if (!Directory.Exists(templatePath))
+                {
+                    Directory.CreateDirectory(templatePath);
+                }
+
+                var filePath = Path.Combine(templatePath, checklistObj.PdfTemplatePath);
+                if (!System.IO.File.Exists(filePath))
+                {
+                    return Content("File not exists!");
+                }
+                else
+                {
+                    string fileName = !string.IsNullOrEmpty(checklistObj.TemplateOriginalName) ? checklistObj.TemplateOriginalName : checklistObj.PdfTemplatePath;
+                    string pathToCopy = Path.Combine(CommonHelper.GetTempFolderPath(), fileName);
+                    if (System.IO.File.Exists(pathToCopy))
+                    {
+                        System.IO.File.Delete(pathToCopy);
+                    }
+                    System.IO.File.Copy(filePath, pathToCopy);
+                    return Path.GetFileName(pathToCopy);
+                }
+
             }
             else
             {
