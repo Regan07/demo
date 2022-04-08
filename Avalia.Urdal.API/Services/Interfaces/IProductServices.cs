@@ -11,6 +11,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
         string ExportProductsAsXlsx(List<int> ids);
         string ExportProductsAsXlsx(int? type_id, int? group_id);
         void ImportProducts(string filePath);
-        Product HandlePriceHistoryUpdateOnProductUpdate(Product oldObject, Product newObject);
+        Product HandlePriceHistoryUpdateOnProductUpdate(Product oldObject, Product newObject, bool fromImport = false);
     }
 }

@@ -293,6 +293,10 @@ namespace Avalia.Urdal.API.Controllers
             {
                 viewModel.Contact = contactsRepository.GetById(offer.Contact_Id ?? 0);
             }
+            if(offer.Our_Reference != null)
+            {
+                viewModel.Our_Reference_User = _usersRepository.GetById(offer.Our_Reference ?? 0);
+            }
             viewModel.CommonSetting = commonSettingRepository.GetSingle(x => x.Id != 0);
             return viewModel;
         }
