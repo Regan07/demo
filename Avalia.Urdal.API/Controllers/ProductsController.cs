@@ -175,12 +175,16 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPut("{id}")]
-        public ActionResult<Product> Put(int id, [FromBody] Dictionary<string, object> parameters)
+        public ActionResult<Product> Put([FromServices] IProductServices productServices,
+            int id, [FromBody] Dictionary<string, object> parameters)
         {
             var obj = _dBRepository.GetById(id);
             if (obj != null)
             {
+                var oldObj = CommonHelper.Clone(obj);
                 var newObj = _dBRepository.Update(obj, parameters);
+                // updating price history
+                productServices.HandlePriceHistoryUpdateOnProductUpdate(oldObj, newObj);
                 //sync for integrations
                 newObj = _syncForIntegrations.On_ProductUpdate(newObj);
                 return newObj;
