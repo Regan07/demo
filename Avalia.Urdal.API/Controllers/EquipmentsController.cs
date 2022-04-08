@@ -248,12 +248,12 @@ namespace Avalia.Urdal.API.Controllers
             if (paginationRequest.Order_Id != null && paginationRequest.Order_Id != 0)
             {
                 parameters.Add("@order_id", paginationRequest.Order_Id);
-                productsPaginationResult.total = dBProcedureRepository.GeOrderEquipmentsPaginationCount(parameters);
+              //  productsPaginationResult.total = dBProcedureRepository.GeOrderEquipmentsPaginationCount(parameters);
             }
             else if (paginationRequest.Customer_Id != null && paginationRequest.Customer_Id != 0)
             {
                 parameters.Add("@customer_id", paginationRequest.Customer_Id);
-                productsPaginationResult.total = dBProcedureRepository.GeCustomerEquipmentsPaginationCount(parameters);
+               // productsPaginationResult.total = dBProcedureRepository.GeCustomerEquipmentsPaginationCount(parameters);
             }
             else
             {
@@ -262,12 +262,12 @@ namespace Avalia.Urdal.API.Controllers
                 parameters.Add("@buildingid", paginationRequest.Building_Id != null ? (int)paginationRequest.Building_Id : 0);
                 parameters.Add("@plannedfilter", paginationRequest.PlannedFilter ?? 0);
 
-                productsPaginationResult.total = dBProcedureRepository.GeEquipmentsPaginationCount(parameters);
+               // productsPaginationResult.total = dBProcedureRepository.GeEquipmentsPaginationCount(parameters);
             }
 
             if (length <= 0)
             {
-                length = productsPaginationResult.total;
+                length = Int32.MaxValue;
             }
 
             if (length == 0)
@@ -300,7 +300,7 @@ namespace Avalia.Urdal.API.Controllers
                 parameters.Add("@serviceagreement", filterServiceAgreement); // for now it added only for paginate equipments alone
                 productsPaginationResult.items = dBProcedureRepository.PaginateEquipments(parameters);
             }
-
+            productsPaginationResult.total = productsPaginationResult.items != null && productsPaginationResult.items.Count > 0 ? (int)productsPaginationResult.items.FirstOrDefault().Total : 0;
             return productsPaginationResult;
         }
 

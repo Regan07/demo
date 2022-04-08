@@ -23,16 +23,17 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<WorkType> _workTypeManipulations;
         private readonly IDBRepository<UniMicroReport> _uniMicroReportManipulations;
         private readonly IDBRepository<UniMicroReportHoursTrack> _uniMicroReportTrackManipulations;
+        private readonly IDBRepository<EhfConfiguration> _ehfConfigurationRepository;
         private readonly IAuthServices _authServices;
-        private readonly IFTPConfiguration _ftpConfiguration;
+        private readonly EhfConfiguration _ftpConfiguration;
         public UniMicroReportServices(IDBRepository<User> userManipulations,
             IDBProcedureRepository dBProcedureManipulations,
             IDBRepository<UniMicroSetting> integrationSettings,
             IDBRepository<WorkType> workTypeManipulations,
             IDBRepository<UniMicroReport> uniMicroReportManipulations,
             IDBRepository<UniMicroReportHoursTrack> uniMicroReportTrackManipulations,
-            IAuthServices authServices,
-            IFTPConfiguration ftpConfiguration)
+            IDBRepository<EhfConfiguration> ehfConfigurationRepository,
+            IAuthServices authServices)
         {
             _userManipulations = userManipulations;
             _dBProcedureManipulations = dBProcedureManipulations;
@@ -40,8 +41,15 @@ namespace Avalia.Urdal.API.Services
             _workTypeManipulations = workTypeManipulations;
             _uniMicroReportManipulations = uniMicroReportManipulations;
             _uniMicroReportTrackManipulations = uniMicroReportTrackManipulations;
+            _ehfConfigurationRepository = ehfConfigurationRepository;
+
             _authServices = authServices;
-            _ftpConfiguration = ftpConfiguration;
+
+            _ftpConfiguration = _ehfConfigurationRepository.GetSingle(x => x.Id != 0);
+            if (_ftpConfiguration == null)
+            {
+                _ftpConfiguration = new EhfConfiguration();
+            }
         }
 
         public List<UniMicroReportResult> GetUniMicroReport(int reportId)
