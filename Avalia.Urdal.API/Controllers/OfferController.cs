@@ -257,6 +257,7 @@ namespace Avalia.Urdal.API.Controllers
         public ActionResult<OfferDetailViewModel> GetOfferDetail(
             [FromServices] IOfferOrderOverviewService dBProcedureRepository,
             [FromServices] IDBRepository<Customer> customersRepository,
+            [FromServices] IDBRepository<Contact> contactsRepository,
             [FromServices] IDBRepository<CustomerAddress> customersAddressRepository,
             [FromServices] IDBRepository<CommonSetting> commonSettingRepository,
             int id
@@ -287,6 +288,10 @@ namespace Avalia.Urdal.API.Controllers
                         viewModel.CustomerAddress = customersAddressRepository.GetSingle(x => x.Customer_Id == viewModel.Customer.Id);
                     }
                 }
+            }
+            if(offer.Contact_Id != null)
+            {
+                viewModel.Contact = contactsRepository.GetById(offer.Contact_Id ?? 0);
             }
             viewModel.CommonSetting = commonSettingRepository.GetSingle(x => x.Id != 0);
             return viewModel;
