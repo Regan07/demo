@@ -197,17 +197,36 @@ namespace Avalia.Urdal.API.Controllers
         [Route("generate_pdf/{id}")]
         public ActionResult<string> GeneratePdf(
             [FromServices] IHostingEnvironment hostingEnvironment,
-             [FromServices] IAuthServices authServices,
+            [FromServices] IAuthServices authServices,
             [FromServices] IChecklistPdfMappingServices checklistPdfMappingServices,
-            [FromServices] IDBRepository<CheckList> checklistTemplatesRepository,
             [FromServices] IDBRepository<OrderChecklist> orderChecklistRepository,
+            [FromServices] IDBRepository<EquipmentChecklist> equipmentChecklistRepository,
+            [FromBody] List<ChecklistPdfTemplateFieldDataSet> fields,
             int id,
-           [FromBody] List<ChecklistPdfTemplateFieldDataSet> fields)
+            string module)
         {
-            var obj = orderChecklistRepository.GetSingle(x => x.Id == id);
-            if (obj != null)
+            int checklistTemplateId =  0;
+            string checklistName = "checklist_export";
+            if (module == "order")
             {
-                /*var checklistObj = _dBRepository.GetSingle(x => x.Id == obj.Checklist_Id);
+                var obj = orderChecklistRepository.GetSingle(x => x.Id == id);
+                if (obj != null)
+                {
+                    checklistName = obj.Name;
+                    checklistTemplateId = obj.Checklist_Template_Id ?? 0;
+                }
+            } else if (module == "equipment")
+            {
+                var obj = equipmentChecklistRepository.GetSingle(x => x.Id == id);
+                if (obj != null)
+                {
+                    checklistName = obj.Name;
+                    checklistTemplateId = obj.Checklist_Template_Id ?? 0;
+                }
+            }
+            if (checklistTemplateId > 0)
+            {
+                var checklistObj = _dBRepository.GetSingle(x => x.Id == checklistTemplateId);
                 if (checklistObj != null && !string.IsNullOrEmpty(checklistObj.PdfTemplatePath))
                 {
                     var domain = authServices.GetDomain();
@@ -222,7 +241,7 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         throw new Exception("File not exists!");
                     }
-                    var pdfPath = checklistPdfMappingServices.MapChecklistToPdf(filePath, obj.Name, fields);
+                    var pdfPath = checklistPdfMappingServices.MapChecklistToPdf(filePath, checklistName, fields);
                     if (System.IO.File.Exists(pdfPath))
                     {
                         return Path.GetFileName(pdfPath);
@@ -235,8 +254,7 @@ namespace Avalia.Urdal.API.Controllers
                 else
                 {
                     throw new Exception("No Pdf Template found!");
-                }*/
-                return "Will be return";
+                }
             }
             else
             {
