@@ -249,6 +249,7 @@ namespace Avalia.Urdal.API.Controllers
                                 newHour.WorkTypeNumber = item.WorkTypeNumber;
                                 newHour.Work_Id = item.Work_Id;
                                 newHour.Start_Date = item.Start_Date;
+                                newHour.IsAddedToOverview = item.IsAddedToOverview;
 
                                 newHour.End_Date = _tmpEndDate.AddDays(i);
                                 var e_date = string.Format("{0: dd-MMM-yyyy}", newHour.End_Date) + ' ' + string.Format("{0: HH:mm}", _tmpEndTime);
