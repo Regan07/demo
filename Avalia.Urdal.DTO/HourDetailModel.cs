@@ -52,6 +52,7 @@ namespace Avalia.Urdal.DTO
         public string ApprovedByName { get; set; }
         public DateTime? Approved_At { get; set; }
         public string Salary_Hours_State { get; set; }
+        public bool? IsAddedToOverview { get; set; }
 
     }
 }
