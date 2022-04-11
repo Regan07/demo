@@ -160,7 +160,7 @@ namespace Avalia.Urdal.API.Services
                 //_logger.LogInfo($"User: {item.Title}, username : {item.Email}" );//, namedid = {item.UserId.NameIdIssuer} 
                 SharePointUser sharePointUser = new SharePointUser();
                 sharePointUser.Id = item.Id;
-                sharePointUser.Email = item.Mail;
+                sharePointUser.Email = item.UserPrincipalName;//item.Mail;
                 sharePointUser.Name = item.DisplayName;
                 sharePointUsers.Add(sharePointUser);
             }
