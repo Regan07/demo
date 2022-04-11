@@ -63,6 +63,7 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<ISyncForIntegrations, SyncForIntegrations>();
             services.AddScoped<IHoursService, HoursService>();
             services.AddScoped<ICommonSettingService, CommonSettingService>();
+            services.AddScoped<IBuildingServices, BuildingServices>();
 
             //NotificationsQueueEmail & HostedService services
             //services.AddSingleton<IReminderProcedureRepository, ReminderProcedureRepository>();
