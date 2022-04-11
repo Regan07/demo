@@ -2340,6 +2340,8 @@ namespace Avalia.Urdal.DAL.Models
 
         public virtual DateTime? Salary_Approved_At { get; set; }
 
+        public virtual bool? IsAddedToOverview { get; set; }
+
 
     }
 
