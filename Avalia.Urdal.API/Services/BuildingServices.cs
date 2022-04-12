@@ -72,7 +72,7 @@ namespace Avalia.Urdal.API.Services
                         model.City = cells[$"E{row}"].Text;
                         {
                             var plannedVisit = cells[$"F{row}"].Value;
-                            if (plannedVisit.GetType() == typeof(DateTime))
+                            if (plannedVisit != null && plannedVisit.GetType() == typeof(DateTime))
                             {
                                 model.Planned_Visit = (DateTime)plannedVisit;
                             }
@@ -88,7 +88,7 @@ namespace Avalia.Urdal.API.Services
                         }
                         {
                             var lastVisit = cells[$"G{row}"].Value;
-                            if (lastVisit.GetType() == typeof(DateTime))
+                            if (lastVisit != null && lastVisit.GetType() == typeof(DateTime))
                             {
                                 model.Last_visit = (DateTime)lastVisit;
                             }

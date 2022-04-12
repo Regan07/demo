@@ -272,6 +272,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices]IDBRepository<Order> _orderRepo,
             [FromServices]IDBRepository<Customer> _customerRepo,
             [FromServices]IDBRepository<Equipment> _equipmentRepo,
+            [FromServices]IDBRepository<Building> _buildingRepo,
             [FromServices] IDBRepository<ChemicalList> _chemicalListRepo,
             [FromServices] IDBRepository<Expertise> _expertiseRepo
             )
@@ -344,7 +345,17 @@ namespace Avalia.Urdal.API.Controllers
                         else if (module == 6)// HSE
                         {
                             parentId = sharePointFolderServices.findHseBaseFolderId();
-                        }    
+                        }
+                        else if (module == 7)//Building
+                        {
+                            var obj = _buildingRepo.GetSingle(x => x.Id == recordId);
+                            if (obj != null)
+                            {
+                                obj = sharePointFolderServices.SyncBuildingFolder(obj);
+                                _buildingRepo.Update(obj);
+                                parentId = obj.SharePoint_Id;
+                            }
+                        }
                     }
                 }
             }
