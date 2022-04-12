@@ -48,45 +48,76 @@ namespace Avalia.Urdal.API.Services
             {
                 var workSheet = package.Workbook.Worksheets[0];
                 var cells = workSheet.Cells;
-                var start = workSheet.Dimension.Start;
-                var end = workSheet.Dimension.End;
                 bool read = true;
                 int row = 1;//start from the 2nd row
                 while (read)
                 {
                     row++;
                     Building model = new Building();
-                    var value = cells[$"A{row}"].Text;
+                    var idValue = cells[$"A{row}"].Text;
                     var shortName = cells[$"B{row}"].Text;
-                    int id = 0;
-                    if (int.TryParse(value, out id))
+                    if (!string.IsNullOrEmpty(shortName))
                     {
-                        model.Id = id;
-                    }
-
-                    //Name
-                    model.Short_Name = cells[$"B{row}"].Text;
-                    //OrganizationNumber
-                    model.Address = cells[$"C{row}"].Text;
-                    model.Zip = cells[$"D{row}"].Text;
-                    model.City = cells[$"E{row}"].Text;
-                    {
-                        var plannedVisit = cells[$"F{row}"].Text;
-                        model.Planned_Visit = !string.IsNullOrEmpty(plannedVisit) ? CommonHelper.ParseStringToDate(plannedVisit) : null;
-                    }
-                    {
-                        var lastVisit = cells[$"G{row}"].Text;
-                        model.Planned_Visit = !string.IsNullOrEmpty(lastVisit) ? CommonHelper.ParseStringToDate(lastVisit) : null;
-                    }
-                    {
-                        int parsedValue = 0;
-                        if (int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out parsedValue))
+                        int id = 0;
+                        if (int.TryParse(idValue, out id))
                         {
+                            model.Id = id;
                         }
-                        model.ServiceInterval = parsedValue;
+
+                        //Name
+                        model.Short_Name = shortName;
+                        //OrganizationNumber
+                        model.Address = cells[$"C{row}"].Text;
+                        model.Zip = cells[$"D{row}"].Text;
+                        model.City = cells[$"E{row}"].Text;
+                        {
+                            var plannedVisit = cells[$"F{row}"].Value;
+                            if (plannedVisit.GetType() == typeof(DateTime))
+                            {
+                                model.Planned_Visit = (DateTime)plannedVisit;
+                            }
+                            else
+                            {
+                                string strVal = cells[$"F{row}"].Text;
+                                // _logger.LogInfo("Date value ori: " + value);
+                                if (!string.IsNullOrEmpty(strVal))
+                                {
+                                    model.Planned_Visit = !string.IsNullOrEmpty(strVal) ? CommonHelper.ParseStringToDate(strVal) : null;
+                                }
+                            }
+                        }
+                        {
+                            var lastVisit = cells[$"G{row}"].Value;
+                            if (lastVisit.GetType() == typeof(DateTime))
+                            {
+                                model.Last_visit = (DateTime)lastVisit;
+                            }
+                            else
+                            {
+                                string strVal = cells[$"G{row}"].Text;
+                                // _logger.LogInfo("Date value ori: " + value);
+                                if (!string.IsNullOrEmpty(strVal))
+                                {
+                                    model.Last_visit = !string.IsNullOrEmpty(strVal) ? CommonHelper.ParseStringToDate(strVal) : null;
+                                }
+                            }
+                        }
+                        {
+                            var value = cells[$"H{row}"].Text;
+                            int parsedValue = 0;
+                            if (int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out parsedValue))
+                            {
+                            }
+                            model.ServiceInterval = parsedValue;
+                        }
+                        model.Comment = cells[$"I{row}"].Text;
+                        models.Add(model);
                     }
-                    model.Comment = cells[$"I{row}"].Text;
-                    models.Add(model);
+                    else
+                    {
+                        read = false;
+                    }
+                    
                 }
             }
             return models;
@@ -166,13 +197,13 @@ namespace Avalia.Urdal.API.Services
                     worksheet.Cells[$"C{row}"].Value = item.Address;
                     worksheet.Cells[$"D{row}"].Value = item.Zip;
                     worksheet.Cells[$"E{row}"].Value = item.City;
-                    worksheet.Cells[$"F{row}"].Value = item.Planned_Visit;
-                    worksheet.Cells[$"G{row}"].Value = item.Last_visit == null ? "" : item.Last_visit.Value.ToString("dd.MM.yyyy");
+                    worksheet.Cells[$"F{row}"].Value = item.Planned_Visit == null ? string.Empty : item.Planned_Visit.Value.ToString("dd.MM.yyyy");
+                    worksheet.Cells[$"G{row}"].Value = item.Last_visit == null ? string.Empty : item.Last_visit.Value.ToString("dd.MM.yyyy");
                     worksheet.Cells[$"H{row}"].Value = item.ServiceInterval;
                     worksheet.Cells[$"I{row}"].Value = item.Comment;
                 }
 
-                for (int i = 1; i < 12; i++)
+                for (int i = 1; i <= 9; i++)
                 {
                     worksheet.Column(i).Width = 20;
                 }
