@@ -50,10 +50,14 @@ namespace Avalia.Urdal.API.Services
                 var cells = workSheet.Cells;
                 var start = workSheet.Dimension.Start;
                 var end = workSheet.Dimension.End;
-                for (int row = start.Row + 1; row <= end.Row; row++)
+                bool read = true;
+                int row = 1;//start from the 2nd row
+                while (read)
                 {
+                    row++;
                     Building model = new Building();
                     var value = cells[$"A{row}"].Text;
+                    var shortName = cells[$"B{row}"].Text;
                     int id = 0;
                     if (int.TryParse(value, out id))
                     {
