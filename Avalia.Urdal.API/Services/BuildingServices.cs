@@ -149,7 +149,7 @@ namespace Avalia.Urdal.API.Services
                         existingObj = _buildingManipulations.Update(existingObj);
                     }
 
-                    _sharePointFolderServices.SyncBuildingFolder(existingObj);
+                    //_sharePointFolderServices.SyncBuildingFolder(existingObj);
                 }
                 catch (Exception ex)
                 {
