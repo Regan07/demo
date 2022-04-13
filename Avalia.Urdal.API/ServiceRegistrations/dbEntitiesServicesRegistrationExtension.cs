@@ -159,6 +159,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IDBRepository<EquipmentType>, DBRepository<EquipmentType>>();
             services.AddScoped<IPDOData<EquipmentType>, PDOData<EquipmentType>>();
 
+            services.AddScoped<IDBRepository<EquipmentPart>, DBRepository<EquipmentPart>>();
+            services.AddScoped<IPDOData<EquipmentPart>, PDOData<EquipmentPart>>();
+
             services.AddScoped<IDBRepository<Refrigerant>, DBRepository<Refrigerant>>();
             services.AddScoped<IPDOData<Refrigerant>, PDOData<Refrigerant>>();
 
@@ -191,6 +194,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<IDBRepository<OrderBuilding>, DBRepository<OrderBuilding>>();
             services.AddScoped<IPDOData<OrderBuilding>, PDOData<OrderBuilding>>();
+
+            services.AddScoped<IDBRepository<ProductPriceHistory>, DBRepository<ProductPriceHistory>>();
+            services.AddScoped<IPDOData<ProductPriceHistory>, PDOData<ProductPriceHistory>>();
 
             services.AddScoped<IDBRepository<UniMicroReport>, DBRepository<UniMicroReport>>();
             services.AddScoped<IPDOData<UniMicroReport>, PDOData<UniMicroReport>>();

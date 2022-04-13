@@ -41,6 +41,14 @@ namespace Avalia.Urdal.API.Controllers
             _sharePointGraphServices = sharePointGraphServices;
         }
 
+        [HttpGet]
+        [Route("test")]
+        public ActionResult<bool> Test()
+        {
+            string kidNum = InvoiceHelper.CreateInvoiceKIDNumber("15024", "0000");
+            return true;
+        }
+
         [AllowAnonymous]
         [HttpGet]
         [Route("get_sharepoint_auth_url")]
