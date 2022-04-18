@@ -98,6 +98,7 @@ namespace Avalia.Urdal.API
             services.AddSingleton<IAuthServices, AuthServices>();
             services.AddSingleton<ITenantProvider, TenantProvider>();
 
+            services.AddSingleton<IApi1881Configuration>(Configuration.GetSection("Api1881Configuration").Get<Api1881Configuration>());
             services.AddSingleton<ISmtpConfiguration>(Configuration.GetSection("SmtpConfiguration").Get<SmtpConfiguration>());
             services.AddSingleton<IPDODataConfiguration>(Configuration.GetSection("PDODataConfiguration").Get<PDODataConfiguration>());
          //   services.AddSingleton<IFTPConfiguration>(Configuration.GetSection("FTPConfiguration").Get<FTPConfiguration>());
