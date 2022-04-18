@@ -322,6 +322,8 @@ namespace Avalia.Urdal.API.Services
                 worksheet.Cells[$"P{row}"].Style.Font.Bold = true;
                 worksheet.Cells[$"Q{row}"].Value = "Sats";
                 worksheet.Cells[$"Q{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"R{row}"].Value = "Co-Builder GTIN";
+                worksheet.Cells[$"R{row}"].Style.Font.Bold = true;
 
                 var productTaxes = _taxRepository.GetAll();
                 var productGroups = _groupRepository.GetAll();
@@ -394,6 +396,7 @@ namespace Avalia.Urdal.API.Services
                     worksheet.Cells[$"O{row}"].Value = product.Comment;
                     worksheet.Cells[$"P{row}"].Value = (bool)product.IsActive ? 1 : 0;
                     worksheet.Cells[$"Q{row}"].Value = product.Is_Rate ? 1 : 0;
+                    worksheet.Cells[$"R{row}"].Value = product.CoBuilder_GTIN ?? String.Empty;
                 }
 
                 package.Save(); //Save the workbook.
@@ -665,6 +668,14 @@ namespace Avalia.Urdal.API.Services
                             else if (value == "1")
                             {
                                 model.Is_Rate = true;
+                            }
+                        }
+                        {
+                            //Comment
+                            var value = cells[$"R{row}"].Text;
+                            if (string.IsNullOrEmpty(value))
+                            {
+                                model.CoBuilder_GTIN = value;
                             }
                         }
 
