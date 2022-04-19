@@ -375,6 +375,8 @@ namespace Avalia.Urdal.DAL.Models
 
         public virtual string Project_Base_Folder_Id { get; set; }
 
+        public virtual string FacilityAddress_Base_Folder { get; set; }
+
 
     }
 
