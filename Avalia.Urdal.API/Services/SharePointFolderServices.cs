@@ -422,6 +422,7 @@ namespace Avalia.Urdal.API.Services
             var moduleFolderId = setting.Customer_Base_Folder_Id;
             return moduleFolderId;
         }
+
         private string getEmployeeBaseFolder()
         {
             var setting = _sharePointSettingRepository.GetSingle(x => x.Id != 0);
@@ -441,6 +442,7 @@ namespace Avalia.Urdal.API.Services
             }
             return setting.Employee_Base_Folder_Id; ;
         }
+
         private string getProjectBaseFolder()
         {
             var setting = _sharePointSettingRepository.GetSingle(x => x.Id != 0);
@@ -460,6 +462,7 @@ namespace Avalia.Urdal.API.Services
             }
             return setting.Project_Base_Folder_Id; ;
         }
+
         private string getOfferBaseFolder()
         {
             var setting = _sharePointSettingRepository.GetSingle(x => x.Id != 0);
@@ -479,6 +482,7 @@ namespace Avalia.Urdal.API.Services
             }
             return setting.Offers_Base_Folder_Id; 
         }
+
         private string getHseBaseFolder()
         {
             var setting = getSharepointSetting();
@@ -495,6 +499,7 @@ namespace Avalia.Urdal.API.Services
             var moduleFolderId = setting.Hse_Base_Folder_Id;
             return moduleFolderId;
         }
+
         private string getEventsListFolder()
         {
             var setting = getSharepointSetting();
@@ -512,6 +517,7 @@ namespace Avalia.Urdal.API.Services
             var moduleFolderId = setting.Events_Base_Folder_Id;
             return moduleFolderId;
         }
+
         private string getChemicalListFolder()
         {
             var setting = getSharepointSetting();
@@ -567,6 +573,27 @@ namespace Avalia.Urdal.API.Services
                 }
             }
             var moduleFolderId = setting.Equipment_Base_Folder_Id;
+            return moduleFolderId;
+        }
+
+        private string getFacilityAddressBaseFolder()
+        {
+            var setting = _sharePointSettingRepository.GetSingle(x => x.Id != 0);
+            if (setting == null)
+            {
+                throw new Exception("SharePoint setting is missing!");
+            }
+
+            if (string.IsNullOrEmpty(setting.FacilityAddress_Base_Folder))
+            {
+                var sPFolder = _sharePointGraphServices.FindOrCreateFolder(null, _sharePointFolderNames.FacilityAddressFolder);
+                if (sPFolder != null)
+                {
+                    setting.FacilityAddress_Base_Folder = sPFolder.Id;
+                    _sharePointSettingRepository.Update(setting);
+                }
+            }
+            var moduleFolderId = setting.FacilityAddress_Base_Folder;
             return moduleFolderId;
         }
 

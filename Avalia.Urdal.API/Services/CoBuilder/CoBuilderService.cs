@@ -204,7 +204,6 @@ namespace Avalia.Urdal.API.Services.CoBuilder
             }
             catch (Exception)
             {
-
                 throw;
             }
         }
