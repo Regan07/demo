@@ -53,6 +53,7 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IHtmlToPdfConverter, HtmlToPdfConverter>();
             services.AddScoped<IEventServices, EventServices>();
             services.AddScoped<IChecklistApiServices, ChecklistApiServices>();
+            services.AddScoped<IChecklistPdfMappingServices, ChecklistPdfMappingServices>();
             services.AddSingleton<IErrorTrackerService, ErrorTrackerService>();
             services.AddScoped<INotificationTemplateService, NotificationTemplateService>();
             services.AddScoped<IDashbaordCalenderService, DashbaordCalenderService>();

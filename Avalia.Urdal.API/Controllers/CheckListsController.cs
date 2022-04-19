@@ -106,9 +106,9 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<bool>> Upload(
              [FromServices] IHostingEnvironment hostingEnvironment,
              [FromServices] IAuthServices authServices,
-             int checklist_id)
+             int checklist_template_id)
         {
-            var checklistObj = _dBRepository.GetSingle(x => x.Id == checklist_id);
+            var checklistObj = _dBRepository.GetSingle(x => x.Id == checklist_template_id);
             if (checklistObj != null)
             {
                 var files = Request.Form.Files;
@@ -157,9 +157,9 @@ namespace Avalia.Urdal.API.Controllers
         public ActionResult<string> Download(
             [FromServices] IHostingEnvironment hostingEnvironment,
              [FromServices] IAuthServices authServices,
-            int checklist_id)//file name
+            int checklist_template_id)//file name
         {
-            var checklistObj = _dBRepository.GetSingle(x => x.Id == checklist_id);
+            var checklistObj = _dBRepository.GetSingle(x => x.Id == checklist_template_id);
             if (checklistObj != null)
             {
                 var domain = authServices.GetDomain();
