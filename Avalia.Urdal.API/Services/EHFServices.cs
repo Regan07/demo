@@ -139,7 +139,12 @@ namespace Avalia.Urdal.API.Services
                 settings.Indent = true;
                 string fileName = getInvoice.InvoiceEHF.Number != null ? getInvoice.InvoiceEHF.Number : DateTime.Now.ToString("dd_MM_yyyy_HH_mm_ss");
                 string domain = _authServices.GetDomain();
-                string xmlFile = $"{filePath}/{domain}/InvoiceXML/Invoice_{fileName}.xml";
+                string xmlFilePath = $"{filePath}/{domain}/InvoiceXML/";
+                if (!Directory.Exists(xmlFilePath))
+                {
+                    Directory.CreateDirectory(xmlFilePath);
+                }
+                string xmlFile = Path.Combine(xmlFilePath, $"Invoice_{fileName}.xml");
                 XmlDocument doc = new XmlDocument();
                 XElement root = new XElement(rootXmlns + rootNode,
                     new XAttribute("xmlns", $"urn:oasis:names:specification:ubl:schema:xsd:{nameSpace}"),
