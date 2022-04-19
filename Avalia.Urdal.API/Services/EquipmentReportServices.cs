@@ -232,5 +232,10 @@ namespace Avalia.Urdal.API.Services
             }
             return filePath;
         }
+
+        public string CreateSerialNumberReport()
+        {
+            return null;
+        }
     }
 }
