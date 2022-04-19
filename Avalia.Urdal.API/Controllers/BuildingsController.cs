@@ -51,11 +51,14 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet("{id}")]
-        public ActionResult<Building> Get(int id)
+        public ActionResult<Building> Get(
+            [FromServices] ISharePointFolderServices sharePointFolderServices,
+            int id)
         {
             var obj = _dBRepository.GetSingle(x => x.Id == id);
             if (obj != null)
             {
+                obj = sharePointFolderServices.SyncBuildingFolder(obj);
                 return obj;
             }
             else
