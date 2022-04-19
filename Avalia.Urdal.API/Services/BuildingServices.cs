@@ -127,6 +127,7 @@ namespace Avalia.Urdal.API.Services
         private void importBuildings(List<Building> buildings)
         {
             var existingObjs = _buildingManipulations.GetAll();
+            List<Building> resultSet = new List<Building>();
             foreach (var item in buildings)
             {
                 try
@@ -148,14 +149,17 @@ namespace Avalia.Urdal.API.Services
                     {
                         existingObj = _buildingManipulations.Update(existingObj);
                     }
+                    resultSet.Add(existingObj);
 
-                    _sharePointFolderServices.SyncBuildingFolder(existingObj);
+                    
                 }
                 catch (Exception ex)
                 {
                     throw new Exception(ex.Message);
                 }
             }
+            //sync to sharepoint
+            Task.Run(()=> _sharePointFolderServices.BulkSyncBuildingFolders(resultSet));
         }
 
         public string GenerateBuildingsAsXlsx(List<Building> records)

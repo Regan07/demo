@@ -4,6 +4,7 @@ using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using System;
+using System.Collections.Generic;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -347,45 +348,8 @@ namespace Avalia.Urdal.API.Services
         {
             if (string.IsNullOrEmpty(obj.SharePoint_Id))
             {
-                string name = string.Empty;
-                if(!string.IsNullOrEmpty(obj.Short_Name))
-                {
-                    name = $"{obj.Short_Name}";
-                }
-                if(!string.IsNullOrEmpty(obj.Address))
-                {
-                    if(!string.IsNullOrEmpty(name))
-                    {
-                        name = $"{name}-{obj.Address}";
-                    }
-                    else
-                    {
-                        name = obj.Address;
-                    }
-                }
-                if(!string.IsNullOrEmpty(obj.Zip))
-                {
-                    if (!string.IsNullOrEmpty(name))
-                    {
-                        name = $"{name}-{obj.Zip}";
-                    }
-                    else
-                    {
-                        name = obj.Zip;
-                    }
-                }
-                if (!string.IsNullOrEmpty(obj.City))
-                {
-                    if (!string.IsNullOrEmpty(name))
-                    {
-                        name = $"{name}-{obj.City}";
-                    }
-                    else
-                    {
-                        name = obj.City;
-                    }
-                }
-                
+                string name = getFolderNameForBuilding(obj);
+
                 var moduleFolderId = getEquipmentBaseFolder();
                 var sPFolder = _sharePointGraphServices.FindOrCreateFolder(moduleFolderId, name);
                 if (sPFolder != null)
@@ -396,6 +360,68 @@ namespace Avalia.Urdal.API.Services
                 }
             }
             return obj;
+        }
+
+        public void BulkSyncBuildingFolders(List<Building> objs)
+        {
+            if(objs != null && objs.Count > 0)
+            {
+                
+                List<string> folderNames = new List<string>();
+                foreach (var obj in objs)
+                {
+                    if (string.IsNullOrEmpty(obj.SharePoint_Id))
+                    {
+                        string name = getFolderNameForBuilding(obj);
+                        folderNames.Add(name);
+                    }
+                }
+                var moduleFolderId = getEquipmentBaseFolder();
+                _sharePointGraphServices.FindOrCreateFolders(moduleFolderId, folderNames);
+            }
+        }
+
+        private string getFolderNameForBuilding(Building obj)
+        {
+            string name = string.Empty;
+            if (!string.IsNullOrEmpty(obj.Short_Name))
+            {
+                name = $"{obj.Short_Name}";
+            }
+            if (!string.IsNullOrEmpty(obj.Address))
+            {
+                if (!string.IsNullOrEmpty(name))
+                {
+                    name = $"{name}-{obj.Address}";
+                }
+                else
+                {
+                    name = obj.Address;
+                }
+            }
+            if (!string.IsNullOrEmpty(obj.Zip))
+            {
+                if (!string.IsNullOrEmpty(name))
+                {
+                    name = $"{name}-{obj.Zip}";
+                }
+                else
+                {
+                    name = obj.Zip;
+                }
+            }
+            if (!string.IsNullOrEmpty(obj.City))
+            {
+                if (!string.IsNullOrEmpty(name))
+                {
+                    name = $"{name}-{obj.City}";
+                }
+                else
+                {
+                    name = obj.City;
+                }
+            }
+            return name;
         }
 
         private string getUniqueEquipmentName(string name, string moduleFolderId, int index)
