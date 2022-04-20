@@ -15,6 +15,7 @@ namespace Avalia.Urdal.API.Models
     {
         public int OrderId { get; set; }
         public string OrderNumber { get; set; }
+        public string OrderName { get; set; }
         public string CustomerName { get; set; }
         public string WorkTypeName { get; set; }
         public string SharePoint_Id { get; set; }
@@ -22,7 +23,7 @@ namespace Avalia.Urdal.API.Models
         public string Participant { get; set; }
         public int? ProjectLead_Id { get; set; }
         public int? Status { get; set; }
-        // public string OrderName { get; set; }
+        
         public List<HoursInDetail> Hours { get; set; }
     }
 

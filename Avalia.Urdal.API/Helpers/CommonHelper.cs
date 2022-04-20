@@ -109,7 +109,7 @@ namespace Avalia.Urdal.API.Helpers
             //    Directory.CreateDirectory(tempPath);
             //}
             var tempPath = Path.GetTempPath();
-            tempPath = EnsureTrailingSlash(tempPath);
+            // tempPath = EnsureTrailingSlash(tempPath);
             return tempPath;
         }
 

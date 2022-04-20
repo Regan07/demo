@@ -5,6 +5,7 @@ using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using System;
+using System.Collections.Generic;
 using System.Linq;
 
 namespace Avalia.Urdal.API.Services
@@ -99,6 +100,67 @@ namespace Avalia.Urdal.API.Services
             _offersRepository.Update(offerObj);
 
             return order;
+        }
+
+        public void CopyOffers(List<int> offerIds, int nextOfferNumber)
+        {
+            if(offerIds != null && offerIds.Count > 0)
+            {
+                var offers = _offersRepository.GetMultiple(x => offerIds.Contains(x.Id));
+                var allOfferProducts = _offerProductsRepository.GetAll();
+                var allOfferOverviews = _offerOverviewRepository.GetAll();
+
+                foreach (var offer in offers)
+                {
+                    var newObj = CommonHelper.Clone(offer);
+                    newObj.Id = 0;
+                    newObj.Number = nextOfferNumber;
+                    newObj.SharePoint_Id = null;
+                    newObj.SharePoint_Link = null;
+                    var userId = _authServices.GetUserId();
+                    newObj.Created_By = userId;
+                    newObj.Created_On = DateTime.Now;
+                    newObj.Updated_On = DateTime.Now;
+                    newObj.Updated_By = userId;
+
+                    newObj.DeclinedComments = null;
+                    newObj.Status = Constants.OFFER_STATE_DRAFT;
+                    newObj.IsUserActionSubmitted = false;
+
+                    newObj = _offersRepository.Add(newObj);
+
+                    //copy the offer products 
+                    var offerProducts = allOfferProducts.Where(x => x.OrderId == offer.Id);
+                    var offerOverviews = allOfferOverviews.Where(x => x.Offer_Id == offer.Id);
+                    foreach (var item in offerProducts)
+                    {
+                        var offerOverviewObj = offerOverviews.FirstOrDefault(x => x.Entry_Id == item.Id && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT);
+                        if (offerOverviewObj != null)
+                        {
+                            var orderProduct = CommonHelper.Clone(item);
+                            orderProduct.Id = 0;
+                            orderProduct.OrderId = newObj.Id;
+                            orderProduct = _offerProductsRepository.Add(orderProduct);
+
+                            //add overview
+                            var orderOverview = CommonHelper.Clone(offerOverviewObj);
+                            orderOverview.Id = 0;
+                            orderOverview.Offer_Id = newObj.Id;
+                            orderOverview.Entry_Id = orderProduct.Id;
+                            orderOverview.Tripletex_Id = null;
+                            orderOverview.Tripletex_Url = null;
+                            orderOverview.Created_On = DateTime.Now;
+                            orderOverview.Created_By = userId;
+                            orderOverview.Modified_By = userId;
+                            orderOverview.Modified_On = DateTime.Now;
+                            orderOverview = _offerOverviewRepository.Add(orderOverview);
+                        }
+                    }
+
+                    //increase the number
+                    nextOfferNumber++;
+                }
+            }
         }
     }
 }

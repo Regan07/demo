@@ -133,6 +133,7 @@ namespace Avalia.Urdal.API.Controllers
                     HourReportsByWorkType singleRecord = new HourReportsByWorkType();
                     singleRecord.OrderId = orderObj.Order_Id ?? 0;
                     singleRecord.OrderNumber = orderObj.OrderNumber;
+                    singleRecord.OrderName = orderObj.OrderName;
                     singleRecord.CustomerName = orderObj.CustomerName;
                     singleRecord.WorkTypeName = orderObj.WorkTypeName;
 

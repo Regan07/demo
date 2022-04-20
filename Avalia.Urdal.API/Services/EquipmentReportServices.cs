@@ -23,13 +23,17 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Order> _orderRepository;
         private readonly IDBRepository<OrderEquipment> _orderEquipmentRepository;
         private readonly IDBRepository<User> _userRepository;
+        private readonly IDBRepository<EquipmentPart> _equipmentPartsRepository;
+        private readonly IDBRepository<EquipmentFabricate> _equipmentFabricateRepository;
 
         public EquipmentReportServices(IDBRepository<Equipment> equipmentRepository,
             IDBRepository<Customer> customerRepository,
             IDBRepository<Building> buildingRepository,
             IDBRepository<Order> orderRepository,
             IDBRepository<OrderEquipment> orderEquipmentRepository,
-            IDBRepository<User> userRepository)
+            IDBRepository<User> userRepository,
+            IDBRepository<EquipmentPart> equipmentPartsRepository,
+            IDBRepository<EquipmentFabricate> equipmentFabricateRepository)
         {
             _equipmentRepository = equipmentRepository;
             _customerRepository = customerRepository;
@@ -37,6 +41,8 @@ namespace Avalia.Urdal.API.Services
             _orderRepository = orderRepository;
             _orderEquipmentRepository = orderEquipmentRepository;
             _userRepository = userRepository;
+            _equipmentPartsRepository = equipmentPartsRepository;
+            _equipmentFabricateRepository = equipmentFabricateRepository;
         }
 
         public List<EquipmentOverAllReportResult> GetEquipmentOverAllReports(EquipmentOverAllReportFilter filter)
@@ -235,6 +241,76 @@ namespace Avalia.Urdal.API.Services
 
         public string CreateSerialNumberReport()
         {
+            
+            string tempDir = CommonHelper.GetTempFolderPath();
+            string filePath = tempDir + "Rapport_Anlegg_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
+            FileInfo file = new FileInfo(filePath);
+            using (ExcelPackage package = new ExcelPackage(file))
+            {
+                // add a new worksheet to the empty workbook
+                ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("Rapport");
+
+                int row = 0;
+
+                //Headers
+                row++;
+                worksheet.Cells[$"A{row}"].Value = "Type";
+                worksheet.Cells[$"A{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"B{row}"].Value = "Modell";
+                worksheet.Cells[$"B{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"C{row}"].Value = "Modell Detalj";
+                worksheet.Cells[$"C{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"D{row}"].Value = "Serienummer";
+                worksheet.Cells[$"D{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"E{row}"].Value = " År";
+                worksheet.Cells[$"E{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"F{row}"].Value = "Anleggsnr";
+                worksheet.Cells[$"F{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"G{row}"].Value = "Anleggsnavn";
+                worksheet.Cells[$"G{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"H{row}"].Value = "Kunde";
+                worksheet.Cells[$"H{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"I{row}"].Value = "Produsent";
+                worksheet.Cells[$"I{row}"].Style.Font.Bold = true;
+
+                var equipments = _equipmentRepository.GetAll();
+                var allEquipmentParts = _equipmentPartsRepository.GetAll();
+                var allCustomers = _customerRepository.GetAll();
+                var allFabricates = _equipmentFabricateRepository.GetAll();
+
+                foreach (var equipment in equipments)
+                {
+                    var equipmentParts = allEquipmentParts.Where(x => x.EquipmentId == equipment.Id);
+                    if(equipmentParts != null && equipmentParts.Count() > 0)
+                    {
+                        foreach (var item in equipmentParts)
+                        {
+                            row++;
+                            worksheet.Cells[$"A{row}"].Value = item.Type;
+                            worksheet.Cells[$"B{row}"].Value = item.Model;
+                            worksheet.Cells[$"C{row}"].Value = item.Description;
+                            worksheet.Cells[$"D{row}"].Value = item.SerialNumber;
+                            worksheet.Cells[$"E{row}"].Value = item.Year;
+                            worksheet.Cells[$"F{row}"].Value = equipment.Number;
+                            worksheet.Cells[$"G{row}"].Value = equipment.Machine;
+
+                            var customerObj = allCustomers.FirstOrDefault(x => x.Id == equipment.Customer_Id);
+                            if(customerObj != null)
+                            {
+                                worksheet.Cells[$"H{row}"].Value = customerObj.Name;
+                            }
+
+                            var fabricateObj = allFabricates.FirstOrDefault(x => x.Id == equipment.Fabricate_Id);
+                            if(fabricateObj != null)
+                            {
+                                worksheet.Cells[$"H{row}"].Value = fabricateObj.Name;
+                            }
+                        }
+                    }
+                }
+
+                package.Save(); //Save the workbook.
+            }
             return null;
         }
     }
