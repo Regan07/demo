@@ -45,7 +45,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("test")]
         public ActionResult<bool> Test()
         {
-            string kidNum = InvoiceHelper.CreateInvoiceKIDNumber("16002", "91109");
+            string kidNum = InvoiceHelper.CreateInvoiceKIDNumber("15024", "0000");
             return true;
         }
 

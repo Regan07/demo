@@ -1210,7 +1210,7 @@ namespace Avalia.Urdal.API.Services
             }
             else
             {
-                line.description = orderProduct.Comments ?? string.Empty;
+                line.description = orderProduct.Description ?? string.Empty;
             }
 
             line.discount = orderProduct.Discount != null ? (float)orderProduct.Discount : 0;

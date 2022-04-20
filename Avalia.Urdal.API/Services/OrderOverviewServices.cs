@@ -675,7 +675,7 @@ namespace Avalia.Urdal.API.Services
                    
                     if (orderOverview == null)
                     {
-                        if (hour.State == Constants.HOUR_STATE_APPROVED)
+                        if (hour.State == Constants.HOUR_STATE_APPROVED && hour.IsAddedToOverview != null && (bool)hour.IsAddedToOverview)
                         {
                             orderOverview = new OrderOverview();
                             orderOverview.Order_Id = (int)hour.Order_Id;
@@ -770,7 +770,7 @@ namespace Avalia.Urdal.API.Services
                             _orderOverviewRepository.Delete(orderOverview);
                             orderOverviews.Remove(orderOverview);
                         }
-                        else
+                        else if(hour.IsAddedToOverview != null && (bool)hour.IsAddedToOverview)
                         {
                             orderOverview.Created_On = hour.Start_Date;
                             orderOverview.Created_By = hour.User_Id;

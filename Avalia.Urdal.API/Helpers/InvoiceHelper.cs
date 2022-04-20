@@ -14,23 +14,23 @@ namespace Avalia.Urdal.API.Helpers
             {
                 invoiceNumber = "00000";
             }
-            if (customerAccNo == null)
-            {
-                customerAccNo = string.Empty;
-            }
-            int customerAccLength = 6;
-            customerAccNo = customerAccNo.PadLeft(customerAccLength, '0');
-            if (customerAccNo.Length > customerAccLength)
-            {
-                customerAccNo = customerAccNo.Substring(0, customerAccLength);
-            }
-            int invoiceNumLength = 6;
-            invoiceNumber = invoiceNumber.PadLeft(invoiceNumLength, '0');
+            //if (customerAccNo == null)
+            //{
+            //    customerAccNo = string.Empty;
+            //}
+            //int customerAccLength = 6;
+            //customerAccNo = customerAccNo.PadLeft(customerAccLength, '0');
+            //if (customerAccNo.Length > customerAccLength)
+            //{
+            //    customerAccNo = customerAccNo.Substring(0, customerAccLength);
+            //}
+            int invoiceNumLength = 9;
+            invoiceNumber = invoiceNumber.PadRight(invoiceNumLength, '0');//11.4.2022 CHANGING THE KID NUMBER GENERATION WITH JUST 0s AS SUGGESTED BY KENT #14456
             if (invoiceNumber.Length > invoiceNumLength)
             {
                 invoiceNumber = invoiceNumber.Substring(0, invoiceNumLength);
             }
-            invoiceNumber = customerAccNo + invoiceNumber;//as informed by Vitali on 30.8.2021, task#11795
+            //invoiceNumber = customerAccNo + invoiceNumber;//as informed by Vitali on 30.8.2021, task#11795
 
             var value = checkKidDigit(invoiceNumber);
             invoiceNumber = invoiceNumber + value;

@@ -170,6 +170,7 @@ namespace Avalia.Urdal.API.Controllers
             orderPaginationResult.items = dBProcedureRepository.GetList(parameters);
             return orderPaginationResult;
         }
+
         [HttpPost]
         public ActionResult<Offer> Post(Offer obj)
         {
@@ -250,6 +251,16 @@ namespace Avalia.Urdal.API.Controllers
                 _errorTrackerService.LogError(ex, this.GetType().Name + " at PUT ", ErrorPriority.Severe);
                 throw;
             }
+        }
+
+        [HttpPost]
+        [Route("copy_offers")]
+        public ActionResult<bool> CopyOffers(
+            [FromServices] IOfferServices offerServices,
+            [FromBody] List<int> offerIds)
+        {
+            offerServices.CopyOffers(offerIds, getNumber());
+            return true;
         }
 
         [HttpGet]
@@ -397,6 +408,8 @@ namespace Avalia.Urdal.API.Controllers
                 return NotFound();
             }
         }
+
+
 
         [HttpPost]
         [Route("generate_pdf/{id}")]

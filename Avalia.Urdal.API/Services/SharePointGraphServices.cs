@@ -9,6 +9,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Threading.Tasks;
 
@@ -160,7 +161,7 @@ namespace Avalia.Urdal.API.Services
                 //_logger.LogInfo($"User: {item.Title}, username : {item.Email}" );//, namedid = {item.UserId.NameIdIssuer} 
                 SharePointUser sharePointUser = new SharePointUser();
                 sharePointUser.Id = item.Id;
-                sharePointUser.Email = item.Mail;
+                sharePointUser.Email = item.UserPrincipalName;//item.Mail;
                 sharePointUser.Name = item.DisplayName;
                 sharePointUsers.Add(sharePointUser);
             }
@@ -706,8 +707,12 @@ namespace Avalia.Urdal.API.Services
             return CreateFolder(parent_id, name);
         }
 
-        public void FindOrCreateFolders(string parent_id, List<string> names)//incomplete
+        public void FindOrCreateFolders(string parent_id, List<string> names)
         {
+            if (_graphClient == null)
+            {
+                return;
+            }
             List<string> safeNames = new List<string>();
             foreach (var item in names)
             {
@@ -720,23 +725,76 @@ namespace Avalia.Urdal.API.Services
                 parent_id = _baseFolderId;
             }
 
-            List<DriveItem> driveItems = new List<DriveItem>();
 
-            foreach (var name in safeNames)
+            if (safeNames.Count > 20)
             {
-                var driveItem = new DriveItem
+                int limit = 20;
+                var totalPages = (safeNames.Count / limit);
+                for (int i = 0; i <= totalPages; i++)
                 {
-                    Name = name,
-                    Folder = new Folder
+                    var skip = i == 0 ? i : i * limit;
+                    var namesListWithRange = safeNames.Skip(skip).Take(limit).ToList();
+                    if (namesListWithRange.Count > 0)
                     {
-                    },
-                    AdditionalData = new Dictionary<string, object>()
-                {
-                    {"@microsoft.graph.conflictBehavior", "rename"}
-                }
-                };
-                var newFolder = _graphClient.Sites[_siteId].Lists[_listId].Drive.Items[parent_id].Request().CreateAsync(driveItem).Result;
+                        // Build the batch
+                        var batchRequestContent = new BatchRequestContent();
 
+                        foreach (var name in namesListWithRange)
+                        {
+                            var driveItem = new DriveItem
+                            {
+                                Name = name,
+                                Folder = new Folder
+                                {
+                                },
+                                AdditionalData = new Dictionary<string, object>()
+                                {
+                                    {"@microsoft.graph.conflictBehavior", "rename"}
+                                }
+                            };
+                            var addEventRequest = _graphClient.Sites[_siteId].Lists[_listId].Drive.Items[parent_id].Children.Request().GetHttpRequestMessage();
+
+                            var jsonContent = _graphClient.HttpProvider.Serializer.SerializeAsJsonContent(driveItem);
+                            addEventRequest.Method = HttpMethod.Post;
+                            addEventRequest.Content = jsonContent;
+
+                            var addEventRequestId = batchRequestContent.AddBatchRequestStep(addEventRequest);
+                        }
+
+
+                        var returnedResponse = _graphClient.Batch.Request().PostAsync(batchRequestContent).Result;
+                    }
+                }
+
+            }
+            else
+            {
+                // Build the batch
+                var batchRequestContent = new BatchRequestContent();
+
+                foreach (var name in safeNames)
+                {
+                    var driveItem = new DriveItem
+                    {
+                        Name = name,
+                        Folder = new Folder
+                        {
+                        },
+                        AdditionalData = new Dictionary<string, object>()
+                    {
+                        {"@microsoft.graph.conflictBehavior", "rename"}
+                    }
+                    };
+                    var addEventRequest = _graphClient.Sites[_siteId].Lists[_listId].Drive.Items[parent_id].Children.Request().GetHttpRequestMessage();
+
+                    var jsonContent = _graphClient.HttpProvider.Serializer.SerializeAsJsonContent(driveItem);
+                    addEventRequest.Method = HttpMethod.Post;
+                    addEventRequest.Content = jsonContent;
+
+                    var addEventRequestId = batchRequestContent.AddBatchRequestStep(addEventRequest);
+                }
+
+                var returnedResponse = _graphClient.Batch.Request().PostAsync(batchRequestContent).Result;
             }
 
         }

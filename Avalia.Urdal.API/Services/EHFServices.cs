@@ -29,17 +29,20 @@ namespace Avalia.Urdal.API.Services
         private readonly IConfiguration _configuration;
         private readonly ISharePointGraphServices _sharePointGraphServices;
         private readonly IDBRepository<EhfConfiguration> _ehfConfigurationRepository;
+        private readonly IAuthServices _authServices;
         public EHFServices(
             ILoggerManager logger,
             ISmtpConfiguration smtpConfiguration,
             IConfiguration configuration, ISharePointGraphServices sharePointGraphServices,
-            IDBRepository<EhfConfiguration> ehfConfigurationRepository)
+            IDBRepository<EhfConfiguration> ehfConfigurationRepository,
+            IAuthServices authServices)
         {
             _logger = logger;
             _smtpConfiguration = smtpConfiguration;
             _configuration = configuration;
             _sharePointGraphServices = sharePointGraphServices;
             _ehfConfigurationRepository = ehfConfigurationRepository;
+            _authServices = authServices;
 
             _ftpServerConfiguration = _ehfConfigurationRepository.GetSingle(x => x.Id != 0);
             if(_ftpServerConfiguration == null)
@@ -135,7 +138,13 @@ namespace Avalia.Urdal.API.Services
                 XmlWriterSettings settings = new XmlWriterSettings();
                 settings.Indent = true;
                 string fileName = getInvoice.InvoiceEHF.Number != null ? getInvoice.InvoiceEHF.Number : DateTime.Now.ToString("dd_MM_yyyy_HH_mm_ss");
-                string xmlFile = $"{filePath}/InvoiceXML/Invoice_{fileName}.xml";
+                string domain = _authServices.GetDomain();
+                string xmlFilePath = $"{filePath}/{domain}/InvoiceXML/";
+                if (!Directory.Exists(xmlFilePath))
+                {
+                    Directory.CreateDirectory(xmlFilePath);
+                }
+                string xmlFile = Path.Combine(xmlFilePath, $"Invoice_{fileName}.xml");
                 XmlDocument doc = new XmlDocument();
                 XElement root = new XElement(rootXmlns + rootNode,
                     new XAttribute("xmlns", $"urn:oasis:names:specification:ubl:schema:xsd:{nameSpace}"),

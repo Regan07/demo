@@ -103,12 +103,24 @@ namespace Avalia.Urdal.API.Helpers
 
         public static string GetTempFolderPath()
         {
-            string tempPath = "c:/Temp/";
-            if (!Directory.Exists(tempPath))
-            {
-                Directory.CreateDirectory(tempPath);
-            }
+            //string tempPath = "c:/Temp/";
+            //if (!Directory.Exists(tempPath))
+            //{
+            //    Directory.CreateDirectory(tempPath);
+            //}
+            var tempPath = Path.GetTempPath();
+            // tempPath = EnsureTrailingSlash(tempPath);
             return tempPath;
+        }
+
+        public static string EnsureTrailingSlash(string url)
+        {
+            if (!string.IsNullOrEmpty(url) && url[url.Length - 1] != '/')
+            {
+                return url + "/";
+            }
+
+            return url;
         }
 
         public static string Base64Decode(string base64EncodedData)

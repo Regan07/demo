@@ -4,6 +4,7 @@ using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using System;
+using System.Collections.Generic;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -76,6 +77,38 @@ namespace Avalia.Urdal.API.Services
             }
             return obj;
         }
+
+        public Offer SyncOfferFolder(Offer obj)
+        {
+            if (string.IsNullOrEmpty(obj.SharePoint_Id))
+            {
+                string orderNumber = string.Empty;
+                if (obj.Number != null)
+                {
+                    orderNumber = obj.Number.ToString();
+                }
+
+                var customerObj = _customerRepository.GetById(obj.Customer_Id ?? 0);
+                if (customerObj != null)
+                {
+                    customerObj = SyncCustomerFolder(customerObj);
+
+                    var orderFolder = _sharePointGraphServices.FindOrCreateFolder(customerObj.SharePoint_Id, _sharePointFolderNames.OfferFolder);//create order folder inside of customer folder and create current order folder
+                    var moduleFolderId = orderFolder.Id;
+
+                    var sPFolder = _sharePointGraphServices.FindOrCreateFolder(moduleFolderId, orderNumber);
+                    if (sPFolder != null)
+                    {
+                        obj.SharePoint_Link = sPFolder.WebUrl;
+                        obj.SharePoint_Id = sPFolder.Id;
+                    }
+                }
+
+            }
+
+            return obj;
+        }
+
         public Order SyncOrderCoBuilderFolder(Order obj)
         {
             if (string.IsNullOrEmpty(obj.CoBuilder_Folder_SharePoint_Id))
@@ -185,32 +218,7 @@ namespace Avalia.Urdal.API.Services
             }
             return obj;
         }
-        public Offer SyncOfferFolder(Offer obj)
-        {
-            if (obj == null)
-            {
-                return obj;
-            }
-            // Following logic added, to prevent issues while folder is deleted form sharepoint
-            var folderObj = _sharePointGraphServices.GetFolder(obj.SharePoint_Id);
-            if (folderObj == null)
-            {
-                obj.SharePoint_Id = null;
-            }
 
-            if (string.IsNullOrEmpty(obj.SharePoint_Id))
-            {
-                string name = obj.Number.ToString();
-
-                var sPFolder = _sharePointGraphServices.FindOrCreateFolder(getOfferBaseFolder(), name);
-                if (sPFolder != null)
-                {
-                    obj.SharePoint_Link = sPFolder.WebUrl;
-                    obj.SharePoint_Id = sPFolder.Id;
-                }
-            }
-            return obj;
-        }
         public string findHseBaseFolderId ()
         {
             var moduleFolderId = getHseBaseFolder();
@@ -340,45 +348,8 @@ namespace Avalia.Urdal.API.Services
         {
             if (string.IsNullOrEmpty(obj.SharePoint_Id))
             {
-                string name = string.Empty;
-                if(!string.IsNullOrEmpty(obj.Short_Name))
-                {
-                    name = $"{obj.Short_Name}";
-                }
-                if(!string.IsNullOrEmpty(obj.Address))
-                {
-                    if(!string.IsNullOrEmpty(name))
-                    {
-                        name = $"{name}-{obj.Address}";
-                    }
-                    else
-                    {
-                        name = obj.Address;
-                    }
-                }
-                if(!string.IsNullOrEmpty(obj.Zip))
-                {
-                    if (!string.IsNullOrEmpty(name))
-                    {
-                        name = $"{name}-{obj.Zip}";
-                    }
-                    else
-                    {
-                        name = obj.Zip;
-                    }
-                }
-                if (!string.IsNullOrEmpty(obj.City))
-                {
-                    if (!string.IsNullOrEmpty(name))
-                    {
-                        name = $"{name}-{obj.City}";
-                    }
-                    else
-                    {
-                        name = obj.City;
-                    }
-                }
-                
+                string name = getFolderNameForBuilding(obj);
+
                 var moduleFolderId = getEquipmentBaseFolder();
                 var sPFolder = _sharePointGraphServices.FindOrCreateFolder(moduleFolderId, name);
                 if (sPFolder != null)
@@ -389,6 +360,68 @@ namespace Avalia.Urdal.API.Services
                 }
             }
             return obj;
+        }
+
+        public void BulkSyncBuildingFolders(List<Building> objs)
+        {
+            if(objs != null && objs.Count > 0)
+            {
+                
+                List<string> folderNames = new List<string>();
+                foreach (var obj in objs)
+                {
+                    if (string.IsNullOrEmpty(obj.SharePoint_Id))
+                    {
+                        string name = getFolderNameForBuilding(obj);
+                        folderNames.Add(name);
+                    }
+                }
+                var moduleFolderId = getEquipmentBaseFolder();
+                _sharePointGraphServices.FindOrCreateFolders(moduleFolderId, folderNames);
+            }
+        }
+
+        private string getFolderNameForBuilding(Building obj)
+        {
+            string name = string.Empty;
+            if (!string.IsNullOrEmpty(obj.Short_Name))
+            {
+                name = $"{obj.Short_Name}";
+            }
+            if (!string.IsNullOrEmpty(obj.Address))
+            {
+                if (!string.IsNullOrEmpty(name))
+                {
+                    name = $"{name}-{obj.Address}";
+                }
+                else
+                {
+                    name = obj.Address;
+                }
+            }
+            if (!string.IsNullOrEmpty(obj.Zip))
+            {
+                if (!string.IsNullOrEmpty(name))
+                {
+                    name = $"{name}-{obj.Zip}";
+                }
+                else
+                {
+                    name = obj.Zip;
+                }
+            }
+            if (!string.IsNullOrEmpty(obj.City))
+            {
+                if (!string.IsNullOrEmpty(name))
+                {
+                    name = $"{name}-{obj.City}";
+                }
+                else
+                {
+                    name = obj.City;
+                }
+            }
+            return name;
         }
 
         private string getUniqueEquipmentName(string name, string moduleFolderId, int index)
@@ -422,6 +455,7 @@ namespace Avalia.Urdal.API.Services
             var moduleFolderId = setting.Customer_Base_Folder_Id;
             return moduleFolderId;
         }
+
         private string getEmployeeBaseFolder()
         {
             var setting = _sharePointSettingRepository.GetSingle(x => x.Id != 0);
@@ -432,7 +466,7 @@ namespace Avalia.Urdal.API.Services
 
             if (string.IsNullOrEmpty(setting.Employee_Base_Folder_Id))
             {
-                var sPFolder = _sharePointGraphServices.FindOrCreateFolder(null, "EmployeesFolder");
+                var sPFolder = _sharePointGraphServices.FindOrCreateFolder(null, _sharePointFolderNames.EmployeeFolder);
                 if (sPFolder != null)
                 {
                     setting.Employee_Base_Folder_Id = sPFolder.Id;
@@ -441,6 +475,7 @@ namespace Avalia.Urdal.API.Services
             }
             return setting.Employee_Base_Folder_Id; ;
         }
+
         private string getProjectBaseFolder()
         {
             var setting = _sharePointSettingRepository.GetSingle(x => x.Id != 0);
@@ -451,7 +486,7 @@ namespace Avalia.Urdal.API.Services
 
             if (string.IsNullOrEmpty(setting.Project_Base_Folder_Id))
             {
-                var sPFolder = _sharePointGraphServices.FindOrCreateFolder(null, "ProjectsFolder");
+                var sPFolder = _sharePointGraphServices.FindOrCreateFolder(null, _sharePointFolderNames.ProjectFolder);
                 if (sPFolder != null)
                 {
                     setting.Project_Base_Folder_Id = sPFolder.Id;
@@ -460,6 +495,7 @@ namespace Avalia.Urdal.API.Services
             }
             return setting.Project_Base_Folder_Id; ;
         }
+
         private string getOfferBaseFolder()
         {
             var setting = _sharePointSettingRepository.GetSingle(x => x.Id != 0);
@@ -470,7 +506,7 @@ namespace Avalia.Urdal.API.Services
 
             if (string.IsNullOrEmpty(setting.Offers_Base_Folder_Id))
             {
-                var sPFolder = _sharePointGraphServices.FindOrCreateFolder(null, "Offers");
+                var sPFolder = _sharePointGraphServices.FindOrCreateFolder(null, _sharePointFolderNames.OfferFolder);
                 if (sPFolder != null)
                 {
                     setting.Offers_Base_Folder_Id = sPFolder.Id;
@@ -479,6 +515,7 @@ namespace Avalia.Urdal.API.Services
             }
             return setting.Offers_Base_Folder_Id; 
         }
+
         private string getHseBaseFolder()
         {
             var setting = getSharepointSetting();
@@ -495,6 +532,7 @@ namespace Avalia.Urdal.API.Services
             var moduleFolderId = setting.Hse_Base_Folder_Id;
             return moduleFolderId;
         }
+
         private string getEventsListFolder()
         {
             var setting = getSharepointSetting();
@@ -512,6 +550,7 @@ namespace Avalia.Urdal.API.Services
             var moduleFolderId = setting.Events_Base_Folder_Id;
             return moduleFolderId;
         }
+
         private string getChemicalListFolder()
         {
             var setting = getSharepointSetting();
@@ -567,6 +606,27 @@ namespace Avalia.Urdal.API.Services
                 }
             }
             var moduleFolderId = setting.Equipment_Base_Folder_Id;
+            return moduleFolderId;
+        }
+
+        private string getFacilityAddressBaseFolder()
+        {
+            var setting = _sharePointSettingRepository.GetSingle(x => x.Id != 0);
+            if (setting == null)
+            {
+                throw new Exception("SharePoint setting is missing!");
+            }
+
+            if (string.IsNullOrEmpty(setting.FacilityAddress_Base_Folder))
+            {
+                var sPFolder = _sharePointGraphServices.FindOrCreateFolder(null, _sharePointFolderNames.FacilityAddressFolder);
+                if (sPFolder != null)
+                {
+                    setting.FacilityAddress_Base_Folder = sPFolder.Id;
+                    _sharePointSettingRepository.Update(setting);
+                }
+            }
+            var moduleFolderId = setting.FacilityAddress_Base_Folder;
             return moduleFolderId;
         }
 

@@ -375,6 +375,8 @@ namespace Avalia.Urdal.DAL.Models
 
         public virtual string Project_Base_Folder_Id { get; set; }
 
+        public virtual string FacilityAddress_Base_Folder { get; set; }
+
 
     }
 
@@ -2339,6 +2341,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? Salary_Approved_By { get; set; }
 
         public virtual DateTime? Salary_Approved_At { get; set; }
+
+        public virtual bool? IsAddedToOverview { get; set; }
 
 
     }
