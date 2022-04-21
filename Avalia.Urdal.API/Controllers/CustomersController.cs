@@ -105,6 +105,49 @@ namespace Avalia.Urdal.API.Controllers
             return newObj;
         }
 
+        [HttpPost]
+        [Route("bulksave_for_1881lookup")]
+        public ActionResult<List<CustomerWithAddress>> BulkSaveFor1881(
+            [FromServices] ISharePointFolderServices sharePointFolderServices,
+            [FromServices] IDBRepository<CustomerAddress> customerAddressRepository,
+            [FromServices]  ISyncForIntegrations syncForIntegrations,
+            [FromBody] List<CustomerWithAddress> contactWithAddresses)
+        {
+            List<CustomerWithAddress> result = new List<CustomerWithAddress>();
+            if (contactWithAddresses != null && contactWithAddresses.Count > 0)
+            {
+                foreach (var item in contactWithAddresses)
+                {
+                    CustomerWithAddress contactWithAddress = new CustomerWithAddress();
+                    //sync to sharepoint
+                    if (item.Customer.Custom_Number == null || item.Customer.Custom_Number == 0)
+                    {
+                        item.Customer.Custom_Number = getNumber();
+                    }
+
+                    item.Customer = sharePointFolderServices.SyncCustomerFolder(item.Customer);
+                    // sync to integrations
+                    item.Customer = _syncForIntegrations.On_CustomerCreate(item.Customer);
+                    var customerObj = _dBRepository.Add(item.Customer);
+                    contactWithAddress.CustomerAddresses = new List<CustomerAddress>();
+                    if (item.CustomerAddresses != null && item.CustomerAddresses.Count > 0)
+                    {
+                        foreach (var address in item.CustomerAddresses)
+                        {
+                            address.Customer_Id = customerObj.Id;
+                            var newAddress = customerAddressRepository.Add(address);
+                            // sync customer address to integrations
+                            syncForIntegrations.On_CustomerAddressUpdate(item.Customer, newAddress);
+                            contactWithAddress.CustomerAddresses.Add(newAddress);
+                        }
+                    }
+
+                    result.Add(contactWithAddress);
+                }
+            }
+            return result;
+        }
+
         [HttpPut("{id}")]
         public ActionResult<Customer> Put(
             [FromServices] ISharePointFolderServices sharePointFolderServices,
