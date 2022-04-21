@@ -1,0 +1,272 @@
+﻿using Avalia.Urdal.API.Helpers;
+using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services.Interfaces;
+using Microsoft.AspNetCore.Hosting;
+using Newtonsoft.Json;
+using Spire.Pdf;
+using Spire.Pdf.Fields;
+using Spire.Pdf.Graphics;
+using Spire.Pdf.Widget;
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Net.Http;
+using System.Threading.Tasks;
+
+namespace Avalia.Urdal.API.Services
+{
+    public class ChecklistPdfMappingServices : IChecklistPdfMappingServices
+    {
+        private readonly IHostingEnvironment _hostingEnvironment;
+        private readonly ILoggerManager _logger;
+
+        //NO DB REFERENCE SHOULD BE ADDED HERE
+        public ChecklistPdfMappingServices(
+                                        IHostingEnvironment hostingEnvironment,
+                                        ILoggerManager logger)
+        {
+            _hostingEnvironment = hostingEnvironment;
+            _logger = logger;
+        }
+
+        public string MapChecklistToPdf(string pdfTemplatePath,
+            string checklistname,
+            List<ChecklistPdfTemplateFieldDataSet> fields)
+        {
+            string pdfPath = Path.Combine(CommonHelper.GetTempFolderPath(), checklistname + ".pdf");
+            if (File.Exists(pdfPath))
+            {
+                File.Delete(pdfPath);
+            }
+            File.Copy(pdfTemplatePath, pdfPath, true);
+
+            string rootPath = Directory.GetParent(_hostingEnvironment.WebRootPath).FullName;
+            Spire.License.LicenseProvider.SetLicenseFileFullPath(rootPath + "/license.elic.xml");
+            //Create a pdf document
+            PdfDocument doc = new PdfDocument();
+            //Load from file
+            doc.LoadFromFile(pdfPath);
+
+            PdfFormWidget formWidget = doc.Form as PdfFormWidget;
+
+
+            if (formWidget != null && formWidget.FieldsWidget != null && formWidget.FieldsWidget.List != null)
+            {
+                List<PdfField> fieldsToBeRemoved = new List<PdfField>();
+                for (int i = 0; i < formWidget.FieldsWidget.List.Count; i++)
+                {
+                    PdfField field = formWidget.FieldsWidget.List[i] as PdfField;
+                    if (field != null)
+                    {
+                        try
+                        {
+                            var checklistField = fields.FirstOrDefault(x => x.Name == field.Name);
+                            if (checklistField != null && checklistField.Value != null)
+                            {
+                                if (checklistField.Type == FieldTypes.TEXT
+                                    || checklistField.Type == FieldTypes.TEXTAREA
+                                    // || (checklistField.Type == FieldTypes.SELECT && checklistField.ismultiselect == false)
+                                    || checklistField.Type == FieldTypes.TIME
+                                    || checklistField.Type == FieldTypes.DATETIME
+                                    )
+                                {
+                                    if (field is PdfTextBoxFieldWidget)
+                                    {
+                                        PdfTextBoxFieldWidget textBoxField = field as PdfTextBoxFieldWidget;
+                                        textBoxField.Text = checklistField.Value.ToString();
+                                    }
+                                }
+                                else if (checklistField.Type == FieldTypes.CHECKBOX)
+                                {
+                                    if (field is PdfCheckBoxWidgetFieldWidget)
+                                    {
+                                        PdfCheckBoxWidgetFieldWidget checkBoxField = field as PdfCheckBoxWidgetFieldWidget;
+                                        if (checklistField.selecttype == 1)
+                                        {
+                                            bool isChecked = false;
+                                            if (Boolean.TryParse(checklistField.Value.ToString(), out isChecked))
+                                            {
+                                            }
+                                            checkBoxField.Checked = isChecked;
+                                        }
+                                        else
+                                        {
+                                            /*Implement Multiple checkbox value set*/
+                                            var selectedOptionsType = checklistField.Value.GetType();
+                                            if (selectedOptionsType.Name == "JArray")
+                                            {
+                                                var selectedOptions = JsonConvert.DeserializeObject<List<string>>(JsonConvert.SerializeObject(checklistField.Value));
+                                                var index = 0;
+                                                checklistField.options.ForEach(item => {
+                                                    if (selectedOptions.Contains(item.value))
+                                                    {
+                                                        PdfCheckBoxWidgetWidgetItem option = checkBoxField.WidgetItems.List[index] as PdfCheckBoxWidgetWidgetItem;
+                                                        option.Checked = true;
+                                                    }
+                                                    index++;
+                                                });
+                                            }
+                                        }
+
+                                    }
+                                }
+                                else if (checklistField.Type == FieldTypes.RADIO)
+                                {
+                                    if (field is PdfRadioButtonListFieldWidget)
+                                    {
+                                        PdfRadioButtonListFieldWidget radioField = field as PdfRadioButtonListFieldWidget;
+                                        var selectedValue = checklistField.Value.ToString();
+                                        if (checklistField.options != null && checklistField.options.Any(x => x.value.Equals(selectedValue)))
+                                        {
+                                            var index = checklistField.options.FindIndex(x => x.value.Equals(selectedValue));
+                                            radioField.SelectedIndex = index;
+                                        }
+                                    }
+                                }
+                                else if (checklistField.Type == FieldTypes.SELECT)
+                                {
+                                    if (field is PdfRadioButtonListFieldWidget)
+                                    {
+                                        PdfRadioButtonListFieldWidget radioField = field as PdfRadioButtonListFieldWidget;
+                                        var selectedValue = checklistField.Value.ToString();
+                                        var parsedValue = JsonConvert.DeserializeObject<SelectBoxFieldValue>(selectedValue);
+                                        if (parsedValue.ja)
+                                        {
+                                            radioField.SelectedValue = "ja";
+                                        }
+                                        else if (parsedValue.nei)
+                                        {
+                                            radioField.SelectedValue = "nei";
+                                        }
+                                    }
+                                    else if (field is PdfListBoxWidgetFieldWidget && checklistField.ismultiselect == false)
+                                    {
+                                        var listWidget = field as PdfListBoxWidgetFieldWidget;
+                                        var selectedIndex = 0;
+                                        var selectedValue = checklistField.Value.ToString();
+                                        for (var x = 0; x < listWidget.Values.List.Count; x++)
+                                        {
+                                            var widgetItem = listWidget.Values.List[x] as PdfListWidgetItem;
+
+                                            if (widgetItem.Value == selectedValue)
+                                            {
+                                                selectedIndex = x;
+                                            }
+                                        }
+                                        listWidget.SelectedIndex = new[] { selectedIndex };
+                                        listWidget.SelectedValue = selectedValue;
+                                        listWidget.SetName(selectedValue);
+                                    }
+                                    else if (field is PdfListBoxWidgetFieldWidget && checklistField.ismultiselect)
+                                    {
+                                        var listWidget = field as PdfListBoxWidgetFieldWidget;
+                                        List<int> selectedIndexes = new List<int>();
+                                        var selectedValueString = checklistField.Value.ToString();
+                                        List<string> selectedValues = JsonConvert.DeserializeObject<List<string>>(selectedValueString);
+                                        for (var x = 0; x < listWidget.Values.List.Count; x++)
+                                        {
+                                            var widgetItem = listWidget.Values.List[x] as PdfListWidgetItem;
+
+                                            if (selectedValues.Contains(widgetItem.Value))
+                                            {
+                                                selectedIndexes.Add(x);
+                                            }
+                                        }
+                                        listWidget.SelectedIndex = selectedIndexes.ToArray();
+                                    }
+                                }
+                                else if (checklistField.Type == FieldTypes.SIGNATURE)
+                                {
+                                    if (field is PdfButtonWidgetFieldWidget)
+                                    {
+                                        PdfButtonWidgetFieldWidget fieldWidget = field as PdfButtonWidgetFieldWidget;
+                                        var signatureVal = checklistField.Value.ToString();
+                                        if (signatureVal.Contains("data:image/png;base64,"))
+                                        {
+                                            signatureVal = signatureVal.Replace("data:image/png;base64,", string.Empty);
+                                        }
+                                        var bytes = Convert.FromBase64String(signatureVal);
+                                        var contents = new StreamContent(new MemoryStream(bytes));
+                                        var signatureFilePath = SaveImage(signatureVal);
+                                        var image =  PdfImage.FromFile(signatureFilePath);//PdfImage.FromStream(contents.ReadAsStreamAsync().Result);//
+                                        
+                                        float width = fieldWidget.Size.Width;// image.Width * 0.75f;
+                                        float height = fieldWidget.Size.Height;// image.Height * 0.75f;
+                                        var page = fieldWidget.Page;
+                                        page.Canvas.DrawImage(image, fieldWidget.Location.X, fieldWidget.Location.Y, width, height);
+
+                                        fieldsToBeRemoved.Add(field);
+                                    }
+                                }
+                            }
+                            
+                        }
+                        catch (Exception ex)
+                        {
+                            _logger.LogError($"Error with field {field.Name} -" + ex.ToString());
+                        }
+                    }
+                }
+                if (fieldsToBeRemoved != null && fieldsToBeRemoved.Count > 0)
+                {
+                    foreach (var item in fieldsToBeRemoved)
+                    {
+                        formWidget.FieldsWidget.Remove(item);
+                    }
+                }
+                doc.SaveToFile(pdfPath);
+            }
+            return pdfPath;
+        }
+        private static string SaveImage(string base64)
+        {
+            if (base64.Contains("data:image/png;base64,"))
+            {
+                base64 = base64.Replace("data:image/png;base64,", string.Empty);
+            }
+            string filePath = Path.Combine(CommonHelper.GetTempFolderPath(), Guid.NewGuid() + ".png");
+            File.WriteAllBytes(filePath, Convert.FromBase64String(base64));
+            return filePath;
+        }
+
+    }
+    
+
+    /*public static class FieldTypes
+    {
+        public const string TEXT = "textfield";
+        public const string NUMBER = "number";
+        public const string PASSWORD = "password";
+        public const string TEXTAREA = "textarea";
+        public const string SELECTBOXES = "selectboxes";
+        public const string TIME = "time";
+        public const string CHECKBOX = "checkbox";
+        public const string SELECT = "select";
+        public const string RADIO = "radio";
+        public const string CONTENT = "content";
+        public const string SIGNATURE = "signature";
+        public const string DATETIME = "datetime";
+    }*/
+    public static class FieldTypes
+    {
+        public const int TEXT = 1;
+        public const int TEXTAREA = 2;
+        public const int CHECKBOX = 3;
+        public const int RADIO = 4;
+        public const int SELECT = 5;
+        public const int DATETIME = 6; // it is actually data - in pdfmapper there is only datetime
+        public const int TIME = 7;
+        public const int DIVIDER = 11; // need to implement
+        public const int SIGNATURE = 13;
+        public const int PANEL = 14; // need to implement
+        public const int HTML = 16; // need to implement
+        public const int LABEL = 17; // need to implement
+    }
+    class SelectBoxFieldValue
+    {
+        public bool ja { get; set; }
+        public bool nei { get; set; }
+    }
+
+}

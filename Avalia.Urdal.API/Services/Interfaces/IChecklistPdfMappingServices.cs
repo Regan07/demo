@@ -1,0 +1,13 @@
+﻿using Avalia.Urdal.API.Models;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+
+namespace Avalia.Urdal.API.Services.Interfaces
+{
+    public interface IChecklistPdfMappingServices
+    {
+        string MapChecklistToPdf(string pdfTemplatePath, string checklistname, List<ChecklistPdfTemplateFieldDataSet> fields);
+    }
+}

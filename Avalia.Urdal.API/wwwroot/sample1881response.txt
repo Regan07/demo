@@ -1,0 +1,209 @@
+﻿{
+  "count": 2,
+  "contacts": [
+    {
+      "firstName": "Jan",
+      "lastName": "Jevne",
+      "type": "Person",
+      "id": "1008237S1",
+      "name": "Jan Jevne",
+      "geography": {
+        "municipality": "Nittedal",
+        "county": "Akershus",
+        "region": "Østlandet",
+        "coordinate": {
+          "latitude": 60.0529975891113,
+          "longitude": 10.8557472229004
+        },
+        "address": {
+          "street": "Korningsveien",
+          "houseNumber": "19",
+          "entrance": "",
+          "postCode": "1482",
+          "postArea": "Nittedal",
+          "addressString": "Korningsveien 19, 1482 Nittedal"
+        }
+      },
+      "contactPoints": [
+        {
+          "label": "Telefon",
+          "main": true,
+          "type": "Phone",
+          "value": "92442835"
+        },
+        {
+          "label": "E-post",
+          "main": false,
+          "type": "Email",
+          "value": "jje@1881.no"
+        },
+        {
+          "label": "E-post",
+          "main": false,
+          "type": "Email",
+          "value": "jan.jevne@1881.no"
+        },
+        {
+          "label": "Hjemmeside",
+          "main": false,
+          "type": "WebAddress",
+          "value": "http://www.1881.no/"
+        },
+        {
+          "label": "LinkedIn",
+          "main": false,
+          "type": "WebAddress",
+          "value": "https://www.linkedin.com/in/jan-jevne-1a10644"
+        },
+        {
+          "label": "Facebook",
+          "main": false,
+          "type": "WebAddress",
+          "value": "http://www.facebook.com/profile.php?id=682340927"
+        }
+      ],
+      "infoUrl": "https://www.1881.no/person/nittedal/nittedal/jan-jevne_1008237S1/"
+    },
+    {
+      "organizationNumber": "995955334",
+      "legalInformation": {
+        "legalName": "Digitale Medier 1881 AS",
+        "address": {
+          "street": "Rolf Wickstrøms vei",
+          "houseNumber": "15",
+          "entrance": null,
+          "postCode": "0484",
+          "postArea": "Oslo",
+          "addressString": "Rolf Wickstrøms vei 15, 0484 Oslo"
+        },
+        "postAddress": {
+          "postCode": "0102",
+          "postArea": "Oslo",
+          "number": "382",
+          "text": "Sentrum",
+          "prefix": "Postboks",
+          "postAddressString": "Postboks 382 Sentrum, 0102 Oslo"
+        },
+        "shareCapital": 1718436,
+        "employees": 82,
+        "companyType": "Privat aksjeselskap",
+        "establishedDate": "2010-09-03 00:00:00Z",
+        "parentCompany": {
+          "name": "1881 group AS",
+          "organizationNumber": "918124934",
+          "id": "105551490S1",
+          "infoUrl": "https://www.1881.no/holdingselskaper/holdingselskaper-oslo/holdingselskaper-nydalen/1881-group-as_105551490S1/"
+        }
+      },
+      "industries": [
+        {
+          "name": "Annonse- og reklamevirksomhet",
+          "id": null
+        },
+        {
+          "name": "Reklamebyrå",
+          "id": null
+        },
+        {
+          "name": "Webdesign",
+          "id": null
+        },
+        {
+          "name": "Opplysningskontorer",
+          "id": null
+        },
+        {
+          "name": "Mediebyrå",
+          "id": null
+        }
+      ],
+      "naceIndustries": [
+        {
+          "name": "Telefonvakttjenester",
+          "id": "8220100"
+        },
+        {
+          "name": "Drift av web-portaler",
+          "id": "6312000"
+        }
+      ],
+      "credtiRating": {
+        "date": "2018-06-05 00:00:00Z",
+        "rating": "AA",
+        "description": "God kredittverdighet"
+      },
+      "roles": [
+        {
+          "birthYear": "1977",
+          "id": null,
+          "type": "Person",
+          "name": "Gunnar Jacobsen",
+          "role": "Styrets leder",
+          "fromDate": "2017-02-17 00:00:00Z"
+        },
+        {
+          "birthYear": "1966",
+          "id": null,
+          "type": "Person",
+          "name": "Asgeir Ole Omsund Ohr",
+          "role": "Daglig leder",
+          "fromDate": "2014-04-04 00:00:00Z"
+        }
+      ],
+      "updated": "2019-02-28 20:12:55Z",
+      "type": "Company",
+      "id": "103350319S1",
+      "name": "Digitale Medier 1881 AS",
+      "geography": {
+        "municipality": "Oslo",
+        "county": "Oslo",
+        "region": "Østlandet",
+        "coordinate": {
+          "latitude": 59.9527053833008,
+          "longitude": 10.7690353393555
+        },
+        "address": {
+          "street": "Rolf Wickstrøms vei",
+          "houseNumber": "15",
+          "entrance": null,
+          "postCode": "0484",
+          "postArea": "Oslo",
+          "addressString": "Rolf Wickstrøms vei 15, 0484 Oslo"
+        }
+      },
+      "contactPoints": [
+        {
+          "label": "Kundeservice",
+          "main": true,
+          "type": "Phone",
+          "value": "80081881"
+        },
+        {
+          "label": "E-post",
+          "main": false,
+          "type": "Email",
+          "value": "kundeservice@1881.no"
+        },
+        {
+          "label": "Hjemmeside",
+          "main": false,
+          "type": "WebAddress",
+          "value": "https://www.1881.no/"
+        },
+        {
+          "label": "Sosiale media",
+          "main": false,
+          "type": "WebAddress",
+          "value": "https://twitter.com/1881"
+        },
+        {
+          "label": "Sosiale media",
+          "main": false,
+          "type": "WebAddress",
+          "value": "http://www.facebook.com/1881.no"
+        }
+      ],
+      "infoUrl": "https://www.1881.no/annonse-og-reklamevirksomhet/annonse-og-reklamevirksomhet-oslo/annonse-og-reklamevirksomhet-nydalen/digitale-medier-1881-as_103350319S1/"
+    }
+  ]
+}
