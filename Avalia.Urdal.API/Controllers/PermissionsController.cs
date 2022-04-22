@@ -31,7 +31,7 @@ namespace Avalia.Urdal.API.Controllers
                 var groupedByRoleId = records.GroupBy(x => x.RoleId);
                 foreach(var group in groupedByRoleId)
                 {
-                    viewModels.Add(new PermissionViewModel() { RoleId = group.Key, Permissions = group.Select(x =>x.Action).ToList() });
+                    viewModels.Add(new PermissionViewModel() { RoleId = group.Key, Permissions = group.Select(x => x.Action).ToList() });
                 }
             }
             return viewModels;
@@ -51,6 +51,17 @@ namespace Avalia.Urdal.API.Controllers
                 record.RoleId = permission.RoleId;
                 return _dBRepository.Update(record);
             }
+        }
+
+        [HttpDelete]
+        public ActionResult<bool> Delete(Permission permission)
+        {
+            var record = _dBRepository.GetSingle(x => x.RoleId == permission.RoleId && x.Action == permission.Action);
+            if (record != null)
+            {
+                return _dBRepository.Delete(record);
+            }
+            return true;
         }
     }
 }
