@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<License Key="C23frYfKFzIeiOcAAQBUd6PFA6FV0W9CPrJLO+k4oRv5oATwzzLv9yrYjQN1xSweZL+DHOMMvW7k53NVTj4qfNDHsashNO65ajSqlxgzl0vlqyfG6ZVTlZ/EO2WW7ya163yV8PDtJk4ae3R4eyRJu5o9FUMn5GfTDh6ZomTVZh/gsdrWdhbJWs0jRCBrf5ArughA7hckvXTx5LpVZTkhja+mUu05SAHa8i7AGlVOB8Tru9380CKn7FSqGoKzJqbTPBMt+c0B7xiuV/gm+j8muhnMJ2we0sOslGj1P3iIDBk0kOG3BxXprpFq0+w6mQXrvQAIPd5xhovdwvOyP0jPkOdTi09AaZiyBBqEz8vq9whVHlkmrdwwzJ2/brY9+FMDe6cLEXNQvyrYuPKUPb/CBsmjQhDW+KJYkeceFSq3FKkVhyk0tcawm2uaXl7AP/7M3UQEELjV6eJhzGO3D67Iw+x59ZyVD5ZWcHPYh8RT4hEEfPyKTH4JuN3cLQS79Tm6MGFkqF8tilcaW+ZXaNoWFSLwnaup+iUwK2L29hyTPxZl7lG7TObs+8vfgkD5VOtGpGcXYjqW//cgAxiweIEw+xM/HWHUE11hVc/0T7L1eldxhpX+hTKFFoj0O1OwQqWBirLWpCsbDMDk29VdMzPldrWHIPudLJXBg2RUKN2wL79fHfsBMWon0Nb0O7L6ATRdDJSytxhR3l8bF5Yl4H0Qb7iUCat7I4LGC2cl07IRV4eWtWr7QkGuksbOu+5wexEW3n/LoXJx8UwO/ZC7EvK5qnMy0+GT4XxhGjlBDAzET0XdS4M6c5CHWsmRRiJp6YWLoWYtlYm84L5aG8jsZk8/opOGN+y/WD+jwLsqtasqRpeURM1qBPKbszhwsVHJZaAvLbE6Pk1IJa9ThEMBh7cxsU0kes48DHWEpuWS2lo2uoev27G2ildLqipE8mGvZMK+EC4TFScpU7aXvPOT6MNo5vPxurbbtDSC/lcW6PAg1ZVDbW6NADRYZ0Lo4a5p/dCtypI/Q0A609qe2AMNZzB8jA6wX1T9vzvcl9rxO4ABLmDlI3J2qXLE14sJR5gcS4zpS2srVv9Gwo0i97RcOk8WUQmGwjciotTVYeQLoMASxvdTH5iPLrtpCgweKGbynAWrOCwYXXGnOnFsqhPwGpyrK29iObOIxbFIEKdrL/tYDFHiOzSB8b/jo9QygnorwTyTExWT/FRUPTRK6rNZMADhot11xwhjat/m7rKUVTR55DqJNZ42oN+7bJY1oZqsunRGXmkaTtMF+fW+yvkwif0d9vwjpnNo+etV0N9SYooEAEE+HtacGrN7hhcMb4hsbaWjYgW9OLOFz2DRF9A/1MZzb5zAmoh7l49l/p5Ld72G9G9oGeQApQIjE+Ft5pl8TUW7onPQSMJb4JsxO9QyVFE+1fqnwcZtmSOinNNr0/90qV4kJWpNUnfZ8x+IkWewv4WenO/sCDfHRzA=" Version="1.3">
+    <Type>Runtime</Type>
+    <Username>avalia</Username>
+    <Email>kent@avalia.no</Email>
+    <Organization>Avalia AS</Organization>
+    <LicensedDate>2020-11-05T12:00:00Z</LicensedDate>
+    <ExpiredDate>2021-11-05T12:00:00Z</ExpiredDate>
+    <Products>
+        <Product>
+            <Name>Spire.Office for .NET</Name>
+            <Version>5.10</Version>
+            <Subscription>
+                <NumberOfPermittedDeveloper>1</NumberOfPermittedDeveloper>
+                <NumberOfPermittedSite>1</NumberOfPermittedSite>
+            </Subscription>
+        </Product>
+    </Products>
+    <Issuer>
+        <Name>e-iceblue</Name>
+        <Email>sales@e-iceblue.com</Email>
+        <Url>http://www.e-iceblue.com</Url>
+    </Issuer>
+</License>

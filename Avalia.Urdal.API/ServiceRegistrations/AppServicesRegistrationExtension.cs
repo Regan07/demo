@@ -53,6 +53,7 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IHtmlToPdfConverter, HtmlToPdfConverter>();
             services.AddScoped<IEventServices, EventServices>();
             services.AddScoped<IChecklistApiServices, ChecklistApiServices>();
+            services.AddScoped<IChecklistPdfMappingServices, ChecklistPdfMappingServices>();
             services.AddSingleton<IErrorTrackerService, ErrorTrackerService>();
             services.AddScoped<INotificationTemplateService, NotificationTemplateService>();
             services.AddScoped<IDashbaordCalenderService, DashbaordCalenderService>();
@@ -64,6 +65,7 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IHoursService, HoursService>();
             services.AddScoped<ICommonSettingService, CommonSettingService>();
             services.AddScoped<IBuildingServices, BuildingServices>();
+            services.AddScoped<IApi1881Services, Api1881Services>();
 
             //NotificationsQueueEmail & HostedService services
             //services.AddSingleton<IReminderProcedureRepository, ReminderProcedureRepository>();
