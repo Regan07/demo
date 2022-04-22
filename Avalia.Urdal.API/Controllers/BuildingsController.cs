@@ -182,7 +182,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("paginate_filter")]
         public ActionResult<PaginationResponse<BuildingPaginationModel>> PaginateAndFilter(
             [FromServices] IDBProcedureRepository dBProcedureRepository,
-            PaginationRequest paginationRequest)
+            BuildingPaginationRequest paginationRequest)
         {
             int start = 0;
             int length = 10;

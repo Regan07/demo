@@ -6,7 +6,7 @@
 // 
 //     Connection String Name: `EntityGeneration`
 //     Provider:               `System.Data.SqlClient`
-//     Connection String:      `Server=AKASH-J;initial catalog=Urdal;integrated security=true;`
+//     Connection String:      `Server=DESKTOP-B9TCMDF\SQLEXPRESS;initial catalog=Urdal;integrated security=true;`
 //     Include Views:          `True`
 
 namespace Avalia.Urdal.DAL.Models
@@ -281,6 +281,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? Is_Mobile_Page { get; set; }
         public virtual int? Parent_Id { get; set; }
         public virtual bool? Is_Setting_Page { get; set; }
+        public virtual string TranslationKey { get; set; }
     }
 
     /// <summary>
@@ -693,13 +694,9 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string DeclinedComments { get; set; }
         public virtual int? OrderId { get; set; }
         public virtual bool? IsUserActionSubmitted { get; set; }
-
         public virtual int? Contact_Id { get; set; }
-
         public virtual int? Payment_Term { get; set; }
-
         public virtual int? Our_Reference { get; set; }
-
         public virtual int? Project_Id { get; set; }
     }
 
@@ -1678,28 +1675,16 @@ namespace Avalia.Urdal.DAL.Models
     [Table("EquipmentPart", Schema = "dbo")]
     public partial class EquipmentPart
     {
-
-    
-    [Key]
-    
-    [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
         public virtual int Id { get; set; }
-
         public virtual int EquipmentId { get; set; }
-
         public virtual string Model { get; set; }
-
         public virtual string Description { get; set; }
-
         public virtual string Type { get; set; }
-
         public virtual string SerialNumber { get; set; }
-
         public virtual int? Year { get; set; }
-
-
     }
-
 
     /// <summary>
     /// A class which represents the OrderCategory table.
@@ -1721,28 +1706,16 @@ namespace Avalia.Urdal.DAL.Models
     [Table("ProductPriceHistory", Schema = "dbo")]
     public partial class ProductPriceHistory
     {
-
-    
-    [Key]
-    
-    [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
         public virtual int Id { get; set; }
-
         public virtual int ProductId { get; set; }
-
         public virtual string WayOfUpdate { get; set; }
-
         public virtual double? SalePrice { get; set; }
-
         public virtual double? NetPrice { get; set; }
-
         public virtual DateTime? DateOn { get; set; }
-
         public virtual int UpdatedBy { get; set; }
-
-
     }
-
 
     /// <summary>
     /// A class which represents the OrderChecklist table.
@@ -2085,6 +2058,19 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsActive { get; set; }
         public virtual bool? IsDefault { get; set; }
         public virtual int? Position { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the Permission table.
+    /// </summary>
+    [Table("Permission", Schema = "dbo")]
+    public partial class Permission
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int RoleId { get; set; }
+        public virtual string Action { get; set; }
     }
 
     /// <summary>
