@@ -54,9 +54,9 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpDelete]
-        public ActionResult<bool> Delete(Permission permission)
+        public ActionResult<bool> Delete(int roleid, string action)
         {
-            var record = _dBRepository.GetSingle(x => x.RoleId == permission.RoleId && x.Action == permission.Action);
+            var record = _dBRepository.GetSingle(x => x.RoleId == roleid && x.Action == action);
             if (record != null)
             {
                 return _dBRepository.Delete(record);
