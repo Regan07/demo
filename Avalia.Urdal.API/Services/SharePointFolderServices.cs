@@ -207,7 +207,7 @@ namespace Avalia.Urdal.API.Services
 
             if (string.IsNullOrEmpty(obj.SharePoint_Id))
             {
-                string name = obj.Number.ToString();
+                string name = $"{obj.Number}-{obj.Name}";
 
                 var sPFolder = _sharePointGraphServices.FindOrCreateFolder(getProjectBaseFolder(), name);
                 if (sPFolder != null)
@@ -224,6 +224,7 @@ namespace Avalia.Urdal.API.Services
             var moduleFolderId = getHseBaseFolder();
             return moduleFolderId;
         }
+
         public Event SyncEventsFolder(Event obj)
         {
             var folderObj = _sharePointGraphServices.GetFolder(obj.SharePoint_Id);

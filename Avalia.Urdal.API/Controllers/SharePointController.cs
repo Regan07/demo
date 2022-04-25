@@ -257,6 +257,14 @@ namespace Avalia.Urdal.API.Controllers
             return _sharePointGraphServices.CreateFolder(model.Parent_Id, model.Name);
         }
 
+        [HttpPost]
+        [Route("create_from_template")]
+        public ActionResult<bool> CreateTemplate(SharePointCreateFromTemplateModel model)
+        {
+            _sharePointGraphServices.CopyFolder(model.TemplateId, model.FolderId);
+            return true;
+        }
+
         [HttpPut]
         [Route("rename")]
         public ActionResult<bool> Rename(SharePointFolder model)

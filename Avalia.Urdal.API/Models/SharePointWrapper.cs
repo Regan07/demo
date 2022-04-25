@@ -235,6 +235,12 @@ namespace Avalia.Urdal.API.Models
         public string Name { get; set; }
     }
 
+    public class SharePointCreateFromTemplateModel
+    {
+        public string TemplateId { get; set; }
+        public string FolderId { get; set; }
+    }
+
     public enum SharePointFieldType
     {
         Invalid = 0,

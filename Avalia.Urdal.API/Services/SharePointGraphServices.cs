@@ -674,15 +674,46 @@ namespace Avalia.Urdal.API.Services
             return properties;
         }
 
+        //public void CopyFolder(string sourceFolderId, string destFolderId)
+        //{
+        //    var drive = _graphClient.Sites[_siteId].Lists[_listId].Drive.Request().GetAsync().Result;
+        //    var parentReference = new ItemReference
+        //    {
+        //        DriveId = drive.Id,
+        //        Id = destFolderId
+        //    };
+        //    _graphClient.Sites[_siteId].Lists[_listId].Drive.Items[sourceFolderId].Copy(null, parentReference);
+        //}
+
         public void CopyFolder(string sourceFolderId, string destFolderId)
         {
+            if (_graphClient == null)
+            {
+                return;
+            }
             var drive = _graphClient.Sites[_siteId].Lists[_listId].Drive.Request().GetAsync().Result;
             var parentReference = new ItemReference
             {
                 DriveId = drive.Id,
                 Id = destFolderId
             };
-            _graphClient.Sites[_siteId].Lists[_listId].Drive.Items[sourceFolderId].Copy(null, parentReference);
+
+            var items = _graphClient.Sites[_siteId].Lists[_listId].Drive.Items[sourceFolderId].Children.Request().GetAsync().Result;
+            if (items != null && items.Count > 0)
+            {
+                foreach (var item in items)
+                {
+                    var copyEventRequest = _graphClient.Sites[_siteId].Lists[_listId].Drive.Items[item.Id].Copy(null, parentReference).Request().PostAsync().Result;//.GetHttpRequestMessage();
+                                                                                                                                                                    // copyEventRequest.Content = jsonContent;
+
+                    // var addEventRequestId = batchRequestContent.AddBatchRequestStep(copyEventRequest);
+                }
+
+            }
+
+            //var returnedResponse = _graphClient.Batch.Request().PostAsync(batchRequestContent).Result;
+
+            //var copyResult = _graphClient.Sites[_siteId].Lists[_listId].Drive.Items[sourceFolderId].Copy(null, parentReference).Request().PostAsync().Result;
         }
 
         public SharePointFolder FindOrCreateFolder(string parent_id, string name)
