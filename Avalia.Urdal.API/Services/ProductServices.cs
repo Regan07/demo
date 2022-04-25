@@ -674,7 +674,7 @@ namespace Avalia.Urdal.API.Services
                         {
                             //Comment
                             var value = cells[$"R{row}"].Text;
-                            if (string.IsNullOrEmpty(value))
+                            if (!string.IsNullOrEmpty(value))
                             {
                                 model.CoBuilder_GTIN = value;
                             }
