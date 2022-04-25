@@ -29,6 +29,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<ProductUnit> _unitsRepository;
         private readonly IDBRepository<OrderOverview> _orderOverviewRepository;
         private readonly IDBRepository<ProductTax> _productTaxRepository;
+        private readonly IDBRepository<EquipmentProduct> _equipmentProductsRepository;
 
         public OrderOverviewServices(
             IConfiguration configuration,
@@ -43,7 +44,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<WorkType> workTypesRepository,
             IDBRepository<ProductUnit> unitsRepository,
             IDBRepository<OrderOverview> orderOverviewRepository,
-            IDBRepository<ProductTax> productTaxRepository)
+            IDBRepository<ProductTax> productTaxRepository,
+            IDBRepository<EquipmentProduct> equipmentProductsRepository)
         {
             _configuration = configuration;
             _ordersRepository = ordersRepository;
@@ -58,6 +60,7 @@ namespace Avalia.Urdal.API.Services
             _unitsRepository = unitsRepository;
             _orderOverviewRepository = orderOverviewRepository;
             _productTaxRepository = productTaxRepository;
+            _equipmentProductsRepository = equipmentProductsRepository;
         }
 
         public List<OrderOverview> GetOverView(int order_id)
@@ -1194,14 +1197,36 @@ namespace Avalia.Urdal.API.Services
             return true;
         }
 
-        private void updateProduct(ProductViewModel model)
+        public void AddProductsToOrderFromEquipment(int equipmentId, int orderId, List<Product> allProducts, int userId)
         {
-            var obj = _orderProductsRepository.GetById(model.Id);
-            if (obj != null)
+            var equipmentProducts = _equipmentProductsRepository.GetMultiple(x => x.Equipment_Id == equipmentId);
+            if(equipmentProducts != null && equipmentProducts.Count > 0)
             {
-                obj.Qty = (float)model.Amount;
-                obj.Cost = (float)model.Cost;
-                //obj.
+                List<OrderProduct> orderProducts = new List<OrderProduct>();
+                foreach (var equipmentProduct in equipmentProducts)
+                {
+                    var productObj = allProducts.FirstOrDefault(x => x.Id == equipmentProduct.ProductId);
+                    if(productObj != null)
+                    {
+                        OrderProduct orderProduct = new OrderProduct();
+                        orderProduct.ProductId = productObj.Id;
+                        orderProduct.Cost = productObj.NetPrice;
+                        orderProduct.DateUsed = DateTime.Now;
+                        orderProduct.OrderId = orderId;
+                        orderProduct.Price = productObj.SalePrice;
+                        orderProduct.UserId = userId;
+                        orderProduct.Supplier_Id = productObj.Supplier_Id;
+                        orderProduct.Qty = equipmentProduct.Qty ?? 0;
+
+                        orderProduct = _orderProductsRepository.Add(orderProduct);
+                        orderProducts.Add(orderProduct);
+                    }
+                }
+                //add to the overview
+                if(orderProducts.Count > 0)
+                {
+                    AddOrUpdateFromProduct(orderProducts);
+                }
             }
         }
     }

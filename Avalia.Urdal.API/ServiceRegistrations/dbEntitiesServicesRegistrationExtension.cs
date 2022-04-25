@@ -334,6 +334,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<IDBRepository<Permission>, DBRepository<Permission>>();
             services.AddScoped<IPDOData<Permission>, PDOData<Permission>>();
+
+            services.AddScoped<IDBRepository<EquipmentProduct>, DBRepository<EquipmentProduct>>();
+            services.AddScoped<IPDOData<EquipmentProduct>, PDOData<EquipmentProduct>>();
         }
  }
 }

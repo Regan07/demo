@@ -354,9 +354,9 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet]
         [Route("get_equipment_related_orders/{equipment_id}")]
         public ActionResult<List<OrderPaginationModel>> GetEquipmentRelated(
-            [FromServices]IDBRepository<OrderEquipment> orderEquipmentRepository,
-            [FromServices]IDBRepository<User> _userRepository,
-            [FromServices]IDBRepository<OrderType> _orderTypeRepository,
+            [FromServices] IDBRepository<OrderEquipment> orderEquipmentRepository,
+            [FromServices] IDBRepository<User> _userRepository,
+            [FromServices] IDBRepository<OrderType> _orderTypeRepository,
             int equipment_id)
         {
             List<OrderPaginationModel> result = new List<OrderPaginationModel>();
@@ -434,9 +434,9 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet]
         [Route("get_building_related_orders/{building_id}")]
         public ActionResult<List<OrderPaginationModel>> GetBuildingRelated(
-            [FromServices]IDBRepository<OrderBuilding> orderBuildingRepository,
-            [FromServices]IDBRepository<User> _userRepository,
-            [FromServices]IDBRepository<OrderType> _orderTypeRepository,
+            [FromServices] IDBRepository<OrderBuilding> orderBuildingRepository,
+            [FromServices] IDBRepository<User> _userRepository,
+            [FromServices] IDBRepository<OrderType> _orderTypeRepository,
             int building_id)
         {
             List<OrderPaginationModel> result = new List<OrderPaginationModel>();
@@ -708,15 +708,18 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<OrderType> orderTypesRepository,
             [FromServices] IDBRepository<OrderCategory> orderCategoryRepository,
             [FromServices] IDBRepository<OrderEquipment> orderEquipmentsRepository,
-            [FromBody] List<int> equipment_ids
+            [FromServices] IOrderOverviewServices orderOverviewServices,
+            [FromBody] List<int> equipment_ids, bool include_equipment_products
             )
         {
             List<int> createdOrderIds = new List<int>();
-            if(equipment_ids != null && equipment_ids.Count > 0)
+            if (equipment_ids != null && equipment_ids.Count > 0)
             {
                 var allEquipments = equipmentsRepository.GetMultiple(x => equipment_ids.Contains(x.Id));
                 var defaultType = orderTypesRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
                 var defaultCategory = orderCategoryRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
+                var allProducts = _productRepo.GetAll();
+
                 foreach (var equipment in allEquipments)
                 {
                     Order obj = new Order();
@@ -728,18 +731,17 @@ namespace Avalia.Urdal.API.Controllers
                     obj.Status = Constants.CUSTOMER_ORDER_STATUS_ON_GOING;
                     obj.ProjectLead_Id = _authServices.GetUserId();
 
-
-                    if(equipment.Customer_Id != null)
+                    if (equipment.Customer_Id != null)
                     {
                         obj.CustomerId = equipment.Customer_Id ?? 0;
                     }
-                    
-                    if(defaultType != null)
+
+                    if (defaultType != null)
                     {
                         obj.Type_Id = defaultType.Id;
                     }
-                    
-                    if(defaultCategory != null)
+
+                    if (defaultCategory != null)
                     {
                         obj.Category_Id = defaultCategory.Id;
                     }
@@ -821,9 +823,15 @@ namespace Avalia.Urdal.API.Controllers
                     orderEquipment.Order_Id = newObj.Id;
                     orderEquipment.Equipment_Id = equipment.Id;
                     orderEquipmentsRepository.Add(orderEquipment);
+
+                    if (include_equipment_products)
+                    {
+                        //include the equipment products to orderoverview
+                        orderOverviewServices.AddProductsToOrderFromEquipment(equipment.Id, newObj.Id, allProducts, userId);
+                    }
                 }
             }
-            if(createdOrderIds != null && createdOrderIds.Count > 0)
+            if (createdOrderIds != null && createdOrderIds.Count > 0)
             {
                 return createdOrderIds[0];
             }
@@ -839,7 +847,8 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<Equipment> equipmentsRepository,
            [FromServices] IDBRepository<OrderEquipment> orderEquipmentsRepository,
             [FromServices] IDBRepository<OrderBuilding> orderBuildingRepository,
-           [FromBody] List<int> building_ids
+            [FromServices] IOrderOverviewServices orderOverviewServices,
+           [FromBody] List<int> building_ids, bool include_equipment_products
            )
         {
             List<int> createdOrderIds = new List<int>();
@@ -848,6 +857,7 @@ namespace Avalia.Urdal.API.Controllers
                 var allBuildings = buildingRepository.GetMultiple(x => building_ids.Contains(x.Id));
                 var defaultType = orderTypesRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
                 var defaultCategory = orderCategoryRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
+                var allProducts = _productRepo.GetAll();
                 foreach (var item in allBuildings)
                 {
                     Order obj = new Order();
@@ -860,7 +870,7 @@ namespace Avalia.Urdal.API.Controllers
                     obj.ProjectLead_Id = _authServices.GetUserId();
 
                     var _mainCustomer = customerBuildingRepository.GetMultiple(x => x.Building_Id == item.Id && x.IsMainContact == true).FirstOrDefault();
-                    if (_mainCustomer !=null)
+                    if (_mainCustomer != null)
                     {
                         obj.CustomerId = _mainCustomer.Customer_Id;
                     }
@@ -965,16 +975,21 @@ namespace Avalia.Urdal.API.Controllers
                     orderBuilding.Building_Id = item.Id;
                     orderBuildingRepository.Add(orderBuilding);
 
-                    foreach (var equipment in equipmentsRepository.GetMultiple(x=>x.Building_Id== item.Id))
+                    foreach (var equipment in equipmentsRepository.GetMultiple(x => x.Building_Id == item.Id))
                     {
                         //add orderequipment relation
                         OrderEquipment orderEquipment = new OrderEquipment();
                         orderEquipment.Order_Id = newObj.Id;
                         orderEquipment.Equipment_Id = equipment.Id;
                         orderEquipmentsRepository.Add(orderEquipment);
-                    }
 
-                
+                        //
+                        if (include_equipment_products)
+                        {
+                            //include the equipment products to orderoverview
+                            orderOverviewServices.AddProductsToOrderFromEquipment(equipment.Id, newObj.Id, allProducts, userId);
+                        }
+                    }
                 }
             }
             if (createdOrderIds != null && createdOrderIds.Count > 0)
@@ -1025,7 +1040,7 @@ namespace Avalia.Urdal.API.Controllers
 
                 return new ResultBase { status = false, errorCode = (int)HttpStatusCode.BadRequest, errorMessage = ex.Message };
             }
-            
+
         }
         [HttpPut("{id}")]
         public ActionResult<Order> Put(
@@ -1081,7 +1096,7 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     order = _sharePointFolderServices.SyncOrderCoBuilderFolder(order);
                 }
-               
+
                 if (obj.Status != order.Status && order.Status == Constants.CUSTOMER_ORDER_STATE_COMPLETED)
                 {
                     order.CompletedBy = userId;
@@ -1375,7 +1390,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 _dBRepository.Delete(obj);
 
-               _syncForIntegrations.On_OrderDelete(obj);
+                _syncForIntegrations.On_OrderDelete(obj);
 
                 //delete relation
                 orderEquipmentRepo.DeleteMultiple(x => x.Order_Id == obj.Id);
@@ -1401,7 +1416,7 @@ namespace Avalia.Urdal.API.Controllers
                     //delete relation
                     orderEquipmentRepo.DeleteMultiple(x => x.Order_Id == obj.Id);
 
-                   _syncForIntegrations.On_OrderDelete(obj);
+                    _syncForIntegrations.On_OrderDelete(obj);
 
                     _dBRepository.Delete(obj);
                 }
@@ -1415,7 +1430,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("export")]
-        public ActionResult<string> Export([FromServices]IOrderServices orderServices,
+        public ActionResult<string> Export([FromServices] IOrderServices orderServices,
             OrderExportFilter model)
         {
             var filePath = orderServices.ExportOrdersAsXlsx(model);
@@ -1558,10 +1573,10 @@ namespace Avalia.Urdal.API.Controllers
             MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, $"{_configuration["SystemName"]} Ordrerapport", string.Empty, attachments);
             return true;
         }
-     
-            #region Privatemethods
 
-            private int getNumber()
+        #region Privatemethods
+
+        private int getNumber()
         {
             int numStarts = 10000;
 
@@ -1607,7 +1622,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 if (request.Project_Id != null && request.Project_Id != 0)
                 {
-                    if (request.Include_Sub_Project==false)
+                    if (request.Include_Sub_Project == false)
                     {
                         //if ((bool)commanSetting.HasProjectModule)
                         //{
@@ -1712,7 +1727,7 @@ namespace Avalia.Urdal.API.Controllers
                     }
 
                     reportItem.Products = new List<ProductView>();
-                  
+
 
                     //get from orderoverview
                     {
