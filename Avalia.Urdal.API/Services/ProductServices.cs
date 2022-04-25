@@ -150,6 +150,7 @@ namespace Avalia.Urdal.API.Services
                     existingObj.Tax = product.Tax;
                     existingObj.Is_Rate = product.Is_Rate;
                     existingObj.IsActive = product.IsActive;
+                    existingObj.CoBuilder_GTIN = product.CoBuilder_GTIN;
 
                     if (existingObj.Id == 0)
                     {
