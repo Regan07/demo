@@ -22,6 +22,12 @@ namespace Avalia.Urdal.API.Models
             public string search { get; set; }
         }
 
+        public class BuildingPaginationRequest : PaginationRequest 
+        {
+            public DateTime? From_Date { get; set; }
+            public DateTime? To_Date { get; set; }
+        }
+
         public class OrderPaginationRequest : PaginationRequest
         {
             public int CustomerId { get; set; }

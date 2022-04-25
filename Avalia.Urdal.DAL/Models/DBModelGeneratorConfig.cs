@@ -6,7 +6,7 @@
 // 
 //     Connection String Name: `EntityGeneration`
 //     Provider:               `System.Data.SqlClient`
-//     Connection String:      `Server=DESKTOP-JUBJMQF\SQLEXPRESS;initial catalog=Urdal;integrated security=true;`
+//     Connection String:      `Server=DESKTOP-B9TCMDF\SQLEXPRESS;initial catalog=Urdal;integrated security=true;`
 //     Include Views:          `True`
 
 namespace Avalia.Urdal.DAL.Models
@@ -300,6 +300,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? Is_Mobile_Page { get; set; }
         public virtual int? Parent_Id { get; set; }
         public virtual bool? Is_Setting_Page { get; set; }
+        public virtual string TranslationKey { get; set; }
     }
 
     /// <summary>
@@ -682,8 +683,6 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Company_Day_End_Time { get; set; }
         public virtual bool? HasProjectModule { get; set; }
     }
-
-    /// <summary>
     /// A class which represents the Contact table.
     /// </summary>
     [Table("Contact", Schema = "dbo")]
@@ -1733,7 +1732,6 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Building_Id { get; set; }
     }
 
-    /// <summary>
     /// A class which represents the OrderCategory table.
     /// </summary>
     [Table("OrderCategory", Schema = "dbo")]
@@ -2073,6 +2071,19 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsActive { get; set; }
         public virtual bool? IsDefault { get; set; }
         public virtual int? Position { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the Permission table.
+    /// </summary>
+    [Table("Permission", Schema = "dbo")]
+    public partial class Permission
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int RoleId { get; set; }
+        public virtual string Action { get; set; }
     }
 
     /// <summary>
