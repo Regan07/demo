@@ -672,11 +672,16 @@ namespace Avalia.Urdal.API.Services
                             }
                         }
                         {
-                            //Comment
-                            var value = cells[$"R{row}"].Text;
-                            if (!string.IsNullOrEmpty(value))
+                            //CoBuilder_GTIN
+                            var value = cells[$"R{row}"].Value;
+                            var textValue = cells[$"R{row}"].Text;
+                            if (value != null)
                             {
-                                model.CoBuilder_GTIN = value;
+                                model.CoBuilder_GTIN = value.ToString();
+                            }
+                            else if (!string.IsNullOrEmpty(textValue))
+                            {
+                                model.CoBuilder_GTIN = textValue;
                             }
                         }
 
