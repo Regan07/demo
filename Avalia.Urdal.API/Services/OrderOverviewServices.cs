@@ -1217,6 +1217,7 @@ namespace Avalia.Urdal.API.Services
                         orderProduct.UserId = userId;
                         orderProduct.Supplier_Id = productObj.Supplier_Id;
                         orderProduct.Qty = equipmentProduct.Qty ?? 0;
+                        orderProduct.Comments = equipmentProduct.Comments;
 
                         orderProduct = _orderProductsRepository.Add(orderProduct);
                         orderProducts.Add(orderProduct);

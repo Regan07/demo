@@ -424,6 +424,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Equipment_Id { get; set; }
         public virtual int ProductId { get; set; }
         public virtual float? Qty { get; set; }
+        public virtual string Comments { get; set; }
     }
 
     /// <summary>
