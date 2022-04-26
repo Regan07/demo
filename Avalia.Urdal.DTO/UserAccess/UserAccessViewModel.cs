@@ -52,6 +52,9 @@ namespace Avalia.Urdal.DTO.UserAccess
         public int Order_No { get; set; }
         public bool IsEnabled { get; set; }
         public int Type { get; set; }
+        public string TranslationKey { get; set; }
+        public string En_Name { get; set; }
+        public string No_Name { get; set; }
         public List<UserMenus> ChildPages { get; set; }
     }
     public class UserMenusResponse

@@ -199,7 +199,7 @@ namespace Avalia.Urdal.API.Services.UserAccess
                 DynamicParameters parameters = new DynamicParameters();
                 // if (_authServices.IsAdmin())
                 // {
-                query = @"select wp.Path as [to],wp.Order_No,isnull(wp.Is_Setting_Page,0) as isSettings,wp.[Id] as WebPageId,wp.Parent_Id,wp.ModuleId,wp.Icon, IIF(@language='no',wp.Name_NO,wp.Name_EN ) as title  from WebPage as wp  
+                query = @"select wp.Path as [to],wp.Order_No,isnull(wp.Is_Setting_Page,0) as isSettings,wp.[Id] as WebPageId,wp.Parent_Id,wp.ModuleId,wp.Icon, IIF(@language='no',wp.Name_NO,wp.Name_EN ) as title, wp.Name_EN as en_name, wp.Name_NO as no_name, wp.TranslationKey as translationkey from WebPage as wp  
                     where  Is_Mobile_Page=0 and wp.IsEnabled=1";
 
                 // }
@@ -241,6 +241,9 @@ namespace Avalia.Urdal.API.Services.UserAccess
                             Parent_Id = subPage.Parent_Id,
                             ModuleId=subPage.ModuleId,
                             WebPageId = subPage.WebPageId,
+                            TranslationKey = subPage.TranslationKey,
+                            En_Name=subPage.En_Name,
+                            No_Name=subPage.No_Name
                         });
                         _hasChildPage = true;
                     }
@@ -254,7 +257,10 @@ namespace Avalia.Urdal.API.Services.UserAccess
                         Parent_Id = item.Parent_Id,
                         WebPageId = item.WebPageId,
                         hasChildren = _hasChildPage,
-                        ChildPages = childPages
+                        ChildPages = childPages,
+                        TranslationKey = item.TranslationKey,
+                        En_Name = item.En_Name,
+                        No_Name = item.No_Name
                     });
 
                 }
@@ -275,7 +281,9 @@ namespace Avalia.Urdal.API.Services.UserAccess
                             icon = subPage.icon,
                             ModuleId = subPage.ModuleId,
                             Parent_Id = subPage.Parent_Id,
-                        
+                            TranslationKey = item.TranslationKey,
+                            En_Name = item.En_Name,
+                            No_Name = item.No_Name,
                             WebPageId = subPage.WebPageId,
                         });
                         _hasChildPage = true;
@@ -290,7 +298,10 @@ namespace Avalia.Urdal.API.Services.UserAccess
                         Parent_Id = item.Parent_Id,
                         WebPageId = item.WebPageId,
                         hasChildren = _hasChildPage,
-                        ChildPages = childPages
+                        ChildPages = childPages,
+                        TranslationKey = item.TranslationKey,
+                        En_Name = item.En_Name,
+                        No_Name = item.No_Name
                     });
 
                 }
