@@ -19,6 +19,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Order> _ordersRepository;
         private readonly IDBRepository<OrderProduct> _orderProductsRepository;
         private readonly IDBRepository<OrderOverview> _orderOverviewRepository;
+        private readonly ISharePointFolderServices _sharePointFolderServices;
 
         private readonly IMapper _mapper;
         private readonly IAuthServices _authServices;
@@ -30,7 +31,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<OrderProduct> orderProductsRepository,
             IDBRepository<OrderOverview> orderOverviewRepository,
             IMapper mapper,
-            IAuthServices authServices)
+            IAuthServices authServices,
+            ISharePointFolderServices sharePointFolderServices)
         {
             _mapper = mapper;
             _offersRepository = offersRepository;
@@ -40,6 +42,8 @@ namespace Avalia.Urdal.API.Services
             _ordersRepository = ordersRepository;
             _orderProductsRepository = orderProductsRepository;
             _orderOverviewRepository = orderOverviewRepository;
+
+            _sharePointFolderServices = sharePointFolderServices;
 
             _authServices = authServices;
         }
@@ -64,7 +68,12 @@ namespace Avalia.Urdal.API.Services
             order.Description = offerObj.Description;
             order.OfferId = offerObj.Id;
 
+            //sync to sharepoint
+            order = _sharePointFolderServices.SyncOrderFolder(order); 
+
             order = _ordersRepository.Add(order);
+
+
 
             //need to copy the orderproducts && orderoverviews
             var offerProducts = _offerProductsRepository.GetMultiple(x => x.OrderId == offerId);
@@ -126,6 +135,9 @@ namespace Avalia.Urdal.API.Services
                     newObj.DeclinedComments = null;
                     newObj.Status = Constants.OFFER_STATE_DRAFT;
                     newObj.IsUserActionSubmitted = false;
+
+                    //sync to sharepoint
+                    newObj = _sharePointFolderServices.SyncOfferFolder(newObj);
 
                     newObj = _offersRepository.Add(newObj);
 
