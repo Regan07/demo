@@ -66,5 +66,6 @@ namespace Avalia.Urdal.DTO.UserAccess
     public class UserMobileAppMenusResponse
     {
         public List<UserMenus> mobile_web_app_menus { get; set; }
+        public List<UserMenus> main_menus { get; set; }
     }
 }
