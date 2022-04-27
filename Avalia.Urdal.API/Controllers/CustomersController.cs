@@ -269,6 +269,16 @@ namespace Avalia.Urdal.API.Controllers
                 return NotFound();
             }
         }
+
+        [HttpPost]
+        [Route("export")]
+        public ActionResult<string> Export([FromServices] ICustomerService customerServices,
+            [FromBody] List<int> customerIds)
+        {
+            string filePath = customerServices.ExportCustomers(customerIds);
+            return Path.GetFileName(filePath);
+        }
+
         [HttpPost, DisableRequestSizeLimit]
         [Route("import_from_excel")]
         public async Task<ActionResult<bool>> ImportExcel([FromServices] ICustomerService customerServices)

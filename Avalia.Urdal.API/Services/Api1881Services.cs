@@ -26,18 +26,21 @@ namespace Avalia.Urdal.API.Services
         private readonly IApi1881Configuration _api1881Configuration;
         private readonly IHostingEnvironment _hostingEnvironment;
         private readonly IAuthServices _authServices;
+        private readonly IDBRepository<SystemConfiguration> _systemConfigurationRepository;
         public Api1881Services(
             IConfiguration configuration,
             ILoggerManager logger,
             IApi1881Configuration api1881Configuration,
             IHostingEnvironment hostingEnvironment,
-            IAuthServices authServices)
+            IAuthServices authServices,
+            IDBRepository<SystemConfiguration> systemConfigurationRepository)
         {
             _configuration = configuration;
             _logger = logger;
             _api1881Configuration = api1881Configuration;
             _hostingEnvironment = hostingEnvironment;
             _authServices = authServices;
+            _systemConfigurationRepository = systemConfigurationRepository;
         }
 
         public List<Api1881Contact> GetContacts(string phoneNumber, string ipAddress)
@@ -58,6 +61,19 @@ namespace Avalia.Urdal.API.Services
             else
             {
                 response = MakeGETRequest(url, _api1881Configuration.AccessToken);
+
+                //update count in config
+                var systemConfig = _systemConfigurationRepository.GetSingle(x => x.Id != 0);
+                if(systemConfig != null)
+                {
+                    if(systemConfig.TotalRequestMadeFor1881 == null)
+                    {
+                        systemConfig.TotalRequestMadeFor1881 = 0;
+                    }
+                    systemConfig.TotalRequestMadeFor1881 = systemConfig.TotalRequestMadeFor1881 + 1;
+                    _systemConfigurationRepository.Update(systemConfig);
+                }
+
                 //log it on webhook
                 reportActionByWebhook(ipAddress);
             }

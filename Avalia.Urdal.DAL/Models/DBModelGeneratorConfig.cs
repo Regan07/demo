@@ -527,6 +527,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? HasEquipmentAndFacilityAddress { get; set; }
         public virtual bool? HasBrregLookup { get; set; }
         public virtual bool? Has1881Lookup { get; set; }
+        public virtual int? TotalRequestMadeFor1881 { get; set; }
     }
 
     /// <summary>
