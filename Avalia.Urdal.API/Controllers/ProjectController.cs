@@ -263,10 +263,19 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("export")]
-        public ActionResult<string> Export([FromServices] IProjectServices importExportServices)
+        public ActionResult<string> Export([FromServices] IProjectServices importExportServices, MultipleIntIds ids)
         {
-            var buildings = _dBRepository.GetAll();
-            var filePath = importExportServices.ExportProjectsAsXlsx(buildings);
+            var projects = new List<Project>();
+            if (ids != null && ids.ids.Count > 0)
+            {
+                projects = _dBRepository.GetMultiple(x => ids.ids.Contains(x.Id));
+
+            } else
+            {
+                projects = _dBRepository.GetAll();
+            }
+
+            var filePath = importExportServices.ExportProjectsAsXlsx(projects);
             return Path.GetFileName(filePath);
         }
 
