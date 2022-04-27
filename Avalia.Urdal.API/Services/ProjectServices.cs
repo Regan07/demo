@@ -102,7 +102,7 @@ namespace Avalia.Urdal.API.Services
 
                         //Project Category / Contract
                         var categoryName = cells[$"E{row}"].Text;
-                        model.ProjectLead_Id = allOderCategories.Count > 0 ? allOderCategories.Find(x => x.Name == categoryName)?.Id : 0;
+                        model.Category_Id = allOderCategories.Count > 0 ? allOderCategories.Find(x => x.Name == categoryName)?.Id : 0;
 
                         // Start Date
                         {
