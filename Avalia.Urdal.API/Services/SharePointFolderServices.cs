@@ -199,8 +199,8 @@ namespace Avalia.Urdal.API.Services
                 return obj;
             }
             // Following logic added, to prevent issues while folder is deleted form sharepoint
-            var employeeFolderObj = _sharePointGraphServices.GetFolder(obj.SharePoint_Id);
-            if (employeeFolderObj == null)
+            var projectFolderObj = _sharePointGraphServices.GetFolder(obj.SharePoint_Id);
+            if (projectFolderObj == null)
             {
                 obj.SharePoint_Id = null;
             }
