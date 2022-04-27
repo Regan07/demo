@@ -94,29 +94,14 @@ namespace Avalia.Urdal.DAL
             return _con.Query<UniMicroReportViewModel>("P_GetExternalReports", null, commandType: CommandType.StoredProcedure).ToList();
         }
 
-        public int GeEquipmentsPaginationCount(DynamicParameters parameters)
-        {
-            return _con.Query<int>("P_GetEquipmentPaginationTotalCount", parameters, commandType: CommandType.StoredProcedure).FirstOrDefault();
-        }
-
         public List<EquipmentPaginationModel> PaginateEquipments(DynamicParameters parameters)
         {
             return _con.Query<EquipmentPaginationModel>("P_PaginateEquipments", parameters, commandType: CommandType.StoredProcedure).ToList();
         }
 
-        public int GeCustomerEquipmentsPaginationCount(DynamicParameters parameters)
-        {
-            return _con.Query<int>("P_GetCustomerEquipmentPaginationTotalCount", parameters, commandType: CommandType.StoredProcedure).FirstOrDefault();
-        }
-
         public List<EquipmentPaginationModel> PaginateCustomerEquipments(DynamicParameters parameters)
         {
             return _con.Query<EquipmentPaginationModel>("P_PaginateCustomerEquipments", parameters, commandType: CommandType.StoredProcedure).ToList();
-        }
-
-        public int GeOrderEquipmentsPaginationCount(DynamicParameters parameters)
-        {
-            return _con.Query<int>("P_GetOrderEquipmentPaginationTotalCount", parameters, commandType: CommandType.StoredProcedure).FirstOrDefault();
         }
 
         public List<EquipmentPaginationModel> PaginateOrderEquipments(DynamicParameters parameters)
