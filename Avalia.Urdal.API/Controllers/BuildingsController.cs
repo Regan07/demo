@@ -231,6 +231,9 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@sortcolumn", paginationRequest.sortBy);
             parameters.Add("@order", sortOrder);
 
+            parameters.Add("@zipfrom", paginationRequest.ZipFrom != null && paginationRequest.ZipFrom > 0 ? paginationRequest.ZipFrom : 0);
+            parameters.Add("@zipto", paginationRequest.ZipTo != null && paginationRequest.ZipTo > 0 ? paginationRequest.ZipTo : 0);
+
             productsPaginationResult.items = dBProcedureRepository.PaginateBuildings(parameters);
             productsPaginationResult.total = productsPaginationResult.items != null && productsPaginationResult.items.Count > 0 ? (int)productsPaginationResult.items.FirstOrDefault().Total : 0;
             return productsPaginationResult;
