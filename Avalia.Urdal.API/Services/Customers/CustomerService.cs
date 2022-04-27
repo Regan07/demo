@@ -128,7 +128,7 @@ namespace Avalia.Urdal.API.Services.Customers
 
                 for (int i = 1; i <= 9; i++)
                 {
-                    worksheet.Column(i).Width = 20;
+                    worksheet.Column(i).AutoFit();
                 }
 
                 package.Save(); //Save the workbook.
