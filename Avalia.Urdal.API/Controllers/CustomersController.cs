@@ -90,6 +90,8 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         public ActionResult<Customer> Post(
             [FromServices] ISharePointFolderServices sharePointFolderServices,
+            [FromServices] IDBRepository<CustomerAddress> customerAddressRepository,
+            [FromServices] IDBRepository<Building> facilityAddressRepository,
             DAL.Models.Customer obj)
         {
             //sync to sharepoint
@@ -102,6 +104,30 @@ namespace Avalia.Urdal.API.Controllers
             // sync to integrations
             obj = _syncForIntegrations.On_CustomerCreate(obj);
             var newObj = _dBRepository.Add(obj);
+
+            
+            if(!string.IsNullOrEmpty(newObj.Address))
+            {
+                //need to add main address
+                CustomerAddress customerAddress = new CustomerAddress();
+                customerAddress.Address1 = newObj.Address;
+                customerAddress.PostCode = newObj.PostCode;
+                customerAddress.City = newObj.City;
+                customerAddress.IsMain = true;
+                customerAddress = customerAddressRepository.Add(customerAddress);
+
+                //need to add main address as facility address
+                Building building = new Building();
+                building.Address = newObj.Address;
+                building.City = newObj.City;
+                building.Zip = newObj.PostCode;
+                building = facilityAddressRepository.Add(building);
+
+                CustomerBuilding customerBuilding = new CustomerBuilding();
+                customerBuilding.Customer_Id = newObj.Id;
+                customerBuilding.Building_Id = building.Id;
+                _buildingsRepository.Add(customerBuilding);
+            }
             return newObj;
         }
 
@@ -243,6 +269,16 @@ namespace Avalia.Urdal.API.Controllers
                 return NotFound();
             }
         }
+
+        [HttpPost]
+        [Route("export")]
+        public ActionResult<string> Export([FromServices] ICustomerService customerServices,
+            [FromBody] List<int> customerIds)
+        {
+            string filePath = customerServices.ExportCustomers(customerIds);
+            return Path.GetFileName(filePath);
+        }
+
         [HttpPost, DisableRequestSizeLimit]
         [Route("import_from_excel")]
         public async Task<ActionResult<bool>> ImportExcel([FromServices] ICustomerService customerServices)

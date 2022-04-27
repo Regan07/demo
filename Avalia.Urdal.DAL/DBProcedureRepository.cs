@@ -94,29 +94,14 @@ namespace Avalia.Urdal.DAL
             return _con.Query<UniMicroReportViewModel>("P_GetExternalReports", null, commandType: CommandType.StoredProcedure).ToList();
         }
 
-        public int GeEquipmentsPaginationCount(DynamicParameters parameters)
-        {
-            return _con.Query<int>("P_GetEquipmentPaginationTotalCount", parameters, commandType: CommandType.StoredProcedure).FirstOrDefault();
-        }
-
         public List<EquipmentPaginationModel> PaginateEquipments(DynamicParameters parameters)
         {
             return _con.Query<EquipmentPaginationModel>("P_PaginateEquipments", parameters, commandType: CommandType.StoredProcedure).ToList();
         }
 
-        public int GeCustomerEquipmentsPaginationCount(DynamicParameters parameters)
-        {
-            return _con.Query<int>("P_GetCustomerEquipmentPaginationTotalCount", parameters, commandType: CommandType.StoredProcedure).FirstOrDefault();
-        }
-
         public List<EquipmentPaginationModel> PaginateCustomerEquipments(DynamicParameters parameters)
         {
             return _con.Query<EquipmentPaginationModel>("P_PaginateCustomerEquipments", parameters, commandType: CommandType.StoredProcedure).ToList();
-        }
-
-        public int GeOrderEquipmentsPaginationCount(DynamicParameters parameters)
-        {
-            return _con.Query<int>("P_GetOrderEquipmentPaginationTotalCount", parameters, commandType: CommandType.StoredProcedure).FirstOrDefault();
         }
 
         public List<EquipmentPaginationModel> PaginateOrderEquipments(DynamicParameters parameters)
@@ -249,11 +234,11 @@ namespace Avalia.Urdal.DAL
             string query = @"Declare @MinYear int
 select @MinYear=year(isnull(min(StartDate),getdate())) from [Order];
 
-select ord.Id as eventId,ord.Number, responsible.Id as resourceId,responsible.Name as Title,  FORMAT(ord.StartDate,'dd.MM.yyyy HH.mm.ss')as StartDate,FORMAT(ISNULL(ord.EndDate,  getdate()),'dd.MM.yyyy HH.mm.ss') as EndDate from [Order]  ord
+select ord.Id as eventId,ord.Number, responsible.Id as resourceId,responsible.Name as Title,  FORMAT(ord.StartDate,'dd.MM.yyyy HH.mm.ss') as StartDate,FORMAT(ISNULL(ord.EndDate,  getdate()),'dd.MM.yyyy HH.mm.ss') as EndDate from [Order]  ord
             inner join
             [User] as responsible on responsible.Id=ord.Responsible_Id and ord.Responsible_Id<>0 and ord.StartDate is not null {startDateQuery} 
             union all
-            select ord.Id as eventId,ord.Number, participantUser.Id as resourceId,participantUser.Name as Title,  FORMAT(ord.StartDate,'dd.MM.yyyy HH.mm.ss')as StartDate,FORMAT(ISNULL(ord.EndDate,  getdate()),'dd.MM.yyyy HH.mm.ss') as EndDate from [Order]  ord
+            select ord.Id as eventId,ord.Number, participantUser.Id as resourceId,participantUser.Name as Title,  FORMAT(ord.StartDate,'dd.MM.yyyy HH.mm.ss') as StartDate,FORMAT(ISNULL(ord.EndDate,  getdate()),'dd.MM.yyyy HH.mm.ss') as EndDate from [Order]  ord
             inner join
 			OrderParticipantStatus as ordParticipant on ordParticipant.OrderId=ord.Id
 			inner join
@@ -284,11 +269,11 @@ select ord.Id as eventId,ord.Number, responsible.Id as resourceId,responsible.Na
 
             string query = @"Declare @MinYear int
 select @MinYear=year(isnull(min(StartDate),getdate())) from [Order];
-select ord.Id as eventId,ord.Number, responsible.Id as resourceId,responsible.Name as Title, ord.StartDate,FORMAT(ISNULL(ord.EndDate,  getdate()),'dd.MM.yyyy HH.mm.ss') as EndDate from [Order]  ord
+select ord.Id as eventId,ord.Number, responsible.Id as resourceId,responsible.Name as Title, FORMAT(ord.StartDate,'dd.MM.yyyy HH.mm.ss') as StartDate,FORMAT(ISNULL(ord.EndDate,  getdate()),'dd.MM.yyyy HH.mm.ss') as EndDate from [Order]  ord
                     inner join
                     [User] as responsible on responsible.Id=ord.Responsible_Id  and ord.StartDate is not null  and ord.Responsible_Id=@UserId {startDateQuery} 
                         union all
-                select ord.Id as eventId,ord.Number, participantUser.Id as resourceId,participantUser.Name as Title, ord.StartDate,FORMAT(ISNULL(ord.EndDate,  getdate()),'dd.MM.yyyy HH.mm.ss') as EndDate from [Order]  ord
+                select ord.Id as eventId,ord.Number, participantUser.Id as resourceId,participantUser.Name as Title,FORMAT(ord.StartDate,'dd.MM.yyyy HH.mm.ss') as StartDate,FORMAT(ISNULL(ord.EndDate,  getdate()),'dd.MM.yyyy HH.mm.ss') as EndDate from [Order]  ord
                             inner join
 			                OrderParticipantStatus as ordParticipant on ordParticipant.OrderId=ord.Id
 			                inner join

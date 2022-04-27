@@ -248,12 +248,10 @@ namespace Avalia.Urdal.API.Controllers
             if (paginationRequest.Order_Id != null && paginationRequest.Order_Id != 0)
             {
                 parameters.Add("@order_id", paginationRequest.Order_Id);
-              //  productsPaginationResult.total = dBProcedureRepository.GeOrderEquipmentsPaginationCount(parameters);
             }
             else if (paginationRequest.Customer_Id != null && paginationRequest.Customer_Id != 0)
             {
                 parameters.Add("@customer_id", paginationRequest.Customer_Id);
-               // productsPaginationResult.total = dBProcedureRepository.GeCustomerEquipmentsPaginationCount(parameters);
             }
             else
             {
@@ -261,8 +259,6 @@ namespace Avalia.Urdal.API.Controllers
                 parameters.Add("@tilldate", paginationRequest.To_Date != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.To_Date) : "9999-01-01 00:00:00");//"9999-01-01 00:00:00"//CommonHelper.GetSQLDateTime(DateTime.Now)
                 parameters.Add("@buildingid", paginationRequest.Building_Id != null ? (int)paginationRequest.Building_Id : 0);
                 parameters.Add("@plannedfilter", paginationRequest.PlannedFilter ?? 0);
-
-               // productsPaginationResult.total = dBProcedureRepository.GeEquipmentsPaginationCount(parameters);
             }
 
             if (length <= 0)
@@ -296,6 +292,9 @@ namespace Avalia.Urdal.API.Controllers
             }
             else
             {
+                parameters.Add("@zipfrom", paginationRequest.ZipFrom != null && paginationRequest.ZipFrom > 0 ? paginationRequest.ZipFrom : 0);
+                parameters.Add("@zipto", paginationRequest.ZipTo != null && paginationRequest.ZipTo > 0 ? paginationRequest.ZipTo : 0);
+
                 bool filterServiceAgreement = (paginationRequest.ServiceAgreement != null && paginationRequest.ServiceAgreement == true);
                 parameters.Add("@serviceagreement", filterServiceAgreement); // for now it added only for paginate equipments alone
                 productsPaginationResult.items = dBProcedureRepository.PaginateEquipments(parameters);
