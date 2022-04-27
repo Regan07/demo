@@ -385,6 +385,11 @@ namespace Avalia.Urdal.API.Controllers
                     viewModel.OrderPlanId = item.Id;
                     viewModel.EmployeeColor = userObj.Color;
                     viewModel.CanChangeDate = true;//only on specific date events can be changed with date
+                    viewModel.Sharepoint_Id = order.SharePoint_Id;
+                    viewModel.Responsible_id = order.Responsible_Id ?? 0;
+                    viewModel.Participant = order.Participant;
+                    viewModel.Projectlead_Id = order.ProjectLead_Id ?? 0;
+                    viewModel.Status = order.Status ?? 0;
 
                     var customerObj = allCustomers.FirstOrDefault(x => x.Id == order.CustomerId);
                     if (customerObj != null)
