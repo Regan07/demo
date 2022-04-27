@@ -296,7 +296,7 @@ namespace Avalia.Urdal.API.Services
                     row++;
                     worksheet.Cells[$"A{row}"].Value = item.Number;
                     worksheet.Cells[$"B{row}"].Value = item.Name;
-                    worksheet.Cells[$"C{row}"].Value = item.Customer_Id != null && item.Customer_Id > 0 ? allCustomers.Find(x => x.Id == item.Customer_Id).Name : string.Empty;
+                    worksheet.Cells[$"C{row}"].Value = item.Customer_Id != null && item.Customer_Id > 0 ? allCustomers.Find(x => x.Id == item.Customer_Id)?.Name : string.Empty;
                     var contact = item.Contact_Id != null && item.Contact_Id > 0 ? allContacts.Find(x => x.Id == item.Contact_Id) : null;
                     string contactFullName = string.Empty;
                     if (contact != null)
@@ -304,8 +304,8 @@ namespace Avalia.Urdal.API.Services
                         contactFullName = contact.FirstName + " " + contact.LastName;
                     }
                     worksheet.Cells[$"D{row}"].Value = contactFullName;
-                    worksheet.Cells[$"E{row}"].Value = item.ProjectLead_Id != null && item.ProjectLead_Id > 0 ? allUsers.Find(x => x.Id == item.ProjectLead_Id).Name : string.Empty;
-                    worksheet.Cells[$"F{row}"].Value = item.Category_Id != null && item.Category_Id > 0 ? allOderCategories.Find(x => x.Id == item.Category_Id).Name : string.Empty;
+                    worksheet.Cells[$"E{row}"].Value = item.ProjectLead_Id != null && item.ProjectLead_Id > 0 ? allUsers.Find(x => x.Id == item.ProjectLead_Id)?.Name : string.Empty;
+                    worksheet.Cells[$"F{row}"].Value = item.Category_Id != null && item.Category_Id > 0 ? allOderCategories.Find(x => x.Id == item.Category_Id)?.Name : string.Empty;
                     worksheet.Cells[$"G{row}"].Value = item.StartDate == null ? string.Empty : item.StartDate.Value.ToString("dd.MM.yyyy");
                     worksheet.Cells[$"H{row}"].Value = item.EndDate == null ? string.Empty : item.EndDate.Value.ToString("dd.MM.yyyy");
 
@@ -333,7 +333,7 @@ namespace Avalia.Urdal.API.Services
                     }
                     worksheet.Cells[$"I{row}"].Value = status;
                     worksheet.Cells[$"J{row}"].Value = item.Description;
-                    worksheet.Cells[$"K{row}"].Value = item.Responsible_Id != null && item.Responsible_Id > 0 ? allUsers.Find(x => x.Id == item.Responsible_Id).Name : string.Empty;
+                    worksheet.Cells[$"K{row}"].Value = item.Responsible_Id != null && item.Responsible_Id > 0 ? allUsers.Find(x => x.Id == item.Responsible_Id)?.Name : string.Empty;
                 }
 
                 for (int i = 1; i <= 12; i++)
