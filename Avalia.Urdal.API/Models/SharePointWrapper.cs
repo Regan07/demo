@@ -208,7 +208,7 @@ namespace Avalia.Urdal.API.Models
     {
         public string Parent_Id { get; set; }
         public string Name { get; set; }
-        public int parent_id { get; set; }
+        public int record_id { get; set; }
         public int module { get; set; }
     }
 

@@ -251,19 +251,139 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         [Route("create_folder")]
         public ActionResult<SharePointFolder> CreateFolder(
-            [FromServices] IDBRepository<SharePointSetting> sharePointSettingRepo,
+            [FromServices] IDBRepository<Order> _orderRepo,
+            [FromServices] IDBRepository<Customer> _customerRepo,
+            [FromServices] IDBRepository<Equipment> _equipmentRepo,
+            [FromServices] IDBRepository<Building> _buildingRepo,
+            [FromServices] IDBRepository<ChemicalList> _chemicalListRepo,
+            [FromServices] IDBRepository<Expertise> _expertiseRepo,
+            [FromServices] IDBRepository<User> _usersRepo,
+            [FromServices] IDBRepository<Offer> _offersRepo,
+            [FromServices] IDBRepository<Project> _projectsRepo,
+            [FromServices] IDBRepository<Event> _eventsRepo,
             SharePointCreateFolder model)
         {
-            if (string.IsNullOrEmpty(model.Parent_Id))
+            string parentId = model.Parent_Id;
+            if (string.IsNullOrEmpty(parentId))
             {
-                var setting = sharePointSettingRepo.GetSingle(x => x.Id != 0);
-                if (setting != null)
+                int module = model.module;
+                int recordId = model.record_id;
+                if (module == 1)//Customer
                 {
-                    model.Parent_Id = setting.Crm_Base_Folder_Id;
+                    var obj = _customerRepo.GetSingle(x => x.Id == recordId);
+                    if (obj != null)
+                    {
+                        obj = _sharePointFolderServices.SyncCustomerFolder(obj);
+                        _customerRepo.Update(obj);
+                        parentId = obj.SharePoint_Id;
+                    }
+                }
+                else if (module == 2)//Order
+                {
+                    var obj = _orderRepo.GetSingle(x => x.Id == recordId);
+                    if (obj != null)
+                    {
+                        obj = _sharePointFolderServices.SyncOrderFolder(obj);
+                        _orderRepo.Update(obj);
+                        parentId = obj.SharePoint_Id;
+                    }
+                }
+                else if (module == 3)//Equipment
+                {
+                    var obj = _equipmentRepo.GetSingle(x => x.Id == recordId);
+                    if (obj != null)
+                    {
+                        obj = _sharePointFolderServices.SyncEquipmentFolder(obj);
+                        _equipmentRepo.Update(obj);
+                        parentId = obj.SharePoint_Id;
+                    }
+                }
+                else if (module == 4)//Offer
+                {
+                    var obj = _offersRepo.GetSingle(x => x.Id == recordId);
+                    if (obj != null)
+                    {
+                        obj = _sharePointFolderServices.SyncOfferFolder(obj);
+                        _offersRepo.Update(obj);
+                        parentId = obj.SharePoint_Id;
+                    }
+                }
+                else if (module == 5)//Project
+                {
+                    var obj = _projectsRepo.GetSingle(x => x.Id == recordId);
+                    if (obj != null)
+                    {
+                        obj = _sharePointFolderServices.SyncProjectFolder(obj);
+                        _projectsRepo.Update(obj);
+                        parentId = obj.SharePoint_Id;
+                    }
+                }
+                else if (module == 6)//Employee
+                {
+                    var obj = _usersRepo.GetSingle(x => x.Id == recordId);
+                    if (obj != null)
+                    {
+                        obj = _sharePointFolderServices.SyncEmployeeFolder(obj);
+                        _usersRepo.Update(obj);
+                        parentId = obj.SharePoint_Id;
+                    }
+                }
+                else if (module == 7)//Building
+                {
+                    var obj = _buildingRepo.GetSingle(x => x.Id == recordId);
+                    if (obj != null)
+                    {
+                        obj = _sharePointFolderServices.SyncBuildingFolder(obj);
+                        _buildingRepo.Update(obj);
+                        parentId = obj.SharePoint_Id;
+                    }
+                }
+                else if (module == 8)//Event
+                {
+                    var obj = _eventsRepo.GetSingle(x => x.Id == recordId);
+                    if (obj != null)
+                    {
+                        obj = _sharePointFolderServices.SyncEventsFolder(obj);
+                        _eventsRepo.Update(obj);
+                        parentId = obj.SharePoint_Id;
+                    }
+                }
+                else if (module == 9)//ChemicalList
+                {
+                    var obj = _chemicalListRepo.GetSingle(x => x.Id == recordId);
+                    if (obj != null)
+                    {
+                        obj = _sharePointFolderServices.SyncChemicalListFolder(obj);
+                        _chemicalListRepo.Update(obj);
+                        parentId = obj.SharePoint_Id;
+                    }
+                }
+                else if (module == 10)//Expertise
+                {
+                    var obj = _expertiseRepo.GetSingle(x => x.Id == recordId);
+                    if (obj != null)
+                    {
+                        obj = _sharePointFolderServices.SyncExpertiseFolder(obj);
+                        _expertiseRepo.Update(obj);
+                        parentId = obj.SharePoint_Id;
+                    }
+                }
+                else if (module == 11)// HSE
+                {
+                    parentId = _sharePointFolderServices.findHseBaseFolderId();
+                }
+
+                if (string.IsNullOrEmpty(parentId))
+                {
+                    var setting = _sharepointSettingRepository.GetSingle(x => x.Id != 0);
+                    if (setting != null)
+                    {
+                        parentId = setting.Crm_Base_Folder_Id;
+                    }
                 }
             }
 
-            return _sharePointGraphServices.CreateFolder(model.Parent_Id, model.Name);
+            return _sharePointGraphServices.CreateFolder(parentId, model.Name);
         }
 
         [HttpPost]
