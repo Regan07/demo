@@ -74,6 +74,11 @@ namespace Avalia.Urdal.API.Controllers
             var obj = _offerRepository.GetSingle(x => x.Id == id);
             if (obj != null)
             {
+                if(string.IsNullOrEmpty(obj.SharePoint_Id))
+                {
+                    obj = _sharePointFolderServices.SyncOfferFolder(obj);
+                    obj = _offerRepository.Update(obj);
+                }
                 return obj;
             }
             else

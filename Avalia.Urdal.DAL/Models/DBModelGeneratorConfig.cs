@@ -790,6 +790,9 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Tripletex_Id { get; set; }
         public virtual string Tripletex_Url { get; set; }
         public virtual bool? IsPrivateCustomer { get; set; }
+        public virtual string Address { get; set; }
+        public virtual string PostCode { get; set; }
+        public virtual string City { get; set; }
     }
 
     /// <summary>
@@ -1685,6 +1688,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? OfferId { get; set; }
         public virtual string Address { get; set; }
         public virtual int? ChecklistDefaultId { get; set; }
+        public virtual string CustomerEmail { get; set; }
+        public virtual string CustomerPhone { get; set; }
     }
 
     /// <summary>

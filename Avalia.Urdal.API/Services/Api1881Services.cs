@@ -25,16 +25,19 @@ namespace Avalia.Urdal.API.Services
         private readonly ILoggerManager _logger;
         private readonly IApi1881Configuration _api1881Configuration;
         private readonly IHostingEnvironment _hostingEnvironment;
+        private readonly IAuthServices _authServices;
         public Api1881Services(
             IConfiguration configuration,
             ILoggerManager logger,
             IApi1881Configuration api1881Configuration,
-            IHostingEnvironment hostingEnvironment)
+            IHostingEnvironment hostingEnvironment,
+            IAuthServices authServices)
         {
             _configuration = configuration;
             _logger = logger;
             _api1881Configuration = api1881Configuration;
             _hostingEnvironment = hostingEnvironment;
+            _authServices = authServices;
         }
 
         public List<Api1881Contact> GetContacts(string phoneNumber, string ipAddress)
@@ -79,7 +82,8 @@ namespace Avalia.Urdal.API.Services
                 var request = (HttpWebRequest)WebRequest.Create(url);
                 Webhook1881RequestModel formData = new Webhook1881RequestModel();
                 WebhookModelFor1881 message = new WebhookModelFor1881();
-                message.name = "Reime";
+                string name = $"{_configuration["SystemName"]} - {_authServices.GetDomain()}";
+                message.name = name;
                 message.org = "Avalia";
                 message.payload = "1881";
                 message.ip = ip;
