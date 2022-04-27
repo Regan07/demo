@@ -330,9 +330,9 @@ namespace Avalia.Urdal.API.Services.UserAccess
                 //     if (_authServices.IsAdmin())
                 //     {
 
-                query = @"select wp.Path as [to],wp.[Id] as WebPageId,wp.Order_No,isnull(wp.Is_Setting_Page,0) as isSettings,wp.Parent_Id,wp.ModuleId,wp.Icon, IIF(@language='no',wp.Name_NO,wp.Name_EN ) as title,1 as [type]  from WebPage as wp   where  Is_Mobile_Page=1 and wp.IsEnabled=1
+                query = @"select wp.Path as [to],wp.[Id] as WebPageId,wp.Order_No,isnull(wp.Is_Setting_Page,0) as isSettings,wp.Parent_Id,wp.ModuleId,wp.Icon, IIF(@language='no',wp.Name_NO,wp.Name_EN ) as title,1 as [type], wp.Name_EN as en_name, wp.Name_NO as no_name, wp.TranslationKey as translationkey  from WebPage as wp   where  Is_Mobile_Page=1 and wp.IsEnabled=1
                          union all
-                        select Url as [to],-1 as WebPageId,Order_No,0 as Is_Setting_Page,0 as Parent_Id,ModuleId,Icon,name as title,2 as [type] from Modules where [Type]=2 and IsEnabled=1  ";
+                        select Url as [to],-1 as WebPageId,Order_No,0 as Is_Setting_Page,0 as Parent_Id,ModuleId,Icon,name as title,2 as [type], '' as en_name, '' as no_name, '' as translationkey from Modules where [Type]=2 and IsEnabled=1  ";
                 //     }
                 //     else
                 //     {
@@ -379,6 +379,9 @@ namespace Avalia.Urdal.API.Services.UserAccess
                             ModuleId = subPage.ModuleId,
                             WebPageId = subPage.WebPageId,
                             IsEnabled=true,
+                            TranslationKey = item.TranslationKey,
+                            En_Name = item.En_Name,
+                            No_Name = item.No_Name
                         });
                         _hasChildPage = true;
                     }
@@ -395,6 +398,9 @@ namespace Avalia.Urdal.API.Services.UserAccess
                         hasChildren = _hasChildPage,
                         ChildPages = childPages,
                         IsEnabled = true,
+                        TranslationKey = item.TranslationKey,
+                        En_Name = item.En_Name,
+                        No_Name = item.No_Name
                     });
 
                 }
