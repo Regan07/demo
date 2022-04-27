@@ -24,6 +24,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Customer> _customerRepo;
         private readonly IDBRepository<Contact> _contactRepo;
         private readonly IDBRepository<User> _userRepo;
+        private readonly IDBRepository<OrderCategory> _orderCategoryRepo;
         private readonly IConfiguration _configuration;
         private readonly ISyncForIntegrations _syncForIntegrations;
 
@@ -31,6 +32,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Customer> customerRepo,
             IDBRepository<Contact> contactRepo,
             IDBRepository<User> userRepo,
+            IDBRepository<OrderCategory> orderCategoryRepo,
             ISharePointGraphServices sharePointGraphServices,
             ISharePointFolderServices sharePointFolderServices,
             ISyncForIntegrations syncForIntegrations,
@@ -42,6 +44,7 @@ namespace Avalia.Urdal.API.Services
             _customerRepo = customerRepo;
             _contactRepo = contactRepo;
             _userRepo = userRepo;
+            _orderCategoryRepo = orderCategoryRepo;
             _configuration = configuration;
             _syncForIntegrations = syncForIntegrations;
 
@@ -67,6 +70,7 @@ namespace Avalia.Urdal.API.Services
                 var allCustomers = _customerRepo.GetAll();
                 var allContacts = _contactRepo.GetAll();
                 var allUsers = _userRepo.GetAll();
+                var allOderCategories = _orderCategoryRepo.GetAll();
 
                 while (read)
                 {
@@ -96,15 +100,9 @@ namespace Avalia.Urdal.API.Services
                         var leadName = cells[$"E{row}"].Text;
                         model.ProjectLead_Id = allUsers.Count > 0 ? allUsers.Find(x => x.Name == leadName)?.Id : 0;
 
-                        //Project Category/ Contract
-                        {
-                            var value = cells[$"F{row}"].Text;
-                            int parsedValue = 0;
-                            if (int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out parsedValue))
-                            {
-                            }
-                            model.Category_Id = parsedValue;
-                        }
+                        //Project Category / Contract
+                        var categoryName = cells[$"E{row}"].Text;
+                        model.ProjectLead_Id = allOderCategories.Count > 0 ? allOderCategories.Find(x => x.Name == categoryName)?.Id : 0;
 
                         // Start Date
                         {
@@ -143,12 +141,36 @@ namespace Avalia.Urdal.API.Services
 
                         //Project Status
                         {
-                            var value = cells[$"I{row}"].Text;
-                            int parsedValue = 0;
-                            if (int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out parsedValue))
+
+                            var statusText = cells[$"I{row}"].Text;
+                            model.Status = 0;
+                            if (!string.IsNullOrEmpty(statusText))
                             {
+                                switch (statusText.ToLower())
+                                {
+                                    case "tobeassigned":  // toBeAssigned
+                                    case "venter på tildeling":
+                                        model.Status = 1;
+                                        break;
+                                    case "ongoing": // onGoing
+                                    case "i gang":
+                                        model.Status = 2;
+                                        break;
+                                    case "completed": // completed
+                                    case "ferdig":
+                                        model.Status = 3;
+                                        break;
+                                    case "controlled": // controlled
+                                    case "kontrollert":
+                                        model.Status = 4;
+                                        break;
+                                    case "invoiced": // invoiced
+                                    case "fakturert":
+                                        model.Status = 5;
+                                        break;
+                                }
                             }
-                            model.Status = parsedValue;
+                            
                         }
 
                         // Description
@@ -263,12 +285,11 @@ namespace Avalia.Urdal.API.Services
                 worksheet.Cells[$"J{row}"].Style.Font.Bold = true;
                 worksheet.Cells[$"K{row}"].Value = "Responsible";
                 worksheet.Cells[$"K{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"L{row}"].Value = "User Status";
-                worksheet.Cells[$"L{row}"].Style.Font.Bold = true;
 
                 var allCustomers = _customerRepo.GetAll();
                 var allContacts = _contactRepo.GetAll();
                 var allUsers = _userRepo.GetAll();
+                var allOderCategories = _orderCategoryRepo.GetAll();
 
                 foreach (var item in records)
                 {
@@ -284,13 +305,35 @@ namespace Avalia.Urdal.API.Services
                     }
                     worksheet.Cells[$"D{row}"].Value = contactFullName;
                     worksheet.Cells[$"E{row}"].Value = item.ProjectLead_Id != null && item.ProjectLead_Id > 0 ? allUsers.Find(x => x.Id == item.ProjectLead_Id).Name : string.Empty;
-                    worksheet.Cells[$"F{row}"].Value = item.Category_Id != null && item.Category_Id > 0 ? $"{item.Category_Id}" : string.Empty;
+                    worksheet.Cells[$"F{row}"].Value = item.Category_Id != null && item.Category_Id > 0 ? allOderCategories.Find(x => x.Id == item.Category_Id).Name : string.Empty;
                     worksheet.Cells[$"G{row}"].Value = item.StartDate == null ? string.Empty : item.StartDate.Value.ToString("dd.MM.yyyy");
                     worksheet.Cells[$"H{row}"].Value = item.EndDate == null ? string.Empty : item.EndDate.Value.ToString("dd.MM.yyyy");
-                    worksheet.Cells[$"I{row}"].Value = item.Status;
+
+                    var status = string.Empty;
+                    if (item.Status != null && item.Status > 0)
+                    {
+                        switch(item.Status)
+                        {
+                            case 1: // toBeAssigned
+                                status = "Venter på tildeling";
+                                break;
+                            case 2: // onGoing
+                                status = "I gang";
+                                break;
+                            case 3: // completed
+                                status = "Ferdig";
+                                break;
+                            case 4: // controlled
+                                status = "Kontrollert";
+                                break;
+                            case 5: // invoiced
+                                status = "Fakturert";
+                                break;
+                        }
+                    }
+                    worksheet.Cells[$"I{row}"].Value = status;
                     worksheet.Cells[$"J{row}"].Value = item.Description;
                     worksheet.Cells[$"K{row}"].Value = item.Responsible_Id != null && item.Responsible_Id > 0 ? allUsers.Find(x => x.Id == item.Responsible_Id).Name : string.Empty;
-                    worksheet.Cells[$"L{row}"].Value = item.Responsible_Status;
                 }
 
                 for (int i = 1; i <= 12; i++)
