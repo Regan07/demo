@@ -25,15 +25,24 @@ namespace Avalia.Urdal.API.Controllers
     {
         private readonly ISharePointGraphServices _sharePointGraphServices;
         private readonly ISharePointFolderServices _sharePointFolderServices;
+        private readonly IDBRepository<DocumentTemplate> _documentTemplateRepository;
+        private readonly IDBRepository<SharePointSetting> _sharepointSettingRepository;
+        private readonly ISpireDocServices _spireDocServices;
         private readonly IAuthServices _authServices;
         private int userId = 0;
 
         public SharePointController(ISharePointGraphServices sharePointGraphServices,
             ISharePointFolderServices sharePointFolderServices,
+            IDBRepository<DocumentTemplate> documentTemplateRepository,
+            IDBRepository<SharePointSetting> sharepointSettingRepository,
+            ISpireDocServices spireDocServices,
             IAuthServices authServices)
         {
             _sharePointFolderServices = sharePointFolderServices;
             _sharePointGraphServices = sharePointGraphServices;
+            _documentTemplateRepository = documentTemplateRepository;
+            _sharepointSettingRepository = sharepointSettingRepository;
+            _spireDocServices = spireDocServices;
             _authServices = authServices;
             userId = _authServices.GetUserId();
 
@@ -111,13 +120,13 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet]
         [Route("get_not_registered_users")]
         public ActionResult<List<SharePointUser>> GetAvailableUsers(
-            [FromServices]IDBRepository<User> userRepository
+            [FromServices] IDBRepository<User> userRepository
             )
         {
-            var allUsers = userRepository.GetMultiple(x =>x.Is_Employee != null && (bool)x.Is_Employee);
+            var allUsers = userRepository.GetMultiple(x => x.Is_Employee != null && (bool)x.Is_Employee);
             var usernames = allUsers.Select(x => x.UserName);
             var spUsers = _sharePointGraphServices.GetUsers();
-            if(usernames != null && usernames.Count() > 0)
+            if (usernames != null && usernames.Count() > 0)
             {
                 spUsers = spUsers.Where(x => !usernames.Contains(x.Email)).ToList();
             }
@@ -129,7 +138,7 @@ namespace Avalia.Urdal.API.Controllers
         public ActionResult<List<SharePointDocument>> GetDocuments(
             string id)
         {
-            if(string.IsNullOrEmpty(id) || id == "null")
+            if (string.IsNullOrEmpty(id) || id == "null")
             {
                 return new List<SharePointDocument>();
             }
@@ -180,22 +189,22 @@ namespace Avalia.Urdal.API.Controllers
         {
             SharePointMultiItemsAndFields result = new SharePointMultiItemsAndFields();
             var orderObj = orderRepository.GetSingle(x => x.Id == id);
-            if(orderObj != null && !string.IsNullOrEmpty(orderObj.SharePoint_Id))
+            if (orderObj != null && !string.IsNullOrEmpty(orderObj.SharePoint_Id))
             {
                 List<string> equipmentdSpIds = new List<string>();
                 var relatedEquipments = orderEquipmentRepository.GetMultiple(x => x.Order_Id == orderObj.Id);
-                if(relatedEquipments != null && relatedEquipments.Count > 0)
+                if (relatedEquipments != null && relatedEquipments.Count > 0)
                 {
                     var equipmentIds = relatedEquipments.Select(x => x.Equipment_Id).ToList();
                     var equipments = eqiupmentRepository.GetMultiple(x => !string.IsNullOrEmpty(x.SharePoint_Id) && equipmentIds.Contains(x.Id));
-                    if(equipments != null && equipments.Count > 0)
+                    if (equipments != null && equipments.Count > 0)
                     {
                         equipmentdSpIds = equipments.Select(x => x.SharePoint_Id).ToList();
                     }
                 }
                 result.SharePointMultiFolderItems = _sharePointGraphServices.GetMultiFoldersItems(orderObj.SharePoint_Id, equipmentdSpIds);
             }
-            
+
             result.Fields = _sharePointGraphServices.GetSelectedFields();
             return result;
         }
@@ -231,7 +240,7 @@ namespace Avalia.Urdal.API.Controllers
             var baseFolderId = _sharePointFolderServices.findHseBaseFolderId();
             return baseFolderId;
         }
-         
+
         [HttpGet]
         [Route("get_document_versions/{id}")]
         public ActionResult<List<SharePointDocumentVersion>> GetDocumentVersions(string id)
@@ -242,7 +251,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         [Route("create_folder")]
         public ActionResult<SharePointFolder> CreateFolder(
-            [FromServices]IDBRepository<SharePointSetting> sharePointSettingRepo,
+            [FromServices] IDBRepository<SharePointSetting> sharePointSettingRepo,
             SharePointCreateFolder model)
         {
             if (string.IsNullOrEmpty(model.Parent_Id))
@@ -275,18 +284,20 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost, DisableRequestSizeLimit]
         [Route("upload")]
         public async Task<ActionResult<List<SharePointDocument>>> Upload(
-            [FromServices]IDBRepository<SharePointSetting> sharePointSettingRepo,
-            [FromServices]ISharePointFolderServices sharePointFolderServices,
-            [FromServices]IDBRepository<Order> _orderRepo,
-            [FromServices]IDBRepository<Customer> _customerRepo,
-            [FromServices]IDBRepository<Equipment> _equipmentRepo,
-            [FromServices]IDBRepository<Building> _buildingRepo,
+            [FromServices] IDBRepository<Order> _orderRepo,
+            [FromServices] IDBRepository<Customer> _customerRepo,
+            [FromServices] IDBRepository<Equipment> _equipmentRepo,
+            [FromServices] IDBRepository<Building> _buildingRepo,
             [FromServices] IDBRepository<ChemicalList> _chemicalListRepo,
-            [FromServices] IDBRepository<Expertise> _expertiseRepo
+            [FromServices] IDBRepository<Expertise> _expertiseRepo,
+            [FromServices] IDBRepository<User> _usersRepo,
+            [FromServices] IDBRepository<Offer> _offersRepo,
+            [FromServices] IDBRepository<Project> _projectsRepo,
+            [FromServices] IDBRepository<Event> _eventsRepo
             )
         {
             string parentId = string.Empty;
-            var setting = sharePointSettingRepo.GetSingle(x => x.Id != 0);
+            var setting = _sharepointSettingRepository.GetSingle(x => x.Id != 0);
             if (Request.Form.ContainsKey("parent_id"))
             {
                 string value = Request.Form["parent_id"];
@@ -296,16 +307,16 @@ namespace Avalia.Urdal.API.Controllers
                 }
                 else
                 {
-                    if(Request.Form.ContainsKey("module") && Request.Form.ContainsKey("record_id"))
+                    if (Request.Form.ContainsKey("module") && Request.Form.ContainsKey("record_id"))
                     {
                         int module = Convert.ToInt32(Request.Form["module"]);
                         int recordId = Convert.ToInt32(Request.Form["record_id"]);
                         if (module == 1)//Customer
                         {
                             var obj = _customerRepo.GetSingle(x => x.Id == recordId);
-                            if(obj != null)
+                            if (obj != null)
                             {
-                                obj = sharePointFolderServices.SyncCustomerFolder(obj);
+                                obj = _sharePointFolderServices.SyncCustomerFolder(obj);
                                 _customerRepo.Update(obj);
                                 parentId = obj.SharePoint_Id;
                             }
@@ -315,7 +326,7 @@ namespace Avalia.Urdal.API.Controllers
                             var obj = _orderRepo.GetSingle(x => x.Id == recordId);
                             if (obj != null)
                             {
-                                obj = sharePointFolderServices.SyncOrderFolder(obj);
+                                obj = _sharePointFolderServices.SyncOrderFolder(obj);
                                 _orderRepo.Update(obj);
                                 parentId = obj.SharePoint_Id;
                             }
@@ -325,44 +336,84 @@ namespace Avalia.Urdal.API.Controllers
                             var obj = _equipmentRepo.GetSingle(x => x.Id == recordId);
                             if (obj != null)
                             {
-                                obj = sharePointFolderServices.SyncEquipmentFolder(obj);
+                                obj = _sharePointFolderServices.SyncEquipmentFolder(obj);
                                 _equipmentRepo.Update(obj);
                                 parentId = obj.SharePoint_Id;
                             }
                         }
-                        else if (module == 4)//ChemicalList
+                        else if (module == 4)//Offer
                         {
-                            var obj = _chemicalListRepo.GetSingle(x => x.Id == recordId);
+                            var obj = _offersRepo.GetSingle(x => x.Id == recordId);
                             if (obj != null)
                             {
-                                obj = sharePointFolderServices.SyncChemicalListFolder(obj);
-                                _chemicalListRepo.Update(obj);
+                                obj = _sharePointFolderServices.SyncOfferFolder(obj);
+                                _offersRepo.Update(obj);
                                 parentId = obj.SharePoint_Id;
                             }
                         }
-                        else if (module == 5)//Expertise
+                        else if (module == 5)//Project
                         {
-                            var obj = _expertiseRepo.GetSingle(x => x.Id == recordId);
+                            var obj = _projectsRepo.GetSingle(x => x.Id == recordId);
                             if (obj != null)
                             {
-                                obj = sharePointFolderServices.SyncExpertiseFolder(obj);
-                                _expertiseRepo.Update(obj);
+                                obj = _sharePointFolderServices.SyncProjectFolder(obj);
+                                _projectsRepo.Update(obj);
                                 parentId = obj.SharePoint_Id;
                             }
                         }
-                        else if (module == 6)// HSE
+                        else if (module == 6)//Employee
                         {
-                            parentId = sharePointFolderServices.findHseBaseFolderId();
+                            var obj = _usersRepo.GetSingle(x => x.Id == recordId);
+                            if (obj != null)
+                            {
+                                obj = _sharePointFolderServices.SyncEmployeeFolder(obj);
+                                _usersRepo.Update(obj);
+                                parentId = obj.SharePoint_Id;
+                            }
                         }
                         else if (module == 7)//Building
                         {
                             var obj = _buildingRepo.GetSingle(x => x.Id == recordId);
                             if (obj != null)
                             {
-                                obj = sharePointFolderServices.SyncBuildingFolder(obj);
+                                obj = _sharePointFolderServices.SyncBuildingFolder(obj);
                                 _buildingRepo.Update(obj);
                                 parentId = obj.SharePoint_Id;
                             }
+                        }
+                        else if (module == 8)//Event
+                        {
+                            var obj = _eventsRepo.GetSingle(x => x.Id == recordId);
+                            if (obj != null)
+                            {
+                                obj = _sharePointFolderServices.SyncEventsFolder(obj);
+                                _eventsRepo.Update(obj);
+                                parentId = obj.SharePoint_Id;
+                            }
+                        }
+                        else if (module == 9)//ChemicalList
+                        {
+                            var obj = _chemicalListRepo.GetSingle(x => x.Id == recordId);
+                            if (obj != null)
+                            {
+                                obj = _sharePointFolderServices.SyncChemicalListFolder(obj);
+                                _chemicalListRepo.Update(obj);
+                                parentId = obj.SharePoint_Id;
+                            }
+                        }
+                        else if (module == 10)//Expertise
+                        {
+                            var obj = _expertiseRepo.GetSingle(x => x.Id == recordId);
+                            if (obj != null)
+                            {
+                                obj = _sharePointFolderServices.SyncExpertiseFolder(obj);
+                                _expertiseRepo.Update(obj);
+                                parentId = obj.SharePoint_Id;
+                            }
+                        }
+                        else if (module == 11)// HSE
+                        {
+                            parentId = _sharePointFolderServices.findHseBaseFolderId();
                         }
                     }
                 }
@@ -409,7 +460,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost, DisableRequestSizeLimit]
         [Route("upload_version")]
         public async Task<ActionResult<SharePointDocument>> UploadNewVersion(
-            [FromServices]IDBRepository<SharePointSetting> sharePointSettingRepo
+            [FromServices] IDBRepository<SharePointSetting> sharePointSettingRepo
             )
         {
             string parentId = string.Empty;
@@ -465,7 +516,7 @@ namespace Avalia.Urdal.API.Controllers
                     }
 
                     var result = _sharePointGraphServices.UploadFile(parentId, new List<string> { filePath }, properties);
-                    if(result != null && result.Count > 0)
+                    if (result != null && result.Count > 0)
                     {
                         return result[0];
                     }
@@ -476,42 +527,31 @@ namespace Avalia.Urdal.API.Controllers
                 }
             }
             return null;
-            
         }
 
         [HttpPost]
         [Route("create_for_order")]
         public ActionResult<SharePointDocument> CreateForOrder(
-            [FromServices]IDBRepository<SharePointSetting> sharePointSettingRepo,
-            [FromServices]IDBRepository<DocumentTemplate> templatesRepo,
-            [FromServices]ISpireDocServices spireDocServices,
-            [FromServices]ISharePointFolderServices sharePointFolderServices,
-            [FromServices]IDBRepository<Order> orderRepository,
+            [FromServices] IDBRepository<Order> orderRepository,
             int parent_id, int template_id, string folder_id,
             [FromBody] Dictionary<string, string> properties)
         {
-            var templateObj = templatesRepo.GetSingle(x => x.Id == template_id);
-            if (templateObj != null && !string.IsNullOrEmpty(templateObj.SharePoint_Id))
+            var record = orderRepository.GetSingle(x => x.Id == parent_id);
+            if (record != null)
             {
-                var filePath = _sharePointGraphServices.DownloadFile(templateObj.SharePoint_Id);
-
                 //do the template filling action here
-                var record = orderRepository.GetSingle(x => x.Id == parent_id);
-                if (record != null)
+                var values = CommonHelper.ToDictionary<object>(record);
+                foreach (var item in properties)
                 {
-                    var values = CommonHelper.ToDictionary<object>(record);
-                    foreach (var item in properties)
+                    if (!values.ContainsKey(item.Key))
                     {
-                        if (!values.ContainsKey(item.Key))
-                        {
-                            values[item.Key] = item.Value;
-                        }
+                        values[item.Key] = item.Value;
                     }
-                    spireDocServices.ReplaceDocPlaceholdersWithValues(filePath, values);
                 }
+
                 if (string.IsNullOrEmpty(record.SharePoint_Id))
                 {
-                    record = sharePointFolderServices.SyncOrderFolder(record);
+                    record = _sharePointFolderServices.SyncOrderFolder(record);
                 }
 
                 string sharepointId = folder_id;
@@ -520,18 +560,7 @@ namespace Avalia.Urdal.API.Controllers
                     sharepointId = record.SharePoint_Id;
                 }
 
-                //upload the file now
-                var setting = sharePointSettingRepo.GetSingle(x => x.Id != 0);
-                Dictionary<string, object> sp_properties = PrepareSharePointProperties(setting, properties);
-                var uploadedFiles = _sharePointGraphServices.UploadFile(sharepointId, new List<string> { filePath }, sp_properties);
-                if (uploadedFiles != null && uploadedFiles.Count > 0)
-                {
-                    return uploadedFiles[0];
-                }
-                else
-                {
-                    throw new Exception("No document created, something went wrong!");
-                }
+                return createFileFromTemplate(template_id, sharepointId, properties, values);
             }
             else
             {
@@ -542,37 +571,27 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         [Route("create_for_customer")]
         public ActionResult<SharePointDocument> CreateForCustomer(
-            [FromServices]IDBRepository<SharePointSetting> sharePointSettingRepo,
-            [FromServices]IDBRepository<DocumentTemplate> templatesRepo,
-            [FromServices]ISpireDocServices spireDocServices,
-            [FromServices]IDBRepository<Customer> customerRepository,
-            [FromServices]ISharePointFolderServices sharePointFolderServices,
+            [FromServices] IDBRepository<Customer> customerRepository,
             int parent_id, int template_id, string folder_id,
             [FromBody] Dictionary<string, string> properties)
         {
-
-            var templateObj = templatesRepo.GetSingle(x => x.Id == template_id);
-            if (templateObj != null && !string.IsNullOrEmpty(templateObj.SharePoint_Id))
+            
+            var record = customerRepository.GetSingle(x => x.Id == parent_id);
+            if (record != null)
             {
-                var filePath = _sharePointGraphServices.DownloadFile(templateObj.SharePoint_Id);
-
                 //do the template filling action here
-                var record = customerRepository.GetSingle(x => x.Id == parent_id);
-                if (record != null)
+                var values = CommonHelper.ToDictionary<object>(record);
+                foreach (var item in properties)
                 {
-                    var values = CommonHelper.ToDictionary<object>(record);
-                    foreach (var item in properties)
+                    if (!values.ContainsKey(item.Key))
                     {
-                        if (!values.ContainsKey(item.Key))
-                        {
-                            values[item.Key] = item.Value;
-                        }
+                        values[item.Key] = item.Value;
                     }
-                    spireDocServices.ReplaceDocPlaceholdersWithValues(filePath, values);
                 }
+
                 if (string.IsNullOrEmpty(record.SharePoint_Id))
                 {
-                    record = sharePointFolderServices.SyncCustomerFolder(record);
+                    record = _sharePointFolderServices.SyncCustomerFolder(record);
                 }
 
                 string sharepointId = folder_id;
@@ -581,10 +600,28 @@ namespace Avalia.Urdal.API.Controllers
                     sharepointId = record.SharePoint_Id;
                 }
 
+                return createFileFromTemplate(template_id, sharepointId, properties, values);
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        private SharePointDocument createFileFromTemplate(int template_id, string parentFolderId, Dictionary<string, string> properties, Dictionary<string, object> moduleFieldValues)
+        {
+            var templateObj = _documentTemplateRepository.GetSingle(x => x.Id == template_id);
+            if (templateObj != null && !string.IsNullOrEmpty(templateObj.SharePoint_Id))
+            {
+                var filePath = _sharePointGraphServices.DownloadFile(templateObj.SharePoint_Id);
+
+                //do the template filling action here
+                _spireDocServices.ReplaceDocPlaceholdersWithValues(filePath, moduleFieldValues);
+
                 //upload the file now
-                var setting = sharePointSettingRepo.GetSingle(x => x.Id != 0);
+                var setting = _sharepointSettingRepository.GetSingle(x => x.Id != 0);
                 Dictionary<string, object> sp_properties = PrepareSharePointProperties(setting, properties);
-                var uploadedFiles = _sharePointGraphServices.UploadFile(sharepointId, new List<string> { filePath }, sp_properties);
+                var uploadedFiles = _sharePointGraphServices.UploadFile(parentFolderId, new List<string> { filePath }, sp_properties);
                 if (uploadedFiles != null && uploadedFiles.Count > 0)
                 {
                     return uploadedFiles[0];
@@ -596,49 +633,34 @@ namespace Avalia.Urdal.API.Controllers
             }
             else
             {
-                return NotFound();
+                throw new Exception("No such template is found!");
             }
         }
 
         [HttpPost]
         [Route("create_for_equipments")]
         public ActionResult<SharePointDocument> CreateForEquipment(
-            [FromServices]IDBRepository<SharePointSetting> sharePointSettingRepo,
-            [FromServices]IDBRepository<DocumentTemplate> templatesRepo,
-            [FromServices]ISpireDocServices spireDocServices,
-            [FromServices]IDBRepository<Equipment> equipmentRepository,
-            [FromServices]ISharePointFolderServices sharePointFolderServices,
+            [FromServices] IDBRepository<Equipment> equipmentRepository,
             int parent_id, int template_id, string folder_id,
             [FromBody] Dictionary<string, string> properties)
         {
 
-            var templateObj = templatesRepo.GetSingle(x => x.Id == template_id);
-            if (templateObj != null && !string.IsNullOrEmpty(templateObj.SharePoint_Id))
+            var record = equipmentRepository.GetSingle(x => x.Id == parent_id);
+            if (record != null)
             {
-                var filePath = _sharePointGraphServices.DownloadFile(templateObj.SharePoint_Id);
-                //upload the file now
-                var setting = sharePointSettingRepo.GetSingle(x => x.Id != 0);
-                Dictionary<string, object> sp_properties = PrepareSharePointProperties(setting, properties);
-
                 //do the template filling action here
-                var record = equipmentRepository.GetSingle(x => x.Id == parent_id);
-                if (record != null)
+                var values = CommonHelper.ToDictionary<object>(record);
+                foreach (var item in properties)
                 {
-                    var values = CommonHelper.ToDictionary<object>(record);
-
-                    foreach (var item in properties)
+                    if (!values.ContainsKey(item.Key))
                     {
-                        if (!values.ContainsKey(item.Key))
-                        {
-                            values[item.Key] = item.Value;
-                        }
+                        values[item.Key] = item.Value;
                     }
-
-                    spireDocServices.ReplaceDocPlaceholdersWithValues(filePath, values);
                 }
+
                 if (string.IsNullOrEmpty(record.SharePoint_Id))
                 {
-                    record = sharePointFolderServices.SyncEquipmentFolder(record);
+                    record = _sharePointFolderServices.SyncEquipmentFolder(record);
                 }
 
                 string sharepointId = folder_id;
@@ -646,16 +668,288 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     sharepointId = record.SharePoint_Id;
                 }
-                
-                var uploadedFiles = _sharePointGraphServices.UploadFile(sharepointId, new List<string> { filePath }, sp_properties);
-                if (uploadedFiles != null && uploadedFiles.Count > 0)
+
+                return createFileFromTemplate(template_id, sharepointId, properties, values);
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpPost]
+        [Route("create_for_offer")]
+        public ActionResult<SharePointDocument> CreateForOffer(
+            [FromServices] IDBRepository<Offer> dbRepository,
+            int parent_id, int template_id, string folder_id,
+            [FromBody] Dictionary<string, string> properties)
+        {
+
+            var record = dbRepository.GetSingle(x => x.Id == parent_id);
+            if (record != null)
+            {
+                //do the template filling action here
+                var values = CommonHelper.ToDictionary<object>(record);
+                foreach (var item in properties)
                 {
-                    return uploadedFiles[0];
+                    if (!values.ContainsKey(item.Key))
+                    {
+                        values[item.Key] = item.Value;
+                    }
                 }
-                else
+
+                if (string.IsNullOrEmpty(record.SharePoint_Id))
                 {
-                    throw new Exception("No document created, something went wrong!");
+                    record = _sharePointFolderServices.SyncOfferFolder(record);
                 }
+
+                string sharepointId = folder_id;
+                if (string.IsNullOrEmpty(sharepointId))
+                {
+                    sharepointId = record.SharePoint_Id;
+                }
+
+                return createFileFromTemplate(template_id, sharepointId, properties, values);
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpPost]
+        [Route("create_for_project")]
+        public ActionResult<SharePointDocument> CreateForProject(
+            [FromServices] IDBRepository<Project> dbRepository,
+            int parent_id, int template_id, string folder_id,
+            [FromBody] Dictionary<string, string> properties)
+        {
+
+            var record = dbRepository.GetSingle(x => x.Id == parent_id);
+            if (record != null)
+            {
+                //do the template filling action here
+                var values = CommonHelper.ToDictionary<object>(record);
+                foreach (var item in properties)
+                {
+                    if (!values.ContainsKey(item.Key))
+                    {
+                        values[item.Key] = item.Value;
+                    }
+                }
+
+                if (string.IsNullOrEmpty(record.SharePoint_Id))
+                {
+                    record = _sharePointFolderServices.SyncProjectFolder(record);
+                }
+
+                string sharepointId = folder_id;
+                if (string.IsNullOrEmpty(sharepointId))
+                {
+                    sharepointId = record.SharePoint_Id;
+                }
+
+                return createFileFromTemplate(template_id, sharepointId, properties, values);
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpPost]
+        [Route("create_for_employee")]
+        public ActionResult<SharePointDocument> CreateForEmployee(
+            [FromServices] IDBRepository<User> dbRepository,
+            int parent_id, int template_id, string folder_id,
+            [FromBody] Dictionary<string, string> properties)
+        {
+
+            var record = dbRepository.GetSingle(x => x.Id == parent_id);
+            if (record != null)
+            {
+                //do the template filling action here
+                var values = CommonHelper.ToDictionary<object>(record);
+                foreach (var item in properties)
+                {
+                    if (!values.ContainsKey(item.Key))
+                    {
+                        values[item.Key] = item.Value;
+                    }
+                }
+
+                if (string.IsNullOrEmpty(record.SharePoint_Id))
+                {
+                    record = _sharePointFolderServices.SyncEmployeeFolder(record);
+                }
+
+                string sharepointId = folder_id;
+                if (string.IsNullOrEmpty(sharepointId))
+                {
+                    sharepointId = record.SharePoint_Id;
+                }
+
+                return createFileFromTemplate(template_id, sharepointId, properties, values);
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpPost]
+        [Route("create_for_building")]
+        public ActionResult<SharePointDocument> CreateForBuilding(
+            [FromServices] IDBRepository<Building> dbRepository,
+            int parent_id, int template_id, string folder_id,
+            [FromBody] Dictionary<string, string> properties)
+        {
+
+            var record = dbRepository.GetSingle(x => x.Id == parent_id);
+            if (record != null)
+            {
+                //do the template filling action here
+                var values = CommonHelper.ToDictionary<object>(record);
+                foreach (var item in properties)
+                {
+                    if (!values.ContainsKey(item.Key))
+                    {
+                        values[item.Key] = item.Value;
+                    }
+                }
+
+                if (string.IsNullOrEmpty(record.SharePoint_Id))
+                {
+                    record = _sharePointFolderServices.SyncBuildingFolder(record);
+                }
+
+                string sharepointId = folder_id;
+                if (string.IsNullOrEmpty(sharepointId))
+                {
+                    sharepointId = record.SharePoint_Id;
+                }
+
+                return createFileFromTemplate(template_id, sharepointId, properties, values);
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpPost]
+        [Route("create_for_event_report")]
+        public ActionResult<SharePointDocument> CreateForEventReport(
+            [FromServices] IDBRepository<Event> dbRepository,
+            int parent_id, int template_id, string folder_id,
+            [FromBody] Dictionary<string, string> properties)
+        {
+
+            var record = dbRepository.GetSingle(x => x.Id == parent_id);
+            if (record != null)
+            {
+                //do the template filling action here
+                var values = CommonHelper.ToDictionary<object>(record);
+                foreach (var item in properties)
+                {
+                    if (!values.ContainsKey(item.Key))
+                    {
+                        values[item.Key] = item.Value;
+                    }
+                }
+
+                if (string.IsNullOrEmpty(record.SharePoint_Id))
+                {
+                    record = _sharePointFolderServices.SyncEventsFolder(record);
+                }
+
+                string sharepointId = folder_id;
+                if (string.IsNullOrEmpty(sharepointId))
+                {
+                    sharepointId = record.SharePoint_Id;
+                }
+
+                return createFileFromTemplate(template_id, sharepointId, properties, values);
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpPost]
+        [Route("create_for_chemical_list")]
+        public ActionResult<SharePointDocument> CreateForChemicalList(
+            [FromServices] IDBRepository<ChemicalList> dbRepository,
+            int parent_id, int template_id, string folder_id,
+            [FromBody] Dictionary<string, string> properties)
+        {
+
+            var record = dbRepository.GetSingle(x => x.Id == parent_id);
+            if (record != null)
+            {
+                //do the template filling action here
+                var values = CommonHelper.ToDictionary<object>(record);
+                foreach (var item in properties)
+                {
+                    if (!values.ContainsKey(item.Key))
+                    {
+                        values[item.Key] = item.Value;
+                    }
+                }
+
+                if (string.IsNullOrEmpty(record.SharePoint_Id))
+                {
+                    record = _sharePointFolderServices.SyncChemicalListFolder(record);
+                }
+
+                string sharepointId = folder_id;
+                if (string.IsNullOrEmpty(sharepointId))
+                {
+                    sharepointId = record.SharePoint_Id;
+                }
+
+                return createFileFromTemplate(template_id, sharepointId, properties, values);
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpPost]
+        [Route("create_for_expertise")]
+        public ActionResult<SharePointDocument> CreateForExpertise(
+            [FromServices] IDBRepository<Expertise> dbRepository,
+            int parent_id, int template_id, string folder_id,
+            [FromBody] Dictionary<string, string> properties)
+        {
+
+            var record = dbRepository.GetSingle(x => x.Id == parent_id);
+            if (record != null)
+            {
+                //do the template filling action here
+                var values = CommonHelper.ToDictionary<object>(record);
+                foreach (var item in properties)
+                {
+                    if (!values.ContainsKey(item.Key))
+                    {
+                        values[item.Key] = item.Value;
+                    }
+                }
+
+                if (string.IsNullOrEmpty(record.SharePoint_Id))
+                {
+                    record = _sharePointFolderServices.SyncExpertiseFolder(record);
+                }
+
+                string sharepointId = folder_id;
+                if (string.IsNullOrEmpty(sharepointId))
+                {
+                    sharepointId = record.SharePoint_Id;
+                }
+
+                return createFileFromTemplate(template_id, sharepointId, properties, values);
             }
             else
             {
@@ -666,7 +960,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPut]
         [Route("update_doc_meta_data/{id}")]
         public ActionResult<SharePointDocument> UpdateDocument(
-            [FromServices]IDBRepository<SharePointSetting> sharePointSettingRepo,
+            [FromServices] IDBRepository<SharePointSetting> sharePointSettingRepo,
             string id, SharePointUpdateMetaDataModel model)
         {
             var setting = sharePointSettingRepo.GetSingle(x => x.Id != 0);

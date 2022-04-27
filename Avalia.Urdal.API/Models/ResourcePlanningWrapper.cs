@@ -27,6 +27,11 @@ namespace Avalia.Urdal.API.Models
         public bool CanChangeDate { get; set; }
         public int OrderPlanId { get; set; }
         public bool IsUnAssigned { get; set; }
+        public string Sharepoint_Id { get; set; }
+        public int Responsible_id { get; set; }
+        public string Participant { get; set; }
+        public int Projectlead_Id { get; set; }
+        public int Status { get; set; }
     }
 
     public class ResourcePlaningSaveResult
