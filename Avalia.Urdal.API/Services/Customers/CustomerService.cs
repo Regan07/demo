@@ -1,4 +1,5 @@
-﻿using Avalia.Urdal.API.Models;
+﻿using Avalia.Urdal.API.Helpers;
+using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
@@ -25,11 +26,122 @@ namespace Avalia.Urdal.API.Services.Customers
             _syncForIntegrations = syncForIntegrations;
             _contactRepository = contactRepository;
         }
+
+        public string ExportCustomers(List<int> customerIds)
+        {
+            var allCustomers = _customerRepository.GetAll();
+            List<Customer> customers = new List<Customer>();
+            if(customerIds != null && customerIds.Count > 0)
+            {
+                customers = allCustomers.Where(x => customerIds.Contains(x.Id)).ToList();
+            }
+            else
+            {
+                customers = allCustomers;
+            }
+
+            string tempDir = CommonHelper.GetTempFolderPath();
+            string filePath = tempDir + "Kunder_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
+            FileInfo file = new FileInfo(filePath);
+            using (ExcelPackage package = new ExcelPackage(file))
+            {
+                // add a new worksheet to the empty workbook
+                ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("Rapport");
+                int row = 0;
+                //headers
+                row++;
+                worksheet.Cells[$"A{row}"].Value = "Id";
+                worksheet.Cells[$"A{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"B{row}"].Value = "Navn";
+                worksheet.Cells[$"B{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"C{row}"].Value = "Organisasjonsnummer";
+                worksheet.Cells[$"C{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"D{row}"].Value = "Kundenummer";
+                worksheet.Cells[$"D{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"E{row}"].Value = "Avtalenummer";
+                worksheet.Cells[$"E{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"F{row}"].Value = "Industri";
+                worksheet.Cells[$"F{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"G{row}"].Value = "Telefon";
+                worksheet.Cells[$"G{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"H{row}"].Value = "E-post";
+                worksheet.Cells[$"H{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"I{row}"].Value = "Nettsted";
+                worksheet.Cells[$"I{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"J{row}"].Value = "Faktura til";
+                worksheet.Cells[$"J{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"K{row}"].Value = "Faktura e-post";
+                worksheet.Cells[$"K{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"L{row}"].Value = "Betalingsmetode";
+                worksheet.Cells[$"L{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"M{row}"].Value = "Betalingsbetingelser";
+                worksheet.Cells[$"M{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"N{row}"].Value = "Beskrivelse";
+                worksheet.Cells[$"N{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"O{row}"].Value = "Rabatt timer";
+                worksheet.Cells[$"O{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"P{row}"].Value = "Er leverandør";
+                worksheet.Cells[$"P{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"Q{row}"].Value = "Er kunde";
+                worksheet.Cells[$"Q{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"R{row}"].Value = "Er Privatkunde";
+                worksheet.Cells[$"R{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"S{row}"].Value = "Er aktiv";
+                worksheet.Cells[$"S{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"T{row}"].Value = " Adresse";
+                worksheet.Cells[$"T{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"U{row}"].Value = "Postnummer";
+                worksheet.Cells[$"U{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"V{row}"].Value = "Poststed";
+                worksheet.Cells[$"V{row}"].Style.Font.Bold = true;
+
+                foreach (var item in allCustomers)
+                {
+                    row++;
+                    worksheet.Cells[$"A{row}"].Value = item.Id;
+                    worksheet.Cells[$"B{row}"].Value = item.Name;
+                    worksheet.Cells[$"C{row}"].Value = item.OrganizationNumber ?? String.Empty;
+                    worksheet.Cells[$"D{row}"].Value = item.Custom_Number;
+                    worksheet.Cells[$"E{row}"].Value = item.Agreement_Number ?? String.Empty;
+                    worksheet.Cells[$"F{row}"].Value = item.Industry ?? String.Empty;
+                    worksheet.Cells[$"G{row}"].Value = item.Phone;
+                    worksheet.Cells[$"H{row}"].Value = item.Email;
+                    worksheet.Cells[$"I{row}"].Value = item.Website;
+                    var invoiceToObj = allCustomers.FirstOrDefault(x =>x.Id == item.Company_Id);
+                    if(invoiceToObj != null)
+                    {
+                        worksheet.Cells[$"J{row}"].Value = invoiceToObj.Name;//need to set the invoice to
+                    }
+                    worksheet.Cells[$"K{row}"].Value = item.Invoice_Email ?? String.Empty;
+                    worksheet.Cells[$"L{row}"].Value = item.PaymentMethod;
+                    worksheet.Cells[$"M{row}"].Value = item.PaymentTerm;
+                    worksheet.Cells[$"N{row}"].Value = item.Description;
+                    worksheet.Cells[$"O{row}"].Value = item.Hours_Discount_Rate;
+                    worksheet.Cells[$"P{row}"].Value = item.IsSupplier;
+                    worksheet.Cells[$"Q{row}"].Value = item.IsCustomer;
+                    worksheet.Cells[$"R{row}"].Value = item.IsPrivateCustomer;
+                    worksheet.Cells[$"S{row}"].Value = item.IsActive;
+                    worksheet.Cells[$"T{row}"].Value = item.Address ?? String.Empty;
+                    worksheet.Cells[$"U{row}"].Value = item.PostCode ?? String.Empty;
+                    worksheet.Cells[$"V{row}"].Value = item.City ?? String.Empty;
+                }
+
+                for (int i = 1; i <= 9; i++)
+                {
+                    worksheet.Column(i).AutoFit();
+                }
+
+                package.Save(); //Save the workbook.
+            }
+            return filePath;
+        }
+
         public void ImportCustomers(string filePath)
         {
             var customers = ExtractDataFromXlsx(filePath);
             Task.Run(() => importCustomers(customers));
         }
+
         private void importCustomers(List<ImportCustomer> customers)
         {
             var existingObjs = _customerRepository.GetAll();

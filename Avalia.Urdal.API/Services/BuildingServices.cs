@@ -18,10 +18,8 @@ namespace Avalia.Urdal.API.Services
 {
     public class BuildingServices : IBuildingServices
     {
-        private readonly ISharePointGraphServices _sharePointGraphServices;
         private readonly ISharePointFolderServices _sharePointFolderServices;
         private readonly IDBRepository<Building> _buildingManipulations;
-        private readonly IConfiguration _configuration;
 
         public BuildingServices(IDBRepository<Building> buildingManipulations,
             ISharePointGraphServices sharePointGraphServices,
@@ -29,9 +27,7 @@ namespace Avalia.Urdal.API.Services
             IConfiguration configuration)
         {
             _sharePointFolderServices = sharePointFolderServices;
-            _sharePointGraphServices = sharePointGraphServices;
             _buildingManipulations = buildingManipulations;
-            _configuration = configuration;
         }
 
         public void ImportBuildingFromExcel(string filePath)
