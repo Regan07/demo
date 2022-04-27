@@ -206,6 +206,7 @@ namespace Avalia.Urdal.API.Services
                 {
                     var existingObj = existingObjs.FirstOrDefault(x => x.Number == item.Number);
                     if (existingObj == null)  existingObj = new Project();
+                    existingObj.Number = item.Number;
                     existingObj.Name = item.Name;
                     existingObj.Contact_Id = item.Contact_Id;
                     existingObj.Customer_Id = item.Customer_Id;
@@ -234,21 +235,23 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
+            //sync to sharepoint
+            _sharePointFolderServices.BulkSyncProjectFolders(resultSet);
             // sync to sharepoint
-            Task.Run(() => {
-                resultSet.ForEach(x => {
-                    try
-                    {
-                        // sync for integration
-                        _syncForIntegrations.On_ProjectUpdate(x);
-                        // sync for sharepoint
-                        _sharePointFolderServices.SyncProjectFolder(x);
-                    } catch
-                    {
-                        //
-                    }
-                });
-            });
+            //Task.Run(() => {
+            //    resultSet.ForEach(x => {
+            //        try
+            //        {
+            //            // sync for integration
+            //            _syncForIntegrations.On_ProjectUpdate(x);
+            //            // sync for sharepoint
+            //            _sharePointFolderServices.SyncProjectFolder(x);
+            //        } catch
+            //        {
+            //            //
+            //        }
+            //    });
+            //});
         }
 
         public string ExportProjectsAsXlsx(List<Project> records)

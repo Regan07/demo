@@ -12,6 +12,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Equipment SyncEquipmentFolder(Equipment obj);
         Building SyncBuildingFolder(Building obj);
         void BulkSyncBuildingFolders(List<Building> objs);
+        void BulkSyncProjectFolders(List<Project> objs);
         ChemicalList SyncChemicalListFolder(ChemicalList obj);
         Expertise SyncExpertiseFolder(Expertise obj);
         Event SyncEventsFolder(Event obj);

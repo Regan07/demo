@@ -382,6 +382,25 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
+        public void BulkSyncProjectFolders(List<Project> objs)
+        {
+            if (objs != null && objs.Count > 0)
+            {
+
+                List<string> folderNames = new List<string>();
+                foreach (var obj in objs)
+                {
+                    if (string.IsNullOrEmpty(obj.SharePoint_Id))
+                    {
+                        string name = $"{obj.Number}-{obj.Name}";
+                        folderNames.Add(name);
+                    }
+                }
+                var moduleFolderId = getProjectBaseFolder();
+                _sharePointGraphServices.FindOrCreateFolders(moduleFolderId, folderNames);
+            }
+        }
+
         private string getFolderNameForBuilding(Building obj)
         {
             string name = string.Empty;
