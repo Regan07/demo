@@ -34,7 +34,7 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<IDashboardServices, DashboardServices>();
             services.AddScoped<IUniMicroReportServices, UniMicroReportServices>();
-            services.AddScoped<IDocumentTemplateServices, DocumentTemplateServices>();
+            services.AddScoped<ISpireDocServices, SpireDocServices>();
             services.AddScoped<IProductServices, ProductServices>();
             services.AddScoped<ICustomerService, CustomerService>();
             services.AddScoped<IInvoiceServices, InvoiceServices>();
@@ -65,6 +65,7 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IHoursService, HoursService>();
             services.AddScoped<ICommonSettingService, CommonSettingService>();
             services.AddScoped<IBuildingServices, BuildingServices>();
+            services.AddScoped<IProjectServices, ProjectServices>();
             services.AddScoped<IApi1881Services, Api1881Services>();
 
             //NotificationsQueueEmail & HostedService services

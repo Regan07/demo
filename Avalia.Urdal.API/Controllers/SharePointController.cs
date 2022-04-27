@@ -484,7 +484,7 @@ namespace Avalia.Urdal.API.Controllers
         public ActionResult<SharePointDocument> CreateForOrder(
             [FromServices]IDBRepository<SharePointSetting> sharePointSettingRepo,
             [FromServices]IDBRepository<DocumentTemplate> templatesRepo,
-            [FromServices]IDocumentTemplateServices documentTemplateServices,
+            [FromServices]ISpireDocServices spireDocServices,
             [FromServices]ISharePointFolderServices sharePointFolderServices,
             [FromServices]IDBRepository<Order> orderRepository,
             int parent_id, int template_id, string folder_id,
@@ -507,7 +507,7 @@ namespace Avalia.Urdal.API.Controllers
                             values[item.Key] = item.Value;
                         }
                     }
-                    documentTemplateServices.ApplyTemplateValues(filePath, values);
+                    spireDocServices.ReplaceDocPlaceholdersWithValues(filePath, values);
                 }
                 if (string.IsNullOrEmpty(record.SharePoint_Id))
                 {
@@ -544,7 +544,7 @@ namespace Avalia.Urdal.API.Controllers
         public ActionResult<SharePointDocument> CreateForCustomer(
             [FromServices]IDBRepository<SharePointSetting> sharePointSettingRepo,
             [FromServices]IDBRepository<DocumentTemplate> templatesRepo,
-            [FromServices]IDocumentTemplateServices documentTemplateServices,
+            [FromServices]ISpireDocServices spireDocServices,
             [FromServices]IDBRepository<Customer> customerRepository,
             [FromServices]ISharePointFolderServices sharePointFolderServices,
             int parent_id, int template_id, string folder_id,
@@ -568,7 +568,7 @@ namespace Avalia.Urdal.API.Controllers
                             values[item.Key] = item.Value;
                         }
                     }
-                    documentTemplateServices.ApplyTemplateValues(filePath, values);
+                    spireDocServices.ReplaceDocPlaceholdersWithValues(filePath, values);
                 }
                 if (string.IsNullOrEmpty(record.SharePoint_Id))
                 {
@@ -605,7 +605,7 @@ namespace Avalia.Urdal.API.Controllers
         public ActionResult<SharePointDocument> CreateForEquipment(
             [FromServices]IDBRepository<SharePointSetting> sharePointSettingRepo,
             [FromServices]IDBRepository<DocumentTemplate> templatesRepo,
-            [FromServices]IDocumentTemplateServices documentTemplateServices,
+            [FromServices]ISpireDocServices spireDocServices,
             [FromServices]IDBRepository<Equipment> equipmentRepository,
             [FromServices]ISharePointFolderServices sharePointFolderServices,
             int parent_id, int template_id, string folder_id,
@@ -634,7 +634,7 @@ namespace Avalia.Urdal.API.Controllers
                         }
                     }
 
-                    documentTemplateServices.ApplyTemplateValues(filePath, values);
+                    spireDocServices.ReplaceDocPlaceholdersWithValues(filePath, values);
                 }
                 if (string.IsNullOrEmpty(record.SharePoint_Id))
                 {
