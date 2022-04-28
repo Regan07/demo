@@ -199,7 +199,7 @@ namespace Avalia.Urdal.API.Services.Customers
                         }
                         {
                             // Agreement Number
-                            model.Agreement_Number = cells[$"E{row}"].Text; ;
+                            model.Agreement_Number = cells[$"E{row}"].Text;
                         }
                         {
                             // Industry

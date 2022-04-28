@@ -398,6 +398,12 @@ namespace Avalia.Urdal.API.Controllers
                 bodyContent = bodyContent.Replace("{decline_link}", declineLink);
 
                 string subject = $"Vedlagt tilbud fra  {commonSetting.PartyName}";
+                if (!string.IsNullOrEmpty(model.Subject))
+                {
+                    subject = model.Subject;
+                }
+
+                bodyContent = bodyContent.Replace("{body_content}", model.Body);
 
                 var attachments = new List<AttachmentModel>();
                 AttachmentModel attachmentModel = new AttachmentModel() { OriginalFileName = Path.GetFileName(pdfPath), PhysicalPath = pdfPath };
