@@ -17,6 +17,14 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Customer> _customerRepository;
         private readonly IDBRepository<EquipmentModel> _equipmentModelRepository;
         private readonly IDBRepository<Building> _buildingsRepository;
+        private readonly IDBRepository<Order> _ordersRepository;
+        private readonly IDBRepository<Equipment> _equipmentRepo;
+        private readonly IDBRepository<ChemicalList> _chemicalListRepo;
+        private readonly IDBRepository<Expertise> _expertiseRepo;
+        private readonly IDBRepository<User> _usersRepo;
+        private readonly IDBRepository<Offer> _offersRepo;
+        private readonly IDBRepository<Project> _projectsRepo;
+        private readonly IDBRepository<Event> _eventsRepo;
 
         private int userId = 0;
 
@@ -26,7 +34,16 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<SharePointSetting> sharePointSettingRepository,
             IDBRepository<Customer> customerRepository,
             IDBRepository<EquipmentModel> equipmentModelRepository,
-            IDBRepository<Building> buildingsRepository)
+            IDBRepository<Building> buildingsRepository,
+            IDBRepository<Order> ordersRepository,
+            IDBRepository<Equipment> equipmentRepo,
+             IDBRepository<ChemicalList> chemicalListRepo,
+             IDBRepository<Expertise> expertiseRepo,
+             IDBRepository<User> usersRepo,
+             IDBRepository<Offer> offersRepo,
+             IDBRepository<Project> projectsRepo,
+             IDBRepository<Event> eventsRepo
+            )
         {
             _sharePointGraphServices = sharePointGraphServices;
             _authServices = authServices;
@@ -36,8 +53,126 @@ namespace Avalia.Urdal.API.Services
             _customerRepository = customerRepository;
             _equipmentModelRepository = equipmentModelRepository;
             _buildingsRepository = buildingsRepository;
+            _ordersRepository = ordersRepository;
+            _equipmentRepo = equipmentRepo;
+            _chemicalListRepo = chemicalListRepo;
+            _expertiseRepo = expertiseRepo;
+            _usersRepo = usersRepo;
+            _offersRepo = offersRepo;
+            _projectsRepo = projectsRepo;
+            _eventsRepo = eventsRepo;
 
             userId = _authServices.GetUserId();
+        }
+
+        public string GetRecordsSharePoinFoldertId(int module, int recordId)
+        {
+            string folderId = null;
+            if (module == 1)//Customer
+            {
+                var obj = _customerRepository.GetSingle(x => x.Id == recordId);
+                if (obj != null)
+                {
+                    obj = SyncCustomerFolder(obj);
+                    _customerRepository.Update(obj);
+                    folderId = obj.SharePoint_Id;
+                }
+            }
+            else if (module == 2)//Order
+            {
+                var obj = _ordersRepository.GetSingle(x => x.Id == recordId);
+                if (obj != null)
+                {
+                    obj = SyncOrderFolder(obj);
+                    _ordersRepository.Update(obj);
+                    folderId = obj.SharePoint_Id;
+                }
+            }
+            else if (module == 3)//Equipment
+            {
+                var obj = _equipmentRepo.GetSingle(x => x.Id == recordId);
+                if (obj != null)
+                {
+                    obj = SyncEquipmentFolder(obj);
+                    _equipmentRepo.Update(obj);
+                    folderId = obj.SharePoint_Id;
+                }
+            }
+            else if (module == 4)//Offer
+            {
+                var obj = _offersRepo.GetSingle(x => x.Id == recordId);
+                if (obj != null)
+                {
+                    obj = SyncOfferFolder(obj);
+                    _offersRepo.Update(obj);
+                    folderId = obj.SharePoint_Id;
+                }
+            }
+            else if (module == 5)//Project
+            {
+                var obj = _projectsRepo.GetSingle(x => x.Id == recordId);
+                if (obj != null)
+                {
+                    obj = SyncProjectFolder(obj);
+                    _projectsRepo.Update(obj);
+                    folderId = obj.SharePoint_Id;
+                }
+            }
+            else if (module == 6)//Employee
+            {
+                var obj = _usersRepo.GetSingle(x => x.Id == recordId);
+                if (obj != null)
+                {
+                    obj = SyncEmployeeFolder(obj);
+                    _usersRepo.Update(obj);
+                    folderId = obj.SharePoint_Id;
+                }
+            }
+            else if (module == 7)//Building
+            {
+                var obj = _buildingsRepository.GetSingle(x => x.Id == recordId);
+                if (obj != null)
+                {
+                    obj = SyncBuildingFolder(obj);
+                    _buildingsRepository.Update(obj);
+                    folderId = obj.SharePoint_Id;
+                }
+            }
+            else if (module == 8)//Event
+            {
+                var obj = _eventsRepo.GetSingle(x => x.Id == recordId);
+                if (obj != null)
+                {
+                    obj = SyncEventsFolder(obj);
+                    _eventsRepo.Update(obj);
+                    folderId = obj.SharePoint_Id;
+                }
+            }
+            else if (module == 9)//ChemicalList
+            {
+                var obj = _chemicalListRepo.GetSingle(x => x.Id == recordId);
+                if (obj != null)
+                {
+                    obj = SyncChemicalListFolder(obj);
+                    _chemicalListRepo.Update(obj);
+                    folderId = obj.SharePoint_Id;
+                }
+            }
+            else if (module == 10)//Expertise
+            {
+                var obj = _expertiseRepo.GetSingle(x => x.Id == recordId);
+                if (obj != null)
+                {
+                    obj = SyncExpertiseFolder(obj);
+                    _expertiseRepo.Update(obj);
+                    folderId = obj.SharePoint_Id;
+                }
+            }
+            else if (module == 11)// HSE
+            {
+                folderId = findHseBaseFolderId();
+            }
+            return folderId;
         }
 
         public Order SyncOrderFolder(Order obj)

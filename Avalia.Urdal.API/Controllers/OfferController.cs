@@ -330,6 +330,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<CommonSetting> commonSettingRepository,
             [FromServices] IAdminDBRepository<Tenant> tenantsRepository, 
             [FromServices] IDBRepository<SystemConfiguration> systemConfigurationRepository,
+            [FromServices] ISharePointGraphServices sharePointGraphServices,
             OfferSendModel model)
         {
             var obj = _offerRepository.GetSingle(x => x.Id == model.OfferId);
@@ -397,11 +398,39 @@ namespace Avalia.Urdal.API.Controllers
                 bodyContent = bodyContent.Replace("{decline_link}", declineLink);
 
                 string subject = $"Vedlagt tilbud fra  {commonSetting.PartyName}";
+                if (!string.IsNullOrEmpty(model.Subject))
+                {
+                    subject = model.Subject;
+                }
+
+                bodyContent = bodyContent.Replace("{body_content}", model.Body);
+
+                var attachments = new List<AttachmentModel>();
                 AttachmentModel attachmentModel = new AttachmentModel() { OriginalFileName = Path.GetFileName(pdfPath), PhysicalPath = pdfPath };
+                attachments.Add(attachmentModel);
+
                 var smtpConfiguration = smtpMailboxServices.GetSmtpConfiguration();
 
-                MailSender.SendMailAsync(smtpConfiguration, smtpConfiguration.From, new List<string> { customerObj.Email }, null, null,
-                                subject, bodyContent, new List<AttachmentModel> { attachmentModel });
+                //include the attachments from sharepoint
+                if (!string.IsNullOrEmpty(obj.SharePoint_Id))
+                {
+                    var documents = sharePointGraphServices.GetChildrenDocuments(obj.SharePoint_Id);
+                    if(documents != null && documents.Count > 0)
+                    {
+                        foreach (var document in documents)
+                        {
+                            var docPath = sharePointGraphServices.DownloadFile(document.Id);
+                            if (System.IO.File.Exists(docPath))
+                            {
+                                AttachmentModel spAttachment = new AttachmentModel() { OriginalFileName = Path.GetFileName(docPath), PhysicalPath = docPath };
+                                attachments.Add(spAttachment);
+                            }
+                        }
+                    }
+                }
+
+                MailSender.SendMailAsync(smtpConfiguration, smtpConfiguration.From, model.To, null, null,
+                                subject, bodyContent, attachments);
 
                 obj.Status = Constants.OFFER_STATE_SENT;
                 obj.IsUserActionSubmitted = null;

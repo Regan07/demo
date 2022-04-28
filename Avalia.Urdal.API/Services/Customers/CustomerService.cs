@@ -16,14 +16,22 @@ namespace Avalia.Urdal.API.Services.Customers
     public class CustomerService: ICustomerService
     {
         private readonly IDBRepository<Customer> _customerRepository;
-        private readonly IDBRepository<CustomerAddress> _contactAddressRepository;
+        private readonly IDBRepository<CustomerAddress> _customerAddressRepository;
+        private readonly IDBRepository<Building> _buildingsRepository;
+        private readonly IDBRepository<CustomerBuilding> _customerBuildingsRepository;
         private readonly IDBRepository<Contact> _contactRepository;
         private readonly ISyncForIntegrations _syncForIntegrations;
-        public CustomerService(IDBRepository<Customer> customerRepository, IDBRepository<CustomerAddress> contactAddressRepository
-            , ISyncForIntegrations syncForIntegrations, IDBRepository<Contact> contactRepository)
+        public CustomerService(IDBRepository<Customer> customerRepository, 
+            IDBRepository<CustomerAddress> customerAddressRepository,
+            IDBRepository<Building> buildingsRepository,
+            IDBRepository<CustomerBuilding> customerBuildingsRepository,
+            ISyncForIntegrations syncForIntegrations, 
+            IDBRepository<Contact> contactRepository)
         {
             _customerRepository = customerRepository;
-            _contactAddressRepository=contactAddressRepository;
+            _customerAddressRepository = customerAddressRepository;
+            _buildingsRepository = buildingsRepository;
+            _customerBuildingsRepository = customerBuildingsRepository;
             _syncForIntegrations = syncForIntegrations;
             _contactRepository = contactRepository;
         }
@@ -160,8 +168,8 @@ namespace Avalia.Urdal.API.Services.Customers
                 {
                     row++;
                     var id = cells[$"A{row}"].Text;
-                    // string name = cells[$"B{row}"].Text;
-                    if (!string.IsNullOrEmpty(id))
+                    string name = cells[$"B{row}"].Text;
+                    if (!string.IsNullOrEmpty(name))
                     {
                         Customer model = new Customer();
                         {
@@ -191,7 +199,7 @@ namespace Avalia.Urdal.API.Services.Customers
                         }
                         {
                             // Agreement Number
-                            model.Agreement_Number = cells[$"E{row}"].Text; ;
+                            model.Agreement_Number = cells[$"E{row}"].Text;
                         }
                         {
                             // Industry
@@ -346,6 +354,8 @@ namespace Avalia.Urdal.API.Services.Customers
                     if (existingObj.Id == 0)
                     {
                         existingObj = _customerRepository.Add(existingObj);
+
+                        CreateMainAddressAndFacilityAddress(existingObj);
                     }
                     else
                     {
@@ -359,7 +369,7 @@ namespace Avalia.Urdal.API.Services.Customers
                     catch { }
 
                     
-                    var _address= _contactAddressRepository.GetMultiple(x => x.Address1 == item.Address && x.PostCode == item.PostCode && x.Customer_Id == existingObj.Id).FirstOrDefault() ;
+                    var _address= _customerAddressRepository.GetMultiple(x => x.Address1 == item.Address && x.PostCode == item.PostCode && x.Customer_Id == existingObj.Id).FirstOrDefault() ;
 
                    
                      
@@ -374,10 +384,11 @@ namespace Avalia.Urdal.API.Services.Customers
                     if (_address.Id == 0)
                     {
                         _address.Type = 1;
-                        _address = _contactAddressRepository.Add(_address);
+                        _address = _customerAddressRepository.Add(_address);
+
                     } else
                     {
-                        _contactAddressRepository.Update(_address);
+                        _customerAddressRepository.Update(_address);
                     }
                     //sync to integrations
                     try
@@ -442,6 +453,33 @@ namespace Avalia.Urdal.API.Services.Customers
             }
 
             return maxNumber;
+        }
+
+        public void CreateMainAddressAndFacilityAddress(Customer customer)
+        {
+            if (!string.IsNullOrEmpty(customer.Address))
+            {
+                //need to add main address
+                CustomerAddress customerAddress = new CustomerAddress();
+                customerAddress.Address1 = customer.Address;
+                customerAddress.PostCode = customer.PostCode;
+                customerAddress.City = customer.City;
+                customerAddress.IsMain = true;
+                customerAddress.Customer_Id = customer.Id;
+                customerAddress = _customerAddressRepository.Add(customerAddress);
+
+                //need to add main address as facility address
+                Building building = new Building();
+                building.Address = customer.Address;
+                building.City = customer.City;
+                building.Zip = customer.PostCode;
+                building = _buildingsRepository.Add(building);
+
+                CustomerBuilding customerBuilding = new CustomerBuilding();
+                customerBuilding.Customer_Id = customer.Id;
+                customerBuilding.Building_Id = building.Id;
+                _customerBuildingsRepository.Add(customerBuilding);
+            }
         }
     }
 }

@@ -1,0 +1,1 @@
+﻿ Update [Order] Set Address = (Select CONCAT(Customer.Address, ',', Customer.PostCode, ',', Customer.City) FROM Customer WHERE Customer.Id = [Order].CustomerId) WHERE Address is null

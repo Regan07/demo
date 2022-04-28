@@ -167,18 +167,20 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         public ActionResult<Product> Post([FromServices] IProductServices productServices, 
+            [FromServices] IAuthServices authServices, 
                                         Product obj)
         {
             // sync to integrations
             obj = _syncForIntegrations.On_ProductCreate(obj);
             var newObj = _dBRepository.Add(obj);
             // create price history
-            productServices.HandlePriceHistoryUpdateOnProductUpdate(null, newObj);
+            productServices.HandlePriceHistoryUpdateOnProductUpdate(null, newObj, authServices.GetUserId());
             return newObj;
         }
 
         [HttpPut("{id}")]
         public ActionResult<Product> Put([FromServices] IProductServices productServices,
+            [FromServices] IAuthServices authServices,
             int id, [FromBody] Dictionary<string, object> parameters)
         {
             var obj = _dBRepository.GetById(id);
@@ -187,7 +189,7 @@ namespace Avalia.Urdal.API.Controllers
                 var oldObj = CommonHelper.Clone(obj);
                 var newObj = _dBRepository.Update(obj, parameters);
                 // updating price history
-                productServices.HandlePriceHistoryUpdateOnProductUpdate(oldObj, newObj);
+                productServices.HandlePriceHistoryUpdateOnProductUpdate(oldObj, newObj, authServices.GetUserId());
                 //sync for integrations
                 newObj = _syncForIntegrations.On_ProductUpdate(newObj);
                 return newObj;

@@ -240,8 +240,8 @@ namespace Avalia.Urdal.API.Controllers
                         viewModel.EmployeeId = 0;
                         viewModel.OrderId = order.Id;
                         viewModel.DateOn = item.Date;
-                        viewModel.StartAt = "07:00";
-                        viewModel.EndAt = "15:00";
+                        viewModel.StartAt = !string.IsNullOrEmpty(order.StartAt) ? order.StartAt : "07:00";
+                        viewModel.EndAt = !string.IsNullOrEmpty(order.EndAt) ? order.EndAt : "15:00";
                         viewModel.OrderName = order.Name ?? String.Empty;
                         if (order.Number != null)
                         {
@@ -308,8 +308,10 @@ namespace Avalia.Urdal.API.Controllers
                         {
                             //need to construct 
                             viewModel.DateOn = item.Date;
-                            viewModel.StartAt = "07:00";
-                            viewModel.EndAt = "15:00";
+
+                            viewModel.StartAt = !string.IsNullOrEmpty(order.StartAt) ? order.StartAt : "07:00";
+                            viewModel.EndAt = !string.IsNullOrEmpty(order.EndAt) ? order.EndAt : "15:00";
+                            
                             viewModel.OrderId = order.Id;
                             viewModel.EmployeeId = user.Id;
 

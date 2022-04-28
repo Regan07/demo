@@ -822,10 +822,6 @@ namespace Avalia.Urdal.API.Controllers
                         }
                     }
                 }
-
-
-
-
             }
             //Get AttachmentFiles
             var _attachmentFiles = GetInvoiceAttachmentFile(id);

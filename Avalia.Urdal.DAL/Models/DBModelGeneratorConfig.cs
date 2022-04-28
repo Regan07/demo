@@ -1693,6 +1693,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? ChecklistDefaultId { get; set; }
         public virtual string CustomerEmail { get; set; }
         public virtual string CustomerPhone { get; set; }
+        public virtual string StartAt { get; set; }
+        public virtual string EndAt { get; set; }
     }
 
     /// <summary>
