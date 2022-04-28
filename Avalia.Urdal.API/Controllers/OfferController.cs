@@ -373,11 +373,6 @@ namespace Avalia.Urdal.API.Controllers
                     customerName = customerObj.Name;
                 }
 
-                if (customerObj == null || string.IsNullOrEmpty(customerObj.Email))
-                {
-                    throw new Exception("No email found to send offer!");
-                }
-
                 string webUrl = _configuration["WebUrl"];
 
                 var mailBodyFilePath = Path.Combine(_hostingEnvironment.WebRootPath, "MailTemplates", "OfferMailBody.txt");
