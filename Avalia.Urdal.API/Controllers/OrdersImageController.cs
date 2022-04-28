@@ -56,7 +56,13 @@ namespace Avalia.Urdal.API.Controllers
         {
             try
             {
-                return _dBProcedureRepository.GetOrderImages(filter);
+                var result = _dBProcedureRepository.GetOrderImages(filter);
+                
+                if (result != null && result.Count > 0)
+                {
+                    result = result.OrderByDescending(x => x.Id).ToList();
+                }
+                return result;
             }
             catch (Exception ex)
             {
