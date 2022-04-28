@@ -429,7 +429,7 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
 
-                MailSender.SendMailAsync(smtpConfiguration, smtpConfiguration.From, new List<string> { customerObj.Email }, null, null,
+                MailSender.SendMailAsync(smtpConfiguration, smtpConfiguration.From, model.To, null, null,
                                 subject, bodyContent, attachments);
 
                 obj.Status = Constants.OFFER_STATE_SENT;
