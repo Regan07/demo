@@ -303,8 +303,6 @@ namespace Avalia.Urdal.API.Controllers
                 bool _result = false;
                 var files = Request.Form.Files;
 
-                string filename = Request.Form["file_name"];
-
                 OrderImage ordImage = new OrderImage();
                 ordImage.Order_Id = Convert.ToInt32(Request.Form["order_id"]);
                 if (files != null && files.Count > 0)
@@ -314,7 +312,7 @@ namespace Avalia.Urdal.API.Controllers
                         string fileExtension = Path.GetExtension(file.FileName);
 
                         ordImage.ImageType = fileExtension;
-                        ordImage.File_Name = filename;
+                        ordImage.File_Name = file.FileName;
                         string filePath = this.GetPathAndFilename(ordImage.Order_Id.ToString(), DateTime.Now.ToString("yyyyMMddHHmmssfff") + fileExtension);
                         using (var stream = file.OpenReadStream())
                         {
