@@ -6,7 +6,7 @@
 // 
 //     Connection String Name: `EntityGeneration`
 //     Provider:               `System.Data.SqlClient`
-//     Connection String:      `Server=DESKTOP-B9TCMDF\SQLEXPRESS;initial catalog=Urdal;integrated security=true;`
+//     Connection String:      `Server=AKASH-J;initial catalog=Urdal;integrated security=true;`
 //     Include Views:          `True`
 
 namespace Avalia.Urdal.DAL.Models
@@ -413,18 +413,16 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
-    /// A class which represents the EquipmentProduct table.
+    /// A class which represents the Permission table.
     /// </summary>
-    [Table("EquipmentProduct", Schema = "dbo")]
-    public partial class EquipmentProduct
+    [Table("Permission", Schema = "dbo")]
+    public partial class Permission
     {
         [Key]
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
         public virtual int Id { get; set; }
-        public virtual int Equipment_Id { get; set; }
-        public virtual int ProductId { get; set; }
-        public virtual float? Qty { get; set; }
-        public virtual string Comments { get; set; }
+        public virtual int RoleId { get; set; }
+        public virtual string Action { get; set; }
     }
 
     /// <summary>
@@ -438,6 +436,21 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Id { get; set; }
         public virtual int UserId { get; set; }
         public virtual string FilePath { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the EquipmentProduct table.
+    /// </summary>
+    [Table("EquipmentProduct", Schema = "dbo")]
+    public partial class EquipmentProduct
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int Equipment_Id { get; set; }
+        public virtual int ProductId { get; set; }
+        public virtual float? Qty { get; set; }
+        public virtual string Comments { get; set; }
     }
 
     /// <summary>
@@ -598,6 +611,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? Planned_Visit { get; set; }
         public virtual int? ServiceInterval { get; set; }
         public virtual DateTime? Last_visit { get; set; }
+        public virtual int? Checklist_Template_Id { get; set; }
     }
 
     /// <summary>
@@ -698,6 +712,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Company_Day_Start_Time { get; set; }
         public virtual string Company_Day_End_Time { get; set; }
         public virtual bool? HasProjectModule { get; set; }
+        public virtual string Admin_Message { get; set; }
+        public virtual bool? Show_Admin_Message { get; set; }
     }
 
     /// <summary>
@@ -1742,23 +1758,6 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
-    /// A class which represents the ProductPriceHistory table.
-    /// </summary>
-    [Table("ProductPriceHistory", Schema = "dbo")]
-    public partial class ProductPriceHistory
-    {
-        [Key]
-        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-        public virtual int Id { get; set; }
-        public virtual int ProductId { get; set; }
-        public virtual string WayOfUpdate { get; set; }
-        public virtual double? SalePrice { get; set; }
-        public virtual double? NetPrice { get; set; }
-        public virtual DateTime? DateOn { get; set; }
-        public virtual int UpdatedBy { get; set; }
-    }
-
-    /// <summary>
     /// A class which represents the OrderChecklist table.
     /// </summary>
     [Table("OrderChecklist", Schema = "dbo")]
@@ -2102,16 +2101,20 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
-    /// A class which represents the Permission table.
+    /// A class which represents the ProductPriceHistory table.
     /// </summary>
-    [Table("Permission", Schema = "dbo")]
-    public partial class Permission
+    [Table("ProductPriceHistory", Schema = "dbo")]
+    public partial class ProductPriceHistory
     {
         [Key]
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
         public virtual int Id { get; set; }
-        public virtual int RoleId { get; set; }
-        public virtual string Action { get; set; }
+        public virtual int ProductId { get; set; }
+        public virtual string WayOfUpdate { get; set; }
+        public virtual double? SalePrice { get; set; }
+        public virtual double? NetPrice { get; set; }
+        public virtual DateTime? DateOn { get; set; }
+        public virtual int UpdatedBy { get; set; }
     }
 
     /// <summary>
