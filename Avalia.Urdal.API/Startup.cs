@@ -24,6 +24,7 @@ using Avalia.Urdal.API.Services.CronJobs;
 using Avalia.Urdal.API.Models.CoBuilder.Configurations;
 using Avalia.Urdal.API.ServiceRegistrations;
 using Avalia.Urdal.DAL.Interfaces;
+using Microsoft.AspNetCore.Http.Features;
 //using Quartz;
 
 namespace Avalia.Urdal.API
@@ -56,6 +57,11 @@ namespace Avalia.Urdal.API
                 options.AddPolicy("CORS", corsPolicyBuilder => corsPolicyBuilder.AllowAnyOrigin()
                     .AllowAnyMethod()
                     .AllowAnyHeader());
+            });
+
+            services.Configure<FormOptions>(options =>
+            {
+                options.MemoryBufferThreshold = Int32.MaxValue;
             });
 
             //AUTH
