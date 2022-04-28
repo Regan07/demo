@@ -442,7 +442,7 @@ namespace Avalia.Urdal.API.Services
                 },
                 AdditionalData = new Dictionary<string, object>()
                 {
-                    {"@microsoft.graph.conflictBehavior", "rename"}
+                    {"@microsoft.graph.conflictBehavior", "replace"}
                 }
             };
             var newFolder = _graphClient.Sites[_siteId].Lists[_listId].Drive.Items[parent_id].Children.Request().AddAsync(driveItem).Result;
@@ -725,15 +725,17 @@ namespace Avalia.Urdal.API.Services
                 parent_id = _baseFolderId;
             }
 
-            var items = _graphClient.Sites[_siteId].Lists[_listId].Drive.Items[parent_id].Children.Request().GetAsync().Result;
-            if (items != null)
-            {
-                var foundFolder = items.FirstOrDefault(x => x.Name == name);
-                if (foundFolder != null)
-                {
-                    return mapFolderToModel(foundFolder);
-                }
-            }
+            //this part is not needed
+
+            //var items = _graphClient.Sites[_siteId].Lists[_listId].Drive.Items[parent_id].Children.Request().GetAsync().Result;
+            //if (items != null)
+            //{
+            //    var foundFolder = items.FirstOrDefault(x => x.Name == name);
+            //    if (foundFolder != null)
+            //    {
+            //        return mapFolderToModel(foundFolder);
+            //    }
+            //}
 
             return CreateFolder(parent_id, name);
         }
@@ -780,7 +782,7 @@ namespace Avalia.Urdal.API.Services
                                 },
                                 AdditionalData = new Dictionary<string, object>()
                                 {
-                                    {"@microsoft.graph.conflictBehavior", "rename"}
+                                    {"@microsoft.graph.conflictBehavior", "replace"}
                                 }
                             };
                             var addEventRequest = _graphClient.Sites[_siteId].Lists[_listId].Drive.Items[parent_id].Children.Request().GetHttpRequestMessage();
@@ -813,7 +815,7 @@ namespace Avalia.Urdal.API.Services
                         },
                         AdditionalData = new Dictionary<string, object>()
                     {
-                        {"@microsoft.graph.conflictBehavior", "rename"}
+                        {"@microsoft.graph.conflictBehavior", "replace"}
                     }
                     };
                     var addEventRequest = _graphClient.Sites[_siteId].Lists[_listId].Drive.Items[parent_id].Children.Request().GetHttpRequestMessage();

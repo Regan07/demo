@@ -114,6 +114,7 @@ namespace Avalia.Urdal.API.Controllers
                 customerAddress.PostCode = newObj.PostCode;
                 customerAddress.City = newObj.City;
                 customerAddress.IsMain = true;
+                customerAddress.Customer_Id = newObj.Id;
                 customerAddress = customerAddressRepository.Add(customerAddress);
 
                 //need to add main address as facility address
