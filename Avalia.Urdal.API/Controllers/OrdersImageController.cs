@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Drawing;
+using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
 using System.Globalization;
 using System.IO;
@@ -62,6 +63,16 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     result = result.OrderByDescending(x => x.Id).ToList();
                 }
+
+                /*try
+                {
+                    string src = @"C:\Users\ProcessDrive\Downloads\pexels-pixabay-235986.jpg"; //source image location
+                    string outDir = @"C:\Temp\result.png";
+
+                    Compressimage(src, outDir);  //main progress to compress image
+
+                } catch { }*/
+
                 return result;
             }
             catch (Exception ex)
@@ -70,6 +81,89 @@ namespace Avalia.Urdal.API.Controllers
                 throw;
             }
 
+        }
+
+        public static void Compressimage(string source, string targetPath)
+        {
+            try
+            {
+                Stream sourcePath = new FileStream(source, FileMode.OpenOrCreate);
+                using (var image = Image.FromStream(sourcePath))
+                {
+                    float maxHeight = 900;
+                    float maxWidth = 900;
+                    int newWidth;
+                    int newHeight;
+                    string extension;
+                    Bitmap originalBMP = new Bitmap(sourcePath);
+                    int originalWidth = originalBMP.Width;
+                    int originalHeight = originalBMP.Height;
+
+                    if (originalWidth > maxWidth || originalHeight > maxHeight)
+                    {
+
+                        // To preserve the aspect ratio  
+                        float ratioX = (float)maxWidth / (float)originalWidth;
+                        float ratioY = (float)maxHeight / (float)originalHeight;
+                        float ratio = Math.Min(ratioX, ratioY);
+                        newWidth = (int)(originalWidth * ratio);
+                        newHeight = (int)(originalHeight * ratio);
+                    }
+                    else
+                    {
+                        newWidth = (int)originalWidth;
+                        newHeight = (int)originalHeight;
+
+                    }
+                    Bitmap bitMAP1 = new Bitmap(originalBMP, newWidth, newHeight);
+                    Graphics imgGraph = Graphics.FromImage(bitMAP1);
+                    extension = Path.GetExtension(targetPath);
+                    if (new List<string> { ".png", ".gif", ".jpg" }.Contains(extension))
+                    {
+                        imgGraph.SmoothingMode = SmoothingMode.AntiAlias;
+                        imgGraph.InterpolationMode = InterpolationMode.HighQualityBicubic;
+                        imgGraph.DrawImage(originalBMP, 0, 0, newWidth, newHeight);
+
+                        if (extension == ".jpg")
+                        {
+                            ImageCodecInfo jpgEncoder = GetEncoder(ImageFormat.Jpeg);
+                            System.Drawing.Imaging.Encoder myEncoder = System.Drawing.Imaging.Encoder.Quality;
+                            EncoderParameters myEncoderParameters = new EncoderParameters(1);
+                            EncoderParameter myEncoderParameter = new EncoderParameter(myEncoder, 50); // 50 - compression level, level 0 - 100
+                            myEncoderParameters.Param[0] = myEncoderParameter;
+                            bitMAP1.Save(targetPath, jpgEncoder, myEncoderParameters);
+                        } else
+                        {
+                            bitMAP1.Save(targetPath, image.RawFormat);
+                        }
+
+                        bitMAP1.Dispose();
+                        imgGraph.Dispose();
+                        originalBMP.Dispose();
+                    }
+                }
+
+            }
+            catch (Exception)
+            {
+                throw;
+
+            }
+        }
+
+        public static ImageCodecInfo GetEncoder(ImageFormat format)
+        {
+
+            ImageCodecInfo[] codecs = ImageCodecInfo.GetImageDecoders();
+
+            foreach (ImageCodecInfo codec in codecs)
+            {
+                if (codec.FormatID == format.Guid)
+                {
+                    return codec;
+                }
+            }
+            return null;
         }
 
         [HttpGet("{id}")]
