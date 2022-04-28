@@ -377,8 +377,11 @@ namespace Avalia.Urdal.API.Services
                         folderNames.Add(name);
                     }
                 }
-                var moduleFolderId = getEquipmentBaseFolder();
-                _sharePointGraphServices.FindOrCreateFolders(moduleFolderId, folderNames);
+                if (folderNames.Count > 0)
+                { 
+                    var moduleFolderId = getEquipmentBaseFolder();
+                    _sharePointGraphServices.FindOrCreateFolders(moduleFolderId, folderNames);
+                }
             }
         }
 
@@ -396,8 +399,11 @@ namespace Avalia.Urdal.API.Services
                         folderNames.Add(name);
                     }
                 }
-                var moduleFolderId = getProjectBaseFolder();
-                _sharePointGraphServices.FindOrCreateFolders(moduleFolderId, folderNames);
+                if (folderNames.Count > 0)
+                {
+                    var moduleFolderId = getProjectBaseFolder();
+                    _sharePointGraphServices.FindOrCreateFolders(moduleFolderId, folderNames);
+                }
             }
         }
 
