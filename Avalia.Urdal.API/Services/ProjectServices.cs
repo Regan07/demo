@@ -236,7 +236,7 @@ namespace Avalia.Urdal.API.Services
             }
 
             //sync to sharepoint
-            _sharePointFolderServices.BulkSyncProjectFolders(resultSet);
+            Task.Run(() => { _sharePointFolderServices.BulkSyncProjectFolders(resultSet); });
             // sync to sharepoint
             //Task.Run(() => {
             //    resultSet.ForEach(x => {
@@ -244,8 +244,6 @@ namespace Avalia.Urdal.API.Services
             //        {
             //            // sync for integration
             //            _syncForIntegrations.On_ProjectUpdate(x);
-            //            // sync for sharepoint
-            //            _sharePointFolderServices.SyncProjectFolder(x);
             //        } catch
             //        {
             //            //
