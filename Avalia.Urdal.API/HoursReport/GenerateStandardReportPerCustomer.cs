@@ -270,6 +270,11 @@ namespace Avalia.Urdal.API.TimeSheetReportServices
                                         break;
                                 }
 
+                                if (reportHeaders.Find(x => columns.Contains(x)) == reportHeaders[i])
+                                {
+                                    value = $"Total:  {value}";
+                                }
+
                                 worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Value = value;
                                 excelColumnIndex++;
                             }
