@@ -17,8 +17,8 @@ namespace Avalia.Urdal.DTO
         public List<int> AbsenceTypes { get; set; }
         public List<string> Status { get; set; }//'not_delivered', 'delivered', 'not_approved', 'approved'
         public string VisibleFileName { get; set; }
-
         public bool ShowInvoiceGreaterThanHours { get; set; }
         public bool ShowInvoiceLessThanHours { get; set; }
+        public List<string> Columns { get; set; }
     }
 }
