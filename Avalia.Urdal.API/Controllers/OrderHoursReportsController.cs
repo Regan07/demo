@@ -33,6 +33,9 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBProcedureRepository _dBProcedureRepository;
         private readonly IConfiguration _configuration;
 
+        // report header order must be same as web
+        private readonly List<string> _reportHeaders = new List<string>() { "worktypename", "employeename", "ordernumber", "start_date", "amount", "to_invoice", "state_name", "comments", "updatedbyinitial", "invoicesetbyinitial" };
+
         public OrderHoursReportsController(IDBRepository<Order> dBRepository,
            IDBProcedureRepository dBProcedureRepository,
            IDBRepository<User> userRepository,
@@ -149,6 +152,8 @@ namespace Avalia.Urdal.API.Controllers
             }
             return report;
         }
+
+
         private List<HourReportsByEmployee> GetStandardReportResultPerEmployee(OrderHourReportFilter filter)
         {
             List<HourReportsByEmployee> report = new List<HourReportsByEmployee>();
@@ -349,7 +354,7 @@ namespace Avalia.Urdal.API.Controllers
             }
             else
             {
-                reportFile = generator.GenerateWithDetails(records);
+                reportFile = generator.GenerateWithDetails(records, _reportHeaders, filter.Columns);
             }
             return reportFile;
         }
@@ -364,7 +369,7 @@ namespace Avalia.Urdal.API.Controllers
             }
             else
             {
-                reportFile = generator.GenerateWithDetails(records);
+                reportFile = generator.GenerateWithDetails(records, _reportHeaders, filter.Columns);
             }
             return reportFile;
         }
@@ -379,7 +384,7 @@ namespace Avalia.Urdal.API.Controllers
             }
             else
             {
-                reportFile = generator.GenerateWithDetails(records);
+                reportFile = generator.GenerateWithDetails(records, _reportHeaders, filter.Columns);
             }
             return reportFile;
         }
