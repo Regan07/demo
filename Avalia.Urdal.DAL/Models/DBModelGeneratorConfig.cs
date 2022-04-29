@@ -611,7 +611,6 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? Planned_Visit { get; set; }
         public virtual int? ServiceInterval { get; set; }
         public virtual DateTime? Last_visit { get; set; }
-        public virtual int? Checklist_Template_Id { get; set; }
     }
 
     /// <summary>

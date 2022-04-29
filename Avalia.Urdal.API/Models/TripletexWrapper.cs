@@ -89,6 +89,11 @@ namespace Avalia.Urdal.API.Models
         //public TripletexContact contact { get; set; }
     }
 
+    public class TripletexProjectWithContact : TripletexProject
+    {
+        public TripletexEntity contact { get; set; }
+    }
+
     public class TripletexRecordId
     {
         public int id { get; set; }
