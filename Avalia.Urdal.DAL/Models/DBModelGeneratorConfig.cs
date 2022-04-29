@@ -1710,6 +1710,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string CustomerPhone { get; set; }
         public virtual string StartAt { get; set; }
         public virtual string EndAt { get; set; }
+        public virtual bool? Ask_Customer_During_Invoice { get; set; }
     }
 
     /// <summary>
