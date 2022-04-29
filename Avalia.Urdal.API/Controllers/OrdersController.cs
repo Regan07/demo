@@ -870,6 +870,10 @@ namespace Avalia.Urdal.API.Controllers
                     obj.ProjectLead_Id = _authServices.GetUserId();
 
                     var _mainCustomer = customerBuildingRepository.GetMultiple(x => x.Building_Id == item.Id && x.IsMainContact == true).FirstOrDefault();
+                    if(_mainCustomer == null)
+                    {
+                        _mainCustomer = customerBuildingRepository.GetMultiple(x => x.Building_Id == item.Id).FirstOrDefault();
+                    }
                     if (_mainCustomer != null)
                     {
                         obj.CustomerId = _mainCustomer.Customer_Id;
