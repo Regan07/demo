@@ -24,14 +24,16 @@ namespace Avalia.Urdal.API.Helpers
             //{
             //    customerAccNo = customerAccNo.Substring(0, customerAccLength);
             //}
-            int invoiceNumLength = 9;
-            invoiceNumber = invoiceNumber.PadRight(invoiceNumLength, '0');//11.4.2022 CHANGING THE KID NUMBER GENERATION WITH JUST 0s AS SUGGESTED BY KENT #14456
-            if (invoiceNumber.Length > invoiceNumLength)
-            {
-                invoiceNumber = invoiceNumber.Substring(0, invoiceNumLength);
-            }
+            //int invoiceNumLength = 9;
+
+            //invoiceNumber = invoiceNumber.PadRight(invoiceNumLength, '0');//11.4.2022 CHANGING THE KID NUMBER GENERATION WITH JUST 0s AS SUGGESTED BY KENT #14456
+            //if (invoiceNumber.Length > invoiceNumLength)
+            //{
+            //    invoiceNumber = invoiceNumber.Substring(0, invoiceNumLength);
+            //}
             //invoiceNumber = customerAccNo + invoiceNumber;//as informed by Vitali on 30.8.2021, task#11795
 
+            invoiceNumber = invoiceNumber + "1";//as informed by Kent on 30.4.22
             var value = checkKidDigit(invoiceNumber);
             invoiceNumber = invoiceNumber + value;
             return invoiceNumber;
