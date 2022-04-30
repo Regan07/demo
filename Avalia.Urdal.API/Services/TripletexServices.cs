@@ -605,6 +605,7 @@ namespace Avalia.Urdal.API.Services
                 project.Tripletex_Url = item.url;
 
                 project.Status = 2;
+                project.Description = item.description;
                 
                 if(item.contact != null)
                 {
