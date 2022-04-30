@@ -763,12 +763,13 @@ namespace Avalia.Urdal.API.Services
             {
                 throw new Exception("Tripletex authentication failed!");
             }
-            var products = getRecordsFromTripletex(token, url, 0, _fetchTripletexRecordsCount, new List<TripletexProduct>());
+            var allCustomers = _customerRepository.GetAll();
+            var products = getRecordsFromTripletex(token, url, 0, _fetchTripletexRecordsCount, new List<TripletexSupplierProduct>());
             if (products != null && products.Count > 0)
             {
                 foreach (var item in products)
                 {
-                    SyncProductFromTripletex(item);
+                    SyncProductFromTripletex(item, allCustomers);
                 }
             }
         }
@@ -931,7 +932,7 @@ namespace Avalia.Urdal.API.Services
             return tripletexProduct;
         }
 
-        public void SyncProductFromTripletex(TripletexProduct tripletexObj)
+        public void SyncProductFromTripletex(TripletexSupplierProduct tripletexObj, List<Customer> allCustomers)
         {
             var getAllUnits = _productUnitsRepository.GetAll();
             var getDefaultProductGroup = _productGroupsRepository.GetSingle(x => x.IsDefault ?? false);
@@ -983,6 +984,19 @@ namespace Avalia.Urdal.API.Services
             {
                 productObj.Group_Id = getDefaultProductGroup.Id;
             }
+
+            if(tripletexObj.supplier != null)
+            {
+                var supplierObj = allCustomers.FirstOrDefault(x => x.Tripletex_Id != null && x.Tripletex_Id == tripletexObj.supplier.id.ToString());
+                if(supplierObj != null)
+                {
+                    productObj.Supplier_Id = supplierObj.Id;
+                    productObj.Tripletex_Supplier_Id = tripletexObj.supplier.id.ToString();
+                    productObj.Tripletex_Supplier_Url = tripletexObj.supplier.url;
+                }
+            }
+            productObj.ProductTax_Id = 1;//comment it after importing
+
             if (productObj.Id == 0)
             {
                 productObj = _productsRepository.Add(productObj);

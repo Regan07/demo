@@ -1,6 +1,7 @@
 ﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.DAL.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Newtonsoft.Json;
@@ -150,7 +151,7 @@ namespace Avalia.Urdal.API.Controllers
                 if (!string.IsNullOrEmpty(strVal))
                 {
                     Task.Run(() => _tripletexServices.SyncAllUnitFromTripletex());
-                    _tripletexServices.SyncProductFromTripletex(JsonConvert.DeserializeObject<TripletexProduct>(strVal));
+                    _tripletexServices.SyncProductFromTripletex(JsonConvert.DeserializeObject<TripletexSupplierProduct>(strVal), new List<Customer>());
                 }
             }
             return true;
