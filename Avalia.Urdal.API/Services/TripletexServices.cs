@@ -1726,6 +1726,33 @@ namespace Avalia.Urdal.API.Services
 
         #endregion
 
+        public void SyncAllEmployees()
+        {
+            string url = tripletexConfiguration.Api_Url + "/employee";
+            var token = GetSessionToken(0);
+            if (string.IsNullOrEmpty(token))
+            {
+                throw new Exception("Tripletex authentication failed!");
+            }
+            var employees = getRecordsFromTripletex(token, url, 0, _fetchTripletexRecordsCount, new List<TripletexEmployee>());
+            var users = _usersRepository.GetAll();
+            foreach (var employee in employees)
+            {
+                if(employee.email != null)
+                {
+                    var userObj = users.FirstOrDefault(x => x.Email != null && x.Email.Trim().ToLower() == employee.email.Trim().ToLower());
+                    if(userObj != null)
+                    {
+                        userObj.Tripletex_Id = employee.id.ToString();
+                        userObj.Tripletex_Url = employee.url;
+                        _usersRepository.Update(userObj);
+                    }
+                }
+                
+            }
+        }
+
+
         private List<T> getRecordsFromTripletex<T>(string token, string url, int from, int count, List<T> records)
         {
             string curUrl = url + $"/?from={from}&count={count}";

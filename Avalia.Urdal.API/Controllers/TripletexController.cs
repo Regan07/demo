@@ -95,6 +95,14 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
+        [Route("sync_all_employees")]
+        public ActionResult<bool> SyncAllEmployees()
+        {
+            Task.Run(() => _tripletexServices.SyncAllEmployees());
+            return true;
+        }
+
+        [HttpPost]
         [Route("customer")]
         public ActionResult<bool> CustomerEvent(TripletexEventResponse model)
         {
