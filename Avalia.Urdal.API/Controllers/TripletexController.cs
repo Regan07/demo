@@ -71,6 +71,14 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
+        [Route("sync_unsynced_productsto_tripletex")]
+        public ActionResult<bool> Sync_UnSynced_Products()
+        {
+            Task.Run(() => _tripletexServices.BulkSyncProductsToTripletex());
+            return true;
+        }
+
+        [HttpPost]
         [Route("sync_all_orders")]
         public ActionResult<bool> Sync_All_Orders()
         {

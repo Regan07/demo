@@ -413,84 +413,86 @@ namespace Avalia.Urdal.API.Services
             if (customerObj == null)
             {
                 customerObj = new Customer();
-            }
-            customerObj.Tripletex_Id = tripletexObj.id.ToString();
-            customerObj.Tripletex_Url = tripletexObj.url;
-            if (tripletexObj.isInactive)
-            {
-                customerObj.IsActive = false;
-            }
-            else
-            {
-                customerObj.IsActive = true;
-            }
-            customerObj.IsCustomer = tripletexObj.isCustomer;
-            customerObj.Name = tripletexObj.name;
-            if (tripletexObj.isCustomer)
-            {
-                customerObj.Custom_Number = tripletexObj.customerNumber;
-            }
-            else if (tripletexObj.isSupplier)
-            {
-                customerObj.Custom_Number = tripletexObj.supplierNumber;
-            }
-            customerObj.IsCustomer = tripletexObj.isCustomer;
-            customerObj.IsSupplier = tripletexObj.isSupplier;
-            customerObj.OrganizationNumber = tripletexObj.organizationNumber;
-            customerObj.Vat = tripletexObj.organizationNumber;
-            customerObj.Phone = tripletexObj.phoneNumber;
-            if (string.IsNullOrEmpty(tripletexObj.phoneNumber))
-            {
-                customerObj.Phone = tripletexObj.phoneNumberMobile;
-            }
-            customerObj.Description = tripletexObj.description;
-            customerObj.Email = tripletexObj.email;
-            customerObj.Invoice_Email = tripletexObj.invoiceEmail;
-            customerObj.PaymentTerm = tripletexObj.invoicesDueIn;
-            customerObj.PaymentMethod = getPaymentType(tripletexObj.invoiceSendMethod);
 
-
-            TripletexCustomerAddress postalAddress = null;
-            if (tripletexObj.postalAddress != null)
-            {
-                var address = getEntity<TripletexCustomerAddress>(tripletexObj.postalAddress.url);
-                if (address != null && address.value != null)
+                customerObj.Tripletex_Id = tripletexObj.id.ToString();
+                customerObj.Tripletex_Url = tripletexObj.url;
+                if (tripletexObj.isInactive)
                 {
-                    postalAddress = address.value;
-                    customerObj.Address = postalAddress.addressLine1;
-                    customerObj.City = postalAddress.city;
-                    customerObj.PostCode = postalAddress.postalCode;
+                    customerObj.IsActive = false;
                 }
-            }
-
-
-            if (customerObj.Id == 0)
-            {
-                customerObj = _customerRepository.Add(customerObj);
-            }
-            else
-            {
-                customerObj = _customerRepository.Update(customerObj);
-            }
-
-            SyncAllContactFromTripletextByCustomer(customerObj.Id, customerObj.Tripletex_Id);
-
-            CreateMainAddressAndFacilityAddress(customerObj);
-
-            //sync the addresses
-            if (tripletexObj.physicalAddress != null)
-            {
-                var address = getEntity<TripletexCustomerAddress>(tripletexObj.physicalAddress.url);
-                if (address != null && address.value != null)
+                else
                 {
-                    CustomerAddress customerAddress = new CustomerAddress();
-                    customerAddress.Customer_Id = customerObj.Id;
-                    customerAddress.Address1 = address.value.addressLine1;
-                    customerAddress.City = address.value.city;
-                    customerAddress.PostCode = address.value.postalCode;
-                    customerAddress.Type = Constants.CUSTOMER_VISITING_ADDRESS;
-                    _customerAddressRepository.Add(customerAddress);
+                    customerObj.IsActive = true;
                 }
+                customerObj.IsCustomer = tripletexObj.isCustomer;
+                customerObj.Name = tripletexObj.name;
+                if (tripletexObj.isCustomer)
+                {
+                    customerObj.Custom_Number = tripletexObj.customerNumber;
+                }
+                else if (tripletexObj.isSupplier)
+                {
+                    customerObj.Custom_Number = tripletexObj.supplierNumber;
+                }
+                customerObj.IsCustomer = tripletexObj.isCustomer;
+                customerObj.IsSupplier = tripletexObj.isSupplier;
+                customerObj.OrganizationNumber = tripletexObj.organizationNumber;
+                customerObj.Vat = tripletexObj.organizationNumber;
+                customerObj.Phone = tripletexObj.phoneNumber;
+                if (string.IsNullOrEmpty(tripletexObj.phoneNumber))
+                {
+                    customerObj.Phone = tripletexObj.phoneNumberMobile;
+                }
+                customerObj.Description = tripletexObj.description;
+                customerObj.Email = tripletexObj.email;
+                customerObj.Invoice_Email = tripletexObj.invoiceEmail;
+                customerObj.PaymentTerm = tripletexObj.invoicesDueIn;
+                customerObj.PaymentMethod = getPaymentType(tripletexObj.invoiceSendMethod);
+
+
+                TripletexCustomerAddress postalAddress = null;
+                if (tripletexObj.postalAddress != null)
+                {
+                    var address = getEntity<TripletexCustomerAddress>(tripletexObj.postalAddress.url);
+                    if (address != null && address.value != null)
+                    {
+                        postalAddress = address.value;
+                        customerObj.Address = postalAddress.addressLine1;
+                        customerObj.City = postalAddress.city;
+                        customerObj.PostCode = postalAddress.postalCode;
+                    }
+                }
+
+
+                if (customerObj.Id == 0)
+                {
+                    customerObj = _customerRepository.Add(customerObj);
+
+                    CreateMainAddressAndFacilityAddress(customerObj);
+
+                    //sync the addresses
+                    if (tripletexObj.physicalAddress != null)
+                    {
+                        var address = getEntity<TripletexCustomerAddress>(tripletexObj.physicalAddress.url);
+                        if (address != null && address.value != null)
+                        {
+                            CustomerAddress customerAddress = new CustomerAddress();
+                            customerAddress.Customer_Id = customerObj.Id;
+                            customerAddress.Address1 = address.value.addressLine1;
+                            customerAddress.City = address.value.city;
+                            customerAddress.PostCode = address.value.postalCode;
+                            customerAddress.Type = Constants.CUSTOMER_VISITING_ADDRESS;
+                            _customerAddressRepository.Add(customerAddress);
+                        }
+                    }
+                }
+                else
+                {
+                    customerObj = _customerRepository.Update(customerObj);
+                }
+
+                SyncAllContactFromTripletextByCustomer(customerObj.Id, customerObj.Tripletex_Id);
+
             }
 
         }
@@ -926,6 +928,39 @@ namespace Avalia.Urdal.API.Services
             {
                 throw new Exception("Something went wrong during tripletex syncing!");
             }
+        }
+
+        public void BulkSyncProductsToTripletex()
+        {
+            var products = _productsRepository.GetMultiple(x => string.IsNullOrEmpty(x.Tripletex_Id));//get those not synced
+            foreach (var product in products)
+            {
+                try
+                {
+                    var tripletexResult = SyncProduct(product);
+                    if (tripletexResult != null)
+                    {
+                        if (tripletexResult.Product != null)
+                        {
+                            product.Tripletex_Id = tripletexResult.Product.id.ToString();
+                            product.Tripletex_Url = tripletexResult.Product.url;
+                        }
+                        if (tripletexResult.Supplier != null)
+                        {
+                            product.Tripletex_Supplier_Id = tripletexResult.Supplier.id.ToString();
+                            product.Tripletex_Supplier_Url = tripletexResult.Supplier.url;
+                        }
+                        _productsRepository.Update(product);
+                    }
+                    _logger.LogInfo($"Synced product : {product.Number}-{product.Name}");
+                    Thread.Sleep(TimeSpan.FromSeconds(3).Milliseconds);
+                }
+                catch(Exception ex)
+                {
+                    _logger.LogError($"Product Bulk Sync : {product.Number}-{product.Name}, ERROR: {ex.ToString()}");
+                }
+            }
+
         }
 
         public void DeleteProduct(Product product)

@@ -33,6 +33,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         void SyncAllSuppliersFromTripletex();
         void SyncAllOrdersFromTripletex();
         void SyncAllProductsFromTripletex();
+        void BulkSyncProductsToTripletex();
         void SyncAllUnitFromTripletex();
         bool SyncAllProjectsFromTripletex();
         void SyncAllEmployees();
