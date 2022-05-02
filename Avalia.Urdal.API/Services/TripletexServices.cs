@@ -35,7 +35,9 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Invoice> _invoicesRepository;
         private readonly IDBRepository<Project> _projectsRepository;
         private readonly IDBRepository<User> _usersRepository;
-        private readonly ICustomerService _customerService;
+
+        private readonly IDBRepository<Building> _buildingsRepository;
+        private readonly IDBRepository<CustomerBuilding> _customerBuildingsRepository;
 
         private readonly ILoggerManager _logger;
         //private string _sessionToken = string.Empty;
@@ -58,7 +60,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Invoice> invoicesRepository,
             IDBRepository<Project> projectsRepository,
             IDBRepository<User> usersRepository,
-            ICustomerService customerService,
+             IDBRepository<Building> buildingsRepository,
+            IDBRepository<CustomerBuilding> customerBuildingsRepository,
             ILoggerManager logger)
         {
             _configuration = configuration;
@@ -75,7 +78,8 @@ namespace Avalia.Urdal.API.Services
             _invoicesRepository = invoicesRepository;
             _projectsRepository = projectsRepository;
             _usersRepository = usersRepository;
-            _customerService = customerService;
+            _buildingsRepository = buildingsRepository;
+            _customerBuildingsRepository = customerBuildingsRepository;
             _logger = logger;
 
             var tripletexConfigurations = _tripletexSettingRepository.GetAll();
@@ -471,7 +475,7 @@ namespace Avalia.Urdal.API.Services
 
             SyncAllContactFromTripletextByCustomer(customerObj.Id, customerObj.Tripletex_Id);
 
-            _customerService.CreateMainAddressAndFacilityAddress(customerObj);
+            CreateMainAddressAndFacilityAddress(customerObj);
 
             //sync the addresses
             if (tripletexObj.physicalAddress != null)
@@ -489,6 +493,34 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
+        }
+
+        public void CreateMainAddressAndFacilityAddress(Customer customer)
+        {
+            if (!string.IsNullOrEmpty(customer.Address))
+            {
+                //need to add main address
+                CustomerAddress customerAddress = new CustomerAddress();
+                customerAddress.Address1 = customer.Address;
+                customerAddress.PostCode = customer.PostCode;
+                customerAddress.City = customer.City;
+                customerAddress.IsMain = true;
+                customerAddress.Customer_Id = customer.Id;
+                customerAddress.Type = Constants.CUSTOMER_POSTAL_ADDRESS;
+                customerAddress = _customerAddressRepository.Add(customerAddress);
+
+                //need to add main address as facility address
+                Building building = new Building();
+                building.Address = customer.Address;
+                building.City = customer.City;
+                building.Zip = customer.PostCode;
+                building = _buildingsRepository.Add(building);
+
+                CustomerBuilding customerBuilding = new CustomerBuilding();
+                customerBuilding.Customer_Id = customer.Id;
+                customerBuilding.Building_Id = building.Id;
+                _customerBuildingsRepository.Add(customerBuilding);
+            }
         }
 
 
