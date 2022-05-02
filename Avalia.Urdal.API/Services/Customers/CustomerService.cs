@@ -466,6 +466,7 @@ namespace Avalia.Urdal.API.Services.Customers
                 customerAddress.City = customer.City;
                 customerAddress.IsMain = true;
                 customerAddress.Customer_Id = customer.Id;
+                customerAddress.Type = Constants.CUSTOMER_POSTAL_ADDRESS;
                 customerAddress = _customerAddressRepository.Add(customerAddress);
 
                 //need to add main address as facility address
