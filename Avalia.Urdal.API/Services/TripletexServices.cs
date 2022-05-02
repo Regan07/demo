@@ -642,56 +642,61 @@ namespace Avalia.Urdal.API.Services
 
             var allCustomers = _customerRepository.GetAll();
             var allContacts = _contactRepository.GetAll();
+            var allDBProjects = _projectsRepository.GetAll();
 
             foreach (var item in projects)
             {
-                Project project = new Project();
-                int number = 0;
-                if (int.TryParse(item.number, out number))
+                var existingObj = allDBProjects.FirstOrDefault(x => x.Tripletex_Id != null && x.Tripletex_Id == item.id.ToString());
+                if(existingObj == null)
                 {
-                    project.Number = number;
-                }
-                project.Name = item.name;
-                DateTime startDate;
-                if (!string.IsNullOrEmpty(item.startDate)
-                    && DateTime.TryParseExact(item.startDate, _tripletexDateFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out startDate))
-                {
-                    project.StartDate = startDate;
-                }
-                DateTime endDate;
-                if (!string.IsNullOrEmpty(item.endDate)
-                    && DateTime.TryParseExact(item.endDate, _tripletexDateFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out endDate))
-                {
-                    project.EndDate = endDate;
-                }
-
-                if (item.customer != null)
-                {
-                    var customerObj = allCustomers.FirstOrDefault(x => x.Tripletex_Id != null && x.Tripletex_Id == item.customer.id.ToString());
-                    if (customerObj != null)
+                    Project project = new Project();
+                    int number = 0;
+                    if (int.TryParse(item.number, out number))
                     {
-                        project.Customer_Id = customerObj.Id;
+                        project.Number = number;
                     }
-                }
-
-                project.Tripletex_Id = item.id.ToString();
-                project.Tripletex_Url = item.url;
-
-                project.Status = 2;
-                project.Description = item.description;
-
-                if (item.contact != null)
-                {
-                    var contactObj = allContacts.FirstOrDefault(x => x.Tripletex_Id != null && x.Tripletex_Id == item.contact.id.ToString());
-                    if (contactObj != null)
+                    project.Name = item.name;
+                    DateTime startDate;
+                    if (!string.IsNullOrEmpty(item.startDate)
+                        && DateTime.TryParseExact(item.startDate, _tripletexDateFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out startDate))
                     {
-                        project.Contact_Id = contactObj.Id;
+                        project.StartDate = startDate;
                     }
-                }
+                    DateTime endDate;
+                    if (!string.IsNullOrEmpty(item.endDate)
+                        && DateTime.TryParseExact(item.endDate, _tripletexDateFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out endDate))
+                    {
+                        project.EndDate = endDate;
+                    }
 
-                project.Created_On = DateTime.Now;
-                project.Updated_On = DateTime.Now;
-                _projectsRepository.Add(project);
+                    if (item.customer != null)
+                    {
+                        var customerObj = allCustomers.FirstOrDefault(x => x.Tripletex_Id != null && x.Tripletex_Id == item.customer.id.ToString());
+                        if (customerObj != null)
+                        {
+                            project.Customer_Id = customerObj.Id;
+                        }
+                    }
+
+                    project.Tripletex_Id = item.id.ToString();
+                    project.Tripletex_Url = item.url;
+
+                    project.Status = 2;
+                    project.Description = item.description;
+
+                    if (item.contact != null)
+                    {
+                        var contactObj = allContacts.FirstOrDefault(x => x.Tripletex_Id != null && x.Tripletex_Id == item.contact.id.ToString());
+                        if (contactObj != null)
+                        {
+                            project.Contact_Id = contactObj.Id;
+                        }
+                    }
+
+                    project.Created_On = DateTime.Now;
+                    project.Updated_On = DateTime.Now;
+                    _projectsRepository.Add(project);
+                }
             }
 
             return true;
