@@ -643,6 +643,7 @@ namespace Avalia.Urdal.API.Services
             var allCustomers = _customerRepository.GetAll();
             var allContacts = _contactRepository.GetAll();
             var allDBProjects = _projectsRepository.GetAll();
+            var allUsers = _usersRepository.GetAll();
 
             foreach (var item in projects)
             {
@@ -696,6 +697,18 @@ namespace Avalia.Urdal.API.Services
                     project.Created_On = DateTime.Now;
                     project.Updated_On = DateTime.Now;
                     _projectsRepository.Add(project);
+                }
+                else if(existingObj.ProjectLead_Id == null || existingObj.ProjectLead_Id == 0)
+                {
+                    if(item.projectManager != null)
+                    {
+                        var userObj = allUsers.FirstOrDefault(x => x.Tripletex_Id != null && x.Tripletex_Id == item.projectManager.id.ToString());
+                        if(userObj != null)
+                        {
+                            existingObj.ProjectLead_Id = userObj.Id;
+                            _projectsRepository.Update(existingObj);
+                        }
+                    }
                 }
             }
 
