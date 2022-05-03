@@ -415,6 +415,19 @@ namespace Avalia.Urdal.API.Controllers
             return false;
         }
 
+        [HttpGet]
+        [Route("get_break_hours_of_the_day")]
+        public ActionResult<float> GetBreakHours(int userId, DateTime date)
+        {
+            var _toatlWorrkingHours = _dBRepository.GetMultiple(x => x.User_Id == userId && x.Start_Date.Value.Date == date);
+            var _breakHours = _toatlWorrkingHours.Sum(x => x.Break_Hr);
+            if(_breakHours == null)
+            {
+                _breakHours = 0;
+            }
+            return _breakHours;
+        }
+
         [HttpPost]
         public ActionResult<Hour> Post(
             [FromServices]IOrderOverviewServices orderOverviewServices,
@@ -466,7 +479,7 @@ namespace Avalia.Urdal.API.Controllers
             var newObj = _dBRepository.Add(obj);
 
             //checkBreakTime
-            newObj= checkBreakTime(newObj);
+            //newObj= checkBreakTime(newObj);
             //sync to order overview
             if (newObj.State == Constants.HOUR_STATE_APPROVED)
             {
@@ -542,7 +555,7 @@ namespace Avalia.Urdal.API.Controllers
                 newObj = _dBRepository.Update(newObj);
 
                 //checkBreakTime
-                newObj= checkBreakTime(newObj);
+                //newObj= checkBreakTime(newObj);
                 //sync to order overview
                 if (newObj.State == Constants.HOUR_STATE_APPROVED)
                 {
@@ -827,53 +840,53 @@ namespace Avalia.Urdal.API.Controllers
                 return NotFound();
             }
         }
-        private Hour checkBreakTime(Hour hour)
-        {
-            DateTime workDate = (DateTime)hour.Start_Date;
-           // var _braerInfo = _absenceTypeRepo.GetMultiple(x => x.Type == -1).FirstOrDefault();//-1 mean it is break
+        //private Hour checkBreakTime(Hour hour)
+        //{
+        //    DateTime workDate = (DateTime)hour.Start_Date;
+        //   // var _braerInfo = _absenceTypeRepo.GetMultiple(x => x.Type == -1).FirstOrDefault();//-1 mean it is break
 
-            var _toatlWorrkingHours = _dBRepository.GetMultiple(x => x.User_Id == hour.User_Id && x.Start_Date.Value.Date == workDate.Date );
-            var _worrkingHours = _toatlWorrkingHours.Sum(x=>x.Amount);
-            var _breakHours =  _toatlWorrkingHours.Sum(x => x.Break_Hr);// _toatlWorrkingHours.Where(c=>c.AbsenceType_Id== _braerInfo.Id).Sum(x => x.Break_Hr);
-            float _breakTime = (float)0.50;
-            if (_breakHours == null)
-            {
-                _breakHours = 0;
-            }
-            if (_breakHours ==0)
-            {
-                if (_worrkingHours >= 4)
-                {
-                    var _maxHour= _toatlWorrkingHours.OrderByDescending(x => x.Amount).FirstOrDefault();
-                    // _maxHour.Amount = ((float?)(_maxHour.Amount - _breakTime));
-                    if (_maxHour.To_Invoice != null)
-                    {
-                        if (_maxHour.To_Invoice != 0)
-                        {
-                            _maxHour.To_Invoice = ((float?)(_maxHour.Amount - _breakTime));
-                        }
-                    }
+        //    var _toatlWorrkingHours = _dBRepository.GetMultiple(x => x.User_Id == hour.User_Id && x.Start_Date.Value.Date == workDate.Date );
+        //    var _worrkingHours = _toatlWorrkingHours.Sum(x=>x.Amount);
+        //    var _breakHours =  _toatlWorrkingHours.Sum(x => x.Break_Hr);// _toatlWorrkingHours.Where(c=>c.AbsenceType_Id== _braerInfo.Id).Sum(x => x.Break_Hr);
+        //    float _breakTime = (float)0.50;
+        //    if (_breakHours == null)
+        //    {
+        //        _breakHours = 0;
+        //    }
+        //    if (_breakHours ==0)
+        //    {
+        //        if (_worrkingHours >= 4)
+        //        {
+        //            var _maxHour= _toatlWorrkingHours.OrderByDescending(x => x.Amount).FirstOrDefault();
+        //            // _maxHour.Amount = ((float?)(_maxHour.Amount - _breakTime));
+        //            if (_maxHour.To_Invoice != null)
+        //            {
+        //                if (_maxHour.To_Invoice != 0)
+        //                {
+        //                    _maxHour.To_Invoice = ((float?)(_maxHour.Amount - _breakTime));
+        //                }
+        //            }
 
-                    double _break_days = (double)(_worrkingHours / 8);
-                    double _days = 0;
-                    double frac = _break_days % 1;
-                    _days = Math.Truncate(_break_days);
-                    if (frac >= 0.4)
-                    {
+        //            double _break_days = (double)(_worrkingHours / 8);
+        //            double _days = 0;
+        //            double frac = _break_days % 1;
+        //            _days = Math.Truncate(_break_days);
+        //            if (frac >= 0.4)
+        //            {
                         
-                        _days = _days + 1;
-                    }
-                    _breakTime =  ((float)(_breakTime * _days));
+        //                _days = _days + 1;
+        //            }
+        //            _breakTime =  ((float)(_breakTime * _days));
 
-                    _maxHour.Break_Hr = _breakTime;
+        //            _maxHour.Break_Hr = _breakTime;
 
-                    hour= _dBRepository.Update(_maxHour);
+        //            hour= _dBRepository.Update(_maxHour);
                    
-                }
+        //        }
 
-            }
-            return hour;
-        }
+        //    }
+        //    return hour;
+        //}
 
         private Hour getTotalWorkingHours_After_Holidays(Hour hour)
         {
