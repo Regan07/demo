@@ -93,7 +93,7 @@ namespace Avalia.Urdal.API.HoursReport
                     excelColumnIndex = 0;
                     for (int i = 0; i < reportHeaders.Count; i++)
                     {
-                        if (columns.Contains(reportHeaders[i]))
+                        if (columns.Contains(reportHeaders[i]) && reportHeaders[i] != "ordernumber")
                         {
                             string title = string.Empty;
                             switch (reportHeaders[i])
@@ -143,7 +143,7 @@ namespace Avalia.Urdal.API.HoursReport
                         excelColumnIndex = 0;
                         for (int i = 0; i < reportHeaders.Count; i++)
                         {
-                            if (columns.Contains(reportHeaders[i]))
+                            if (columns.Contains(reportHeaders[i]) && reportHeaders[i] != "ordernumber")
                             {
                                 object value = string.Empty;
                                 switch (reportHeaders[i])
@@ -222,9 +222,10 @@ namespace Avalia.Urdal.API.HoursReport
                     excelColumnIndex = 0;
                     for (int i = 0; i < reportHeaders.Count; i++)
                     {
-                        if (columns.Contains(reportHeaders[i]))
+
+                        object value = string.Empty;
+                        if (columns.Contains(reportHeaders[i]) && reportHeaders[i] != "ordernumber")
                         {
-                            object value = string.Empty;
                             switch (reportHeaders[i])
                             {
                                 case "amount":
@@ -247,6 +248,11 @@ namespace Avalia.Urdal.API.HoursReport
                                         }
                                     }
                                     break;
+                            }
+                            
+                            if (reportHeaders.Find(x => columns.Contains(x)) == reportHeaders[i])
+                            {
+                                value = $"Total:  {value}";
                             }
 
                             worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Value = value;
