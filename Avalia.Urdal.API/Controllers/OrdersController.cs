@@ -837,6 +837,7 @@ namespace Avalia.Urdal.API.Controllers
             }
             return 0;
         }
+
         [HttpPost]
         [Route("create_orders_from_facility")]
         public ActionResult<int> CreateOrdersFromFacility(
@@ -1002,6 +1003,7 @@ namespace Avalia.Urdal.API.Controllers
             }
             return 0;
         }
+
         [HttpPost]
         [Route("copy_order")]
         public ActionResult<ResultBase> CopyOrder(CopyOrderModel request)
@@ -1010,25 +1012,27 @@ namespace Avalia.Urdal.API.Controllers
             {
                 if (request.order_ids != null && request.order_ids.Count > 0)
                 {
-                    var allBuildings = _dBRepository.GetMultiple(x => request.order_ids.Contains(x.Id));
-                    foreach (var item in allBuildings)
+                    var allOrders = _dBRepository.GetMultiple(x => request.order_ids.Contains(x.Id));
+                    foreach (var item in allOrders)
                     {
                         if (request.copy_as_sub_order == false)
                         {
-                            item.Main_Order_Id = 0;
+                            item.Main_Order_Id = null;
                         }
                         else
                         {
                             item.Main_Order_Id = item.Id;
                         }
-                        item.SharePoint_Id = string.Empty;
-                        item.SharePoint_Link = string.Empty;
+                        item.SharePoint_Id = null;
+                        item.SharePoint_Link = null;
                         item.CoBuilder_Folder_SharePoint_Id = string.Empty;
                         item.CoBuilder_Folder_SharePoint_Link = string.Empty;
-                        item.Tripletex_Id = string.Empty;
-                        item.Tripletex_Url = string.Empty;
-                        item.Number = 0;
-                        item.OfferId = 0;
+                        item.Tripletex_Id = null;
+                        item.Tripletex_Url = null;
+                        item.Number = null;
+                        item.OfferId = null;
+                        item.StartAt = null;
+                        item.EndAt = null;
                         item.Id = 0;
                         Post(item);
                     }
