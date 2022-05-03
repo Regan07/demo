@@ -64,15 +64,6 @@ namespace Avalia.Urdal.API.Controllers
                     result = result.OrderByDescending(x => x.Id).ToList();
                 }
 
-                /*try
-                {
-                    string src = @"C:\Users\ProcessDrive\Downloads\pexels-pixabay-235986.jpg"; //source image location
-                    string outDir = @"C:\Temp\result.png";
-
-                    Compressimage(src, outDir);  //main progress to compress image
-
-                } catch { }*/
-
                 return result;
             }
             catch (Exception ex)
@@ -83,87 +74,62 @@ namespace Avalia.Urdal.API.Controllers
 
         }
 
-        public static void Compressimage(string source, string targetPath)
+        public static void CompressImage(Stream source, string targetPath)
         {
-            try
+            using (var image = Image.FromStream(source))
             {
-                Stream sourcePath = new FileStream(source, FileMode.OpenOrCreate);
-                using (var image = Image.FromStream(sourcePath))
+                float maxHeight = 2300;
+                float maxWidth = 2300;
+                int newWidth;
+                int newHeight;
+                Bitmap originalBMP = new Bitmap(image);
+                int originalWidth = originalBMP.Width;
+                int originalHeight = originalBMP.Height;
+
+                if (originalWidth > maxWidth || originalHeight > maxHeight)
                 {
-                    float maxHeight = 900;
-                    float maxWidth = 900;
-                    int newWidth;
-                    int newHeight;
-                    string extension;
-                    Bitmap originalBMP = new Bitmap(sourcePath);
-                    int originalWidth = originalBMP.Width;
-                    int originalHeight = originalBMP.Height;
-
-                    if (originalWidth > maxWidth || originalHeight > maxHeight)
-                    {
-
-                        // To preserve the aspect ratio  
-                        float ratioX = (float)maxWidth / (float)originalWidth;
-                        float ratioY = (float)maxHeight / (float)originalHeight;
-                        float ratio = Math.Min(ratioX, ratioY);
-                        newWidth = (int)(originalWidth * ratio);
-                        newHeight = (int)(originalHeight * ratio);
-                    }
-                    else
-                    {
-                        newWidth = (int)originalWidth;
-                        newHeight = (int)originalHeight;
-
-                    }
-                    Bitmap bitMAP1 = new Bitmap(originalBMP, newWidth, newHeight);
-                    Graphics imgGraph = Graphics.FromImage(bitMAP1);
-                    extension = Path.GetExtension(targetPath);
-                    if (new List<string> { ".png", ".gif", ".jpg" }.Contains(extension))
-                    {
-                        imgGraph.SmoothingMode = SmoothingMode.AntiAlias;
-                        imgGraph.InterpolationMode = InterpolationMode.HighQualityBicubic;
-                        imgGraph.DrawImage(originalBMP, 0, 0, newWidth, newHeight);
-
-                        if (extension == ".jpg")
-                        {
-                            ImageCodecInfo jpgEncoder = GetEncoder(ImageFormat.Jpeg);
-                            System.Drawing.Imaging.Encoder myEncoder = System.Drawing.Imaging.Encoder.Quality;
-                            EncoderParameters myEncoderParameters = new EncoderParameters(1);
-                            EncoderParameter myEncoderParameter = new EncoderParameter(myEncoder, 50); // 50 - compression level, level 0 - 100
-                            myEncoderParameters.Param[0] = myEncoderParameter;
-                            bitMAP1.Save(targetPath, jpgEncoder, myEncoderParameters);
-                        } else
-                        {
-                            bitMAP1.Save(targetPath, image.RawFormat);
-                        }
-
-                        bitMAP1.Dispose();
-                        imgGraph.Dispose();
-                        originalBMP.Dispose();
-                    }
+                    // To preserve the aspect ratio  
+                    float ratioX = (float)maxWidth / (float)originalWidth;
+                    float ratioY = (float)maxHeight / (float)originalHeight;
+                    float ratio = Math.Min(ratioX, ratioY);
+                    newWidth = (int)(originalWidth * ratio);
+                    newHeight = (int)(originalHeight * ratio);
                 }
-
-            }
-            catch (Exception)
-            {
-                throw;
-
-            }
-        }
-
-        public static ImageCodecInfo GetEncoder(ImageFormat format)
-        {
-
-            ImageCodecInfo[] codecs = ImageCodecInfo.GetImageDecoders();
-
-            foreach (ImageCodecInfo codec in codecs)
-            {
-                if (codec.FormatID == format.Guid)
+                else
                 {
-                    return codec;
+                    newWidth = (int)originalWidth;
+                    newHeight = (int)originalHeight;
+
                 }
+                Bitmap bitMAP1 = new Bitmap(originalBMP, newWidth, newHeight);
+                Graphics imgGraph = Graphics.FromImage(bitMAP1);
+
+                imgGraph.SmoothingMode = SmoothingMode.AntiAlias;
+                imgGraph.CompositingQuality = CompositingQuality.HighSpeed;
+                imgGraph.InterpolationMode = InterpolationMode.HighQualityBicubic;
+
+                imgGraph.DrawImage(originalBMP, 0, 0, newWidth, newHeight);
+
+                /*if (extension == ".jpg")
+                {
+                    var codec = ImageCodecInfo.GetImageDecoders().FirstOrDefault(x => x.FormatID == ImageFormat.Jpeg.Guid);
+
+                    var qualityParamId = System.Drawing.Imaging.Encoder.Quality;
+                    var encoderParameters = new EncoderParameters(1);
+                    encoderParameters.Param[0] = new EncoderParameter(qualityParamId, 50); // 50 - quality level , level 0 - 100
+                            
+                    bitMAP1.Save(targetPath, codec, encoderParameters);
+                } else
+                {
+                    bitMAP1.Save(targetPath, image.RawFormat);
+                }*/
+
+                bitMAP1.Save(targetPath, image.RawFormat);
+
+                bitMAP1.Dispose();
+                imgGraph.Dispose();
+                originalBMP.Dispose();
             }
-            return null;
         }
 
         [HttpGet("{id}")]
@@ -179,43 +145,7 @@ namespace Avalia.Urdal.API.Controllers
                 return NotFound();
             }
         }
-        /*
-      [HttpPost]
-      [Route("query")]
-      public ActionResult<dynamic> Query(
-        [FromServices] ITenantProvider tenantProvider,
-        [FromServices] IPDOData<OrderImage> pDOData, PDOQuery query)//, Query query
-      {
-          try
-          {
-              var result = pDOData.Run(tenantProvider.GetDBName(), query);
-              return result;
-          }
-          catch (Exception ex)
-          {
-              _errorTrackerService.LogError(ex, this.GetType().Name + " at Query ", ErrorPriority.Severe);
-              throw;
-          }
-      }
 
-      [HttpPost]
-      //Not in use
-      private ActionResult<OrderImage> Post(OrderImage obj)
-      {
-          try
-          {
-              obj.Created_By = userId;
-              obj.Created_On = DateTime.Now.Date;
-              var newObj = _orderImage.Add(obj);
-              return newObj;
-          }
-          catch (Exception ex)
-          {
-              _errorTrackerService.LogError(ex, this.GetType().Name + " at POST ", ErrorPriority.Severe);
-              throw;
-          }
-      }
-      */
         [HttpPut("{id}")]
         public ActionResult<OrderImage> Put(int id, OrderImage ordImages)
         {
@@ -302,18 +232,15 @@ namespace Avalia.Urdal.API.Controllers
             {
                 bool _result = false;
                 var files = Request.Form.Files;
+                var orderId = Convert.ToInt32(Request.Form["order_id"]);
 
-                OrderImage ordImage = new OrderImage();
-                ordImage.Order_Id = Convert.ToInt32(Request.Form["order_id"]);
                 if (files != null && files.Count > 0)
                 {
                     foreach (var file in files)
                     {
                         string fileExtension = Path.GetExtension(file.FileName);
 
-                        ordImage.ImageType = fileExtension;
-                        ordImage.File_Name = file.FileName;
-                        string filePath = this.GetPathAndFilename(ordImage.Order_Id.ToString(), DateTime.Now.ToString("yyyyMMddHHmmssfff") + fileExtension);
+                        string filePath = getPathAndFilename(orderId.ToString(), DateTime.Now.ToString("yyyyMMddHHmmssfff") + fileExtension);
                         using (var stream = file.OpenReadStream())
                         {
                             try
@@ -329,7 +256,7 @@ namespace Avalia.Urdal.API.Controllers
 
                                 string taken_With = string.Empty;
                                 DateTime? dateTaken = null;
-                                System.Text.ASCIIEncoding encoding = new System.Text.ASCIIEncoding();
+                                ASCIIEncoding encoding = new ASCIIEncoding();
                                 PropertyItem[] propItems = scaleImage.PropertyItems;
                                 if (propItems.Count() >= 1)
                                 {
@@ -341,40 +268,53 @@ namespace Avalia.Urdal.API.Controllers
                                         string enCode_dateTaken = Encoding.UTF8.GetString(propItem.Value);
                                         dateTaken = DateTime.ParseExact(enCode_dateTaken.Trim('\0'), "yyyy:MM:dd HH:mm:ss", CultureInfo.InvariantCulture);
                                     }
-                                    catch
+                                    catch {}
+                                }
+
+                                try
+                                {
+                                    if (new List<string> { ".png", ".jpg" }.Contains(fileExtension))
                                     {
+                                        CompressImage(stream, filePath); // compress and save
                                     }
-                                }
-                                ordImage.Taken_With = Regex.Replace(taken_With, @"[^0-9a-zA-Z:,]+", " ");
-
-                                //returns CompressImageSize
-                                // CompressImageSizeClass.CompressImageSize(0.6, stream, this._env.WebRootPath + filePath);
-                                scaleImage.Save(this._env.WebRootPath + filePath);
-                                ordImage.File_Path = filePath;
-                                ordImage.Image_Url = _configuration["WebAPIUrl"] + filePath;
-
-                                //save in the database
-                                if (dateTaken.HasValue)
+                                    else
+                                    {
+                                        scaleImage.Save(filePath);
+                                    }
+                                } catch
                                 {
-                                    ordImage.Taken_Date = dateTaken;
-                                    // Do something with dt.Value
+                                    // Image save alone existing method
+                                    scaleImage.Save(filePath);
                                 }
 
-                                ordImage.Created_By = userId;
-                                ordImage.Created_On = DateTime.Now.Date;
-                                var newObj = _orderImage.Add(ordImage);
-
-                                if (scaleImage.HorizontalResolution == 72)
-                                {
-                                    CompressImageSizeClass.RotateFlipImage(this._env.WebRootPath + filePath, orientation);
-                                }
                                 if (stream != null)
                                 {
-                                    // stream.Flush();
                                     stream.Close();
                                 }
 
                                 scaleImage.Dispose();
+
+
+                                //save in the database
+                                OrderImage ordImage = new OrderImage()
+                                {
+                                    Order_Id = orderId,
+                                    ImageType = fileExtension,
+                                    File_Name = file.FileName,
+                                    File_Path = filePath,
+                                    Created_By = userId,
+                                    Created_On = DateTime.Now.Date,
+                                    Image_Url = _configuration["WebAPIUrl"] + filePath,
+                                    Taken_With = Regex.Replace(taken_With, @"[^0-9a-zA-Z:,]+", " ")
+                                };
+                                if (dateTaken.HasValue) ordImage.Taken_Date = dateTaken;
+                                var newObj = _orderImage.Add(ordImage);
+
+                                /*if (scaleImage.HorizontalResolution == 72)
+                                {
+                                    CompressImageSizeClass.RotateFlipImage(this._env.WebRootPath + filePath, orientation);
+                                }*/
+                                
                                 _result = true;
                             }
                             catch (Exception ex)
@@ -398,87 +338,7 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
-        /*[HttpPost, DisableRequestSizeLimit]
-        [Route("uploadbase64")]
-        //this function is not more in the use
-        private ActionResult<bool> UploadImageBase64(Base64Image request)
-        {
-            try
-            {
-                bool _result = false;
-                var ordImage = _orderImage.GetSingle(x => x.Id == request.id);
-                if (ordImage != null)
-                {
-                   
-                    byte[] bytes = Convert.FromBase64String(request.stringBase64);
-                    Image scaleImage;
-                    using (MemoryStream ms = new MemoryStream(bytes))
-                    {
-                        scaleImage = Image.FromStream(ms);
-                        PropertyItem[] propItems = scaleImage.PropertyItems;
-                        // Convert the value of the second property to a string, and display
-                        // it.
-                        System.Text.ASCIIEncoding encoding = new System.Text.ASCIIEncoding();
-                        //foreach (var item in propItems)
-                        //{
-                        //    if (DateTime.TryParse(encoding.GetString(item.Value), out DateTime Temp) == true)
-                        //    {
-                        //        string _date = encoding.GetString(item.Value);
-                        //    }
-                        //    else
-                        //    {
-                        //        string manufacturer = encoding.GetString(item.Value);
-                        //    }
-                            
-                        //}
-
-                        if (propItems.Count() >= 1)
-                        {
-                            string manufacturer = encoding.GetString(propItems[1].Value);
-                            //PropertyItem propItem = scaleImage.GetPropertyItem(36867);
-                            //string dateTaken = Encoding.UTF8.GetString(propItem.Value);
-                            //var _data = DateTime.ParseExact(dateTaken.Trim('\0'), "yyyy:MM:dd HH:mm:ss", CultureInfo.InvariantCulture);
-                        }
-                        if (propItems.Count() >= 7)
-                        {
-                            string date = encoding.GetString(propItems[7].Value);
-                            try
-                            {
-                                var _data = DateTime.ParseExact(date.Trim('\0'), "yyyy:MM:dd HH:mm:ss", CultureInfo.InvariantCulture);
-                            }
-                            catch 
-                            {
-                            }
-                           
-                        }
-
-                        scaleImage.RotateFlip(RotateFlipType.Rotate90FlipXY);
-                        var img = scaleImage.ScaleByHeight(scaleImage.Height);
-                        img.SaveAs(this._env.WebRootPath + ordImage.File_Path);
-                        //if (string.IsNullOrEmpty(ordImage.File_Path))
-                        //{
-                        //    string fileNewName = DateTime.Now.ToString("yyyyMMddHHmmssfff") + ".png" ;
-                        //    string filePath = this.GetPathAndFilename(ordImage.Order_Id.ToString(), fileNewName);
-                        //    img.SaveAs(this._env.WebRootPath + filePath);
-                        //}
-                        //else
-                        //{
-                        //    img.SaveAs(this._env.WebRootPath + ordImage.File_Path);
-                        //}
-                        _result = true;
-                    }
-
-                }
-
-                return _result;
-
-            }
-            catch (Exception)
-            {
-                //       return false;
-                throw;
-            }
-        }*/
+       
         [HttpPost, DisableRequestSizeLimit]
         [Route("rotateimage")]
         public ActionResult<bool> RotateImage(BaseModel request)
@@ -511,15 +371,15 @@ namespace Avalia.Urdal.API.Controllers
                 throw;
             }
         }
-        private string GetPathAndFilename(string projectCode, string filename)
+        private string getPathAndFilename(string projectCode, string filename)
         {
 
-            string _mainPath = this._env.WebRootPath + "/projects/" + projectCode;
-            if (!Directory.Exists(_mainPath))
+            string mainPath = Path.Combine(this._env.WebRootPath, "projects", projectCode);
+            if (!Directory.Exists(mainPath))
             {
-                Directory.CreateDirectory(_mainPath);
+                Directory.CreateDirectory(mainPath);
             }
-            return "/projects/" + projectCode + "/" + filename;
+            return Path.Combine(mainPath, filename);
         }
 
     }

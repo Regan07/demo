@@ -104,7 +104,8 @@ namespace Avalia.Urdal.API.Controllers
                 //}
 
                 parameters.Add("@status", status);
-
+                parameters.Add("@zipfrom", 0);
+                parameters.Add("@zipto", 0);
                 var items = new List<OrderPaginationModel>();
                 //if (fromPwa)
                 //{

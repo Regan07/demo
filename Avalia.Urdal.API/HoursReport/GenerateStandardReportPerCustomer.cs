@@ -270,6 +270,11 @@ namespace Avalia.Urdal.API.TimeSheetReportServices
                                         break;
                                 }
 
+                                if (reportHeaders.Find(x => columns.Contains(x)) == reportHeaders[i])
+                                {
+                                    value = $"Total:  {value}";
+                                }
+
                                 worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Value = value;
                                 excelColumnIndex++;
                             }
@@ -291,9 +296,9 @@ namespace Avalia.Urdal.API.TimeSheetReportServices
                     excelColumnIndex = 0;
                     for (int i = 0; i < reportHeaders.Count; i++)
                     {
+                        object value = string.Empty;
                         if (columns.Contains(reportHeaders[i]))
                         {
-                            object value = string.Empty;
                             switch (reportHeaders[i])
                             {
                                 case "amount":
@@ -318,9 +323,15 @@ namespace Avalia.Urdal.API.TimeSheetReportServices
                                     break;
                             }
 
+                            if (reportHeaders.Find(x => columns.Contains(x)) == reportHeaders[i])
+                            {
+                                value = $"Total:  {value}";
+                            }
+
                             worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Value = value;
                             excelColumnIndex++;
                         }
+
                     }
                 }
 
