@@ -469,17 +469,17 @@ namespace Avalia.Urdal.API.Services.Customers
                 customerAddress.Type = Constants.CUSTOMER_POSTAL_ADDRESS;
                 customerAddress = _customerAddressRepository.Add(customerAddress);
 
-                //need to add main address as facility address
-                Building building = new Building();
-                building.Address = customer.Address;
-                building.City = customer.City;
-                building.Zip = customer.PostCode;
-                building = _buildingsRepository.Add(building);
+                //need to add main address as facility address   // this is not needed anymore
+                //Building building = new Building();
+                //building.Address = customer.Address;
+                //building.City = customer.City;
+                //building.Zip = customer.PostCode;
+                //building = _buildingsRepository.Add(building);
 
-                CustomerBuilding customerBuilding = new CustomerBuilding();
-                customerBuilding.Customer_Id = customer.Id;
-                customerBuilding.Building_Id = building.Id;
-                _customerBuildingsRepository.Add(customerBuilding);
+                //CustomerBuilding customerBuilding = new CustomerBuilding();
+                //customerBuilding.Customer_Id = customer.Id;
+                //customerBuilding.Building_Id = building.Id;
+                //_customerBuildingsRepository.Add(customerBuilding);
             }
         }
     }
