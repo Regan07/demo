@@ -117,7 +117,7 @@ namespace Avalia.Urdal.API.Services
                 {
                     invoice.OrderCustomerData = JsonConvert.SerializeObject(customerObj);
                     invoice.OrderCustomerName = customerObj.Name;
-                    if (order.Ask_Customer_During_Invoice == true && customerId != 0)
+                    if (order.Ask_Customer_During_Invoice != null && (bool)order.Ask_Customer_During_Invoice && customerId != 0)
                     {
                         customerObj = _companyRepository.GetById(customerId);
                     }
