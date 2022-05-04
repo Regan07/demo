@@ -14,6 +14,8 @@ namespace Avalia.Urdal.API.HoursReport
 {
     public class GenerateStandardReportPerOrder
     {
+        private readonly List<string> _excelColumns = new List<string>() { "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z" };
+        
         public string GenerateWithOnlySum(List<HourReportsByWorkType> records)
         {
             string tempDir = CommonHelper.GetTempFolderPath();
@@ -59,130 +61,212 @@ namespace Avalia.Urdal.API.HoursReport
             return filePath;
         }
 
-        public string GenerateWithDetails(List<HourReportsByWorkType> records)
+        public string GenerateWithDetails(List<HourReportsByWorkType> records, List<string> reportHeaders, List<string> columns)
         {
             string tempDir = CommonHelper.GetTempFolderPath();
             string filePath = tempDir + "Rapport_Timeføring_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
             FileInfo file = new FileInfo(filePath);
             using (ExcelPackage package = new ExcelPackage(file))
             {
+
+                // _reportHeaders = new List<string>() { "worktypename", "employeename", "ordernumber", "start_date", "amount", "to_invoice", "state_name", "comments", "updatedbyinitial", "invoicesetbyinitial" };
                 // add a new worksheet to the empty workbook
                 ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("Rapport");
 
                 int row = 0;
                 //Headers
-                row++;
-                worksheet.Cells[$"A{row}"].Value = "Arbeidstype";
-                worksheet.Cells[$"A{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"B{row}"].Value = "Kunder";
-                worksheet.Cells[$"B{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"C{row}"].Value = "Ordre";
-                worksheet.Cells[$"C{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"D{row}"].Value = "Ansatt";
-                worksheet.Cells[$"D{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"E{row}"].Value = "Dato";
-                worksheet.Cells[$"E{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"F{row}"].Value = "Timer";
-                worksheet.Cells[$"F{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"G{row}"].Value = "Faktura";
-                worksheet.Cells[$"G{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"H{row}"].Value = "Status";
-                worksheet.Cells[$"H{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"I{row}"].Value = "Kommentarer";
-                worksheet.Cells[$"I{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"J{row}"].Value = "Oppdatert";
-                worksheet.Cells[$"J{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"K{row}"].Value = "Avvik faktura";
-                worksheet.Cells[$"K{row}"].Style.Font.Bold = true;
-
+                int excelColumnIndex = 0;
                 foreach (var item in records)
                 {
+                    //project row
+                    row++;
+                    var projectCell = worksheet.Cells[$"A{row}:{_excelColumns[columns.Count - 1]}{row}"];
+                    projectCell.Merge = true;
+                    projectCell.Value = $"Prosjekt: {item.OrderNumber} {item.OrderName}";
+                    Color colFromHex = System.Drawing.ColorTranslator.FromHtml("#354759");
+                    Color textColFromHex = System.Drawing.ColorTranslator.FromHtml("#ffffff");
+                    projectCell.Style.Fill.PatternType = ExcelFillStyle.Solid;
+                    projectCell.Style.Fill.BackgroundColor.SetColor(colFromHex);
+                    projectCell.Style.Font.Color.SetColor(textColFromHex);
+
+                    row++;
+                    excelColumnIndex = 0;
+                    for (int i = 0; i < reportHeaders.Count; i++)
+                    {
+                        if (columns.Contains(reportHeaders[i]) && reportHeaders[i] != "ordernumber")
+                        {
+                            string title = string.Empty;
+                            switch (reportHeaders[i])
+                            {
+                                case "worktypename":
+                                    title = "Arbeidstype";
+                                    break;
+                                case "employeename":
+                                    title = "Kunder";
+                                    break;
+                                case "ordernumber":
+                                    title = "Ordre";
+                                    break;
+                                case "start_date":
+                                    title = "Dato";
+                                    break;
+                                case "amount":
+                                    title = "Timer";
+                                    break;
+                                case "to_invoice":
+                                    title = "Faktura";
+                                    break;
+                                case "state_name":
+                                    title = "Status";
+                                    break;
+                                case "comments":
+                                    title = "Kommentarer";
+                                    break;
+                                case "updatedbyinitial":
+                                    title = "Oppdatert";
+                                    break;
+                                case "invoicesetbyinitial":
+                                    title = "Avvik faktura";
+                                    break;
+                            }
+
+                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Value = title;
+                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Font.Bold = true;
+
+                            excelColumnIndex++;
+                        }
+                    }
                     //Hours
                     foreach (var hour in item.Hours)
                     {
                         row++;
-                        //Order
-                        worksheet.Cells[$"A{row}"].Value = string.IsNullOrEmpty(hour.WorkTypeName) ? string.Empty : hour.WorkTypeName;
-                        worksheet.Cells[$"A{row}"].AutoFitColumns();
-                        //Customer
-                        worksheet.Cells[$"B{row}"].Value = string.IsNullOrEmpty(item.CustomerName) ? string.Empty : item.CustomerName;
-                        worksheet.Cells[$"B{row}"].AutoFitColumns();
-                        //Worktype
-                        worksheet.Cells[$"C{row}"].Value = string.IsNullOrEmpty(hour.OrderNumber) ? string.Empty : hour.OrderNumber;
-                        worksheet.Cells[$"C{row}"].AutoFitColumns();
-                        //Employee
-                        worksheet.Cells[$"D{row}"].Value = string.IsNullOrEmpty(hour.EmployeeName) ? string.Empty : hour.EmployeeName;
-                        worksheet.Cells[$"D{row}"].AutoFitColumns();
-                        //Date
-                        worksheet.Cells[$"E{row}"].Value = hour.Start_Date != null ? Convert.ToDateTime(hour.Start_Date).ToString("dd.MM.yyyy") : string.Empty;
-                        worksheet.Cells[$"E{row}"].AutoFitColumns();
-                        //Amount 
+                        excelColumnIndex = 0;
+                        for (int i = 0; i < reportHeaders.Count; i++)
                         {
-                            var value = Math.Round(hour.Amount ?? 0, 2);
-                            if (value != 0)
+                            if (columns.Contains(reportHeaders[i]) && reportHeaders[i] != "ordernumber")
                             {
-                                worksheet.Cells[$"F{row}"].Value = value;
-                                worksheet.Cells[$"F{row}"].AutoFitColumns();
-                                worksheet.Cells[$"F{row}"].Style.Numberformat.Format = "# ###.00";
+                                object value = string.Empty;
+                                switch (reportHeaders[i])
+                                {
+                                    case "worktypename":
+                                        value = string.IsNullOrEmpty(hour.WorkTypeName) ? string.Empty : hour.WorkTypeName;
+                                        break;
+                                    case "employeename":
+                                        value = string.IsNullOrEmpty(hour.EmployeeName) ? string.Empty : hour.EmployeeName; // string.IsNullOrEmpty(item.CustomerName) ? string.Empty : item.CustomerName;
+                                        break;
+                                    case "ordernumber":
+                                        value = string.IsNullOrEmpty(hour.OrderNumber) ? string.Empty : hour.OrderNumber;
+                                        break;
+                                    case "start_date":
+                                        value = hour.Start_Date != null ? Convert.ToDateTime(hour.Start_Date).ToString("dd.MM.yyyy") : string.Empty;
+                                        break;
+                                    case "amount":
+                                        {
+                                            var amount = Math.Round(hour.Amount ?? 0, 2);
+                                            if (amount != 0)
+                                            {
+                                                value = amount;
+                                                worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                            }
+                                        }
+                                        break;
+                                    case "to_invoice":
+                                        {
+                                            var to_invoice = Math.Round(hour.To_Invoice ?? 0, 2);
+                                            if (to_invoice != 0)
+                                            {
+                                                value = to_invoice;
+                                                worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                            }
+                                        }
+                                        break;
+                                    case "state_name":
+                                        value = CommonHelper.GetHourStateString(hour.State);
+                                        break;
+                                    case "comments":
+                                        value = hour.Comments;
+                                        worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.WrapText = true;
+                                        break;
+                                    case "updatedbyinitial":
+                                        string updatedBy = hour.UpdatedByInitial;
+                                        if (string.IsNullOrEmpty(updatedBy))
+                                        {
+                                            updatedBy = hour.CreatedByInitial;
+                                        }
+                                        value = updatedBy ?? string.Empty;
+                                        break;
+                                    case "invoicesetbyinitial":
+                                        string invoicedSetBy = string.Empty;
+                                        if (hour.Amount != hour.To_Invoice)
+                                        {
+                                            invoicedSetBy = hour.InvoiceSetByInitial;
+                                        }
+                                        value = invoicedSetBy ?? string.Empty;
+                                        break;
+                                }
+
+                                worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Value = value;
+                                excelColumnIndex++;
                             }
                         }
 
-                        //Faktura 
-                        {
-                            var value = Math.Round(hour.To_Invoice ?? 0, 2);
-                            if (value != 0)
-                            {
-                                worksheet.Cells[$"G{row}"].Value = value;
-                                worksheet.Cells[$"G{row}"].AutoFitColumns();
-                                worksheet.Cells[$"G{row}"].Style.Numberformat.Format = "# ###.00";
-                            }
-
-                        }
-                        //State
-                        worksheet.Cells[$"H{row}"].Value = CommonHelper.GetHourStateString(hour.State);
-                        worksheet.Cells[$"H{row}"].AutoFitColumns();
-                        //Comments
-                        worksheet.Cells[$"I{row}"].Value = hour.Comments;
-                        worksheet.Cells[$"I{row}"].Style.WrapText = true;
-                        worksheet.Cells[$"I{row}"].AutoFitColumns();
-
-                        string updatedBy = hour.UpdatedByInitial;
-                        if (string.IsNullOrEmpty(updatedBy))
-                        {
-                            updatedBy = hour.CreatedByInitial;
-                        }
-                        //updatedBy
-                        worksheet.Cells[$"J{row}"].Value = updatedBy ?? string.Empty;
-                        worksheet.Cells[$"J{row}"].AutoFitColumns();
-
-                        //invoicedsetby
-                        string invoicedSetBy = string.Empty;
-                        if (hour.Amount != hour.To_Invoice)
-                        {
-                            invoicedSetBy = hour.InvoiceSetByInitial;
-                        }
-                        worksheet.Cells[$"K{row}"].Value = invoicedSetBy ?? string.Empty;
-                        worksheet.Cells[$"K{row}"].AutoFitColumns();
                     }
 
-                    ////SUM
-                    //row++;
-                    //var sumCell = worksheet.Cells[$"A{row}:G{row}"];
-                    //Color colFromHexForSum = System.Drawing.ColorTranslator.FromHtml("#ffbac0");//#40e0d0
-                    //sumCell.Style.Fill.PatternType = ExcelFillStyle.Solid;
-                    //sumCell.Style.Fill.BackgroundColor.SetColor(colFromHexForSum);
-                    //var sumTextCell = worksheet.Cells[$"A{row}:D{row}"];
-                    //sumTextCell.Merge = true;
-                    //sumTextCell.Value = "Sum";
-                    //var sumValueCell = worksheet.Cells[$"E{row}:G{row}"];
-                    //sumValueCell.Merge = true;
-                    //var sumVal = Math.Round(item.Hours.Sum(x => x.Amount) ?? 0, 2);
-                    //if (sumVal != 0)
-                    //{
-                    //    sumValueCell.Value = sumVal;
-                    //    sumValueCell.Style.Numberformat.Format = "# ###.00";
-                    //}
+                    // SUM
+                    row++;
+                    var sumCell = worksheet.Cells[$"A{row}:{_excelColumns[columns.Count - 1]}{row}"];
+                    Color colFromHexForSum = System.Drawing.ColorTranslator.FromHtml("#ffbac0");//#40e0d0
+                    sumCell.Style.Fill.PatternType = ExcelFillStyle.Solid;
+                    sumCell.Style.Fill.BackgroundColor.SetColor(colFromHexForSum);
+
+                    excelColumnIndex = 0;
+                    for (int i = 0; i < reportHeaders.Count; i++)
+                    {
+
+                        object value = string.Empty;
+                        if (columns.Contains(reportHeaders[i]) && reportHeaders[i] != "ordernumber")
+                        {
+                            switch (reportHeaders[i])
+                            {
+                                case "amount":
+                                    {
+                                        var totalAmount = Math.Round(item.Hours.Sum(x => x.Amount) ?? 0, 2);
+                                        if (totalAmount != 0)
+                                        {
+                                            value = totalAmount;
+                                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                        }
+                                    }
+                                    break;
+                                case "to_invoice":
+                                    {
+                                        var totalToInvoice = Math.Round(item.Hours.Sum(x => x.To_Invoice) ?? 0, 2);
+                                        if (totalToInvoice != 0)
+                                        {
+                                            value = totalToInvoice;
+                                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                        }
+                                    }
+                                    break;
+                            }
+                            
+                            if (reportHeaders.Find(x => columns.Contains(x)) == reportHeaders[i])
+                            {
+                                value = $"Total:  {value}";
+                            }
+
+                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Value = value;
+                            excelColumnIndex++;
+                        }
+                    }
+
                 }
+
+                for (int i = 1; i <= columns.Count; i++)
+                {
+                    worksheet.Column(i).Width = 20;
+                }
+
                 package.Save(); //Save the workbook.
             }
             return filePath;

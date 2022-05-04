@@ -20,10 +20,18 @@ namespace Avalia.Urdal.API.Models
     {
         public string OrderNumber { get; set; }
         public string OrderName { get; set; }
+        public string OrderType { get; set; }
+        public string PostCode { get; set; }
+        public string City { get; set; }
         public string EmployeeColor { get; set; }
         public bool CanChangeDate { get; set; }
         public int OrderPlanId { get; set; }
         public bool IsUnAssigned { get; set; }
+        public string Sharepoint_Id { get; set; }
+        public int Responsible_id { get; set; }
+        public string Participant { get; set; }
+        public int Projectlead_Id { get; set; }
+        public int Status { get; set; }
     }
 
     public class ResourcePlaningSaveResult

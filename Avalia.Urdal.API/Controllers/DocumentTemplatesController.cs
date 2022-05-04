@@ -200,6 +200,34 @@ namespace Avalia.Urdal.API.Controllers
             {
                 moduleName = nameof(Equipment);
             }
+            else if (module == 4)//Offer
+            {
+                moduleName = nameof(Offer);
+            }
+            else if (module == 5)//Project
+            {
+                moduleName = nameof(Project);
+            }
+            else if (module == 6)//Employee
+            {
+                moduleName = nameof(DAL.Models.User);
+            }
+            else if (module == 7)//Building
+            {
+                moduleName = nameof(Building);
+            }
+            else if (module == 8)//Event
+            {
+                moduleName = nameof(Event);
+            }
+            else if (module == 9)//ChemicalList
+            {
+                moduleName = nameof(ChemicalList);
+            }
+            else if (module == 10)//Expertise
+            {
+                moduleName = nameof(Expertise);
+            }
             string filePath = Path.Combine(placeHoldersPath, moduleName + ".txt");
             if (System.IO.File.Exists(filePath))
             {

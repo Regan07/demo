@@ -27,13 +27,16 @@ namespace Avalia.Urdal.API.Services.Interfaces
         bool SubscribeToEvents();
         string ListAllSubscribedEvents();
         void SyncCustomerFromTripletex(TripletexCustomer tripletexObj);
-        void SyncProductFromTripletex(TripletexProduct triplextexProduct);
+        void SyncProductFromTripletex(TripletexSupplierProduct tripletexObj, List<Customer> allCustomers);
         bool SyncContactByCustomer(TripletexContact tripletexContact);
         void SyncAllCustomersFromTripletex();
         void SyncAllSuppliersFromTripletex();
         void SyncAllOrdersFromTripletex();
         void SyncAllProductsFromTripletex();
+        void BulkSyncProductsToTripletex();
         void SyncAllUnitFromTripletex();
+        bool SyncAllProjectsFromTripletex();
+        void SyncAllEmployees();
         void DeleteASubscription(int id);
         
     }

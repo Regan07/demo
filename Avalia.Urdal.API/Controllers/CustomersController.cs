@@ -90,6 +90,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         public ActionResult<Customer> Post(
             [FromServices] ISharePointFolderServices sharePointFolderServices,
+            [FromServices] ICustomerService customerServices,
             DAL.Models.Customer obj)
         {
             //sync to sharepoint
@@ -102,7 +103,53 @@ namespace Avalia.Urdal.API.Controllers
             // sync to integrations
             obj = _syncForIntegrations.On_CustomerCreate(obj);
             var newObj = _dBRepository.Add(obj);
+
+            customerServices.CreateMainAddressAndFacilityAddress(newObj);
+
             return newObj;
+        }
+
+        [HttpPost]
+        [Route("bulksave_for_1881lookup")]
+        public ActionResult<List<CustomerWithAddress>> BulkSaveFor1881(
+            [FromServices] ISharePointFolderServices sharePointFolderServices,
+            [FromServices] IDBRepository<CustomerAddress> customerAddressRepository,
+            [FromServices]  ISyncForIntegrations syncForIntegrations,
+            [FromBody] List<CustomerWithAddress> contactWithAddresses)
+        {
+            List<CustomerWithAddress> result = new List<CustomerWithAddress>();
+            if (contactWithAddresses != null && contactWithAddresses.Count > 0)
+            {
+                foreach (var item in contactWithAddresses)
+                {
+                    CustomerWithAddress contactWithAddress = new CustomerWithAddress();
+                    //sync to sharepoint
+                    if (item.Customer.Custom_Number == null || item.Customer.Custom_Number == 0)
+                    {
+                        item.Customer.Custom_Number = getNumber();
+                    }
+
+                    item.Customer = sharePointFolderServices.SyncCustomerFolder(item.Customer);
+                    // sync to integrations
+                    item.Customer = _syncForIntegrations.On_CustomerCreate(item.Customer);
+                    var customerObj = _dBRepository.Add(item.Customer);
+                    contactWithAddress.CustomerAddresses = new List<CustomerAddress>();
+                    if (item.CustomerAddresses != null && item.CustomerAddresses.Count > 0)
+                    {
+                        foreach (var address in item.CustomerAddresses)
+                        {
+                            address.Customer_Id = customerObj.Id;
+                            var newAddress = customerAddressRepository.Add(address);
+                            // sync customer address to integrations
+                            syncForIntegrations.On_CustomerAddressUpdate(item.Customer, newAddress);
+                            contactWithAddress.CustomerAddresses.Add(newAddress);
+                        }
+                    }
+
+                    result.Add(contactWithAddress);
+                }
+            }
+            return result;
         }
 
         [HttpPut("{id}")]
@@ -200,6 +247,15 @@ namespace Avalia.Urdal.API.Controllers
                 return NotFound();
             }
         }
+
+        [HttpPost]
+        [Route("export")]
+        public ActionResult<string> Export([FromServices] ICustomerService customerServices, MultipleIntIds ids)
+        {
+            string filePath = customerServices.ExportCustomers(ids.ids);
+            return Path.GetFileName(filePath);
+        }
+
         [HttpPost, DisableRequestSizeLimit]
         [Route("import_from_excel")]
         public async Task<ActionResult<bool>> ImportExcel([FromServices] ICustomerService customerServices)

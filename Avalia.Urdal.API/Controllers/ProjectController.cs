@@ -1,8 +1,13 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
+using System.Net.Http.Headers;
+using System.Threading.Tasks;
 using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services.Interface;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
@@ -23,7 +28,7 @@ namespace Avalia.Urdal.API.Controllers
     [ApiController]
     public class ProjectsController : ControllerBase
     {
-        private readonly IDBRepository<Project> _project;
+        private readonly IDBRepository<Project> _dBRepository;
         private readonly IErrorTrackerService _errorTrackerService;
         private readonly ISharePointFolderServices _sharePointFolderServices;
         private readonly ISyncForIntegrations _syncForIntegrations;
@@ -39,7 +44,7 @@ namespace Avalia.Urdal.API.Controllers
             , IDBRepository<User> usersRepository
             )
         {
-            _project = project;
+            _dBRepository = project;
             _authServices = authServices;
             _errorTrackerService = errorTrackerService;
             _sharePointFolderServices = sharePointFolderServices;
@@ -51,13 +56,13 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet]
         public ActionResult<List<Project>> Get()
         {
-            return _project.GetAll().OrderBy(x => x.Name).ToList();
+            return _dBRepository.GetAll().OrderBy(x => x.Name).ToList();
         }
 
         [HttpGet("{id}")]
         public ActionResult<Project> Get(int id)
         {
-            var obj = _project.GetSingle(x => x.Id == id);
+            var obj = _dBRepository.GetSingle(x => x.Id == id);
             if (obj != null)
             {
                 return obj;
@@ -169,7 +174,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             try
             {
-                var allExistingObjs = _project.GetAll();
+                var allExistingObjs = _dBRepository.GetAll();
                 if (allExistingObjs.Any(x => x.Number == obj.Number))
                 {
                     throw new Exception("Prosjekter med samme nummer eksisterer allerede!");
@@ -183,7 +188,7 @@ namespace Avalia.Urdal.API.Controllers
                 //sync for integrations
                 obj = _syncForIntegrations.On_ProjectCreate(obj);
 
-                var newObj = _project.Add(obj);
+                var newObj = _dBRepository.Add(obj);
                 //SharePoint Folder
                 SyncProjectFolder(newObj);
                 return newObj;
@@ -199,7 +204,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             int numStarts = 1;
 
-            var allRecords = _project.GetAll();
+            var allRecords = _dBRepository.GetAll();
             if (allRecords != null && allRecords.Count > 0)
             {
                 numStarts = (int)allRecords.Max(x => x.Number);
@@ -215,17 +220,17 @@ namespace Avalia.Urdal.API.Controllers
         {
             try
             {
-                var allExistingObjs = _project.GetAll();
+                var allExistingObjs = _dBRepository.GetAll();
                 if (allExistingObjs.Any(x => x.Id != id && x.Number == obj.Number))
                 {
                     throw new Exception("Prosjekter med samme nummer eksisterer allerede!");
                 }
-                var existingObj = _project.GetSingle(x => x.Id == id);
+                var existingObj = _dBRepository.GetSingle(x => x.Id == id);
                 if (obj != null)
                 {
                     obj.Updated_By = _authServices.GetUserId();
                     obj.Updated_On = DateTime.Now;
-                    var newObj = _project.Update(obj);
+                    var newObj = _dBRepository.Update(obj);
                     //SharePoint Folder
                     SyncProjectFolder(newObj);
 
@@ -250,18 +255,70 @@ namespace Avalia.Urdal.API.Controllers
             if (string.IsNullOrEmpty(request.SharePoint_Id))
             {
                 request = _sharePointFolderServices.SyncProjectFolder(request);
-                _project.Update(request);
+                _dBRepository.Update(request);
             }
 
             return request;
         }
+
+        [HttpPost]
+        [Route("export")]
+        public ActionResult<string> Export([FromServices] IProjectServices importExportServices, MultipleIntIds ids)
+        {
+            var projects = new List<Project>();
+            if (ids != null && ids.ids.Count > 0)
+            {
+                projects = _dBRepository.GetMultiple(x => ids.ids.Contains(x.Id));
+
+            } else
+            {
+                projects = _dBRepository.GetAll();
+            }
+
+            var filePath = importExportServices.ExportProjectsAsXlsx(projects);
+            return Path.GetFileName(filePath);
+        }
+
+        [HttpPost, DisableRequestSizeLimit]
+        [Route("import_from_excel")]
+        public async Task<ActionResult<bool>> ImportExcel([FromServices] IProjectServices importExportServices)
+        {
+            var files = Request.Form.Files;
+            if (files != null && files.Count > 0)
+            {
+                for (int i = 0; i < files.Count; i++)
+                {
+                    var file = files[i];
+                    string storagePath = CommonHelper.GetTempFolderPath();
+                    if (!Directory.Exists(storagePath))
+                    {
+                        Directory.CreateDirectory(storagePath);
+                    }
+                    if (file.Length > 0)
+                    {
+                        string fileName = ContentDispositionHeaderValue.Parse(file.ContentDisposition).FileName.Trim('"');
+                        string newFileName = Guid.NewGuid() + Path.GetExtension(fileName);
+                        string fullPath = Path.Combine(storagePath, newFileName);
+                        using (var stream = new FileStream(fullPath, FileMode.Create))
+                        {
+                            await file.CopyToAsync(stream);
+                        }
+
+                        importExportServices.ImportProjectFromExcel(fullPath);
+                    }
+                }
+            }
+            return true;
+        }
+
+
         [HttpDelete("{id}")]
         public ActionResult<bool> Delete(int id)
         {
-            var obj = _project.GetSingle(x => x.Id == id);
+            var obj = _dBRepository.GetSingle(x => x.Id == id);
             if (obj != null)
             {
-                return _project.Delete(obj);
+                return _dBRepository.Delete(obj);
             }
             else
             {
@@ -275,7 +332,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             if (ids != null && ids.ids != null)
             {
-                return _project.DeleteMultiple(x => ids.ids.Contains(x.Id));
+                return _dBRepository.DeleteMultiple(x => ids.ids.Contains(x.Id));
             }
             else
             {

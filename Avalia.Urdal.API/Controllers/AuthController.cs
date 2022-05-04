@@ -242,6 +242,7 @@ namespace Avalia.Urdal.API.Controllers
                 IDBRepository<Module> _modulesRepo = new DBRepository<Module>(_configuration, dbName);
                 IHolidaysServices holidaysServices = new HolidaysServices(_configuration, dbName, holidayAPIConfiguration);
                 IDBRepository<SharePointSetting> _sharePointSettingRepository = new DBRepository<SharePointSetting>(_configuration, dbName);
+                IDBRepository<Permission> permissionsRepository = new DBRepository<Permission>(_configuration, dbName);
 
                 if (!sharePointConfigDone)
                 {
@@ -313,6 +314,13 @@ namespace Avalia.Urdal.API.Controllers
                     isSuperAdmin = true;
                 }
 
+                List<string> permissions = new List<string>();
+                var permissionRecords = permissionsRepository.GetMultiple(x => x.RoleId == user.Role_Id);
+                if(permissionRecords != null && permissionRecords.Count > 0)
+                {
+                    permissions = permissionRecords.Select(x => x.Action).ToList();
+                }
+
                 return Ok(new
                 {
                     Token = new JwtSecurityTokenHandler().WriteToken(token),
@@ -325,7 +333,8 @@ namespace Avalia.Urdal.API.Controllers
                     commonSetting,
                     modules,
                     isSuperAdmin,
-                    sharePointConfigDone
+                    sharePointConfigDone,
+                    permissions
                 });
             }
             return BadRequest();

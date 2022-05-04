@@ -182,7 +182,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("paginate_filter")]
         public ActionResult<PaginationResponse<BuildingPaginationModel>> PaginateAndFilter(
             [FromServices] IDBProcedureRepository dBProcedureRepository,
-            PaginationRequest paginationRequest)
+            BuildingPaginationRequest paginationRequest)
         {
             int start = 0;
             int length = 10;
@@ -204,12 +204,14 @@ namespace Avalia.Urdal.API.Controllers
 
             DynamicParameters parameters = new DynamicParameters();
             parameters.Add("@search", searchTerm);
-            PaginationResponse<BuildingPaginationModel> productsPaginationResult = new PaginationResponse<BuildingPaginationModel>();
-            productsPaginationResult.total = dBProcedureRepository.GetBuildingPaginationCount(parameters);
+            parameters.Add("@fromdate", paginationRequest.From_Date != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.From_Date) : "1950-01-01 00:00:00");//take last 20 years if date is null
+            parameters.Add("@tilldate", paginationRequest.To_Date != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.To_Date) : "9999-01-01 00:00:00");//"9999-01-01 00:00:00"//CommonHelper.GetSQLDateTime(DateTime.Now)
 
-            if (length < 0)
+            PaginationResponse<BuildingPaginationModel> productsPaginationResult = new PaginationResponse<BuildingPaginationModel>();
+            
+            if (length <= 0)
             {
-                length = productsPaginationResult.total;
+                length = Int32.MaxValue;
             }
 
             if (length == 0)
@@ -229,7 +231,11 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@sortcolumn", paginationRequest.sortBy);
             parameters.Add("@order", sortOrder);
 
+            parameters.Add("@zipfrom", paginationRequest.ZipFrom != null && paginationRequest.ZipFrom > 0 ? paginationRequest.ZipFrom : 0);
+            parameters.Add("@zipto", paginationRequest.ZipTo != null && paginationRequest.ZipTo > 0 ? paginationRequest.ZipTo : 0);
+
             productsPaginationResult.items = dBProcedureRepository.PaginateBuildings(parameters);
+            productsPaginationResult.total = productsPaginationResult.items != null && productsPaginationResult.items.Count > 0 ? (int)productsPaginationResult.items.FirstOrDefault().Total : 0;
             return productsPaginationResult;
         }
 

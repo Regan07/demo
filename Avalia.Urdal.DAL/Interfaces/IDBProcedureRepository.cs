@@ -26,12 +26,9 @@ namespace Avalia.Urdal.DAL.Interfaces
         List<HoursInDetail> GetHoursWithFiltersForReport(DynamicParameters parameters);
         List<UniMicroReportViewModel> GetExternalReportViewModels();
 
-        int GeEquipmentsPaginationCount(DynamicParameters parameters);
         List<EquipmentPaginationModel> PaginateEquipments(DynamicParameters parameters);
-        int GeCustomerEquipmentsPaginationCount(DynamicParameters parameters);
         List<EquipmentPaginationModel> PaginateCustomerEquipments(DynamicParameters parameters);
 
-        int GeOrderEquipmentsPaginationCount(DynamicParameters parameters);
         List<EquipmentPaginationModel> PaginateOrderEquipments(DynamicParameters parameters);
         int GetBuildingPaginationCount(DynamicParameters parameters);
         List<BuildingPaginationModel> PaginateBuildings(DynamicParameters parameters);

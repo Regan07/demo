@@ -1,0 +1,166 @@
+﻿using AutoMapper;
+using Avalia.Urdal.API.Helpers;
+using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.DAL;
+using Avalia.Urdal.DAL.AdminModels;
+using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.Models;
+using DbUp;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.Extensions.Configuration;
+using Newtonsoft.Json;
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Net;
+using System.Text;
+
+namespace Avalia.Urdal.API.Services
+{
+    public class Api1881Services : IApi1881Services
+    {
+        private readonly IConfiguration _configuration;
+        private readonly ILoggerManager _logger;
+        private readonly IApi1881Configuration _api1881Configuration;
+        private readonly IHostingEnvironment _hostingEnvironment;
+        private readonly IAuthServices _authServices;
+        private readonly IDBRepository<SystemConfiguration> _systemConfigurationRepository;
+        public Api1881Services(
+            IConfiguration configuration,
+            ILoggerManager logger,
+            IApi1881Configuration api1881Configuration,
+            IHostingEnvironment hostingEnvironment,
+            IAuthServices authServices,
+            IDBRepository<SystemConfiguration> systemConfigurationRepository)
+        {
+            _configuration = configuration;
+            _logger = logger;
+            _api1881Configuration = api1881Configuration;
+            _hostingEnvironment = hostingEnvironment;
+            _authServices = authServices;
+            _systemConfigurationRepository = systemConfigurationRepository;
+        }
+
+        public List<Api1881Contact> GetContacts(string phoneNumber, string ipAddress)
+        {
+            List<Api1881Contact> contacts = new List<Api1881Contact>();
+            if (string.IsNullOrEmpty(phoneNumber))
+            {
+                throw new Exception("No phone number is mentioned.");
+            }
+            string url = _api1881Configuration.ApiUrl;
+            url = string.Format(url, phoneNumber);
+            string response = null;
+            if (_configuration.GetValue<bool>("IsDebugMode"))
+            {
+                var filePath = Path.Combine(_hostingEnvironment.WebRootPath, "sample1881response.txt");
+                response = File.ReadAllText(filePath);
+            }
+            else
+            {
+                response = MakeGETRequest(url, _api1881Configuration.AccessToken);
+
+                //update count in config
+                var systemConfig = _systemConfigurationRepository.GetSingle(x => x.Id != 0);
+                if(systemConfig != null)
+                {
+                    if(systemConfig.TotalRequestMadeFor1881 == null)
+                    {
+                        systemConfig.TotalRequestMadeFor1881 = 0;
+                    }
+                    systemConfig.TotalRequestMadeFor1881 = systemConfig.TotalRequestMadeFor1881 + 1;
+                    _systemConfigurationRepository.Update(systemConfig);
+                }
+
+                //log it on webhook
+                reportActionByWebhook(ipAddress);
+            }
+
+            if (!string.IsNullOrEmpty(response))
+            {
+
+                var responseModel = JsonConvert.DeserializeObject<Api1881ResponseModel>(response);
+                if (responseModel != null && responseModel.contacts != null)
+                {
+                    contacts = responseModel.contacts;
+                }
+            }
+            return contacts;
+        }
+
+        private void reportActionByWebhook(string ip)
+        {
+            try
+            {
+                string url = _api1881Configuration.WebhookUrl;
+                var request = (HttpWebRequest)WebRequest.Create(url);
+                Webhook1881RequestModel formData = new Webhook1881RequestModel();
+                WebhookModelFor1881 message = new WebhookModelFor1881();
+                string name = $"{_configuration["SystemName"]} - {_authServices.GetDomain()}";
+                message.name = name;
+                message.org = "Avalia";
+                message.payload = "1881";
+                message.ip = ip;
+                formData.message = message;
+
+                string formDataStr = JsonConvert.SerializeObject(formData);
+
+                var data = Encoding.UTF8.GetBytes(formDataStr);
+
+                request.Method = "POST";
+                request.ContentType = "application/json";
+                request.ContentLength = data.Length;
+
+                request.Headers.Add("Content-Type", "application/json");
+                string signature = CommonHelper.ToHashHmac(_api1881Configuration.WebhookSecretToken, formDataStr);
+                request.Headers.Add("signature", "6b39fc8ef86c53a767f0171bf1e454a096469cf8427a94a5a57be2dd9d35f1d8");
+
+                using (var stream = request.GetRequestStream())
+                {
+                    stream.Write(data, 0, data.Length);
+                }
+
+                var response = (HttpWebResponse)request.GetResponse();
+
+                var responseString = new StreamReader(response.GetResponseStream()).ReadToEnd();
+            }
+            catch (WebException ex)
+            {
+                var resp = new StreamReader(ex.Response.GetResponseStream()).ReadToEnd();
+                _logger.LogError("ReportActionByWebhook() " + ex.ToString());
+            }
+        }
+
+        private string MakeGETRequest(string url, string authToken)
+        {
+            try
+            {
+                HttpWebRequest request = (HttpWebRequest)WebRequest.Create(url);
+                if (!string.IsNullOrEmpty(authToken))
+                {
+                    request.Headers.Add("Ocp-Apim-Subscription-Key", $"{authToken}");
+                }
+                using (HttpWebResponse response = (HttpWebResponse)request.GetResponse())
+                using (Stream stream = response.GetResponseStream())
+                using (StreamReader reader = new StreamReader(stream))
+                {
+                    return reader.ReadToEnd();
+                }
+            }
+            catch (WebException ex)
+            {
+                var resp = new StreamReader(ex.Response.GetResponseStream()).ReadToEnd();
+                string errorMsg = ex.Message;
+                if (!string.IsNullOrEmpty(resp))
+                {
+                    _logger.LogError(resp);
+
+                }
+                throw new Exception("Api error: " + errorMsg);
+            }
+        }
+    }
+}
+

@@ -208,6 +208,8 @@ namespace Avalia.Urdal.API.Models
     {
         public string Parent_Id { get; set; }
         public string Name { get; set; }
+        public int record_id { get; set; }
+        public int module { get; set; }
     }
 
     public class SharePointSiteModel
@@ -233,6 +235,12 @@ namespace Avalia.Urdal.API.Models
     {
         public string Id { get; set; }
         public string Name { get; set; }
+    }
+
+    public class SharePointCreateFromTemplateModel
+    {
+        public string TemplateId { get; set; }
+        public string FolderId { get; set; }
     }
 
     public enum SharePointFieldType
