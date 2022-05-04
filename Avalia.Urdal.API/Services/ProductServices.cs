@@ -54,11 +54,12 @@ namespace Avalia.Urdal.API.Services
         public void ImportProducts(string filePath)
         {
             var products = ExtractDataFromXlsx(filePath);
-            Task.Run(() => importProducts(products));
+            var userId = _authServices.GetUserId();
+            Task.Run(() => importProducts(products, userId));
         }
 
 
-        public void HandlePriceHistoryUpdateOnProductUpdate(Product oldObject, Product newObject, bool isFromImport = false)
+        public void HandlePriceHistoryUpdateOnProductUpdate(Product oldObject, Product newObject, int userId, bool isFromImport = false)
         {
             bool canCreatePriceHistory = false;
             if (oldObject == null) canCreatePriceHistory = true;
@@ -68,7 +69,7 @@ namespace Avalia.Urdal.API.Services
             {
                 ProductPriceHistory productPriceHistory = new ProductPriceHistory();
                 productPriceHistory.ProductId = newObject.Id;
-                productPriceHistory.UpdatedBy = _authServices.GetUserId();
+                productPriceHistory.UpdatedBy = userId;
                 productPriceHistory.DateOn = DateTime.Now;
                 productPriceHistory.WayOfUpdate = isFromImport ? Constants.PRODUCT_PRICE_IMPORT_BY_IMPORT : Constants.PRODUCT_PRICE_IMPORT_BY_DIRECT_UPDATE;
                 productPriceHistory.NetPrice = newObject.NetPrice;
@@ -78,7 +79,7 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        private void importProducts(List<Product> products)
+        private void importProducts(List<Product> products, int userId)
         {
             var existingObjs = _productRepository.GetAll();
             var allDiscounts = _discountsRepository.GetAll();
@@ -150,6 +151,7 @@ namespace Avalia.Urdal.API.Services
                     existingObj.Tax = product.Tax;
                     existingObj.Is_Rate = product.Is_Rate;
                     existingObj.IsActive = product.IsActive;
+                    existingObj.CoBuilder_GTIN = product.CoBuilder_GTIN;
 
                     if (existingObj.Id == 0)
                     {
@@ -161,7 +163,7 @@ namespace Avalia.Urdal.API.Services
                     }
 
                     // price history syncing
-                    HandlePriceHistoryUpdateOnProductUpdate(oldProductObj, existingObj, true);
+                    HandlePriceHistoryUpdateOnProductUpdate(oldProductObj, existingObj, userId, true);
                 }
                 catch (Exception ex)
                 {
@@ -457,6 +459,7 @@ namespace Avalia.Urdal.API.Services
                     if (!string.IsNullOrEmpty(number))
                     {
                         Product model = new Product();
+                        
                         {
                             //Id
                             var value = Id;
@@ -671,11 +674,16 @@ namespace Avalia.Urdal.API.Services
                             }
                         }
                         {
-                            //Comment
-                            var value = cells[$"R{row}"].Text;
-                            if (string.IsNullOrEmpty(value))
+                            //CoBuilder_GTIN
+                            var value = cells[$"R{row}"].Value;
+                            var textValue = cells[$"R{row}"].Text;
+                            if (value != null)
                             {
-                                model.CoBuilder_GTIN = value;
+                                model.CoBuilder_GTIN = value.ToString();
+                            }
+                            else if (!string.IsNullOrEmpty(textValue))
+                            {
+                                model.CoBuilder_GTIN = textValue;
                             }
                         }
 

@@ -86,7 +86,7 @@ namespace Avalia.Urdal.API.Services
             _configuration = configuration;
         }
 
-        public Invoice CreateInvoiceFromOrderOverview(int order_id, bool include_hours_and_products)
+        public Invoice CreateInvoiceFromOrderOverview(int order_id, bool include_hours_and_products, int customerId)
         {
             include_hours_and_products = true;//#8455 always consider the hours and products
             if (!CanCreateInvoice(order_id))
@@ -112,15 +112,18 @@ namespace Avalia.Urdal.API.Services
                 invoice.Tasks_Performed = order.Tasks_Performed;
                 var orderPaymentTerm = order.Payment_Term ?? 0;
 
-                var customerObj = _companyRepository.GetSingle(x => x.Id == order.CustomerId);
+                var customerObj = _companyRepository.GetById(order.CustomerId);
                 if (customerObj != null)
                 {
                     invoice.OrderCustomerData = JsonConvert.SerializeObject(customerObj);
                     invoice.OrderCustomerName = customerObj.Name;
-
-                    if (customerObj.Company_Id != null && customerObj.Company_Id != 0)
+                    if (order.Ask_Customer_During_Invoice != null && (bool)order.Ask_Customer_During_Invoice && customerId != 0)
                     {
-                        customerObj = _companyRepository.GetSingle(x => x.Id == customerObj.Company_Id);
+                        customerObj = _companyRepository.GetById(customerId);
+                    }
+                    else if (customerObj.Company_Id != null && customerObj.Company_Id != 0)
+                    {
+                        customerObj = _companyRepository.GetById(customerObj.Company_Id ?? 0);
                     }
                     if (customerObj == null)
                     {

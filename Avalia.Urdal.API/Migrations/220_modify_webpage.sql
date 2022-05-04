@@ -1,0 +1,1 @@
+﻿Update WebPage Set ModuleId = 'projects' WHERE Path = '/projects'

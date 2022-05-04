@@ -38,6 +38,7 @@ namespace Avalia.Urdal.API.Services
             }
             return false;
         }
+
         public int GetUserId()
         {
             int userId = 0;

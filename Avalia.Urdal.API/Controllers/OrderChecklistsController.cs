@@ -65,10 +65,13 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices]IDBRepository<EquipmentFabricate> equipmentFabricateRepo,
             [FromServices] IDBRepository<DrainFill> drainFillRepository,
             [FromServices] IDBRepository<Product> productsRepository,
+            [FromServices] IDBRepository<CheckList> checklistTemplatesRepository,
             [FromServices] IMapper mapper,
-        int order_id)
+            int order_id)
         {
             List<OrderEquipmentChecklist> checklists = new List<OrderEquipmentChecklist>();
+            /*Take all checklist template items*/
+            var checklistTemplates = checklistTemplatesRepository.GetAll();
             var orderChecklists = _dBRepository.GetMultiple(x => x.Order_Id == order_id);
             var users = usersRepository.GetAll();
             var models = equipmentModelRepo.GetAll();
@@ -93,7 +96,12 @@ namespace Avalia.Urdal.API.Controllers
                     checklist.Updated_By_Name = userobj.Name;
                     checklist.Updated_By_Initial = userobj.Initial;
                 }
-
+                /* Set template obj */
+                var checklistTemplate = checklistTemplates.FirstOrDefault(x => x.Id == item.Checklist_Template_Id);
+                if (checklistTemplate != null)
+                {
+                    checklist.PdfTemplatePath = checklistTemplate.PdfTemplatePath;
+                }
                 checklists.Add(checklist);
             }
             

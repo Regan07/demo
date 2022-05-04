@@ -1,6 +1,7 @@
 ﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.DAL.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Newtonsoft.Json;
@@ -70,6 +71,14 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
+        [Route("sync_unsynced_productsto_tripletex")]
+        public ActionResult<bool> Sync_UnSynced_Products()
+        {
+            Task.Run(() => _tripletexServices.BulkSyncProductsToTripletex());
+            return true;
+        }
+
+        [HttpPost]
         [Route("sync_all_orders")]
         public ActionResult<bool> Sync_All_Orders()
         {
@@ -82,6 +91,22 @@ namespace Avalia.Urdal.API.Controllers
         public ActionResult<bool> Sync_All_Units()
         {
             Task.Run(() => _tripletexServices.SyncAllUnitFromTripletex());
+            return true;
+        }
+
+        [HttpPost]
+        [Route("sync_all_projects")]
+        public ActionResult<bool> SyncAllProjects()
+        {
+            Task.Run(() => _tripletexServices.SyncAllProjectsFromTripletex());
+            return true;
+        }
+
+        [HttpPost]
+        [Route("sync_all_employees")]
+        public ActionResult<bool> SyncAllEmployees()
+        {
+            Task.Run(() => _tripletexServices.SyncAllEmployees());
             return true;
         }
 
@@ -142,7 +167,7 @@ namespace Avalia.Urdal.API.Controllers
                 if (!string.IsNullOrEmpty(strVal))
                 {
                     Task.Run(() => _tripletexServices.SyncAllUnitFromTripletex());
-                    _tripletexServices.SyncProductFromTripletex(JsonConvert.DeserializeObject<TripletexProduct>(strVal));
+                    _tripletexServices.SyncProductFromTripletex(JsonConvert.DeserializeObject<TripletexSupplierProduct>(strVal), new List<Customer>());
                 }
             }
             return true;

@@ -511,9 +511,9 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("create_invoice_from_order/{order_id}")]
-        public ActionResult<Invoice> Create_Invoice(int order_id, bool include_hours_and_products)
+        public ActionResult<Invoice> Create_Invoice(int order_id, bool include_hours_and_products, int customerid)
         {
-            return _invoiceServices.CreateInvoiceFromOrderOverview(order_id, include_hours_and_products);
+            return _invoiceServices.CreateInvoiceFromOrderOverview(order_id, include_hours_and_products, customerid);
         }
 
         [HttpGet]
@@ -822,10 +822,6 @@ namespace Avalia.Urdal.API.Controllers
                         }
                     }
                 }
-
-
-
-
             }
             //Get AttachmentFiles
             var _attachmentFiles = GetInvoiceAttachmentFile(id);
