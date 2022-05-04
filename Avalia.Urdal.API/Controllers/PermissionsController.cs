@@ -1,4 +1,5 @@
 ﻿using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Microsoft.AspNetCore.Authorization;
@@ -19,6 +20,27 @@ namespace Avalia.Urdal.API.Controllers
         public PermissionsController(IDBRepository<Permission> dBRepository)
         {
             _dBRepository = dBRepository;
+        }
+
+        [HttpGet]
+        [Route("get_current_users_permission")]
+        public ActionResult<List<string>> GetCurrentUsersPermission(
+            [FromServices]IDBRepository<User> usersRepository,
+            [FromServices]IAuthServices authServices
+            )
+        {
+            var user = usersRepository.GetById(authServices.GetUserId());
+            if(user == null)
+            {
+                return NotFound();
+            }
+            List<string> permissions = new List<string>();
+            var permissionRecords = _dBRepository.GetMultiple(x => x.RoleId == user.Role_Id);
+            if (permissionRecords != null && permissionRecords.Count > 0)
+            {
+                permissions = permissionRecords.Select(x => x.Action).ToList();
+            }
+            return permissions;
         }
 
         [HttpGet]

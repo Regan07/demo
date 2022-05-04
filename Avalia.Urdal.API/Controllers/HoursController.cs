@@ -419,7 +419,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("get_break_hours_of_the_day")]
         public ActionResult<float> GetBreakHours(int userId, DateTime date)
         {
-            var _toatlWorrkingHours = _dBRepository.GetMultiple(x => x.User_Id == userId && x.Start_Date.Value.Date == date);
+            var _toatlWorrkingHours = _dBRepository.GetMultiple(x => x.User_Id == userId && x.Start_Date.Value.Date == date.Date);
             var _breakHours = _toatlWorrkingHours.Sum(x => x.Break_Hr);
             if(_breakHours == null)
             {
