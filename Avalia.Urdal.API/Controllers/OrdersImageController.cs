@@ -275,16 +275,16 @@ namespace Avalia.Urdal.API.Controllers
                                 {
                                     if (new List<string> { ".png", ".jpg" }.Contains(fileExtension))
                                     {
-                                        CompressImage(stream, filePath); // compress and save
+                                        CompressImage(stream, this._env.WebRootPath + filePath); // compress and save
                                     }
                                     else
                                     {
-                                        scaleImage.Save(filePath);
+                                        scaleImage.Save(this._env.WebRootPath + filePath);
                                     }
                                 } catch
                                 {
                                     // Image save alone existing method
-                                    scaleImage.Save(filePath);
+                                    scaleImage.Save(this._env.WebRootPath + filePath);
                                 }
 
                                 if (stream != null)
@@ -374,12 +374,12 @@ namespace Avalia.Urdal.API.Controllers
         private string getPathAndFilename(string projectCode, string filename)
         {
 
-            string mainPath = Path.Combine(this._env.WebRootPath, "projects", projectCode);
+            string mainPath = this._env.WebRootPath + "/projects/" + projectCode;
             if (!Directory.Exists(mainPath))
             {
                 Directory.CreateDirectory(mainPath);
             }
-            return Path.Combine(mainPath, filename);
+            return "/projects/" + projectCode + "/" + filename;
         }
 
     }
