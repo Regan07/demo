@@ -369,8 +369,11 @@ namespace Avalia.Urdal.API.Services
                     else
                     {
                         orderOverview.Description = orderProduct.Product_Text;
-                        var productUnitId = _configuration.GetValue<int>("Stk_Unit_Id");
-                        orderOverview.Unit_Id = productUnitId;
+                        var defaultUnit = _unitsRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
+                        if (defaultUnit != null)
+                        {
+                            orderOverview.Unit_Id = defaultUnit.Id;
+                        }
                         orderOverview.Vat = 25;
                     }
 
@@ -513,8 +516,11 @@ namespace Avalia.Urdal.API.Services
                 }
                 else
                 {
-                    var productUnitId = _configuration.GetValue<int>("Stk_Unit_Id");
-                    orderOverview.Unit_Id = productUnitId;
+                    var defaultUnit = _unitsRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
+                    if (defaultUnit != null)
+                    {
+                        orderOverview.Unit_Id = defaultUnit.Id;
+                    }
                     orderOverview.Vat = 25;
                 }
                 string comments = $"({userInitial}) ({orderProduct.DateOn.ToString("dd.MM.yyyy")}), Sys.Id:{sysNr}, Anleggsnr:{equipmentNumber}. {orderProduct.Comments}";
