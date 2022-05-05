@@ -30,5 +30,11 @@ namespace Avalia.Urdal.API.Models
         public string Html_Content { get; set; }
         public string ReportFileName { get; set; }
     }
-
+    public class ChecklistAPISaveModel
+    {
+        public string _id { get; set; }
+        public string Form_Id { get; set; }
+        public string Data { get; set; }
+    }
+   
 }
