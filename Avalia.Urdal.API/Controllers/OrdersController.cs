@@ -5,7 +5,9 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Net;
+using System.Net.Http;
 using System.Net.Http.Headers;
+using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using Avalia.Urdal.API.Filters;
@@ -48,6 +50,8 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<Customer> _customerRepository;
         private readonly IDBRepository<ProductTax> _productTaxRepository;
         private readonly IDBRepository<User> _usersRepository;
+        private readonly IDBRepository<CheckList> _checklistRepository;
+        private readonly IDBRepository<OrderChecklist> _orderChecklistRepository;
         private readonly IDBRepository<OrderOverview> _orderOverviewRepository;
         private readonly IDBRepository<OrderParticipantStatu> _orderParticipantStatusRepository;
         private readonly ISyncForIntegrations _syncForIntegrations;
@@ -66,12 +70,16 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<ProductTax> productTaxRepository,
             IDBRepository<User> usersRepository,
             IDBRepository<OrderOverview> orderOverviewRepository,
+            IDBRepository<CheckList> checklistRepository,
+            IDBRepository<OrderChecklist> orderChecklistRepository,
             ISharePointFolderServices sharePointFolderServices,
             IDBRepository<OrderParticipantStatu> orderParticipantStatusRepository,
             ISyncForIntegrations syncForIntegrations,
             ICommonSettingService commonSettingService
            )
         {
+            _checklistRepository = checklistRepository;
+            _orderChecklistRepository = orderChecklistRepository;
             _dBRepository = dBRepository;
             _authServices = authServices;
             _productRepo = productRepo;
@@ -698,7 +706,64 @@ namespace Avalia.Urdal.API.Controllers
             //participant states in seperate table
             Task.Run(() => manageParticipantStates(newObj));
 
+            // create default checklists
+            createDefaultChecklists(newObj);
+
             return newObj;
+        }
+
+        private void createDefaultChecklists(Order order)
+        {
+            if (order != null && order.ChecklistDefaultId > 0)
+            {
+                var defaultChecklists = _checklistRepository.GetMultiple(x => x.ChecklistDefaultId != null && x.ChecklistDefaultId == order.ChecklistDefaultId);
+                if (defaultChecklists != null && defaultChecklists.Count > 0)
+                {
+                    var checklistBulkSaveModel = new List<ChecklistAPISaveModel>() { };
+                    foreach (var checklist in defaultChecklists)
+                    {
+                        checklistBulkSaveModel.Add(new ChecklistAPISaveModel() {
+                            Form_Id = checklist.Form_Id,
+                            Data = "{}"
+                        });
+                    }
+                    var savedChecklists = makePostRequest<List<ChecklistAPISaveModel>>(checklistBulkSaveModel).Result;
+
+                    if (savedChecklists != null && savedChecklists.Count > 0)
+                    {
+                        var orderChecklistBulkModel = new List<OrderChecklist>();
+                        foreach (var checklist in savedChecklists)
+                        {
+                            var newOrderCheckList = new OrderChecklist() {
+                                Form_Id = checklist.Form_Id,
+                                Name = defaultChecklists.Find(x => x.Form_Id == checklist.Form_Id)?.Name,
+                                Checklist_Id = checklist._id,
+                                Order_Id = order.Id
+                            };
+                            orderChecklistBulkModel.Add(newOrderCheckList);
+                        }
+
+                        _orderChecklistRepository.AddMultiple(orderChecklistBulkModel);
+                    }
+                }
+            }
+        }
+
+        private async Task<T> makePostRequest<T>(List<ChecklistAPISaveModel> models)
+        {
+            var url = "https://checklistapi.apphouse.no/api/checklists/bulk_save";
+
+            using (var httpClient = new HttpClient())
+            {
+                httpClient.DefaultRequestHeaders.Add("x-accesstoken", "805b86aa-17a1-45cd-ad11-6f7184b9e4ba");
+
+                var json = JsonConvert.SerializeObject(models);
+                var data = new StringContent(json, Encoding.UTF8, "application/json");
+
+                var response = await httpClient.PostAsync(url, data);
+                var resposnseText = await response.Content.ReadAsStringAsync();
+                return JsonConvert.DeserializeObject<T>(resposnseText);
+            }
         }
 
         [HttpPost]
