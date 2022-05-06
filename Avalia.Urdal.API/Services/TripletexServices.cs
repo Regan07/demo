@@ -1646,68 +1646,92 @@ namespace Avalia.Urdal.API.Services
 
         public Invoice SyncInvoice(Invoice invoice)
         {
+
             string _sessionToken = returnSessionToken();
-            var orderObj = _orderRepository.GetById(invoice.Order_Id);
 
-            var tripletexOrder = mapOrderToTripletexOrder(orderObj, invoice);
-            if (invoice.Number != null)
+            if(invoice.Type == Constants.INVOICE_TYPE_INVOICE)
             {
-                //set the same invoice number as the order number
-                tripletexOrder.number = invoice.Number.Value.ToString();
-            }
+                var orderObj = _orderRepository.GetById(invoice.Order_Id);
 
-            var tripletexOrderWithLines = _mapper.Map<TripletexOrderWithOrderLines>(tripletexOrder);
-
-            var orderProducts = _orderMaterialRepository.GetMultiple(x => x.Order_Id == orderObj.Id && x.Invoice_Id == invoice.Id && x.Tripletex_Id == null);
-            var orderLines = new List<TripletexOrderLine>();
-            var allProducts = _productsRepository.GetAll();
-            var vatTypes = GetTripletexEntities<TripletexVatType>(tripletexConfiguration.Api_Url + "/ledger/vatType");
-
-            foreach (var orderProduct in orderProducts)
-            {
-                var productObj = allProducts.FirstOrDefault(x => x.Id == orderProduct.Product_Id);
-                TripletexVatType vatType = null;
-                if (vatTypes != null && vatTypes.Count > 0 && orderProduct.Vat != null)
+                var tripletexOrder = mapOrderToTripletexOrder(orderObj, invoice);
+                if (invoice.Number != null)
                 {
-                    vatType = vatTypes.FirstOrDefault(x => x.percentage == (float)orderProduct.Vat);
-                }
-                var tripletexOrderLine = mapOrderProductToOrderLine(tripletexOrder, vatType, orderProduct, productObj);
-                orderLines.Add(tripletexOrderLine);
-            }
-
-            tripletexOrderWithLines.orderLines = orderLines;
-
-            var tripletexInvoice = mapInvoiceToTripletexInvoiceModel(invoice);
-
-            tripletexInvoice.orders = new List<TripletexOrderWithOrderLines>();
-            tripletexInvoice.orders.Add(tripletexOrderWithLines);
-
-            string url = tripletexConfiguration.Api_Url + "/invoice";
-            string response = MakePOSTORPUTRequest(url, _sessionToken, tripletexInvoice);
-
-            var tripleTexResponseObj = JsonConvert.DeserializeObject<TripletexResponse<TripletexInvoice>>(response);
-            if (tripleTexResponseObj != null && tripleTexResponseObj.value != null)
-            {
-                var tripletexInvoiceObj = tripleTexResponseObj.value;
-                invoice.Tripletex_Id = tripletexInvoiceObj.id.ToString();
-                invoice.Tripletex_Url = tripletexInvoiceObj.url;
-
-                var syncedOrder = tripletexInvoiceObj.orders.FirstOrDefault();
-                if (syncedOrder != null)
-                {
-                    invoice.Tripletex_Order_Id = syncedOrder.id.ToString();
-                    invoice.Tripletex_Order_Url = syncedOrder.url;
-
-                    //set the order as closed
-                    url = tripletexConfiguration.Api_Url + $"/order/{syncedOrder.id}";
-                    tripletexOrder.isClosed = true;
-                    tripletexOrder.id = syncedOrder.id;
-                    tripletexOrder.url = syncedOrder.url;
-                    MakePOSTORPUTRequest(url, _sessionToken, tripletexOrder, true);
+                    //set the same invoice number as the order number
+                    tripletexOrder.number = invoice.Number.Value.ToString();
                 }
 
-                return _invoicesRepository.Update(invoice);
+                var tripletexOrderWithLines = _mapper.Map<TripletexOrderWithOrderLines>(tripletexOrder);
+
+                var orderProducts = _orderMaterialRepository.GetMultiple(x => x.Order_Id == orderObj.Id && x.Invoice_Id == invoice.Id && x.Tripletex_Id == null);
+                var orderLines = new List<TripletexOrderLine>();
+                var allProducts = _productsRepository.GetAll();
+                var vatTypes = GetTripletexEntities<TripletexVatType>(tripletexConfiguration.Api_Url + "/ledger/vatType");
+
+                foreach (var orderProduct in orderProducts)
+                {
+                    var productObj = allProducts.FirstOrDefault(x => x.Id == orderProduct.Product_Id);
+                    TripletexVatType vatType = null;
+                    if (vatTypes != null && vatTypes.Count > 0 && orderProduct.Vat != null)
+                    {
+                        vatType = vatTypes.FirstOrDefault(x => x.percentage == (float)orderProduct.Vat);
+                    }
+                    var tripletexOrderLine = mapOrderProductToOrderLine(tripletexOrder, vatType, orderProduct, productObj);
+                    orderLines.Add(tripletexOrderLine);
+                }
+
+                tripletexOrderWithLines.orderLines = orderLines;
+
+                var tripletexInvoice = mapInvoiceToTripletexInvoiceModel(invoice);
+
+                tripletexInvoice.orders = new List<TripletexOrderWithOrderLines>();
+                tripletexInvoice.orders.Add(tripletexOrderWithLines);
+
+                string url = tripletexConfiguration.Api_Url + "/invoice";
+                string response = MakePOSTORPUTRequest(url, _sessionToken, tripletexInvoice);
+
+                var tripleTexResponseObj = JsonConvert.DeserializeObject<TripletexResponse<TripletexInvoice>>(response);
+                if (tripleTexResponseObj != null && tripleTexResponseObj.value != null)
+                {
+                    var tripletexInvoiceObj = tripleTexResponseObj.value;
+                    invoice.Tripletex_Id = tripletexInvoiceObj.id.ToString();
+                    invoice.Tripletex_Url = tripletexInvoiceObj.url;
+
+                    var syncedOrder = tripletexInvoiceObj.orders.FirstOrDefault();
+                    if (syncedOrder != null)
+                    {
+                        invoice.Tripletex_Order_Id = syncedOrder.id.ToString();
+                        invoice.Tripletex_Order_Url = syncedOrder.url;
+
+                        //set the order as closed
+                        url = tripletexConfiguration.Api_Url + $"/order/{syncedOrder.id}";
+                        tripletexOrder.isClosed = true;
+                        tripletexOrder.id = syncedOrder.id;
+                        tripletexOrder.url = syncedOrder.url;
+                        MakePOSTORPUTRequest(url, _sessionToken, tripletexOrder, true);
+                    }
+
+                    return _invoicesRepository.Update(invoice);
+                }
             }
+            else if(invoice.Type == Constants.INVOICE_TYPE_CREDITNOTE)
+            {
+                var respectiveInvoiceObj = _invoicesRepository.GetSingle(x => x.Id == invoice.Invoice_Ref);
+                if(respectiveInvoiceObj != null)
+                {
+                    string date = invoice.Invoice_Date.Value.ToString(_tripletexDateFormat);
+                    string url = $"{tripletexConfiguration.Api_Url}/invoice/{respectiveInvoiceObj.Tripletex_Id}/:createCreditNote?date={date}";
+                    string response = MakePOSTORPUTRequest(url, _sessionToken, null, true);
+                    var tripleTexResponseObj = JsonConvert.DeserializeObject<TripletexResponse<TripletexInvoice>>(response);
+                    if (tripleTexResponseObj != null && tripleTexResponseObj.value != null)
+                    {
+                        var tripletexInvoiceObj = tripleTexResponseObj.value;
+                        invoice.Tripletex_Id = tripletexInvoiceObj.id.ToString();
+                        invoice.Tripletex_Url = tripletexInvoiceObj.url;
+                        return _invoicesRepository.Update(invoice);
+                    }
+                }
+            }
+
             throw new Exception("Something went wrong during tripletex sync");
         }
 

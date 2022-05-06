@@ -336,34 +336,6 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        public bool UploadToFtpOld(string filePath)
-        {
-            if (_ftpServerConfiguration.Is_Sftp != null && (bool)_ftpServerConfiguration.Is_Sftp)
-            {
-                using (SftpClient sftp = new SftpClient(_ftpServerConfiguration.Address, _ftpServerConfiguration.Username, _ftpServerConfiguration.Password))
-                {
-                    sftp.Connect();
-                    using (FileStream filestream = File.OpenRead(filePath))
-                    {
-                        sftp.UploadFile(filestream, Path.GetFileName(filePath));
-                        sftp.Disconnect();
-                    }
-                }
-
-                return true;
-            }
-            else
-            {
-                using (var client = new WebClient())
-                {
-                    client.Credentials = new NetworkCredential(_ftpServerConfiguration.Username, _ftpServerConfiguration.Password);
-                    client.BaseAddress = _ftpServerConfiguration.Address;
-                    client.UploadFile(Path.GetFileName(filePath), WebRequestMethods.Ftp.UploadFile, filePath); //since the baseaddress
-                    return true;
-                }
-            }
-
-        }
         public bool UploadToFtp(string filePath)
         {
             if (_ftpServerConfiguration.Is_Sftp != null && (bool)_ftpServerConfiguration.Is_Sftp)
@@ -389,7 +361,6 @@ namespace Avalia.Urdal.API.Services
                     return true;
                 }
             }
-
         }
 
         private List<XElement> GetInvoiceLines(List<InvoiceItemEHF> invoiceItemEHFs, int type)

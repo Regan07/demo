@@ -149,6 +149,10 @@ namespace Avalia.Urdal.API.Controllers
             obj.Modified_On = DateTime.Now;
             obj.CreatedOn = DateTime.Now;
             obj.External_Id = null;
+            obj.Tripletex_Id = null;
+            obj.Tripletex_Url = null;
+            obj.Tripletex_Order_Id = null;
+            obj.Tripletex_Order_Url = null;
             var newObj = _dBRepository.Add(obj);
             if (newObj.Status == Constants.INVOICE_STATUS_COMPLETED
                 && (newObj.Number == null || newObj.Number == 0))
@@ -202,6 +206,8 @@ namespace Avalia.Urdal.API.Controllers
                     _dBRepository.Update(refInvoiceObj);
                 }
             }
+
+            newObj = _syncForIntegrations.SyncInvoice(newObj);
 
             return newObj;
         }
