@@ -243,6 +243,20 @@ namespace Avalia.Urdal.API.Services
             return project;
         }
 
+        public Project On_ProjectDelete(Project project)
+        {
+            if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
+            {
+                _tripletexServices.DeleteProject(project);
+            }
+
+            if (_enabledIntegrations.Contains(Integrations.POWEROFFICE))
+            {
+
+            }
+            return project;
+        }
+
         #endregion Project
 
 

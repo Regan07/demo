@@ -566,6 +566,16 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
+        public void DeleteProject(Project project)
+        {
+            if (!string.IsNullOrEmpty(project.Tripletex_Id))
+            {
+                string _sessionToken = returnSessionToken();
+                string url = tripletexConfiguration.Api_Url + $"/project/{project.Tripletex_Id}";
+                MakeDELETERequest(url, _sessionToken);
+            }
+        }
+
         private TripletexProject mapProjectToTripletexModel(Project project)
         {
             TripletexProject tripletexObj = new TripletexProject();
