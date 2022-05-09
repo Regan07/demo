@@ -69,7 +69,7 @@ namespace Avalia.Urdal.API.Services
             {
                 ProductPriceHistory productPriceHistory = new ProductPriceHistory();
                 productPriceHistory.ProductId = newObject.Id;
-                productPriceHistory.UpdatedBy = userId;
+                productPriceHistory.UpdatedBy = _authServices.GetUserId();
                 productPriceHistory.DateOn = DateTime.Now;
                 productPriceHistory.WayOfUpdate = isFromImport ? Constants.PRODUCT_PRICE_IMPORT_BY_IMPORT : Constants.PRODUCT_PRICE_IMPORT_BY_DIRECT_UPDATE;
                 productPriceHistory.NetPrice = newObject.NetPrice;
