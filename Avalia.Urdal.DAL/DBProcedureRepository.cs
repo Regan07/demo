@@ -89,6 +89,11 @@ namespace Avalia.Urdal.DAL
             return _con.Query<HoursInDetail>("P_GetHoursWithFiltersForReport", parameters, commandType: CommandType.StoredProcedure).ToList();
         }
 
+        public decimal GetTotalHoursBetweenDates(DynamicParameters parameters)
+        {
+            return _con.Query<decimal>("P_GetTotalHoursBetweenDates", parameters, commandType: CommandType.StoredProcedure).FirstOrDefault();
+        }
+
         public List<UniMicroReportViewModel> GetExternalReportViewModels()
         {
             return _con.Query<UniMicroReportViewModel>("P_GetExternalReports", null, commandType: CommandType.StoredProcedure).ToList();
