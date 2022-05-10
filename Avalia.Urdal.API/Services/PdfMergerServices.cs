@@ -14,13 +14,10 @@ namespace Avalia.Urdal.API.Services
     public class PdfMergerServices : IPdfMergerServices
     {
         private readonly IConfiguration _configuration;
-        private readonly ILoggerManager _loggerManager;
 
-        public PdfMergerServices(IConfiguration configuration,
-            ILoggerManager loggerManager)
+        public PdfMergerServices(IConfiguration configuration)
         {
             _configuration = configuration;
-            _loggerManager = loggerManager;
         }
 
         public string MergeDocuments(string filesLocation, string firstFileName)
@@ -39,7 +36,6 @@ namespace Avalia.Urdal.API.Services
                 process.WaitForExit();
                 string output = process.StandardOutput.ReadToEnd();
                 output = output.Replace(System.Environment.NewLine, string.Empty);
-                _loggerManager.LogInfo("Pdfmerger response :" + output);
                 if (output.Equals("200"))
                 {
                     //delete temp dir
