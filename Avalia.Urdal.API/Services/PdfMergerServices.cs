@@ -37,6 +37,7 @@ namespace Avalia.Urdal.API.Services
                 process.WaitForExit();
                 string output = process.StandardOutput.ReadToEnd();
                 output = output.Replace(System.Environment.NewLine, string.Empty);
+                throw new Exception(output);
                 if (output.Equals("200"))
                 {
                     //delete temp dir
