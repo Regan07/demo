@@ -177,6 +177,13 @@ namespace Avalia.Urdal.API.Controllers
             DynamicParameters parameters = new DynamicParameters();
             parameters.Add("@fromdate", CommonHelper.GetSQLDateTime(startDateOfTheMonth));//take last 20 years if date is null
             parameters.Add("@tilldate", CommonHelper.GetSQLDateTime(endDateOfTheMonth));//add 1 year if date is null
+
+            string employees = string.Empty;
+            if (filter.Users != null && filter.Users.Count > 0)
+            {
+                employees = string.Join(',', filter.Users);
+            }
+            parameters.Add("@employees", employees);
             return _dBProcedureManipulations.GetTotalHoursBetweenDates(parameters);
         }
 
