@@ -738,7 +738,9 @@ namespace Avalia.Urdal.API.Controllers
                                 Form_Id = checklist.Form_Id,
                                 Name = defaultChecklists.Find(x => x.Form_Id == checklist.Form_Id)?.Name,
                                 Checklist_Id = checklist._id,
-                                Order_Id = order.Id
+                                Order_Id = order.Id,
+                                Updated_On = DateTime.Now,
+                                Updated_By = userId
                             };
                             orderChecklistBulkModel.Add(newOrderCheckList);
                         }
