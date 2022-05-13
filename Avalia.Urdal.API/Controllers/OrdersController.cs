@@ -1630,11 +1630,26 @@ namespace Avalia.Urdal.API.Controllers
         {
             if (orders != null && orders.Count > 0)
             {
+                var allChecklists = _checklistRepository.GetAll();
                 foreach (Order order in orders)
                 {
-                    if (order != null && order.ChecklistDefaultId > 0)
+                    if (order != null && order.ChecklistDefaultId != null && order.ChecklistDefaultId > 0)
                     {
-                        var defaultChecklists = _checklistRepository.GetMultiple(x => x.ChecklistDefaultId != null && x.ChecklistDefaultId == order.ChecklistDefaultId);
+                        var defaultChecklists = new List<CheckList>();
+
+                        foreach (var checklist in allChecklists)
+                        { 
+                            if (!string.IsNullOrEmpty(checklist.ChecklistDefaultIds))
+                            {
+                                var parsedDefaultIds = JsonConvert.DeserializeObject<List<int>>(checklist.ChecklistDefaultIds);
+                                if(parsedDefaultIds != null && parsedDefaultIds.Count > 0 && parsedDefaultIds.Contains(order.ChecklistDefaultId ?? 0))
+                                {
+                                    defaultChecklists.Add(checklist);
+                                }
+                            }
+                        }
+
+                        // defaultChecklists = _checklistRepository.GetMultiple(x => x.ChecklistDefaultId != null && x.ChecklistDefaultId == order.ChecklistDefaultId);
                         if (defaultChecklists != null && defaultChecklists.Count > 0)
                         {
                             var checklistBulkSaveModel = new List<ChecklistAPISaveModel>() { };
