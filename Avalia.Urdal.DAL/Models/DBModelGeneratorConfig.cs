@@ -645,6 +645,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string PdfTemplatePath { get; set; }
         public virtual string TemplateOriginalName { get; set; }
         public virtual int? ChecklistDefaultId { get; set; }
+        public virtual string ChecklistDefaultIds { get; set; }
     }
 
     /// <summary>
