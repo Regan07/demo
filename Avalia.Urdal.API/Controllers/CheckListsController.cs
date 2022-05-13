@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Threading.Tasks;
@@ -16,6 +17,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
+using Newtonsoft.Json;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
 using Spire.Pdf;
@@ -28,9 +30,12 @@ namespace Avalia.Urdal.API.Controllers
     [ApiController]
     public class CheckListsController : ControllerBase
     {
+        private readonly IChecklistApiConfiguration _checklistApiConfiguration;
         private readonly IDBRepository<CheckList> _dBRepository;
-        public CheckListsController(IDBRepository<CheckList> dBRepository)
+        public CheckListsController(IDBRepository<CheckList> dBRepository,
+            IChecklistApiConfiguration checklistApiConfiguration)
         {
+            _checklistApiConfiguration = checklistApiConfiguration;
             _dBRepository = dBRepository;
         }
 
@@ -136,7 +141,7 @@ namespace Avalia.Urdal.API.Controllers
                         //Load pdf file and check for it has form elements
                         PdfDocument doc = new PdfDocument();
                         doc.LoadFromFile(fullPath);
-                        if (doc.Form == null) throw new Exception("There is no form elements in template");
+                       // if (doc.Form == null) throw new Exception("There is no form elements in template");
 
 
                         checklistObj.PdfTemplatePath = newFileName;
@@ -198,10 +203,12 @@ namespace Avalia.Urdal.API.Controllers
         public ActionResult<string> GeneratePdf(
             [FromServices] IHostingEnvironment hostingEnvironment,
             [FromServices] IAuthServices authServices,
+            [FromServices] IPdfMergerServices pdfMergerServices,
+            [FromServices] IChecklistApiServices checklistApiServices,
             [FromServices] IChecklistPdfMappingServices checklistPdfMappingServices,
             [FromServices] IDBRepository<OrderChecklist> orderChecklistRepository,
             [FromServices] IDBRepository<EquipmentChecklist> equipmentChecklistRepository,
-            [FromBody] List<ChecklistPdfTemplateFieldDataSet> fields,
+            [FromBody] ChecklistPdfTemplateGeneratePdfModel model,
             int id,
             string module)
         {
@@ -224,41 +231,88 @@ namespace Avalia.Urdal.API.Controllers
                     checklistTemplateId = obj.Checklist_Template_Id ?? 0;
                 }
             }
+
+
             if (checklistTemplateId > 0)
             {
                 var checklistObj = _dBRepository.GetSingle(x => x.Id == checklistTemplateId);
-                if (checklistObj != null && !string.IsNullOrEmpty(checklistObj.PdfTemplatePath))
+                if (checklistObj != null)
                 {
-                    var domain = authServices.GetDomain();
-                    string templatePath = Path.Combine(hostingEnvironment.WebRootPath, domain, Constants.CHECKLIST_PDF_TEMPALTE_LOCATION);
-                    if (!Directory.Exists(templatePath))
-                    {
-                        Directory.CreateDirectory(templatePath);
-                    }
 
-                    var filePath = Path.Combine(templatePath, checklistObj.PdfTemplatePath);
-                    if (!System.IO.File.Exists(filePath))
+                    if (!string.IsNullOrEmpty(checklistObj.PdfTemplatePath))
                     {
-                        throw new Exception("File not exists!");
-                    }
-                    var pdfPath = checklistPdfMappingServices.MapChecklistToPdf(filePath, checklistName, fields);
-                    if (System.IO.File.Exists(pdfPath))
-                    {
-                        return Path.GetFileName(pdfPath);
-                    }
-                    else
-                    {
-                        throw new Exception("No Pdf File found, something went wrong!");
+
+                        var tempPath = CommonHelper.GetTempFolderPath();
+                        string filesLocation = tempPath + $"checklist_{Guid.NewGuid()}/";
+                        if (!Directory.Exists(filesLocation))
+                        {
+                            Directory.CreateDirectory(filesLocation);
+                        }
+                        
+                        // generate report pdf from checklist api
+                        var fileNamefromChecklist = makePostRequest(model).Result;
+                        
+                        string destFilePath = Path.Combine(filesLocation, Path.GetFileName(fileNamefromChecklist));
+                        if (System.IO.File.Exists(destFilePath))
+                        {
+                            System.IO.File.Delete(destFilePath);
+                        }
+
+                        destFilePath = checklistApiServices.DownloadFile(fileNamefromChecklist, destFilePath);
+
+                        // generate field mapped pdf
+                        var domain = authServices.GetDomain();
+                        string templatePath = Path.Combine(hostingEnvironment.WebRootPath, domain, Constants.CHECKLIST_PDF_TEMPALTE_LOCATION);
+                        if (!Directory.Exists(templatePath))
+                        {
+                            Directory.CreateDirectory(templatePath);
+                        }
+                        var filePath = Path.Combine(templatePath, checklistObj.PdfTemplatePath);
+                        if (!System.IO.File.Exists(filePath))
+                        {
+                            throw new Exception("File not exists!");
+                        }
+
+                        string destMappedPdfPath = Path.Combine(filesLocation, checklistName + ".pdf");
+
+                        destMappedPdfPath = checklistPdfMappingServices.MapChecklistToPdf(filePath, destMappedPdfPath, model.Fields);
+
+                        
+                        // merge two pdfs
+                        string pdfPath = Path.Combine(CommonHelper.GetTempFolderPath(), checklistName + ".pdf");
+                        pdfPath = pdfMergerServices.MergeDocuments(filesLocation, Path.GetFileName(pdfPath));
+
+                        if (System.IO.File.Exists(pdfPath))
+                        {
+                            return Path.GetFileName(pdfPath);
+                        }
+                        else
+                        {
+                            throw new Exception("No Pdf File found, something went wrong!");
+                        }
                     }
                 }
-                else
-                {
-                    throw new Exception("No Pdf Template found!");
-                }
+
             }
-            else
+            
+            return NotFound();
+        }
+
+        private async Task<string> makePostRequest(ChecklistPdfTemplateGeneratePdfModel model)
+        {
+            string url = $"{_checklistApiConfiguration.Url}api/checklists/generate_pdf/{model.ChecklistApi_FormId}/{model.ChecklistApi_ChecklistId}";
+
+            using (var httpClient = new HttpClient())
             {
-                return NotFound();
+                httpClient.DefaultRequestHeaders.Add("x-accesstoken", _checklistApiConfiguration.AuthToken);
+
+                var json = JsonConvert.SerializeObject(model.HtmlContentModel);
+                var data = new StringContent(json, Encoding.UTF8, "application/json");
+
+                var response = await httpClient.PostAsync(url, data);
+                var resposnseText = await response.Content.ReadAsStringAsync();
+                // var result = JsonConvert.DeserializeObject<dynamic>(resposnseText);
+                return resposnseText;
             }
         }
 

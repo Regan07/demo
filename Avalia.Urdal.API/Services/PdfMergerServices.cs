@@ -20,7 +20,7 @@ namespace Avalia.Urdal.API.Services
             _configuration = configuration;
         }
 
-        public string MergeDocuments(string filesLocation, string firstFileName)
+        public string MergeDocuments(string filesLocation, string destFileName)
         {
             var tempPath = CommonHelper.GetTempFolderPath();
             using (Process process = new Process())
@@ -30,8 +30,8 @@ namespace Avalia.Urdal.API.Services
                 process.StartInfo.CreateNoWindow = false;
                 process.StartInfo.RedirectStandardOutput = true;
                 process.StartInfo.RedirectStandardError = true;
-                string outputFile = tempPath + firstFileName;
-                process.StartInfo.Arguments = $"{HttpUtility.UrlEncode(filesLocation)} {HttpUtility.UrlEncode(outputFile)} {HttpUtility.UrlEncode(firstFileName)}";
+                string outputFile = tempPath + destFileName;
+                process.StartInfo.Arguments = $"{HttpUtility.UrlEncode(filesLocation)} {HttpUtility.UrlEncode(outputFile)} {HttpUtility.UrlEncode(destFileName)}";
                 process.Start();
                 process.WaitForExit();
                 string output = process.StandardOutput.ReadToEnd();

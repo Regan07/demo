@@ -31,10 +31,10 @@ namespace Avalia.Urdal.API.Services
         }
 
         public string MapChecklistToPdf(string pdfTemplatePath,
-            string checklistname,
+            string destMappedPdfPath,
             List<ChecklistPdfTemplateFieldDataSet> fields)
         {
-            string pdfPath = Path.Combine(CommonHelper.GetTempFolderPath(), checklistname + ".pdf");
+            string pdfPath = destMappedPdfPath; // Path.Combine(CommonHelper.GetTempFolderPath(), checklistname + ".pdf");
             if (File.Exists(pdfPath))
             {
                 File.Delete(pdfPath);
