@@ -371,14 +371,14 @@ namespace Avalia.Urdal.API.Services
             }
             catch (Exception ex)
             {
-                releaseEntriesFromInvoiceOnCreationFailed(invoice);
+                ReleaseEntriesFromInvoiceOnCreationFailed(invoice);
                 throw new Exception("Invoice creation failed due to following error :" + ex.Message);
             }
 
             return invoice;
         }
 
-        private void releaseEntriesFromInvoiceOnCreationFailed(Invoice invoice)
+        public void ReleaseEntriesFromInvoiceOnCreationFailed(Invoice invoice)
         {
             if (invoice != null && invoice.Id != 0)
             {
