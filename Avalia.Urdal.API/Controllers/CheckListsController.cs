@@ -105,6 +105,34 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
+        [HttpPost, DisableRequestSizeLimit]
+        [Route("delete_pdf_template/{checklist_template_id}")]
+        public ActionResult<bool> RemoveTemplate(
+             [FromServices] IHostingEnvironment hostingEnvironment,
+             [FromServices] IAuthServices authServices,
+             int checklist_template_id)
+        {
+            var checklistObj = _dBRepository.GetSingle(x => x.Id == checklist_template_id);
+            if (checklistObj != null)
+            {
+
+                checklistObj.PdfTemplatePath = null;
+                _dBRepository.Update(checklistObj);
+
+                // delete the uploaded template
+                var domain = authServices.GetDomain();
+                string templatePath = Path.Combine(hostingEnvironment.WebRootPath, domain, Constants.CHECKLIST_PDF_TEMPALTE_LOCATION);
+                var filePath = Path.Combine(templatePath, checklistObj.PdfTemplatePath);
+                if (System.IO.File.Exists(filePath))
+                {
+                    System.IO.File.Delete(filePath);
+                }
+            }
+            
+            return true;
+
+        }
+
 
         [HttpPost, DisableRequestSizeLimit]
         [Route("upload_pdf_template/{checklist_template_id}")]
