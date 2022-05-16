@@ -105,7 +105,7 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
-        [HttpPost, DisableRequestSizeLimit]
+        [HttpDelete]
         [Route("delete_pdf_template/{checklist_template_id}")]
         public ActionResult<bool> RemoveTemplate(
              [FromServices] IHostingEnvironment hostingEnvironment,
@@ -115,17 +115,21 @@ namespace Avalia.Urdal.API.Controllers
             var checklistObj = _dBRepository.GetSingle(x => x.Id == checklist_template_id);
             if (checklistObj != null)
             {
+                string pdfTemplatePath = checklistObj.PdfTemplatePath;
 
                 checklistObj.PdfTemplatePath = null;
                 _dBRepository.Update(checklistObj);
 
-                // delete the uploaded template
-                var domain = authServices.GetDomain();
-                string templatePath = Path.Combine(hostingEnvironment.WebRootPath, domain, Constants.CHECKLIST_PDF_TEMPALTE_LOCATION);
-                var filePath = Path.Combine(templatePath, checklistObj.PdfTemplatePath);
-                if (System.IO.File.Exists(filePath))
+                if (!string.IsNullOrEmpty(pdfTemplatePath))
                 {
-                    System.IO.File.Delete(filePath);
+                    // delete the uploaded template
+                    var domain = authServices.GetDomain();
+                    string templatePath = Path.Combine(hostingEnvironment.WebRootPath, domain, Constants.CHECKLIST_PDF_TEMPALTE_LOCATION);
+                    var filePath = Path.Combine(templatePath, pdfTemplatePath);
+                    if (System.IO.File.Exists(filePath))
+                    {
+                        System.IO.File.Delete(filePath);
+                    }
                 }
             }
             
