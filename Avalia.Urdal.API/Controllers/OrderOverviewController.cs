@@ -101,9 +101,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("copy_overviews")]
-        public ActionResult<bool> CopyOverView(
-            [FromServices] IDBRepository<OrderProduct> orderProductRepo,
-            [FromBody] List<int> orderOverViewIds)
+        public ActionResult<bool> CopyOverView([FromBody] List<int> orderOverViewIds)
         {
             if (orderOverViewIds != null && orderOverViewIds.Count > 0)
             {
@@ -112,40 +110,25 @@ namespace Avalia.Urdal.API.Controllers
 
                 if (orderOverViews != null && orderOverViews.Count > 0)
                 {
-                    var orderProductIds = orderOverViews.Select(x => x.Entry_Id).ToList();
-
-                    var orderProducts = orderProductRepo.GetMultiple(x => orderProductIds.Contains(x.Id));
-
                     var newOrderOverViews = new List<OrderOverview>();
+                     foreach(var orderOverview in orderOverViews)
+                     {
+                        var orderOverViewClone = CommonHelper.Clone(orderOverview);
+                        orderOverViewClone.Id = 0;
+                        orderOverViewClone.Entry_Id = 0;
+                        orderOverViewClone.Entry_Type = 0;
+                        orderOverViewClone.Invoice_Id = 0;
+                        orderOverViewClone.Invoice_Item_Id = 0;
+                        orderOverViewClone.Created_By = userId;
+                        orderOverViewClone.Created_On = DateTime.Now;
+                        orderOverViewClone.Modified_By = userId;
+                        orderOverViewClone.Modified_On = DateTime.Now;
 
-                    orderProducts.ForEach(orderProduct =>
-                    {
+                        newOrderOverViews.Add(orderOverViewClone);
 
-                        var overViewObj = orderOverViews.Find(x => x.Entry_Id == orderProduct.Id);
-                       
-                        // saving a orderProduct
-                        orderProduct.Id = 0;
-                        orderProduct.Invoice_Id = 0;
-                        orderProduct.UserId = userId;
-                        orderProduct.Invoice_Item_Id = 0;
-                        orderProduct = orderProductRepo.Add(orderProduct);
+                     }
 
-                        if (overViewObj != null)
-                        {
-                            overViewObj.Id = 0;
-                            overViewObj.Entry_Id = orderProduct.Id;
-                            overViewObj.Invoice_Id = 0;
-                            overViewObj.Invoice_Item_Id = 0;
-                            overViewObj.Created_By = userId;
-                            overViewObj.Created_On = DateTime.Now;
-                            overViewObj.Modified_By = userId;
-                            overViewObj.Modified_On = DateTime.Now;
-
-                            newOrderOverViews.Add(overViewObj);
-                        }
-                    });
-
-                    _dBRepository.AddMultiple(orderOverViews);
+                    _dBRepository.AddMultiple(newOrderOverViews);
                 }
 
 
