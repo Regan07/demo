@@ -249,7 +249,13 @@ namespace Avalia.Urdal.API.Controllers
                             Directory.CreateDirectory(filesLocation);
                         }
                         
-                        getChecklistDocumentsPdf(model.ChecklistApi_ChecklistId, filesLocation);
+                        try
+                        {
+                            getChecklistDocumentsPdf(model.ChecklistApi_ChecklistId, filesLocation);
+                        } catch
+                        {
+                            // will add handling
+                        }
 
                         // generate field mapped pdf
                         var domain = authServices.GetDomain();
