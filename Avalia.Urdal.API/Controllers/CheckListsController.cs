@@ -249,16 +249,7 @@ namespace Avalia.Urdal.API.Controllers
                             Directory.CreateDirectory(filesLocation);
                         }
                         
-                        // generate report pdf from checklist api
-                        var fileNamefromChecklist = makePostRequest(model).Result;
-                        
-                        string destFilePath = Path.Combine(filesLocation, Path.GetFileName(fileNamefromChecklist));
-                        if (System.IO.File.Exists(destFilePath))
-                        {
-                            System.IO.File.Delete(destFilePath);
-                        }
-
-                        destFilePath = checklistApiServices.DownloadFile(fileNamefromChecklist, destFilePath);
+                        getChecklistDocumentsPdf(model.ChecklistApi_ChecklistId, filesLocation);
 
                         // generate field mapped pdf
                         var domain = authServices.GetDomain();
@@ -276,7 +267,6 @@ namespace Avalia.Urdal.API.Controllers
                         string destMappedPdfPath = Path.Combine(filesLocation, checklistName + ".pdf");
 
                         destMappedPdfPath = checklistPdfMappingServices.MapChecklistToPdf(filePath, destMappedPdfPath, model.Fields);
-
                         
                         // merge two pdfs
                         string pdfPath = Path.Combine(CommonHelper.GetTempFolderPath(), checklistName + ".pdf");
@@ -298,21 +288,21 @@ namespace Avalia.Urdal.API.Controllers
             return NotFound();
         }
 
-        private async Task<string> makePostRequest(ChecklistPdfTemplateGeneratePdfModel model)
+        private void getChecklistDocumentsPdf(string checklistId, string filesLocation)
         {
-            string url = $"{_checklistApiConfiguration.Url}api/checklists/generate_pdf/{model.ChecklistApi_FormId}/{model.ChecklistApi_ChecklistId}";
+            string filePath = Path.Combine(filesLocation, Path.GetFileName("Attachments.pdf"));
+            if (System.IO.File.Exists(filePath))
+            {
+                System.IO.File.Delete(filePath);
+            }
+            string url = $"{_checklistApiConfiguration.Url}api/checklists/get_checklist_documents_as_pdf/{checklistId}";
 
             using (var httpClient = new HttpClient())
             {
-                httpClient.DefaultRequestHeaders.Add("x-accesstoken", _checklistApiConfiguration.AuthToken);
-
-                var json = JsonConvert.SerializeObject(model.HtmlContentModel);
-                var data = new StringContent(json, Encoding.UTF8, "application/json");
-
-                var response = await httpClient.PostAsync(url, data);
-                var resposnseText = await response.Content.ReadAsStringAsync();
-                // var result = JsonConvert.DeserializeObject<dynamic>(resposnseText);
-                return resposnseText;
+                httpClient.DefaultRequestHeaders.Add("X-AccessToken", _checklistApiConfiguration.AuthToken);
+                byte[] bytes = httpClient.GetByteArrayAsync(url).Result;
+                System.IO.File.WriteAllBytes(filePath, bytes);
+                System.IO.Path.GetFileName(filePath);
             }
         }
 

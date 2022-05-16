@@ -11,7 +11,6 @@ namespace Avalia.Urdal.API.Models
         public List<ChecklistPdfTemplateFieldDataSet> Fields { get; set; }
         public string ChecklistApi_FormId { get; set; }
         public string ChecklistApi_ChecklistId { get; set; }
-        public ChecklistHtmlContentModel HtmlContentModel { get; set; }
 
     }
 
