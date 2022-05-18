@@ -528,6 +528,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? HasBrregLookup { get; set; }
         public virtual bool? Has1881Lookup { get; set; }
         public virtual int? TotalRequestMadeFor1881 { get; set; }
+        public virtual int? HourEnterStyle { get; set; }
     }
 
     /// <summary>
@@ -1700,6 +1701,9 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string StartAt { get; set; }
         public virtual string EndAt { get; set; }
         public virtual bool? Ask_Customer_During_Invoice { get; set; }
+        public virtual bool? IsHourlyBased { get; set; }
+        public virtual float? HourCostPrice { get; set; }
+        public virtual float? HourSalePrice { get; set; }
     }
 
     /// <summary>
