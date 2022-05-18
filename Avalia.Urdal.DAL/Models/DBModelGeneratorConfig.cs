@@ -142,6 +142,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsActive { get; set; }
         public virtual int? TaskStatusId { get; set; }
         public virtual int? ProjectId { get; set; }
+        public virtual string SharePoint_Link { get; set; }
+        public virtual string SharePoint_Id { get; set; }
     }
 
     /// <summary>
@@ -178,6 +180,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsDefault { get; set; }
         public virtual bool? IsIncludeDueNotification { get; set; }
         public virtual int? Position { get; set; }
+        public virtual bool? IsOpen { get; set; }
+        public virtual bool? IsClosed { get; set; }
     }
 
     /// <summary>
@@ -211,6 +215,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Offers_Base_Folder_Id { get; set; }
         public virtual string Project_Base_Folder_Id { get; set; }
         public virtual string FacilityAddress_Base_Folder { get; set; }
+        public virtual string Todo_Base_Folder_Id { get; set; }
     }
 
     /// <summary>
