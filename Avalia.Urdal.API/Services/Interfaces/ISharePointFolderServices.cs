@@ -11,6 +11,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Order SyncOrderCoBuilderFolder(Order obj);
         Customer SyncCustomerFolder(Customer obj);
         Equipment SyncEquipmentFolder(Equipment obj);
+        ToDo SyncTodoFolder(ToDo obj);
         Building SyncBuildingFolder(Building obj);
         void BulkSyncBuildingFolders(List<Building> objs);
         void BulkSyncProjectFolders(List<Project> objs);

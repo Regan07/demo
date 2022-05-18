@@ -18,5 +18,6 @@ namespace Avalia.Urdal.API.Models
         string FacilityAddressFolder { get; set; }
         string OfferFolder { get; set; }
         string ProjectFolder { get; set; }
+        string TodoFolder { get; set; }
     }
 }

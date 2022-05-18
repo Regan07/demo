@@ -26,22 +26,13 @@ namespace Avalia.Urdal.API.Controllers
     public class ChemicalListController : ControllerBase
     {
         private readonly IDBRepository<ChemicalList> _dBRepository;
-        private readonly IDBRepository<ChemicalListAttachment> _chemicalListAttachmentRepository;
-        private readonly IDBRepository<SharePointSetting> _sharePointSettingRepo;
-        private readonly IConfiguration _configuration;
         private readonly ISharePointGraphServices _sharePointGraphServices;
         private readonly ISharePointFolderServices _sharePointFolderServices;
         public ChemicalListController(IDBRepository<ChemicalList> dBRepository,
-            IDBRepository<ChemicalListAttachment> chemicalListAttachmentRepository,
             ISharePointGraphServices sharePointGraphServices,
-            ISharePointFolderServices sharePointFolderServices,
-            IDBRepository<SharePointSetting> sharePointSettingRepo,
-            IConfiguration configuration)
+            ISharePointFolderServices sharePointFolderServices)
         {
-            _configuration = configuration;
-            _chemicalListAttachmentRepository = chemicalListAttachmentRepository;
             _dBRepository = dBRepository;
-            _sharePointSettingRepo = sharePointSettingRepo;
             _sharePointGraphServices = sharePointGraphServices;
             _sharePointFolderServices = sharePointFolderServices;
         }

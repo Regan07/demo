@@ -22,6 +22,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Equipment> _equipmentRepo;
         private readonly IDBRepository<ChemicalList> _chemicalListRepo;
         private readonly IDBRepository<Expertise> _expertiseRepo;
+        private readonly IDBRepository<ToDo> _todoRepo;
         private readonly IDBRepository<User> _usersRepo;
         private readonly IDBRepository<Offer> _offersRepo;
         private readonly IDBRepository<Project> _projectsRepo;
@@ -39,13 +40,14 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Building> buildingsRepository,
             IDBRepository<Order> ordersRepository,
             IDBRepository<Equipment> equipmentRepo,
-             IDBRepository<ChemicalList> chemicalListRepo,
-             IDBRepository<Expertise> expertiseRepo,
-             IDBRepository<User> usersRepo,
-             IDBRepository<Offer> offersRepo,
-             IDBRepository<Project> projectsRepo,
-             IDBRepository<Event> eventsRepo,
-             IDBRepository<EnabledIntegration> enabledIntegrationsRepository
+            IDBRepository<ChemicalList> chemicalListRepo,
+            IDBRepository<Expertise> expertiseRepo,
+            IDBRepository<User> usersRepo,
+            IDBRepository<Offer> offersRepo,
+            IDBRepository<Project> projectsRepo,
+            IDBRepository<ToDo> todoRepo,
+            IDBRepository<Event> eventsRepo,
+            IDBRepository<EnabledIntegration> enabledIntegrationsRepository
             )
         {
             _sharePointGraphServices = sharePointGraphServices;
@@ -64,6 +66,7 @@ namespace Avalia.Urdal.API.Services
             _offersRepo = offersRepo;
             _projectsRepo = projectsRepo;
             _eventsRepo = eventsRepo;
+            _todoRepo = todoRepo;
             _enabledIntegrationsRepository = enabledIntegrationsRepository;
 
             userId = _authServices.GetUserId();
@@ -175,6 +178,16 @@ namespace Avalia.Urdal.API.Services
             else if (module == 11)// HSE
             {
                 folderId = findHseBaseFolderId();
+            }
+            else if (module == 12) //Task
+            {
+                var obj = _todoRepo.GetSingle(x => x.Id == recordId);
+                if (obj != null)
+                {
+                    obj = SyncTodoFolder(obj);
+                    _todoRepo.Update(obj);
+                    folderId = obj.SharePoint_Id;
+                }
             }
             return folderId;
         }
@@ -448,6 +461,31 @@ namespace Avalia.Urdal.API.Services
             return obj;
         }
 
+        public ToDo SyncTodoFolder(ToDo obj)
+        {
+            var folderObj = _sharePointGraphServices.GetFolder(obj.SharePoint_Id);
+            if (folderObj == null)
+            {
+                obj.SharePoint_Id = null;
+            }
+            if (string.IsNullOrEmpty(obj.SharePoint_Id))
+            {
+                string name = string.Empty;
+                if (obj.Title != null)
+                {
+                    name = obj.Title;
+                }
+                var moduleFolderId = getTodoFolder();
+                var sPFolder = _sharePointGraphServices.FindOrCreateFolder(moduleFolderId, name);
+                if (sPFolder != null)
+                {
+                    obj.SharePoint_Link = sPFolder.WebUrl;
+                    obj.SharePoint_Id = sPFolder.Id;
+                }
+            }
+            return obj;
+        }
+
         public Equipment SyncEquipmentFolder(Equipment obj)
         {
             if(obj.Building_Id != null)
@@ -612,12 +650,8 @@ namespace Avalia.Urdal.API.Services
 
         private string getCustomerBaseFolder()
         {
-            var setting = _sharePointSettingRepository.GetSingle(x => x.Id != 0);
-            if (setting == null)
-            {
-                throw new Exception("SharePoint setting is missing!");
-            }
-           
+            var setting = getSharepointSetting();
+
             if (string.IsNullOrEmpty(setting.Customer_Base_Folder_Id))
             {
                 var sPFolder = _sharePointGraphServices.FindOrCreateFolder(null, _sharePointFolderNames.CustomerFolder);
@@ -633,11 +667,7 @@ namespace Avalia.Urdal.API.Services
 
         private string getEmployeeBaseFolder()
         {
-            var setting = _sharePointSettingRepository.GetSingle(x => x.Id != 0);
-            if (setting == null)
-            {
-                throw new Exception("SharePoint setting is missing!");
-            }
+            var setting = getSharepointSetting();
 
             if (string.IsNullOrEmpty(setting.Employee_Base_Folder_Id))
             {
@@ -648,16 +678,12 @@ namespace Avalia.Urdal.API.Services
                     _sharePointSettingRepository.Update(setting);
                 }
             }
-            return setting.Employee_Base_Folder_Id; ;
+            return setting.Employee_Base_Folder_Id;
         }
 
         private string getProjectBaseFolder()
         {
-            var setting = _sharePointSettingRepository.GetSingle(x => x.Id != 0);
-            if (setting == null)
-            {
-                throw new Exception("SharePoint setting is missing!");
-            }
+            var setting = getSharepointSetting();
 
             if (string.IsNullOrEmpty(setting.Project_Base_Folder_Id))
             {
@@ -673,11 +699,7 @@ namespace Avalia.Urdal.API.Services
 
         private string getOfferBaseFolder()
         {
-            var setting = _sharePointSettingRepository.GetSingle(x => x.Id != 0);
-            if (setting == null)
-            {
-                throw new Exception("SharePoint setting is missing!");
-            }
+            var setting = getSharepointSetting();
 
             if (string.IsNullOrEmpty(setting.Offers_Base_Folder_Id))
             {
@@ -726,6 +748,24 @@ namespace Avalia.Urdal.API.Services
             return moduleFolderId;
         }
 
+        /*private string getTaskListFolder()
+        {
+            var setting = getSharepointSetting();
+
+            if (string.IsNullOrEmpty(setting.Ta))
+            {
+                var parentId = getHseBaseFolder();
+                var sPFolder = _sharePointGraphServices.FindOrCreateFolder(parentId, _sharePointFolderNames.ChemicalListFolder);
+                if (sPFolder != null)
+                {
+                    setting.ChemicalList_Base_Folder_Id = sPFolder.Id;
+                    _sharePointSettingRepository.Update(setting);
+                }
+            }
+            var moduleFolderId = setting.ChemicalList_Base_Folder_Id;
+            return moduleFolderId;
+        }*/
+
         private string getChemicalListFolder()
         {
             var setting = getSharepointSetting();
@@ -760,6 +800,22 @@ namespace Avalia.Urdal.API.Services
             }
             var moduleFolderId = setting.Expertise_Base_Folder_Id;
             return moduleFolderId;
+        }
+
+        private string getTodoFolder()
+        {
+            var setting = getSharepointSetting();
+
+            if (string.IsNullOrEmpty(setting.Todo_Base_Folder_Id))
+            {
+                var sPFolder = _sharePointGraphServices.FindOrCreateFolder(null, _sharePointFolderNames.TodoFolder);
+                if (sPFolder != null)
+                {
+                    setting.Todo_Base_Folder_Id = sPFolder.Id;
+                    _sharePointSettingRepository.Update(setting);
+                }
+            }
+            return setting.Todo_Base_Folder_Id;
         }
 
 
