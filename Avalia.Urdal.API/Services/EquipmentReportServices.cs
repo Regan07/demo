@@ -56,19 +56,19 @@ namespace Avalia.Urdal.API.Services
             var allUsers = _userRepository.GetAll();
             if (filter != null)
             {
-                if(filter.Customer_Id != 0)
+                if (filter.Customer_Id != 0)
                 {
                     allOrders = allOrders.Where(x => x.CustomerId == filter.Customer_Id).ToList();
                     allEquipments = allEquipments.Where(x => x.Customer_Id != null && x.Customer_Id == filter.Customer_Id).ToList();
 
                 }
 
-                if(filter.Building_Id != 0)
+                if (filter.Building_Id != 0)
                 {
                     allEquipments = allEquipments.Where(x => x.Building_Id != null && x.Building_Id == filter.Building_Id).ToList();
                 }
 
-                if(filter.Show_Not_Planned != null && (bool)filter.Show_Not_Planned)
+                if (filter.Show_Not_Planned != null && (bool)filter.Show_Not_Planned)
                 {
                     allOrders = allOrders.Where(x => x.StartDate == null).ToList();
                 }
@@ -84,7 +84,7 @@ namespace Avalia.Urdal.API.Services
                         allOrders = allOrders.Where(x => x.StartDate <= filter.End).ToList();
                     }
                 }
-                
+
             }
 
             foreach (var item in allEquipments)
@@ -92,18 +92,18 @@ namespace Avalia.Urdal.API.Services
                 EquipmentOverAllReportResult reportResult = new EquipmentOverAllReportResult();
                 reportResult.Equipment = item;
                 var buildingObj = allBuildings.FirstOrDefault(x => x.Id == item.Building_Id);
-                if(buildingObj != null)
+                if (buildingObj != null)
                 {
                     reportResult.Building_Name = $"{buildingObj.Short_Name}, {buildingObj.Address}";
                 }
                 var customerObj = allCustomers.FirstOrDefault(x => x.Id == item.Customer_Id);
-                if(customerObj != null)
+                if (customerObj != null)
                 {
                     reportResult.Customer_Name = customerObj.Name;
                 }
-                var currentEquipmentOrderIds = allOrderEquipments.Where(x => x.Equipment_Id == item.Id).Select(x =>x.Order_Id);
+                var currentEquipmentOrderIds = allOrderEquipments.Where(x => x.Equipment_Id == item.Id).Select(x => x.Order_Id);
                 var orderObjs = allOrders.Where(x => currentEquipmentOrderIds.Contains(x.Id)).OrderByDescending(x => x.StartDate);
-                if(orderObjs != null && orderObjs.Count() > 0)
+                if (orderObjs != null && orderObjs.Count() > 0)
                 {
                     var orderObj = orderObjs.FirstOrDefault();
                     reportResult.Order_Name = orderObj.Number != null ? orderObj.Number.ToString() : string.Empty;
@@ -118,7 +118,7 @@ namespace Avalia.Urdal.API.Services
                     reportResult.Last_Service_Date = orderObj.StartDate;
 
                     string technicians = string.Empty;
-                    if(orderObj.Responsible_Id != null)
+                    if (orderObj.Responsible_Id != null)
                     {
                         var responsibleObj = allUsers.FirstOrDefault(x => x.Id == orderObj.Responsible_Id);
                         if (responsibleObj != null)
@@ -133,12 +133,12 @@ namespace Avalia.Urdal.API.Services
                             }
                         }
                     }
-                    
-                    if(!string.IsNullOrEmpty(orderObj.Participant))
+
+                    if (!string.IsNullOrEmpty(orderObj.Participant))
                     {
                         string initial = string.Empty;
                         var participants = JsonConvert.DeserializeObject<List<int>>(orderObj.Participant);
-                        if(participants != null && participants.Count > 0)
+                        if (participants != null && participants.Count > 0)
                         {
                             var participantObj = allUsers.FirstOrDefault(x => x.Id == participants[0]);
                             if (participantObj != null)
@@ -167,7 +167,7 @@ namespace Avalia.Urdal.API.Services
 
                     equipmentOverAllReportResults.Add(reportResult);
                 }
-                
+
             }
             return equipmentOverAllReportResults;
         }
@@ -239,9 +239,80 @@ namespace Avalia.Urdal.API.Services
             return filePath;
         }
 
-        public string CreateSerialNumberReport()
+        public List<EquipmentSerialReportResult> GetSerialNumberReportData(EquipmentSerialReportFilter filter)
         {
-            
+            List<EquipmentSerialReportResult> results = new List<EquipmentSerialReportResult>();
+            var equipments = _equipmentRepository.GetAll();
+            var allEquipmentParts = _equipmentPartsRepository.GetAll();
+            var allCustomers = _customerRepository.GetAll();
+            var allFabricates = _equipmentFabricateRepository.GetAll();
+
+            if (filter != null)
+            {
+                if (filter.Fabricates != null && filter.Fabricates.Count > 0)
+                {
+                    equipments = equipments.Where(x => x.Fabricate_Id != null && filter.Fabricates.Contains(x.Fabricate_Id ?? 0)).ToList();
+                }
+
+                if (filter.Start != null)
+                {
+                    equipments = equipments.Where(x => x.Install_Date != null && x.Install_Date.Value.Date >= filter.Start.Value.Date).ToList();
+                }
+
+                if (filter.End != null)
+                {
+                    equipments = equipments.Where(x => x.Install_Date != null && x.Install_Date.Value.Date <= filter.End.Value.Date).ToList();
+                }
+
+                if (!string.IsNullOrEmpty(filter.Model))
+                {
+                    allEquipmentParts = allEquipmentParts.Where(x => x.Model != null && x.Model == filter.Model).ToList();
+                }
+
+                if (!string.IsNullOrEmpty(filter.Type))
+                {
+                    allEquipmentParts = allEquipmentParts.Where(x => x.Model != null && x.Type == filter.Type).ToList();
+                }
+            }
+            foreach (var equipment in equipments)
+            {
+                var equipmentParts = allEquipmentParts.Where(x => x.EquipmentId == equipment.Id);
+                if (equipmentParts != null && equipmentParts.Count() > 0)
+                {
+                    foreach (var item in equipmentParts)
+                    {
+                        EquipmentSerialReportResult equipmentSerialReportResult = new EquipmentSerialReportResult();
+                        equipmentSerialReportResult.Type = item.Type;
+                        equipmentSerialReportResult.Model = item.Model;
+                        equipmentSerialReportResult.Description = item.Description;
+                        equipmentSerialReportResult.SerialNumber = item.SerialNumber;
+                        equipmentSerialReportResult.Year = item.Year;
+                        equipmentSerialReportResult.Number = equipment.Number;
+                        equipmentSerialReportResult.Machine = equipment.Machine;
+
+                        var customerObj = allCustomers.FirstOrDefault(x => x.Id == equipment.Customer_Id);
+                        if (customerObj != null)
+                        {
+                            equipmentSerialReportResult.CustomerName = customerObj.Name;
+                        }
+
+                        var fabricateObj = allFabricates.FirstOrDefault(x => x.Id == equipment.Fabricate_Id);
+                        if (fabricateObj != null)
+                        {
+                            equipmentSerialReportResult.FabricateName = fabricateObj.Name;
+                        }
+
+                        equipmentSerialReportResult.Install_Date = equipment.Install_Date;
+                        results.Add(equipmentSerialReportResult);
+                    }
+                }
+            }
+            return results;
+        }
+
+        public string CreateSerialNumberReport(EquipmentSerialReportFilter filter)
+        {
+            var records = GetSerialNumberReportData(filter);
             string tempDir = CommonHelper.GetTempFolderPath();
             string filePath = tempDir + "Rapport_Anlegg_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
             FileInfo file = new FileInfo(filePath);
@@ -272,46 +343,39 @@ namespace Avalia.Urdal.API.Services
                 worksheet.Cells[$"H{row}"].Style.Font.Bold = true;
                 worksheet.Cells[$"I{row}"].Value = "Produsent";
                 worksheet.Cells[$"I{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"J{row}"].Value = "Installert";
+                worksheet.Cells[$"J{row}"].Style.Font.Bold = true;
 
-                var equipments = _equipmentRepository.GetAll();
-                var allEquipmentParts = _equipmentPartsRepository.GetAll();
-                var allCustomers = _customerRepository.GetAll();
-                var allFabricates = _equipmentFabricateRepository.GetAll();
-
-                foreach (var equipment in equipments)
+                foreach (var item in records)
                 {
-                    var equipmentParts = allEquipmentParts.Where(x => x.EquipmentId == equipment.Id);
-                    if(equipmentParts != null && equipmentParts.Count() > 0)
+                    row++;
+                    worksheet.Cells[$"A{row}"].Value = item.Type;
+                    worksheet.Cells[$"B{row}"].Value = item.Model;
+                    worksheet.Cells[$"C{row}"].Value = item.Description;
+                    worksheet.Cells[$"D{row}"].Value = item.SerialNumber;
+                    worksheet.Cells[$"E{row}"].Value = item.Year;
+                    worksheet.Cells[$"F{row}"].Value = item.Number;
+                    worksheet.Cells[$"G{row}"].Value = item.Machine;
+
+                    if (item.CustomerName != null)
                     {
-                        foreach (var item in equipmentParts)
-                        {
-                            row++;
-                            worksheet.Cells[$"A{row}"].Value = item.Type;
-                            worksheet.Cells[$"B{row}"].Value = item.Model;
-                            worksheet.Cells[$"C{row}"].Value = item.Description;
-                            worksheet.Cells[$"D{row}"].Value = item.SerialNumber;
-                            worksheet.Cells[$"E{row}"].Value = item.Year;
-                            worksheet.Cells[$"F{row}"].Value = equipment.Number;
-                            worksheet.Cells[$"G{row}"].Value = equipment.Machine;
+                        worksheet.Cells[$"H{row}"].Value = item.CustomerName;
+                    }
 
-                            var customerObj = allCustomers.FirstOrDefault(x => x.Id == equipment.Customer_Id);
-                            if(customerObj != null)
-                            {
-                                worksheet.Cells[$"H{row}"].Value = customerObj.Name;
-                            }
+                    if (item.FabricateName != null)
+                    {
+                        worksheet.Cells[$"I{row}"].Value = item.FabricateName;
+                    }
 
-                            var fabricateObj = allFabricates.FirstOrDefault(x => x.Id == equipment.Fabricate_Id);
-                            if(fabricateObj != null)
-                            {
-                                worksheet.Cells[$"H{row}"].Value = fabricateObj.Name;
-                            }
-                        }
+                    if (item.Install_Date != null)
+                    {
+                        worksheet.Cells[$"J{row}"].Value = item.Install_Date.Value.ToString("dd.MM.yyyy");
                     }
                 }
 
                 package.Save(); //Save the workbook.
             }
-            return null;
+            return filePath;
         }
     }
 }
