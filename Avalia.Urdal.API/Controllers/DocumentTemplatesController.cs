@@ -228,6 +228,10 @@ namespace Avalia.Urdal.API.Controllers
             {
                 moduleName = nameof(Expertise);
             }
+            else if (module == 12)//Expertise
+            {
+                moduleName = nameof(ToDo);
+            }
             string filePath = Path.Combine(placeHoldersPath, moduleName + ".txt");
             if (System.IO.File.Exists(filePath))
             {
