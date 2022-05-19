@@ -152,54 +152,72 @@ namespace Avalia.Urdal.API.Services
                 eventsList.Add(valuePairs);
             }
 
-            #endregion
-            #region Product_Events
-            {
-                //product create
-                Dictionary<string, string> valuePairs = new Dictionary<string, string>();
-                valuePairs.Add("event", "product.create");
-                valuePairs.Add("targetUrl", $"{apiUrl}tripletex/product");
-                eventsList.Add(valuePairs);
-            }
-            {
-                //product update
-                Dictionary<string, string> valuePairs = new Dictionary<string, string>();
-                valuePairs.Add("event", "product.update");
-                valuePairs.Add("targetUrl", $"{apiUrl}tripletex/product");
-                eventsList.Add(valuePairs);
-            }
-            #endregion
-            #region Order_Events
-            {
-                //order create
-                Dictionary<string, string> valuePairs = new Dictionary<string, string>();
-                valuePairs.Add("event", "order.create");
-                valuePairs.Add("targetUrl", $"{apiUrl}tripletex/order");
-                eventsList.Add(valuePairs);
-            }
-            {
-                //order update
-                Dictionary<string, string> valuePairs = new Dictionary<string, string>();
-                valuePairs.Add("event", "order.update");
-                valuePairs.Add("targetUrl", $"{apiUrl}tripletex/order");
-                eventsList.Add(valuePairs);
-            }
-            #endregion
-            #region Customer_Contact_Events
+            //#endregion
+            //#region Product_Events
+            //{
+            //    //product create
+            //    Dictionary<string, string> valuePairs = new Dictionary<string, string>();
+            //    valuePairs.Add("event", "product.create");
+            //    valuePairs.Add("targetUrl", $"{apiUrl}tripletex/product");
+            //    eventsList.Add(valuePairs);
+            //}
+            //{
+            //    //product update
+            //    Dictionary<string, string> valuePairs = new Dictionary<string, string>();
+            //    valuePairs.Add("event", "product.update");
+            //    valuePairs.Add("targetUrl", $"{apiUrl}tripletex/product");
+            //    eventsList.Add(valuePairs);
+            //}
+            //#endregion
+            //#region Order_Events
+            //{
+            //    //order create
+            //    Dictionary<string, string> valuePairs = new Dictionary<string, string>();
+            //    valuePairs.Add("event", "order.create");
+            //    valuePairs.Add("targetUrl", $"{apiUrl}tripletex/order");
+            //    eventsList.Add(valuePairs);
+            //}
+            //{
+            //    //order update
+            //    Dictionary<string, string> valuePairs = new Dictionary<string, string>();
+            //    valuePairs.Add("event", "order.update");
+            //    valuePairs.Add("targetUrl", $"{apiUrl}tripletex/order");
+            //    eventsList.Add(valuePairs);
+            //}
+            //#endregion
+            //#region Customer_Contact_Events
+            //{
+            //    // Customer contact create
+            //    Dictionary<string, string> valuePairs = new Dictionary<string, string>();
+            //    valuePairs.Add("event", "contact.create");
+            //    valuePairs.Add("targetUrl", $"{apiUrl}tripletex/contact");
+            //    eventsList.Add(valuePairs);
+            //}
+            //{
+            //    //Customer contact update
+            //    Dictionary<string, string> valuePairs = new Dictionary<string, string>();
+            //    valuePairs.Add("event", "contact.update");
+            //    valuePairs.Add("targetUrl", $"{apiUrl}tripletex/contact");
+            //    eventsList.Add(valuePairs);
+            //}
+            //#endregion
+            #region Project_Events
+
             {
                 // Customer contact create
                 Dictionary<string, string> valuePairs = new Dictionary<string, string>();
-                valuePairs.Add("event", "contact.create");
-                valuePairs.Add("targetUrl", $"{apiUrl}tripletex/contact");
+                valuePairs.Add("event", "project.create");
+                valuePairs.Add("targetUrl", $"{apiUrl}tripletex/project");
                 eventsList.Add(valuePairs);
             }
             {
                 //Customer contact update
                 Dictionary<string, string> valuePairs = new Dictionary<string, string>();
-                valuePairs.Add("event", "contact.update");
-                valuePairs.Add("targetUrl", $"{apiUrl}tripletex/contact");
+                valuePairs.Add("event", "project.update");
+                valuePairs.Add("targetUrl", $"{apiUrl}tripletex/project");
                 eventsList.Add(valuePairs);
             }
+
             #endregion
             return eventsList;
         }
@@ -648,7 +666,7 @@ namespace Avalia.Urdal.API.Services
             foreach (var item in projects)
             {
                 var existingObj = allDBProjects.FirstOrDefault(x => x.Tripletex_Id != null && x.Tripletex_Id == item.id.ToString());
-                if(existingObj == null)
+                if (existingObj == null)
                 {
                     Project project = new Project();
                     int number = 0;
@@ -698,12 +716,12 @@ namespace Avalia.Urdal.API.Services
                     project.Updated_On = DateTime.Now;
                     _projectsRepository.Add(project);
                 }
-                else if(existingObj.ProjectLead_Id == null || existingObj.ProjectLead_Id == 0)
+                else if (existingObj.ProjectLead_Id == null || existingObj.ProjectLead_Id == 0)
                 {
-                    if(item.projectManager != null)
+                    if (item.projectManager != null)
                     {
                         var userObj = allUsers.FirstOrDefault(x => x.Tripletex_Id != null && x.Tripletex_Id == item.projectManager.id.ToString());
-                        if(userObj != null)
+                        if (userObj != null)
                         {
                             existingObj.ProjectLead_Id = userObj.Id;
                             _projectsRepository.Update(existingObj);
@@ -713,6 +731,79 @@ namespace Avalia.Urdal.API.Services
             }
 
             return true;
+        }
+
+        public void SyncProjectFromTripletex(TripletexProjectWithContact item)
+        {
+            var project = _projectsRepository.GetSingle(x => x.Tripletex_Id != null && x.Tripletex_Id == item.id.ToString());
+            if (project == null)
+            {
+                project = new Project();
+            }
+            int number = 0;
+            if (int.TryParse(item.number, out number))
+            {
+                project.Number = number;
+            }
+            project.Name = item.name;
+            DateTime startDate;
+            if (!string.IsNullOrEmpty(item.startDate)
+                && DateTime.TryParseExact(item.startDate, _tripletexDateFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out startDate))
+            {
+                project.StartDate = startDate;
+            }
+            DateTime endDate;
+            if (!string.IsNullOrEmpty(item.endDate)
+                && DateTime.TryParseExact(item.endDate, _tripletexDateFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out endDate))
+            {
+                project.EndDate = endDate;
+            }
+
+            if (item.customer != null)
+            {
+                var customerObj = _customerRepository.GetSingle(x => x.Tripletex_Id != null && x.Tripletex_Id == item.customer.id.ToString());
+                if (customerObj != null)
+                {
+                    project.Customer_Id = customerObj.Id;
+                }
+            }
+
+            project.Tripletex_Id = item.id.ToString();
+            project.Tripletex_Url = item.url;
+
+            project.Status = 2;
+            project.Description = item.description;
+
+            if (item.contact != null)
+            {
+                var contactObj = _contactRepository.GetSingle(x => x.Tripletex_Id != null && x.Tripletex_Id == item.contact.id.ToString());
+                if (contactObj != null)
+                {
+                    project.Contact_Id = contactObj.Id;
+                }
+            }
+
+            if (item.projectManager != null)
+            {
+                var userObj = _usersRepository.GetSingle(x => x.Tripletex_Id != null && x.Tripletex_Id == item.projectManager.id.ToString());
+                if (userObj != null)
+                {
+                    project.ProjectLead_Id = userObj.Id;
+
+                }
+            }
+
+            project.Updated_On = DateTime.Now;
+            if (project.Id == 0)
+            {
+                project.Created_On = DateTime.Now;
+                _projectsRepository.Add(project);
+            }
+            else
+            {
+                _projectsRepository.Update(project);
+            }
+
         }
 
         #endregion
@@ -953,7 +1044,7 @@ namespace Avalia.Urdal.API.Services
                     _logger.LogInfo($"Synced product : {product.Number}-{product.Name}");
                     Thread.Sleep(TimeSpan.FromSeconds(3).Milliseconds);
                 }
-                catch(Exception ex)
+                catch (Exception ex)
                 {
                     _logger.LogError($"Product Bulk Sync : {product.Number}-{product.Name}, ERROR: {ex.ToString()}");
                 }
@@ -1659,7 +1750,7 @@ namespace Avalia.Urdal.API.Services
 
             string _sessionToken = returnSessionToken();
 
-            if(invoice.Type == Constants.INVOICE_TYPE_INVOICE)
+            if (invoice.Type == Constants.INVOICE_TYPE_INVOICE)
             {
                 var orderObj = _orderRepository.GetById(invoice.Order_Id);
 
@@ -1723,10 +1814,10 @@ namespace Avalia.Urdal.API.Services
                     return _invoicesRepository.Update(invoice);
                 }
             }
-            else if(invoice.Type == Constants.INVOICE_TYPE_CREDITNOTE)
+            else if (invoice.Type == Constants.INVOICE_TYPE_CREDITNOTE)
             {
                 var respectiveInvoiceObj = _invoicesRepository.GetSingle(x => x.Id == invoice.Invoice_Ref);
-                if(respectiveInvoiceObj != null)
+                if (respectiveInvoiceObj != null)
                 {
                     string date = invoice.Invoice_Date.Value.ToString(_tripletexDateFormat);
                     string url = $"{tripletexConfiguration.Api_Url}/invoice/{respectiveInvoiceObj.Tripletex_Id}/:createCreditNote?date={date}";
@@ -1813,17 +1904,17 @@ namespace Avalia.Urdal.API.Services
             var users = _usersRepository.GetAll();
             foreach (var employee in employees)
             {
-                if(employee.email != null)
+                if (employee.email != null)
                 {
                     var userObj = users.FirstOrDefault(x => x.Email != null && x.Email.Trim().ToLower() == employee.email.Trim().ToLower());
-                    if(userObj != null)
+                    if (userObj != null)
                     {
                         userObj.Tripletex_Id = employee.id.ToString();
                         userObj.Tripletex_Url = employee.url;
                         _usersRepository.Update(userObj);
                     }
                 }
-                
+
             }
         }
 
