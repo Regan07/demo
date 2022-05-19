@@ -39,6 +39,8 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Building> _buildingsRepository;
         private readonly IDBRepository<CustomerBuilding> _customerBuildingsRepository;
 
+        private readonly IAuthServices _authServices;
+
         private readonly ILoggerManager _logger;
         //private string _sessionToken = string.Empty;
         private readonly int _fetchTripletexRecordsCount = 10000;
@@ -48,6 +50,7 @@ namespace Avalia.Urdal.API.Services
         public TripletexServices(
             IConfiguration configuration,
             IMapper mapper,
+            IAuthServices authServices,
             IDBRepository<CustomerAddress> customerAddressRepository,
             IDBRepository<Customer> customerRepository,
             IDBRepository<Product> productsRepository,
@@ -66,6 +69,7 @@ namespace Avalia.Urdal.API.Services
         {
             _configuration = configuration;
             _mapper = mapper;
+            _authServices = authServices;
             _customerAddressRepository = customerAddressRepository;
             _customerRepository = customerRepository;
             _productsRepository = productsRepository;
@@ -108,7 +112,8 @@ namespace Avalia.Urdal.API.Services
 
         public bool SubscribeToEvents()
         {
-            var eventsList = constructAllEvents();
+            var domain = _authServices.GetDomain();
+            var eventsList = constructAllEvents(domain);
             foreach (var item in eventsList)
             {
                 string url = tripletexConfiguration.Api_Url + "/event/subscription";
@@ -118,37 +123,37 @@ namespace Avalia.Urdal.API.Services
             return true;
         }
 
-        public List<Dictionary<string, string>> constructAllEvents()
+        public List<Dictionary<string, string>> constructAllEvents(string domain)
         {
-            string apiUrl = _configuration["Api_Url"];
+            string apiUrl = _configuration["WebAPIUrl"];
             List<Dictionary<string, string>> eventsList = new List<Dictionary<string, string>>();
             #region Customer_Events
             {
                 //customer create
                 Dictionary<string, string> valuePairs = new Dictionary<string, string>();
                 valuePairs.Add("event", "customer.create");
-                valuePairs.Add("targetUrl", $"{apiUrl}tripletex/customer");
+                valuePairs.Add("targetUrl", $"{apiUrl}tripletex/{domain}/customer");
                 eventsList.Add(valuePairs);
             }
             {
                 //customer update
                 Dictionary<string, string> valuePairs = new Dictionary<string, string>();
                 valuePairs.Add("event", "customer.update");
-                valuePairs.Add("targetUrl", $"{apiUrl}tripletex/customer");
+                valuePairs.Add("targetUrl", $"{apiUrl}tripletex/{domain}/customer");
                 eventsList.Add(valuePairs);
             }
             {
                 //supplier create
                 Dictionary<string, string> valuePairs = new Dictionary<string, string>();
                 valuePairs.Add("event", "supplier.create");
-                valuePairs.Add("targetUrl", $"{apiUrl}tripletex/supplier");
+                valuePairs.Add("targetUrl", $"{apiUrl}tripletex/{domain}/supplier");
                 eventsList.Add(valuePairs);
             }
             {
                 //supplier update
                 Dictionary<string, string> valuePairs = new Dictionary<string, string>();
                 valuePairs.Add("event", "supplier.update");
-                valuePairs.Add("targetUrl", $"{apiUrl}tripletex/supplier");
+                valuePairs.Add("targetUrl", $"{apiUrl}tripletex/{domain}/supplier");
                 eventsList.Add(valuePairs);
             }
 
@@ -207,14 +212,14 @@ namespace Avalia.Urdal.API.Services
                 // Customer contact create
                 Dictionary<string, string> valuePairs = new Dictionary<string, string>();
                 valuePairs.Add("event", "project.create");
-                valuePairs.Add("targetUrl", $"{apiUrl}tripletex/project");
+                valuePairs.Add("targetUrl", $"{apiUrl}tripletex/{domain}/project");
                 eventsList.Add(valuePairs);
             }
             {
                 //Customer contact update
                 Dictionary<string, string> valuePairs = new Dictionary<string, string>();
                 valuePairs.Add("event", "project.update");
-                valuePairs.Add("targetUrl", $"{apiUrl}tripletex/project");
+                valuePairs.Add("targetUrl", $"{apiUrl}tripletex/{domain}/project");
                 eventsList.Add(valuePairs);
             }
 
