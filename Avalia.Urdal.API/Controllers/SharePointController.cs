@@ -855,6 +855,46 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
+        [HttpPost]
+        [Route("create_for_task")]
+        public ActionResult<SharePointDocument> CreateForTask(
+            [FromServices] IDBRepository<ToDo> dbRepository,
+            int parent_id, int template_id, string folder_id,
+            [FromBody] Dictionary<string, string> properties)
+        {
+
+            var record = dbRepository.GetSingle(x => x.Id == parent_id);
+            if (record != null)
+            {
+                //do the template filling action here
+                var values = CommonHelper.ToDictionary<object>(record);
+                foreach (var item in properties)
+                {
+                    if (!values.ContainsKey(item.Key))
+                    {
+                        values[item.Key] = item.Value;
+                    }
+                }
+
+                if (string.IsNullOrEmpty(record.SharePoint_Id))
+                {
+                    record = _sharePointFolderServices.SyncTodoFolder(record);
+                }
+
+                string sharepointId = folder_id;
+                if (string.IsNullOrEmpty(sharepointId))
+                {
+                    sharepointId = record.SharePoint_Id;
+                }
+
+                return createFileFromTemplate(template_id, sharepointId, properties, values);
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
         [HttpPut]
         [Route("update_doc_meta_data/{id}")]
         public ActionResult<SharePointDocument> UpdateDocument(
