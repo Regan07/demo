@@ -228,7 +228,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 moduleName = nameof(Expertise);
             }
-            else if (module == 12)//Expertise
+            else if (module == 12)//Todo
             {
                 moduleName = nameof(ToDo);
             }
