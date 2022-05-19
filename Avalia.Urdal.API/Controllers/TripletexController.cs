@@ -18,7 +18,7 @@ namespace Avalia.Urdal.API.Controllers
 {
 
     [ServiceFilter(typeof(WebVersionCheckingFilter))]
-    [Route("api/[controller]")]
+    [Route("api/[controller]/{domain}/")]
     [ApiController]
     public class TripletexController : Controller
     {
