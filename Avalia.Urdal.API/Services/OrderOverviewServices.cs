@@ -320,9 +320,9 @@ namespace Avalia.Urdal.API.Services
             return viewModels;
         }
 
-        public void AddOrUpdateFromProduct(List<OrderProduct> orderProducts)
+        public List<OrderOverview> AddOrUpdateFromProduct(List<OrderProduct> orderProducts)
         {
-
+            List<OrderOverview> results = new List<OrderOverview>();
             if (orderProducts != null && orderProducts.Count > 0)
             {
                 int orderId = orderProducts.FirstOrDefault().OrderId;
@@ -446,6 +446,7 @@ namespace Avalia.Urdal.API.Services
                     {
                         orderOverview = _orderOverviewRepository.Update(orderOverview);
                     }
+                    results.Add(orderOverview);
 
                     if (productTax > 0)
                     {
@@ -457,6 +458,7 @@ namespace Avalia.Urdal.API.Services
                 //set order index
                 //SetOrderIndex(orderOverviews);
             }
+            return results;
         }
 
         public void AddOrUpdateFromDrainFill(DrainFill orderProduct, string userInitial, int sysNr, string equipmentNumber, int orderId)
