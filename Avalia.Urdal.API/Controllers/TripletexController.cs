@@ -19,6 +19,8 @@ namespace Avalia.Urdal.API.Controllers
         private readonly ITripletexServices _tripletexServices;
         private readonly ILoggerManager _loggerManager;
 
+        private readonly object _locker = new object();
+
         public TripletexController(ITripletexServices tripletexServices,
             ILoggerManager loggerManager)
         {
@@ -103,6 +105,27 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
+        [Route("project")]
+        public ActionResult<bool> ProjectEvent(TripletexEventResponse model)
+        {
+            lock (_locker)
+            {
+                _loggerManager.LogInfo("project event is called");
+                _loggerManager.LogInfo("Response :" + JsonConvert.SerializeObject(model));
+                if (model != null && model.value != null)
+                {
+                    var strVal = model.value.ToString();
+                    if (!string.IsNullOrEmpty(strVal))
+                    {
+                        _tripletexServices.SyncProjectFromTripletex(JsonConvert.DeserializeObject<TripletexProjectWithContact>(strVal));
+                    }
+                }
+            }
+
+            return true;
+        }
+
+        [HttpPost]
         [Route("sync_all_employees")]
         public ActionResult<bool> SyncAllEmployees()
         {
@@ -121,7 +144,7 @@ namespace Avalia.Urdal.API.Controllers
                 var strVal = model.value.ToString();
                 if (!string.IsNullOrEmpty(strVal))
                 {
-                    _tripletexServices.SyncCustomerFromTripletex(JsonConvert.DeserializeObject<TripletexCustomer>(strVal));
+                    // _tripletexServices.SyncCustomerFromTripletex(JsonConvert.DeserializeObject<TripletexCustomer>(strVal));
                 }
             }
             return true;
@@ -140,7 +163,7 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     var test = JsonConvert.DeserializeObject<TripletexCustomer>(strVal);
                     _loggerManager.LogInfo("Response DeserializeObject :" + JsonConvert.SerializeObject(test));
-                    _tripletexServices.SyncCustomerFromTripletex(JsonConvert.DeserializeObject<TripletexCustomer>(strVal));
+                    // _tripletexServices.SyncCustomerFromTripletex(JsonConvert.DeserializeObject<TripletexCustomer>(strVal));
                 }
             }
             return true;
@@ -198,6 +221,8 @@ namespace Avalia.Urdal.API.Controllers
             }
             return true;
         }
+
+
 
         [HttpPost]
         [Route("order_delete")]
