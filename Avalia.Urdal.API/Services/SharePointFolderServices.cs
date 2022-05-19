@@ -75,119 +75,135 @@ namespace Avalia.Urdal.API.Services
         public string GetRecordsSharePoinFoldertId(int module, int recordId)
         {
             string folderId = null;
-            if (module == 1)//Customer
+            switch (module)
             {
-                var obj = _customerRepository.GetSingle(x => x.Id == recordId);
-                if (obj != null)
-                {
-                    obj = SyncCustomerFolder(obj);
-                    _customerRepository.Update(obj);
-                    folderId = obj.SharePoint_Id;
-                }
-            }
-            else if (module == 2)//Order
-            {
-                var obj = _ordersRepository.GetSingle(x => x.Id == recordId);
-                if (obj != null)
-                {
-                    obj = SyncOrderFolder(obj);
-                    _ordersRepository.Update(obj);
-                    folderId = obj.SharePoint_Id;
-                }
-            }
-            else if (module == 3)//Equipment
-            {
-                var obj = _equipmentRepo.GetSingle(x => x.Id == recordId);
-                if (obj != null)
-                {
-                    obj = SyncEquipmentFolder(obj);
-                    _equipmentRepo.Update(obj);
-                    folderId = obj.SharePoint_Id;
-                }
-            }
-            else if (module == 4)//Offer
-            {
-                var obj = _offersRepo.GetSingle(x => x.Id == recordId);
-                if (obj != null)
-                {
-                    obj = SyncOfferFolder(obj);
-                    _offersRepo.Update(obj);
-                    folderId = obj.SharePoint_Id;
-                }
-            }
-            else if (module == 5)//Project
-            {
-                var obj = _projectsRepo.GetSingle(x => x.Id == recordId);
-                if (obj != null)
-                {
-                    obj = SyncProjectFolder(obj);
-                    _projectsRepo.Update(obj);
-                    folderId = obj.SharePoint_Id;
-                }
-            }
-            else if (module == 6)//Employee
-            {
-                var obj = _usersRepo.GetSingle(x => x.Id == recordId);
-                if (obj != null)
-                {
-                    obj = SyncEmployeeFolder(obj);
-                    _usersRepo.Update(obj);
-                    folderId = obj.SharePoint_Id;
-                }
-            }
-            else if (module == 7)//Building
-            {
-                var obj = _buildingsRepository.GetSingle(x => x.Id == recordId);
-                if (obj != null)
-                {
-                    obj = SyncBuildingFolder(obj);
-                    _buildingsRepository.Update(obj);
-                    folderId = obj.SharePoint_Id;
-                }
-            }
-            else if (module == 8)//Event
-            {
-                var obj = _eventsRepo.GetSingle(x => x.Id == recordId);
-                if (obj != null)
-                {
-                    obj = SyncEventsFolder(obj);
-                    _eventsRepo.Update(obj);
-                    folderId = obj.SharePoint_Id;
-                }
-            }
-            else if (module == 9)//ChemicalList
-            {
-                var obj = _chemicalListRepo.GetSingle(x => x.Id == recordId);
-                if (obj != null)
-                {
-                    obj = SyncChemicalListFolder(obj);
-                    _chemicalListRepo.Update(obj);
-                    folderId = obj.SharePoint_Id;
-                }
-            }
-            else if (module == 10)//Expertise
-            {
-                var obj = _expertiseRepo.GetSingle(x => x.Id == recordId);
-                if (obj != null)
-                {
-                    obj = SyncExpertiseFolder(obj);
-                    _expertiseRepo.Update(obj);
-                    folderId = obj.SharePoint_Id;
-                }
-            }
-            else if (module == 11)// HSE
-            {
-                folderId = findHseBaseFolderId();
-            }
-            else if (module == 12) //Task
-            {
-                var obj = _todoRepo.GetSingle(x => x.Id == recordId);
-                if (obj != null)
-                {
-                    obj = SyncTodoFolder(obj);
-                    _todoRepo.Update(obj);
-                    folderId = obj.SharePoint_Id;
-                }
+                case 1: //Customer
+                    {
+                        var obj = _customerRepository.GetSingle(x => x.Id == recordId);
+                        if (obj != null)
+                        {
+                            obj = SyncCustomerFolder(obj);
+                            _customerRepository.Update(obj);
+                            folderId = obj.SharePoint_Id;
+                        }
+                    }
+                    break;
+                case 2: //Order
+                    {
+                        var obj = _ordersRepository.GetSingle(x => x.Id == recordId);
+                        if (obj != null)
+                        {
+                            obj = SyncOrderFolder(obj);
+                            _ordersRepository.Update(obj);
+                            folderId = obj.SharePoint_Id;
+                        }
+                    }
+                    break;
+                case 3: //Equipment
+                    {
+                        var obj = _equipmentRepo.GetSingle(x => x.Id == recordId);
+                        if (obj != null)
+                        {
+                            obj = SyncEquipmentFolder(obj);
+                            _equipmentRepo.Update(obj);
+                            folderId = obj.SharePoint_Id;
+                        }
+                    }
+                    break;
+                case 4://Offer
+                    {
+                        var obj = _offersRepo.GetSingle(x => x.Id == recordId);
+                        if (obj != null)
+                        {
+                            obj = SyncOfferFolder(obj);
+                            _offersRepo.Update(obj);
+                            folderId = obj.SharePoint_Id;
+                        }
+                    }
+                    break;
+                case 5://Project
+                    {
+                        var obj = _projectsRepo.GetSingle(x => x.Id == recordId);
+                        if (obj != null)
+                        {
+                            obj = SyncProjectFolder(obj);
+                            _projectsRepo.Update(obj);
+                            folderId = obj.SharePoint_Id;
+                        }
+                    }
+                    break;
+                case 6: //Employee
+                    {
+                        var obj = _usersRepo.GetSingle(x => x.Id == recordId);
+                        if (obj != null)
+                        {
+                            obj = SyncEmployeeFolder(obj);
+                            _usersRepo.Update(obj);
+                            folderId = obj.SharePoint_Id;
+                        }
+                    }
+                    break;
+                case 7: //Building
+                    {
+                        var obj = _buildingsRepository.GetSingle(x => x.Id == recordId);
+                        if (obj != null)
+                        {
+                            obj = SyncBuildingFolder(obj);
+                            _buildingsRepository.Update(obj);
+                            folderId = obj.SharePoint_Id;
+                        }
+                    }
+                    break;
+                case 8: //Event
+                    {
+                        var obj = _eventsRepo.GetSingle(x => x.Id == recordId);
+                        if (obj != null)
+                        {
+                            obj = SyncEventsFolder(obj);
+                            _eventsRepo.Update(obj);
+                            folderId = obj.SharePoint_Id;
+                        }
+                    }
+                    break;
+                case 9: //ChemicalList
+                    {
+                        var obj = _chemicalListRepo.GetSingle(x => x.Id == recordId);
+                        if (obj != null)
+                        {
+                            obj = SyncChemicalListFolder(obj);
+                            _chemicalListRepo.Update(obj);
+                            folderId = obj.SharePoint_Id;
+                        }
+                    }
+                    break;
+                case 10: //Expertise
+                    {
+                        var obj = _expertiseRepo.GetSingle(x => x.Id == recordId);
+                        if (obj != null)
+                        {
+                            obj = SyncExpertiseFolder(obj);
+                            _expertiseRepo.Update(obj);
+                            folderId = obj.SharePoint_Id;
+                        }
+                    }
+                    break;
+                case 11: // HSE
+                    {
+                        folderId = findHseBaseFolderId();
+                    }
+                    break;
+                case 12: //Task
+                    {
+                        var obj = _todoRepo.GetSingle(x => x.Id == recordId);
+                        if (obj != null)
+                        {
+                            obj = SyncTodoFolder(obj);
+                            _todoRepo.Update(obj);
+                            folderId = obj.SharePoint_Id;
+                        }
+                    }
+                    break;
+
             }
             return folderId;
         }

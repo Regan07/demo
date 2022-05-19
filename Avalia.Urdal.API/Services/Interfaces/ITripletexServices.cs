@@ -14,6 +14,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         TripletexCustomer SyncCustomer(Customer customer);
 
         TripletexProject SyncProject(Project project);
+        void SyncProjectFromTripletex(TripletexProjectWithContact item);
         void DeleteProject(Project project);
 
         void DeleteCustomer(Customer customer);
