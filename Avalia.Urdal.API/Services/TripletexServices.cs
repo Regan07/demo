@@ -132,28 +132,28 @@ namespace Avalia.Urdal.API.Services
                 //customer create
                 Dictionary<string, string> valuePairs = new Dictionary<string, string>();
                 valuePairs.Add("event", "customer.create");
-                valuePairs.Add("targetUrl", $"{apiUrl}tripletex/{domain}/customer");
+                valuePairs.Add("targetUrl", $"{apiUrl}api/tripletex/{domain}/customer");
                 eventsList.Add(valuePairs);
             }
             {
                 //customer update
                 Dictionary<string, string> valuePairs = new Dictionary<string, string>();
                 valuePairs.Add("event", "customer.update");
-                valuePairs.Add("targetUrl", $"{apiUrl}tripletex/{domain}/customer");
+                valuePairs.Add("targetUrl", $"{apiUrl}api/tripletex/{domain}/customer");
                 eventsList.Add(valuePairs);
             }
             {
                 //supplier create
                 Dictionary<string, string> valuePairs = new Dictionary<string, string>();
                 valuePairs.Add("event", "supplier.create");
-                valuePairs.Add("targetUrl", $"{apiUrl}tripletex/{domain}/supplier");
+                valuePairs.Add("targetUrl", $"{apiUrl}api/tripletex/{domain}/supplier");
                 eventsList.Add(valuePairs);
             }
             {
                 //supplier update
                 Dictionary<string, string> valuePairs = new Dictionary<string, string>();
                 valuePairs.Add("event", "supplier.update");
-                valuePairs.Add("targetUrl", $"{apiUrl}tripletex/{domain}/supplier");
+                valuePairs.Add("targetUrl", $"{apiUrl}api/tripletex/{domain}/supplier");
                 eventsList.Add(valuePairs);
             }
 
@@ -212,14 +212,14 @@ namespace Avalia.Urdal.API.Services
                 // Customer contact create
                 Dictionary<string, string> valuePairs = new Dictionary<string, string>();
                 valuePairs.Add("event", "project.create");
-                valuePairs.Add("targetUrl", $"{apiUrl}tripletex/{domain}/project");
+                valuePairs.Add("targetUrl", $"{apiUrl}api/tripletex/{domain}/project");
                 eventsList.Add(valuePairs);
             }
             {
                 //Customer contact update
                 Dictionary<string, string> valuePairs = new Dictionary<string, string>();
                 valuePairs.Add("event", "project.update");
-                valuePairs.Add("targetUrl", $"{apiUrl}tripletex/{domain}/project");
+                valuePairs.Add("targetUrl", $"{apiUrl}api/tripletex/{domain}/project");
                 eventsList.Add(valuePairs);
             }
 
