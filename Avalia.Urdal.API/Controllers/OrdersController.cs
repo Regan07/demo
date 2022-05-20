@@ -1930,14 +1930,22 @@ namespace Avalia.Urdal.API.Controllers
                             reportItem.TotalHours += getHours;
 
                             decimal workTypeCost = 0;
-                            if (hour.Work_Id != null)
+                            if(order.IsHourlyBased != null && (bool)order.IsHourlyBased)
                             {
-                                var workTypeObj = workTypes.FirstOrDefault(x => x.Id == hour.Work_Id);
-                                if (workTypeObj != null && workTypeObj.Price != null)
+                                workTypeCost = order.HourCostPrice != null ? (decimal)order.HourCostPrice : 0;
+                            }
+                            else
+                            {
+                                if (hour.Work_Id != null)
                                 {
-                                    workTypeCost = (decimal)workTypeObj.Price;
+                                    var workTypeObj = workTypes.FirstOrDefault(x => x.Id == hour.Work_Id);
+                                    if (workTypeObj != null && workTypeObj.Price != null)
+                                    {
+                                        workTypeCost = (decimal)workTypeObj.Price;
+                                    }
                                 }
                             }
+                           
                             reportItem.HoursCost += getHours * workTypeCost;
                             decimal uninvoicedCost = 0;
                             decimal uninvoicedQty = 0;
