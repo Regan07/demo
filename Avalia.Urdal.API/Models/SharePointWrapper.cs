@@ -212,6 +212,15 @@ namespace Avalia.Urdal.API.Models
         public int module { get; set; }
     }
 
+    public class SharePointCreateDocumentTemplate
+    {
+        public string Parent_Id { get; set; }
+        public int template_id { get; set; }
+        public int record_id { get; set; }
+        public int module { get; set; }
+        public Dictionary<string, string> properties { get; set; }
+    }
+
     public class SharePointSiteModel
     {
         public string id { get; set; }

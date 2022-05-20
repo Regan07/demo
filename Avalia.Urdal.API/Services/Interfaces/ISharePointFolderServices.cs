@@ -6,6 +6,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
     public interface ISharePointFolderServices
     {
         string GetRecordsSharePoinFoldertId(int module, int recordId);
+        Dictionary<string, object> GetSharepointModuleFieldValues(int module, int recordId, Dictionary<string, string> properties);
         Order SyncOrderFolder(Order obj);
         Order SyncOrderImagesFolder(Order obj);
         Order SyncOrderCoBuilderFolder(Order obj);
