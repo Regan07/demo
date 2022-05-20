@@ -1,137 +1,259 @@
 ﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.DAL;
+using Avalia.Urdal.DAL.AdminModels;
+using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
+using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
 {
-    [Authorize]
+
     [ServiceFilter(typeof(WebVersionCheckingFilter))]
-    [Route("api/[controller]")]
+    [Route("api/[controller]/{domain}/")]
     [ApiController]
     public class TripletexController : Controller
     {
-        private readonly ITripletexServices _tripletexServices;
+        //private readonly ITripletexServices _tripletexServices;
         private readonly ILoggerManager _loggerManager;
+        private readonly IConfiguration _configuration;
+
+        private readonly string _tripletexDateFormat = "yyyy-MM-dd";
 
         private readonly object _locker = new object();
 
-        public TripletexController(ITripletexServices tripletexServices,
-            ILoggerManager loggerManager)
+        public TripletexController(
+            //ITripletexServices tripletexServices,
+            ILoggerManager loggerManager,
+            IConfiguration configuration)
         {
-            _tripletexServices = tripletexServices;
+           // _tripletexServices = tripletexServices;
             _loggerManager = loggerManager;
+            _configuration = configuration;
         }
 
+        [Authorize]
         [HttpGet]
         [Route("print_all_events")]
-        public ActionResult<bool> GetAllEvents()
+        public ActionResult<bool> GetAllEvents(
+            [FromServices] ITripletexServices _tripletexServices
+            )
         {
             var response = _tripletexServices.ListAllSubscribedEvents();
             _loggerManager.LogInfo("Subscribed events: " + response);
             return true;
         }
 
+        [Authorize]
         [HttpPost]
         [Route("subscribe_to_all_events")]
-        public ActionResult<bool> SubscribeToAllEvents()
+        public ActionResult<bool> SubscribeToAllEvents(
+            [FromServices] ITripletexServices _tripletexServices
+            )
         {
             _tripletexServices.SubscribeToEvents();
             return true;
         }
 
+        [Authorize]
         [HttpDelete]
         [Route("delete_subscription/{id}")]
-        public ActionResult<bool> DeleteSubscription(int id)
+        public ActionResult<bool> DeleteSubscription(
+            [FromServices] ITripletexServices _tripletexServices,
+            int id)
         {
             _tripletexServices.DeleteASubscription(id);
             return true;
         }
 
+        [Authorize]
         [HttpPost]
         [Route("sync_all_customers")]
-        public ActionResult<bool> Sync_All_Customers()
+        public ActionResult<bool> Sync_All_Customers(
+            [FromServices] ITripletexServices _tripletexServices
+            )
         {
-            Task.Run(() => {
+            Task.Run(() =>
+            {
                 _tripletexServices.SyncAllCustomersFromTripletex();
                 _tripletexServices.SyncAllSuppliersFromTripletex();
             });
             return true;
         }
 
+        [Authorize]
         [HttpPost]
         [Route("sync_all_products")]
-        public ActionResult<bool> Sync_All_Products()
+        public ActionResult<bool> Sync_All_Products([FromServices] ITripletexServices _tripletexServices)
         {
             Task.Run(() => _tripletexServices.SyncAllProductsFromTripletex());
             return true;
         }
 
+        [Authorize]
         [HttpPost]
         [Route("sync_unsynced_productsto_tripletex")]
-        public ActionResult<bool> Sync_UnSynced_Products()
+        public ActionResult<bool> Sync_UnSynced_Products([FromServices] ITripletexServices _tripletexServices)
         {
             Task.Run(() => _tripletexServices.BulkSyncProductsToTripletex());
             return true;
         }
 
+        [Authorize]
         [HttpPost]
         [Route("sync_all_orders")]
-        public ActionResult<bool> Sync_All_Orders()
+        public ActionResult<bool> Sync_All_Orders([FromServices] ITripletexServices _tripletexServices)
         {
             Task.Run(() => _tripletexServices.SyncAllOrdersFromTripletex());
             return true;
         }
 
+        [Authorize]
         [HttpPost]
         [Route("sync_all_units")]
-        public ActionResult<bool> Sync_All_Units()
+        public ActionResult<bool> Sync_All_Units([FromServices] ITripletexServices _tripletexServices)
         {
             Task.Run(() => _tripletexServices.SyncAllUnitFromTripletex());
             return true;
         }
 
+        [Authorize]
         [HttpPost]
         [Route("sync_all_projects")]
-        public ActionResult<bool> SyncAllProjects()
+        public ActionResult<bool> SyncAllProjects([FromServices] ITripletexServices _tripletexServices)
         {
             Task.Run(() => _tripletexServices.SyncAllProjectsFromTripletex());
             return true;
         }
 
         [HttpPost]
-        [Route("project")]
-        public ActionResult<bool> ProjectEvent(TripletexEventResponse model)
-        {
-            lock (_locker)
-            {
-                _loggerManager.LogInfo("project event is called");
-                _loggerManager.LogInfo("Response :" + JsonConvert.SerializeObject(model));
-                if (model != null && model.value != null)
-                {
-                    var strVal = model.value.ToString();
-                    if (!string.IsNullOrEmpty(strVal))
-                    {
-                        _tripletexServices.SyncProjectFromTripletex(JsonConvert.DeserializeObject<TripletexProjectWithContact>(strVal));
-                    }
-                }
-            }
-           
-            return true;
-        }
-
-        [HttpPost]
         [Route("sync_all_employees")]
-        public ActionResult<bool> SyncAllEmployees()
+        public ActionResult<bool> SyncAllEmployees([FromServices] ITripletexServices _tripletexServices)
         {
             Task.Run(() => _tripletexServices.SyncAllEmployees());
             return true;
         }
+
+
+        [HttpPost]
+        [Route("project")]
+        public ActionResult<bool> ProjectEvent(
+            [FromServices] IAdminDBRepository<Tenant> adminRepository,
+            string domain, TripletexEventResponse model)
+        {
+            lock (_locker)
+            {
+                _loggerManager.LogInfo("project event is called: " + domain);
+                var tenant = adminRepository.GetSingle(x => x.Domain.ToLower() == domain.ToLower());
+                if (tenant != null)
+                {
+                    _loggerManager.LogInfo("Response :" + JsonConvert.SerializeObject(model));
+                    if (model != null && model.value != null)
+                    {
+                        var strVal = model.value.ToString();
+                        if (!string.IsNullOrEmpty(strVal))
+                        {
+                            syncProjectFromTripletex(tenant, JsonConvert.DeserializeObject<TripletexProjectWithContact>(strVal));
+                        }
+                    }
+                }
+                else
+                {
+                    _loggerManager.LogInfo("NO Tenant found");
+                }
+
+            }
+
+            return true;
+        }
+
+        private void syncProjectFromTripletex(Tenant tenant, TripletexProjectWithContact item)
+        {
+            string connString = tenant.ConnectionString;
+            string dbName = tenant.DBName;
+            IDBRepository<Project> _projectsRepository = new DBRepository<Project>(_configuration, dbName);
+            IDBRepository<Customer> _customerRepository = new DBRepository<Customer>(_configuration, dbName);
+            IDBRepository<Contact> _contactRepository = new DBRepository<Contact>(_configuration, dbName);
+            IDBRepository<User> _usersRepository = new DBRepository<User>(_configuration, dbName);
+            var project = _projectsRepository.GetSingle(x => x.Tripletex_Id != null && x.Tripletex_Id == item.id.ToString());
+            if (project == null)
+            {
+                project = new Project();
+            }
+            int number = 0;
+            if (int.TryParse(item.number, out number))
+            {
+                project.Number = number;
+            }
+            project.Name = item.name;
+            DateTime startDate;
+            if (!string.IsNullOrEmpty(item.startDate)
+                && DateTime.TryParseExact(item.startDate, _tripletexDateFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out startDate))
+            {
+                project.StartDate = startDate;
+            }
+            DateTime endDate;
+            if (!string.IsNullOrEmpty(item.endDate)
+                && DateTime.TryParseExact(item.endDate, _tripletexDateFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out endDate))
+            {
+                project.EndDate = endDate;
+            }
+
+            if (item.customer != null)
+            {
+                var customerObj = _customerRepository.GetSingle(x => x.Tripletex_Id != null && x.Tripletex_Id == item.customer.id.ToString());
+                if (customerObj != null)
+                {
+                    project.Customer_Id = customerObj.Id;
+                }
+            }
+
+            project.Tripletex_Id = item.id.ToString();
+            project.Tripletex_Url = item.url;
+
+            project.Status = 2;
+            project.Description = item.description;
+
+            if (item.contact != null)
+            {
+                var contactObj = _contactRepository.GetSingle(x => x.Tripletex_Id != null && x.Tripletex_Id == item.contact.id.ToString());
+                if (contactObj != null)
+                {
+                    project.Contact_Id = contactObj.Id;
+                }
+            }
+
+            if (item.projectManager != null)
+            {
+                var userObj = _usersRepository.GetSingle(x => x.Tripletex_Id != null && x.Tripletex_Id == item.projectManager.id.ToString());
+                if (userObj != null)
+                {
+                    project.ProjectLead_Id = userObj.Id;
+
+                }
+            }
+
+            project.Updated_On = DateTime.Now;
+            if (project.Id == 0)
+            {
+                project.Created_On = DateTime.Now;
+                _projectsRepository.Add(project);
+            }
+            else
+            {
+                _projectsRepository.Update(project);
+            }
+
+        }
+
 
         [HttpPost]
         [Route("customer")]
@@ -178,23 +300,23 @@ namespace Avalia.Urdal.API.Controllers
             return true;
         }
 
-        [HttpPost]
-        [Route("product")]
-        public ActionResult<bool> ProductEvent(TripletexEventResponse model)
-        {
-            _loggerManager.LogInfo("product event is called");
-            _loggerManager.LogInfo("Response :" + JsonConvert.SerializeObject(model));
-            if (model != null && model.value != null)
-            {
-                var strVal = model.value.ToString();
-                if (!string.IsNullOrEmpty(strVal))
-                {
-                    Task.Run(() => _tripletexServices.SyncAllUnitFromTripletex());
-                    _tripletexServices.SyncProductFromTripletex(JsonConvert.DeserializeObject<TripletexSupplierProduct>(strVal), new List<Customer>());
-                }
-            }
-            return true;
-        }
+        //[HttpPost]
+        //[Route("product")]
+        //public ActionResult<bool> ProductEvent(TripletexEventResponse model)
+        //{
+        //    _loggerManager.LogInfo("product event is called");
+        //    _loggerManager.LogInfo("Response :" + JsonConvert.SerializeObject(model));
+        //    if (model != null && model.value != null)
+        //    {
+        //        var strVal = model.value.ToString();
+        //        if (!string.IsNullOrEmpty(strVal))
+        //        {
+        //            Task.Run(() => _tripletexServices.SyncAllUnitFromTripletex());
+        //            _tripletexServices.SyncProductFromTripletex(JsonConvert.DeserializeObject<TripletexSupplierProduct>(strVal), new List<Customer>());
+        //        }
+        //    }
+        //    return true;
+        //}
 
         [HttpPost]
         [Route("product_delete")]
@@ -205,22 +327,24 @@ namespace Avalia.Urdal.API.Controllers
             return true;
         }
 
-        [HttpPost]
-        [Route("order")]
-        public ActionResult<bool> OrderEvent(TripletexEventResponse model)
-        {
-            _loggerManager.LogInfo("order event is called");
-            _loggerManager.LogInfo("Response :" + JsonConvert.SerializeObject(model));
-            if (model != null && model.value != null)
-            {
-                var strVal = model.value.ToString();
-                if (!string.IsNullOrEmpty(strVal))
-                {
-                    _tripletexServices.SyncOrderFromTripletex(JsonConvert.DeserializeObject<TripletexOrderWithLines>(strVal));
-                }
-            }
-            return true;
-        }
+        //[HttpPost]
+        //[Route("order")]
+        //public ActionResult<bool> OrderEvent(TripletexEventResponse model)
+        //{
+        //    _loggerManager.LogInfo("order event is called");
+        //    _loggerManager.LogInfo("Response :" + JsonConvert.SerializeObject(model));
+        //    if (model != null && model.value != null)
+        //    {
+        //        var strVal = model.value.ToString();
+        //        if (!string.IsNullOrEmpty(strVal))
+        //        {
+        //            _tripletexServices.SyncOrderFromTripletex(JsonConvert.DeserializeObject<TripletexOrderWithLines>(strVal));
+        //        }
+        //    }
+        //    return true;
+        //}
+
+
 
 
 
@@ -233,29 +357,29 @@ namespace Avalia.Urdal.API.Controllers
             return true;
         }
 
-        [HttpPost]
-        [Route("contact")]
-        public ActionResult<bool> CustomerContactEvent(TripletexEventResponse model)
-        {
-            _loggerManager.LogInfo("customer contact event is called");
-            _loggerManager.LogInfo("Response :" + JsonConvert.SerializeObject(model));
-            if (model != null && model.value != null)
-            {
-                var strVal = model.value.ToString();
-                if (!string.IsNullOrEmpty(strVal))
-                {
-                    var test = JsonConvert.DeserializeObject<TripletexContact>(strVal);
-                    _loggerManager.LogInfo("Response DeserializeObject :" + JsonConvert.SerializeObject(test));
-                    _tripletexServices.SyncContactByCustomer(JsonConvert.DeserializeObject<TripletexContact>(strVal));
-                }
-            }
-            return true;
-        }
+        //[HttpPost]
+        //[Route("contact")]
+        //public ActionResult<bool> CustomerContactEvent(TripletexEventResponse model)
+        //{
+        //    _loggerManager.LogInfo("customer contact event is called");
+        //    _loggerManager.LogInfo("Response :" + JsonConvert.SerializeObject(model));
+        //    if (model != null && model.value != null)
+        //    {
+        //        var strVal = model.value.ToString();
+        //        if (!string.IsNullOrEmpty(strVal))
+        //        {
+        //            var test = JsonConvert.DeserializeObject<TripletexContact>(strVal);
+        //            _loggerManager.LogInfo("Response DeserializeObject :" + JsonConvert.SerializeObject(test));
+        //            _tripletexServices.SyncContactByCustomer(JsonConvert.DeserializeObject<TripletexContact>(strVal));
+        //        }
+        //    }
+        //    return true;
+        //}
 
         [Authorize]
         [HttpGet]
         [Route("get_employees")]
-        public ActionResult<List<TripletexEmployee>> GetEmployees()
+        public ActionResult<List<TripletexEmployee>> GetEmployees([FromServices] ITripletexServices _tripletexServices)
         {
             return _tripletexServices.GetTripletexEmployees();
         }

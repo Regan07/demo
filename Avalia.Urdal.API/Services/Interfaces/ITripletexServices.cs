@@ -40,6 +40,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
         bool SyncAllProjectsFromTripletex();
         void SyncAllEmployees();
         void DeleteASubscription(int id);
-        
+
     }
 }
