@@ -1894,9 +1894,9 @@ namespace Avalia.Urdal.API.Services
             return tripletexInvoice;
         }
 
-
         #endregion
 
+        #endregion
         public void SyncAllEmployees()
         {
             string url = tripletexConfiguration.Api_Url + "/employee";
@@ -1922,7 +1922,6 @@ namespace Avalia.Urdal.API.Services
 
             }
         }
-
 
         private List<T> getRecordsFromTripletex<T>(string token, string url, int from, int count, List<T> records)
         {
@@ -2150,6 +2149,7 @@ namespace Avalia.Urdal.API.Services
                 throw new Exception("Tripletex error: " + errorMsg);
             }
         }
+       
     }
 }
 
