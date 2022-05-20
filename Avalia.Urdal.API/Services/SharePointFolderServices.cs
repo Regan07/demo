@@ -208,6 +208,94 @@ namespace Avalia.Urdal.API.Services
             return folderId;
         }
 
+        public Dictionary<string, object> GetSharepointModuleFieldValues(int module, int recordId, Dictionary<string, string> properties)
+        {
+            var moduleFieldValues = new Dictionary<string, object>();
+            switch (module)
+            {
+                case 1: //Customer
+                    {
+                        var obj = _customerRepository.GetSingle(x => x.Id == recordId);
+                        if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
+                    }
+                    break;
+                case 2: //Order
+                    {
+                        var obj = _ordersRepository.GetSingle(x => x.Id == recordId);
+                        if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
+                    }
+                    break;
+                case 3: //Equipment
+                    {
+                        var obj = _equipmentRepo.GetSingle(x => x.Id == recordId);
+                        if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
+                    }
+                    break;
+                case 4://Offer
+                    {
+                        var obj = _offersRepo.GetSingle(x => x.Id == recordId);
+                        if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
+                    }
+                    break;
+                case 5://Project
+                    {
+                        var obj = _projectsRepo.GetSingle(x => x.Id == recordId);
+                        if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
+                    }
+                    break;
+                case 6: //Employee
+                    {
+                        var obj = _usersRepo.GetSingle(x => x.Id == recordId);
+                        if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
+                    }
+                    break;
+                case 7: //Building
+                    {
+                        var obj = _buildingsRepository.GetSingle(x => x.Id == recordId);
+                        if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
+                    }
+                    break;
+                case 8: //Event
+                    {
+                        var obj = _eventsRepo.GetSingle(x => x.Id == recordId);
+                        if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
+                    }
+                    break;
+                case 9: //ChemicalList
+                    {
+                        var obj = _chemicalListRepo.GetSingle(x => x.Id == recordId);
+                        if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
+                    }
+                    break;
+                case 10: //Expertise
+                    {
+                        var obj = _expertiseRepo.GetSingle(x => x.Id == recordId);
+                        if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
+                    }
+                    break;
+                case 11: // HSE
+                    {
+                    }
+                    break;
+                case 12: //Task
+                    {
+                        var obj = _todoRepo.GetSingle(x => x.Id == recordId);
+                        if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
+                    }
+                    break;
+            }
+
+            // do the template filling action here
+            foreach (var item in properties)
+            {
+                if (!moduleFieldValues.ContainsKey(item.Key))
+                {
+                    moduleFieldValues[item.Key] = item.Value;
+                }
+            }
+            return moduleFieldValues;
+        }
+
         public Order SyncOrderFolder(Order obj)
         {
             if (string.IsNullOrEmpty(obj.SharePoint_Id))

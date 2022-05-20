@@ -428,6 +428,26 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
+        [Route("create_document_template")]
+        public ActionResult<SharePointDocument> CreateDocumentTemplate(SharePointCreateDocumentTemplate model)
+        {
+            if (model.Parent_Id == "undefined") model.Parent_Id = string.Empty;
+            string sharepointId = model.Parent_Id;
+            if (string.IsNullOrEmpty(model.Parent_Id) && model.module > 0 && model.record_id > 0)
+            {
+                sharepointId = _sharePointFolderServices.GetRecordsSharePoinFoldertId(model.module, model.record_id);
+            }
+
+            if (!string.IsNullOrEmpty(sharepointId))
+            {
+                var moduleFieldValues = _sharePointFolderServices.GetSharepointModuleFieldValues(model.module, model.record_id, model.properties);
+                return createFileFromTemplate(model.template_id, sharepointId, model.properties, moduleFieldValues);
+            }
+
+            return null;
+        }
+
+        [HttpPost]
         [Route("create_for_order")]
         public ActionResult<SharePointDocument> CreateForOrder(
             [FromServices] IDBRepository<Order> orderRepository,
