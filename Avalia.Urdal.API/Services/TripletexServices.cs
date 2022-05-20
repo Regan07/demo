@@ -1894,7 +1894,6 @@ namespace Avalia.Urdal.API.Services
             return tripletexInvoice;
         }
 
-        #endregion
 
         #endregion
         public void SyncAllEmployees()

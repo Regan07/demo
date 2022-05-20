@@ -224,9 +224,19 @@ namespace Avalia.Urdal.API.Services
                         productViewModel.Unit = "T";
                         productViewModel.Amount = item.Amount != null ? (decimal)item.Amount : 0;
                         productViewModel.To_Invoice = item.To_Invoice != null ? (decimal)item.To_Invoice : 0;
-                        productViewModel.Cost = workTypeObj.Price != null ? (decimal)workTypeObj.Price : 0;
+                        
+                        
+                        if(order.IsHourlyBased != null && (bool)order.IsHourlyBased)
+                        {
+                            productViewModel.Cost = order.HourCostPrice != null ? (decimal)order.HourCostPrice : 0;
+                            productViewModel.Sale_Price = order.HourSalePrice != null ? (decimal)order.HourSalePrice : 0;
+                        }
+                        else
+                        {
+                            productViewModel.Cost = workTypeObj.Price != null ? (decimal)workTypeObj.Price : 0;
+                            productViewModel.Sale_Price = workTypeObj.Sale_Price != null ? (decimal)workTypeObj.Sale_Price : 0;
+                        }
                         productViewModel.Total_Cost = productViewModel.Amount * productViewModel.Cost;
-                        productViewModel.Sale_Price = workTypeObj.Sale_Price != null ? (decimal)workTypeObj.Sale_Price : 0;
                         if (customerObj.Hours_Discount_Rate != null)
                         {
                             productViewModel.Discount = (decimal)customerObj.Hours_Discount_Rate;
@@ -667,6 +677,11 @@ namespace Avalia.Urdal.API.Services
             if (hours != null && hours.Count > 0)
             {
                 int orderId = (int)hours.FirstOrDefault().Order_Id;
+                var order = _ordersRepository.GetById(orderId);
+                if(order == null)
+                {
+                    order = new Order();
+                }
                 var orderOverviews = _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderId);
                 //float _breakTime = (float)hours.Where(x => x.Amount <= 0).Sum(s=>s.Amount);//it will be break time
                 //var _maxTime = hours.Where(x => x.To_Invoice>=_breakTime);
@@ -719,9 +734,19 @@ namespace Avalia.Urdal.API.Services
                             orderOverview.Qty = orderOverview.Qty -(hour.Break_Hr != null ? (decimal)hour.Break_Hr : 0);
                             orderOverview.Entered_Qty = orderOverview.Qty;
                             orderOverview.To_Invoice = hour.To_Invoice != null ? (decimal)hour.To_Invoice : 0;
-                            orderOverview.Net_Price = workTypeObj.Price != null ? (decimal)workTypeObj.Price : 0;
                             orderOverview.Is_Hour_Or_UsedProduct = true;
-                            orderOverview.Base_Price = workTypeObj.Sale_Price != null ? (decimal)workTypeObj.Sale_Price : 0;
+
+                            if(order.IsHourlyBased != null && (bool)order.IsHourlyBased)
+                            {
+                                orderOverview.Net_Price = order.HourCostPrice != null ? (decimal)order.HourCostPrice : 0;
+                                orderOverview.Base_Price = order.HourSalePrice != null ? (decimal)order.HourSalePrice : 0;
+                            }
+                            else
+                            {
+                                orderOverview.Net_Price = workTypeObj.Price != null ? (decimal)workTypeObj.Price : 0;
+                                orderOverview.Base_Price = workTypeObj.Sale_Price != null ? (decimal)workTypeObj.Sale_Price : 0;
+                            }
+                            
                             orderOverview.Unit_Id = _configuration.GetValue<int>("Hours_Unit_Id");
                             var customerObj = getInvoiceCustomer(orderOverview.Order_Id);
                             if (customerObj.Hours_Discount_Rate != null)
