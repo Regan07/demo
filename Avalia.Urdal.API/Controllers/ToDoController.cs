@@ -11,6 +11,7 @@ using Dapper;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Configuration;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
 using System;
@@ -31,6 +32,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<ToDoStatusType> _toDoStatusRepo;
         private readonly IDBRepository<User> _userRepo;
         private readonly IAuthServices _authServices;
+        private readonly IConfiguration _configuration;
         private readonly ISharePointGraphServices _sharePointGraphServices;
         private readonly ISharePointFolderServices _sharePointFolderServices;
         private readonly ISmtpMailboxServices _smtpMailboxServices;
@@ -39,6 +41,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<ToDoStatusType> toDoStatusRepo,
             IDBRepository<User> userRepo,
             IAuthServices authServices,
+            IConfiguration configuration,
             ISharePointGraphServices sharePointGraphServices,
             ISharePointFolderServices sharePointFolderServices,
             ISmtpMailboxServices smtpMailboxServices)
@@ -47,6 +50,7 @@ namespace Avalia.Urdal.API.Controllers
             _toDoStatusRepo = toDoStatusRepo;
             _userRepo = userRepo;
             _authServices = authServices;
+            _configuration = configuration;
             _sharePointGraphServices = sharePointGraphServices;
             _sharePointFolderServices = sharePointFolderServices;
             _smtpMailboxServices = smtpMailboxServices;
@@ -145,86 +149,28 @@ namespace Avalia.Urdal.API.Controllers
             // sync to sharepoint
             obj = _sharePointFolderServices.SyncTodoFolder(obj);
 
+            var newObj = _toDoList.Add(obj);
+
             // send mail to assigned user
             var _smtpConfiguration = _smtpMailboxServices.GetSmtpConfiguration();
-            var userObj = _userRepo.GetSingle(x => x.Id == obj.AssignedTo);
-            if (userObj != null && !string.IsNullOrEmpty(userObj.Email))
+            var users = _userRepo.GetMultiple(x => x.Id == obj.AssignedTo || x.Id == obj.CreatedBy);
+            var assignedUser = users.Find(x => x.Id == obj.AssignedTo);
+            if (assignedUser != null && !string.IsNullOrEmpty(assignedUser.Email))
             {
+                var createdUser = users.Find(x => x.Id == obj.CreatedBy);
+
                 var subject = "New Task Assigned";
-                var body = $"Hi {userObj.Name}, you have been assigned for new task '{obj.Title}'.";
 
-                MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, new List<string>() { userObj.Email }, null, null, subject, body, null);
+                string webUrl = _configuration["WebUrl"];
+                string taskUrl = $"{webUrl}tasks/actions/{obj.Id}";
+                string body = $"Hi {assignedUser.Name}, <br /> <br /> &emsp;&emsp;&emsp; You have been assigned for new task <a href='{taskUrl}'>{obj.Title}</a>";
+                body += createdUser != null ? $" by {createdUser.Name}." : ".";
+
+                MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, new List<string>() { assignedUser.Email }, null, null, subject, body, null);
             }
-
-            var newObj = _toDoList.Add(obj);
             return newObj;
         }
-        [HttpPost]
-        [Route("UpdateToDoStatus")]
-        public ActionResult<ToDo> UpdateToDoStatus(int id, int TaskStatusId)
-        {
-            var _exitData = _toDoList.GetSingle(x => x.Id == id);
-            if (_exitData != null)
-            {
-                _exitData.UpdatedBy = _authServices.GetUserId();
-                _exitData.UpdatedDate = DateTime.Now;
-                
-                _exitData.TaskStatusId = TaskStatusId;
-
-                // sync to sharepoint
-                _exitData = _sharePointFolderServices.SyncTodoFolder(_exitData);
-
-                var newObj = _toDoList.Add(_exitData);
-                return newObj;
-            }
-            else
-            {
-                return NotFound();
-            }
-        }
-        [HttpPost]
-        [Route("AddToMyDay")]
-        public ActionResult<ToDo> AddToMyDay(int id)
-        {
-            var _exitData = _toDoList.GetSingle(x => x.Id == id);
-            if (_exitData != null)
-            {
-                _exitData.UpdatedBy = _authServices.GetUserId();
-                _exitData.UpdatedDate = DateTime.Now;
-                _exitData.AddToMyDay = _exitData.AddToMyDay == true ? false : true;
-
-                // sync to sharepoint
-                _exitData = _sharePointFolderServices.SyncTodoFolder(_exitData);
-
-                var newObj = _toDoList.Add(_exitData);
-
-                return newObj;
-            }
-            else
-            {
-                return NotFound();
-            }
-        }
-        [HttpPost]
-        [Route("ReminderMe")]
-        public ActionResult<ToDo> ReminderMe(int id,bool ReminderMe, DateTime ReminderDateTime)
-        {
-            var _exitData = _toDoList.GetSingle(x => x.Id == id);
-            if (_exitData != null)
-            {
-                _exitData.UpdatedBy = _authServices.GetUserId();
-                _exitData.UpdatedDate = DateTime.Now;
-                _exitData.ReminderMe = ReminderMe;
-                _exitData.IsReminderSent = false;
-                _exitData.ReminderDateTime = ReminderDateTime;
-                var newObj = _toDoList.Add(_exitData);
-                return newObj;
-            }
-            else
-            {
-                return NotFound();
-            }
-        }
+        
         [HttpPut("{id}")]
         public ActionResult<ToDo> Put(int id, ToDo obj)
         {
@@ -248,13 +194,19 @@ namespace Avalia.Urdal.API.Controllers
 
                         // send mail to task author
                         var _smtpConfiguration = _smtpMailboxServices.GetSmtpConfiguration();
-                        var userObj = _userRepo.GetSingle(x => x.Id == obj.CreatedBy);
-                        if (userObj != null && !string.IsNullOrEmpty(userObj.Email))
+                        var users = _userRepo.GetMultiple(x => x.Id == obj.CreatedBy || x.Id == obj.UpdatedBy);
+                        var createdByUser = users.Find(x => x.Id == obj.CreatedBy);
+                        if (createdByUser != null && !string.IsNullOrEmpty(createdByUser.Email))
                         {
+                            var updatedByUser = users.Find(x => x.Id == obj.UpdatedBy);
                             var subject = $"Task {obj.Title} status updated";
-                            var body = $"Hi {userObj.Name}, \n Task '{obj.Title}', status updated to {taskStatusObj.Name}.";
 
-                            MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, new List<string>() { userObj.Email }, null, null, subject, body, null);
+                            string webUrl = _configuration["WebUrl"];
+                            string taskUrl = $"{webUrl}tasks/actions/{obj.Id}";
+                            string body = $"Hi {createdByUser.Name}, <br /> <br /> &emsp;&emsp;&emsp; Task <a href='{taskUrl}'>{obj.Title}</a>, status changed to {taskStatusObj.Name}";
+                            body += updatedByUser != null ? $" by {updatedByUser.Name}." : ".";
+
+                            MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, new List<string>() { createdByUser.Email }, null, null, subject, body, null);
                         }
                     }
                 }

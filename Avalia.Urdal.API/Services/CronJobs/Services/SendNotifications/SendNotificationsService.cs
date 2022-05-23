@@ -145,7 +145,11 @@ namespace Avalia.Urdal.API.Services.CronJobs.Services.SendNotifications
                 //get email body
                 var _messageBody = _notificationTemplateService.GetNotificationTemplateByCode(Enum_NotificationCode.Due_Task_Reminder);
 
-                string _emailBody = _messageBody.EmailTemplate.Replace("{Task}", todoData.Title).Replace("{Name}", todoData.FullName).Replace("{DueDate}", todoData.DueDate.Date.ToString("dd.MM.yyyy"));
+                string webUrl = _configuration["WebUrl"];
+                string taskUrl = $"{webUrl}tasks/actions/{model.Rel_Id}";
+                string taskLink = $"<a href='{taskUrl}'>{todoData.Title}</a>";
+
+                string _emailBody = _messageBody.EmailTemplate.Replace("{Task}", taskLink).Replace("{Name}", todoData.FullName).Replace("{DueDate}", todoData.DueDate.Date.ToString("dd.MM.yyyy"));
 
                 _emailResult = MailSender.SendMailWithReults(_smtpConfiguration, _smtpConfiguration.From, _toEmailList, null, null, "Task due today #" + todoData.Title, _emailBody, null);
                 _emailResult.errorMessage = _emailResult.errorMessage + "|" + toEmailAddress;
