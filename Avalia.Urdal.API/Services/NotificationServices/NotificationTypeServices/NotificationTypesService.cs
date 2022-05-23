@@ -63,8 +63,8 @@ namespace Avalia.Urdal.API.Services.NotificationServices.NotificationTypeService
             guaranteeKeyWords.Add(new NotificationTypeKeyWords { IsMandatory = true, Keyword = "{DueDate}" });
             notificationTypes.Add(new NotificationTypes
             {
-                Email_ExampleTemplate = "Dear {Name},<br/> This is a task reminder notification for task #{Task}. Task due date is {DueDate}. <br/> Thanks!",
-                SMS_ExampleTemplate = "Dear {Name}, This is a task reminder notification for task #{Task}. Task due date is {DueDate}. Thanks!",
+                Email_ExampleTemplate = "Hi {Name},<br/> This is a gentle reminder. The task #{Task} having due date on {DueDate}. <br/> Thanks!",
+                SMS_ExampleTemplate = "Hi {Name}, This is a task reminder notification for task #{Task}. Task due date is {DueDate}. Thanks!",
                 Title = "Task Reminder",
                 TypeCode = "Due_Task_Reminder",
                 notificationTypeKeyWords = guaranteeKeyWords
