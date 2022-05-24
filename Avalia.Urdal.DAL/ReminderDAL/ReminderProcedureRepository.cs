@@ -100,7 +100,7 @@ namespace Avalia.Urdal.DAL.ReminderDAL
                            inner join
                            [User] as usr on usr.Id= toDo.AssignedTo and toDo.Id=@id
                            and  toDo.DueDate is not null 
-                          and toDo.DueDate=CAST ((getdate()) AS DATE)";
+                          and toDo.DueDate <= CAST ((getdate()) AS DATE)";
 
             DynamicParameters parameters = new DynamicParameters();
             parameters.Add("@id", id);
