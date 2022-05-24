@@ -1,4 +1,5 @@
 ﻿using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL;
@@ -10,6 +11,7 @@ using Dapper;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Configuration;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
 using System;
@@ -27,11 +29,31 @@ namespace Avalia.Urdal.API.Controllers
     public class ToDoController : ControllerBase
     {
         private readonly IDBRepository<ToDo> _toDoList;
+        private readonly IDBRepository<ToDoStatusType> _toDoStatusRepo;
+        private readonly IDBRepository<User> _userRepo;
         private readonly IAuthServices _authServices;
-        public ToDoController(IDBRepository<ToDo> toDoList, IAuthServices authServices)
+        private readonly IConfiguration _configuration;
+        private readonly ISharePointGraphServices _sharePointGraphServices;
+        private readonly ISharePointFolderServices _sharePointFolderServices;
+        private readonly ISmtpMailboxServices _smtpMailboxServices;
+        public ToDoController(
+            IDBRepository<ToDo> toDoList,
+            IDBRepository<ToDoStatusType> toDoStatusRepo,
+            IDBRepository<User> userRepo,
+            IAuthServices authServices,
+            IConfiguration configuration,
+            ISharePointGraphServices sharePointGraphServices,
+            ISharePointFolderServices sharePointFolderServices,
+            ISmtpMailboxServices smtpMailboxServices)
         {
             _toDoList = toDoList;
+            _toDoStatusRepo = toDoStatusRepo;
+            _userRepo = userRepo;
             _authServices = authServices;
+            _configuration = configuration;
+            _sharePointGraphServices = sharePointGraphServices;
+            _sharePointFolderServices = sharePointFolderServices;
+            _smtpMailboxServices = smtpMailboxServices;
         }
         [HttpGet]
         public ActionResult<List<ToDo>> Get()
@@ -104,7 +126,8 @@ namespace Avalia.Urdal.API.Controllers
 
             return dBProcedureRepository.GetToDoPaginationList(parameters);
         }
-            [HttpPost]
+
+        [HttpPost]
         public ActionResult<ToDo> Post(ToDo obj)
         {
             obj.CreatedBy = _authServices.GetUserId();
@@ -112,98 +135,42 @@ namespace Avalia.Urdal.API.Controllers
             obj.ReminderMe = false;
             obj.IsReminderSent = false;
             obj.AddToMyDay = false;
-            
-            //  obj.TaskStatus = "New";
-            //if (obj.TaskStatus == "In Process")
-            //{
-            //    if (obj.StartDate == null)
-            //    {
-            //        obj.StartDate = DateTime.Now;
-            //    }
-            //    else
-            //    {
-            //        obj.StartDate = obj.StartDate;
-            //    }
 
-            //}
-            //else if (obj.TaskStatus == "Completed")
-            //{
-            //    if (obj.CompleteDate == null)
-            //    {
-            //        obj.CompleteDate = DateTime.Now;
-            //    }
-            //    else
-            //    {
-            //        obj.CompleteDate = obj.CompleteDate;
-            //    }
-            //}
+
+            if (obj.TaskStatusId != null && obj.TaskStatusId > 0)
+            {
+                var taskStatusObj = _toDoStatusRepo.GetSingle(x => x.Id == obj.TaskStatusId);
+                if (taskStatusObj != null && taskStatusObj.IsClosed == true)
+                {
+                    obj.CompleteDate = DateTime.Now;
+                }
+            }
+
+            // sync to sharepoint
+            obj = _sharePointFolderServices.SyncTodoFolder(obj);
+
             var newObj = _toDoList.Add(obj);
+
+            // send mail to assigned user
+            var _smtpConfiguration = _smtpMailboxServices.GetSmtpConfiguration();
+            var users = _userRepo.GetMultiple(x => x.Id == obj.AssignedTo || x.Id == obj.CreatedBy);
+            var assignedUser = users.Find(x => x.Id == obj.AssignedTo);
+            if (assignedUser != null && !string.IsNullOrEmpty(assignedUser.Email))
+            {
+                var createdUser = users.Find(x => x.Id == obj.CreatedBy);
+
+                var subject = "New Task Assigned";
+
+                string webUrl = _configuration["WebUrl"];
+                string taskUrl = $"{webUrl}tasks/actions/{obj.Id}";
+                string body = $"Hi {assignedUser.Name}, <br /> <br /> &emsp;&emsp;&emsp; You have been assigned for new task <a href='{taskUrl}'>{obj.Title}</a>";
+                body += createdUser != null ? $" by {createdUser.Name}." : ".";
+
+                MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, new List<string>() { assignedUser.Email }, null, null, subject, body, null);
+            }
             return newObj;
         }
-        [HttpPost]
-        [Route("UpdateToDoStatus")]
-        public ActionResult<ToDo> UpdateToDoStatus(int id, int TaskStatusId)
-        {
-            var _exitData = _toDoList.GetSingle(x => x.Id == id);
-            if (_exitData != null)
-            {
-                _exitData.UpdatedBy = _authServices.GetUserId();
-                _exitData.UpdatedDate = DateTime.Now;
-                
-                _exitData.TaskStatusId = TaskStatusId;
-                var newObj = _toDoList.Add(_exitData);
-                return newObj;
-            }
-            else
-            {
-                return NotFound();
-            }
-        }
-        [HttpPost]
-        [Route("AddToMyDay")]
-        public ActionResult<ToDo> AddToMyDay(int id)
-        {
-            var _exitData = _toDoList.GetSingle(x => x.Id == id);
-            if (_exitData != null)
-            {
-                _exitData.UpdatedBy = _authServices.GetUserId();
-                _exitData.UpdatedDate = DateTime.Now;
-                if (_exitData.AddToMyDay==true)
-                {
-                    _exitData.AddToMyDay = false;
-                }
-                else
-                {
-                    _exitData.AddToMyDay = true;
-                }
-                var newObj = _toDoList.Add(_exitData);
-                return newObj;
-            }
-            else
-            {
-                return NotFound();
-            }
-        }
-        [HttpPost]
-        [Route("ReminderMe")]
-        public ActionResult<ToDo> ReminderMe(int id,bool ReminderMe, DateTime ReminderDateTime)
-        {
-            var _exitData = _toDoList.GetSingle(x => x.Id == id);
-            if (_exitData != null)
-            {
-                _exitData.UpdatedBy = _authServices.GetUserId();
-                _exitData.UpdatedDate = DateTime.Now;
-                _exitData.ReminderMe = ReminderMe;
-                _exitData.IsReminderSent = false;
-                _exitData.ReminderDateTime = ReminderDateTime;
-                var newObj = _toDoList.Add(_exitData);
-                return newObj;
-            }
-            else
-            {
-                return NotFound();
-            }
-        }
+        
         [HttpPut("{id}")]
         public ActionResult<ToDo> Put(int id, ToDo obj)
         {
@@ -218,30 +185,46 @@ namespace Avalia.Urdal.API.Controllers
                     obj.AssignedDate = DateTime.Now;
                 }
 
-                //if (obj.TaskStatus == "In Process")
-                //{
-                //    if (obj.StartDate == null)
-                //    {
-                //        _exitData.StartDate = DateTime.Now;
-                //    }
-                //    else
-                //    {
-                //        _exitData.StartDate = obj.StartDate;
-                //    }
-                //    _exitData.CompleteDate = null;
-                //}
-                //else if (obj.TaskStatus == "Completed")
-                //{
-                //    if (obj.CompleteDate == null)
-                //    {
-                //        _exitData.CompleteDate = DateTime.Now;
-                //    }
-                //    else
-                //    {
-                //        _exitData.CompleteDate = obj.CompleteDate;
-                //    }
-                //}
+                if (obj.TaskStatusId != null && obj.TaskStatusId > 0)
+                {
+                    var taskStatusObj = _toDoStatusRepo.GetSingle(x => x.Id == obj.TaskStatusId);
+                    if (taskStatusObj != null && taskStatusObj.IsClosed == true)
+                    {
+                        obj.CompleteDate = DateTime.Now;
+
+                        // send mail to task author
+                        var _smtpConfiguration = _smtpMailboxServices.GetSmtpConfiguration();
+                        var users = _userRepo.GetMultiple(x => x.Id == obj.CreatedBy || x.Id == obj.UpdatedBy);
+                        var createdByUser = users.Find(x => x.Id == obj.CreatedBy);
+                        if (createdByUser != null && !string.IsNullOrEmpty(createdByUser.Email))
+                        {
+                            var updatedByUser = users.Find(x => x.Id == obj.UpdatedBy);
+                            var subject = $"Task {obj.Title} status updated";
+
+                            string webUrl = _configuration["WebUrl"];
+                            string taskUrl = $"{webUrl}tasks/actions/{obj.Id}";
+                            string body = $"Hi {createdByUser.Name}, <br /> <br /> &emsp;&emsp;&emsp; Task <a href='{taskUrl}'>{obj.Title}</a>, status changed to {taskStatusObj.Name}";
+                            body += updatedByUser != null ? $" by {updatedByUser.Name}." : ".";
+
+                            MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, new List<string>() { createdByUser.Email }, null, null, subject, body, null);
+                        }
+                    }
+                }
+                
+                string oldTitle = obj.Title;
                 var newObj = _toDoList.Update(obj);
+
+                if (string.IsNullOrEmpty(newObj.SharePoint_Id))
+                {
+                    newObj = _sharePointFolderServices.SyncTodoFolder(newObj);
+                    newObj = _toDoList.Update(newObj);
+                }
+                else if (oldTitle != newObj.Title && !string.IsNullOrEmpty(newObj.SharePoint_Id))
+                {
+                    _sharePointGraphServices.RenameFolder(newObj.SharePoint_Id, newObj.Title);
+                }
+
+
                 return newObj;
             }
             else
@@ -276,19 +259,6 @@ namespace Avalia.Urdal.API.Controllers
             {
                 return NotFound();
             }
-        }
-        private List<ToDoStatusTypeModel> getToDoStatus()
-        {
-            List<ToDoStatusTypeModel> _list = new List<ToDoStatusTypeModel>();
-             _list.Add(new ToDoStatusTypeModel { Id = 1, Name = "New" });
-            _list.Add(new ToDoStatusTypeModel { Id = 2, Name = "In Process" });
-            _list.Add(new ToDoStatusTypeModel { Id = 3, Name = "Canceled" });
-            _list.Add(new ToDoStatusTypeModel { Id = 4, Name = "Closed" });
-            _list.Add(new ToDoStatusTypeModel { Id = 5, Name = "Hold" });
-            _list.Add(new ToDoStatusTypeModel { Id = 6, Name = "Partially Completed" });
-            _list.Add(new ToDoStatusTypeModel { Id = 7, Name = "Completed" });
-           
-           return _list;
         }
 
     }

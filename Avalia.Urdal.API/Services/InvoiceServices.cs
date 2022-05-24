@@ -86,7 +86,7 @@ namespace Avalia.Urdal.API.Services
             _configuration = configuration;
         }
 
-        public Invoice CreateInvoiceFromOrderOverview(int order_id, bool include_hours_and_products, int customerId)
+        public Invoice CreateInvoiceFromOrderOverview(int order_id, bool include_hours_and_products, List<int> specificOrderLines, int customerId)
         {
             include_hours_and_products = true;//#8455 always consider the hours and products
             if (!CanCreateInvoice(order_id))
@@ -284,6 +284,11 @@ namespace Avalia.Urdal.API.Services
                                                     && (x.Invoice_Id == null || x.Invoice_Id == 0)
                                                     && (x.Is_Excluded == null || (x.Is_Excluded != null && !(bool)x.Is_Excluded))
                                                     ).OrderBy(x => x.Order_Index).ToList();
+
+                    if(specificOrderLines != null && specificOrderLines.Count > 0)
+                    {
+                        orderOverviews = orderOverviews.Where(x => specificOrderLines.Contains(x.Id)).ToList();
+                    }
 
                     Dictionary<int, int> parentRows = new Dictionary<int, int>();
 

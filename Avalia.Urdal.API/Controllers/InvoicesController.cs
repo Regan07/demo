@@ -383,7 +383,44 @@ namespace Avalia.Urdal.API.Controllers
         [Route("create_invoice_from_order/{order_id}")]
         public ActionResult<Invoice> Create_Invoice(int order_id, bool include_hours_and_products, int customerid)
         {
-            return _invoiceServices.CreateInvoiceFromOrderOverview(order_id, include_hours_and_products, customerid);
+            return _invoiceServices.CreateInvoiceFromOrderOverview(order_id, include_hours_and_products, null, customerid);
+        }
+
+        [HttpPost]
+        [Route("save_orderlines_and_create_invoice/{order_id}")]
+        public ActionResult<Invoice> BulkUpdate(
+            [FromServices] IOrderOverviewServices orderOverviewServices,
+            [FromServices] IDBRepository<OrderProduct> orderProductsRepository,
+            int order_id, [FromBody] List<OrderProduct> list)
+        {
+            if (list != null)
+            {
+
+                for (int i = 0; i < list.Count; i++)
+                {
+                    list[i].OrderId = order_id;
+                    list[i].UserId = _authServices.GetUserId();
+
+                    if (list[i].Id != 0)
+                    {
+                        list[i] = orderProductsRepository.Update(list[i]);
+                    }
+                    else
+                    {
+                        list[i] = orderProductsRepository.Add(list[i]);
+                    }
+                }
+                var orderOverviews = orderOverviewServices.AddOrUpdateFromProduct(list);
+
+                //Create invoice
+                if(orderOverviews != null && orderOverviews.Count > 0)
+                {
+                    var orderOverviewIds = orderOverviews.Select(x =>x.Id).ToList();
+                    return _invoiceServices.CreateInvoiceFromOrderOverview(order_id, true, orderOverviewIds, 0);
+                }
+
+            }
+            throw new Exception("Something went wrong!");
         }
 
         [HttpGet]

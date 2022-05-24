@@ -1630,11 +1630,26 @@ namespace Avalia.Urdal.API.Controllers
         {
             if (orders != null && orders.Count > 0)
             {
+                var allChecklists = _checklistRepository.GetAll();
                 foreach (Order order in orders)
                 {
-                    if (order != null && order.ChecklistDefaultId > 0)
+                    if (order != null && order.ChecklistDefaultId != null && order.ChecklistDefaultId > 0)
                     {
-                        var defaultChecklists = _checklistRepository.GetMultiple(x => x.ChecklistDefaultId != null && x.ChecklistDefaultId == order.ChecklistDefaultId);
+                        var defaultChecklists = new List<CheckList>();
+
+                        foreach (var checklist in allChecklists)
+                        { 
+                            if (!string.IsNullOrEmpty(checklist.ChecklistDefaultIds))
+                            {
+                                var parsedDefaultIds = JsonConvert.DeserializeObject<List<int>>(checklist.ChecklistDefaultIds);
+                                if(parsedDefaultIds != null && parsedDefaultIds.Count > 0 && parsedDefaultIds.Contains(order.ChecklistDefaultId ?? 0))
+                                {
+                                    defaultChecklists.Add(checklist);
+                                }
+                            }
+                        }
+
+                        // defaultChecklists = _checklistRepository.GetMultiple(x => x.ChecklistDefaultId != null && x.ChecklistDefaultId == order.ChecklistDefaultId);
                         if (defaultChecklists != null && defaultChecklists.Count > 0)
                         {
                             var checklistBulkSaveModel = new List<ChecklistAPISaveModel>() { };
@@ -1915,14 +1930,22 @@ namespace Avalia.Urdal.API.Controllers
                             reportItem.TotalHours += getHours;
 
                             decimal workTypeCost = 0;
-                            if (hour.Work_Id != null)
+                            if(order.IsHourlyBased != null && (bool)order.IsHourlyBased)
                             {
-                                var workTypeObj = workTypes.FirstOrDefault(x => x.Id == hour.Work_Id);
-                                if (workTypeObj != null && workTypeObj.Price != null)
+                                workTypeCost = order.HourCostPrice != null ? (decimal)order.HourCostPrice : 0;
+                            }
+                            else
+                            {
+                                if (hour.Work_Id != null)
                                 {
-                                    workTypeCost = (decimal)workTypeObj.Price;
+                                    var workTypeObj = workTypes.FirstOrDefault(x => x.Id == hour.Work_Id);
+                                    if (workTypeObj != null && workTypeObj.Price != null)
+                                    {
+                                        workTypeCost = (decimal)workTypeObj.Price;
+                                    }
                                 }
                             }
+                           
                             reportItem.HoursCost += getHours * workTypeCost;
                             decimal uninvoicedCost = 0;
                             decimal uninvoicedQty = 0;

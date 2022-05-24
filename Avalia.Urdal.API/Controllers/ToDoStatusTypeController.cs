@@ -110,6 +110,29 @@ namespace Avalia.Urdal.API.Controllers
 
         private void UpdateDefaultListItem(ToDoStatusType obj)
         {
+            /*if ((obj.IsDefault != null && (bool)obj.IsDefault) || (obj.IsOpen != null && (bool)obj.IsOpen) || (obj.IsClosed != null && (bool)obj.IsClosed))
+            {
+                var allRecords = _commonManipulations.GetMultiple(x => x.Id != obj.Id && ((x.IsDefault != null && (bool)x.IsDefault) || (obj.IsOpen != null && (bool)obj.IsOpen) || (obj.IsClosed != null && (bool)obj.IsClosed)));
+                foreach (var item in allRecords)
+                {
+                    var param = new Dictionary<string, object>();
+                    if (obj.IsDefault != null && (bool)obj.IsDefault)
+                    {
+                        param.Add(nameof(item.IsDefault).ToLower(), false);
+                    }
+                    if (obj.IsOpen != null && (bool)obj.IsOpen)
+                    {
+                        param.Add(nameof(item.IsOpen).ToLower(), false);
+                    }
+                    if (obj.IsClosed != null && (bool)obj.IsClosed)
+                    {
+                        param.Add(nameof(item.IsClosed).ToLower(), false);
+                    }
+                    _commonManipulations.Update(item, param);
+                }
+            }*/
+
+
             if (obj.IsDefault != null && (bool)obj.IsDefault)
             {
                 var allRecords = _commonManipulations.GetMultiple(x => x.IsDefault != null && (bool)x.IsDefault);
@@ -123,6 +146,8 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
             }
+
         }
+       
     }
 }

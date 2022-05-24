@@ -134,7 +134,6 @@ namespace Avalia.Urdal.API.Controllers
             return true;
         }
 
-        [Authorize]
         [HttpPost]
         [Route("sync_all_employees")]
         public ActionResult<bool> SyncAllEmployees([FromServices] ITripletexServices _tripletexServices)
@@ -267,7 +266,7 @@ namespace Avalia.Urdal.API.Controllers
                 var strVal = model.value.ToString();
                 if (!string.IsNullOrEmpty(strVal))
                 {
-                    // _tripletexServices.SyncCustomerFromTripletex(JsonConvert.DeserializeObject<TripletexCustomer>(strVal));
+                   // _tripletexServices.SyncCustomerFromTripletex(JsonConvert.DeserializeObject<TripletexCustomer>(strVal));
                 }
             }
             return true;
@@ -286,7 +285,7 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     var test = JsonConvert.DeserializeObject<TripletexCustomer>(strVal);
                     _loggerManager.LogInfo("Response DeserializeObject :" + JsonConvert.SerializeObject(test));
-                    // _tripletexServices.SyncCustomerFromTripletex(JsonConvert.DeserializeObject<TripletexCustomer>(strVal));
+                   // _tripletexServices.SyncCustomerFromTripletex(JsonConvert.DeserializeObject<TripletexCustomer>(strVal));
                 }
             }
             return true;
@@ -344,6 +343,8 @@ namespace Avalia.Urdal.API.Controllers
         //    }
         //    return true;
         //}
+
+
 
 
 

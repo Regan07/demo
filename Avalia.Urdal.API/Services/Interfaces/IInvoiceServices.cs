@@ -8,7 +8,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
 {
     public interface IInvoiceServices
     {
-        Invoice CreateInvoiceFromOrderOverview(int order_id, bool include_hours_and_products, int customerId = 0);
+        Invoice CreateInvoiceFromOrderOverview(int order_id, bool include_hours_and_products, List<int> specificOrderLines, int customerId = 0);
         bool CanCreateInvoice(int order_id);
         //Invoice CreateInvoiceFromOrder(int id, bool include_hours_and_products);
         Invoice CreateAkontoInvoice(int order_id);

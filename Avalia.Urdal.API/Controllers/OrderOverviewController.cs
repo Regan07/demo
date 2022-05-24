@@ -100,6 +100,43 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
+        [Route("copy_overviews")]
+        public ActionResult<bool> CopyOverView([FromBody] List<int> orderOverViewIds)
+        {
+            if (orderOverViewIds != null && orderOverViewIds.Count > 0)
+            {
+                var userId = _authServices.GetUserId();
+                var orderOverViews = _dBRepository.GetMultiple(x => orderOverViewIds.Contains(x.Id));
+
+                if (orderOverViews != null && orderOverViews.Count > 0)
+                {
+                    var newOrderOverViews = new List<OrderOverview>();
+                     foreach(var orderOverview in orderOverViews)
+                     {
+                        var orderOverViewClone = CommonHelper.Clone(orderOverview);
+                        orderOverViewClone.Id = 0;
+                        orderOverViewClone.Entry_Id = 0;
+                        orderOverViewClone.Entry_Type = 0;
+                        orderOverViewClone.Invoice_Id = 0;
+                        orderOverViewClone.Invoice_Item_Id = 0;
+                        orderOverViewClone.Created_By = userId;
+                        orderOverViewClone.Created_On = DateTime.Now;
+                        orderOverViewClone.Modified_By = userId;
+                        orderOverViewClone.Modified_On = DateTime.Now;
+
+                        newOrderOverViews.Add(orderOverViewClone);
+
+                     }
+
+                    _dBRepository.AddMultiple(newOrderOverViews);
+                }
+
+
+            }
+            return true;
+        }
+
+        [HttpPost]
         [Route("bulk_save/{order_id}")]
         public ActionResult<List<OrderOverview>> BulkSave(int order_id,
             [FromBody] List<OrderOverview> items)
