@@ -2116,6 +2116,23 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the TripletexSupplierInvoice table.
+    /// </summary>
+    [Table("TripletexSupplierInvoice", Schema = "dbo")]
+    public partial class TripletexSupplierInvoice
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual bool IsImported { get; set; }
+        public virtual string OrderLines { get; set; }
+        public virtual int SupplierInvoiceId { get; set; }
+        public virtual string ProjectNumber { get; set; }
+        public virtual string InvoiceNumber { get; set; }
+        public virtual string InvoiceDate { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the Permission table.
     /// </summary>
     [Table("Permission", Schema = "dbo")]
