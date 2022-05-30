@@ -15,7 +15,6 @@ namespace Avalia.Urdal.API.Services
     {
         private readonly IConfiguration _configuration;
 
-
         public PdfMergerServices(IConfiguration configuration)
         {
             _configuration = configuration;

@@ -173,8 +173,31 @@ namespace Avalia.Urdal.API.Services.CoBuilder
                             }
                         }
 
+                        Dictionary<string, string> documentTypeFolderIds = new Dictionary<string, string>();
+
                         foreach (var doc in result.Documents)
                         {
+                            string docTypeFolderId = string.Empty;
+                            //create folder for each doc type to upload doc insider that
+                            if (!string.IsNullOrEmpty(doc.TypeName))
+                            {
+                                if (documentTypeFolderIds.ContainsKey(doc.TypeName))
+                                {
+                                    docTypeFolderId = documentTypeFolderIds[doc.TypeName];
+                                }
+                                else
+                                {
+                                    var docTypeFolder = _sharePointGraphServices.FindOrCreateFolder(_folder.Id, doc.TypeName);
+                                    docTypeFolderId = docTypeFolder.Id;
+                                    documentTypeFolderIds.Add(doc.TypeName, docTypeFolderId);
+                                }
+                            }
+
+                            if (string.IsNullOrEmpty(docTypeFolderId))
+                            {
+                                docTypeFolderId = _folder.Id;
+                            }
+
                             string _fileName = string.Empty;
                             if (!doc.Name.Contains('.'))
                             {
@@ -190,7 +213,7 @@ namespace Avalia.Urdal.API.Services.CoBuilder
 
                                 using (MemoryStream mem = new MemoryStream(data))
                                 {
-                                    _sharePointGraphServices.UploadFile_FromStream(_folder.Id, mem, _fileName);
+                                    _sharePointGraphServices.UploadFile_FromStream(docTypeFolderId, mem, _fileName);
                                 }
 
                             }

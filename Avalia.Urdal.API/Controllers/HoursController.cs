@@ -163,6 +163,30 @@ namespace Avalia.Urdal.API.Controllers
             return results;
         }
 
+        [HttpPost]
+        [Route("get_hours_per_month")]
+        public ActionResult<decimal> GetHoursPerMonth(HoursFilter filter)
+        {
+            DateTime dateTime = DateTime.Now;
+            if(filter.Start != null)
+            {
+                dateTime = filter.Start.Value;
+            }
+            var startDateOfTheMonth = new DateTime(dateTime.Year, dateTime.Month, 1);
+            var endDateOfTheMonth = startDateOfTheMonth.AddMonths(1).AddDays(-1).Date.AddHours(23).AddMinutes(59).AddSeconds(59);
+            DynamicParameters parameters = new DynamicParameters();
+            parameters.Add("@fromdate", CommonHelper.GetSQLDateTime(startDateOfTheMonth));//take last 20 years if date is null
+            parameters.Add("@tilldate", CommonHelper.GetSQLDateTime(endDateOfTheMonth));//add 1 year if date is null
+
+            string employees = string.Empty;
+            if (filter.Users != null && filter.Users.Count > 0)
+            {
+                employees = string.Join(',', filter.Users);
+            }
+            parameters.Add("@employees", employees);
+            return _dBProcedureManipulations.GetTotalHoursBetweenDates(parameters);
+        }
+
         private   List<HourDetailModel> CheckHoursList(List<HourDetailModel> hours)
         {
             List<HourDetailModel> results = new List<HourDetailModel>();

@@ -14,6 +14,8 @@ namespace Avalia.Urdal.API.Services.Interfaces
         TripletexCustomer SyncCustomer(Customer customer);
 
         TripletexProject SyncProject(Project project);
+        void SyncProjectFromTripletex(TripletexProjectWithContact item);
+        void DeleteProject(Project project);
 
         void DeleteCustomer(Customer customer);
         TripletexOrder SyncOrder(Order order, List<OrderOverview> orderProducts);
@@ -38,6 +40,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
         bool SyncAllProjectsFromTripletex();
         void SyncAllEmployees();
         void DeleteASubscription(int id);
-        
+
     }
 }

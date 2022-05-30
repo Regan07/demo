@@ -175,7 +175,7 @@ namespace Avalia.Urdal.API.Controllers
             try
             {
                 var allExistingObjs = _dBRepository.GetAll();
-                if (allExistingObjs.Any(x => x.Number == obj.Number))
+                if (allExistingObjs.Any(x => x.Number != 0 && x.Number == obj.Number))
                 {
                     throw new Exception("Prosjekter med samme nummer eksisterer allerede!");
                 }
@@ -318,6 +318,7 @@ namespace Avalia.Urdal.API.Controllers
             var obj = _dBRepository.GetSingle(x => x.Id == id);
             if (obj != null)
             {
+                _syncForIntegrations.On_ProjectDelete(obj);
                 return _dBRepository.Delete(obj);
             }
             else
@@ -332,7 +333,13 @@ namespace Avalia.Urdal.API.Controllers
         {
             if (ids != null && ids.ids != null)
             {
-                return _dBRepository.DeleteMultiple(x => ids.ids.Contains(x.Id));
+                var objs = _dBRepository.GetMultiple(x => ids.ids.Contains(x.Id));
+                foreach (var obj in objs)
+                {
+                    _syncForIntegrations.On_ProjectDelete(obj);
+                    _dBRepository.Delete(obj);
+                }
+                return true;
             }
             else
             {

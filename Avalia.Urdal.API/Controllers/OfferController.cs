@@ -392,6 +392,15 @@ namespace Avalia.Urdal.API.Controllers
                 string declineLink = $"{webUrl}offermail_status?state=declined&token={linkAsBase64Str}";
                 bodyContent = bodyContent.Replace("{decline_link}", declineLink);
 
+                if(model.ForApproval)
+                {
+                    bodyContent = bodyContent.Replace("{approval_btn_visibility}", "block");
+                }
+                else
+                {
+                    bodyContent = bodyContent.Replace("{approval_btn_visibility}", "none");
+                }
+
                 string subject = $"Vedlagt tilbud fra  {commonSetting.PartyName}";
                 if (!string.IsNullOrEmpty(model.Subject))
                 {
@@ -427,9 +436,13 @@ namespace Avalia.Urdal.API.Controllers
                 MailSender.SendMailAsync(smtpConfiguration, smtpConfiguration.From, model.To, null, null,
                                 subject, bodyContent, attachments);
 
-                obj.Status = Constants.OFFER_STATE_SENT;
-                obj.IsUserActionSubmitted = null;
-                _offerRepository.Update(obj);
+                if (model.ForApproval)
+                {
+                    obj.Status = Constants.OFFER_STATE_SENT;
+                    obj.IsUserActionSubmitted = null;
+                    _offerRepository.Update(obj);
+                }
+                
                 return true;
             }
             else

@@ -89,6 +89,9 @@
     <None Update="AdminMigrations\001_create_tenant_table.sql">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
+    <None Update="license.elic.xml">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
     <None Update="Migrations\001_initial_creation.sql">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>

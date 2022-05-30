@@ -54,5 +54,10 @@ namespace Avalia.Urdal.DTO
         public string Salary_Hours_State { get; set; }
         public bool? IsAddedToOverview { get; set; }
 
+        // Order Project
+        public string  OrderProjectNumber { get; set; }
+        public string OrderProjectName { get; set; }
+        public int? OrderProjectId { get; set; }
+
     }
 }

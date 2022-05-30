@@ -3,6 +3,7 @@ using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
 
@@ -25,6 +26,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Offer> _offersRepo;
         private readonly IDBRepository<Project> _projectsRepo;
         private readonly IDBRepository<Event> _eventsRepo;
+        private readonly IDBRepository<EnabledIntegration> _enabledIntegrationsRepository;
 
         private int userId = 0;
 
@@ -42,7 +44,8 @@ namespace Avalia.Urdal.API.Services
              IDBRepository<User> usersRepo,
              IDBRepository<Offer> offersRepo,
              IDBRepository<Project> projectsRepo,
-             IDBRepository<Event> eventsRepo
+             IDBRepository<Event> eventsRepo,
+             IDBRepository<EnabledIntegration> enabledIntegrationsRepository
             )
         {
             _sharePointGraphServices = sharePointGraphServices;
@@ -61,6 +64,7 @@ namespace Avalia.Urdal.API.Services
             _offersRepo = offersRepo;
             _projectsRepo = projectsRepo;
             _eventsRepo = eventsRepo;
+            _enabledIntegrationsRepository = enabledIntegrationsRepository;
 
             userId = _authServices.GetUserId();
         }
@@ -246,15 +250,25 @@ namespace Avalia.Urdal.API.Services
 
         public Order SyncOrderCoBuilderFolder(Order obj)
         {
-            if (string.IsNullOrEmpty(obj.CoBuilder_Folder_SharePoint_Id))
+            var integration = _enabledIntegrationsRepository.GetSingle(x => x.Id != 0);
+            if(integration != null && !string.IsNullOrEmpty(integration.Integrations))
             {
-                var sPFolder = _sharePointGraphServices.FindOrCreateFolder(obj.SharePoint_Id, "CoBuilderDocs");
-                if (sPFolder != null)
+                var integrations = JsonConvert.DeserializeObject<List<string>>(integration.Integrations);
+                if (integrations != null && integrations.Contains(Integrations.COBUILDER))//if only co-builder is enabled then create the folder
                 {
-                    obj.CoBuilder_Folder_SharePoint_Link = sPFolder.WebUrl;
-                    obj.CoBuilder_Folder_SharePoint_Id = sPFolder.Id;
+                    if (string.IsNullOrEmpty(obj.CoBuilder_Folder_SharePoint_Id))
+                    {
+                        var sPFolder = _sharePointGraphServices.FindOrCreateFolder(obj.SharePoint_Id, "CoBuilderDocs");
+                        if (sPFolder != null)
+                        {
+                            obj.CoBuilder_Folder_SharePoint_Link = sPFolder.WebUrl;
+                            obj.CoBuilder_Folder_SharePoint_Id = sPFolder.Id;
+                        }
+                    }
                 }
+                
             }
+           
             return obj;
         }
         public Order SyncOrderImagesFolder(Order obj)

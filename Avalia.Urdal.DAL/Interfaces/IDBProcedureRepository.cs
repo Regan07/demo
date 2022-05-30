@@ -24,6 +24,7 @@ namespace Avalia.Urdal.DAL.Interfaces
         List<OrdersInEquipment> GetOrdersInEquipment(DynamicParameters parameters);
         List<HoursInDetail> GetHoursWithFiltersInDetails(DynamicParameters parameters);
         List<HoursInDetail> GetHoursWithFiltersForReport(DynamicParameters parameters);
+        decimal GetTotalHoursBetweenDates(DynamicParameters parameters);
         List<UniMicroReportViewModel> GetExternalReportViewModels();
 
         List<EquipmentPaginationModel> PaginateEquipments(DynamicParameters parameters);

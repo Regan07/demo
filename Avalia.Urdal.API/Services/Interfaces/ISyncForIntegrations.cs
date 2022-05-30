@@ -14,6 +14,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
 
         Project On_ProjectCreate(Project project);
         Project On_ProjectUpdate(Project project);
+        Project On_ProjectDelete(Project project);
 
         Contact On_ContactCreate(Contact contact);
         Contact On_ContactUpdate(Contact contact);

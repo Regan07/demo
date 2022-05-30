@@ -70,7 +70,7 @@ namespace Avalia.Urdal.API.Controllers
             var orderObj = ordersRepository.GetSingle(x => x.Id == order_id);
             
             List<int> orderUsers = new List<int>();
-            if (!_authServices.IsAdmin() && orderObj.ProjectLead_Id != _authServices.GetUserId())
+            if (!_authServices.IsAdmin() && orderObj != null && orderObj.ProjectLead_Id != _authServices.GetUserId())
             {
                 orderUsers.Add(_authServices.GetUserId());
             }

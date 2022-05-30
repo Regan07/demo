@@ -39,6 +39,8 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Building> _buildingsRepository;
         private readonly IDBRepository<CustomerBuilding> _customerBuildingsRepository;
 
+        private readonly IAuthServices _authServices;
+
         private readonly ILoggerManager _logger;
         //private string _sessionToken = string.Empty;
         private readonly int _fetchTripletexRecordsCount = 10000;
@@ -48,6 +50,7 @@ namespace Avalia.Urdal.API.Services
         public TripletexServices(
             IConfiguration configuration,
             IMapper mapper,
+            IAuthServices authServices,
             IDBRepository<CustomerAddress> customerAddressRepository,
             IDBRepository<Customer> customerRepository,
             IDBRepository<Product> productsRepository,
@@ -66,6 +69,7 @@ namespace Avalia.Urdal.API.Services
         {
             _configuration = configuration;
             _mapper = mapper;
+            _authServices = authServices;
             _customerAddressRepository = customerAddressRepository;
             _customerRepository = customerRepository;
             _productsRepository = productsRepository;
@@ -108,7 +112,8 @@ namespace Avalia.Urdal.API.Services
 
         public bool SubscribeToEvents()
         {
-            var eventsList = constructAllEvents();
+            var domain = _authServices.GetDomain();
+            var eventsList = constructAllEvents(domain);
             foreach (var item in eventsList)
             {
                 string url = tripletexConfiguration.Api_Url + "/event/subscription";
@@ -118,88 +123,106 @@ namespace Avalia.Urdal.API.Services
             return true;
         }
 
-        public List<Dictionary<string, string>> constructAllEvents()
+        public List<Dictionary<string, string>> constructAllEvents(string domain)
         {
-            string apiUrl = _configuration["Api_Url"];
+            string apiUrl = _configuration["WebAPIUrl"];
             List<Dictionary<string, string>> eventsList = new List<Dictionary<string, string>>();
             #region Customer_Events
             {
                 //customer create
                 Dictionary<string, string> valuePairs = new Dictionary<string, string>();
                 valuePairs.Add("event", "customer.create");
-                valuePairs.Add("targetUrl", $"{apiUrl}tripletex/customer");
+                valuePairs.Add("targetUrl", $"{apiUrl}api/tripletex/{domain}/customer");
                 eventsList.Add(valuePairs);
             }
             {
                 //customer update
                 Dictionary<string, string> valuePairs = new Dictionary<string, string>();
                 valuePairs.Add("event", "customer.update");
-                valuePairs.Add("targetUrl", $"{apiUrl}tripletex/customer");
+                valuePairs.Add("targetUrl", $"{apiUrl}api/tripletex/{domain}/customer");
                 eventsList.Add(valuePairs);
             }
             {
                 //supplier create
                 Dictionary<string, string> valuePairs = new Dictionary<string, string>();
                 valuePairs.Add("event", "supplier.create");
-                valuePairs.Add("targetUrl", $"{apiUrl}tripletex/supplier");
+                valuePairs.Add("targetUrl", $"{apiUrl}api/tripletex/{domain}/supplier");
                 eventsList.Add(valuePairs);
             }
             {
                 //supplier update
                 Dictionary<string, string> valuePairs = new Dictionary<string, string>();
                 valuePairs.Add("event", "supplier.update");
-                valuePairs.Add("targetUrl", $"{apiUrl}tripletex/supplier");
+                valuePairs.Add("targetUrl", $"{apiUrl}api/tripletex/{domain}/supplier");
                 eventsList.Add(valuePairs);
             }
 
             #endregion
-            #region Product_Events
-            {
-                //product create
-                Dictionary<string, string> valuePairs = new Dictionary<string, string>();
-                valuePairs.Add("event", "product.create");
-                valuePairs.Add("targetUrl", $"{apiUrl}tripletex/product");
-                eventsList.Add(valuePairs);
-            }
-            {
-                //product update
-                Dictionary<string, string> valuePairs = new Dictionary<string, string>();
-                valuePairs.Add("event", "product.update");
-                valuePairs.Add("targetUrl", $"{apiUrl}tripletex/product");
-                eventsList.Add(valuePairs);
-            }
-            #endregion
-            #region Order_Events
-            {
-                //order create
-                Dictionary<string, string> valuePairs = new Dictionary<string, string>();
-                valuePairs.Add("event", "order.create");
-                valuePairs.Add("targetUrl", $"{apiUrl}tripletex/order");
-                eventsList.Add(valuePairs);
-            }
-            {
-                //order update
-                Dictionary<string, string> valuePairs = new Dictionary<string, string>();
-                valuePairs.Add("event", "order.update");
-                valuePairs.Add("targetUrl", $"{apiUrl}tripletex/order");
-                eventsList.Add(valuePairs);
-            }
-            #endregion
-            #region Customer_Contact_Events
+            //#region Product_Events
+            //{
+            //    //product create
+            //    Dictionary<string, string> valuePairs = new Dictionary<string, string>();
+            //    valuePairs.Add("event", "product.create");
+            //    valuePairs.Add("targetUrl", $"{apiUrl}tripletex/product");
+            //    eventsList.Add(valuePairs);
+            //}
+            //{
+            //    //product update
+            //    Dictionary<string, string> valuePairs = new Dictionary<string, string>();
+            //    valuePairs.Add("event", "product.update");
+            //    valuePairs.Add("targetUrl", $"{apiUrl}tripletex/product");
+            //    eventsList.Add(valuePairs);
+            //}
+            //#endregion
+            //#region Order_Events
+            //{
+            //    //order create
+            //    Dictionary<string, string> valuePairs = new Dictionary<string, string>();
+            //    valuePairs.Add("event", "order.create");
+            //    valuePairs.Add("targetUrl", $"{apiUrl}tripletex/order");
+            //    eventsList.Add(valuePairs);
+            //}
+            //{
+            //    //order update
+            //    Dictionary<string, string> valuePairs = new Dictionary<string, string>();
+            //    valuePairs.Add("event", "order.update");
+            //    valuePairs.Add("targetUrl", $"{apiUrl}tripletex/order");
+            //    eventsList.Add(valuePairs);
+            //}
+            //#endregion
+            //#region Customer_Contact_Events
+            //{
+            //    // Customer contact create
+            //    Dictionary<string, string> valuePairs = new Dictionary<string, string>();
+            //    valuePairs.Add("event", "contact.create");
+            //    valuePairs.Add("targetUrl", $"{apiUrl}tripletex/contact");
+            //    eventsList.Add(valuePairs);
+            //}
+            //{
+            //    //Customer contact update
+            //    Dictionary<string, string> valuePairs = new Dictionary<string, string>();
+            //    valuePairs.Add("event", "contact.update");
+            //    valuePairs.Add("targetUrl", $"{apiUrl}tripletex/contact");
+            //    eventsList.Add(valuePairs);
+            //}
+            //#endregion
+            #region Project_Events
+
             {
                 // Customer contact create
                 Dictionary<string, string> valuePairs = new Dictionary<string, string>();
-                valuePairs.Add("event", "contact.create");
-                valuePairs.Add("targetUrl", $"{apiUrl}tripletex/contact");
+                valuePairs.Add("event", "project.create");
+                valuePairs.Add("targetUrl", $"{apiUrl}api/tripletex/{domain}/project");
                 eventsList.Add(valuePairs);
             }
             {
                 //Customer contact update
                 Dictionary<string, string> valuePairs = new Dictionary<string, string>();
-                valuePairs.Add("event", "contact.update");
-                valuePairs.Add("targetUrl", $"{apiUrl}tripletex/contact");
+                valuePairs.Add("event", "project.update");
+                valuePairs.Add("targetUrl", $"{apiUrl}api/tripletex/{domain}/project");
                 eventsList.Add(valuePairs);
             }
+
             #endregion
             return eventsList;
         }
@@ -566,6 +589,16 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
+        public void DeleteProject(Project project)
+        {
+            if (!string.IsNullOrEmpty(project.Tripletex_Id))
+            {
+                string _sessionToken = returnSessionToken();
+                string url = tripletexConfiguration.Api_Url + $"/project/{project.Tripletex_Id}";
+                MakeDELETERequest(url, _sessionToken);
+            }
+        }
+
         private TripletexProject mapProjectToTripletexModel(Project project)
         {
             TripletexProject tripletexObj = new TripletexProject();
@@ -638,7 +671,7 @@ namespace Avalia.Urdal.API.Services
             foreach (var item in projects)
             {
                 var existingObj = allDBProjects.FirstOrDefault(x => x.Tripletex_Id != null && x.Tripletex_Id == item.id.ToString());
-                if(existingObj == null)
+                if (existingObj == null)
                 {
                     Project project = new Project();
                     int number = 0;
@@ -688,12 +721,12 @@ namespace Avalia.Urdal.API.Services
                     project.Updated_On = DateTime.Now;
                     _projectsRepository.Add(project);
                 }
-                else if(existingObj.ProjectLead_Id == null || existingObj.ProjectLead_Id == 0)
+                else if (existingObj.ProjectLead_Id == null || existingObj.ProjectLead_Id == 0)
                 {
-                    if(item.projectManager != null)
+                    if (item.projectManager != null)
                     {
                         var userObj = allUsers.FirstOrDefault(x => x.Tripletex_Id != null && x.Tripletex_Id == item.projectManager.id.ToString());
-                        if(userObj != null)
+                        if (userObj != null)
                         {
                             existingObj.ProjectLead_Id = userObj.Id;
                             _projectsRepository.Update(existingObj);
@@ -703,6 +736,79 @@ namespace Avalia.Urdal.API.Services
             }
 
             return true;
+        }
+
+        public void SyncProjectFromTripletex(TripletexProjectWithContact item)
+        {
+            var project = _projectsRepository.GetSingle(x => x.Tripletex_Id != null && x.Tripletex_Id == item.id.ToString());
+            if (project == null)
+            {
+                project = new Project();
+            }
+            int number = 0;
+            if (int.TryParse(item.number, out number))
+            {
+                project.Number = number;
+            }
+            project.Name = item.name;
+            DateTime startDate;
+            if (!string.IsNullOrEmpty(item.startDate)
+                && DateTime.TryParseExact(item.startDate, _tripletexDateFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out startDate))
+            {
+                project.StartDate = startDate;
+            }
+            DateTime endDate;
+            if (!string.IsNullOrEmpty(item.endDate)
+                && DateTime.TryParseExact(item.endDate, _tripletexDateFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out endDate))
+            {
+                project.EndDate = endDate;
+            }
+
+            if (item.customer != null)
+            {
+                var customerObj = _customerRepository.GetSingle(x => x.Tripletex_Id != null && x.Tripletex_Id == item.customer.id.ToString());
+                if (customerObj != null)
+                {
+                    project.Customer_Id = customerObj.Id;
+                }
+            }
+
+            project.Tripletex_Id = item.id.ToString();
+            project.Tripletex_Url = item.url;
+
+            project.Status = 2;
+            project.Description = item.description;
+
+            if (item.contact != null)
+            {
+                var contactObj = _contactRepository.GetSingle(x => x.Tripletex_Id != null && x.Tripletex_Id == item.contact.id.ToString());
+                if (contactObj != null)
+                {
+                    project.Contact_Id = contactObj.Id;
+                }
+            }
+
+            if (item.projectManager != null)
+            {
+                var userObj = _usersRepository.GetSingle(x => x.Tripletex_Id != null && x.Tripletex_Id == item.projectManager.id.ToString());
+                if (userObj != null)
+                {
+                    project.ProjectLead_Id = userObj.Id;
+
+                }
+            }
+
+            project.Updated_On = DateTime.Now;
+            if (project.Id == 0)
+            {
+                project.Created_On = DateTime.Now;
+                _projectsRepository.Add(project);
+            }
+            else
+            {
+                _projectsRepository.Update(project);
+            }
+
         }
 
         #endregion
@@ -943,7 +1049,7 @@ namespace Avalia.Urdal.API.Services
                     _logger.LogInfo($"Synced product : {product.Number}-{product.Name}");
                     Thread.Sleep(TimeSpan.FromSeconds(3).Milliseconds);
                 }
-                catch(Exception ex)
+                catch (Exception ex)
                 {
                     _logger.LogError($"Product Bulk Sync : {product.Number}-{product.Name}, ERROR: {ex.ToString()}");
                 }
@@ -1646,75 +1752,99 @@ namespace Avalia.Urdal.API.Services
 
         public Invoice SyncInvoice(Invoice invoice)
         {
+
             string _sessionToken = returnSessionToken();
-            var orderObj = _orderRepository.GetById(invoice.Order_Id);
 
-            var tripletexOrder = mapOrderToTripletexOrder(orderObj, invoice);
-            if (invoice.Number != null)
+            if (invoice.Type == Constants.INVOICE_TYPE_INVOICE)
             {
-                //set the same invoice number as the order number
-                tripletexOrder.number = invoice.Number.Value.ToString();
-            }
+                var orderObj = _orderRepository.GetById(invoice.Order_Id);
 
-            var tripletexOrderWithLines = _mapper.Map<TripletexOrderWithOrderLines>(tripletexOrder);
-
-            var orderProducts = _orderMaterialRepository.GetMultiple(x => x.Order_Id == orderObj.Id && x.Invoice_Id == invoice.Id && x.Tripletex_Id == null);
-            var orderLines = new List<TripletexOrderLine>();
-            var allProducts = _productsRepository.GetAll();
-            var vatTypes = GetTripletexEntities<TripletexVatType>(tripletexConfiguration.Api_Url + "/ledger/vatType");
-
-            foreach (var orderProduct in orderProducts)
-            {
-                var productObj = allProducts.FirstOrDefault(x => x.Id == orderProduct.Product_Id);
-                TripletexVatType vatType = null;
-                if (vatTypes != null && vatTypes.Count > 0 && orderProduct.Vat != null)
+                var tripletexOrder = mapOrderToTripletexOrder(orderObj, invoice);
+                if (invoice.Number != null)
                 {
-                    vatType = vatTypes.FirstOrDefault(x => x.percentage == (float)orderProduct.Vat);
-                }
-                var tripletexOrderLine = mapOrderProductToOrderLine(tripletexOrder, vatType, orderProduct, productObj);
-                orderLines.Add(tripletexOrderLine);
-            }
-
-            tripletexOrderWithLines.orderLines = orderLines;
-
-            var tripletexInvoice = mapInvoiceToTripletexInvoiceModel(invoice);
-
-            tripletexInvoice.orders = new List<TripletexOrderWithOrderLines>();
-            tripletexInvoice.orders.Add(tripletexOrderWithLines);
-
-            string url = tripletexConfiguration.Api_Url + "/invoice";
-            string response = MakePOSTORPUTRequest(url, _sessionToken, tripletexInvoice);
-
-            var tripleTexResponseObj = JsonConvert.DeserializeObject<TripletexResponse<TripletexInvoice>>(response);
-            if (tripleTexResponseObj != null && tripleTexResponseObj.value != null)
-            {
-                var tripletexInvoiceObj = tripleTexResponseObj.value;
-                invoice.Tripletex_Id = tripletexInvoiceObj.id.ToString();
-                invoice.Tripletex_Url = tripletexInvoiceObj.url;
-
-                var syncedOrder = tripletexInvoiceObj.orders.FirstOrDefault();
-                if (syncedOrder != null)
-                {
-                    invoice.Tripletex_Order_Id = syncedOrder.id.ToString();
-                    invoice.Tripletex_Order_Url = syncedOrder.url;
-
-                    //set the order as closed
-                    url = tripletexConfiguration.Api_Url + $"/order/{syncedOrder.id}";
-                    tripletexOrder.isClosed = true;
-                    tripletexOrder.id = syncedOrder.id;
-                    tripletexOrder.url = syncedOrder.url;
-                    MakePOSTORPUTRequest(url, _sessionToken, tripletexOrder, true);
+                    //set the same invoice number as the order number
+                    tripletexOrder.number = invoice.Number.Value.ToString();
                 }
 
-                return _invoicesRepository.Update(invoice);
+                var tripletexOrderWithLines = _mapper.Map<TripletexOrderWithOrderLines>(tripletexOrder);
+
+                var orderProducts = _orderMaterialRepository.GetMultiple(x => x.Order_Id == orderObj.Id && x.Invoice_Id == invoice.Id && x.Tripletex_Id == null);
+                var orderLines = new List<TripletexOrderLine>();
+                var allProducts = _productsRepository.GetAll();
+                var vatTypes = GetTripletexEntities<TripletexVatType>(tripletexConfiguration.Api_Url + "/ledger/vatType");
+
+                foreach (var orderProduct in orderProducts)
+                {
+                    var productObj = allProducts.FirstOrDefault(x => x.Id == orderProduct.Product_Id);
+                    TripletexVatType vatType = null;
+                    if (vatTypes != null && vatTypes.Count > 0 && orderProduct.Vat != null)
+                    {
+                        vatType = vatTypes.FirstOrDefault(x => x.percentage == (float)orderProduct.Vat);
+                    }
+                    var tripletexOrderLine = mapOrderProductToOrderLine(tripletexOrder, vatType, orderProduct, productObj);
+                    orderLines.Add(tripletexOrderLine);
+                }
+
+                tripletexOrderWithLines.orderLines = orderLines;
+
+                var tripletexInvoice = mapInvoiceToTripletexInvoiceModel(invoice);
+
+                tripletexInvoice.orders = new List<TripletexOrderWithOrderLines>();
+                tripletexInvoice.orders.Add(tripletexOrderWithLines);
+
+                string url = tripletexConfiguration.Api_Url + "/invoice";
+                string response = MakePOSTORPUTRequest(url, _sessionToken, tripletexInvoice);
+
+                var tripleTexResponseObj = JsonConvert.DeserializeObject<TripletexResponse<TripletexInvoice>>(response);
+                if (tripleTexResponseObj != null && tripleTexResponseObj.value != null)
+                {
+                    var tripletexInvoiceObj = tripleTexResponseObj.value;
+                    invoice.Tripletex_Id = tripletexInvoiceObj.id.ToString();
+                    invoice.Tripletex_Url = tripletexInvoiceObj.url;
+
+                    var syncedOrder = tripletexInvoiceObj.orders.FirstOrDefault();
+                    if (syncedOrder != null)
+                    {
+                        invoice.Tripletex_Order_Id = syncedOrder.id.ToString();
+                        invoice.Tripletex_Order_Url = syncedOrder.url;
+
+                        //set the order as closed
+                        url = tripletexConfiguration.Api_Url + $"/order/{syncedOrder.id}";
+                        tripletexOrder.isClosed = true;
+                        tripletexOrder.id = syncedOrder.id;
+                        tripletexOrder.url = syncedOrder.url;
+                        MakePOSTORPUTRequest(url, _sessionToken, tripletexOrder, true);
+                    }
+
+                    return _invoicesRepository.Update(invoice);
+                }
             }
+            else if (invoice.Type == Constants.INVOICE_TYPE_CREDITNOTE)
+            {
+                var respectiveInvoiceObj = _invoicesRepository.GetSingle(x => x.Id == invoice.Invoice_Ref);
+                if (respectiveInvoiceObj != null)
+                {
+                    string date = invoice.Invoice_Date.Value.ToString(_tripletexDateFormat);
+                    string url = $"{tripletexConfiguration.Api_Url}/invoice/{respectiveInvoiceObj.Tripletex_Id}/:createCreditNote?date={date}";
+                    string response = MakePOSTORPUTRequest(url, _sessionToken, null, true);
+                    var tripleTexResponseObj = JsonConvert.DeserializeObject<TripletexResponse<TripletexInvoice>>(response);
+                    if (tripleTexResponseObj != null && tripleTexResponseObj.value != null)
+                    {
+                        var tripletexInvoiceObj = tripleTexResponseObj.value;
+                        invoice.Tripletex_Id = tripletexInvoiceObj.id.ToString();
+                        invoice.Tripletex_Url = tripletexInvoiceObj.url;
+                        return _invoicesRepository.Update(invoice);
+                    }
+                }
+            }
+
             throw new Exception("Something went wrong during tripletex sync");
         }
 
         private TripletexInvoice mapInvoiceToTripletexInvoiceModel(Invoice invoice)
         {
             TripletexInvoice tripletexInvoice = new TripletexInvoice();
-            tripletexInvoice.invoiceNumber = invoice.Number ?? 0;
+            tripletexInvoice.invoiceNumber = 0;// invoice.Number ?? 0;//   //12.5.2022 commenting this out since Kent wanted to set 0 so that the number will be generated by Tripletex itself
             tripletexInvoice.comment = invoice.Comments;
 
             var customerObj = JsonConvert.DeserializeObject<Customer>(invoice.CustomerData);
@@ -1779,17 +1909,17 @@ namespace Avalia.Urdal.API.Services
             var users = _usersRepository.GetAll();
             foreach (var employee in employees)
             {
-                if(employee.email != null)
+                if (employee.email != null)
                 {
                     var userObj = users.FirstOrDefault(x => x.Email != null && x.Email.Trim().ToLower() == employee.email.Trim().ToLower());
-                    if(userObj != null)
+                    if (userObj != null)
                     {
                         userObj.Tripletex_Id = employee.id.ToString();
                         userObj.Tripletex_Url = employee.url;
                         _usersRepository.Update(userObj);
                     }
                 }
-                
+
             }
         }
 
@@ -2022,3 +2152,4 @@ namespace Avalia.Urdal.API.Services
         }
     }
 }
+

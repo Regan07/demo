@@ -48,5 +48,6 @@ namespace Avalia.Urdal.API.Models
         public string Subject { get; set; }
         public string Body { get; set; }
         public string HtmlContent { get; set; }
+        public bool ForApproval { get; set; }
     }
 }

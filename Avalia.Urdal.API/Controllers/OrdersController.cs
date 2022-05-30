@@ -5,7 +5,9 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Net;
+using System.Net.Http;
 using System.Net.Http.Headers;
+using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using Avalia.Urdal.API.Filters;
@@ -39,6 +41,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<Order> _dBRepository;
         private readonly IAuthServices _authServices;
         private readonly IConfiguration _configuration;
+        private readonly IChecklistApiConfiguration _checklistApiConfiguration;
 
         private readonly IDBRepository<Product> _productRepo;
         private readonly IDBRepository<Hour> _hoursRepo;
@@ -48,6 +51,8 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<Customer> _customerRepository;
         private readonly IDBRepository<ProductTax> _productTaxRepository;
         private readonly IDBRepository<User> _usersRepository;
+        private readonly IDBRepository<CheckList> _checklistRepository;
+        private readonly IDBRepository<OrderChecklist> _orderChecklistRepository;
         private readonly IDBRepository<OrderOverview> _orderOverviewRepository;
         private readonly IDBRepository<OrderParticipantStatu> _orderParticipantStatusRepository;
         private readonly ISyncForIntegrations _syncForIntegrations;
@@ -66,12 +71,17 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<ProductTax> productTaxRepository,
             IDBRepository<User> usersRepository,
             IDBRepository<OrderOverview> orderOverviewRepository,
+            IDBRepository<CheckList> checklistRepository,
+            IDBRepository<OrderChecklist> orderChecklistRepository,
             ISharePointFolderServices sharePointFolderServices,
+            IChecklistApiConfiguration checklistApiConfiguration,
             IDBRepository<OrderParticipantStatu> orderParticipantStatusRepository,
             ISyncForIntegrations syncForIntegrations,
             ICommonSettingService commonSettingService
            )
         {
+            _checklistRepository = checklistRepository;
+            _orderChecklistRepository = orderChecklistRepository;
             _dBRepository = dBRepository;
             _authServices = authServices;
             _productRepo = productRepo;
@@ -84,6 +94,7 @@ namespace Avalia.Urdal.API.Controllers
             _productTaxRepository = productTaxRepository;
             _usersRepository = usersRepository;
             _sharePointFolderServices = sharePointFolderServices;
+            _checklistApiConfiguration = checklistApiConfiguration;
             _orderOverviewRepository = orderOverviewRepository;
             _orderParticipantStatusRepository = orderParticipantStatusRepository;
             _syncForIntegrations = syncForIntegrations;
@@ -698,8 +709,13 @@ namespace Avalia.Urdal.API.Controllers
             //participant states in seperate table
             Task.Run(() => manageParticipantStates(newObj));
 
+            // create default checklists
+            Task.Run(() => createDefaultChecklists(new List<Order> { newObj }));
+
             return newObj;
         }
+
+            
 
         [HttpPost]
         [Route("create_orders_from_equipment")]
@@ -713,6 +729,7 @@ namespace Avalia.Urdal.API.Controllers
             )
         {
             List<int> createdOrderIds = new List<int>();
+            var createdOrders = new List<Order>();
             if (equipment_ids != null && equipment_ids.Count > 0)
             {
                 var allEquipments = equipmentsRepository.GetMultiple(x => equipment_ids.Contains(x.Id));
@@ -817,7 +834,10 @@ namespace Avalia.Urdal.API.Controllers
                     obj = _syncForIntegrations.On_OrderCreate(obj);
 
                     var newObj = _dBRepository.Add(obj);
+
+                    createdOrders.Add(newObj);
                     createdOrderIds.Add(newObj.Id);
+
                     //add orderequipment relation
                     OrderEquipment orderEquipment = new OrderEquipment();
                     orderEquipment.Order_Id = newObj.Id;
@@ -834,6 +854,11 @@ namespace Avalia.Urdal.API.Controllers
             if (createdOrderIds != null && createdOrderIds.Count > 0)
             {
                 return createdOrderIds[0];
+            }
+            if (createdOrders != null && createdOrders.Count > 0)
+            {
+                // create default checklists
+                Task.Run(() => createDefaultChecklists(createdOrders));
             }
             return 0;
         }
@@ -853,6 +878,7 @@ namespace Avalia.Urdal.API.Controllers
            )
         {
             List<int> createdOrderIds = new List<int>();
+            var createdOrders = new List<Order>();
             if (building_ids != null && building_ids.Count > 0)
             {
                 var allBuildings = buildingRepository.GetMultiple(x => building_ids.Contains(x.Id));
@@ -961,6 +987,8 @@ namespace Avalia.Urdal.API.Controllers
                     obj = _syncForIntegrations.On_OrderCreate(obj);
 
                     var newObj = _dBRepository.Add(obj);
+
+                    createdOrders.Add(newObj);
                     createdOrderIds.Add(newObj.Id);
 
                     //set Visit date and time
@@ -1000,6 +1028,11 @@ namespace Avalia.Urdal.API.Controllers
             if (createdOrderIds != null && createdOrderIds.Count > 0)
             {
                 return createdOrderIds[0];
+            }
+            if (createdOrders != null && createdOrders.Count > 0)
+            {
+                // create default checklists
+                Task.Run(() => createDefaultChecklists(createdOrders));
             }
             return 0;
         }
@@ -1055,6 +1088,8 @@ namespace Avalia.Urdal.API.Controllers
             int id, Order order)
         {
             var obj = _dBRepository.GetSingle(x => x.Id == id);
+
+            var hasChecklistOnExisting = obj.ChecklistDefaultId != null && obj.ChecklistDefaultId > 0;
             if (obj != null)
             {
                 bool eventOccuresOnSpecificDay = obj.OccurOnSpecificDays ?? false;
@@ -1112,6 +1147,13 @@ namespace Avalia.Urdal.API.Controllers
                 }
 
                 var newObj = _dBRepository.Update(order);
+
+
+                if (!hasChecklistOnExisting)
+                {
+                    // create default checklists
+                    Task.Run(() => createDefaultChecklists(new List<Order> { newObj }));
+                }
 
                 newObj.Updated_On = DateTime.Now;
                 newObj.Updated_By = userId;
@@ -1583,6 +1625,71 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         #region Privatemethods
+
+        private void createDefaultChecklists(List<Order> orders)
+        {
+            if (orders != null && orders.Count > 0)
+            {
+                foreach (Order order in orders)
+                {
+                    if (order != null && order.ChecklistDefaultId > 0)
+                    {
+                        var defaultChecklists = _checklistRepository.GetMultiple(x => x.ChecklistDefaultId != null && x.ChecklistDefaultId == order.ChecklistDefaultId);
+                        if (defaultChecklists != null && defaultChecklists.Count > 0)
+                        {
+                            var checklistBulkSaveModel = new List<ChecklistAPISaveModel>() { };
+                            foreach (var checklist in defaultChecklists)
+                            {
+                                checklistBulkSaveModel.Add(new ChecklistAPISaveModel()
+                                {
+                                    Form_Id = checklist.Form_Id,
+                                    Data = "{}"
+                                });
+                            }
+                            var savedChecklists = makePostRequest<List<ChecklistAPISaveModel>>(checklistBulkSaveModel).Result;
+
+                            if (savedChecklists != null && savedChecklists.Count > 0)
+                            {
+                                var orderChecklistBulkModel = new List<OrderChecklist>();
+                                foreach (var checklist in savedChecklists)
+                                {
+                                    var newOrderCheckList = new OrderChecklist()
+                                    {
+                                        Form_Id = checklist.Form_Id,
+                                        Name = defaultChecklists.Find(x => x.Form_Id == checklist.Form_Id)?.Name,
+                                        Checklist_Id = checklist._id,
+                                        Order_Id = order.Id,
+                                        Updated_On = DateTime.Now,
+                                        Updated_By = userId
+                                    };
+                                    orderChecklistBulkModel.Add(newOrderCheckList);
+                                }
+
+                                _orderChecklistRepository.AddMultiple(orderChecklistBulkModel);
+                            }
+                        }
+                    }
+
+                }
+            }
+        }
+
+        private async Task<T> makePostRequest<T>(List<ChecklistAPISaveModel> models)
+        {
+            string url = $"{_checklistApiConfiguration.Url}api/checklists/bulk_save";
+
+            using (var httpClient = new HttpClient())
+            {
+                httpClient.DefaultRequestHeaders.Add("x-accesstoken", _checklistApiConfiguration.AuthToken);
+
+                var json = JsonConvert.SerializeObject(models);
+                var data = new StringContent(json, Encoding.UTF8, "application/json");
+
+                var response = await httpClient.PostAsync(url, data);
+                var resposnseText = await response.Content.ReadAsStringAsync();
+                return JsonConvert.DeserializeObject<T>(resposnseText);
+            }
+        }
 
         private int getNumber()
         {
