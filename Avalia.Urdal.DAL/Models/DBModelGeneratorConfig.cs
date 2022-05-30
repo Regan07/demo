@@ -1462,6 +1462,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Tripletex_Order_Id { get; set; }
         public virtual string Tripletex_Order_Url { get; set; }
         public virtual string ReferenceComment { get; set; }
+        public virtual string ProjectData { get; set; }
     }
 
     /// <summary>
