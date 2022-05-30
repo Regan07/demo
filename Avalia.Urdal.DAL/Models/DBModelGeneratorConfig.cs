@@ -808,6 +808,23 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the TripletexSupplierInvoice table.
+    /// </summary>
+    [Table("TripletexSupplierInvoice", Schema = "dbo")]
+    public partial class TripletexSupplierInvoice
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual bool IsImported { get; set; }
+        public virtual string OrderLines { get; set; }
+        public virtual int SupplierInvoiceId { get; set; }
+        public virtual string ProjectNumber { get; set; }
+        public virtual string InvoiceNumber { get; set; }
+        public virtual string InvoiceDate { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the OfferOrderOverview table.
     /// </summary>
     [Table("OfferOrderOverview", Schema = "dbo")]
@@ -1444,6 +1461,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Tripletex_Url { get; set; }
         public virtual string Tripletex_Order_Id { get; set; }
         public virtual string Tripletex_Order_Url { get; set; }
+        public virtual string ReferenceComment { get; set; }
     }
 
     /// <summary>
@@ -2113,23 +2131,6 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsActive { get; set; }
         public virtual bool? IsDefault { get; set; }
         public virtual int? Position { get; set; }
-    }
-
-    /// <summary>
-    /// A class which represents the TripletexSupplierInvoice table.
-    /// </summary>
-    [Table("TripletexSupplierInvoice", Schema = "dbo")]
-    public partial class TripletexSupplierInvoice
-    {
-        [Key]
-        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-        public virtual int Id { get; set; }
-        public virtual bool IsImported { get; set; }
-        public virtual string OrderLines { get; set; }
-        public virtual int SupplierInvoiceId { get; set; }
-        public virtual string ProjectNumber { get; set; }
-        public virtual string InvoiceNumber { get; set; }
-        public virtual string InvoiceDate { get; set; }
     }
 
     /// <summary>
