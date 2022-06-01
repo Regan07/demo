@@ -1790,7 +1790,7 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
-        public string ReplaceDocPlaceholdersWithValues(string content, Dictionary<string, object> properties)
+        private string ReplaceDocPlaceholdersWithValues(string content, Dictionary<string, object> properties)
         {
             foreach (var item in properties)
             {
