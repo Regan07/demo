@@ -15,22 +15,22 @@ namespace Avalia.Urdal.API.Controllers
     [ServiceFilter(typeof(WebVersionCheckingFilter))]
     [Route("api/[controller]")]
     [ApiController]
-    public class OrderStatusController : ControllerBase
+    public class OrderStatusNotificationController : ControllerBase
     {
-        private readonly IDBRepository<OrderStatus> _commonManipulations;
-        public OrderStatusController(IDBRepository<OrderStatus> commonManipulations)
+        private readonly IDBRepository<OrderStatusNotification> _commonManipulations;
+        public OrderStatusNotificationController(IDBRepository<OrderStatusNotification> commonManipulations)
         {
             _commonManipulations = commonManipulations;
         }
 
         [HttpGet]
-        public ActionResult<List<OrderStatus>> Get()
+        public ActionResult<List<OrderStatusNotification>> Get()
         {
             return _commonManipulations.GetAll().ToList();
         }
 
         [HttpGet("{defaultid}")]
-        public ActionResult<OrderStatus> Get(int defaultid)
+        public ActionResult<OrderStatusNotification> Get(int defaultid)
         {
             var obj = _commonManipulations.GetSingle(x => x.DefaultId == defaultid);
             if (obj != null)
@@ -45,7 +45,7 @@ namespace Avalia.Urdal.API.Controllers
 
 
         [HttpPut("{defaultid}")]
-        public ActionResult<OrderStatus> Put(int defaultid, [FromBody] Dictionary<string, object> parameters)
+        public ActionResult<OrderStatusNotification> Put(int defaultid, [FromBody] Dictionary<string, object> parameters)
         {
             var obj = _commonManipulations.GetSingle(x => x.DefaultId == defaultid);
             if (obj != null)

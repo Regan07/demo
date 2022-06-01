@@ -1238,8 +1238,8 @@ namespace Avalia.Urdal.DAL.Models
     /// <summary>
     /// A class which represents the OrderStatus table.
     /// </summary>
-    [Table("OrderStatus", Schema = "dbo")]
-    public partial class OrderStatus
+    [Table("OrderStatusNotification", Schema = "dbo")]
+    public partial class OrderStatusNotification
     {
         [Key]
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
