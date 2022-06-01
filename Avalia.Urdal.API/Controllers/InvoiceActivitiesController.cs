@@ -11,6 +11,8 @@ using Avalia.Urdal.DAL.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using ProcessDrive.Libs.PDOData;
+using ProcessDrive.Libs.PDOData.Models;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -47,6 +49,16 @@ namespace Avalia.Urdal.API.Controllers
         {
             var activities = _invoiceActivitiesRepository.GetMultiple(x => x.Invoice_Id == invoice_id);
             return activities.OrderByDescending(x => x.Date_On).FirstOrDefault();
+        }
+
+        [HttpPost]
+        [Route("query")]
+        public ActionResult<dynamic> Query(
+            [FromServices] ITenantProvider tenantProvider,
+            [FromServices] IPDOData<InvoiceActivity> pDOData, PDOQuery query)//, Query query
+        {
+            var result = pDOData.Run(tenantProvider.GetDBName(), query);
+            return result;
         }
 
         [HttpPost]
