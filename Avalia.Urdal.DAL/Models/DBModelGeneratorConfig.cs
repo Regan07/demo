@@ -1234,37 +1234,6 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsServiceAgreement { get; set; }
     }
 
-
-    /// <summary>
-    /// A class which represents the OrderStatus table.
-    /// </summary>
-    [Table("OrderStatus", Schema = "dbo")]
-    public partial class OrderStatus
-    {
-        [Key]
-        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-        public virtual int Id { get; set; }
-        public virtual bool CanSendNotification { get; set; }
-        public virtual int? DefaultId { get; set; }
-        public virtual string NotificationTemplate { get; set; }
-        public virtual string Name { get; set; }
-    }
-
-    /// <summary>
-    /// A class which represents the InvoiceActionTrack table.
-    /// </summary>
-    [Table("InvoiceActionTrack", Schema = "dbo")]
-    public partial class InvoiceActionTrack
-    {
-        [Key]
-        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-        public virtual int Id { get; set; }
-        public virtual int InvoiceId { get; set; }
-        public virtual DateTime DateAt { get; set; }
-        public virtual int ActionBy { get; set; }
-        public virtual string Action { get; set; }
-    }
-
     /// <summary>
     /// A class which represents the EquipmentChecklist table.
     /// </summary>
@@ -1285,6 +1254,21 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string SharePoint_Id { get; set; }
         public virtual bool? IncludeFillAndDrain { get; set; }
         public virtual int? Checklist_Template_Id { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the OrderStatus table.
+    /// </summary>
+    [Table("OrderStatus", Schema = "dbo")]
+    public partial class OrderStatu
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual bool CanSendNotification { get; set; }
+        public virtual int? DefaultId { get; set; }
+        public virtual string NotificationTemplate { get; set; }
+        public virtual string Name { get; set; }
     }
 
     /// <summary>
