@@ -822,6 +822,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string ProjectNumber { get; set; }
         public virtual string InvoiceNumber { get; set; }
         public virtual string InvoiceDate { get; set; }
+        public virtual int? ProjectId { get; set; }
     }
 
     /// <summary>
@@ -1254,6 +1255,21 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string SharePoint_Id { get; set; }
         public virtual bool? IncludeFillAndDrain { get; set; }
         public virtual int? Checklist_Template_Id { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the OrderStatusNotification table.
+    /// </summary>
+    [Table("OrderStatusNotification", Schema = "dbo")]
+    public partial class OrderStatusNotification
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual bool CanSendNotification { get; set; }
+        public virtual int? DefaultId { get; set; }
+        public virtual string NotificationTemplate { get; set; }
+        public virtual string Name { get; set; }
     }
 
     /// <summary>

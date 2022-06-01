@@ -185,28 +185,35 @@ namespace Avalia.Urdal.API.Controllers
                     obj.AssignedDate = DateTime.Now;
                 }
 
+
                 if (obj.TaskStatusId != null && obj.TaskStatusId > 0)
                 {
-                    var taskStatusObj = _toDoStatusRepo.GetSingle(x => x.Id == obj.TaskStatusId);
-                    if (taskStatusObj != null && taskStatusObj.IsClosed == true)
+                    var sendClosedNotification = _exitData.TaskStatusId == null || _exitData.TaskStatusId == 0
+                        ? true
+                        : (obj.TaskStatusId != _exitData.TaskStatusId ? true : false);
+                    if (sendClosedNotification)
                     {
-                        obj.CompleteDate = DateTime.Now;
-
-                        // send mail to task author
-                        var _smtpConfiguration = _smtpMailboxServices.GetSmtpConfiguration();
-                        var users = _userRepo.GetMultiple(x => x.Id == obj.CreatedBy || x.Id == obj.UpdatedBy);
-                        var createdByUser = users.Find(x => x.Id == obj.CreatedBy);
-                        if (createdByUser != null && !string.IsNullOrEmpty(createdByUser.Email))
+                        var taskStatusObj = _toDoStatusRepo.GetSingle(x => x.Id == obj.TaskStatusId);
+                        if (taskStatusObj != null && taskStatusObj.IsClosed == true)
                         {
-                            var updatedByUser = users.Find(x => x.Id == obj.UpdatedBy);
-                            var subject = $"Task {obj.Title} status updated";
+                            obj.CompleteDate = DateTime.Now;
 
-                            string webUrl = _configuration["WebUrl"];
-                            string taskUrl = $"{webUrl}tasks/actions/{obj.Id}";
-                            string body = $"Hi {createdByUser.Name}, <br /> <br /> &emsp;&emsp;&emsp; Task <a href='{taskUrl}'>{obj.Title}</a>, status changed to {taskStatusObj.Name}";
-                            body += updatedByUser != null ? $" by {updatedByUser.Name}." : ".";
+                            // send mail to task author
+                            var _smtpConfiguration = _smtpMailboxServices.GetSmtpConfiguration();
+                            var users = _userRepo.GetMultiple(x => x.Id == obj.CreatedBy || x.Id == obj.UpdatedBy);
+                            var createdByUser = users.Find(x => x.Id == obj.CreatedBy);
+                            if (createdByUser != null && !string.IsNullOrEmpty(createdByUser.Email))
+                            {
+                                var updatedByUser = users.Find(x => x.Id == obj.UpdatedBy);
+                                var subject = $"Task {obj.Title} status updated";
 
-                            MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, new List<string>() { createdByUser.Email }, null, null, subject, body, null);
+                                string webUrl = _configuration["WebUrl"];
+                                string taskUrl = $"{webUrl}tasks/actions/{obj.Id}";
+                                string body = $"Hi {createdByUser.Name}, <br /> <br /> &emsp;&emsp;&emsp; Task <a href='{taskUrl}'>{obj.Title}</a>, status changed to {taskStatusObj.Name}";
+                                body += updatedByUser != null ? $" by {updatedByUser.Name}." : ".";
+
+                                MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, new List<string>() { createdByUser.Email }, null, null, subject, body, null);
+                            }
                         }
                     }
                 }

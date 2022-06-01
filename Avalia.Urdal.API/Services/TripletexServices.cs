@@ -1792,7 +1792,7 @@ namespace Avalia.Urdal.API.Services
                 tripletexInvoice.orders = new List<TripletexOrderWithOrderLines>();
                 tripletexInvoice.orders.Add(tripletexOrderWithLines);
 
-                string url = tripletexConfiguration.Api_Url + "/invoice";
+                string url = tripletexConfiguration.Api_Url + "/invoice?sendToCustomer=false";
                 string response = MakePOSTORPUTRequest(url, _sessionToken, tripletexInvoice);
 
                 var tripleTexResponseObj = JsonConvert.DeserializeObject<TripletexResponse<TripletexInvoice>>(response);
