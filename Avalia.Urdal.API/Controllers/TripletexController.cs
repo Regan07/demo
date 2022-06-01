@@ -384,19 +384,5 @@ namespace Avalia.Urdal.API.Controllers
             return _tripletexServices.GetTripletexEmployees();
         }
 
-        [Authorize]
-        [HttpGet]
-        [Route("get_project_supplier_invoices/{projectid}")]
-        public ActionResult<List<TripletexSupplierInvoice>> GetProjectSupplierInvoices(
-            [FromServices] IDBRepository<TripletexSupplierInvoice> tripletexSupplierInvoiceRepo,
-            int projectid)
-        {
-            var supplierInvoices = new List<TripletexSupplierInvoice>();
-            if(projectid > 0)
-            {
-                supplierInvoices = tripletexSupplierInvoiceRepo.GetMultiple(x => x.ProjectId == projectid && x.IsImported == false);
-            }
-            return supplierInvoices;
-        }
     }
 }
