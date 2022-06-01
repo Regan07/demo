@@ -1779,6 +1779,8 @@ namespace Avalia.Urdal.API.Controllers
                             string taskUrl = $"{webUrl}orders/{newOrderObj.Id}/detail";
                             string body = orderStatusObj.NotificationTemplate;
 
+                            var moduleFieldValues = CommonHelper.ToDictionary<object>(newOrderObj);
+                            body = ReplaceDocPlaceholdersWithValues(body, moduleFieldValues);
                             body += $"<br /> <a href='{taskUrl}'> { newOrderObj.Name } </a>";
 
                             MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, new List<string>() { projectLeader.Email }, null, null, subject, body, null);
@@ -1786,6 +1788,16 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
             }
+        }
+
+        public string ReplaceDocPlaceholdersWithValues(string content, Dictionary<string, object> properties)
+        {
+            foreach (var item in properties)
+            {
+                var replaceContent = item.Value != null ? item.Value.ToString() : string.Empty;
+                content = content.Replace("{" + item.Key + "}", replaceContent);
+            }
+            return content;
         }
 
         private List<OrderReportResult> GetReportResult(OrderReportRequestModel request)
