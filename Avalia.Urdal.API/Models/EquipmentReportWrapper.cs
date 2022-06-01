@@ -44,4 +44,35 @@ namespace Avalia.Urdal.API.Models
         public int FileSendType { get; set; }//1=only pdf, 2=only xlsx , 3=both
         public string Content { get; set; }
     }
+
+    public class EquipmentSerialReportFilter
+    {
+        public List<int> Fabricates { get; set; }
+        public string Type { get; set; }
+        public string Model { get; set; }
+        public DateTime? Start { get; set; }
+        public DateTime? End { get; set; }
+    }
+
+    public class EquipmentSerialNumberReportShareModel : EquipmentSerialReportFilter
+    {
+        public List<string> To { get; set; }
+        public int FileSendType { get; set; }//1=only pdf, 2=only xlsx , 3=both
+        public string Content { get; set; }
+    }
+
+    public class EquipmentSerialReportResult
+    {
+        public int Id { get; set; }
+        public string Type { get; set; }
+        public string Model { get; set; }
+        public string Description { get; set; }
+        public string SerialNumber { get; set; }
+        public int? Year { get; set; }
+        public string Number { get; set; }
+        public string Machine { get; set; }
+        public string CustomerName { get; set; }
+        public string FabricateName { get; set; }
+        public DateTime? Install_Date { get; set; }
+    }
 }

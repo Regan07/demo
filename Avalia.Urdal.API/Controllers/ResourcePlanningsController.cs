@@ -50,12 +50,12 @@ namespace Avalia.Urdal.API.Controllers
             List<ResourcePlanningViewModel> resourcePlanningViewModels = new List<ResourcePlanningViewModel>();
             var allOrders = _ordersRepository.GetMultiple(x => x.StartDate != null || x.EndDate != null);
             var allOrderTypes = _orderTypesRepository.GetAll();
-            var allCustomers = _customersRepository.GetAll();
+            //var allCustomers = _customersRepository.GetAll();
 
             if (filter.Show_UnAssigned)
             {
                 var unAssignedOrders = allOrders.Where(x => x.Status == Constants.CUSTOMER_ORDER_STATE_TO_BE_ASSIGNED).ToList();
-                var unAssignedOrderEvents = constructUnAssignedOrders(filter, unAssignedOrders, allOrderTypes, allCustomers);
+                var unAssignedOrderEvents = constructUnAssignedOrders(filter, unAssignedOrders, allOrderTypes);
                 if (unAssignedOrders != null && unAssignedOrders.Count > 0)
                 {
                     resourcePlanningViewModels.AddRange(unAssignedOrderEvents);
@@ -145,7 +145,7 @@ namespace Avalia.Urdal.API.Controllers
                     if (order.OccurOnSpecificDays != null && (bool)order.OccurOnSpecificDays)
                     {
                         //it occurs on selected dates
-                        var viewModels = constructForSelectedDayOccurance(order, employees, allPlannedDates, allPlans, allOrderTypes, allCustomers);
+                        var viewModels = constructForSelectedDayOccurance(order, employees, allPlannedDates, allPlans, allOrderTypes);
                         if (viewModels != null && viewModels.Count > 0)
                         {
                             resourcePlanningViewModels.AddRange(viewModels);
@@ -154,7 +154,7 @@ namespace Avalia.Urdal.API.Controllers
                     else
                     {
                         //it occurs on all dates
-                        var viewModels = constructForEveryDayOccurance(order, employees, allDates, allPlans, allOrderTypes, allCustomers);
+                        var viewModels = constructForEveryDayOccurance(order, employees, allDates, allPlans, allOrderTypes);
                         if (viewModels != null && viewModels.Count > 0)
                         {
                             resourcePlanningViewModels.AddRange(viewModels);
@@ -167,7 +167,7 @@ namespace Avalia.Urdal.API.Controllers
             return resourcePlanningViewModels;
         }
 
-        private List<ResourcePlanningViewModel> constructUnAssignedOrders(ResourcePlanningFilter filter, List<Order> unassignedOrders, List<OrderType> allOrderTyes, List<Customer> allCustomers)
+        private List<ResourcePlanningViewModel> constructUnAssignedOrders(ResourcePlanningFilter filter, List<Order> unassignedOrders, List<OrderType> allOrderTyes)
         {
             List<ResourcePlanningViewModel> resultModels = new List<ResourcePlanningViewModel>();
 
@@ -248,12 +248,13 @@ namespace Avalia.Urdal.API.Controllers
                             viewModel.OrderNumber = order.Number.ToString();
                         }
 
-                        var customerObj = allCustomers.FirstOrDefault(x =>x.Id == order.CustomerId);
-                        if(customerObj != null)
-                        {
-                            viewModel.PostCode = customerObj.PostCode ?? string.Empty;
-                            viewModel.City = customerObj.City ?? string.Empty;
-                        }
+                        viewModel.Address = order.Address;
+                        //var customerObj = allCustomers.FirstOrDefault(x =>x.Id == order.CustomerId);
+                        //if(customerObj != null)
+                        //{
+                        //    viewModel.PostCode = customerObj.PostCode ?? string.Empty;
+                        //    viewModel.City = customerObj.City ?? string.Empty;
+                        //}
 
                         var orderType = allOrderTyes.FirstOrDefault(x =>x.Id == order.Type_Id);
                         if(orderType != null)
@@ -271,7 +272,7 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         private List<ResourcePlanningViewModel> constructForEveryDayOccurance(Order order, List<User> users,
-            List<DateTime> allDates, List<ResourcePlanning> allResourcePlannings, List<OrderType> allOrderTyes, List<Customer> allCustomers)
+            List<DateTime> allDates, List<ResourcePlanning> allResourcePlannings, List<OrderType> allOrderTyes)
         {
             List<ResourcePlanningViewModel> resourcePlanningViewModels = new List<ResourcePlanningViewModel>();
             foreach (var item in allDates)
@@ -328,12 +329,13 @@ namespace Avalia.Urdal.API.Controllers
                         }
                         viewModel.EmployeeColor = user.Color;
 
-                        var customerObj = allCustomers.FirstOrDefault(x => x.Id == order.CustomerId);
-                        if (customerObj != null)
-                        {
-                            viewModel.PostCode = customerObj.PostCode ?? string.Empty;
-                            viewModel.City = customerObj.City ?? string.Empty;
-                        }
+                        viewModel.Address = order.Address;
+                        //var customerObj = allCustomers.FirstOrDefault(x => x.Id == order.CustomerId);
+                        //if (customerObj != null)
+                        //{
+                        //    viewModel.PostCode = customerObj.PostCode ?? string.Empty;
+                        //    viewModel.City = customerObj.City ?? string.Empty;
+                        //}
 
                         var orderType = allOrderTyes.FirstOrDefault(x => x.Id == order.Type_Id);
                         if (orderType != null)
@@ -350,7 +352,7 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         private List<ResourcePlanningViewModel> constructForSelectedDayOccurance(Order order, List<User> users,
-            List<OrderPlan> allPlannedDates, List<ResourcePlanning> allResourcePlannings, List<OrderType> allOrderTyes, List<Customer> allCustomers)
+            List<OrderPlan> allPlannedDates, List<ResourcePlanning> allResourcePlannings, List<OrderType> allOrderTyes)
         {
             List<ResourcePlanningViewModel> resourcePlanningViewModels = new List<ResourcePlanningViewModel>();
             var currentOrderPlannedDates = allPlannedDates.Where(x => x.OrderId == order.Id);
@@ -393,12 +395,14 @@ namespace Avalia.Urdal.API.Controllers
                     viewModel.Projectlead_Id = order.ProjectLead_Id ?? 0;
                     viewModel.Status = order.Status ?? 0;
 
-                    var customerObj = allCustomers.FirstOrDefault(x => x.Id == order.CustomerId);
-                    if (customerObj != null)
-                    {
-                        viewModel.PostCode = customerObj.PostCode ?? string.Empty;
-                        viewModel.City = customerObj.City ?? string.Empty;
-                    }
+                    viewModel.Address = order.Address;
+
+                    //var customerObj = allCustomers.FirstOrDefault(x => x.Id == order.CustomerId);
+                    //if (customerObj != null)
+                    //{
+                    //    viewModel.PostCode = customerObj.PostCode ?? string.Empty;
+                    //    viewModel.City = customerObj.City ?? string.Empty;
+                    //}
 
                     var orderType = allOrderTyes.FirstOrDefault(x => x.Id == order.Type_Id);
                     if (orderType != null)

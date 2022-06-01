@@ -11,7 +11,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
     {
         List<OrderOverview> GetOverView(int order_id);
         //List<ProductViewModel> GetView(int order_id);
-        void AddOrUpdateFromProduct(List<OrderProduct> orderProducts);
+        List<OrderOverview> AddOrUpdateFromProduct(List<OrderProduct> orderProducts);
         void AddOrUpdateFromDrainFill(DrainFill orderProduct, string userInitial, int sysNr, string equipmentNumber, int orderId);
         void AdddOrUpdateFromHour(List<Hour> hours);
         void AddFromInvoiceItems(List<InvoiceItem> invoiceItems);

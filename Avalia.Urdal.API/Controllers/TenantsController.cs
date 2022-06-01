@@ -95,7 +95,9 @@ namespace Avalia.Urdal.API.Controllers
             TenantViewModel obj)
         {
             makeSureSuperAdmin();
-            return tenantServices.CreateNew(obj);
+            var newObj = tenantServices.CreateNew(obj);
+            updateSystemConfigurationAndIntegrations(obj, newObj.DBName);
+            return newObj;
         }
 
         [HttpPut("{id}")]
@@ -111,8 +113,10 @@ namespace Avalia.Urdal.API.Controllers
                 obj.IsActive = tenant.IsActive;
                 var newObj = _dBRepository.Update(obj);
 
+                updateSystemConfigurationAndIntegrations(model, newObj.DBName);
+
                 //enable integrations
-                if (model.EnabledIntegrations == null) model.EnabledIntegrations = new List<string>();
+                /*if (model.EnabledIntegrations == null) model.EnabledIntegrations = new List<string>();
                 IDBRepository<EnabledIntegration> enabledIntegrationRepo = new DBRepository<EnabledIntegration>(_configuration, newObj.DBName);
                 var record = enabledIntegrationRepo.GetSingle(x => x.Id != 0);
                 if (record == null)
@@ -140,13 +144,47 @@ namespace Avalia.Urdal.API.Controllers
                         model.SystemConfiguration.Id = existingObj.Id;
                         systemConfigRepo.Update(model.SystemConfiguration);
                     }
-                }
+                }*/
 
                 return newObj;
             }
             else
             {
                 return NotFound();
+            }
+        }
+
+        private void updateSystemConfigurationAndIntegrations(TenantViewModel model, string dbName)
+        {
+            //enable integrations
+            if (model.EnabledIntegrations == null) model.EnabledIntegrations = new List<string>();
+            IDBRepository<EnabledIntegration> enabledIntegrationRepo = new DBRepository<EnabledIntegration>(_configuration, dbName);
+            var record = enabledIntegrationRepo.GetSingle(x => x.Id != 0);
+            if (record == null)
+            {
+                record = new EnabledIntegration();
+                record.Integrations = JsonConvert.SerializeObject(model.EnabledIntegrations);
+                enabledIntegrationRepo.Add(record);
+            }
+            else
+            {
+                record.Integrations = JsonConvert.SerializeObject(model.EnabledIntegrations);
+                enabledIntegrationRepo.Update(record);
+            }
+
+            if (model.SystemConfiguration != null)
+            {
+                IDBRepository<SystemConfiguration> systemConfigRepo = new DBRepository<SystemConfiguration>(_configuration, dbName);
+                var existingObj = systemConfigRepo.GetSingle(x => x.Id != 0);
+                if (existingObj == null)
+                {
+                    systemConfigRepo.Add(model.SystemConfiguration);
+                }
+                else
+                {
+                    model.SystemConfiguration.Id = existingObj.Id;
+                    systemConfigRepo.Update(model.SystemConfiguration);
+                }
             }
         }
 

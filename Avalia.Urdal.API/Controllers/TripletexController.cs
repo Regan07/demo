@@ -134,7 +134,6 @@ namespace Avalia.Urdal.API.Controllers
             return true;
         }
 
-        [Authorize]
         [HttpPost]
         [Route("sync_all_employees")]
         public ActionResult<bool> SyncAllEmployees([FromServices] ITripletexServices _tripletexServices)
@@ -267,7 +266,7 @@ namespace Avalia.Urdal.API.Controllers
                 var strVal = model.value.ToString();
                 if (!string.IsNullOrEmpty(strVal))
                 {
-                    // _tripletexServices.SyncCustomerFromTripletex(JsonConvert.DeserializeObject<TripletexCustomer>(strVal));
+                   // _tripletexServices.SyncCustomerFromTripletex(JsonConvert.DeserializeObject<TripletexCustomer>(strVal));
                 }
             }
             return true;
@@ -286,7 +285,7 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     var test = JsonConvert.DeserializeObject<TripletexCustomer>(strVal);
                     _loggerManager.LogInfo("Response DeserializeObject :" + JsonConvert.SerializeObject(test));
-                    // _tripletexServices.SyncCustomerFromTripletex(JsonConvert.DeserializeObject<TripletexCustomer>(strVal));
+                   // _tripletexServices.SyncCustomerFromTripletex(JsonConvert.DeserializeObject<TripletexCustomer>(strVal));
                 }
             }
             return true;
@@ -347,6 +346,8 @@ namespace Avalia.Urdal.API.Controllers
 
 
 
+
+
         [HttpPost]
         [Route("order_delete")]
         public ActionResult<bool> OrderDeleteEvent(TripletexEventResponse model)
@@ -381,6 +382,26 @@ namespace Avalia.Urdal.API.Controllers
         public ActionResult<List<TripletexEmployee>> GetEmployees([FromServices] ITripletexServices _tripletexServices)
         {
             return _tripletexServices.GetTripletexEmployees();
+        }
+
+        [Authorize]
+        [HttpGet]
+        [Route("get_project_supplier_invoices/{projectid}")]
+        public ActionResult<List<TripletexSupplierInvoice>> GetProjectSupplierInvoices(
+            [FromServices] IDBRepository<Project> projectRepo,
+            [FromServices] IDBRepository<TripletexSupplierInvoice> tripletexSupplierInvoiceRepo,
+            int projectid)
+        {
+            var supplierInvoices = new List<TripletexSupplierInvoice>();
+            if(projectid > 0)
+            {
+                var projectObj = projectRepo.GetSingle(x => x.Id == projectid);
+                if (projectObj != null && projectObj.Number > 0)
+                {
+                    supplierInvoices = tripletexSupplierInvoiceRepo.GetMultiple(x => x.ProjectNumber == $"{projectObj.Number}" && x.IsImported == false);
+                }
+            }
+            return supplierInvoices;
         }
     }
 }

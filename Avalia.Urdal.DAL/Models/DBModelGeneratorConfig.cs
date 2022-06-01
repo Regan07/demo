@@ -142,6 +142,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsActive { get; set; }
         public virtual int? TaskStatusId { get; set; }
         public virtual int? ProjectId { get; set; }
+        public virtual string SharePoint_Link { get; set; }
+        public virtual string SharePoint_Id { get; set; }
     }
 
     /// <summary>
@@ -178,6 +180,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsDefault { get; set; }
         public virtual bool? IsIncludeDueNotification { get; set; }
         public virtual int? Position { get; set; }
+        public virtual bool? IsOpen { get; set; }
+        public virtual bool? IsClosed { get; set; }
     }
 
     /// <summary>
@@ -211,6 +215,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Offers_Base_Folder_Id { get; set; }
         public virtual string Project_Base_Folder_Id { get; set; }
         public virtual string FacilityAddress_Base_Folder { get; set; }
+        public virtual string Todo_Base_Folder_Id { get; set; }
     }
 
     /// <summary>
@@ -528,6 +533,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? HasBrregLookup { get; set; }
         public virtual bool? Has1881Lookup { get; set; }
         public virtual int? TotalRequestMadeFor1881 { get; set; }
+        public virtual int? HourEnterStyle { get; set; }
     }
 
     /// <summary>
@@ -645,6 +651,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string PdfTemplatePath { get; set; }
         public virtual string TemplateOriginalName { get; set; }
         public virtual int? ChecklistDefaultId { get; set; }
+        public virtual string ChecklistDefaultIds { get; set; }
     }
 
     /// <summary>
@@ -798,6 +805,23 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Address { get; set; }
         public virtual string PostCode { get; set; }
         public virtual string City { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the TripletexSupplierInvoice table.
+    /// </summary>
+    [Table("TripletexSupplierInvoice", Schema = "dbo")]
+    public partial class TripletexSupplierInvoice
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual bool IsImported { get; set; }
+        public virtual string OrderLines { get; set; }
+        public virtual int SupplierInvoiceId { get; set; }
+        public virtual string ProjectNumber { get; set; }
+        public virtual string InvoiceNumber { get; set; }
+        public virtual string InvoiceDate { get; set; }
     }
 
     /// <summary>
@@ -1437,6 +1461,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Tripletex_Url { get; set; }
         public virtual string Tripletex_Order_Id { get; set; }
         public virtual string Tripletex_Order_Url { get; set; }
+        public virtual string ReferenceComment { get; set; }
+        public virtual string ProjectData { get; set; }
     }
 
     /// <summary>
@@ -1699,6 +1725,9 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string StartAt { get; set; }
         public virtual string EndAt { get; set; }
         public virtual bool? Ask_Customer_During_Invoice { get; set; }
+        public virtual bool? IsHourlyBased { get; set; }
+        public virtual float? HourCostPrice { get; set; }
+        public virtual float? HourSalePrice { get; set; }
     }
 
     /// <summary>

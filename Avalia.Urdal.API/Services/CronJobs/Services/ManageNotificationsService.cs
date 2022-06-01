@@ -32,6 +32,7 @@ namespace Avalia.Urdal.API.Services.CronJobs.Services
             try
             {
                 var _data = _dBProcedureRepository.GetNotificationsFromQueue();
+                
                 string _ids = string.Empty;
                 foreach (var item in _data)
                 {
