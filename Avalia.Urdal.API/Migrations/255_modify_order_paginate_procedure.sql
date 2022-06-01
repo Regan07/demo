@@ -44,7 +44,7 @@ BEGIN
 				IN (Select OrderBuilding.Building_Id FROM OrderBuilding Where OrderBuilding.Order_Id = [Order].Id) FOR JSON AUTO
 			) AS Buildings,
 			(SELECT COUNT(*) FROM TripletexSupplierInvoice WHERE 
-				TripletexSupplierInvoice.IsImported = 0 AND TripletexSupplierInvoice.ProjectId = [Order].Project_Id) As NewSupplierInoicesCount,
+				TripletexSupplierInvoice.IsImported = 0 AND TripletexSupplierInvoice.ProjectId = [Order].Project_Id) As NewSupplierInvoicesCount,
             IIF(@customerid = 0, @customerid, CustomerId) AS CustomerFilter,
              IIF(@responsibleid = '', 0, Responsible_Id) AS ResponsibleFilter,
 			(select TOP(1)* FROM SplitString(@responsibleid, ',') Intersect (Select * FROM SplitString(SUBSTRING(Participant, 2, LEN(Participant) - 2), ','))) AS ParticipantCount,
@@ -87,7 +87,7 @@ BEGIN
 		Tasks_Performed,
 		Participant,
 		Participant_Name,
-		NewSupplierInoicesCount,
+		NewSupplierInvoicesCount,
 		count(Id) over() as Total
     FROM Records
     WHERE
