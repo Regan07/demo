@@ -1251,6 +1251,21 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the InvoiceActionTrack table.
+    /// </summary>
+    [Table("InvoiceActionTrack", Schema = "dbo")]
+    public partial class InvoiceActionTrack
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int InvoiceId { get; set; }
+        public virtual DateTime DateAt { get; set; }
+        public virtual int ActionBy { get; set; }
+        public virtual string Action { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the EquipmentChecklist table.
     /// </summary>
     [Table("EquipmentChecklist", Schema = "dbo")]

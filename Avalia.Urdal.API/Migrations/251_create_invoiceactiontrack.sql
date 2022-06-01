@@ -1,0 +1,12 @@
+﻿CREATE TABLE [dbo].[InvoiceActionTrack](
+	[Id] [int] IDENTITY(1,1) NOT NULL,
+	[InvoiceId] int NOT NULL,
+	[DateAt] DateTime NOT NULL,
+	[ActionBy] int NOT NULL,
+	[Action] [varchar](50) NULL
+ CONSTRAINT [PK_InvoiceActionTrack] PRIMARY KEY CLUSTERED 
+(
+	[Id] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
+) ON [PRIMARY]
+GO
