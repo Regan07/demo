@@ -53,11 +53,13 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<User> _usersRepository;
         private readonly IDBRepository<CheckList> _checklistRepository;
         private readonly IDBRepository<OrderChecklist> _orderChecklistRepository;
+        private readonly IDBRepository<OrderStatusNotification> _orderStatusRepository;
         private readonly IDBRepository<OrderOverview> _orderOverviewRepository;
         private readonly IDBRepository<OrderParticipantStatu> _orderParticipantStatusRepository;
         private readonly ISyncForIntegrations _syncForIntegrations;
         private readonly ISharePointFolderServices _sharePointFolderServices;
         private readonly ICommonSettingService _commonSettingService;
+        private readonly ISmtpMailboxServices _smtpMailboxServices;
         private int userId = 0;
         public OrdersController(IDBRepository<Order> dBRepository,
             IDBRepository<Product> productRepo,
@@ -71,18 +73,21 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<ProductTax> productTaxRepository,
             IDBRepository<User> usersRepository,
             IDBRepository<OrderOverview> orderOverviewRepository,
+            IDBRepository<OrderStatusNotification> orderStatusRepository,
             IDBRepository<CheckList> checklistRepository,
             IDBRepository<OrderChecklist> orderChecklistRepository,
             ISharePointFolderServices sharePointFolderServices,
             IChecklistApiConfiguration checklistApiConfiguration,
             IDBRepository<OrderParticipantStatu> orderParticipantStatusRepository,
             ISyncForIntegrations syncForIntegrations,
-            ICommonSettingService commonSettingService
+            ICommonSettingService commonSettingService,
+            ISmtpMailboxServices smtpMailboxServices
            )
         {
             _checklistRepository = checklistRepository;
             _orderChecklistRepository = orderChecklistRepository;
             _dBRepository = dBRepository;
+            _orderStatusRepository = orderStatusRepository;
             _authServices = authServices;
             _productRepo = productRepo;
             _configuration = configuration;
@@ -98,6 +103,7 @@ namespace Avalia.Urdal.API.Controllers
             _orderOverviewRepository = orderOverviewRepository;
             _orderParticipantStatusRepository = orderParticipantStatusRepository;
             _syncForIntegrations = syncForIntegrations;
+            _smtpMailboxServices = smtpMailboxServices;
             userId = _authServices.GetUserId();
             _commonSettingService = commonSettingService;
         }
@@ -706,6 +712,9 @@ namespace Avalia.Urdal.API.Controllers
             }
 
 
+            // send order status to project leader
+            Task.Run(() => sendOrderStatusToProjectLeader(null, newObj));
+
             //participant states in seperate table
             Task.Run(() => manageParticipantStates(newObj));
 
@@ -1237,6 +1246,9 @@ namespace Avalia.Urdal.API.Controllers
 
                 var updatedObj = _dBRepository.Update(newObj);
 
+                // send order status to project leader
+                Task.Run(() => sendOrderStatusToProjectLeader(obj, updatedObj));
+
                 updatedObj = _syncForIntegrations.On_OrderUpdate(updatedObj);
 
                 //participant states in seperate table
@@ -1406,7 +1418,10 @@ namespace Avalia.Urdal.API.Controllers
                     newObj.UserWhoChangedToControlled = userId;
                 }
 
-                _dBRepository.Update(newObj);
+                newObj = _dBRepository.Update(newObj);
+
+                // send order status to project leader
+                Task.Run(() => sendOrderStatusToProjectLeader(order, newObj));
 
 
                 //participant states in seperate table
@@ -1741,6 +1756,49 @@ namespace Avalia.Urdal.API.Controllers
              return obj;
          }
          */
+
+        private void sendOrderStatusToProjectLeader(Order oldOrderObj, Order newOrderObj)
+        {
+            if (newOrderObj.Status != null && newOrderObj.Status > 0)
+            {
+                var sendClosedNotification = oldOrderObj == null || oldOrderObj.Status == null || oldOrderObj.Status == 0
+                       ? true
+                       : (newOrderObj.Status != oldOrderObj.Status ? true : false);
+                if (sendClosedNotification)
+                {
+                    var orderStatusObj = _orderStatusRepository.GetSingle(x => x.DefaultId == newOrderObj.Status);
+                    if (orderStatusObj != null && orderStatusObj.CanSendNotification == true && !string.IsNullOrEmpty(orderStatusObj.NotificationTemplate))
+                    {
+                        // send mail to project leader
+                        var _smtpConfiguration = _smtpMailboxServices.GetSmtpConfiguration();
+                        var projectLeader = _usersRepository.GetSingle(x => x.Id == newOrderObj.ProjectLead_Id);
+                        if (projectLeader != null && !string.IsNullOrEmpty(projectLeader.Email))
+                        {
+                            var subject = $"Order status updated";
+                            string webUrl = _configuration["WebUrl"];
+                            string taskUrl = $"{webUrl}orders/{newOrderObj.Id}/detail";
+                            string body = orderStatusObj.NotificationTemplate;
+
+                            var moduleFieldValues = CommonHelper.ToDictionary<object>(newOrderObj);
+                            body = ReplaceDocPlaceholdersWithValues(body, moduleFieldValues);
+                            body += $"<br /> <a href='{taskUrl}'> Click here to view </a>";
+
+                            MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, new List<string>() { projectLeader.Email }, null, null, subject, body, null);
+                        }
+                    }
+                }
+            }
+        }
+
+        public string ReplaceDocPlaceholdersWithValues(string content, Dictionary<string, object> properties)
+        {
+            foreach (var item in properties)
+            {
+                var replaceContent = item.Value != null ? item.Value.ToString() : string.Empty;
+                content = content.Replace("{" + item.Key + "}", replaceContent);
+            }
+            return content;
+        }
 
         private List<OrderReportResult> GetReportResult(OrderReportRequestModel request)
         {
