@@ -712,6 +712,9 @@ namespace Avalia.Urdal.API.Controllers
             }
 
 
+            // send order status to project leader
+            Task.Run(() => sendOrderStatusToProjectLeader(null, newObj));
+
             //participant states in seperate table
             Task.Run(() => manageParticipantStates(newObj));
 
@@ -1243,6 +1246,9 @@ namespace Avalia.Urdal.API.Controllers
 
                 var updatedObj = _dBRepository.Update(newObj);
 
+                // send order status to project leader
+                Task.Run(() => sendOrderStatusToProjectLeader(obj, updatedObj));
+
                 updatedObj = _syncForIntegrations.On_OrderUpdate(updatedObj);
 
                 //participant states in seperate table
@@ -1412,7 +1418,10 @@ namespace Avalia.Urdal.API.Controllers
                     newObj.UserWhoChangedToControlled = userId;
                 }
 
-                _dBRepository.Update(newObj);
+                newObj = _dBRepository.Update(newObj);
+
+                // send order status to project leader
+                Task.Run(() => sendOrderStatusToProjectLeader(order, newObj));
 
 
                 //participant states in seperate table
@@ -1752,7 +1761,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             if (newOrderObj.Status != null && newOrderObj.Status > 0)
             {
-                var sendClosedNotification = oldOrderObj.Status == null || oldOrderObj.Status == 0
+                var sendClosedNotification = oldOrderObj == null || oldOrderObj.Status == null || oldOrderObj.Status == 0
                        ? true
                        : (newOrderObj.Status != oldOrderObj.Status ? true : false);
                 if (sendClosedNotification)
@@ -1770,7 +1779,7 @@ namespace Avalia.Urdal.API.Controllers
                             string taskUrl = $"{webUrl}orders/{newOrderObj.Id}/detail";
                             string body = orderStatusObj.NotificationTemplate;
 
-                            body += $"<br /> <br /> &emsp;&emsp;&emsp; <a href='{taskUrl}'> { newOrderObj.Name } </a>";
+                            body += $"<br /> <a href='{taskUrl}'> { newOrderObj.Name } </a>";
 
                             MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, new List<string>() { projectLeader.Email }, null, null, subject, body, null);
                         }
