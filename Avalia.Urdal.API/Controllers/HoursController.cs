@@ -208,8 +208,7 @@ namespace Avalia.Urdal.API.Controllers
                         int bussines_days = _days + 1;
                         for (int i = 0; i <= _days; i++)
                         {
-                            var st_Date = _tmpEndDate.AddDays(i);
-                            DayOfWeek day = st_Date.DayOfWeek;
+                            DayOfWeek day = _tmpEndDate.AddDays(i).DayOfWeek;
                             if ((day == DayOfWeek.Saturday) || (day == DayOfWeek.Sunday))
                             {
                                 bussines_days--;
@@ -219,14 +218,10 @@ namespace Avalia.Urdal.API.Controllers
                         //TimeSpan duration = DateTime.Parse(endTime).Subtract(DateTime.Parse(startTime))
                         for (int i = 0; i <= _days; i++)
                         {
-                            var st_Date = _tmpEndDate.AddDays(i);
-                            DayOfWeek day = st_Date.DayOfWeek;
-                            int workingDays = 1;
-                            if ((day == DayOfWeek.Saturday) || (day == DayOfWeek.Sunday))
-                            {
-                                workingDays = 0;
-                            }
-                            if (workingDays > 0)
+                            DayOfWeek day = _tmpEndDate.AddDays(i).DayOfWeek;
+                            bool isWeekOff = ((day == DayOfWeek.Saturday) || (day == DayOfWeek.Sunday));
+                            
+                            if (!isWeekOff)
                             {
                                 // 16-03-2022 10:00 17-03-2022 07:00
                                 // 16-03-2022 15:00 17-03-2022 15:00
