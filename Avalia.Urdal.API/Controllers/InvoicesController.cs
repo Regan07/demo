@@ -663,6 +663,137 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
+
+        [HttpPost]
+        [Route("get_invoice_preview/{id}")]
+        public ActionResult<InvoicePreviewModal> GetInvoicePreview(int id, HtmlContentModel htmlContent,
+            [FromServices] IDBRepository<CommonSetting> settingsRepository,
+            [FromServices] IDBRepository<OrderChecklist> orderChecklistRepository,
+            [FromServices] IPdfMergerServices pdfMergerServices,
+            [FromServices] ISharePointGraphServices sharePointGraphServices,
+            [FromServices] IAuthServices authServices)
+        {
+            var invoiceObj = _dBRepository.GetById(id);
+            if (invoiceObj == null)
+            {
+                return NotFound();
+            }
+            var getSettingsData = JsonConvert.DeserializeObject<CommonSetting>(invoiceObj.CommonSettingData);
+            string pdfPath = GeneratePdfReport(invoiceObj, htmlContent.Content, htmlContent.FileName, getSettingsData);
+
+            var checklists = _invoiceChecklistRepository.GetMultiple(x => x.Invoice_Id == id);
+            var equipmentChecklists = _equipmentChecklistRepository.GetAll();
+            var orderChecklists = orderChecklistRepository.GetAll();
+            var tempPath = CommonHelper.GetTempFolderPath();
+            string filesLocation = tempPath + $"invoice_{id}/";
+            if (!Directory.Exists(filesLocation))
+            {
+                Directory.CreateDirectory(filesLocation);
+            }
+            if (checklists != null && checklists.Count > 0)
+            {
+
+                if (System.IO.File.Exists(Path.Combine(filesLocation, Path.GetFileName(pdfPath))))
+                {
+                    System.IO.File.Delete(Path.Combine(filesLocation, Path.GetFileName(pdfPath)));
+                }
+                System.IO.File.Copy(pdfPath, Path.Combine(filesLocation, Path.GetFileName(pdfPath)));
+                var userId = authServices.GetUserId();
+                foreach (var item in checklists)
+                {
+                    string docSharePointId = null;
+                    var equipmentChecklistObj = equipmentChecklists.FirstOrDefault(x => x.Form_Id == item.Form_Id && x.Checklist_Id == item.Checklist_Id);
+
+                    if (equipmentChecklistObj != null && !string.IsNullOrEmpty(equipmentChecklistObj.SharePoint_Id))
+                    {
+                        docSharePointId = equipmentChecklistObj.SharePoint_Id;
+                    }
+                    else
+                    {
+                        var orderChecklistObj = orderChecklists.FirstOrDefault(x => x.Form_Id == item.Form_Id && x.Checklist_Id == item.Checklist_Id);
+                        if (orderChecklistObj != null && !string.IsNullOrEmpty(orderChecklistObj.SharePoint_Id))
+                        {
+                            docSharePointId = orderChecklistObj.SharePoint_Id;
+                        }
+                    }
+                    if (!string.IsNullOrEmpty(docSharePointId))
+                    {
+                        var filePath = sharePointGraphServices.DownloadFile(docSharePointId);
+                        if (System.IO.File.Exists(filePath))
+                        {
+                            string destFilePath = Path.Combine(filesLocation, Path.GetFileName(filePath));
+                            if (System.IO.File.Exists(destFilePath))
+                            {
+                                System.IO.File.Delete(destFilePath);
+                            }
+                            System.IO.File.Copy(filePath, destFilePath);
+                        }
+                    }
+                }
+            }
+            //Get AttachmentFiles
+            var _attachmentFiles = GetInvoiceAttachmentFile(id);
+            if (_attachmentFiles != null && _attachmentFiles.Count != 0)
+            {
+                foreach (var item in _attachmentFiles)
+                {
+                    if (!string.IsNullOrEmpty(item.FileId))
+                    {
+                        var filePath = sharePointGraphServices.DownloadFile(item.FileId);
+                        if (System.IO.File.Exists(filePath))
+                        {
+                            string destFilePath = Path.Combine(filesLocation, Path.GetFileName(filePath));
+                            if (System.IO.File.Exists(destFilePath))
+                            {
+                                System.IO.File.Delete(destFilePath);
+                            }
+                            System.IO.File.Copy(filePath, destFilePath);
+                        }
+                    }
+                }
+                string firstFileName = Path.GetFileName(pdfPath);
+                string firstFileDestFilePath = filesLocation + firstFileName;
+                //copy first file
+                if (System.IO.File.Exists(pdfPath) && !System.IO.File.Exists(firstFileDestFilePath))
+                {
+                    System.IO.File.Copy(pdfPath, firstFileDestFilePath);
+                }
+
+                pdfPath = pdfMergerServices.MergeDocuments(filesLocation, Path.GetFileName(pdfPath));
+            }
+            var domain = authServices.GetDomain();
+            var invoidePdfpreviewFilePath = _hostingEnvironment.WebRootPath + "/InvoicePreview/" + authServices.GetDomain() + "/";
+            if (!Directory.Exists(invoidePdfpreviewFilePath))
+            {
+                Directory.CreateDirectory(invoidePdfpreviewFilePath);
+            }
+            invoidePdfpreviewFilePath = invoidePdfpreviewFilePath + htmlContent.FileName;
+            if (!System.IO.File.Exists(invoidePdfpreviewFilePath))
+            {
+                System.IO.File.Copy(pdfPath, invoidePdfpreviewFilePath);
+            }
+            InvoicePreviewModal invoicePreviewModal = new InvoicePreviewModal();
+            invoicePreviewModal.Domain = domain;
+            invoicePreviewModal.FileName = Path.GetFileName(invoidePdfpreviewFilePath);
+            return invoicePreviewModal;
+        }
+
+        [HttpDelete]
+        [Route("delete_invoice_preview/{filename}")]
+        public ActionResult<bool> DeleteInvoicePreview(string filename,
+            [FromServices] IAuthServices authServices)
+        {
+            var invoidePdfpreviewFilePath = _hostingEnvironment.WebRootPath + "/InvoicePreview/" + authServices.GetDomain() + "/";
+            if (!Directory.Exists(invoidePdfpreviewFilePath)) return true;
+            invoidePdfpreviewFilePath = invoidePdfpreviewFilePath + filename;
+            if (System.IO.File.Exists(invoidePdfpreviewFilePath))
+            {
+                System.IO.File.Delete(invoidePdfpreviewFilePath);
+            }
+            return true;
+        }
+
+
         [HttpPost]
         [Route("generate_pdf/{id}")]
         public ActionResult<string> GeneratePdf(int id, HtmlContentModel htmlContent,
