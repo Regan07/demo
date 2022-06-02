@@ -379,6 +379,26 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
+        [HttpPut]
+        [Route("update_reminder_dates/{id}")]
+        public ActionResult<bool> UpdateReminder(int id, Invoice invoice)
+        {
+            var obj = _dBRepository.GetById(id);
+            if(obj != null)
+            {
+                obj.Invoice_Date = invoice.Invoice_Date;
+                obj.Due_Date = invoice.Due_Date;
+                obj.Completed_Date = invoice.Completed_Date;
+                _dBRepository.Update(obj);
+            }
+            else
+            {
+                return NotFound();
+            }
+
+            return true;
+        }
+
         [HttpPost]
         [Route("create_invoice_from_order/{order_id}")]
         public ActionResult<Invoice> Create_Invoice(int order_id, bool include_hours_and_products, int customerid)
@@ -546,7 +566,7 @@ namespace Avalia.Urdal.API.Controllers
         public ActionResult<InvoiceCompleteActionResult> Share([FromServices] ISmtpConfiguration _smtpConfiguration,
             [FromServices] IDBRepository<InvoiceSetting> invoiceSettingRepository,
             [FromServices] IDBRepository<InvoiceAttachment> invoiceAttachmentRepository,
-            ShareAttachment share, int invoice_id)
+            ShareAttachment share, int invoice_id, bool is_reminder = false)
         {
             InvoiceCompleteActionResult actionResult = new InvoiceCompleteActionResult();
             try
@@ -585,7 +605,12 @@ namespace Avalia.Urdal.API.Controllers
                 }
                 MailSender.SendMail(_smtpConfiguration, fromAddress, share.To, share.Cc, share.Bcc, share.Subject, getBody, attachments);
                 //add share activity
-                addInvoiceSendActivity(invoice_id, Constants.INVOICE_COMPLETION_TYPE_SAVE_AND_SEND, share.Subject, share.To);
+                int actionType = Constants.INVOICE_COMPLETION_TYPE_SAVE_AND_SEND;
+                if (is_reminder)
+                {
+                    actionType = Constants.INVOICE_COMPLETION_TYPE_REMINDER_SENT;
+                }
+                addInvoiceSendActivity(invoice_id, actionType, share.Subject, share.To);
 
                 actionResult.Status = 200;
             }
