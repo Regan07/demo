@@ -119,21 +119,21 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("filter")]
-        public ActionResult<List<HourDetailModel>> Filter([FromServices] IDBRepository<Order> ordersRepository,HoursFilter filter)
+        public ActionResult<List<HourDetailModel>> Filter(HoursFilter filter, bool splitAbsenceHours)
         {
             var parameters = new DynamicParameters();
             parameters.Add("@type", filter.Type ?? string.Empty);
             parameters.Add("@state", filter.State ?? string.Empty);
-            if (filter.IsTimerCall)
+            /*if (filter.IsTimerCall)
             {
-                parameters.Add("@fromdate",   CommonHelper.GetSQLDateTime(DateTime.Now.AddDays(-180)));//take last 20 years if date is null
-                parameters.Add("@tilldate",   CommonHelper.GetSQLDateTime(DateTime.Now.AddDays(180)));//add 1 year if date is null
+                parameters.Add("@fromdate",  CommonHelper.GetSQLDateTime(DateTime.Now.AddDays(-180)));//take last 20 years if date is null
+                parameters.Add("@tilldate", CommonHelper.GetSQLDateTime(DateTime.Now.AddDays(180)));//add 1 year if date is null
             }
             else
             {
-                parameters.Add("@fromdate", filter.Start != null ? CommonHelper.GetSQLDateTime((DateTime)filter.Start) : CommonHelper.GetSQLDateTime(DateTime.Now.AddYears(-20)));//take last 20 years if date is null
-                parameters.Add("@tilldate", filter.End != null ? CommonHelper.GetSQLDateTime((DateTime)filter.End.Value) : CommonHelper.GetSQLDateTime(DateTime.Now.AddYears(1)));//add 1 year if date is null
-            }
+            }*/
+            parameters.Add("@fromdate", filter.Start != null ? CommonHelper.GetSQLDateTime((DateTime)filter.Start) : CommonHelper.GetSQLDateTime(DateTime.Now.AddYears(-20)));//take last 20 years if date is null
+            parameters.Add("@tilldate", filter.End != null ? CommonHelper.GetSQLDateTime((DateTime)filter.End.Value) : CommonHelper.GetSQLDateTime(DateTime.Now.AddYears(1)));//add 1 year if date is null
 
             string orders = string.Empty;
             if (filter.Orders != null && filter.Orders.Count > 0)
@@ -155,8 +155,14 @@ namespace Avalia.Urdal.API.Controllers
             {
                 hours = hours.Where(x => x.User_Id == _authServices.GetUserId() || x.ProjectLead_Id == _authServices.GetUserId()).ToList();
             }
-         
-            return CheckHoursList(hours);
+
+            if (splitAbsenceHours)
+            {
+                return CheckHoursList(hours);
+            } else
+            {
+                return hours;
+            }
         }
 
         [HttpPost]
