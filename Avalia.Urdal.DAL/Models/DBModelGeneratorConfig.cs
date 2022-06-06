@@ -534,6 +534,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? Has1881Lookup { get; set; }
         public virtual int? TotalRequestMadeFor1881 { get; set; }
         public virtual int? HourEnterStyle { get; set; }
+        public virtual bool? Make_Project_Field_Required { get; set; }
     }
 
     /// <summary>
