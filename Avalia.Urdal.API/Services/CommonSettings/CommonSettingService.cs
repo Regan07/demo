@@ -4,7 +4,7 @@ using Avalia.Urdal.DAL.Models;
 
 namespace Avalia.Urdal.API.Services.CommonSettings
 {
-    public class CommonSettingService:ICommonSettingService
+    public class CommonSettingService : ICommonSettingService
     {
         private readonly IDBRepository<CommonSetting> _commonSetting;
         public CommonSettingService(IDBRepository<CommonSetting> commonSetting)
