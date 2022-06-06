@@ -16,6 +16,7 @@ using Avalia.Urdal.DTO;
 using Dapper;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Newtonsoft.Json;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
 
@@ -56,12 +57,77 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet("{id}")]
-        public ActionResult<Hour> Get(int id)
+        public ActionResult<HourDetailModel> Get([FromServices] IDBRepository<Order> orderRepo,
+            [FromServices] IDBRepository<User> userRepo,
+            int id)
         {
             var obj = _dBRepository.GetSingle(x => x.Id == id);
             if (obj != null)
             {
-                return obj;
+                
+                //  
+                var totalDays = (obj.End_Date.Value.Date - obj.Start_Date.Value.Date).Days;
+                DateTime tmpStartDate = (DateTime)obj.Start_Date;
+                if (obj.AbsenceType_Id != null && totalDays > 0)
+                {
+                    int bussines_days = totalDays + 1;
+                    for (int i = 0; i <= totalDays; i++)
+                    {
+                        DayOfWeek day = tmpStartDate.AddDays(i).DayOfWeek;
+                        if ((day == DayOfWeek.Saturday) || (day == DayOfWeek.Sunday))
+                        {
+                            bussines_days--;
+                        }
+                    }
+
+                    obj.Amount = obj.Amount / bussines_days;
+                    obj.Break_Hr = obj.Break_Hr / bussines_days;
+                }
+
+                var result = JsonConvert.DeserializeObject<HourDetailModel>(JsonConvert.SerializeObject(obj));
+
+                var allUsers = userRepo.GetAll();
+
+                if (result.Order_Id != null && result.Order_Id > 0)
+                {
+                    var orderObj = orderRepo.GetSingle(x => x.Id == result.Order_Id);
+                    if (orderObj != null)
+                    {
+                        result.OrderName = orderObj.Name;
+                        result.Order_Status = orderObj.Status;
+                        result.Order_CustomerId = orderObj.CustomerId;
+                        result.OrderNumber = $"{orderObj.Number}";
+                        var userObj = allUsers.Find(x => x.Id == orderObj.CustomerId);
+                        if (userObj != null)
+                        {
+                            result.CustomerName = userObj.Name;
+                        }
+                    }
+                }
+
+                var updatedByUserObj = allUsers.Find(x => x.Id == result.Updated_By);
+                if (updatedByUserObj != null)
+                {
+                    result.UpdatedByInitial = updatedByUserObj.Initial;
+                    result.UpdatedByName = updatedByUserObj.Name;
+                }
+
+                var createdByUserObj = allUsers.Find(x => x.Id == result.CreatedBy);
+                if (createdByUserObj != null)
+                {
+                    result.CreatedByInitial = createdByUserObj.Initial;
+                }
+
+                var invoiceSetByUserObj = allUsers.Find(x => x.Id == result.CreatedBy);
+                if (invoiceSetByUserObj != null)
+                {
+                    result.InvoiceSetByInitial = invoiceSetByUserObj.Initial;
+                    result.InvoiceSetByName = invoiceSetByUserObj.Name;
+                }
+
+
+
+                return result;
             }
             else
             {
@@ -133,7 +199,7 @@ namespace Avalia.Urdal.API.Controllers
             {
             }*/
             parameters.Add("@fromdate", filter.Start != null ? CommonHelper.GetSQLDateTime((DateTime)filter.Start) : CommonHelper.GetSQLDateTime(DateTime.Now.AddYears(-20)));//take last 20 years if date is null
-            parameters.Add("@tilldate", filter.End != null ? CommonHelper.GetSQLDateTime((DateTime)filter.End.Value) : CommonHelper.GetSQLDateTime(DateTime.Now.AddYears(1)));//add 1 year if date is null
+            parameters.Add("@tilldate", filter.End != null ? CommonHelper.GetSQLDateTime((DateTime)filter.End) : CommonHelper.GetSQLDateTime(DateTime.Now.AddYears(1)));//add 1 year if date is null
 
             string orders = string.Empty;
             if (filter.Orders != null && filter.Orders.Count > 0)
