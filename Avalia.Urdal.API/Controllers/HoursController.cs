@@ -311,16 +311,17 @@ namespace Avalia.Urdal.API.Controllers
             var parameters = new DynamicParameters();
             parameters.Add("@type", filter.Type ?? string.Empty);
             parameters.Add("@state", filter.State ?? string.Empty);
-            if (filter.IsTimerCall)
+            /*if (filter.IsTimerCall)
             {
                 parameters.Add("@fromdate", CommonHelper.GetSQLDateTime(DateTime.Now.AddDays(-180)));//take last 20 years if date is null
                 parameters.Add("@tilldate", CommonHelper.GetSQLDateTime(DateTime.Now.AddDays(180)));//add 1 year if date is null
             }
             else
             {
-                parameters.Add("@fromdate", filter.Start != null ? CommonHelper.GetSQLDateTime((DateTime)filter.Start) : CommonHelper.GetSQLDateTime(DateTime.Now.AddYears(-20)));//take last 20 years if date is null
-                parameters.Add("@tilldate", filter.End != null ? CommonHelper.GetSQLDateTime((DateTime)filter.End.Value) : CommonHelper.GetSQLDateTime(DateTime.Now.AddYears(1)));//add 1 year if date is null
-            }
+            }*/
+            parameters.Add("@fromdate", filter.Start != null ? CommonHelper.GetSQLDateTime((DateTime)filter.Start) : CommonHelper.GetSQLDateTime(DateTime.Now.AddYears(-20)));//take last 20 years if date is null
+            parameters.Add("@tilldate", filter.End != null ? CommonHelper.GetSQLDateTime((DateTime)filter.End) : CommonHelper.GetSQLDateTime(DateTime.Now.AddYears(1)));//add 1 year if date is null
+            
             string orders = string.Empty;
             if (filter.Orders != null && filter.Orders.Count > 0)
             {
@@ -734,8 +735,10 @@ namespace Avalia.Urdal.API.Controllers
                 amountPerDay = (float)hour.Amount;
             }
             
-            hour.Amount = amountPerDay * bussines_days;
-            hour.Break_Hr = hour.Break_Hr * bussines_days;
+            hour.Amount = (float)(amountPerDay * bussines_days);
+            hour.Break_Hr = (float)(hour.Break_Hr * bussines_days);
+
+            hour.To_Invoice = hour.Amount - hour.Break_Hr;
 
             return hour;
         }
