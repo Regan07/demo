@@ -343,7 +343,9 @@ namespace Avalia.Urdal.API.Controllers
                 hours = hours.Where(x => x.User_Id == _authServices.GetUserId() || x.ProjectLead_Id == _authServices.GetUserId()).ToList();
             }
 
-            return CheckHoursList(hours);
+            return hours;
+
+            // return CheckHoursList(hours);
         }
         [HttpPost]
         [Route("export")]
