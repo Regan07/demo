@@ -42,6 +42,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Project> _projectsRepository;
         private readonly IMapper _mapper;
         private readonly IConfiguration _configuration;
+        private readonly ISyncForIntegrations _syncForIntegrations;
         public InvoiceServices(
             IAuthServices authServices,
             IDBRepository<Invoice> invoiceRepository,
@@ -63,7 +64,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<CommonSetting> commonSettingsRepository,
             IDBRepository<Project> projectsRepository,
             IMapper mapper,
-            IConfiguration configuration
+            IConfiguration configuration,
+            ISyncForIntegrations syncForIntegrations
            )
         {
             _authServices = authServices;
@@ -87,11 +89,20 @@ namespace Avalia.Urdal.API.Services
             _projectsRepository = projectsRepository;
             _mapper = mapper;
             _configuration = configuration;
+            _syncForIntegrations = syncForIntegrations;
         }
 
         public Invoice CreateInvoiceFromOrderOverview(int order_id, bool include_hours_and_products, List<int> specificOrderLines, int customerId)
         {
             include_hours_and_products = true;//#8455 always consider the hours and products
+
+            //check if any invoice exists without in sync with integrations
+            //var invoicesWithoutSyncAvailable = _syncForIntegrations.NotSyncedInvoiceExists();
+            //if (invoicesWithoutSyncAvailable)
+            //{
+            //    throw new Exception("Action not allowed! Invoices not in sync with Tripletex found");
+            //}
+
             if (!CanCreateInvoice(order_id))
             {
                 throw new Exception("No items found to create invoice.");
