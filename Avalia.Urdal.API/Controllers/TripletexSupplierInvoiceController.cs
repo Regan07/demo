@@ -5,6 +5,7 @@ using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Newtonsoft.Json;
@@ -21,8 +22,11 @@ namespace Avalia.Urdal.API.Controllers
     {
 
         private readonly IDBRepository<TripletexSupplierInvoice> _commonManipulations;
-        public TripletexSupplierInvoiceController(IDBRepository<TripletexSupplierInvoice> commonManipulations)
+        private readonly IHostingEnvironment _hostingEnvironment;
+        public TripletexSupplierInvoiceController(IDBRepository<TripletexSupplierInvoice> commonManipulations,
+            IHostingEnvironment hostingEnvironment)
         {
+            _hostingEnvironment = hostingEnvironment;
             _commonManipulations = commonManipulations;
         }
 
@@ -72,20 +76,24 @@ namespace Avalia.Urdal.API.Controllers
             return result;
         }
 
-        /*[HttpPost]
+        [HttpPost]
         [Route("get_supplier_invoice_preview/{tripletex_id}")]
         public ActionResult<InvoicePreviewModal> GetInvoicePreview(int tripletex_id,
-            [FromServices] ITripletexServices _tripletexServices)
+            [FromServices] IAuthServices authServices,
+            [FromServices] ITripletexServices tripletexServices)
         {
-            var tempPath = CommonHelper.GetTempFolderPath();
-            string filesLocation = tempPath + $"supplierinvoice_{tripletex_id}/";
-            if (!Directory.Exists(filesLocation))
+            var filePath = _hostingEnvironment.WebRootPath + "/SupplierInvoicePreview/" + authServices.GetDomain() + "/";
+            if (!Directory.Exists(filePath))
             {
-                Directory.CreateDirectory(filesLocation);
+                Directory.CreateDirectory(filePath);
             }
-            //Get AttachmentFiles
-            
+            filePath = filePath + $"supplierInvoice_{tripletex_id}.pdf";
+
+            tripletexServices.DownloadSupplierInoicePdf(filePath, tripletex_id);
+
             InvoicePreviewModal invoicePreviewModal = new InvoicePreviewModal();
+            invoicePreviewModal.Domain = authServices.GetDomain();
+            invoicePreviewModal.FileName = Path.GetFileName(filePath);
             return invoicePreviewModal;
         }
 
@@ -94,15 +102,15 @@ namespace Avalia.Urdal.API.Controllers
         public ActionResult<bool> DeleteInvoicePreview(string filename,
             [FromServices] IAuthServices authServices)
         {
-            var invoidePdfpreviewFilePath = _hostingEnvironment.WebRootPath + "/InvoicePreview/" + authServices.GetDomain() + "/";
-            if (!Directory.Exists(invoidePdfpreviewFilePath)) return true;
-            invoidePdfpreviewFilePath = invoidePdfpreviewFilePath + filename;
-            if (System.IO.File.Exists(invoidePdfpreviewFilePath))
+            var filePath = _hostingEnvironment.WebRootPath + "/InvoicePreview/" + authServices.GetDomain() + "/";
+            if (!Directory.Exists(filePath)) return true;
+            filePath = filePath + filename;
+            if (System.IO.File.Exists(filePath))
             {
-                System.IO.File.Delete(invoidePdfpreviewFilePath);
+                System.IO.File.Delete(filePath);
             }
             return true;
-        }*/
+        }
 
     }
 }
