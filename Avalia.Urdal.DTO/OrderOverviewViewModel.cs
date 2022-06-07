@@ -74,5 +74,7 @@ namespace Avalia.Urdal.DTO
         public string CreatedByInitial { get; set; }
         public string ModifiedByInitial { get; set; }
         public string UnitName { get; set; }
+        public int? Supplier_InvoiceId { get; set; }
+        public string Supplier_InvoiceNumber { get; set; }
     }
 }

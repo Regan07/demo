@@ -1,0 +1,61 @@
+﻿ALTER PROCEDURE [dbo].[P_GetOrderOverview]
+	-- Add the parameters for the stored procedure here
+	@order_id int
+AS
+BEGIN
+	-- SET NOCOUNT ON added to prevent extra result sets from
+	-- interfering with SELECT statements.
+	SET NOCOUNT ON;
+
+    -- Insert statements for procedure here
+	SELECT 
+	OrderOverview.Id,
+	OrderOverview.Order_Id,
+	OrderOverview.Entry_Type,
+	OrderOverview.Entry_Id,
+	OrderOverview.Number,
+	OrderOverview.Description,
+	OrderOverview.Qty,
+	OrderOverview.To_Invoice,
+	OrderOverview.Net_Price,
+	OrderOverview.Base_Price,
+	OrderOverview.Unit_Id,
+	OrderOverview.Discount,
+	OrderOverview.Vat,
+	OrderOverview.Sum_Ex_Vat,
+	OrderOverview.Price,
+	OrderOverview.Cost,
+	OrderOverview.DB,
+	OrderOverview.DG,
+	OrderOverview.Invoice_Id,
+	OrderOverview.Is_Excluded,
+	OrderOverview.Order_Index,
+	OrderOverview.Comments,
+	OrderOverview.Is_Parent_Row,
+	OrderOverview.Parent_Row,
+	OrderOverview.Is_Akonto,
+	OrderOverview.Entered_Qty,
+	OrderOverview.Is_Hour_Or_UsedProduct,
+	OrderOverview.Color,
+	Invoice.Number as Invoiced,
+	OrderOverview.Created_By,
+	OrderOverview.Created_On,
+	OrderOverview.Modified_By,
+	OrderOverview.Modified_On,
+	OrderOverview.Invoice_Item_Id,
+	OrderOverview.Product_Id,
+	OrderOverview.Is_Rate,
+	OrderOverview.IsTaxRow,
+	OrderOverview.Supplier_InvoiceId,
+	OrderOverview.Supplier_InvoiceNumber,
+	OrderOverview.RelatedTaxProductRowId,
+	CreatedUser.Initial as CreatedByInitial,
+	ModifiedUser.Initial as ModifiedByInitial,
+	ProductUnit.Name UnitName
+	FROM OrderOverview 
+	LEFT JOIN Invoice ON OrderOverview.Invoice_Id = Invoice.Id
+	LEFT JOIN [User] CreatedUser ON CreatedUser.Id = OrderOverview.Created_By
+	LEFT JOIN [User] ModifiedUser ON ModifiedUser.Id = OrderOverview.Modified_By
+	LEFT JOIN ProductUnit ON OrderOverview.Unit_Id = ProductUnit.Id
+	where OrderOverview.Order_Id = @order_id order by OrderOverview.Order_Index asc
+END
