@@ -1779,7 +1779,7 @@ namespace Avalia.Urdal.API.Services
 
                 var tripletexOrderWithLines = _mapper.Map<TripletexOrderWithOrderLines>(tripletexOrder);
 
-                var orderProducts = _orderMaterialRepository.GetMultiple(x => x.Order_Id == orderObj.Id && x.Invoice_Id == invoice.Id && x.Tripletex_Id == null);
+                var orderProducts = _orderMaterialRepository.GetMultiple(x =>  x.Invoice_Id == invoice.Id && x.Tripletex_Id == null);//x.Order_Id == orderObj.Id &&
                 var orderLines = new List<TripletexOrderLine>();
                 var allProducts = _productsRepository.GetAll();
                 var vatTypes = GetTripletexEntities<TripletexVatType>(tripletexConfiguration.Api_Url + "/ledger/vatType");
