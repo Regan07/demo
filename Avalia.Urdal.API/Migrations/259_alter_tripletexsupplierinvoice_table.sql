@@ -1,6 +1,6 @@
 ﻿Alter table TripletexSupplierInvoice
 Add
 	SupplierId int,
-	Amount int,
-	AmountExcludingVat int,
+	Amount float,
+	AmountExcludingVat float,
 	OrderId int;

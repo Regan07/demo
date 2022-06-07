@@ -824,9 +824,10 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string InvoiceNumber { get; set; }
         public virtual string InvoiceDate { get; set; }
         public virtual int? ProjectId { get; set; }
-        public virtual int? Amount { get; set; }
-        public virtual int? AmountExcludingVat { get; set; }
+        public virtual float? Amount { get; set; }
+        public virtual float? AmountExcludingVat { get; set; }
         public virtual int? OrderId { get; set; }
+        public virtual int? SupplierId { get; set; }
     }
 
     /// <summary>
@@ -1748,6 +1749,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsHourlyBased { get; set; }
         public virtual float? HourCostPrice { get; set; }
         public virtual float? HourSalePrice { get; set; }
+        public virtual bool? IsMainOrder { get; set; }
     }
 
     /// <summary>

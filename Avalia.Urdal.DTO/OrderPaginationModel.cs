@@ -31,6 +31,7 @@ namespace Avalia.Urdal.DTO
         public int Is_My_Order_Or_UnAssigned { get; set; }//1-myorder, 2-unassigned,
         public int? Total { get; set; }
         public int? NewSupplierInvoicesCount { get; set; }
+        public int? Project_Id { get; set; }
     }
 
     public class OrderPaginationModelWithCompleted : OrderPaginationModel

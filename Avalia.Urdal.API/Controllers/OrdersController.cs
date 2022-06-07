@@ -1101,6 +1101,7 @@ namespace Avalia.Urdal.API.Controllers
             var hasChecklistOnExisting = obj.ChecklistDefaultId != null && obj.ChecklistDefaultId > 0;
             if (obj != null)
             {
+                var oldProjectId = obj.Project_Id;
                 bool eventOccuresOnSpecificDay = obj.OccurOnSpecificDays ?? false;
 
                 order.Number = obj.Number;
@@ -1244,6 +1245,15 @@ namespace Avalia.Urdal.API.Controllers
                     newObj.UserWhoChangedToControlled = userId;
                 }
 
+                // when project is updated, we have to remove the isMainOrderFlag
+                if (oldProjectId != null)
+                {
+                    if (newObj.Project_Id == null || newObj.Project_Id != oldProjectId)
+                    {
+                        newObj.IsMainOrder = false;
+                    }
+                }
+
                 var updatedObj = _dBRepository.Update(newObj);
 
                 // send order status to project leader
@@ -1261,6 +1271,28 @@ namespace Avalia.Urdal.API.Controllers
                 return NotFound();
             }
         }
+
+        [HttpPost]
+        [Route("set_as_main_order/{project_id}/{order_id}")]
+        public ActionResult<ResultBase> SetAsMainCustomer(int project_id, int order_id)//Building id
+        {
+            try
+            {
+                var existingRecords = _dBRepository.GetMultiple(x => x.Project_Id == project_id);
+                foreach (var item in existingRecords)
+                {
+                    item.IsMainOrder = item.Id == order_id ? true : false;
+                    
+                    _dBRepository.Update(item);
+                }
+                return new ResultBase { status = true, errorCode = 0, errorMessage = "saved" };
+            }
+            catch (Exception ex)
+            {
+                return new ResultBase { status = false, errorCode = 1, errorMessage = ex.Message };
+            }
+        }
+
         [HttpPost]
         [Route("order_sharePoint_folders_create/{id}")]
         public bool OrderSharePointFoldersSync(int id)
