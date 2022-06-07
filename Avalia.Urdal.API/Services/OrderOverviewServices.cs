@@ -348,6 +348,8 @@ namespace Avalia.Urdal.API.Services
                     }
                     orderOverview.Order_Id = (int)orderProduct.OrderId;
                     orderOverview.Entry_Id = orderProduct.Id;
+                    orderOverview.Supplier_InvoiceNumber = orderProduct.Supplier_InvoiceNumber;
+                    orderOverview.Supplier_InvoiceId = orderProduct.Supplier_InvoiceId;
                     orderOverview.Entry_Type = Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT;
                     var productObj = _productsRepository.GetSingle(x => x.Id == orderProduct.ProductId);
                     decimal productTax = 0;
@@ -393,23 +395,25 @@ namespace Avalia.Urdal.API.Services
                     orderOverview.To_Invoice = (decimal)orderProduct.Qty;
                     orderOverview.Net_Price = orderProduct.Cost != null ? (decimal)orderProduct.Cost : 0;
                     orderOverview.Base_Price = orderProduct.Price != null ? (decimal)orderProduct.Price : 0;
-                    //if it is not a rate then set discount #8869
-                    if (orderOverview.Is_Rate == null || !(bool)orderOverview.Is_Rate)
-                    {
-                        var customerObj = getInvoiceCustomer(orderOverview.Order_Id);
-                        if (customerObj.Supply_Discount_Rate != null)
-                        {
-                            orderOverview.Discount = (decimal)customerObj.Supply_Discount_Rate;
-                        }
-                        else
-                        {
-                            orderOverview.Discount = 0;
-                        }
-                    }
-                    else
-                    {
-                        orderOverview.Discount = 0;
-                    }
+
+                    orderOverview.Discount = orderProduct.Discount ?? 0;//7.6.2022 changed discount setting as per #15053
+                    ////if it is not a rate then set discount #8869
+                    //if (orderOverview.Is_Rate == null || !(bool)orderOverview.Is_Rate)
+                    //{
+                    //    var customerObj = getInvoiceCustomer(orderOverview.Order_Id);
+                    //    if (customerObj.Supply_Discount_Rate != null)
+                    //    {
+                    //        orderOverview.Discount = (decimal)customerObj.Supply_Discount_Rate;
+                    //    }
+                    //    else
+                    //    {
+                    //        orderOverview.Discount = 0;
+                    //    }
+                    //}
+                    //else
+                    //{
+                    //    orderOverview.Discount = 0;
+                    //}
                     orderOverview.Cost = orderOverview.Qty * orderOverview.Net_Price;
 
                     decimal salePrice = orderOverview.Base_Price ?? 0;

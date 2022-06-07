@@ -24,4 +24,9 @@ namespace Avalia.Urdal.API.Models
         public bool keep_for_further_invoicing { get; set; }
         public bool delete_only_parent_row { get; set; }
     }
+    public class InvoicePreviewModal
+    {
+        public string Domain { get; set; }
+        public string FileName { get; set; }
+    }
 }
