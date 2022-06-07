@@ -824,6 +824,9 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string InvoiceNumber { get; set; }
         public virtual string InvoiceDate { get; set; }
         public virtual int? ProjectId { get; set; }
+        public virtual int? Amount { get; set; }
+        public virtual int? AmountExcludingVat { get; set; }
+        public virtual int? OrderId { get; set; }
     }
 
     /// <summary>
