@@ -1983,6 +1983,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? Supplier_Id { get; set; }
         public virtual float? Cost { get; set; }
         public virtual string Comments { get; set; }
+        public virtual decimal? Discount { get; set; }
     }
 
     /// <summary>
