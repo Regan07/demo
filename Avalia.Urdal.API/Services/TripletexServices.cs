@@ -1765,21 +1765,11 @@ namespace Avalia.Urdal.API.Services
                 {
                     //set the same invoice number as the order number
                     tripletexOrder.number = invoice.Number.Value.ToString();
-
-                    if(invoice.Number == 30135)
-                    {
-                        tripletexOrder.number = "30129";
-                    }
-
-                    if(invoice.Number == 30136)
-                    {
-                        tripletexOrder.number = "30130";
-                    }
                 }
 
                 var tripletexOrderWithLines = _mapper.Map<TripletexOrderWithOrderLines>(tripletexOrder);
 
-                var orderProducts = _orderMaterialRepository.GetMultiple(x =>  x.Invoice_Id == invoice.Id && x.Tripletex_Id == null);//x.Order_Id == orderObj.Id &&
+                var orderProducts = _orderMaterialRepository.GetMultiple(x => x.Order_Id == orderObj.Id && x.Invoice_Id == invoice.Id && x.Tripletex_Id == null);
                 var orderLines = new List<TripletexOrderLine>();
                 var allProducts = _productsRepository.GetAll();
                 var vatTypes = GetTripletexEntities<TripletexVatType>(tripletexConfiguration.Api_Url + "/ledger/vatType");
