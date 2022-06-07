@@ -280,19 +280,21 @@ namespace Avalia.Urdal.API.Controllers
                     for (int i = 0; i <= totalDays; i++)
                     {
                         var date = tmpStartDate.AddDays(i);
-
+                        var newHour = CommonHelper.Clone(item);
+                        newHour.Start_Date = Convert.ToDateTime(string.Format("{0: dd-MMM-yyyy}", date) + ' ' + string.Format("{0: HH:mm}", tmpStartDate));
+                        newHour.End_Date = Convert.ToDateTime($"{string.Format("{0: dd-MMM-yyyy}", date)} {string.Format("{0: HH:mm}", tmpEndDate)}");
+                        
                         if (!(date.DayOfWeek == DayOfWeek.Saturday || date.DayOfWeek == DayOfWeek.Sunday))
                         {
-                            var newHour = CommonHelper.Clone(item);
-                            
-                            newHour.Start_Date = Convert.ToDateTime(string.Format("{0: dd-MMM-yyyy}", date) + ' ' + string.Format("{0: HH:mm}", tmpStartDate));
-                            newHour.End_Date = Convert.ToDateTime($"{string.Format("{0: dd-MMM-yyyy}", date)} {string.Format("{0: HH:mm}", tmpEndDate)}");
-
                             newHour.Amount = newHour.Amount / bussines_days;
                             newHour.Break_Hr = item.Break_Hr / bussines_days;
 
-                            results.Add(newHour);
+                        } else
+                        {
+                            newHour.Amount = 0;
+                            newHour.Break_Hr = 0;
                         }
+                        results.Add(newHour);
                     }
                 }
                 else
