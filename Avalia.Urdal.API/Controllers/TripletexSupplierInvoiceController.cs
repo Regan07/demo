@@ -82,18 +82,19 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IAuthServices authServices,
             [FromServices] ITripletexServices tripletexServices)
         {
-            var filePath = _hostingEnvironment.WebRootPath + "/SupplierInvoicePreview/" + authServices.GetDomain() + "/";
+            var domain = authServices.GetDomain();
+            var filePath = _hostingEnvironment.WebRootPath + "/SupplierInvoicePreview/" + domain + "/";
             if (!Directory.Exists(filePath))
             {
                 Directory.CreateDirectory(filePath);
             }
             filePath = filePath + $"supplierInvoice_{tripletex_id}.pdf";
 
-            tripletexServices.DownloadSupplierInoicePdf(filePath, tripletex_id);
+            var outputfile = tripletexServices.DownloadSupplierInoicePdf(filePath, tripletex_id);
 
             InvoicePreviewModal invoicePreviewModal = new InvoicePreviewModal();
-            invoicePreviewModal.Domain = authServices.GetDomain();
-            invoicePreviewModal.FileName = Path.GetFileName(filePath);
+            invoicePreviewModal.Domain = domain;
+            invoicePreviewModal.FileName = !string.IsNullOrEmpty(outputfile) ? Path.GetFileName(filePath) : string.Empty;
             return invoicePreviewModal;
         }
 
