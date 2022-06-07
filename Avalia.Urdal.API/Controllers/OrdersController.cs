@@ -1101,6 +1101,7 @@ namespace Avalia.Urdal.API.Controllers
             var hasChecklistOnExisting = obj.ChecklistDefaultId != null && obj.ChecklistDefaultId > 0;
             if (obj != null)
             {
+                var oldProjectId = obj.Project_Id;
                 bool eventOccuresOnSpecificDay = obj.OccurOnSpecificDays ?? false;
 
                 order.Number = obj.Number;
@@ -1242,6 +1243,15 @@ namespace Avalia.Urdal.API.Controllers
                 if (newObj.Status == Constants.CUSTOMER_ORDER_STATE_CONTROLLED)
                 {
                     newObj.UserWhoChangedToControlled = userId;
+                }
+
+                // when project is updated, we have to remove the isMainOrderFlag
+                if (oldProjectId != null)
+                {
+                    if (newObj.Project_Id == null || newObj.Project_Id != oldProjectId)
+                    {
+                        newObj.IsMainOrder = false;
+                    }
                 }
 
                 var updatedObj = _dBRepository.Update(newObj);

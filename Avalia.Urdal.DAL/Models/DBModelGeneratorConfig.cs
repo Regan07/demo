@@ -827,6 +827,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual float? Amount { get; set; }
         public virtual float? AmountExcludingVat { get; set; }
         public virtual int? OrderId { get; set; }
+        public virtual int? SupplierId { get; set; }
     }
 
     /// <summary>
