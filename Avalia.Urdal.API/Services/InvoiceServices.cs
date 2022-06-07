@@ -97,11 +97,11 @@ namespace Avalia.Urdal.API.Services
             include_hours_and_products = true;//#8455 always consider the hours and products
 
             //check if any invoice exists without in sync with integrations
-            //var invoicesWithoutSyncAvailable = _syncForIntegrations.NotSyncedInvoiceExists();
-            //if (invoicesWithoutSyncAvailable)
-            //{
-            //    throw new Exception("Action not allowed! Invoices not in sync with Tripletex found");
-            //}
+            var invoicesWithoutSyncAvailable = _syncForIntegrations.NotSyncedInvoiceExists();
+            if (invoicesWithoutSyncAvailable)
+            {
+                throw new Exception("Action not allowed! Invoices found that are not in sync with Tripletex.");
+            }
 
             if (!CanCreateInvoice(order_id))
             {
