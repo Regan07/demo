@@ -1894,6 +1894,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? RelatedTaxProductRowId { get; set; }
         public virtual string Tripletex_Id { get; set; }
         public virtual string Tripletex_Url { get; set; }
+        public virtual int? Supplier_InvoiceId { get; set; }
+        public virtual string Supplier_InvoiceNumber { get; set; }
     }
 
     /// <summary>
@@ -1989,6 +1991,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual float? Cost { get; set; }
         public virtual string Comments { get; set; }
         public virtual decimal? Discount { get; set; }
+        public virtual int? Supplier_InvoiceId { get; set; }
+        public virtual string Supplier_InvoiceNumber { get; set; }
     }
 
     /// <summary>
