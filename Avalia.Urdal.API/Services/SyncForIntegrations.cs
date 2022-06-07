@@ -24,6 +24,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<WorkType> _workTypesRepository;
         private readonly IDBRepository<CustomerAddress> _customerAddressRepository;
         private readonly IDBRepository<Project> _projectsRepository;
+        private readonly IDBRepository<Invoice> _invoicesRepository;
 
         public SyncForIntegrations(IConfiguration configuration,
             ITripletexServices tripletexServices,
@@ -36,7 +37,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<InvoiceItem> invoiceItemsRepository,
             IDBRepository<WorkType> workTypesRepository,
             IDBRepository<CustomerAddress> customerAddressRepository,
-            IDBRepository<Project> projectsRepository)
+            IDBRepository<Project> projectsRepository,
+            IDBRepository<Invoice> invoicesRepository)
         {
             _configuration = configuration;
 
@@ -64,6 +66,7 @@ namespace Avalia.Urdal.API.Services
             _workTypesRepository = workTypesRepository;
             _customerAddressRepository = customerAddressRepository;
             _projectsRepository = projectsRepository;
+            _invoicesRepository = invoicesRepository;
         }
 
         #region Customer
@@ -537,6 +540,19 @@ namespace Avalia.Urdal.API.Services
                 }
             }
             return invoice;
+        }
+
+        public bool NotSyncedInvoiceExists()
+        {
+            if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
+            {
+                var invoices = _invoicesRepository.GetMultiple(x => x.Number != null && x.Number > 0 && string.IsNullOrEmpty(x.Tripletex_Id));
+                if(invoices != null && invoices.Count > 0)
+                {
+                    return true;
+                }
+            }
+            return false;
         }
 
         #endregion

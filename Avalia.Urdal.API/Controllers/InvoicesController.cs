@@ -381,7 +381,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("manually_sync_invoice_to_tripletex/{id}")]
-        public ActionResult<bool> ManuallySyncInvoiceToTripletex(int id)
+        public ActionResult<Invoice> ManuallySyncInvoiceToTripletex(int id)
         {
             var invoiceObj = _dBRepository.GetById(id);
             if(invoiceObj != null)
@@ -392,7 +392,7 @@ namespace Avalia.Urdal.API.Controllers
                 }
 
                 invoiceObj = _syncForIntegrations.SyncInvoice(invoiceObj);
-                return true;
+                return invoiceObj;
             }
             else
             {
