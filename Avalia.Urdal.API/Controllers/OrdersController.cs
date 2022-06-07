@@ -1263,7 +1263,7 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
-        [Route("set_as_main_suborder/{project_id}/{order_id}")]
+        [Route("set_as_main_order/{project_id}/{order_id}")]
         public ActionResult<ResultBase> SetAsMainCustomer(int project_id, int order_id)//Building id
         {
             try
@@ -1271,7 +1271,7 @@ namespace Avalia.Urdal.API.Controllers
                 var existingRecords = _dBRepository.GetMultiple(x => x.Project_Id == project_id);
                 foreach (var item in existingRecords)
                 {
-                    item.Is_Main_Suborder = item.Id == order_id ? true : false;
+                    item.IsMainOrder = item.Id == order_id ? true : false;
                     
                     _dBRepository.Update(item);
                 }
