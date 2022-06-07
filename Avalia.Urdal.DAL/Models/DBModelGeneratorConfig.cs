@@ -534,6 +534,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? Has1881Lookup { get; set; }
         public virtual int? TotalRequestMadeFor1881 { get; set; }
         public virtual int? HourEnterStyle { get; set; }
+        public virtual bool? Make_Project_Field_Required { get; set; }
     }
 
     /// <summary>
@@ -823,6 +824,10 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string InvoiceNumber { get; set; }
         public virtual string InvoiceDate { get; set; }
         public virtual int? ProjectId { get; set; }
+        public virtual float? Amount { get; set; }
+        public virtual float? AmountExcludingVat { get; set; }
+        public virtual int? OrderId { get; set; }
+        public virtual int? SupplierId { get; set; }
     }
 
     /// <summary>
@@ -1744,6 +1749,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsHourlyBased { get; set; }
         public virtual float? HourCostPrice { get; set; }
         public virtual float? HourSalePrice { get; set; }
+        public virtual bool? IsMainOrder { get; set; }
     }
 
     /// <summary>
@@ -1982,6 +1988,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? Supplier_Id { get; set; }
         public virtual float? Cost { get; set; }
         public virtual string Comments { get; set; }
+        public virtual decimal? Discount { get; set; }
     }
 
     /// <summary>

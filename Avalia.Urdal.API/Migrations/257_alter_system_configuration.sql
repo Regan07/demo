@@ -1,0 +1,3 @@
+﻿Alter table SystemConfiguration
+Add
+	Make_Project_Field_Required bit
