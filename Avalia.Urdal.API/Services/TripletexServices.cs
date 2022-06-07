@@ -1765,6 +1765,16 @@ namespace Avalia.Urdal.API.Services
                 {
                     //set the same invoice number as the order number
                     tripletexOrder.number = invoice.Number.Value.ToString();
+
+                    if(invoice.Number == 30135)
+                    {
+                        tripletexOrder.number = "30129";
+                    }
+
+                    if(invoice.Number == 30136)
+                    {
+                        tripletexOrder.number = "30130";
+                    }
                 }
 
                 var tripletexOrderWithLines = _mapper.Map<TripletexOrderWithOrderLines>(tripletexOrder);
