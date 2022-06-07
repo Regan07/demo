@@ -379,6 +379,27 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
+        [HttpPost]
+        [Route("manually_sync_invoice_to_tripletex/{id}")]
+        public ActionResult<bool> ManuallySyncInvoiceToTripletex(int id)
+        {
+            var invoiceObj = _dBRepository.GetById(id);
+            if(invoiceObj != null)
+            {
+                if (!string.IsNullOrEmpty(invoiceObj.Tripletex_Id))
+                {
+                    throw new Exception("The invoice is already synced to Tripletex");
+                }
+
+                invoiceObj = _syncForIntegrations.SyncInvoice(invoiceObj);
+                return true;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
         [HttpPut]
         [Route("update_reminder_dates/{id}")]
         public ActionResult<bool> UpdateReminder(int id, Invoice invoice)
