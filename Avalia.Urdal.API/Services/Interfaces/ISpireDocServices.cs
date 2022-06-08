@@ -6,6 +6,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
     {
         List<string> ExtractPlaceHolders(string docPath);
         void ReplaceDocPlaceholdersWithValues(string docPath, Dictionary<string, object> properties);
+        void ReplacePdfPlaceholdersWithValues(string pdfPath, Dictionary<string, object> properties);
         string ConvertFileToPdf(string filePath, string pdfPath);
     }
 }
