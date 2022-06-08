@@ -13,6 +13,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Net;
+using System.Net.Http;
 using System.Runtime.Serialization.Json;
 using System.Text;
 using System.Threading;
@@ -1922,6 +1923,33 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
+        public string DownloadSupplierInoicePdf(string filePath, int invoiceId)
+        {
+            string url = $"{tripletexConfiguration.Api_Url}/supplierInvoice/{invoiceId}/pdf";
+            var token = GetSessionToken(0);
+            if (string.IsNullOrEmpty(token))
+            {
+                throw new Exception("Tripletex authentication failed!");
+            }
+
+            try
+            {
+                using (var httpClient = new HttpClient())
+                {
+                    httpClient.DefaultRequestHeaders.Add("Authorization", $"Basic {token}");
+                    byte[] bytes = httpClient.GetByteArrayAsync(url).Result;
+                    System.IO.File.WriteAllBytes(filePath, bytes);
+                    System.IO.Path.GetFileName(filePath);
+                }
+            } catch
+            {
+                return null;
+            }
+
+
+            return filePath;
+        }
+
         private List<T> getRecordsFromTripletex<T>(string token, string url, int from, int count, List<T> records)
         {
             string curUrl = url + $"/?from={from}&count={count}";
@@ -2148,6 +2176,7 @@ namespace Avalia.Urdal.API.Services
                 throw new Exception("Tripletex error: " + errorMsg);
             }
         }
+
        
     }
 }

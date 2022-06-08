@@ -120,16 +120,14 @@ namespace Avalia.Urdal.API.HoursReport
                     Color colFromHexForSum = System.Drawing.ColorTranslator.FromHtml("#ffbac0");//#40e0d0
                     sumCell.Style.Fill.PatternType = ExcelFillStyle.Solid;
                     sumCell.Style.Fill.BackgroundColor.SetColor(colFromHexForSum);
-                    var sumTextCell = worksheet.Cells[$"A{row}:C{row}"];
+                    var sumTextCell = worksheet.Cells[$"A{row}:D{row}"];
                     sumTextCell.Merge = true;
                     sumTextCell.Value = "Sum";
-                    var sumValueCell = worksheet.Cells[$"D{row}:G{row}"];
-                    sumValueCell.Merge = true;
                     var sumVal = Math.Round(item.Hours.Sum(x => x.Amount) ?? 0, 2);
                     if (sumVal != 0)
                     {
-                        sumValueCell.Value = sumVal;
-                        sumValueCell.Style.Numberformat.Format = "# ###.00";
+                        worksheet.Cells[$"E{row}"].Value = sumVal;
+                        worksheet.Cells[$"E{row}"].Style.Numberformat.Format = "# ###.00";
                     }
 
                 }

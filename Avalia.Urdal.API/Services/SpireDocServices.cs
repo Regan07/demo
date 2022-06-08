@@ -4,6 +4,7 @@ using OfficeOpenXml;
 using Spire.Doc;
 using Spire.Doc.Documents;
 using Spire.Pdf;
+using Spire.Pdf.General.Find;
 using Spire.Pdf.Graphics;
 using System;
 using System.Collections.Generic;
@@ -136,6 +137,51 @@ namespace Avalia.Urdal.API.Services
             //    .ToList();
 
             return placeHolders;
+        }
+
+        public void ReplacePdfPlaceholdersWithValues(string pdfPath, Dictionary<string, object> properties)
+        {
+            string rootPath = Directory.GetParent(_hostingEnvironment.WebRootPath).FullName;
+            Spire.License.LicenseProvider.SetLicenseFileFullPath(rootPath + "/license.elic.xml");
+
+            PdfDocument doc = new PdfDocument();
+            doc.LoadFromFile(pdfPath);
+
+            foreach (var item in properties)
+            {
+                var index = 0;
+                foreach (var page in doc.Pages)
+                {
+                    var findText = "{" + item.Key + "}";
+                    var newText = item.Value != null ? item.Value.ToString() : string.Empty;
+                    PdfPageBase pageObj = doc.Pages[index];
+
+                    PdfTextFindCollection collection = pageObj.FindText(findText, TextFindParameter.IgnoreCase);
+                    //Creates a brush
+                    PdfBrush brush = new PdfSolidBrush(Color.Black);
+                    //Defines a font
+
+                    RectangleF rec;
+                    foreach (PdfTextFind find in collection.Finds)
+                    {
+                        var fontProps = find.OriginalFontName.Split("+");
+                        var fontName = fontProps[1];
+                        // Gets the bound of the found text in page
+                        rec = find.Bounds;
+                        PdfTrueTypeFont font = new PdfTrueTypeFont(new Font(fontName, 12f, FontStyle.Regular));
+                        float sub = (font.Height - rec.Height) / 2;
+                        rec.Height = font.Height;
+                        rec.Y = rec.Y - sub;
+                        pageObj.Canvas.DrawRectangle(PdfBrushes.White, rec);
+                        pageObj.Canvas.DrawString(newText, font, brush, rec);
+                    }
+
+                    index++;
+
+                }
+            }
+
+            doc.SaveToFile(pdfPath);
         }
 
         public void ReplaceDocPlaceholdersWithValues(string docPath, Dictionary<string, object> properties)

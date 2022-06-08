@@ -379,6 +379,27 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
+        [HttpPost]
+        [Route("manually_sync_invoice_to_tripletex/{id}")]
+        public ActionResult<Invoice> ManuallySyncInvoiceToTripletex(int id)
+        {
+            var invoiceObj = _dBRepository.GetById(id);
+            if(invoiceObj != null)
+            {
+                if (!string.IsNullOrEmpty(invoiceObj.Tripletex_Id))
+                {
+                    throw new Exception("The invoice is already synced to Tripletex");
+                }
+
+                invoiceObj = _syncForIntegrations.SyncInvoice(invoiceObj);
+                return invoiceObj;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
         [HttpPut]
         [Route("update_reminder_dates/{id}")]
         public ActionResult<bool> UpdateReminder(int id, Invoice invoice)
@@ -788,6 +809,10 @@ namespace Avalia.Urdal.API.Controllers
             }
             var domain = authServices.GetDomain();
             var invoidePdfpreviewFilePath = _hostingEnvironment.WebRootPath + "/InvoicePreview/" + authServices.GetDomain() + "/";
+
+            // Delete 2 days before created files
+            CommonHelper.DeleteTempFiles(invoidePdfpreviewFilePath, DateTime.Now.AddDays(-2), null);
+
             if (!Directory.Exists(invoidePdfpreviewFilePath))
             {
                 Directory.CreateDirectory(invoidePdfpreviewFilePath);

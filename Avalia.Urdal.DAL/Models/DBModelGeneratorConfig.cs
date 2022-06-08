@@ -461,6 +461,19 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the HourAddition table.
+    /// </summary>
+    [Table("HourAddition", Schema = "dbo")]
+    public partial class HourAddition
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual bool IsActive { get; set; }
+        public virtual string Name { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the WorkType table.
     /// </summary>
     [Table("WorkType", Schema = "dbo")]
@@ -534,6 +547,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? Has1881Lookup { get; set; }
         public virtual int? TotalRequestMadeFor1881 { get; set; }
         public virtual int? HourEnterStyle { get; set; }
+        public virtual bool? Make_Project_Field_Required { get; set; }
     }
 
     /// <summary>
@@ -823,6 +837,10 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string InvoiceNumber { get; set; }
         public virtual string InvoiceDate { get; set; }
         public virtual int? ProjectId { get; set; }
+        public virtual float? Amount { get; set; }
+        public virtual float? AmountExcludingVat { get; set; }
+        public virtual int? OrderId { get; set; }
+        public virtual int? SupplierId { get; set; }
     }
 
     /// <summary>
@@ -1417,6 +1435,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? Salary_Approved_By { get; set; }
         public virtual DateTime? Salary_Approved_At { get; set; }
         public virtual bool? IsAddedToOverview { get; set; }
+        public virtual string HourAdditions { get; set; }
     }
 
     /// <summary>
@@ -1744,6 +1763,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsHourlyBased { get; set; }
         public virtual float? HourCostPrice { get; set; }
         public virtual float? HourSalePrice { get; set; }
+        public virtual bool? IsMainOrder { get; set; }
     }
 
     /// <summary>
@@ -1888,6 +1908,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? RelatedTaxProductRowId { get; set; }
         public virtual string Tripletex_Id { get; set; }
         public virtual string Tripletex_Url { get; set; }
+        public virtual int? Supplier_InvoiceId { get; set; }
+        public virtual string Supplier_InvoiceNumber { get; set; }
     }
 
     /// <summary>
@@ -1982,6 +2004,9 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? Supplier_Id { get; set; }
         public virtual float? Cost { get; set; }
         public virtual string Comments { get; set; }
+        public virtual decimal? Discount { get; set; }
+        public virtual int? Supplier_InvoiceId { get; set; }
+        public virtual string Supplier_InvoiceNumber { get; set; }
     }
 
     /// <summary>

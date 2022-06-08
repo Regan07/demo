@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using Avalia.Urdal.DAL.Models;
+using System.Collections.Generic;
 
 namespace Avalia.Urdal.API.Models
 {
@@ -295,5 +296,12 @@ namespace Avalia.Urdal.API.Models
         public const string EHF_STATE_SEND = "SEND";
         public const string EHF_STATE_SENT = "SENT";
         public const string EHF_STATE_SEND_FAILURE_RECIPIENT_NOT_FOUND = "SEND_FAILURE_RECIPIENT_NOT_FOUND";
+    }
+
+    public class TripletexSupplierInvoiceViewModel : TripletexSupplierInvoice
+    {
+        public string SupplierName { get; set; }
+        public string ProjectName { get; set; }
+        public List<Order> Orders { get; set; }
     }
 }
