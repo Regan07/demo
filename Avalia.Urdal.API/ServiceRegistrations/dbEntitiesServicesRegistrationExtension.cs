@@ -51,6 +51,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IDBRepository<Customer>, DBRepository<Customer>>();
             services.AddScoped<IPDOData<Customer>, PDOData<Customer>>();
 
+            services.AddScoped<IDBRepository<HourAddition>, DBRepository<HourAddition>>();
+            services.AddScoped<IPDOData<HourAddition>, PDOData<HourAddition>>();
+
             services.AddScoped<IDBRepository<Customer>, DBRepository<Customer>>();
             services.AddScoped<IPDOData<Customer>, PDOData<Customer>>();
 
