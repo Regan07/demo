@@ -158,15 +158,20 @@ namespace Avalia.Urdal.API.Services
 
                     PdfTextFindCollection collection = pageObj.FindText(findText, TextFindParameter.IgnoreCase);
                     //Creates a brush
-                    PdfBrush brush = new PdfSolidBrush(Color.DarkBlue);
+                    PdfBrush brush = new PdfSolidBrush(Color.Black);
                     //Defines a font
-                    PdfTrueTypeFont font = new PdfTrueTypeFont(new Font("Arial", 12f, FontStyle.Regular));
 
                     RectangleF rec;
                     foreach (PdfTextFind find in collection.Finds)
                     {
+                        var fontProps = find.OriginalFontName.Split("+");
+                        var fontName = fontProps[1];
                         // Gets the bound of the found text in page
                         rec = find.Bounds;
+                        PdfTrueTypeFont font = new PdfTrueTypeFont(new Font(fontName, 12f, FontStyle.Regular));
+                        float sub = (font.Height - rec.Height) / 2;
+                        rec.Height = font.Height;
+                        rec.Y = rec.Y - sub;
                         pageObj.Canvas.DrawRectangle(PdfBrushes.White, rec);
                         pageObj.Canvas.DrawString(newText, font, brush, rec);
                     }
