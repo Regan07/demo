@@ -51,7 +51,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("query")]
         public ActionResult<dynamic> Query(
             [FromServices] ITenantProvider tenantProvider,
-            [FromServices] IPDOData<AbsenceType> pDOData, PDOQuery query)//, Query query
+            [FromServices] IPDOData<HourAddition> pDOData, PDOQuery query)//, Query query
         {
             var result = pDOData.Run(tenantProvider.GetDBName(), query);
             return result;
