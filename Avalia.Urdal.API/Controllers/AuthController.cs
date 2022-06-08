@@ -160,7 +160,7 @@ namespace Avalia.Urdal.API.Controllers
                         throw new Exception($"Domain '{customerDomain}' is not allowed, please use your organization's domain.");
                     }
 
-                    var tenant = adminDBRepository.GetSingle(x => x.CustomerDomain == customerDomain);
+                    var tenant = adminDBRepository.GetSingle(x => x.CustomerDomain.ToLower() == customerDomain.ToLower());
                     if(tenant == null)
                     {
                         throw new Exception("No tenant found!");
