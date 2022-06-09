@@ -809,6 +809,10 @@ namespace Avalia.Urdal.API.Controllers
             }
             var domain = authServices.GetDomain();
             var invoidePdfpreviewFilePath = _hostingEnvironment.WebRootPath + "/InvoicePreview/" + authServices.GetDomain() + "/";
+
+            // Delete 2 days before created files
+            CommonHelper.DeleteTempFiles(invoidePdfpreviewFilePath, DateTime.Now.AddDays(-2), null);
+
             if (!Directory.Exists(invoidePdfpreviewFilePath))
             {
                 Directory.CreateDirectory(invoidePdfpreviewFilePath);

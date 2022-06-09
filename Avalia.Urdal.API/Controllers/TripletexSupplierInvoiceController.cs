@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Newtonsoft.Json;
+using System;
 using System.Collections.Generic;
 using System.IO;
 
@@ -82,18 +83,23 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IAuthServices authServices,
             [FromServices] ITripletexServices tripletexServices)
         {
-            var filePath = _hostingEnvironment.WebRootPath + "/SupplierInvoicePreview/" + authServices.GetDomain() + "/";
+            var domain = authServices.GetDomain();
+            var filePath = _hostingEnvironment.WebRootPath + "/SupplierInvoicePreview/" + domain + "/";
+            
+            // Delete 2 days before created files
+            CommonHelper.DeleteTempFiles(filePath, DateTime.Now.AddDays(-2), null);
+            
             if (!Directory.Exists(filePath))
             {
                 Directory.CreateDirectory(filePath);
             }
             filePath = filePath + $"supplierInvoice_{tripletex_id}.pdf";
 
-            tripletexServices.DownloadSupplierInoicePdf(filePath, tripletex_id);
+            var outputfile = tripletexServices.DownloadSupplierInoicePdf(filePath, tripletex_id);
 
             InvoicePreviewModal invoicePreviewModal = new InvoicePreviewModal();
-            invoicePreviewModal.Domain = authServices.GetDomain();
-            invoicePreviewModal.FileName = Path.GetFileName(filePath);
+            invoicePreviewModal.Domain = domain;
+            invoicePreviewModal.FileName = !string.IsNullOrEmpty(outputfile) ? Path.GetFileName(filePath) : string.Empty;
             return invoicePreviewModal;
         }
 
@@ -102,7 +108,7 @@ namespace Avalia.Urdal.API.Controllers
         public ActionResult<bool> DeleteInvoicePreview(string filename,
             [FromServices] IAuthServices authServices)
         {
-            var filePath = _hostingEnvironment.WebRootPath + "/InvoicePreview/" + authServices.GetDomain() + "/";
+            var filePath = _hostingEnvironment.WebRootPath + "/SupplierInvoicePreview/" + authServices.GetDomain() + "/";
             if (!Directory.Exists(filePath)) return true;
             filePath = filePath + filename;
             if (System.IO.File.Exists(filePath))

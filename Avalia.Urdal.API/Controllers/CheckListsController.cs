@@ -236,6 +236,8 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IHostingEnvironment hostingEnvironment,
             [FromServices] IAuthServices authServices,
             [FromServices] IPdfMergerServices pdfMergerServices,
+            [FromServices] ISpireDocServices spireDocServices,
+            [FromServices] ISharePointFolderServices sharePointFolderServices,
             [FromServices] IChecklistApiServices checklistApiServices,
             [FromServices] IChecklistPdfMappingServices checklistPdfMappingServices,
             [FromServices] IDBRepository<OrderChecklist> orderChecklistRepository,
@@ -246,6 +248,8 @@ namespace Avalia.Urdal.API.Controllers
         {
             int checklistTemplateId =  0;
             string checklistName = "checklist_export";
+            int moduleId = 0;
+            int recordId = 0;
             if (module == "order")
             {
                 var obj = orderChecklistRepository.GetSingle(x => x.Id == id);
@@ -253,6 +257,8 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     checklistName = obj.Name;
                     checklistTemplateId = obj.Checklist_Template_Id ?? 0;
+                    moduleId = 2;
+                    recordId = obj.Order_Id;
                 }
             } else if (module == "equipment")
             {
@@ -261,8 +267,12 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     checklistName = obj.Name;
                     checklistTemplateId = obj.Checklist_Template_Id ?? 0;
+                    moduleId = 3;
+                    recordId = obj.Equipment_Id;
                 }
             }
+
+            
 
 
             if (checklistTemplateId > 0)
@@ -305,7 +315,13 @@ namespace Avalia.Urdal.API.Controllers
                         string destMappedPdfPath = Path.Combine(filesLocation, checklistName + ".pdf");
 
                         destMappedPdfPath = checklistPdfMappingServices.MapChecklistToPdf(filePath, destMappedPdfPath, model.Fields);
-                        
+
+                        if (moduleId > 0)
+                        {
+                            var moduleFieldValues = sharePointFolderServices.GetSharepointModuleFieldValues(moduleId, recordId, new Dictionary<string, string>());
+                            spireDocServices.ReplacePdfPlaceholdersWithValues(destMappedPdfPath, moduleFieldValues);
+                        }
+
                         // merge two pdfs
                         string pdfPath = Path.Combine(CommonHelper.GetTempFolderPath(), checklistName + ".pdf");
                         pdfPath = pdfMergerServices.MergeDocuments(filesLocation, Path.GetFileName(pdfPath));

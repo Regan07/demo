@@ -1932,13 +1932,20 @@ namespace Avalia.Urdal.API.Services
                 throw new Exception("Tripletex authentication failed!");
             }
 
-            using (var httpClient = new HttpClient())
+            try
             {
-                httpClient.DefaultRequestHeaders.Add("Authorization", $"Basic {token}");
-                byte[] bytes = httpClient.GetByteArrayAsync(url).Result;
-                System.IO.File.WriteAllBytes(filePath, bytes);
-                System.IO.Path.GetFileName(filePath);
+                using (var httpClient = new HttpClient())
+                {
+                    httpClient.DefaultRequestHeaders.Add("Authorization", $"Basic {token}");
+                    byte[] bytes = httpClient.GetByteArrayAsync(url).Result;
+                    System.IO.File.WriteAllBytes(filePath, bytes);
+                    System.IO.Path.GetFileName(filePath);
+                }
+            } catch
+            {
+                return null;
             }
+
 
             return filePath;
         }

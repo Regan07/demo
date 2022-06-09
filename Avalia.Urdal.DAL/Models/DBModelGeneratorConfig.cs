@@ -461,6 +461,19 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the HourAddition table.
+    /// </summary>
+    [Table("HourAddition", Schema = "dbo")]
+    public partial class HourAddition
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual bool IsActive { get; set; }
+        public virtual string Name { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the WorkType table.
     /// </summary>
     [Table("WorkType", Schema = "dbo")]
@@ -1422,6 +1435,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? Salary_Approved_By { get; set; }
         public virtual DateTime? Salary_Approved_At { get; set; }
         public virtual bool? IsAddedToOverview { get; set; }
+        public virtual string HourAdditions { get; set; }
     }
 
     /// <summary>

@@ -1274,16 +1274,27 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("set_as_main_order/{project_id}/{order_id}")]
-        public ActionResult<ResultBase> SetAsMainCustomer(int project_id, int order_id)//Building id
+        public ActionResult<ResultBase> SetAsMainCustomer(int project_id, int order_id, bool ismain)
         {
             try
             {
                 var existingRecords = _dBRepository.GetMultiple(x => x.Project_Id == project_id);
-                foreach (var item in existingRecords)
+                if (ismain)
                 {
-                    item.IsMainOrder = item.Id == order_id ? true : false;
+                    foreach (var item in existingRecords)
+                    {
+                        item.IsMainOrder = item.Id == order_id ? true : false;
                     
-                    _dBRepository.Update(item);
+                        _dBRepository.Update(item);
+                    }
+                } else
+                {
+                    var oldObj = existingRecords.Find(x => x.Id == order_id);
+                    if (oldObj != null)
+                    {
+                        oldObj.IsMainOrder = false;
+                        _dBRepository.Update(oldObj);
+                    }
                 }
                 return new ResultBase { status = true, errorCode = 0, errorMessage = "saved" };
             }
