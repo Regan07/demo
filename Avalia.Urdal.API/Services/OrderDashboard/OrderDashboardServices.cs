@@ -64,9 +64,9 @@ namespace Avalia.Urdal.API.Services
 
                     orderDashboardResult.HoursData.Total_Hours = 0;
                     var orderHours = hours.FindAll(x => x.Order_Id == order.Id);
+                    orderDashboardResult.HoursData.HourAdditionsResult = new List<OrderDashboardHourAdditionsResult>();
                     if (orderHours.Count > 0)
                     {
-                        orderDashboardResult.HoursData.HourAdditionsResult = new List<OrderDashboardHourAdditionsResult>();
                         foreach(var orderHour in orderHours)
                         {
                             orderDashboardResult.HoursData.Total_Hours += orderHour.Amount ?? 0;
