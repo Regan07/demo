@@ -156,5 +156,18 @@ namespace Avalia.Urdal.API.Controllers
         {
             return _dashbaordCalenderService.ProjectResourceCalendarEventsByUser(startDate, endDate);
         }
+
+        [HttpGet]
+        [Route("get_order_dashboard_result")]
+        public ActionResult<List<OrderDashboardResult>> GetOrderDashboardResult(
+            [FromServices] IOrderDashboardServices orderDashboardServices, int order_id, int project_id)
+        {
+            if (order_id <= 0 || project_id <= 0)
+            {
+                return new List<OrderDashboardResult>();
+            }
+            var result = orderDashboardServices.GetOrderDashboardData(order_id, project_id);
+            return result;
+        }
     }
 }
