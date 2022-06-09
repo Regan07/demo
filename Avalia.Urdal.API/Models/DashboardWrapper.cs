@@ -45,6 +45,7 @@ namespace Avalia.Urdal.API.Models
     {
         public int OrderId { get; set; }
         public string OrderName { get; set; }
+        public int? OrderNumber { get; set; }
         public OrderDashboardHoursResult HoursData { get; set; }
     }
 

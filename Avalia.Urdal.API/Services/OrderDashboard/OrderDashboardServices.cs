@@ -59,6 +59,7 @@ namespace Avalia.Urdal.API.Services
                     var orderDashboardResult = new OrderDashboardResult();
                     orderDashboardResult.OrderId = order.Id;
                     orderDashboardResult.OrderName = order.Name;
+                    orderDashboardResult.OrderNumber = order.Number;
                     orderDashboardResult.HoursData = new OrderDashboardHoursResult();
 
                     orderDashboardResult.HoursData.Total_Hours = 0;
