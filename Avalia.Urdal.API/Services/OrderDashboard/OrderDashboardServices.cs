@@ -41,6 +41,7 @@ namespace Avalia.Urdal.API.Services
             if (order_id > 0)
             {
                 orderIds.Add(order_id);
+                projectOrders = _orderRepository.GetMultiple(x => x.Id == order_id);
             } else if (project_id > 0)
             {
                 projectOrders = _orderRepository.GetMultiple(x => x.Project_Id == project_id);
@@ -92,6 +93,8 @@ namespace Avalia.Urdal.API.Services
                             }
                         } 
                     }
+
+                    result.Add(orderDashboardResult);
                 }
             }
 
