@@ -125,7 +125,7 @@ namespace Avalia.Urdal.API.Controllers
                     result.InvoiceSetByName = invoiceSetByUserObj.Name;
                 }
 
-
+                result.HourAdditions = obj.HourAdditions;
 
                 return result;
             }
