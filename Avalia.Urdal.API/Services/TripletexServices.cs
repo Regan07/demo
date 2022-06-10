@@ -2104,6 +2104,8 @@ namespace Avalia.Urdal.API.Services
             }
             catch (WebException ex)
             {
+                _logger.LogInfo($"Url : {url}");
+                _logger.LogInfo("PostedBody : "+ JsonConvert.SerializeObject(formData));
                 string errorMsg = ex.Message;
                 if (ex.Response != null)
                 {
