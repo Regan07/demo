@@ -125,7 +125,7 @@ namespace Avalia.Urdal.API.Controllers
                     result.InvoiceSetByName = invoiceSetByUserObj.Name;
                 }
 
-
+                result.HourAdditions = obj.HourAdditions;
 
                 return result;
             }
@@ -437,13 +437,8 @@ namespace Avalia.Urdal.API.Controllers
             {
                 var calculateHours = (Convert.ToDateTime(obj.End_Date) - Convert.ToDateTime(obj.Start_Date));
                 obj.Amount = (float)calculateHours.TotalHours;
-                // if (obj.Work_Id > 0)
-                {
-                    obj.To_Invoice = obj.Amount;
-                }
+                obj.To_Invoice = obj.Amount;
             }
-            
-            // if (obj.AbsenceType_Id != null && obj.AbsenceType_Id > 0) obj.To_Invoice = 0;
             
             if (obj.To_Invoice != null && obj.To_Invoice != 0)
             {
@@ -454,6 +449,7 @@ namespace Avalia.Urdal.API.Controllers
             if (obj.AbsenceType_Id != null && obj.AbsenceType_Id > 0)
             {
                 obj = getTotalWorkingHours_After_Holidays(obj);
+                obj.To_Invoice = 0;
             }
             var newObj = _dBRepository.Add(obj);
 
@@ -497,14 +493,12 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     var calculateHours = (Convert.ToDateTime(newObj.End_Date) - Convert.ToDateTime(newObj.Start_Date));
                     newObj.Amount = (float)calculateHours.TotalHours;
-                    // if (newObj.Work_Id !=null && newObj.Work_Id > 0)
-                    {
-                       newObj.To_Invoice = newObj.Amount;
-                    }
+                    newObj.To_Invoice = newObj.Amount;
                 }
                 if (newObj.AbsenceType_Id != null && newObj.AbsenceType_Id > 0)
                 {
                     newObj = getTotalWorkingHours_After_Holidays(newObj);
+                    newObj.To_Invoice = 0;
                 }
 
                 newObj = _dBRepository.Update(newObj);

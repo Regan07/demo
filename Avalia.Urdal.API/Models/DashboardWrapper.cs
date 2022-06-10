@@ -40,4 +40,26 @@ namespace Avalia.Urdal.API.Models
         public List<string> Labels { get; set; }
         public List<object> Values { get; set; }
     }
+
+    public class OrderDashboardResult
+    {
+        public int OrderId { get; set; }
+        public string OrderName { get; set; }
+        public int? OrderNumber { get; set; }
+        public OrderDashboardHoursResult HoursData { get; set; }
+    }
+
+    public class OrderDashboardHoursResult
+    {
+        public float Total_Hours { get; set; }
+        public List<OrderDashboardHourAdditionsResult> HourAdditionsResult { get; set; }
+    }
+    public class OrderDashboardHourAdditionsResult
+    {
+        public int Addition_Id { get; set; }
+        public string Addition_Name { get; set; }
+        public float Addition_Hours { get; set; }
+
+    }
+
 }

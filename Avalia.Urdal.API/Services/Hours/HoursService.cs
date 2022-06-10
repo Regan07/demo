@@ -2,6 +2,7 @@
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
 using Dapper;
 using OfficeOpenXml;
@@ -16,10 +17,13 @@ namespace Avalia.Urdal.API.Services.Hours
     {
         private readonly IDBProcedureRepository _dBProcedureManipulations;
         private readonly IAuthServices _authServices;
+        private readonly IDBRepository<Order> _orderRepo;
         public HoursService(
             IDBProcedureRepository dBProcedureManipulations,
+            IDBRepository<Order> orderRepo,
             IAuthServices authServices)
         {
+            _orderRepo = orderRepo;
             _dBProcedureManipulations = dBProcedureManipulations;
             _authServices = authServices;
         }
@@ -66,7 +70,17 @@ namespace Avalia.Urdal.API.Services.Hours
             }
 
             string tempDir = CommonHelper.GetTempFolderPath();
-            string filePath = tempDir + "Hours_Report_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
+            string fileName = "Hours_Report_";
+            if (filter.Orders != null && filter.Orders.Count > 0)
+            {
+                var orderObj = _orderRepo.GetSingle(x => x.Id == filter.Orders[0]);
+                if (orderObj != null)
+                {
+                    fileName = $"{orderObj.Number}_";
+                }
+
+            }
+            string filePath = tempDir + fileName + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
             if (File.Exists(filePath))
             {
                 File.Delete(filePath);

@@ -300,10 +300,14 @@ namespace Avalia.Urdal.API.Services
         {
             if (string.IsNullOrEmpty(obj.SharePoint_Id))
             {
-                string orderNumber = string.Empty;
+                string folderName = string.Empty;
                 if (obj.Number != null)
                 {
-                    orderNumber = obj.Number.ToString();
+                    folderName = $"{obj.Number}";
+                }
+                if (!string.IsNullOrEmpty(obj.Name))
+                {
+                    folderName = $"{folderName} - {obj.Name}"; 
                 }
 
                 var customerObj = _customerRepository.GetById(obj.CustomerId);
@@ -314,7 +318,7 @@ namespace Avalia.Urdal.API.Services
                     var orderFolder = _sharePointGraphServices.FindOrCreateFolder(customerObj.SharePoint_Id, _sharePointFolderNames.OrderFolder);//create order folder inside of customer folder and create current order folder
                     var moduleFolderId = orderFolder.Id;
 
-                    var sPFolder = _sharePointGraphServices.FindOrCreateFolder(moduleFolderId, orderNumber);
+                    var sPFolder = _sharePointGraphServices.FindOrCreateFolder(moduleFolderId, folderName);
                     if (sPFolder != null)
                     {
                         obj.SharePoint_Link = sPFolder.WebUrl;
