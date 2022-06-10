@@ -72,24 +72,30 @@ namespace Avalia.Urdal.API.Services
                             orderDashboardResult.HoursData.Total_Hours += orderHour.Amount ?? 0;
                             if (!string.IsNullOrEmpty(orderHour.HourAdditions))
                             {
-                                var orderHourAdditons = JsonConvert.DeserializeObject<List<OrderDashboardHourAdditionsResult>>(orderHour.HourAdditions);
-                                foreach(var orderHourAdditon in orderHourAdditons)
+                                try
                                 {
-                                    var hourAdditionIndex = orderDashboardResult.HoursData.HourAdditionsResult.FindIndex(x => x.Addition_Id == orderHourAdditon.Addition_Id);
-                                    if (hourAdditionIndex > 0)
+                                    var orderHourAdditons = JsonConvert.DeserializeObject<List<OrderDashboardHourAdditionsResult>>(orderHour.HourAdditions);
+                                    foreach(var orderHourAdditon in orderHourAdditons)
                                     {
-                                        // if already exists
-                                        orderDashboardResult.HoursData.HourAdditionsResult[hourAdditionIndex].Addition_Hours += orderHourAdditon.Addition_Hours;
-
-                                    } else
-                                    {
-                                        orderDashboardResult.HoursData.HourAdditionsResult.Add(new OrderDashboardHourAdditionsResult()
+                                        var hourAdditionIndex = orderDashboardResult.HoursData.HourAdditionsResult.FindIndex(x => x.Addition_Id == orderHourAdditon.Addition_Id);
+                                        if (hourAdditionIndex > 0)
                                         {
-                                            Addition_Id = orderHourAdditon.Addition_Id,
-                                            Addition_Hours = orderHourAdditon.Addition_Hours,
-                                            Addition_Name = allHourAdditions.Find(x => x.Id == orderHourAdditon.Addition_Id)?.Name
-                                        }); 
+                                            // if already exists
+                                            orderDashboardResult.HoursData.HourAdditionsResult[hourAdditionIndex].Addition_Hours += orderHourAdditon.Addition_Hours;
+
+                                        } else
+                                        {
+                                            orderDashboardResult.HoursData.HourAdditionsResult.Add(new OrderDashboardHourAdditionsResult()
+                                            {
+                                                Addition_Id = orderHourAdditon.Addition_Id,
+                                                Addition_Hours = orderHourAdditon.Addition_Hours,
+                                                Addition_Name = allHourAdditions.Find(x => x.Id == orderHourAdditon.Addition_Id)?.Name
+                                            }); 
+                                        }
                                     }
+                                } catch
+                                {
+
                                 }
                             }
                         } 
