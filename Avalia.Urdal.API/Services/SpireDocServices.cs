@@ -168,7 +168,7 @@ namespace Avalia.Urdal.API.Services
                         var fontName = fontProps[1];
                         // Gets the bound of the found text in page
                         rec = find.Bounds;
-                        PdfTrueTypeFont font = new PdfTrueTypeFont(new Font(fontName, 12f, FontStyle.Regular));
+                        PdfTrueTypeFont font = new PdfTrueTypeFont(new Font(fontName, find.Size.Height, FontStyle.Regular));
                         float sub = (font.Height - rec.Height) / 2;
                         rec.Height = font.Height;
                         rec.Y = rec.Y - sub;
