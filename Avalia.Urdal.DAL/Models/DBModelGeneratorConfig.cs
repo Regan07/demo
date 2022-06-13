@@ -364,6 +364,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Api_Url { get; set; }
         public virtual string Consumer_Token { get; set; }
         public virtual string Employee_Token { get; set; }
+        public virtual DateTime? SupplierInvoicesSyncedAt { get; set; }
     }
 
     /// <summary>
@@ -458,19 +459,6 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsActive { get; set; }
         public virtual int? Position { get; set; }
         public virtual bool? IsDefault { get; set; }
-    }
-
-    /// <summary>
-    /// A class which represents the HourAddition table.
-    /// </summary>
-    [Table("HourAddition", Schema = "dbo")]
-    public partial class HourAddition
-    {
-        [Key]
-        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-        public virtual int Id { get; set; }
-        public virtual bool IsActive { get; set; }
-        public virtual string Name { get; set; }
     }
 
     /// <summary>
@@ -837,11 +825,12 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string InvoiceNumber { get; set; }
         public virtual string InvoiceDate { get; set; }
         public virtual int? ProjectId { get; set; }
-        public virtual float? Amount { get; set; }
-        public virtual float? AmountExcludingVat { get; set; }
-        public virtual int? OrderId { get; set; }
         public virtual int? SupplierId { get; set; }
+        public virtual double? Amount { get; set; }
+        public virtual double? AmountExcludingVat { get; set; }
+        public virtual int? OrderId { get; set; }
         public virtual string InvoiceFrom { get; set; }
+        public virtual string VoucherNo { get; set; }
     }
 
     /// <summary>
@@ -1547,6 +1536,19 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the HourAddition table.
+    /// </summary>
+    [Table("HourAddition", Schema = "dbo")]
+    public partial class HourAddition
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual bool IsActive { get; set; }
+        public virtual string Name { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the InvoiceHistory table.
     /// </summary>
     [Table("InvoiceHistory", Schema = "dbo")]
@@ -1687,6 +1689,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string CreditVatCode { get; set; }
         public virtual string DepartmentCode { get; set; }
         public virtual string CurrencyCode { get; set; }
+        public virtual DateTime? SupplierInvoicesSyncedAt { get; set; }
     }
 
     /// <summary>

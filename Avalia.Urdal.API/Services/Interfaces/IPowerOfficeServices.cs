@@ -35,5 +35,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         bool DeleteInvoiceItem(Invoice invoice, long itemId);
         bool AddJournal(Invoice invoice, string reportContent);
         bool AddOutgoingInvoiceVoucher(Invoice invoice, List<InvoiceItem> invoiceItems);
+
+        string DownloadSupplierInoiceImage(long voucherNo, string filePath);
     }
 }

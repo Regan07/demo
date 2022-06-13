@@ -17,6 +17,7 @@ using Avalia.Urdal.DAL.Interfaces;
 using GoApi.JournalEntry;
 using GoApi.Voucher;
 using Newtonsoft.Json;
+using System.IO;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -182,6 +183,10 @@ namespace Avalia.Urdal.API.Services
             return RemoveInvoiceItem(invoice, itemId).Result;
         }
 
+        public string DownloadSupplierInoiceImage(long voucherNo, string filePath)
+        {
+            return downloadSupplierInvoiceImage(voucherNo, filePath).Result;
+        }
 
         #region PrivateMethods
 
@@ -217,6 +222,22 @@ namespace Avalia.Urdal.API.Services
             var authorization = await Go.CreateAsync(authorizationSettings);
             return authorization;
         }
+
+
+        private async Task<string> downloadSupplierInvoiceImage(long voucherNo, string filePath)
+        {
+            var api = await Authenticate();
+            var imgStream = api.Blob.GetVoucherImage(voucherNo, 1);
+            var imgFilePath = Path.Combine(filePath, $"{voucherNo}.jpeg");
+
+            using (var fileStream = File.Create(filePath))
+            {
+                imgStream.Seek(0, SeekOrigin.Begin);
+                imgStream.CopyTo(fileStream);
+            }
+            return filePath;
+        }
+
         #region CustomerHandlers
 
 
