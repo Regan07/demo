@@ -1791,6 +1791,9 @@ namespace Avalia.Urdal.API.Services
                 var tripletexInvoice = mapInvoiceToTripletexInvoiceModel(invoice);
 
                 tripletexInvoice.orders = new List<TripletexOrderWithOrderLines>();
+
+                tripletexOrderWithLines.isClosed = false;//as tripletex commented set the order is not closed while creating the invoice, because anyhow the order will be closed below in a separate PUT method.
+
                 tripletexInvoice.orders.Add(tripletexOrderWithLines);
 
                 string url = tripletexConfiguration.Api_Url + "/invoice?sendToCustomer=false";
