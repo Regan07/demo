@@ -39,7 +39,7 @@ namespace Avalia.Urdal.API.Services.DashbaordCalender
                             id=subItem.eventId,
                             start=subItem.startDate,
                             end = subItem.endDate,
-                            title =subItem.number,
+                            title = $"{subItem.number} - {subItem.name}",
                             resourceIds= subItem.resourceId
                         });
                     }
@@ -77,7 +77,7 @@ namespace Avalia.Urdal.API.Services.DashbaordCalender
                             id = subItem.eventId,
                             start = subItem.startDate,
                             end = subItem.endDate,
-                            title = subItem.number,
+                            title = $"{subItem.number} - {subItem.name}",
                             resourceIds = subItem.resourceId
                         });
                     }
