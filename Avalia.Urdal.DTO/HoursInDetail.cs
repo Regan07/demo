@@ -51,5 +51,6 @@ namespace Avalia.Urdal.DTO
         public string UpdatedByInitial { get; set; }
         public int? CreatedBy { get; set; }
         public int? Updated_By { get; set; }
+        public string HourAdditions { get; set; }
     }
 }
