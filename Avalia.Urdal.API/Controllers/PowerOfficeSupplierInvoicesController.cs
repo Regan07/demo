@@ -85,7 +85,7 @@ namespace Avalia.Urdal.API.Controllers
                 Directory.CreateDirectory(filePath);
             }
             var invoice = _commonManipulations.GetSingle(x => x.SupplierInvoiceId == po_invoice_id);
-            if (invoice != null)
+            if (invoice == null)
             {
                 return NotFound();
             }
