@@ -381,6 +381,7 @@ namespace Avalia.Urdal.API.Services
                     else
                     {
                         orderOverview.Description = orderProduct.Product_Text;
+                        orderOverview.Number = orderProduct.ProductNumber;
                         var defaultUnit = _unitsRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
                         if (defaultUnit != null)
                         {

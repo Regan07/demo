@@ -2026,6 +2026,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual decimal? Discount { get; set; }
         public virtual int? Supplier_InvoiceId { get; set; }
         public virtual string Supplier_InvoiceNumber { get; set; }
+        public virtual string ProductNumber { get; set; }
     }
 
     /// <summary>
