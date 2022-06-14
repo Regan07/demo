@@ -58,11 +58,11 @@ namespace Avalia.Urdal.API.Controllers
             {
                 result = JsonConvert.DeserializeObject<List<TripletexSupplierInvoiceViewModel>>(JsonConvert.SerializeObject(supplierInvoices));
                 var orderObj = orderRepo.GetById(orderid);
-                var allCustomers = customerRepo.GetAll();
+               // var allCustomers = customerRepo.GetAll();
                 foreach (var invoice in result)
                 {
                     invoice.Orders = new List<Order> { orderObj };
-                    invoice.SupplierName = allCustomers.Find(x => x.Id == invoice.SupplierId)?.Name;
+                    //invoice.SupplierName = allCustomers.Find(x => x.Id == invoice.SupplierId)?.Name;
                 }
             }
             return result;
