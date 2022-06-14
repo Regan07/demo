@@ -346,6 +346,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<IDBRepository<TripletexSupplierInvoice>, DBRepository<TripletexSupplierInvoice>>();
             services.AddScoped<IPDOData<TripletexSupplierInvoice>, PDOData<TripletexSupplierInvoice>>();
+
+            services.AddScoped<IDBRepository<OrderStatusList>, DBRepository<OrderStatusList>>();
+            services.AddScoped<IPDOData<OrderStatusList>, PDOData<OrderStatusList>>();
         }
  }
 }

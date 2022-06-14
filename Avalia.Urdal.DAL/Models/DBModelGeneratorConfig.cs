@@ -1918,6 +1918,20 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the OrderStatusList table.
+    /// </summary>
+    [Table("OrderStatusList", Schema = "dbo")]
+    public partial class OrderStatusList
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int Status { get; set; }
+        public virtual bool? IsDefault { get; set; }
+        public virtual bool? SetsEndDate { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the Event table.
     /// </summary>
     [Table("Event", Schema = "dbo")]
