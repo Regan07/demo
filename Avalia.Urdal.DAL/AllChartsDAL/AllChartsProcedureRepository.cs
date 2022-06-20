@@ -111,7 +111,7 @@ namespace Avalia.Urdal.DAL.AllChartsDAL
                     SELECT  ISNULL(SUM(Price), 0) AS TotalValue,
 	                    3 AS RecordType FROM  [OfferOrderOverview] AS inv
 		                    WHERE 
-			                    Id in (SELECT Id FROM Offer 
+			                    Offer_Id in (SELECT Id FROM Offer 
 				                    WHERE MONTH(Offer.StartDate) = MONTH(GETDATE()) AND YEAR(Offer.StartDate) = Year(GETDATE()))";
 
             DynamicParameters parameters = new DynamicParameters();
