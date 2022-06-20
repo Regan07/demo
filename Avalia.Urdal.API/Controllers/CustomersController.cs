@@ -293,20 +293,31 @@ namespace Avalia.Urdal.API.Controllers
         }
         private bool canDeleteCustomer(Customer customer)
         {
-            var orders = _ordersRepository.GetMultiple(x => x.CustomerId == customer.Id);
-            if (orders != null && orders.Count > 0)
+            /* Can be replaced with this SP query 
+             * With Records AS(SELECT
+	            (Select COUNT(Id) FROM [Urdal].[dbo].[Order] WHERE CustomerId = 56) As TotalOrderCustomers,
+	            (Select COUNT(Id) FROM [Urdal].[dbo].[CustomerBuilding] WHERE Customer_Id = 56) As TotalBuildingCustomers,
+	            (Select COUNT(Id) FROM [Urdal].[dbo].[Equipment] WHERE Customer_Id = 56) As TotalEquipmentCustomers
+            )
+            Select
+	            (TotalBuildingCustomers + TotalEquipmentCustomers + TotalOrderCustomers) As Total
+            From Records
+
+            -*/
+            var orders = _ordersRepository.GetSingle(x => x.CustomerId == customer.Id);
+            if (orders != null)
             {
                 return false;
             }
 
-            var buildings = _buildingsRepository.GetMultiple(x => x.Customer_Id == customer.Id);
-            if (buildings != null && buildings.Count > 0)
+            var buildings = _buildingsRepository.GetSingle(x => x.Customer_Id == customer.Id);
+            if (buildings != null)
             {
                 return false;
             }
 
-            var equipments = _equipmentsRepository.GetMultiple(x => x.Customer_Id == customer.Id);
-            if (equipments != null && equipments.Count > 0)
+            var equipments = _equipmentsRepository.GetSingle(x => x.Customer_Id == customer.Id);
+            if (equipments != null)
             {
                 return false;
             }

@@ -96,19 +96,23 @@ namespace Avalia.Urdal.DAL.AllChartsDAL
         {
 
             //TODO : After test, following query will convert in proc
-            string query = @"SELECT    
-                       isnull(SUM(Grand_Total),0) as TotalValue, 1 as RecordType
-	  
-                  FROM  [Invoice] as inv
-                 where Year(inv.CreatedOn) =Year(getdate())
-                  union all
-                  SELECT    
-                      isnull(SUM(Grand_Total),0) as TotalValue, 2 as RecordType
-	  
-                  FROM  [Invoice] as inv
-                 where month(inv.CreatedOn) =month(getdate())and Year(inv.CreatedOn) =Year(getdate())
-                 union all
-                 select  0 as TotalValue, 3 as RecordType";
+            string query = @"
+
+                    SELECT 	ISNULL(SUM(Grand_Total), 0) AS TotalValue,
+	                    1 AS RecordType FROM  [Invoice] AS inv
+	                    WHERE 
+		                    YEAR(inv.CreatedOn) = Year(GETDATE()) UNION ALL
+                  
+                    SELECT ISNULL(SUM(Grand_Total), 0) AS TotalValue,		  
+	                    2 AS RecordType  FROM  [Invoice] AS inv
+                        WHERE 
+		                    MONTH(inv.CreatedOn) = MONTH(GETDATE()) AND YEAR(inv.CreatedOn) = Year(GETDATE()) UNION ALL
+                
+                    SELECT  ISNULL(SUM(Price), 0) AS TotalValue,
+	                    3 AS RecordType FROM  [OfferOrderOverview] AS inv
+		                    WHERE 
+			                    Offer_Id in (SELECT Id FROM Offer 
+				                    WHERE MONTH(Offer.StartDate) = MONTH(GETDATE()) AND YEAR(Offer.StartDate) = Year(GETDATE()))";
 
             DynamicParameters parameters = new DynamicParameters();
 
