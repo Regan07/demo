@@ -109,8 +109,8 @@ namespace Avalia.Urdal.API.Services
             List<DashboardSaleModel> result = _dBChartsProcedureRepository.GetDashboardSaleData();
             if (result != null)
             {
-                dashboardWidetResult.ThisMonthSale = result.Where(c => c.RecordType == 1).FirstOrDefault().TotalValue;
-                dashboardWidetResult.ThisYearSale = result.Where(c => c.RecordType == 2).FirstOrDefault().TotalValue;
+                dashboardWidetResult.ThisYearSale = result.Where(c => c.RecordType == 1).FirstOrDefault().TotalValue;
+                dashboardWidetResult.ThisMonthSale = result.Where(c => c.RecordType == 2).FirstOrDefault().TotalValue;
                 dashboardWidetResult.TotalOfferValue = result.Where(c => c.RecordType == 3).FirstOrDefault().TotalValue;
             }
             return dashboardWidetResult;
