@@ -104,7 +104,7 @@ namespace Avalia.Urdal.API.Services.Customers
                 worksheet.Cells[$"V{row}"].Value = "Poststed";
                 worksheet.Cells[$"V{row}"].Style.Font.Bold = true;
 
-                foreach (var item in allCustomers)
+                foreach (var item in customers)
                 {
                     row++;
                     worksheet.Cells[$"A{row}"].Value = item.Id;
@@ -119,7 +119,7 @@ namespace Avalia.Urdal.API.Services.Customers
                     var companyObj = allCustomers.FirstOrDefault(x => x.Id == item.Company_Id);
                     if(companyObj != null)
                     {
-                        worksheet.Cells[$"J{row}"].Value = companyObj.Name;//need to set the invoice to
+                        worksheet.Cells[$"J{row}"].Value = companyObj.Name; // need to set the invoice to
                     }
                     worksheet.Cells[$"K{row}"].Value = item.Invoice_Email ?? String.Empty;
                     worksheet.Cells[$"L{row}"].Value = item.PaymentMethod;
