@@ -11,7 +11,6 @@ namespace Avalia.Urdal.DTO
         public string Address { get; set; }
 
         public string Short_Name { get; set; }
-
         public string Zip { get; set; }
 
         public string City { get; set; }
