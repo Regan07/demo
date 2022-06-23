@@ -147,9 +147,9 @@ BEGIN
 	AND
 	BuildingFilter = @buildingid
 	AND ((@zipfrom = 0 AND @zipto = 0) OR 
-			(@zipfrom > 0 AND @zipto > 0 AND Building_zip >= @zipfrom AND Building_zip <= @zipto) OR
-			(@zipfrom > 0 AND @zipto = 0 AND Building_zip = @zipfrom) OR
-			(@zipfrom = 0 AND @zipto > 0 AND Building_zip = @zipto))
+			(@zipfrom > 0 AND @zipto > 0 AND TRY_CAST(Building_zip as int) >= @zipfrom AND TRY_CAST(Building_zip as int) <= @zipto) OR
+			(@zipfrom > 0 AND @zipto = 0 AND TRY_CAST(Building_zip as int) = @zipfrom) OR
+			(@zipfrom = 0 AND @zipto > 0 AND TRY_CAST(Building_zip as int) = @zipto))
 	AND (@serviceagreement = 0 OR (@serviceagreement = 1 AND IsServiceAgreement = 1))
 	AND (
         Number LIKE '%'+@search+'%'
