@@ -200,7 +200,7 @@ namespace Avalia.Urdal.API.Controllers
                     checklistObj.NameEdited = model.NameEdited;
                     checklistObj.Name = model.Name;
                     checklistObj.Updated_By = authServices.GetUserId();
-                    return _dBRepository.Add(checklistObj);
+                    return _dBRepository.Update(checklistObj);
                 } else
                 {
                     return NotFound();
