@@ -90,6 +90,7 @@ namespace Avalia.Urdal.API.Controllers
                 checklist.Updated_On = item.Updated_On;
                 checklist.Updated_By = item.Updated_By ?? 0;
                 checklist.IncludeFillAndDrain = item.IncludeFillAndDrain;
+                checklist.NameEdited = item.NameEdited;
                 var userobj = users.FirstOrDefault(x => x.Id == item.Updated_By);
                 if(userobj != null)
                 {
@@ -183,6 +184,32 @@ namespace Avalia.Urdal.API.Controllers
         {
             var result = pDOData.Run(tenantProvider.GetDBName(), query);
             return result;
+        }
+
+        [HttpPut]
+        [Route("update_name")]
+        public ActionResult<OrderChecklist> Post(
+            [FromServices] IAuthServices authServices,
+            OrderEquipmentChecklistRenameModel model)
+        {
+            if (!string.IsNullOrEmpty(model.Name))
+            {
+                var checklistObj = _dBRepository.GetSingle(x => x.Id == model.Id);
+                if (checklistObj != null)
+                {
+                    checklistObj.Updated_On = DateTime.Now;
+                    checklistObj.NameEdited = model.NameEdited;
+                    checklistObj.Name = model.Name;
+                    checklistObj.Updated_By = authServices.GetUserId();
+                    return _dBRepository.Update(checklistObj);
+                } else
+                {
+                    return NotFound();
+                }
+            } else
+            {
+                throw new Exception("Name Required");
+            }
         }
 
         [HttpPost]
