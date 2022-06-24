@@ -37,17 +37,17 @@ namespace Avalia.Urdal.API.Services
         {
             var result = new List<OrderDashboardResult>();
             var orderIds = new List<int>();
-            var projectOrders = new List<Order>();
+            var ordersList = new List<Order>();
             if (model.OrderId > 0)
             {
                 orderIds.Add(model.OrderId);
-                projectOrders = _orderRepository.GetMultiple(x => x.Id == model.OrderId);
+                ordersList = _orderRepository.GetMultiple(x => x.Id == model.OrderId);
             } else if (model.ProjectId > 0)
             {
-                projectOrders = _orderRepository.GetMultiple(x => x.Project_Id == model.ProjectId);
-                if (projectOrders.Count > 0)
+                ordersList = _orderRepository.GetMultiple(x => x.Project_Id == model.ProjectId);
+                if (ordersList.Count > 0)
                 {
-                    projectOrders.ForEach(x => orderIds.Add(x.Id));
+                    ordersList.ForEach(x => orderIds.Add(x.Id));
                 }
             }
             if (orderIds.Count > 0)
@@ -77,54 +77,85 @@ namespace Avalia.Urdal.API.Services
                 }
                 
                 var allHourAdditions = _houradditionRepository.GetAll();
-                foreach (var order in projectOrders)
+                foreach (var order in ordersList)
                 {
-                    var orderDashboardResult = new OrderDashboardResult();
-                    orderDashboardResult.OrderId = order.Id;
-                    orderDashboardResult.OrderName = order.Name;
-                    orderDashboardResult.OrderNumber = order.Number;
-                    orderDashboardResult.HoursData = new OrderDashboardHoursResult();
-
-                    orderDashboardResult.HoursData.Total_Hours = 0;
-                    var orderHours = hours.FindAll(x => x.Order_Id == order.Id);
-                    orderDashboardResult.HoursData.HourAdditionsResult = new List<OrderDashboardHourAdditionsResult>();
-                    if (orderHours.Count > 0)
+                    var isUserInvolved = true;
+                    if (model.ProjectId > 0)
                     {
-                        foreach(var orderHour in orderHours)
+                        if (model.Users != null && model.Users.Count > 0)
                         {
-                            orderDashboardResult.HoursData.Total_Hours += orderHour.Amount ?? 0;
-                            if (!string.IsNullOrEmpty(orderHour.HourAdditions))
+                            isUserInvolved = false;
+                            if (model.Users.Contains(order.ProjectLead_Id ?? 0) || model.Users.Contains(order.Responsible_Id ?? 0))
                             {
-                                try
+                                isUserInvolved = true;
+                            }
+                            
+                            if (!isUserInvolved && !string.IsNullOrEmpty(order.Participant))
+                            {
+                                var currentOrderParticipants = JsonConvert.DeserializeObject<List<int>>(order.Participant);
+                                
+                                if (currentOrderParticipants != null && currentOrderParticipants.Count > 0)
                                 {
-                                    var orderHourAdditons = JsonConvert.DeserializeObject<List<OrderDashboardHourAdditionsResult>>(orderHour.HourAdditions);
-                                    foreach(var orderHourAdditon in orderHourAdditons)
+                                    if (model.Users.Intersect(currentOrderParticipants).Any())
                                     {
-                                        var hourAdditionIndex = orderDashboardResult.HoursData.HourAdditionsResult.FindIndex(x => x.Addition_Id == orderHourAdditon.Addition_Id);
-                                        if (hourAdditionIndex > 0)
-                                        {
-                                            // if already exists
-                                            orderDashboardResult.HoursData.HourAdditionsResult[hourAdditionIndex].Addition_Hours += orderHourAdditon.Addition_Hours;
-
-                                        } else
-                                        {
-                                            orderDashboardResult.HoursData.HourAdditionsResult.Add(new OrderDashboardHourAdditionsResult()
-                                            {
-                                                Addition_Id = orderHourAdditon.Addition_Id,
-                                                Addition_Hours = orderHourAdditon.Addition_Hours,
-                                                Addition_Name = allHourAdditions.Find(x => x.Id == orderHourAdditon.Addition_Id)?.Name
-                                            }); 
-                                        }
+                                        isUserInvolved = true;
                                     }
-                                } catch
-                                {
-
                                 }
                             }
-                        } 
+                        }
+
                     }
 
-                    result.Add(orderDashboardResult);
+                    if (isUserInvolved)
+                    {
+                        var orderDashboardResult = new OrderDashboardResult();
+                        orderDashboardResult.OrderId = order.Id;
+                        orderDashboardResult.OrderName = order.Name;
+                        orderDashboardResult.OrderNumber = order.Number;
+                        orderDashboardResult.HoursData = new OrderDashboardHoursResult();
+
+                        orderDashboardResult.HoursData.Total_Hours = 0;
+                        var orderHours = hours.FindAll(x => x.Order_Id == order.Id);
+                        orderDashboardResult.HoursData.HourAdditionsResult = new List<OrderDashboardHourAdditionsResult>();
+                        if (orderHours.Count > 0)
+                        {
+                            foreach(var orderHour in orderHours)
+                            {
+                                orderDashboardResult.HoursData.Total_Hours += orderHour.Amount ?? 0;
+                                if (!string.IsNullOrEmpty(orderHour.HourAdditions))
+                                {
+                                    try
+                                    {
+                                        var orderHourAdditons = JsonConvert.DeserializeObject<List<OrderDashboardHourAdditionsResult>>(orderHour.HourAdditions);
+                                        foreach(var orderHourAdditon in orderHourAdditons)
+                                        {
+                                            var hourAdditionIndex = orderDashboardResult.HoursData.HourAdditionsResult.FindIndex(x => x.Addition_Id == orderHourAdditon.Addition_Id);
+                                            if (hourAdditionIndex > 0)
+                                            {
+                                                // if already exists
+                                                orderDashboardResult.HoursData.HourAdditionsResult[hourAdditionIndex].Addition_Hours += orderHourAdditon.Addition_Hours;
+
+                                            } else
+                                            {
+                                                orderDashboardResult.HoursData.HourAdditionsResult.Add(new OrderDashboardHourAdditionsResult()
+                                                {
+                                                    Addition_Id = orderHourAdditon.Addition_Id,
+                                                    Addition_Hours = orderHourAdditon.Addition_Hours,
+                                                    Addition_Name = allHourAdditions.Find(x => x.Id == orderHourAdditon.Addition_Id)?.Name
+                                                }); 
+                                            }
+                                        }
+                                    } catch
+                                    {
+
+                                    }
+                                }
+                            } 
+                        }
+
+                        result.Add(orderDashboardResult);
+                    }
+
                 }
             }
 
