@@ -90,6 +90,7 @@ namespace Avalia.Urdal.API.Controllers
                 checklist.Updated_On = item.Updated_On;
                 checklist.Updated_By = item.Updated_By ?? 0;
                 checklist.IncludeFillAndDrain = item.IncludeFillAndDrain;
+                checklist.NameEdited = item.NameEdited;
                 var userobj = users.FirstOrDefault(x => x.Id == item.Updated_By);
                 if(userobj != null)
                 {
@@ -200,7 +201,7 @@ namespace Avalia.Urdal.API.Controllers
                     checklistObj.NameEdited = model.NameEdited;
                     checklistObj.Name = model.Name;
                     checklistObj.Updated_By = authServices.GetUserId();
-                    return _dBRepository.Add(checklistObj);
+                    return _dBRepository.Update(checklistObj);
                 } else
                 {
                     return NotFound();
