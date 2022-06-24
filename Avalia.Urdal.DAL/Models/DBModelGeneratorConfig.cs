@@ -1264,6 +1264,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string SharePoint_Id { get; set; }
         public virtual bool? IncludeFillAndDrain { get; set; }
         public virtual int? Checklist_Template_Id { get; set; }
+        public virtual bool? NameEdited { get; set; }
     }
 
     /// <summary>
@@ -1851,6 +1852,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string SharePoint_Id { get; set; }
         public virtual bool? IncludeFillAndDrain { get; set; }
         public virtual int? Checklist_Template_Id { get; set; }
+        public virtual bool? NameEdited { get; set; }
     }
 
     /// <summary>

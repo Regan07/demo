@@ -6,6 +6,14 @@ using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Models
 {
+
+    public class OrderEquipmentChecklistRenameModel
+    {
+        public int Id { get; set; }
+        public string Name { get; set; }
+        public bool NameEdited { get; set; }
+
+    }
     public class OrderEquipmentChecklist : EquipmentChecklistViewModel
     {
         public string Equipment_SharePoint_Id { get; set; }
