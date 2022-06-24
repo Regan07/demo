@@ -46,6 +46,7 @@ namespace Avalia.Urdal.API.Models
         public DrainFillViewModel DrainFill { get; set; }
         public string PdfTemplatePath { get; set; }
         public string TemplateOriginalName { get; set; }
+        public bool? NameEdited { get; set; }
     }
 
 }
