@@ -130,7 +130,7 @@ namespace Avalia.Urdal.API.Services
                                         foreach(var orderHourAdditon in orderHourAdditons)
                                         {
                                             var hourAdditionIndex = orderDashboardResult.HoursData.HourAdditionsResult.FindIndex(x => x.Addition_Id == orderHourAdditon.Addition_Id);
-                                            if (hourAdditionIndex > 0)
+                                            if (hourAdditionIndex > -1)
                                             {
                                                 // if already exists
                                                 orderDashboardResult.HoursData.HourAdditionsResult[hourAdditionIndex].Addition_Hours += orderHourAdditon.Addition_Hours;
@@ -150,7 +150,9 @@ namespace Avalia.Urdal.API.Services
 
                                     }
                                 }
-                            } 
+                            }
+
+                            orderDashboardResult.HoursData.HourAdditionsResult = orderDashboardResult.HoursData.HourAdditionsResult.OrderBy(x => x.Addition_Name).ToList();
                         }
 
                         result.Add(orderDashboardResult);
