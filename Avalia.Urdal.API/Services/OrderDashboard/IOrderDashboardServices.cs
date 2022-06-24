@@ -8,6 +8,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
 {
     public interface IOrderDashboardServices
     {
-        List<OrderDashboardResult> GetOrderDashboardData(int order_id, int project_id);
+        List<OrderDashboardResult> GetOrderDashboardData(OrderDashboardRequest model);
     }
 }

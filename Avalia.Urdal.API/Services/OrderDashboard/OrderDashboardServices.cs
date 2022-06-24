@@ -33,18 +33,18 @@ namespace Avalia.Urdal.API.Services
             _orderRepository = orderRepository;
         }
 
-        public List<OrderDashboardResult> GetOrderDashboardData(int order_id, int project_id)
+        public List<OrderDashboardResult> GetOrderDashboardData(OrderDashboardRequest model)
         {
             var result = new List<OrderDashboardResult>();
             var orderIds = new List<int>();
             var projectOrders = new List<Order>();
-            if (order_id > 0)
+            if (model.OrderId > 0)
             {
-                orderIds.Add(order_id);
-                projectOrders = _orderRepository.GetMultiple(x => x.Id == order_id);
-            } else if (project_id > 0)
+                orderIds.Add(model.OrderId);
+                projectOrders = _orderRepository.GetMultiple(x => x.Id == model.OrderId);
+            } else if (model.ProjectId > 0)
             {
-                projectOrders = _orderRepository.GetMultiple(x => x.Project_Id == project_id);
+                projectOrders = _orderRepository.GetMultiple(x => x.Project_Id == model.ProjectId);
                 if (projectOrders.Count > 0)
                 {
                     projectOrders.ForEach(x => orderIds.Add(x.Id));
@@ -53,6 +53,29 @@ namespace Avalia.Urdal.API.Services
             if (orderIds.Count > 0)
             {
                 var hours = _hoursRepository.GetMultiple(x => x.Order_Id != null && orderIds.Contains(x.Order_Id ?? 0));
+
+                if (model.Users != null && model.Users.Count > 0)
+                {
+                    hours = hours.Where(x => x.User_Id != null && model.Users.Contains(x.User_Id ?? 0)).ToList();
+                }
+
+                if (model.StartDate != null && model.EndDate != null)
+                {
+                    hours = hours.Where(x => 
+                                (x.End_Date >= model.StartDate && x.End_Date <= model.EndDate) ||
+                                (x.Start_Date >= model.StartDate && x.Start_Date <= model.EndDate) ||
+                                (model.StartDate >= x.Start_Date && model.StartDate <= x.End_Date ||
+                                (model.EndDate >= x.Start_Date && model.EndDate <= x.End_Date))).ToList();
+                }
+                else if (model.StartDate != null)
+                {
+                    hours = hours.Where(x => x.Start_Date >= model.StartDate || x.End_Date >= model.StartDate).ToList();
+                }
+                else if (model.EndDate != null)
+                {
+                    hours = hours.Where(x => x.Start_Date <= model.EndDate || x.End_Date <= model.EndDate).ToList();
+                }
+                
                 var allHourAdditions = _houradditionRepository.GetAll();
                 foreach (var order in projectOrders)
                 {
