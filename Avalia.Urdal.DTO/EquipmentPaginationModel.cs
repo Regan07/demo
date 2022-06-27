@@ -28,7 +28,7 @@ namespace Avalia.Urdal.DTO
         public string SharePoint_Id { get; set; }
         public string SharePoint_Link { get; set; }
         public int? Checklist_Id { get; set; }
-        public DateTime? Planned_Visit { get; set; }
+        public DateTime? Last_Visit { get; set; }
         public DateTime? Next_Visit { get; set; }
         public string Machine { get; set; }
         public string Refrigerant_Name { get; set; }
