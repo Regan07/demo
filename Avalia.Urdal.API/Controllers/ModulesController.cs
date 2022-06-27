@@ -59,7 +59,6 @@ namespace Avalia.Urdal.API.Controllers
         public ActionResult<Module> Post(Module obj)
         {
             var newObj = _commonManipulations.Add(obj);
-            /*UpdateDefaultListItem(newObj);*/
             return newObj;
         }
 
@@ -70,7 +69,6 @@ namespace Avalia.Urdal.API.Controllers
             if (obj != null)
             {
                 var newObj = _commonManipulations.Update(obj, parameters);
-                /*UpdateDefaultListItem(newObj);*/
                 return newObj;
             }
             else
@@ -127,9 +125,5 @@ namespace Avalia.Urdal.API.Controllers
             }
             return true;
         }
-
-        /*private void UpdateDefaultListItem(OrderType obj)
-        {
-        }*/
     }
 }
