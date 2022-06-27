@@ -1242,6 +1242,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? ServiceInterval { get; set; }
         public virtual int? LeakInterval { get; set; }
         public virtual bool? IsServiceAgreement { get; set; }
+        public virtual DateTime? LastService { get; set; }
+        public virtual DateTime? NextService { get; set; }
     }
 
     /// <summary>
