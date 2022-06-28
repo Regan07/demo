@@ -32,6 +32,7 @@ namespace Avalia.Urdal.API.Services
         /*private readonly IDBRepository<DAL.Models.ProductUnit> _unitManipulations;*/
         private readonly IDBRepository<DAL.Models.Customer> _customerManipulations;
         private readonly IDBRepository<CustomerAddress> _customerAddressManipulations;
+        private readonly IDBRepository<Order> _ordersRepository;
         private readonly IConfiguration _configuration;
         private readonly IErrorTrackerService _errorTrackerService;
         private readonly ILoggerManager _logger;
@@ -45,6 +46,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<CustomerAddress> customerAddressManipulations,
             IDBRepository<Invoice> invoiceManipulations,
             IDBRepository<DAL.Models.WorkType> workTypeManipulations,
+            IDBRepository<Order> ordersRepository,
             IConfiguration configuration,
               IErrorTrackerService errorTrackerService,
               ILoggerManager logger
@@ -54,6 +56,7 @@ namespace Avalia.Urdal.API.Services
             _powerOfficeConfigRepository = powerOfficeConfigRepository;
             _productManipulations = productManipulations;
             _customerAddressManipulations = customerAddressManipulations;
+            _ordersRepository = ordersRepository;
             _configuration = configuration;
             _workTypeManipulations = workTypeManipulations;
             _errorTrackerService = errorTrackerService;
@@ -908,6 +911,26 @@ namespace Avalia.Urdal.API.Services
             outgoingInvoice.DueDate = invoiceObj.Due_Date;
             outgoingInvoice.DepartmentCode = _powerOfficeConfiguration.DepartmentCode;
             outgoingInvoice.VoucherDate = DateTime.Today;
+            if (invoiceObj.Order_Id != 0)
+            {
+                var orderObj = _ordersRepository.GetById(invoiceObj.Order_Id);
+                if(orderObj != null && !string.IsNullOrEmpty(orderObj.PowerOfficeId))
+                {
+                    var poId = CommonHelper.ParseStringToLong(orderObj.PowerOfficeId);
+                    if(poId != 0)
+                    {
+                        try
+                        {
+                            var poProject = api.Project.Get(poId);
+                            if(poProject != null)
+                            {
+                                outgoingInvoice.ProjectCode = poProject.Code;
+                            }
+                        }
+                        catch (Exception ex) { }
+                    }
+                }
+            }
             outgoingInvoice.Lines = new List<OutgoingInvoiceVoucherLine>();
             var lines = new List<OutgoingInvoiceVoucherLine>();
             if (invoiceItems != null && invoiceItems.Count > 0 && outgoingInvoice != null)
@@ -935,6 +958,27 @@ namespace Avalia.Urdal.API.Services
                             {
                                 invoiceItem.ProductCode = powerOfficeProductObj.Code;
                                 invoiceItem.Description = item.Description;
+                            }
+                            else
+                            {
+                                try
+                                {
+                                    var poProductId = CommonHelper.ParseStringToLong(External_Id);
+                                    if(poProductId != 0)
+                                    {
+                                        var poProduct = api.Product.Get(poProductId);
+                                        if(poProduct != null)
+                                        {
+                                            invoiceItem.ProductCode = poProduct.Code;
+                                            invoiceItem.Description = item.Description;
+                                        }
+                                    }
+                                    
+                                }
+                                catch(Exception ex)
+                                {
+
+                                }
                             }
                         }
                         else if (!string.IsNullOrEmpty(item.Description))
@@ -966,6 +1010,27 @@ namespace Avalia.Urdal.API.Services
                                     invoiceItem.ProductCode = powerOfficeProductObj.Code;
                                     invoiceItem.Description = item.Description;
                                 }
+                                else
+                                {
+                                    try
+                                    {
+                                        var poProductId = CommonHelper.ParseStringToLong(External_Id);
+                                        if (poProductId != 0)
+                                        {
+                                            var poProduct = api.Product.Get(poProductId);
+                                            if (poProduct != null)
+                                            {
+                                                invoiceItem.ProductCode = poProduct.Code;
+                                                invoiceItem.Description = item.Description;
+                                            }
+                                        }
+
+                                    }
+                                    catch (Exception ex)
+                                    {
+
+                                    }
+                                }
                             }
                             else if (!string.IsNullOrEmpty(item.Description))
                             {
@@ -988,6 +1053,27 @@ namespace Avalia.Urdal.API.Services
                                 {
                                     invoiceItem.ProductCode = powerOfficeProductObj.Code;
                                     invoiceItem.Description = item.Description;
+                                }
+                                else
+                                {
+                                    try
+                                    {
+                                        var poProductId = CommonHelper.ParseStringToLong(External_Id);
+                                        if (poProductId != 0)
+                                        {
+                                            var poProduct = api.Product.Get(poProductId);
+                                            if (poProduct != null)
+                                            {
+                                                invoiceItem.ProductCode = poProduct.Code;
+                                                invoiceItem.Description = item.Description;
+                                            }
+                                        }
+
+                                    }
+                                    catch (Exception ex)
+                                    {
+
+                                    }
                                 }
                             }
                             else if (!string.IsNullOrEmpty(item.Description))
