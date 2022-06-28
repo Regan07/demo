@@ -1769,6 +1769,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual float? HourCostPrice { get; set; }
         public virtual float? HourSalePrice { get; set; }
         public virtual bool? IsMainOrder { get; set; }
+        public virtual string PowerOfficeId { get; set; }
     }
 
     /// <summary>

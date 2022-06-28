@@ -17,6 +17,8 @@ namespace Avalia.Urdal.API.Services.Interfaces
         bool DeleteCustomer(DAL.Models.Customer customer);
         bool DeleteCustomers(List<DAL.Models.Customer> customer);
 
+        string CreateOrUpdateProject(Order order);
+
         string CreateOrUpdateContactPerson(Contact contact);
         bool DeleteContactPerson(Contact contact);
 
