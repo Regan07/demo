@@ -148,27 +148,27 @@ namespace Avalia.Urdal.API.Services.Hours
                 worksheet.Cells[$"{columns[column]}{row}"].Style.Font.Bold = true;
                 
                 column++;
-                worksheet.Cells[$"{columns[column]}{row}"].Value = "Additions"; // Additions
+                worksheet.Cells[$"{columns[column]}{row}"].Value = "Tillegg"; // Additions
                 worksheet.Cells[$"{columns[column]}{row}"].Style.Font.Bold = true;
 
                 column++;
-                worksheet.Cells[$"{columns[column]}{row}"].Value = "Break Time"; // Break Time
+                worksheet.Cells[$"{columns[column]}{row}"].Value = "Pause tid"; // Break Time
                 worksheet.Cells[$"{columns[column]}{row}"].Style.Font.Bold = true;
 
                 column++;
-                worksheet.Cells[$"{columns[column]}{row}"].Value = "To Invoice"; // To Invoice
+                worksheet.Cells[$"{columns[column]}{row}"].Value = "Faktura"; // To Invoice
                 worksheet.Cells[$"{columns[column]}{row}"].Style.Font.Bold = true;
 
                 column++;
-                worksheet.Cells[$"{columns[column]}{row}"].Value = "Person";//Employee
+                worksheet.Cells[$"{columns[column]}{row}"].Value = "Bruker";//Employee
                 worksheet.Cells[$"{columns[column]}{row}"].Style.Font.Bold = true;
 
                 column++;
-                worksheet.Cells[$"{columns[column]}{row}"].Value = "Timetype";//Timetype
+                worksheet.Cells[$"{columns[column]}{row}"].Value = "Type";//Timetype
                 worksheet.Cells[$"{columns[column]}{row}"].Style.Font.Bold = true;
 
                 column++;
-                worksheet.Cells[$"{columns[column]}{row}"].Value = "State"; // Status
+                worksheet.Cells[$"{columns[column]}{row}"].Value = "Stat"; // Status
                 worksheet.Cells[$"{columns[column]}{row}"].Style.Font.Bold = true;
 
                 column++;
