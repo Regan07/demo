@@ -18,8 +18,8 @@ namespace Avalia.Urdal.API.Services.Interfaces
         void DeleteProject(Project project);
 
         void DeleteCustomer(Customer customer);
-        TripletexOrder SyncOrder(Order order, List<OrderOverview> orderProducts);
-        void syncOrderProducts(TripletexEntity order, List<OrderOverview> orderProducts);
+      //  TripletexOrder SyncOrder(Order order, List<OrderOverview> orderProducts);
+      //  void syncOrderProducts(TripletexEntity order, List<OrderOverview> orderProducts);
 
         Invoice SyncInvoice(Invoice invoice);
 
