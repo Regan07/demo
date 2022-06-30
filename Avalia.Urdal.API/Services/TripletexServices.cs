@@ -36,10 +36,8 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Invoice> _invoicesRepository;
         private readonly IDBRepository<Project> _projectsRepository;
         private readonly IDBRepository<User> _usersRepository;
-        private readonly IDBRepository<InvoiceItem> _invoiceItemsRepository;
 
-        //private readonly IDBRepository<Building> _buildingsRepository;
-       // private readonly IDBRepository<CustomerBuilding> _customerBuildingsRepository;
+        private readonly IDBRepository<InvoiceItem> _invoiceItemsRepository;
 
         private readonly IAuthServices _authServices;
 
@@ -65,8 +63,6 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Invoice> invoicesRepository,
             IDBRepository<Project> projectsRepository,
             IDBRepository<User> usersRepository,
-           //  IDBRepository<Building> buildingsRepository,
-            //IDBRepository<CustomerBuilding> customerBuildingsRepository,
             IDBRepository<InvoiceItem> invoiceItemsRepository,
             ILoggerManager logger)
         {
@@ -85,9 +81,7 @@ namespace Avalia.Urdal.API.Services
             _invoicesRepository = invoicesRepository;
             _projectsRepository = projectsRepository;
             _usersRepository = usersRepository;
-           // _buildingsRepository = buildingsRepository;
-           // _customerBuildingsRepository = customerBuildingsRepository;
-           _invoiceItemsRepository = invoiceItemsRepository;
+            _invoiceItemsRepository = invoiceItemsRepository;
             _logger = logger;
 
             var tripletexConfigurations = _tripletexSettingRepository.GetAll();
@@ -1317,16 +1311,33 @@ namespace Avalia.Urdal.API.Services
             if (order.CustomerId != 0)
             {
                 var customerObj = _customerRepository.GetById(order.CustomerId);
-                if (customerObj != null && !string.IsNullOrEmpty(customerObj.Tripletex_Url))
+                if (customerObj != null )
                 {
-                    var customerId = 0;
-                    if (int.TryParse(customerObj.Tripletex_Id, out customerId))
+                    if(!string.IsNullOrEmpty(customerObj.Tripletex_Id))
                     {
+                        var customerId = 0;
+                        if (int.TryParse(customerObj.Tripletex_Id, out customerId))
+                        {
+                            TripletexEntity tripletexCustomer = new TripletexEntity();
+                            tripletexCustomer.id = customerId;
+                            tripletexCustomer.url = customerObj.Tripletex_Url;
+                            tripletexOrder.customer = tripletexCustomer;
+                        }
+                    }
+                    else
+                    {
+                        //if the customer not found then sync it
+                        var tripletexCustomerObj = SyncCustomer(customerObj);
+                        customerObj.Tripletex_Id = tripletexCustomerObj.id.ToString();
+                        customerObj.Tripletex_Url = tripletexCustomerObj.url;
+                        _customerRepository.Update(customerObj);
+
                         TripletexEntity tripletexCustomer = new TripletexEntity();
-                        tripletexCustomer.id = customerId;
-                        tripletexCustomer.url = customerObj.Tripletex_Url;
+                        tripletexCustomer.id = tripletexCustomerObj.id;
+                        tripletexCustomer.url = tripletexCustomerObj.url;
                         tripletexOrder.customer = tripletexCustomer;
                     }
+                    
                 }
             }
 
