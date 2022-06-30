@@ -5,6 +5,7 @@ using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
 using Dapper;
+using Newtonsoft.Json;
 using OfficeOpenXml;
 using System;
 using System.Collections.Generic;
@@ -19,12 +20,15 @@ namespace Avalia.Urdal.API.Services.Hours
         private readonly IAuthServices _authServices;
         private readonly IDBRepository<Order> _orderRepo;
         private readonly IDBRepository<SystemConfiguration> _systemConfigRepo;
+        private readonly IDBRepository<HourAddition> _hourAdditionRepo;
         public HoursService(
             IDBProcedureRepository dBProcedureManipulations,
             IDBRepository<Order> orderRepo,
+            IDBRepository<HourAddition> hourAdditionRepo,
             IDBRepository<SystemConfiguration> systemConfigRepo,
             IAuthServices authServices)
         {
+            _hourAdditionRepo = hourAdditionRepo;
             _systemConfigRepo = systemConfigRepo;
             _orderRepo = orderRepo;
             _dBProcedureManipulations = dBProcedureManipulations;
@@ -32,6 +36,7 @@ namespace Avalia.Urdal.API.Services.Hours
         }
         public string ExportHoursReportAsXlsx(HoursFilter filter)
         {
+            var allAdditions = _hourAdditionRepo.GetAll();
             bool havingProjectModule = false;
             var systemConfigObj = _systemConfigRepo.GetSingle(x => x.Id > 0);
             if (systemConfigObj != null && systemConfigObj.HasProjectModule != null && (bool)systemConfigObj.HasProjectModule)
@@ -114,9 +119,7 @@ namespace Avalia.Urdal.API.Services.Hours
                 worksheet.Cells[$"{columns[column]}{row}"].Value = "Uke";//Week
                 worksheet.Cells[$"{columns[column]}{row}"].Style.Font.Bold = true;
                 
-                column++;
-                worksheet.Cells[$"{columns[column]}{row}"].Value = "Person";//Employee
-                worksheet.Cells[$"{columns[column]}{row}"].Style.Font.Bold = true;
+               
                 if (havingProjectModule)
                 {
                     column++;
@@ -145,35 +148,37 @@ namespace Avalia.Urdal.API.Services.Hours
                 worksheet.Cells[$"{columns[column]}{row}"].Style.Font.Bold = true;
                 
                 column++;
-                worksheet.Cells[$"{columns[column]}{row}"].Value = "Overtid";//Overtime
+                worksheet.Cells[$"{columns[column]}{row}"].Value = "Additions"; // Additions
                 worksheet.Cells[$"{columns[column]}{row}"].Style.Font.Bold = true;
-                
+
                 column++;
-                worksheet.Cells[$"{columns[column]}{row}"].Value = "Kommentar";//Comments
+                worksheet.Cells[$"{columns[column]}{row}"].Value = "Break Time"; // Break Time
                 worksheet.Cells[$"{columns[column]}{row}"].Style.Font.Bold = true;
-                
+
+                column++;
+                worksheet.Cells[$"{columns[column]}{row}"].Value = "To Invoice"; // To Invoice
+                worksheet.Cells[$"{columns[column]}{row}"].Style.Font.Bold = true;
+
+                column++;
+                worksheet.Cells[$"{columns[column]}{row}"].Value = "Person";//Employee
+                worksheet.Cells[$"{columns[column]}{row}"].Style.Font.Bold = true;
+
                 column++;
                 worksheet.Cells[$"{columns[column]}{row}"].Value = "Timetype";//Timetype
                 worksheet.Cells[$"{columns[column]}{row}"].Style.Font.Bold = true;
-                
+
                 column++;
-                worksheet.Cells[$"{columns[column]}{row}"].Value = "Avdeling";//Department
-                worksheet.Cells[$"{columns[column]}{row}"].Style.Font.Bold = true;
-                
-                column++;
-                worksheet.Cells[$"{columns[column]}{row}"].Value = "Godkjent av/dato";//Approved by/date
+                worksheet.Cells[$"{columns[column]}{row}"].Value = "State"; // Status
                 worksheet.Cells[$"{columns[column]}{row}"].Style.Font.Bold = true;
 
-                //worksheet.Cells[$"I{row}"].Value = "Maskin";//Machine
-                //worksheet.Cells[$"I{row}"].Style.Font.Bold = true;
-                //worksheet.Cells[$"E{row}"].Value = "Prosjektplassering";//Project location
-                //worksheet.Cells[$"E{row}"].Style.Font.Bold = true;
-                //worksheet.Cells[$"I{row}"].Value = "Tillegg";//Additions
-                //worksheet.Cells[$"I{row}"].Style.Font.Bold = true;
-                //worksheet.Cells[$"N{row}"].Value = "Timebank";//Timebank
-                //worksheet.Cells[$"N{row}"].Style.Font.Bold = true;
-                //worksheet.Cells[$"P{row}"].Value = "State";//Timebank
-                //worksheet.Cells[$"P{row}"].Style.Font.Bold = true;
+                column++;
+                worksheet.Cells[$"{columns[column]}{row}"].Value = "Kommentar";//Comments
+                worksheet.Cells[$"{columns[column]}{row}"].Style.Font.Bold = true;
+
+                column++;
+                worksheet.Cells[$"{columns[column]}{row}"].Value = "Godkjent av/dato";//Approved by / date
+                worksheet.Cells[$"{columns[column]}{row}"].Style.Font.Bold = true;
+
 
                 //Insert Data in the sheet
                 foreach (var item in hours.OrderBy(x=>x.Start_Date))
@@ -185,9 +190,7 @@ namespace Avalia.Urdal.API.Services.Hours
                     column++;
                     worksheet.Cells[$"{columns[column]}{row}"].Value = CommonHelper.GetIso8601WeekOfYear(item.Start_Date.Value).ToString();
                     
-                    column++;
-                    worksheet.Cells[$"{columns[column]}{row}"].Value = item.EmployeeName;
-                    
+                                      
                     if (havingProjectModule)
                     {
                         column++;
@@ -207,22 +210,51 @@ namespace Avalia.Urdal.API.Services.Hours
                     
                     column++;
                     worksheet.Cells[$"{columns[column]}{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(item.Amount ?? 0);
+
+                    column++;
+                    var hourAdditions = item.HourAdditions;
+                    var hourAdditionString = string.Empty;
+                    if (!string.IsNullOrEmpty(hourAdditions))
+                    {
+                        try
+                        {
+                            var hourAdditionsList = JsonConvert.DeserializeObject<List<OrderDashboardHourAdditionsResult>>(hourAdditions);
+                            if (hourAdditionsList != null && hourAdditionsList.Count > 0)
+                            {
+                                var firstHourAddition = hourAdditionsList[0];
+                                if (firstHourAddition.Addition_Hours > 0 && firstHourAddition.Addition_Id > 0)
+                                {
+                                    var hourAdditionObj = allAdditions.Find(x => x.Id == firstHourAddition.Addition_Id);
+                                    if (hourAdditionObj != null)
+                                    {
+                                        hourAdditionString = $"{hourAdditionObj.Name} - {CommonHelper.FormatNumberToNorwegianFormat(firstHourAddition.Addition_Hours)}";
+                                    }
+                                }
+                            }
+                        }catch
+                        {
+                        }
+                    }
+                    worksheet.Cells[$"{columns[column]}{row}"].Value = hourAdditionString;
+
+                    column++;
+                    worksheet.Cells[$"{columns[column]}{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(item.Break_Hr ?? 0);
                     
                     column++;
-                    if (item.IsOvertime != null && (bool)item.IsOvertime)
-                    {
-                        worksheet.Cells[$"{columns[column]}{row}"].Value = "YES";
-                    }
-                    else
-                    {
-                        worksheet.Cells[$"{columns[column]}{row}"].Value = "NO";
-                    }
+                    worksheet.Cells[$"{columns[column]}{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(item.To_Invoice ?? 0);
+
                     column++;
-                    worksheet.Cells[$"{columns[column]}{row}"].Value = item.Comments;
+                    worksheet.Cells[$"{columns[column]}{row}"].Value = item.EmployeeName;
+
                     column++;
                     worksheet.Cells[$"{columns[column]}{row}"].Value = item.WorkTypeName;
-                    column++; 
-                    worksheet.Cells[$"{columns[column]}{row}"].Value = item.Emp_Role;
+
+                    column++;
+                    worksheet.Cells[$"{columns[column]}{row}"].Value = CommonHelper.GetHourStateString(item.State);
+
+                    column++;
+                    worksheet.Cells[$"{columns[column]}{row}"].Value = item.Comments;
+                    
                     column++;
                     if (item.State == "approved")
                     {
@@ -240,10 +272,10 @@ namespace Avalia.Urdal.API.Services.Hours
                     {
                         worksheet.Cells[$"{columns[column]}{row}"].Value = "";
                     }
-                   // worksheet.Cells[$"P{row}"].Value = item.State;
-                }
 
-                for (int i = 1; i <= 12; i++)
+                }
+                var totalColumns = havingProjectModule ? 16 : 14;
+                for (int i = 1; i <= totalColumns; i++)
                 {
                     worksheet.Column(i).Width = 15;
                 }
