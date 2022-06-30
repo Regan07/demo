@@ -1500,7 +1500,7 @@ namespace Avalia.Urdal.API.Services
                 }
             }
             //line.order = order;
-            line.count = orderProduct.Qty != null ? (float)orderProduct.Qty : 0;
+            line.count = orderProduct.To_Invoice != null ? (float)orderProduct.To_Invoice : 0;
             line.description = orderProduct.Comments ?? string.Empty;
 
             if (product != null)
