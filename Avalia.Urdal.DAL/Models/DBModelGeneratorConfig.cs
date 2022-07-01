@@ -1156,6 +1156,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string StartAt { get; set; }
         public virtual string EndAt { get; set; }
         public virtual int? EmployeeId { get; set; }
+        public virtual string Comments { get; set; }
     }
 
     /// <summary>
