@@ -1924,6 +1924,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Tripletex_Url { get; set; }
         public virtual int? Supplier_InvoiceId { get; set; }
         public virtual string Supplier_InvoiceNumber { get; set; }
+        public virtual decimal? Earning_Percentage { get; set; }
     }
 
     /// <summary>
@@ -2036,6 +2037,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? Supplier_InvoiceId { get; set; }
         public virtual string Supplier_InvoiceNumber { get; set; }
         public virtual string ProductNumber { get; set; }
+        public virtual decimal? Earning_Percentage { get; set; }
     }
 
     /// <summary>
