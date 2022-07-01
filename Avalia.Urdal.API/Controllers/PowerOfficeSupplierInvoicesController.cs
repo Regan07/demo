@@ -69,6 +69,27 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
+        [Route("get_orders_supplier_invoices_count")]
+        public ActionResult<List<OrdersSupplierInvoicesCount>> GetProjectSupplierInvoices(
+            MultipleIntIds ids)
+        {
+            var result = new List<OrdersSupplierInvoicesCount>();
+            var orderIds = ids.ids;
+            if (orderIds != null && orderIds.Count > 0)
+            {
+                foreach (var id in orderIds)
+                {
+                    var supplierInvoices = _commonManipulations.GetMultiple(x => x.OrderId == id && x.IsImported == false);
+                    OrdersSupplierInvoicesCount supplierInvoicesCount = new OrdersSupplierInvoicesCount();
+                    supplierInvoicesCount.Id = id;
+                    supplierInvoicesCount.Count = supplierInvoices.Count;
+                    result.Add(supplierInvoicesCount);
+                }
+            }
+            return result;
+        }
+
+        [HttpPost]
         [Route("get_supplier_invoice_preview/{po_invoice_id}")]
         public ActionResult<InvoicePreviewModal> GetInvoicePreview(int po_invoice_id,
             [FromServices] IAuthServices authServices,
