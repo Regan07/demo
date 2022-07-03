@@ -18,6 +18,7 @@ namespace Avalia.Urdal.API.Models
 
     public class ResourcePlanningViewModel : ResourcePlanning
     {
+        public string Comments { get; set; }
         public string OrderNumber { get; set; }
         public string OrderName { get; set; }
         public string OrderType { get; set; }

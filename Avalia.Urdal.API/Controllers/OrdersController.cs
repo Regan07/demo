@@ -193,6 +193,9 @@ namespace Avalia.Urdal.API.Controllers
             }
             parameters.Add("@status", status);
 
+            parameters.Add("@fromdate", paginationRequest.DateFrom != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.DateFrom) : "1950-01-01 00:00:00");//take last 20 years if date is null
+            parameters.Add("@tilldate", paginationRequest.DateTo != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.DateTo) : "9999-01-01 00:00:00");//"9999-01-01 00:00:00"//CommonHelper.GetSQLDateTime(DateTime.Now)
+
             PaginationResponse<OrderPaginationModel> orderPaginationResult = new PaginationResponse<OrderPaginationModel>();
 
             if (length <= 0)
@@ -1094,6 +1097,7 @@ namespace Avalia.Urdal.API.Controllers
         }
         [HttpPut("{id}")]
         public ActionResult<Order> Put(
+            [FromServices] IDBRepository<ResourcePlanning> resourcePlanningRepository,
             int id, Order order)
         {
             var obj = _dBRepository.GetSingle(x => x.Id == id);
@@ -1255,6 +1259,23 @@ namespace Avalia.Urdal.API.Controllers
                 }
 
                 var updatedObj = _dBRepository.Update(newObj);
+
+                if ((updatedObj.OccurOnSpecificDays == null || updatedObj.OccurOnSpecificDays == false) && obj.StartAt != updatedObj.StartAt || obj.EndAt != updatedObj.EndAt)
+                {
+                    if (!string.IsNullOrEmpty(updatedObj.StartAt) && !string.IsNullOrEmpty(updatedObj.EndAt))
+                    {
+                        var resourcePlans = resourcePlanningRepository.GetMultiple(x => x.OrderId == updatedObj.Id);
+                        if (resourcePlans != null && resourcePlans.Count > 0)
+                        {
+                            foreach(var resourcePlan in resourcePlans)
+                            {
+                                resourcePlan.StartAt = updatedObj.StartAt;
+                                resourcePlan.EndAt = updatedObj.EndAt;
+                                resourcePlanningRepository.Update(resourcePlan);
+                            }
+                        }
+                    }
+                }
 
                 // send order status to project leader
                 Task.Run(() => sendOrderStatusToProjectLeader(obj, updatedObj));

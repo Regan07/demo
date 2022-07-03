@@ -49,6 +49,15 @@ namespace Avalia.Urdal.API.Models
         public OrderDashboardHoursResult HoursData { get; set; }
     }
 
+    public class OrderDashboardRequest
+    {
+        public int OrderId { get; set; }
+        public int ProjectId { get; set; }
+        public DateTime? StartDate { get; set; }
+        public DateTime? EndDate { get; set; }
+        public List<int> Users { get; set; }
+    }
+
     public class OrderDashboardHoursResult
     {
         public float Total_Hours { get; set; }

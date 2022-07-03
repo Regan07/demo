@@ -386,6 +386,7 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         viewModel.OrderNumber = order.Number.ToString();
                     }
+                    viewModel.Comments = item.Comments;
                     viewModel.OrderPlanId = item.Id;
                     viewModel.EmployeeColor = userObj.Color;
                     viewModel.CanChangeDate = true;//only on specific date events can be changed with date
@@ -448,7 +449,14 @@ namespace Avalia.Urdal.API.Controllers
                 result.StatusCode = 103;//same event already exists!
                 return result;
             }
-
+            // if not occuring on specific dates then save the order startat and end at
+            if (!(bool)orderObj.OccurOnSpecificDays)
+            {
+                // update order start and end at
+                orderObj.StartAt = model.StartAt;
+                orderObj.EndAt = model.EndAt;
+                orderObj = _ordersRepository.Update(orderObj);
+            }
             ResourcePlanning obj;
             var resourcePlanning = _mapper.Map<ResourcePlanning>(model);
             if (resourcePlanning.Id == 0)

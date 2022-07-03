@@ -536,6 +536,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? TotalRequestMadeFor1881 { get; set; }
         public virtual int? HourEnterStyle { get; set; }
         public virtual bool? Make_Project_Field_Required { get; set; }
+        public virtual bool? AutoImportSupplierInvoices { get; set; }
+        public virtual bool? SetOrderDateAsEndOfYear { get; set; }
     }
 
     /// <summary>
@@ -1154,6 +1156,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string StartAt { get; set; }
         public virtual string EndAt { get; set; }
         public virtual int? EmployeeId { get; set; }
+        public virtual string Comments { get; set; }
     }
 
     /// <summary>
@@ -1242,6 +1245,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? ServiceInterval { get; set; }
         public virtual int? LeakInterval { get; set; }
         public virtual bool? IsServiceAgreement { get; set; }
+        public virtual DateTime? LastService { get; set; }
+        public virtual DateTime? NextService { get; set; }
     }
 
     /// <summary>
@@ -1264,6 +1269,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string SharePoint_Id { get; set; }
         public virtual bool? IncludeFillAndDrain { get; set; }
         public virtual int? Checklist_Template_Id { get; set; }
+        public virtual bool? NameEdited { get; set; }
     }
 
     /// <summary>
@@ -1852,6 +1858,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string SharePoint_Id { get; set; }
         public virtual bool? IncludeFillAndDrain { get; set; }
         public virtual int? Checklist_Template_Id { get; set; }
+        public virtual bool? NameEdited { get; set; }
     }
 
     /// <summary>
@@ -2058,6 +2065,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsActive { get; set; }
         public virtual bool? IsDefault { get; set; }
         public virtual int? Position { get; set; }
+        public virtual bool? IsServiceType { get; set; }
     }
 
     /// <summary>
