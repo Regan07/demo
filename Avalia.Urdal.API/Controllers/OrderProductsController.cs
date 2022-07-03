@@ -176,7 +176,7 @@ namespace Avalia.Urdal.API.Controllers
                         for (int j = 0; j < productAttachmentsObj.Count; j++)
                         {
                             string sourcefullPath = Path.Combine(storagePath, productAttachmentsObj[j].FileGuid);
-                            string tempFilePath = System.IO.Path.Combine(tempStoragePath, productAttachmentsObj[j].FileOriginalName);
+                            string tempFilePath = Path.Combine(tempStoragePath, productAttachmentsObj[j].FileOriginalName);
                             if (System.IO.File.Exists(sourcefullPath))
                             {
                                 System.IO.File.Copy(sourcefullPath, tempFilePath, true);
@@ -197,8 +197,6 @@ namespace Avalia.Urdal.API.Controllers
                 orderOverviewServices.AddOrUpdateFromProduct(list);
 
                 //Sync Documents from Co Builder 
-
-
             }
             return true;
         }

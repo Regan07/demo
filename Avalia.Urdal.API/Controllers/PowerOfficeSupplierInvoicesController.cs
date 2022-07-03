@@ -47,8 +47,6 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet]
         [Route("get_project_supplier_invoices/{orderid}")]
         public ActionResult<List<TripletexSupplierInvoiceViewModel>> GetProjectSupplierInvoices(
-            [FromServices] IDBRepository<Project> projectRepo,
-            [FromServices] IDBRepository<Customer> customerRepo,
             [FromServices] IDBRepository<Order> orderRepo,
             int orderid)
         {
@@ -63,6 +61,26 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     invoice.Orders = new List<Order> { orderObj };
                     //invoice.SupplierName = allCustomers.Find(x => x.Id == invoice.SupplierId)?.Name;
+                }
+            }
+            return result;
+        }
+
+        [HttpPost]
+        [Route("get_orders_supplier_invoices_count")]
+        public ActionResult<List<OrdersSupplierInvoicesCount>> GetProjectSupplierInvoices(MultipleIntIds ids)
+        {
+            var result = new List<OrdersSupplierInvoicesCount>();
+            var orderIds = ids.ids;
+            if (orderIds != null && orderIds.Count > 0)
+            {
+                foreach (var id in orderIds)
+                {
+                    var supplierInvoices = _commonManipulations.GetMultiple(x => x.OrderId == id && x.IsImported == false);
+                    OrdersSupplierInvoicesCount supplierInvoicesCount = new OrdersSupplierInvoicesCount();
+                    supplierInvoicesCount.Id = id;
+                    supplierInvoicesCount.Count = supplierInvoices.Count;
+                    result.Add(supplierInvoicesCount);
                 }
             }
             return result;

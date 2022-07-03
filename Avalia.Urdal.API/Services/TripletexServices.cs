@@ -1756,6 +1756,13 @@ namespace Avalia.Urdal.API.Services
 
             string _sessionToken = returnSessionToken();
 
+            //check if invoice exist without in sync with Tripletex
+            var invoices = _invoicesRepository.GetMultiple(x => x.Id != invoice.Id && x.Number != null && x.Number > 0 && x.Number < invoice.Number && string.IsNullOrEmpty(x.Tripletex_Id));
+            if (invoices != null && invoices.Count > 0)
+            {
+                throw new Exception("Action not allowed! Invoices found that are not in sync with Tripletex. They need to be synced first.");
+            }
+
             if (invoice.Type == Constants.INVOICE_TYPE_INVOICE)
             {
                 var orderObj = _orderRepository.GetById(invoice.Order_Id);

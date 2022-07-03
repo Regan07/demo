@@ -536,6 +536,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? TotalRequestMadeFor1881 { get; set; }
         public virtual int? HourEnterStyle { get; set; }
         public virtual bool? Make_Project_Field_Required { get; set; }
+        public virtual bool? AutoImportSupplierInvoices { get; set; }
+        public virtual bool? SetOrderDateAsEndOfYear { get; set; }
     }
 
     /// <summary>
@@ -1154,6 +1156,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string StartAt { get; set; }
         public virtual string EndAt { get; set; }
         public virtual int? EmployeeId { get; set; }
+        public virtual string Comments { get; set; }
     }
 
     /// <summary>
@@ -1772,6 +1775,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual float? HourCostPrice { get; set; }
         public virtual float? HourSalePrice { get; set; }
         public virtual bool? IsMainOrder { get; set; }
+        public virtual string PowerOfficeId { get; set; }
     }
 
     /// <summary>

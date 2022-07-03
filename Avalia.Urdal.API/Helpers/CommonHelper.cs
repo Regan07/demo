@@ -82,6 +82,67 @@ namespace Avalia.Urdal.API.Helpers
             return JsonConvert.DeserializeObject<T>(serialized);
         }
 
+        public static long ParseStringToLong(string strVal)
+        {
+            long value = 0;
+            if (!string.IsNullOrEmpty(strVal))
+            {
+                if (long.TryParse(strVal, out value))
+                {
+                }
+                else if (long.TryParse(strVal, NumberStyles.Any, CultureInfo.InvariantCulture, out value))
+                {
+                }
+            }
+            return value;
+        }
+
+        public static decimal ParseStringToDecimal(string strVal)
+        {
+            decimal value = 0;
+            if (!string.IsNullOrEmpty(strVal))
+            {
+                if (decimal.TryParse(strVal, out value))
+                {
+                }
+                else if (decimal.TryParse(strVal, NumberStyles.Any, CultureInfo.InvariantCulture, out value))
+                {
+                }
+            }
+            return value;
+        }
+
+        public static double ParseStringToDouble(string strVal)
+        {
+            double value = 0;
+            if (!string.IsNullOrEmpty(strVal))
+            {
+                if (double.TryParse(strVal, out value))
+                {
+                }
+                else if (double.TryParse(strVal, NumberStyles.Any, CultureInfo.InvariantCulture, out value))
+                {
+                }
+            }
+            return value;
+        }
+
+        public static double ParseStringToInt(string strVal)
+        {
+            int value = 0;
+            if (!string.IsNullOrEmpty(strVal))
+            {
+                if (int.TryParse(strVal, out value))
+                {
+                }
+                else if (int.TryParse(strVal, NumberStyles.Any, CultureInfo.InvariantCulture, out value))
+                {
+                }
+            }
+            return value;
+        }
+
+
         //Delete all older report files
         public static void DeleteTempFiles(string dirPath, DateTime olderThan, string specificFile)
         {

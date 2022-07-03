@@ -304,4 +304,9 @@ namespace Avalia.Urdal.API.Models
         public string ProjectName { get; set; }
         public List<Order> Orders { get; set; }
     }
+    public class OrdersSupplierInvoicesCount
+    {
+        public int Id { get; set; } // OrderId
+        public int Count { get; set; }
+    }
 }
