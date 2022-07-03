@@ -386,6 +386,7 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         viewModel.OrderNumber = order.Number.ToString();
                     }
+                    viewModel.Comments = item.Comments;
                     viewModel.OrderPlanId = item.Id;
                     viewModel.EmployeeColor = userObj.Color;
                     viewModel.CanChangeDate = true;//only on specific date events can be changed with date
