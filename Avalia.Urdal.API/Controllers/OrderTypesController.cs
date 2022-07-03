@@ -110,7 +110,25 @@ namespace Avalia.Urdal.API.Controllers
 
         private void UpdateDefaultListItem(OrderType obj)
         {
-            if (obj.IsDefault != null && (bool)obj.IsDefault)
+
+            if ((obj.IsDefault != null && (bool)obj.IsDefault) || (obj.IsServiceType != null && (bool)obj.IsServiceType))
+            {
+                var allRecords = _commonManipulations.GetMultiple(x => x.Id != obj.Id && ((x.IsDefault != null && (bool)x.IsDefault) || (obj.IsServiceType != null && (bool)obj.IsServiceType)));
+                foreach (var item in allRecords)
+                {
+                    var param = new Dictionary<string, object>();
+                    if (obj.IsDefault != null && (bool)obj.IsDefault)
+                    {
+                        param.Add(nameof(item.IsDefault).ToLower(), false);
+                    }
+                    if (obj.IsServiceType != null && (bool)obj.IsServiceType)
+                    {
+                        param.Add(nameof(item.IsServiceType).ToLower(), false);
+                    }
+                    _commonManipulations.Update(item, param);
+                }
+            }
+            /*if (obj.IsDefault != null && (bool)obj.IsDefault)
             {
                 var allRecords = _commonManipulations.GetMultiple(x => x.IsDefault != null && (bool)x.IsDefault);
                 foreach (var item in allRecords)
@@ -122,7 +140,7 @@ namespace Avalia.Urdal.API.Controllers
                         _commonManipulations.Update(item, param);
                     }
                 }
-            }
+            }*/
         }
     }
 }

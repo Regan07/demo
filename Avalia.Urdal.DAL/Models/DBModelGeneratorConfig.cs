@@ -1242,6 +1242,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? ServiceInterval { get; set; }
         public virtual int? LeakInterval { get; set; }
         public virtual bool? IsServiceAgreement { get; set; }
+        public virtual DateTime? LastService { get; set; }
+        public virtual DateTime? NextService { get; set; }
     }
 
     /// <summary>
@@ -1264,6 +1266,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string SharePoint_Id { get; set; }
         public virtual bool? IncludeFillAndDrain { get; set; }
         public virtual int? Checklist_Template_Id { get; set; }
+        public virtual bool? NameEdited { get; set; }
     }
 
     /// <summary>
@@ -1852,6 +1855,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string SharePoint_Id { get; set; }
         public virtual bool? IncludeFillAndDrain { get; set; }
         public virtual int? Checklist_Template_Id { get; set; }
+        public virtual bool? NameEdited { get; set; }
     }
 
     /// <summary>
@@ -2058,6 +2062,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsActive { get; set; }
         public virtual bool? IsDefault { get; set; }
         public virtual int? Position { get; set; }
+        public virtual bool? IsServiceType { get; set; }
     }
 
     /// <summary>

@@ -5,6 +5,7 @@ using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
 using Dapper;
+using Newtonsoft.Json;
 using OfficeOpenXml;
 using System;
 using System.Collections.Generic;
@@ -18,17 +19,30 @@ namespace Avalia.Urdal.API.Services.Hours
         private readonly IDBProcedureRepository _dBProcedureManipulations;
         private readonly IAuthServices _authServices;
         private readonly IDBRepository<Order> _orderRepo;
+        private readonly IDBRepository<SystemConfiguration> _systemConfigRepo;
+        private readonly IDBRepository<HourAddition> _hourAdditionRepo;
         public HoursService(
             IDBProcedureRepository dBProcedureManipulations,
             IDBRepository<Order> orderRepo,
+            IDBRepository<HourAddition> hourAdditionRepo,
+            IDBRepository<SystemConfiguration> systemConfigRepo,
             IAuthServices authServices)
         {
+            _hourAdditionRepo = hourAdditionRepo;
+            _systemConfigRepo = systemConfigRepo;
             _orderRepo = orderRepo;
             _dBProcedureManipulations = dBProcedureManipulations;
             _authServices = authServices;
         }
         public string ExportHoursReportAsXlsx(HoursFilter filter)
         {
+            var allAdditions = _hourAdditionRepo.GetAll();
+            bool havingProjectModule = false;
+            var systemConfigObj = _systemConfigRepo.GetSingle(x => x.Id > 0);
+            if (systemConfigObj != null && systemConfigObj.HasProjectModule != null && (bool)systemConfigObj.HasProjectModule)
+            {
+                havingProjectModule = true;
+            }
             List<HourDetailModel> hours = new List<HourDetailModel>();
             var parameters = new DynamicParameters();
             parameters.Add("@type", filter.Type ?? string.Empty);
@@ -85,97 +99,188 @@ namespace Avalia.Urdal.API.Services.Hours
             {
                 File.Delete(filePath);
             }
+            var columns = new List<string>() { "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P" };
+
             FileInfo file = new FileInfo(filePath);
             using (ExcelPackage package = new ExcelPackage(file))
             {
                 // add a new worksheet to the empty workbook
                 ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("Hours Report");
                 int row = 0;
+                int column = 0;
                 //Headers
                 row++;
-                worksheet.Cells[$"A{row}"].Value = "Dato";//Date
-                worksheet.Cells[$"A{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"B{row}"].Value = "Uke";//Week
-                worksheet.Cells[$"B{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"C{row}"].Value = "Person";//Employee
-                worksheet.Cells[$"C{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"D{row}"].Value = "Prosjekt";//Project
-                worksheet.Cells[$"D{row}"].Style.Font.Bold = true;
-              
-                worksheet.Cells[$"E{row}"].Value = "Klokkeslett";//Clock time 07:00 - 11:00
-                worksheet.Cells[$"E{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"F{row}"].Value = "Timer";//Hours
-                worksheet.Cells[$"F{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"G{row}"].Value = "Overtid";//Overtime
-                worksheet.Cells[$"G{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"H{row}"].Value = "Kommentar";//Comments
-                worksheet.Cells[$"H{row}"].Style.Font.Bold = true;
-             
-                worksheet.Cells[$"I{row}"].Value = "Timetype";//Timetype
-                worksheet.Cells[$"I{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"J{row}"].Value = "Avdeling";//Department
-                worksheet.Cells[$"J{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"K{row}"].Value = "Godkjent av/dato";//Approved by/date
-                worksheet.Cells[$"K{row}"].Style.Font.Bold = true;
 
-                //worksheet.Cells[$"I{row}"].Value = "Maskin";//Machine
-                //worksheet.Cells[$"I{row}"].Style.Font.Bold = true;
-                //worksheet.Cells[$"E{row}"].Value = "Prosjektplassering";//Project location
-                //worksheet.Cells[$"E{row}"].Style.Font.Bold = true;
-                //worksheet.Cells[$"I{row}"].Value = "Tillegg";//Additions
-                //worksheet.Cells[$"I{row}"].Style.Font.Bold = true;
-                //worksheet.Cells[$"N{row}"].Value = "Timebank";//Timebank
-                //worksheet.Cells[$"N{row}"].Style.Font.Bold = true;
-                //worksheet.Cells[$"P{row}"].Value = "State";//Timebank
-                //worksheet.Cells[$"P{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"{columns[column]}{row}"].Value = "Dato";//Date
+                worksheet.Cells[$"{columns[column]}{row}"].Style.Font.Bold = true;
+                
+                
+                column++;
+                worksheet.Cells[$"{columns[column]}{row}"].Value = "Uke";//Week
+                worksheet.Cells[$"{columns[column]}{row}"].Style.Font.Bold = true;
+                
+               
+                if (havingProjectModule)
+                {
+                    column++;
+                    worksheet.Cells[$"{columns[column]}{row}"].Value = "Prosjekt nummer"; // Order
+                    worksheet.Cells[$"{columns[column]}{row}"].Style.Font.Bold = true;
+
+                    column++;
+                    worksheet.Cells[$"{columns[column]}{row}"].Value = "prosjekt navn";//Order
+                    worksheet.Cells[$"{columns[column]}{row}"].Style.Font.Bold = true;
+                }
+                
+                column++;
+                worksheet.Cells[$"{columns[column]}{row}"].Value = havingProjectModule ? "Ordre nummer" : "Prosjekt nummer"; // Order
+                worksheet.Cells[$"{columns[column]}{row}"].Style.Font.Bold = true;
+
+                column++;
+                worksheet.Cells[$"{columns[column]}{row}"].Value = havingProjectModule ? "Ordre navn" : "prosjekt navn";//Order
+                worksheet.Cells[$"{columns[column]}{row}"].Style.Font.Bold = true;
+                
+                column++;
+                worksheet.Cells[$"{columns[column]}{row}"].Value = "Klokkeslett";//Clock time 07:00 - 11:00
+                worksheet.Cells[$"{columns[column]}{row}"].Style.Font.Bold = true;
+                
+                column++;
+                worksheet.Cells[$"{columns[column]}{row}"].Value = "Timer";//Hours
+                worksheet.Cells[$"{columns[column]}{row}"].Style.Font.Bold = true;
+                
+                column++;
+                worksheet.Cells[$"{columns[column]}{row}"].Value = "Tillegg"; // Additions
+                worksheet.Cells[$"{columns[column]}{row}"].Style.Font.Bold = true;
+
+                column++;
+                worksheet.Cells[$"{columns[column]}{row}"].Value = "Pause tid"; // Break Time
+                worksheet.Cells[$"{columns[column]}{row}"].Style.Font.Bold = true;
+
+                column++;
+                worksheet.Cells[$"{columns[column]}{row}"].Value = "Faktura"; // To Invoice
+                worksheet.Cells[$"{columns[column]}{row}"].Style.Font.Bold = true;
+
+                column++;
+                worksheet.Cells[$"{columns[column]}{row}"].Value = "Bruker";//Employee
+                worksheet.Cells[$"{columns[column]}{row}"].Style.Font.Bold = true;
+
+                column++;
+                worksheet.Cells[$"{columns[column]}{row}"].Value = "Type";//Timetype
+                worksheet.Cells[$"{columns[column]}{row}"].Style.Font.Bold = true;
+
+                column++;
+                worksheet.Cells[$"{columns[column]}{row}"].Value = "Stat"; // Status
+                worksheet.Cells[$"{columns[column]}{row}"].Style.Font.Bold = true;
+
+                column++;
+                worksheet.Cells[$"{columns[column]}{row}"].Value = "Kommentar";//Comments
+                worksheet.Cells[$"{columns[column]}{row}"].Style.Font.Bold = true;
+
+                column++;
+                worksheet.Cells[$"{columns[column]}{row}"].Value = "Godkjent av/dato";//Approved by / date
+                worksheet.Cells[$"{columns[column]}{row}"].Style.Font.Bold = true;
+
 
                 //Insert Data in the sheet
                 foreach (var item in hours.OrderBy(x=>x.Start_Date))
                 {
                     row++;
-                    worksheet.Cells[$"A{row}"].Value = item.Start_Date.Value.ToString("dd.MM.yyyy");
-                    worksheet.Cells[$"B{row}"].Value = CommonHelper.GetIso8601WeekOfYear(item.Start_Date.Value).ToString();
-                    worksheet.Cells[$"C{row}"].Value = item.EmployeeName;
-                    worksheet.Cells[$"D{row}"].Value = item.OrderNumber+" " +item.OrderName;
-                   // worksheet.Cells[$"E{row}"].Value = item.OrderAddress;
-                    worksheet.Cells[$"E{row}"].Value = item.Start_Date.Value.ToString("HH:mm") +"-"+ item.End_Date.Value.ToString("HH:mm");
-                    worksheet.Cells[$"F{row}"].Value = item.Amount.ToString();
-                    if (item.IsOvertime != null)
+                    column = 0;
+                    worksheet.Cells[$"{columns[column]}{row}"].Value = item.Start_Date.Value.ToString("dd.MM.yyyy");
+                    
+                    column++;
+                    worksheet.Cells[$"{columns[column]}{row}"].Value = CommonHelper.GetIso8601WeekOfYear(item.Start_Date.Value).ToString();
+                    
+                                      
+                    if (havingProjectModule)
                     {
-                        if ((bool)item.IsOvertime)
+                        column++;
+                        worksheet.Cells[$"{columns[column]}{row}"].Value = item.OrderProjectNumber;
+                        column++;
+                        worksheet.Cells[$"{columns[column]}{row}"].Value = item.OrderProjectName;
+                    }
+
+                    column++;
+                    worksheet.Cells[$"{columns[column]}{row}"].Value = item.OrderNumber;
+                    
+                    column++;
+                    worksheet.Cells[$"{columns[column]}{row}"].Value = item.OrderName;
+                    
+                    column++;
+                    worksheet.Cells[$"{columns[column]}{row}"].Value = item.Start_Date.Value.ToString("HH:mm") +"-"+ item.End_Date.Value.ToString("HH:mm");
+                    
+                    column++;
+                    worksheet.Cells[$"{columns[column]}{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(item.Amount ?? 0);
+
+                    column++;
+                    var hourAdditions = item.HourAdditions;
+                    var hourAdditionString = string.Empty;
+                    if (!string.IsNullOrEmpty(hourAdditions))
+                    {
+                        try
                         {
-                            worksheet.Cells[$"G{row}"].Value = "YES";
-                        }
-                        else
+                            var hourAdditionsList = JsonConvert.DeserializeObject<List<OrderDashboardHourAdditionsResult>>(hourAdditions);
+                            if (hourAdditionsList != null && hourAdditionsList.Count > 0)
+                            {
+                                var firstHourAddition = hourAdditionsList[0];
+                                if (firstHourAddition.Addition_Hours > 0 && firstHourAddition.Addition_Id > 0)
+                                {
+                                    var hourAdditionObj = allAdditions.Find(x => x.Id == firstHourAddition.Addition_Id);
+                                    if (hourAdditionObj != null)
+                                    {
+                                        hourAdditionString = $"{hourAdditionObj.Name} - {CommonHelper.FormatNumberToNorwegianFormat(firstHourAddition.Addition_Hours)}";
+                                    }
+                                }
+                            }
+                        }catch
                         {
-                            worksheet.Cells[$"G{row}"].Value = "NO";
                         }
                     }
-                    else
-                    {
-                        worksheet.Cells[$"G{row}"].Value = "NO";
-                    }
-                    worksheet.Cells[$"H{row}"].Value = item.Comments;
-                    worksheet.Cells[$"I{row}"].Value = item.WorkTypeName;
-                    worksheet.Cells[$"J{row}"].Value = item.Emp_Role;
+                    worksheet.Cells[$"{columns[column]}{row}"].Value = hourAdditionString;
+
+                    column++;
+                    worksheet.Cells[$"{columns[column]}{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(item.Break_Hr ?? 0);
+                    
+                    column++;
+                    worksheet.Cells[$"{columns[column]}{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(item.To_Invoice ?? 0);
+
+                    column++;
+                    worksheet.Cells[$"{columns[column]}{row}"].Value = item.EmployeeName;
+
+                    column++;
+                    worksheet.Cells[$"{columns[column]}{row}"].Value = item.WorkTypeName;
+
+                    column++;
+                    worksheet.Cells[$"{columns[column]}{row}"].Value = CommonHelper.GetHourStateString(item.State);
+
+                    column++;
+                    worksheet.Cells[$"{columns[column]}{row}"].Value = item.Comments;
+                    
+                    column++;
                     if (item.State == "approved")
                     {
                         if (item.Approved_At.HasValue)
                         {
-                            worksheet.Cells[$"K{row}"].Value = item.ApprovedByName + "/" + item.Approved_At.Value.ToString("dd.MM.yyyy");
+                            worksheet.Cells[$"{columns[column]}{row}"].Value = item.ApprovedByName + "/" + item.Approved_At.Value.ToString("dd.MM.yyyy");
                         }
                         else
                         {
-                            worksheet.Cells[$"K{row}"].Value = item.ApprovedByName ;
+                            worksheet.Cells[$"{columns[column]}{row}"].Value = item.ApprovedByName ;
                         }
                         
                     }
                     else
                     {
-                        worksheet.Cells[$"K{row}"].Value = "";
+                        worksheet.Cells[$"{columns[column]}{row}"].Value = "";
                     }
-                   // worksheet.Cells[$"P{row}"].Value = item.State;
+
                 }
+                var totalColumns = havingProjectModule ? 16 : 14;
+                for (int i = 1; i <= totalColumns; i++)
+                {
+                    worksheet.Column(i).Width = 15;
+                }
+
+
                 package.Save(); //Save the workbook.
             }
             return filePath;
