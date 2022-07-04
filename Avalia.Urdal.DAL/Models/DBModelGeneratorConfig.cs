@@ -1777,6 +1777,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsMainOrder { get; set; }
         public virtual decimal? Products_Earning_Percentage { get; set; }
         public virtual decimal? Hours_Earning_Percentage { get; set; }
+        public virtual string PowerOfficeId { get; set; }
+
     }
 
     /// <summary>

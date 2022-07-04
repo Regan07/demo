@@ -25,6 +25,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<CustomerAddress> _customerAddressRepository;
         private readonly IDBRepository<Project> _projectsRepository;
         private readonly IDBRepository<Invoice> _invoicesRepository;
+        private readonly IDBRepository<Order> _ordersRepository;
 
         public SyncForIntegrations(IConfiguration configuration,
             ITripletexServices tripletexServices,
@@ -67,6 +68,7 @@ namespace Avalia.Urdal.API.Services
             _customerAddressRepository = customerAddressRepository;
             _projectsRepository = projectsRepository;
             _invoicesRepository = invoicesRepository;
+            _ordersRepository = ordersRepository;
         }
 
         #region Customer
@@ -439,7 +441,12 @@ namespace Avalia.Urdal.API.Services
 
             if (_enabledIntegrations.Contains(Integrations.POWEROFFICE))
             {
-
+                //for Urdal sync the orders as project to PO
+                var poId = _powerOfficeServices.CreateOrUpdateProject(order);
+                if (!string.IsNullOrEmpty(poId))
+                {
+                    order.PowerOfficeId = poId;
+                }
             }
 
             return order;
@@ -461,7 +468,12 @@ namespace Avalia.Urdal.API.Services
 
             if (_enabledIntegrations.Contains(Integrations.POWEROFFICE))
             {
-
+                var poId = _powerOfficeServices.CreateOrUpdateProject(order);
+                if(string.IsNullOrEmpty(order.PowerOfficeId) && !string.IsNullOrEmpty(poId))
+                {
+                    order.PowerOfficeId = poId;
+                    _ordersRepository.Update(order);
+                }
             }
 
             return order;
@@ -516,18 +528,8 @@ namespace Avalia.Urdal.API.Services
                 //sync to tripletex
                 if (invoice.Status == Constants.INVOICE_STATUS_COMPLETED && string.IsNullOrEmpty(invoice.Tripletex_Id))
                 {
-
-                    //need to create the order first
-
-                    //_tripletexServices.SyncOrder()
-
-                    //then sync the order materials
-
                     //then create the invoice
                     invoice = _tripletexServices.SyncInvoice(invoice);
-
-                    //then set the order to isclosed=true
-
                 }
 
             }

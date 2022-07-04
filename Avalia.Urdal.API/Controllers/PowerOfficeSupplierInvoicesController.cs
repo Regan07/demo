@@ -88,7 +88,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("get_supplier_invoice_preview/{po_invoice_id}")]
-        public ActionResult<InvoicePreviewModal> GetInvoicePreview(int po_invoice_id,
+        public ActionResult<InvoicePreviewModal> GetInvoicePreview(string po_invoice_id,
             [FromServices] IAuthServices authServices,
             [FromServices] IPowerOfficeServices powerOfficeServices)
         {
@@ -102,7 +102,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 Directory.CreateDirectory(filePath);
             }
-            var invoice = _commonManipulations.GetSingle(x => x.SupplierInvoiceId == po_invoice_id);
+            var invoice = _commonManipulations.GetSingle(x => x.InvoiceNumber == po_invoice_id);
             if (invoice == null)
             {
                 return NotFound();
