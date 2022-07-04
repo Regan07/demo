@@ -297,6 +297,7 @@ namespace Avalia.Urdal.API.Controllers
                     HourReportsByProject singleRecord = new HourReportsByProject();
                     singleRecord.ProjectId = project.Id;
                     singleRecord.ProjectName = project.Name;
+                    singleRecord.ProjectNumber = project.Number;
                     singleRecord.Orders = new List<HourReportsByWorkType>();
 
                     foreach (var projectOrder in projectOrders)
@@ -412,6 +413,10 @@ namespace Avalia.Urdal.API.Controllers
             else if (filter.Type == 3)// Per Customer
             {
                 file = GenerateReportPerCustomer(filter);
+            }
+            else if (filter.Type == 4)// Per Project
+            {
+                // file = Gene(filter);
             }
             return file;
 
