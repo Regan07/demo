@@ -298,24 +298,34 @@ namespace Avalia.Urdal.API.Controllers
                     singleRecord.ProjectId = project.Id;
                     singleRecord.ProjectName = project.Name;
                     singleRecord.Orders = new List<HourReportsByWorkType>();
+
                     foreach (var projectOrder in projectOrders)
                     {
                         HourReportsByWorkType hourRecord = new HourReportsByWorkType();
-                        hourRecord.OrderId = projectOrder.Id;
-                        hourRecord.OrderNumber = projectOrder.Number.ToString();
-                        hourRecord.OrderName = projectOrder.Name;
-
-                        hourRecord.SharePoint_Id = projectOrder.SharePoint_Id;
-                        hourRecord.Responsible_Id = projectOrder.Responsible_Id;
-                        hourRecord.ProjectLead_Id = projectOrder.ProjectLead_Id;
-                        hourRecord.Participant = projectOrder.Participant;
-                        hourRecord.Status = projectOrder.Status;
-
-                        // hourRecord.WorkTypeName = orderObj.WorkTypeName;
                         hourRecord.Hours = hours.Where(x => x.Order_Id == projectOrder.Id).ToList();
-                        singleRecord.Orders.Add(hourRecord);
+
+                        if (hourRecord.Hours != null && hourRecord.Hours.Count > 0)
+                        {
+                            hourRecord.OrderId = projectOrder.Id;
+                            hourRecord.OrderNumber = projectOrder.Number.ToString();
+                            hourRecord.OrderName = projectOrder.Name;
+
+                            hourRecord.SharePoint_Id = projectOrder.SharePoint_Id;
+                            hourRecord.Responsible_Id = projectOrder.Responsible_Id;
+                            hourRecord.ProjectLead_Id = projectOrder.ProjectLead_Id;
+                            hourRecord.Participant = projectOrder.Participant;
+                            hourRecord.Status = projectOrder.Status;
+
+                            // hourRecord.WorkTypeName = orderObj.WorkTypeName;
+                            singleRecord.Orders.Add(hourRecord);
+                        }
+
                     }
-                    report.Add(singleRecord);
+
+                    if (singleRecord.Orders.Count > 0)
+                    {
+                        report.Add(singleRecord);
+                    }
                 }
             }
 
