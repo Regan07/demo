@@ -1,6 +1,7 @@
 ﻿using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Dapper;
@@ -61,6 +62,24 @@ namespace Avalia.Urdal.API.Services
             _orderOverviewRepository = orderOverviewRepository;
             _productTaxRepository = productTaxRepository;
             _equipmentProductsRepository = equipmentProductsRepository;
+        }
+
+        public OrderOverviewServices(IConfiguration configuration, string dbName)
+        {
+            _configuration = configuration;
+            _ordersRepository = new DBRepository<Order>(_configuration, dbName);
+            _customersRepository = new DBRepository<Customer>(_configuration, dbName); 
+            _orderProductsRepository  = new DBRepository<OrderProduct>(_configuration, dbName);
+            _hoursRepository  = new DBRepository<Hour>(_configuration, dbName);
+            _invoicesRepository  = new DBRepository<Invoice>(_configuration, dbName);
+            _invoiceItemsRepository  = new DBRepository<InvoiceItem>(_configuration, dbName);
+            _productsRepository  = new DBRepository<Product>(_configuration, dbName);
+            _usersRepository  = new DBRepository<User>(_configuration, dbName);
+            _workTypesRepository  = new DBRepository<WorkType>(_configuration, dbName);
+            _unitsRepository  = new DBRepository<ProductUnit>(_configuration, dbName);
+            _orderOverviewRepository  = new DBRepository<OrderOverview>(_configuration, dbName);
+            _productTaxRepository  = new DBRepository<ProductTax>(_configuration, dbName);
+            _equipmentProductsRepository  = new DBRepository<EquipmentProduct>(_configuration, dbName);
         }
 
         public List<OrderOverview> GetOverView(int order_id)
