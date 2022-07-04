@@ -428,6 +428,10 @@ namespace Avalia.Urdal.API.Services
 
                     //new calculation from front-end logic
                     var sumExVat = qty * salePrice * (1 - orderOverview.Discount / 100);
+                    if (orderOverview.Earning_Percentage != null && orderOverview.Earning_Percentage > 0)
+                    {
+                        sumExVat = sumExVat + ((sumExVat * orderOverview.Earning_Percentage) / 100);
+                    }
                     var sumIncVat = sumExVat * (1 + vat);
                     var sumVat = sumExVat * vat;
                     orderOverview.Sum_Ex_Vat = sumExVat;
@@ -773,8 +777,14 @@ namespace Avalia.Urdal.API.Services
                                 vat = vat / 100;
                             }
 
+                            orderOverview.Earning_Percentage = order.Hours_Earning_Percentage;
+
                             //new calculation from front-end logic
                             var sumExVat = qty * salePrice * (1 - orderOverview.Discount / 100);
+                            if (orderOverview.Earning_Percentage != null && orderOverview.Earning_Percentage > 0)
+                            {
+                                sumExVat = sumExVat + ((sumExVat * orderOverview.Earning_Percentage) / 100);
+                            }
                             var sumIncVat = sumExVat * (1 + vat);
                             var sumVat = sumExVat * vat;
                             orderOverview.Sum_Ex_Vat = sumExVat;
