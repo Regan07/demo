@@ -76,5 +76,6 @@ namespace Avalia.Urdal.DTO
         public string UnitName { get; set; }
         public int? Supplier_InvoiceId { get; set; }
         public string Supplier_InvoiceNumber { get; set; }
+        public decimal? Earning_Percentage { get; set; }
     }
 }
