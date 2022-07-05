@@ -32,6 +32,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<Project> _projectRepository;
         private readonly IDBRepository<User> _userRepository;
         private readonly IDBRepository<HourAddition> _hourAdditionsRepository;
+        private readonly IDBRepository<SystemConfiguration> _systemConfigRepo;
         private readonly IDBProcedureRepository _dBProcedureRepository;
         private readonly IConfiguration _configuration;
 
@@ -41,10 +42,12 @@ namespace Avalia.Urdal.API.Controllers
         public HoursReportsController(IDBRepository<Order> dBRepository,
            IDBProcedureRepository dBProcedureRepository,
            IDBRepository<Project> projectRepository,
-           IDBRepository<HourAddition> hourAdditionsRepository,
            IDBRepository<User> userRepository,
+           IDBRepository<HourAddition> hourAdditionsRepository,
+           IDBRepository<SystemConfiguration> systemConfigRepo,
            IConfiguration configuration)
         {
+            _systemConfigRepo = systemConfigRepo;
             _hourAdditionsRepository = hourAdditionsRepository;
             _projectRepository = projectRepository;
             _dBRepository = dBRepository;
@@ -87,7 +90,10 @@ namespace Avalia.Urdal.API.Controllers
         public ActionResult<string> GenerateXlsxReport(OrderHourReportFilter filter)
         {
             var hourAdditionsList = _hourAdditionsRepository.GetAll();
-            return Path.GetFileName(GenerateXlsxStandardReport(filter, hourAdditionsList));
+            var systemConfigObj = _systemConfigRepo.GetSingle(x => x.Id > 0);
+            var havingProjectModule = systemConfigObj != null && systemConfigObj.HasProjectModule != null && (bool)systemConfigObj.HasProjectModule ? true : false;
+
+            return Path.GetFileName(GenerateXlsxStandardReport(filter, hourAdditionsList, havingProjectModule));
         }
 
         [HttpPost]
@@ -96,6 +102,9 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] ISmtpMailboxServices smtpMailboxServices,
             ShareReportModel shareReportModel)
         {
+            var systemConfigObj = _systemConfigRepo.GetSingle(x => x.Id > 0);
+            var havingProjectModule = systemConfigObj != null && systemConfigObj.HasProjectModule != null && (bool)systemConfigObj.HasProjectModule ? true : false;
+
             var hourAdditionsList = _hourAdditionsRepository.GetAll();
             List<AttachmentModel> attachments = new List<AttachmentModel>();
             if (shareReportModel.FileSendType == 1)//pdf only
@@ -108,7 +117,7 @@ namespace Avalia.Urdal.API.Controllers
             }
             else if (shareReportModel.FileSendType == 2)//only xlsx
             {
-                string xlsxFile = GenerateXlsxStandardReport(shareReportModel, hourAdditionsList);
+                string xlsxFile = GenerateXlsxStandardReport(shareReportModel, hourAdditionsList, havingProjectModule);
                 AttachmentModel attachment = new AttachmentModel();
                 attachment.OriginalFileName = Path.GetFileName(xlsxFile);
                 attachment.PhysicalPath = xlsxFile;
@@ -121,7 +130,7 @@ namespace Avalia.Urdal.API.Controllers
                 attachment.OriginalFileName = Path.GetFileName(pdfFile);
                 attachment.PhysicalPath = pdfFile;
                 attachments.Add(attachment);
-                string xlsxFile = GenerateXlsxStandardReport(shareReportModel, hourAdditionsList);
+                string xlsxFile = GenerateXlsxStandardReport(shareReportModel, hourAdditionsList, havingProjectModule);
                 AttachmentModel attachment2 = new AttachmentModel();
                 attachment2.OriginalFileName = Path.GetFileName(xlsxFile);
                 attachment2.PhysicalPath = xlsxFile;
@@ -413,7 +422,7 @@ namespace Avalia.Urdal.API.Controllers
             }
             return report;
         }
-        private string GenerateXlsxStandardReport(OrderHourReportFilter filter, List<HourAddition> hourAdditions)
+        private string GenerateXlsxStandardReport(OrderHourReportFilter filter, List<HourAddition> hourAdditions, bool havingProjectModule)
         {
             string file = string.Empty;
             if (filter.Type == 0)// Per Project
@@ -422,7 +431,7 @@ namespace Avalia.Urdal.API.Controllers
             }
             else if (filter.Type == 1)// Per Order
             {
-                file = GenerateReportPerOrder(filter, hourAdditions);
+                file = GenerateReportPerOrder(filter, hourAdditions, havingProjectModule);
             }
             else if (filter.Type == 2)// Per Employee
             {
@@ -435,18 +444,18 @@ namespace Avalia.Urdal.API.Controllers
             return file;
 
         }
-        private string GenerateReportPerOrder(OrderHourReportFilter filter, List<HourAddition> hourAdditions)
+        private string GenerateReportPerOrder(OrderHourReportFilter filter, List<HourAddition> hourAdditions, bool havingProjectModule)
         {
             GenerateStandardReportPerOrder generator = new GenerateStandardReportPerOrder();
             var records = GetStandardReportResultPerOrder(filter);
             string reportFile = string.Empty;
             if (filter.ShowOnlySum)
             {
-                reportFile = generator.GenerateWithOnlySum(records, hourAdditions);
+                reportFile = generator.GenerateWithOnlySum(records, hourAdditions, havingProjectModule);
             }
             else
             {
-                reportFile = generator.GenerateWithDetails(records, _reportHeaders, filter.Columns, hourAdditions);
+                reportFile = generator.GenerateWithDetails(records, _reportHeaders, filter.Columns, hourAdditions, havingProjectModule);
             }
             return reportFile;
         }

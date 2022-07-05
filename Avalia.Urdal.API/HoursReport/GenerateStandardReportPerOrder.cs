@@ -17,7 +17,7 @@ namespace Avalia.Urdal.API.HoursReport
     {
         private readonly List<string> _excelColumns = new List<string>() { "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z" };
         
-        public string GenerateWithOnlySum(List<HourReportsByWorkType> records, List<HourAddition> hourAdditions)
+        public string GenerateWithOnlySum(List<HourReportsByWorkType> records, List<HourAddition> hourAdditions, bool havingProjectModule)
         {
             string tempDir = CommonHelper.GetTempFolderPath();
             string filePath = tempDir + "Rapport_Timeføring_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
@@ -28,7 +28,7 @@ namespace Avalia.Urdal.API.HoursReport
                 ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("Rapport");
 
                 //First add the headers
-                worksheet.Cells["A1"].Value = "Ordre";
+                worksheet.Cells["A1"].Value = havingProjectModule ? "Ordre" : "Prosjekt";
                 worksheet.Cells["A1"].Style.Font.Bold = true;
                 worksheet.Cells["B1"].Value = "Totalt";
                 worksheet.Cells["B1"].Style.Font.Bold = true;
@@ -98,7 +98,7 @@ namespace Avalia.Urdal.API.HoursReport
             return filePath;
         }
 
-        public string GenerateWithDetails(List<HourReportsByWorkType> records, List<string> reportHeaders, List<string> columns, List<HourAddition> hourAdditions)
+        public string GenerateWithDetails(List<HourReportsByWorkType> records, List<string> reportHeaders, List<string> columns, List<HourAddition> hourAdditions, bool havingProjectModule)
         {
             string tempDir = CommonHelper.GetTempFolderPath();
             string filePath = tempDir + "Rapport_Timeføring_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
@@ -119,9 +119,9 @@ namespace Avalia.Urdal.API.HoursReport
                     row++;
                     var projectCell = worksheet.Cells[$"A{row}:{_excelColumns[columns.Count - 1]}{row}"];
                     projectCell.Merge = true;
-                    projectCell.Value = $"Prosjekt: {item.OrderNumber} {item.OrderName}";
-                    Color colFromHex = System.Drawing.ColorTranslator.FromHtml("#354759");
-                    Color textColFromHex = System.Drawing.ColorTranslator.FromHtml("#ffffff");
+                    projectCell.Value = (havingProjectModule ? "Ordre" : "Prosjekt") + $": {item.OrderNumber} {item.OrderName}";
+                    Color colFromHex = ColorTranslator.FromHtml("#354759");
+                    Color textColFromHex = ColorTranslator.FromHtml("#ffffff");
                     projectCell.Style.Fill.PatternType = ExcelFillStyle.Solid;
                     projectCell.Style.Fill.BackgroundColor.SetColor(colFromHex);
                     projectCell.Style.Font.Color.SetColor(textColFromHex);
@@ -145,7 +145,7 @@ namespace Avalia.Urdal.API.HoursReport
                                     title = "Kunder";
                                     break;
                                 case "ordernumber":
-                                    title = "Ordre";
+                                    title = havingProjectModule ? "Ordre" : "Prosjekt";
                                     break;
                                 case "start_date":
                                     title = "Dato";
