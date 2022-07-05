@@ -31,18 +31,21 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<Order> _dBRepository;
         private readonly IDBRepository<Project> _projectRepository;
         private readonly IDBRepository<User> _userRepository;
+        private readonly IDBRepository<HourAddition> _hourAdditionsRepository;
         private readonly IDBProcedureRepository _dBProcedureRepository;
         private readonly IConfiguration _configuration;
 
         // report header order must be same as web
-        private readonly List<string> _reportHeaders = new List<string>() { "worktypename", "employeename", "ordernumber", "start_date", "amount", "to_invoice", "state_name", "comments", "updatedbyinitial", "invoicesetbyinitial" };
+        private readonly List<string> _reportHeaders = new List<string>() { "worktypename", "employeename", "ordernumber", "start_date", "amount", "to_invoice", "state_name", "houradditions", "comments", "updatedbyinitial", "invoicesetbyinitial" };
 
         public HoursReportsController(IDBRepository<Order> dBRepository,
            IDBProcedureRepository dBProcedureRepository,
            IDBRepository<Project> projectRepository,
+           IDBRepository<HourAddition> hourAdditionsRepository,
            IDBRepository<User> userRepository,
            IConfiguration configuration)
         {
+            _hourAdditionsRepository = hourAdditionsRepository;
             _projectRepository = projectRepository;
             _dBRepository = dBRepository;
             _dBProcedureRepository = dBProcedureRepository;
@@ -83,7 +86,8 @@ namespace Avalia.Urdal.API.Controllers
         [Route("generate_xlsx")]
         public ActionResult<string> GenerateXlsxReport(OrderHourReportFilter filter)
         {
-            return Path.GetFileName(GenerateXlsxStandardReport(filter));
+            var hourAdditionsList = _hourAdditionsRepository.GetAll();
+            return Path.GetFileName(GenerateXlsxStandardReport(filter, hourAdditionsList));
         }
 
         [HttpPost]
@@ -92,6 +96,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] ISmtpMailboxServices smtpMailboxServices,
             ShareReportModel shareReportModel)
         {
+            var hourAdditionsList = _hourAdditionsRepository.GetAll();
             List<AttachmentModel> attachments = new List<AttachmentModel>();
             if (shareReportModel.FileSendType == 1)//pdf only
             {
@@ -103,7 +108,7 @@ namespace Avalia.Urdal.API.Controllers
             }
             else if (shareReportModel.FileSendType == 2)//only xlsx
             {
-                string xlsxFile = GenerateXlsxStandardReport(shareReportModel);
+                string xlsxFile = GenerateXlsxStandardReport(shareReportModel, hourAdditionsList);
                 AttachmentModel attachment = new AttachmentModel();
                 attachment.OriginalFileName = Path.GetFileName(xlsxFile);
                 attachment.PhysicalPath = xlsxFile;
@@ -116,7 +121,7 @@ namespace Avalia.Urdal.API.Controllers
                 attachment.OriginalFileName = Path.GetFileName(pdfFile);
                 attachment.PhysicalPath = pdfFile;
                 attachments.Add(attachment);
-                string xlsxFile = GenerateXlsxStandardReport(shareReportModel);
+                string xlsxFile = GenerateXlsxStandardReport(shareReportModel, hourAdditionsList);
                 AttachmentModel attachment2 = new AttachmentModel();
                 attachment2.OriginalFileName = Path.GetFileName(xlsxFile);
                 attachment2.PhysicalPath = xlsxFile;
@@ -284,8 +289,17 @@ namespace Avalia.Urdal.API.Controllers
                 projects = projects.Where(x => filter.Projects.Contains(x.Id)).ToList();
                 orders = orders.Where(x => filter.Projects.Contains(x.Project_Id ?? 0)).ToList();
             }
+            
+            var projectOrderIds = orders.Select(x => x.Id).ToList();
 
-            filter.Orders = orders.Select(x => x.Id).ToList();
+            if (filter.Orders != null && filter.Orders.Count > 0)
+            {
+                filter.Orders = filter.Orders.Intersect(projectOrderIds).ToList();
+            } else
+            {
+                filter.Orders = projectOrderIds;
+            }
+
 
             var hours = FilterHours(filter);
 
@@ -399,10 +413,14 @@ namespace Avalia.Urdal.API.Controllers
             }
             return report;
         }
-        private string GenerateXlsxStandardReport(OrderHourReportFilter filter)
+        private string GenerateXlsxStandardReport(OrderHourReportFilter filter, List<HourAddition> hourAdditions)
         {
             string file = string.Empty;
-            if (filter.Type == 1)// Per Order
+            if (filter.Type == 0)// Per Project
+            {
+                file = GenerateReportPerProject(filter, hourAdditions);
+            }
+            else if (filter.Type == 1)// Per Order
             {
                 file = GenerateReportPerOrder(filter);
             }
@@ -413,10 +431,6 @@ namespace Avalia.Urdal.API.Controllers
             else if (filter.Type == 3)// Per Customer
             {
                 file = GenerateReportPerCustomer(filter);
-            }
-            else if (filter.Type == 4)// Per Project
-            {
-                file = GenerateReportPerProject(filter);
             }
             return file;
 
@@ -467,7 +481,7 @@ namespace Avalia.Urdal.API.Controllers
             return reportFile;
         }
 
-        private string GenerateReportPerProject(OrderHourReportFilter filter)
+        private string GenerateReportPerProject(OrderHourReportFilter filter, List<HourAddition> hourAdditions)
         {
             GenerateStandardReportPerProject generator = new GenerateStandardReportPerProject();
             var records = GetStandardReportResultPerProject(filter);
@@ -478,7 +492,7 @@ namespace Avalia.Urdal.API.Controllers
             }
             else
             {
-                reportFile = generator.GenerateWithDetails(records, _reportHeaders, filter.Columns);
+                reportFile = generator.GenerateWithDetails(records, _reportHeaders, filter.Columns, hourAdditions);
             }
             return reportFile;
         }
