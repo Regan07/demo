@@ -422,7 +422,7 @@ namespace Avalia.Urdal.API.Controllers
             }
             else if (filter.Type == 1)// Per Order
             {
-                file = GenerateReportPerOrder(filter);
+                file = GenerateReportPerOrder(filter, hourAdditions);
             }
             else if (filter.Type == 2)// Per Employee
             {
@@ -435,7 +435,7 @@ namespace Avalia.Urdal.API.Controllers
             return file;
 
         }
-        private string GenerateReportPerOrder(OrderHourReportFilter filter)
+        private string GenerateReportPerOrder(OrderHourReportFilter filter, List<HourAddition> hourAdditions)
         {
             GenerateStandardReportPerOrder generator = new GenerateStandardReportPerOrder();
             var records = GetStandardReportResultPerOrder(filter);
@@ -446,7 +446,7 @@ namespace Avalia.Urdal.API.Controllers
             }
             else
             {
-                reportFile = generator.GenerateWithDetails(records, _reportHeaders, filter.Columns);
+                reportFile = generator.GenerateWithDetails(records, _reportHeaders, filter.Columns, hourAdditions);
             }
             return reportFile;
         }

@@ -251,8 +251,6 @@ namespace Avalia.Urdal.API.TimeSheetReportServices
                                                 }
                                             }
                                             value = hourAdditionString;
-
-                                            // value = hour.HourAdditions; // will fix it by
                                             break;
                                         case "comments":
                                             value = hour.Comments;
