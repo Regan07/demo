@@ -17,7 +17,7 @@ namespace Avalia.Urdal.API.TimeSheetReportServices
     {
         private readonly List<string> _excelColumns = new List<string>() { "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z" };
 
-        public string GenerateWithOnlySum(List<HourReportsByProject> records)
+        public string GenerateWithOnlySum(List<HourReportsByProject> records, List<HourAddition> hourAdditions)
         {
             string tempDir = CommonHelper.GetTempFolderPath();
             string filePath = tempDir + "Rapport_Timeføring_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
@@ -35,6 +35,8 @@ namespace Avalia.Urdal.API.TimeSheetReportServices
                 worksheet.Cells[$"B{row}"].Style.Font.Bold = true;
                 worksheet.Cells[$"C{row}"].Value = "Faktura";
                 worksheet.Cells[$"C{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"D{row}"].Value = "Tillegg";
+                worksheet.Cells[$"D{row}"].Style.Font.Bold = true;
                 foreach (var item in records)
                 {
                     row++;
@@ -43,10 +45,39 @@ namespace Avalia.Urdal.API.TimeSheetReportServices
 
                     float projectTotalAmount = 0;
                     float projectTotalToInvoice = 0;
+                    float additionVal = 0;
                     foreach (var order in item.Orders)
                     {
                         projectTotalAmount = projectTotalAmount + order.Hours.Sum(x => x.Amount) ?? 0;
                         projectTotalToInvoice = projectTotalToInvoice + order.Hours.Sum(x => x.To_Invoice) ?? 0;
+
+
+                        foreach (var hour in order.Hours)
+                        {
+                            if (!string.IsNullOrEmpty(hour.HourAdditions))
+                            {
+                                try
+                                {
+                                    var hourAdditionsList = JsonConvert.DeserializeObject<List<OrderDashboardHourAdditionsResult>>(hour.HourAdditions);
+                                    if (hourAdditionsList != null && hourAdditionsList.Count > 0)
+                                    {
+                                        var firstHourAddition = hourAdditionsList[0];
+                                        if (firstHourAddition.Addition_Hours > 0 && firstHourAddition.Addition_Id > 0)
+                                        {
+                                            var hourAdditionObj = hourAdditions.Find(x => x.Id == firstHourAddition.Addition_Id);
+                                            if (hourAdditionObj != null)
+                                            {
+                                                additionVal = additionVal + firstHourAddition.Addition_Hours;
+                                            }
+                                        }
+                                    }
+                                }
+                                catch
+                                {
+                                }
+                            }
+                        }
+
                     }
 
                     var sumVal = Math.Round(projectTotalAmount, 2);
@@ -63,6 +94,14 @@ namespace Avalia.Urdal.API.TimeSheetReportServices
                         worksheet.Cells[$"C{row}"].Value = invoiceVal;
                         worksheet.Cells[$"C{row}"].AutoFitColumns();
                         worksheet.Cells[$"C{row}"].Style.Numberformat.Format = "# ###.00";
+                    }
+
+
+                    if (additionVal != 0)
+                    {
+                        worksheet.Cells[$"D{row}"].Value = additionVal;
+                        worksheet.Cells[$"D{row}"].AutoFitColumns();
+                        worksheet.Cells[$"D{row}"].Style.Numberformat.Format = "# ###.00";
                     }
                 }
 

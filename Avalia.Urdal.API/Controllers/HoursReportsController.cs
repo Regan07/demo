@@ -442,7 +442,7 @@ namespace Avalia.Urdal.API.Controllers
             string reportFile = string.Empty;
             if (filter.ShowOnlySum)
             {
-                reportFile = generator.GenerateWithOnlySum(records);
+                reportFile = generator.GenerateWithOnlySum(records, hourAdditions);
             }
             else
             {
@@ -488,7 +488,7 @@ namespace Avalia.Urdal.API.Controllers
             string reportFile = string.Empty;
             if (filter.ShowOnlySum)
             {
-                reportFile = generator.GenerateWithOnlySum(records);
+                reportFile = generator.GenerateWithOnlySum(records, hourAdditions);
             }
             else
             {

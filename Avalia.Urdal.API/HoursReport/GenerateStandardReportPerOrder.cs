@@ -17,7 +17,7 @@ namespace Avalia.Urdal.API.HoursReport
     {
         private readonly List<string> _excelColumns = new List<string>() { "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z" };
         
-        public string GenerateWithOnlySum(List<HourReportsByWorkType> records)
+        public string GenerateWithOnlySum(List<HourReportsByWorkType> records, List<HourAddition> hourAdditions)
         {
             string tempDir = CommonHelper.GetTempFolderPath();
             string filePath = tempDir + "Rapport_Timeføring_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
@@ -34,6 +34,8 @@ namespace Avalia.Urdal.API.HoursReport
                 worksheet.Cells["B1"].Style.Font.Bold = true;
                 worksheet.Cells["C1"].Value = "Faktura";
                 worksheet.Cells["C1"].Style.Font.Bold = true;
+                worksheet.Cells["D1"].Value = "Tillegg";
+                worksheet.Cells["D1"].Style.Font.Bold = true;
                 int row = 2;
                 foreach (var item in records)
                 {
@@ -52,6 +54,40 @@ namespace Avalia.Urdal.API.HoursReport
                         worksheet.Cells[$"C{row}"].Value = invoiceVal;
                         worksheet.Cells[$"C{row}"].AutoFitColumns();
                         worksheet.Cells[$"C{row}"].Style.Numberformat.Format = "# ###.00";
+                    }
+
+                    float additionVal = 0;
+                    foreach(var hour in item.Hours)
+                    {
+                        if (!string.IsNullOrEmpty(hour.HourAdditions))
+                        {
+                            try
+                            {
+                                var hourAdditionsList = JsonConvert.DeserializeObject<List<OrderDashboardHourAdditionsResult>>(hour.HourAdditions);
+                                if (hourAdditionsList != null && hourAdditionsList.Count > 0)
+                                {
+                                    var firstHourAddition = hourAdditionsList[0];
+                                    if (firstHourAddition.Addition_Hours > 0 && firstHourAddition.Addition_Id > 0)
+                                    {
+                                        var hourAdditionObj = hourAdditions.Find(x => x.Id == firstHourAddition.Addition_Id);
+                                        if (hourAdditionObj != null)
+                                        {
+                                            additionVal = additionVal + firstHourAddition.Addition_Hours;   
+                                        }
+                                    }
+                                }
+                            }
+                            catch
+                            {
+                            }
+                        }
+                    }
+
+                    if (additionVal != 0)
+                    {
+                        worksheet.Cells[$"D{row}"].Value = additionVal;
+                        worksheet.Cells[$"D{row}"].AutoFitColumns();
+                        worksheet.Cells[$"D{row}"].Style.Numberformat.Format = "# ###.00";
                     }
 
                     row++;
