@@ -416,7 +416,7 @@ namespace Avalia.Urdal.API.Controllers
             }
             else if (filter.Type == 4)// Per Project
             {
-                // file = Gene(filter);
+                file = GenerateReportPerProject(filter);
             }
             return file;
 
@@ -455,6 +455,22 @@ namespace Avalia.Urdal.API.Controllers
         {
             GenerateStandardReportPerCustomer generator = new GenerateStandardReportPerCustomer();
             var records = GetStandardReportResultPerCustomer(filter);
+            string reportFile = string.Empty;
+            if (filter.ShowOnlySum)
+            {
+                reportFile = generator.GenerateWithOnlySum(records);
+            }
+            else
+            {
+                reportFile = generator.GenerateWithDetails(records, _reportHeaders, filter.Columns);
+            }
+            return reportFile;
+        }
+
+        private string GenerateReportPerProject(OrderHourReportFilter filter)
+        {
+            GenerateStandardReportPerProject generator = new GenerateStandardReportPerProject();
+            var records = GetStandardReportResultPerProject(filter);
             string reportFile = string.Empty;
             if (filter.ShowOnlySum)
             {
