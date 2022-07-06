@@ -55,6 +55,14 @@ namespace Avalia.Urdal.API.Models
         public List<HourReportsByWorkType> Orders { get; set; }
     }
 
+    public class HourReportsByProject
+    {
+        public int ProjectId { get; set; }
+        public string ProjectName { get; set; }
+        public int ProjectNumber { get; set; }
+        public List<HourReportsByWorkType> Orders { get; set; }
+    }
+
     public class OrderReportRequestModel
     {
         public List<int> Customers { get; set; }

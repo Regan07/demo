@@ -26,30 +26,47 @@ namespace Avalia.Urdal.API.Controllers
     [ServiceFilter(typeof(WebVersionCheckingFilter))]
     [Route("api/[controller]")]
     [ApiController]
-    public class OrderHoursReportsController : ControllerBase
+    public class HoursReportsController : ControllerBase
     {
         private readonly IDBRepository<Order> _dBRepository;
+        private readonly IDBRepository<Project> _projectRepository;
         private readonly IDBRepository<User> _userRepository;
+        private readonly IDBRepository<HourAddition> _hourAdditionsRepository;
+        private readonly IDBRepository<SystemConfiguration> _systemConfigRepo;
         private readonly IDBProcedureRepository _dBProcedureRepository;
         private readonly IConfiguration _configuration;
 
         // report header order must be same as web
-        private readonly List<string> _reportHeaders = new List<string>() { "worktypename", "employeename", "ordernumber", "start_date", "amount", "to_invoice", "state_name", "comments", "updatedbyinitial", "invoicesetbyinitial" };
+        private readonly List<string> _reportHeaders = new List<string>() { "worktypename", "employeename", "ordernumber", "start_date", "amount", "to_invoice", "state_name", "houradditions", "comments", "updatedbyinitial", "invoicesetbyinitial" };
 
-        public OrderHoursReportsController(IDBRepository<Order> dBRepository,
+        public HoursReportsController(IDBRepository<Order> dBRepository,
            IDBProcedureRepository dBProcedureRepository,
+           IDBRepository<Project> projectRepository,
            IDBRepository<User> userRepository,
+           IDBRepository<HourAddition> hourAdditionsRepository,
+           IDBRepository<SystemConfiguration> systemConfigRepo,
            IConfiguration configuration)
         {
+            _systemConfigRepo = systemConfigRepo;
+            _hourAdditionsRepository = hourAdditionsRepository;
+            _projectRepository = projectRepository;
             _dBRepository = dBRepository;
             _dBProcedureRepository = dBProcedureRepository;
             _userRepository = userRepository;
             _configuration = configuration;
         }
 
+
+        [HttpPost]
+        [Route("preview_per_project")]
+        public ActionResult<List<HourReportsByProject>> PreviewPerProject(OrderHourReportFilter filter)
+        {
+            return GetStandardReportResultPerProject(filter);
+        }
+
         [HttpPost]
         [Route("preview_per_order")]
-        public ActionResult<List<HourReportsByWorkType>> PreviewPerProject(OrderHourReportFilter filter)
+        public ActionResult<List<HourReportsByWorkType>> PreviewPerOrder(OrderHourReportFilter filter)
         {
             return GetStandardReportResultPerOrder(filter);
         }
@@ -72,7 +89,11 @@ namespace Avalia.Urdal.API.Controllers
         [Route("generate_xlsx")]
         public ActionResult<string> GenerateXlsxReport(OrderHourReportFilter filter)
         {
-            return Path.GetFileName(GenerateXlsxStandardReport(filter));
+            var hourAdditionsList = _hourAdditionsRepository.GetAll();
+            var systemConfigObj = _systemConfigRepo.GetSingle(x => x.Id > 0);
+            var havingProjectModule = systemConfigObj != null && systemConfigObj.HasProjectModule != null && (bool)systemConfigObj.HasProjectModule ? true : false;
+
+            return Path.GetFileName(GenerateXlsxStandardReport(filter, hourAdditionsList, havingProjectModule));
         }
 
         [HttpPost]
@@ -81,6 +102,10 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] ISmtpMailboxServices smtpMailboxServices,
             ShareReportModel shareReportModel)
         {
+            var systemConfigObj = _systemConfigRepo.GetSingle(x => x.Id > 0);
+            var havingProjectModule = systemConfigObj != null && systemConfigObj.HasProjectModule != null && (bool)systemConfigObj.HasProjectModule ? true : false;
+
+            var hourAdditionsList = _hourAdditionsRepository.GetAll();
             List<AttachmentModel> attachments = new List<AttachmentModel>();
             if (shareReportModel.FileSendType == 1)//pdf only
             {
@@ -92,7 +117,7 @@ namespace Avalia.Urdal.API.Controllers
             }
             else if (shareReportModel.FileSendType == 2)//only xlsx
             {
-                string xlsxFile = GenerateXlsxStandardReport(shareReportModel);
+                string xlsxFile = GenerateXlsxStandardReport(shareReportModel, hourAdditionsList, havingProjectModule);
                 AttachmentModel attachment = new AttachmentModel();
                 attachment.OriginalFileName = Path.GetFileName(xlsxFile);
                 attachment.PhysicalPath = xlsxFile;
@@ -105,7 +130,7 @@ namespace Avalia.Urdal.API.Controllers
                 attachment.OriginalFileName = Path.GetFileName(pdfFile);
                 attachment.PhysicalPath = pdfFile;
                 attachments.Add(attachment);
-                string xlsxFile = GenerateXlsxStandardReport(shareReportModel);
+                string xlsxFile = GenerateXlsxStandardReport(shareReportModel, hourAdditionsList, havingProjectModule);
                 AttachmentModel attachment2 = new AttachmentModel();
                 attachment2.OriginalFileName = Path.GetFileName(xlsxFile);
                 attachment2.PhysicalPath = xlsxFile;
@@ -259,6 +284,78 @@ namespace Avalia.Urdal.API.Controllers
             }
             return report;
         }
+
+
+        private List<HourReportsByProject> GetStandardReportResultPerProject(OrderHourReportFilter filter)
+        {
+            List<HourReportsByProject> report = new List<HourReportsByProject>();
+
+            var orders = _dBRepository.GetAll();
+            var projects = _projectRepository.GetAll();
+
+            if (filter.Projects != null && filter.Projects.Count > 0)
+            {
+                projects = projects.Where(x => filter.Projects.Contains(x.Id)).ToList();
+                orders = orders.Where(x => filter.Projects.Contains(x.Project_Id ?? 0)).ToList();
+            }
+            
+            var projectOrderIds = orders.Select(x => x.Id).ToList();
+
+            if (filter.Orders != null && filter.Orders.Count > 0)
+            {
+                filter.Orders = filter.Orders.Intersect(projectOrderIds).ToList();
+            } else
+            {
+                filter.Orders = projectOrderIds;
+            }
+
+
+            var hours = FilterHours(filter);
+
+            foreach (var project in projects)
+            {
+                var projectOrders = orders.Where(x => x.Project_Id != null && x.Project_Id == project.Id).ToList();
+                if (projectOrders != null && projectOrders.Count > 0)
+                {
+                    HourReportsByProject singleRecord = new HourReportsByProject();
+                    singleRecord.ProjectId = project.Id;
+                    singleRecord.ProjectName = project.Name;
+                    singleRecord.ProjectNumber = project.Number;
+                    singleRecord.Orders = new List<HourReportsByWorkType>();
+
+                    foreach (var projectOrder in projectOrders)
+                    {
+                        HourReportsByWorkType hourRecord = new HourReportsByWorkType();
+                        hourRecord.Hours = hours.Where(x => x.Order_Id == projectOrder.Id).ToList();
+
+                        if (hourRecord.Hours != null && hourRecord.Hours.Count > 0)
+                        {
+                            hourRecord.OrderId = projectOrder.Id;
+                            hourRecord.OrderNumber = projectOrder.Number.ToString();
+                            hourRecord.OrderName = projectOrder.Name;
+
+                            hourRecord.SharePoint_Id = projectOrder.SharePoint_Id;
+                            hourRecord.Responsible_Id = projectOrder.Responsible_Id;
+                            hourRecord.ProjectLead_Id = projectOrder.ProjectLead_Id;
+                            hourRecord.Participant = projectOrder.Participant;
+                            hourRecord.Status = projectOrder.Status;
+
+                            // hourRecord.WorkTypeName = orderObj.WorkTypeName;
+                            singleRecord.Orders.Add(hourRecord);
+                        }
+
+                    }
+
+                    if (singleRecord.Orders.Count > 0)
+                    {
+                        report.Add(singleRecord);
+                    }
+                }
+            }
+
+            return report;
+        }
+
         private List<HourReportsByCustomer> GetStandardReportResultPerCustomer(OrderHourReportFilter filter)
         {
             List<HourReportsByCustomer> report = new List<HourReportsByCustomer>();
@@ -325,12 +422,16 @@ namespace Avalia.Urdal.API.Controllers
             }
             return report;
         }
-        private string GenerateXlsxStandardReport(OrderHourReportFilter filter)
+        private string GenerateXlsxStandardReport(OrderHourReportFilter filter, List<HourAddition> hourAdditions, bool havingProjectModule)
         {
             string file = string.Empty;
-            if (filter.Type == 1)// Per Order
+            if (filter.Type == 0)// Per Project
             {
-                file = GenerateReportPerOrder(filter);
+                file = GenerateReportPerProject(filter, hourAdditions);
+            }
+            else if (filter.Type == 1)// Per Order
+            {
+                file = GenerateReportPerOrder(filter, hourAdditions, havingProjectModule);
             }
             else if (filter.Type == 2)// Per Employee
             {
@@ -343,18 +444,18 @@ namespace Avalia.Urdal.API.Controllers
             return file;
 
         }
-        private string GenerateReportPerOrder(OrderHourReportFilter filter)
+        private string GenerateReportPerOrder(OrderHourReportFilter filter, List<HourAddition> hourAdditions, bool havingProjectModule)
         {
             GenerateStandardReportPerOrder generator = new GenerateStandardReportPerOrder();
             var records = GetStandardReportResultPerOrder(filter);
             string reportFile = string.Empty;
             if (filter.ShowOnlySum)
             {
-                reportFile = generator.GenerateWithOnlySum(records);
+                reportFile = generator.GenerateWithOnlySum(records, hourAdditions, havingProjectModule);
             }
             else
             {
-                reportFile = generator.GenerateWithDetails(records, _reportHeaders, filter.Columns);
+                reportFile = generator.GenerateWithDetails(records, _reportHeaders, filter.Columns, hourAdditions, havingProjectModule);
             }
             return reportFile;
         }
@@ -385,6 +486,22 @@ namespace Avalia.Urdal.API.Controllers
             else
             {
                 reportFile = generator.GenerateWithDetails(records, _reportHeaders, filter.Columns);
+            }
+            return reportFile;
+        }
+
+        private string GenerateReportPerProject(OrderHourReportFilter filter, List<HourAddition> hourAdditions)
+        {
+            GenerateStandardReportPerProject generator = new GenerateStandardReportPerProject();
+            var records = GetStandardReportResultPerProject(filter);
+            string reportFile = string.Empty;
+            if (filter.ShowOnlySum)
+            {
+                reportFile = generator.GenerateWithOnlySum(records, hourAdditions);
+            }
+            else
+            {
+                reportFile = generator.GenerateWithDetails(records, _reportHeaders, filter.Columns, hourAdditions);
             }
             return reportFile;
         }
