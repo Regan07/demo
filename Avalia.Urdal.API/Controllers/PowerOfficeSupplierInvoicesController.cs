@@ -45,13 +45,26 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
+        [Route("update_as_deleted/{id}")]
+        public ActionResult<bool> UpdateSupplierInvoiceAsDeleted(int id)
+        {
+            var supplierInvoiceObj = _commonManipulations.GetSingle(x => x.Id == id);
+            if (supplierInvoiceObj != null)
+            {
+                supplierInvoiceObj.IsDeleted = true;
+                _commonManipulations.Update(supplierInvoiceObj);
+            }
+            return true;
+        }
+
+        [HttpGet]
         [Route("get_project_supplier_invoices/{orderid}")]
         public ActionResult<List<TripletexSupplierInvoiceViewModel>> GetProjectSupplierInvoices(
             [FromServices] IDBRepository<Order> orderRepo,
             int orderid)
         {
             var result = new List<TripletexSupplierInvoiceViewModel>();
-            var supplierInvoices = _commonManipulations.GetMultiple(x => x.OrderId == orderid && x.IsImported == false);
+            var supplierInvoices = _commonManipulations.GetMultiple(x => x.OrderId == orderid && x.IsImported == false && x.IsDeleted != true);
             if (supplierInvoices.Count > 0)
             {
                 result = JsonConvert.DeserializeObject<List<TripletexSupplierInvoiceViewModel>>(JsonConvert.SerializeObject(supplierInvoices));
@@ -76,7 +89,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 foreach (var id in orderIds)
                 {
-                    var supplierInvoices = _commonManipulations.GetMultiple(x => x.OrderId == id && x.IsImported == false);
+                    var supplierInvoices = _commonManipulations.GetMultiple(x => x.OrderId == id && x.IsImported == false && x.IsDeleted != true);
                     OrdersSupplierInvoicesCount supplierInvoicesCount = new OrdersSupplierInvoicesCount();
                     supplierInvoicesCount.Id = id;
                     supplierInvoicesCount.Count = supplierInvoices.Count;
