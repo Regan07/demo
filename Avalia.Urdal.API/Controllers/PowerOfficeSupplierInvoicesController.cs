@@ -85,15 +85,19 @@ namespace Avalia.Urdal.API.Controllers
         {
             var result = new List<OrdersSupplierInvoicesCount>();
             var orderIds = ids.ids;
+            var allInvoices = _commonManipulations.GetAll();
             if (orderIds != null && orderIds.Count > 0)
             {
                 foreach (var id in orderIds)
                 {
-                    var supplierInvoices = _commonManipulations.GetMultiple(x => x.OrderId == id && x.IsImported == false && x.IsDeleted != true);
+                    var supplierInvoices = allInvoices.FindAll(x => x.OrderId == id && x.IsImported == false && x.IsDeleted != true);
                     OrdersSupplierInvoicesCount supplierInvoicesCount = new OrdersSupplierInvoicesCount();
-                    supplierInvoicesCount.Id = id;
-                    supplierInvoicesCount.Count = supplierInvoices.Count;
-                    result.Add(supplierInvoicesCount);
+                    if (supplierInvoices.Count > 0)
+                    {
+                        supplierInvoicesCount.Id = id;
+                        supplierInvoicesCount.Count = supplierInvoices.Count;
+                        result.Add(supplierInvoicesCount);
+                    }
                 }
             }
             return result;
