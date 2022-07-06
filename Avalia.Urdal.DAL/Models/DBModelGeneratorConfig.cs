@@ -515,6 +515,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Tripletex_Id { get; set; }
         public virtual string Tripletex_Url { get; set; }
         public virtual int? Contact_Id { get; set; }
+        public virtual bool? HasSupplierInvoiceAutoImport { get; set; }
     }
 
     /// <summary>
