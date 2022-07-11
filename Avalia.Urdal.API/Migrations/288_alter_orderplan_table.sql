@@ -1,3 +1,3 @@
 ﻿Alter table OrderPlan
 Add
-	Comments varchar(max)
+	[Comments] varchar(max)

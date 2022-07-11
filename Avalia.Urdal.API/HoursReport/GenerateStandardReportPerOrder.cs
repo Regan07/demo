@@ -1,6 +1,7 @@
 ﻿using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.DAL.Models;
+using Newtonsoft.Json;
 using OfficeOpenXml;
 using OfficeOpenXml.Style;
 using System;
@@ -16,7 +17,7 @@ namespace Avalia.Urdal.API.HoursReport
     {
         private readonly List<string> _excelColumns = new List<string>() { "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z" };
         
-        public string GenerateWithOnlySum(List<HourReportsByWorkType> records)
+        public string GenerateWithOnlySum(List<HourReportsByWorkType> records, List<HourAddition> hourAdditions, bool havingProjectModule)
         {
             string tempDir = CommonHelper.GetTempFolderPath();
             string filePath = tempDir + "Rapport_Timeføring_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
@@ -27,12 +28,14 @@ namespace Avalia.Urdal.API.HoursReport
                 ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("Rapport");
 
                 //First add the headers
-                worksheet.Cells["A1"].Value = "Ordre";
+                worksheet.Cells["A1"].Value = havingProjectModule ? "Ordre" : "Prosjekt";
                 worksheet.Cells["A1"].Style.Font.Bold = true;
                 worksheet.Cells["B1"].Value = "Totalt";
                 worksheet.Cells["B1"].Style.Font.Bold = true;
                 worksheet.Cells["C1"].Value = "Faktura";
                 worksheet.Cells["C1"].Style.Font.Bold = true;
+                worksheet.Cells["D1"].Value = "Tillegg";
+                worksheet.Cells["D1"].Style.Font.Bold = true;
                 int row = 2;
                 foreach (var item in records)
                 {
@@ -53,6 +56,40 @@ namespace Avalia.Urdal.API.HoursReport
                         worksheet.Cells[$"C{row}"].Style.Numberformat.Format = "# ###.00";
                     }
 
+                    float additionVal = 0;
+                    foreach(var hour in item.Hours)
+                    {
+                        if (!string.IsNullOrEmpty(hour.HourAdditions))
+                        {
+                            try
+                            {
+                                var hourAdditionsList = JsonConvert.DeserializeObject<List<OrderDashboardHourAdditionsResult>>(hour.HourAdditions);
+                                if (hourAdditionsList != null && hourAdditionsList.Count > 0)
+                                {
+                                    var firstHourAddition = hourAdditionsList[0];
+                                    if (firstHourAddition.Addition_Hours > 0 && firstHourAddition.Addition_Id > 0)
+                                    {
+                                        var hourAdditionObj = hourAdditions.Find(x => x.Id == firstHourAddition.Addition_Id);
+                                        if (hourAdditionObj != null)
+                                        {
+                                            additionVal = additionVal + firstHourAddition.Addition_Hours;   
+                                        }
+                                    }
+                                }
+                            }
+                            catch
+                            {
+                            }
+                        }
+                    }
+
+                    if (additionVal != 0)
+                    {
+                        worksheet.Cells[$"D{row}"].Value = additionVal;
+                        worksheet.Cells[$"D{row}"].AutoFitColumns();
+                        worksheet.Cells[$"D{row}"].Style.Numberformat.Format = "# ###.00";
+                    }
+
                     row++;
                 }
 
@@ -61,7 +98,7 @@ namespace Avalia.Urdal.API.HoursReport
             return filePath;
         }
 
-        public string GenerateWithDetails(List<HourReportsByWorkType> records, List<string> reportHeaders, List<string> columns)
+        public string GenerateWithDetails(List<HourReportsByWorkType> records, List<string> reportHeaders, List<string> columns, List<HourAddition> hourAdditions, bool havingProjectModule)
         {
             string tempDir = CommonHelper.GetTempFolderPath();
             string filePath = tempDir + "Rapport_Timeføring_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
@@ -82,13 +119,16 @@ namespace Avalia.Urdal.API.HoursReport
                     row++;
                     var projectCell = worksheet.Cells[$"A{row}:{_excelColumns[columns.Count - 1]}{row}"];
                     projectCell.Merge = true;
-                    projectCell.Value = $"Prosjekt: {item.OrderNumber} {item.OrderName}";
-                    Color colFromHex = System.Drawing.ColorTranslator.FromHtml("#354759");
-                    Color textColFromHex = System.Drawing.ColorTranslator.FromHtml("#ffffff");
+                    projectCell.Value = (havingProjectModule ? "Ordre" : "Prosjekt") + $": {item.OrderNumber} {item.OrderName}";
+                    Color colFromHex = ColorTranslator.FromHtml("#354759");
+                    Color textColFromHex = ColorTranslator.FromHtml("#ffffff");
                     projectCell.Style.Fill.PatternType = ExcelFillStyle.Solid;
                     projectCell.Style.Fill.BackgroundColor.SetColor(colFromHex);
                     projectCell.Style.Font.Color.SetColor(textColFromHex);
 
+
+                    double additionSum = 0; 
+                    
                     row++;
                     excelColumnIndex = 0;
                     for (int i = 0; i < reportHeaders.Count; i++)
@@ -105,7 +145,7 @@ namespace Avalia.Urdal.API.HoursReport
                                     title = "Kunder";
                                     break;
                                 case "ordernumber":
-                                    title = "Ordre";
+                                    title = havingProjectModule ? "Ordre" : "Prosjekt";
                                     break;
                                 case "start_date":
                                     title = "Dato";
@@ -118,6 +158,9 @@ namespace Avalia.Urdal.API.HoursReport
                                     break;
                                 case "state_name":
                                     title = "Status";
+                                    break;
+                                case "houradditions":
+                                    title = "Tillegg";
                                     break;
                                 case "comments":
                                     title = "Kommentarer";
@@ -183,6 +226,33 @@ namespace Avalia.Urdal.API.HoursReport
                                     case "state_name":
                                         value = CommonHelper.GetHourStateString(hour.State);
                                         break;
+                                    case "houradditions":
+                                        var hourAdditionString = string.Empty;
+                                        if (!string.IsNullOrEmpty(hour.HourAdditions))
+                                        {
+                                            try
+                                            {
+                                                var hourAdditionsList = JsonConvert.DeserializeObject<List<OrderDashboardHourAdditionsResult>>(hour.HourAdditions);
+                                                if (hourAdditionsList != null && hourAdditionsList.Count > 0)
+                                                {
+                                                    var firstHourAddition = hourAdditionsList[0];
+                                                    if (firstHourAddition.Addition_Hours > 0 && firstHourAddition.Addition_Id > 0)
+                                                    {
+                                                        var hourAdditionObj = hourAdditions.Find(x => x.Id == firstHourAddition.Addition_Id);
+                                                        if (hourAdditionObj != null)
+                                                        {
+                                                            additionSum = additionSum + firstHourAddition.Addition_Hours;
+                                                            hourAdditionString = $"{hourAdditionObj.Name} - {CommonHelper.FormatNumberToNorwegianFormat(firstHourAddition.Addition_Hours)}";
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                            catch
+                                            {
+                                            }
+                                        }
+                                        value = hourAdditionString;
+                                        break;
                                     case "comments":
                                         value = hour.Comments;
                                         worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.WrapText = true;
@@ -244,6 +314,16 @@ namespace Avalia.Urdal.API.HoursReport
                                         if (totalToInvoice != 0)
                                         {
                                             value = totalToInvoice;
+                                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                        }
+                                    }
+                                    break;
+                                case "houradditions":
+                                    {
+                                        additionSum = Math.Round(additionSum, 2);
+                                        if (additionSum != 0)
+                                        {
+                                            value = additionSum;
                                             worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
                                         }
                                     }
