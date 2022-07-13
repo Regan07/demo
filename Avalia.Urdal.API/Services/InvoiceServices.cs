@@ -306,7 +306,9 @@ namespace Avalia.Urdal.API.Services
 
                     var orderOverviews = _orderOverviewRepository.GetMultiple(x => x.Order_Id == order_id
                                                     && (x.Invoice_Id == null || x.Invoice_Id == 0)
-                                                    && (x.Is_Excluded == null || (x.Is_Excluded != null && !(bool)x.Is_Excluded))
+                                                    // && (x.Is_Excluded == null || (x.Is_Excluded != null && !(bool)x.Is_Excluded))
+                                                    && (x.Is_Excluded != true)
+                                                    && (x.Is_Excluded_From_Invoice != true)
                                                     ).OrderBy(x => x.Order_Index).ToList();
 
                     if(specificOrderLines != null && specificOrderLines.Count > 0)
@@ -464,7 +466,9 @@ namespace Avalia.Urdal.API.Services
         {
             var orderOverviews = _orderOverviewRepository.GetMultiple(x => x.Order_Id == order_id
                                                 && (x.Invoice_Id == null || x.Invoice_Id == 0)
-                                                && (x.Is_Excluded == null || (x.Is_Excluded != null && !(bool)x.Is_Excluded))
+                                                && (x.Is_Excluded_From_Invoice != true)
+                                                && (x.Is_Excluded != true)
+                                                // && (x.Is_Excluded == null || (x.Is_Excluded != null && !(bool)x.Is_Excluded))
                                                 ).OrderBy(x => x.Order_Index).ToList();
             if (orderOverviews != null && orderOverviews.Count > 0)
             {

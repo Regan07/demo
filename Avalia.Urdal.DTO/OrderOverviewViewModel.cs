@@ -45,6 +45,7 @@ namespace Avalia.Urdal.DTO
         public int? Invoice_Id { get; set; }
 
         public bool? Is_Excluded { get; set; }
+        public bool? Is_Excluded_From_Invoice { get; set; }
 
         public int? Order_Index { get; set; }
 
