@@ -1780,6 +1780,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual decimal? Products_Earning_Percentage { get; set; }
         public virtual decimal? Hours_Earning_Percentage { get; set; }
         public virtual string PowerOfficeId { get; set; }
+        public virtual double? Hours_Discount { get; set; }
+        public virtual double? Products_Discount { get; set; }
 
     }
 
@@ -1929,6 +1931,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? Supplier_InvoiceId { get; set; }
         public virtual string Supplier_InvoiceNumber { get; set; }
         public virtual decimal? Earning_Percentage { get; set; }
+        public virtual bool? Is_Excluded_From_Invoice { get; set; }
+
     }
 
     /// <summary>
