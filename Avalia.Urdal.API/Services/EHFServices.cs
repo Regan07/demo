@@ -45,7 +45,7 @@ namespace Avalia.Urdal.API.Services
             _authServices = authServices;
 
             _ftpServerConfiguration = _ehfConfigurationRepository.GetSingle(x => x.Id != 0);
-            if(_ftpServerConfiguration == null)
+            if (_ftpServerConfiguration == null)
             {
                 _ftpServerConfiguration = new EhfConfiguration();
             }
@@ -86,7 +86,7 @@ namespace Avalia.Urdal.API.Services
                     {
                         if (invoiceParams.Type != 1)
                         {
-                            if(item.Qty > 0)
+                            if (item.Qty > 0)
                             {
                                 //during creditnote if the value is in positive then make it negative
                                 item.Price = (item.Price ?? 0) * -1;
@@ -160,6 +160,17 @@ namespace Avalia.Urdal.API.Services
                 string fileName = getInvoice.InvoiceEHF.Number != null ? getInvoice.InvoiceEHF.Number : DateTime.Now.ToString("dd_MM_yyyy_HH_mm_ss");
                 string domain = _authServices.GetDomain();
                 string xmlFilePath = $"{filePath}/{domain}/InvoiceXML/";
+
+                int projectNumber = 0;
+                if (!string.IsNullOrEmpty(getInvoice.InvoiceEHF.ProjectData))
+                {
+                    var projectObj = JsonConvert.DeserializeObject<Project>(getInvoice.InvoiceEHF.ProjectData);
+                    if (projectObj != null && projectObj.Number != 0)
+                    {
+                        projectNumber = projectObj.Number;
+                    }
+                }
+
                 if (!Directory.Exists(xmlFilePath))
                 {
                     Directory.CreateDirectory(xmlFilePath);
@@ -205,6 +216,14 @@ namespace Avalia.Urdal.API.Services
                     ) : null,
                     //AddAttachments
                     AddAttachments(invoiceParams.InvoiceAttachments, getInvoice.InvoiceEHF.Ref_Invoice_Number),
+
+                    //ProjectReference
+                    projectNumber != 0 ?
+                        new XElement(cacXmlns + "ProjectReference",
+                                new XElement(cbcXmlns + "ID", projectNumber)
+                            ) : null,
+
+                    //cac:AccountingSupplierParty
                     new XElement(cacXmlns + "AccountingSupplierParty",
                         new XElement(cacXmlns + "Party",
                             !string.IsNullOrEmpty(commonSetting.OrganizationNumber) ? new XElement(cbcXmlns + "EndpointID", new XAttribute("schemeID", "0192"), commonSetting.OrganizationNumber.Trim()) : null,
