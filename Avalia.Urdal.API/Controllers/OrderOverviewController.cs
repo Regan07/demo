@@ -195,11 +195,11 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     if (property == "is_excluded")
                     {
-                        item.Is_Excluded = false;
+                        item.Is_Excluded = true;
                     }
                     else if (property == "is_excluded_from_invoice")
                     {
-                        item.Is_Excluded_From_Invoice = false;
+                        item.Is_Excluded_From_Invoice = true;
                     }
                     _dBRepository.Update(item);
                 }
@@ -218,11 +218,11 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     if (property == "is_excluded")
                     {
-                        item.Is_Excluded = true;
+                        item.Is_Excluded = false;
                     }
                     else if (property == "is_excluded_from_invoice")
                     {
-                        item.Is_Excluded_From_Invoice = true;
+                        item.Is_Excluded_From_Invoice = false;
                     }
                     _dBRepository.Update(item);
                 }
