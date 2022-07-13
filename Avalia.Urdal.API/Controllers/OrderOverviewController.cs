@@ -186,14 +186,21 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("exclude_rows")]
-        public ActionResult<bool> ExcludeRows([FromBody] List<int> ids)
+        public ActionResult<bool> ExcludeRows([FromBody] List<int> ids, string property)
         {
-            if (ids != null && ids.Count > 0)
+            if (!string.IsNullOrEmpty(property) && ids != null && ids.Count > 0)
             {
                 var records = _dBRepository.GetMultiple(x => ids.Contains(x.Id));
                 foreach (var item in records)
                 {
-                    item.Is_Excluded = true;
+                    if (property == "is_excluded")
+                    {
+                        item.Is_Excluded = false;
+                    }
+                    else if (property == "is_excluded_from_invoice")
+                    {
+                        item.Is_Excluded_From_Invoice = false;
+                    }
                     _dBRepository.Update(item);
                 }
             }
@@ -202,14 +209,21 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("include_rows")]
-        public ActionResult<bool> IncludeRows([FromBody] List<int> ids)
+        public ActionResult<bool> IncludeRows([FromBody] List<int> ids, string property)
         {
-            if (ids != null && ids.Count > 0)
+            if (!string.IsNullOrEmpty(property) && ids != null && ids.Count > 0)
             {
                 var records = _dBRepository.GetMultiple(x => ids.Contains(x.Id));
                 foreach (var item in records)
                 {
-                    item.Is_Excluded = null;
+                    if (property == "is_excluded")
+                    {
+                        item.Is_Excluded = true;
+                    }
+                    else if (property == "is_excluded_from_invoice")
+                    {
+                        item.Is_Excluded_From_Invoice = true;
+                    }
                     _dBRepository.Update(item);
                 }
             }
