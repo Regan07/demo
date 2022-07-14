@@ -41,5 +41,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         void SyncAllEmployees();
         void DeleteASubscription(int id);
         string DownloadSupplierInoicePdf(string filePath, int invoiceId);
+
+        void BulkSyncCustomersAndContactsToTripletex();
     }
 }

@@ -109,6 +109,15 @@ namespace Avalia.Urdal.API.Controllers
 
         [Authorize]
         [HttpPost]
+        [Route("sync_unsynced_customersto_tripletex")]
+        public ActionResult<bool> Sync_UnSynced_Customers([FromServices] ITripletexServices _tripletexServices)
+        {
+            Task.Run(() => _tripletexServices.BulkSyncCustomersAndContactsToTripletex());
+            return true;
+        }
+
+        [Authorize]
+        [HttpPost]
         [Route("sync_all_orders")]
         public ActionResult<bool> Sync_All_Orders([FromServices] ITripletexServices _tripletexServices)
         {
@@ -134,6 +143,7 @@ namespace Avalia.Urdal.API.Controllers
             return true;
         }
 
+        [Authorize]
         [HttpPost]
         [Route("sync_all_employees")]
         public ActionResult<bool> SyncAllEmployees([FromServices] ITripletexServices _tripletexServices)

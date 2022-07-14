@@ -1055,6 +1055,50 @@ namespace Avalia.Urdal.API.Services
 
         }
 
+        public void BulkSyncCustomersAndContactsToTripletex()
+        {
+            var customers = _customerRepository.GetMultiple(x => string.IsNullOrEmpty(x.Tripletex_Id));
+            var contacts = _contactRepository.GetMultiple(x => string.IsNullOrEmpty(x.Tripletex_Id));
+            var customerAddresses = _customerAddressRepository.GetMultiple(x => string.IsNullOrEmpty(x.Tripletex_Id));
+
+            int count = 0;
+            foreach (var customer in customers)
+            {
+                var newContactObj = SyncCustomer(customer);
+                if (newContactObj != null)
+                {
+                    count++;
+                    customer.Tripletex_Id = newContactObj.id.ToString();
+                    customer.Tripletex_Url = newContactObj.url;
+                    _customerRepository.Update(customer);
+
+                    var customerAddress = customerAddresses.FirstOrDefault(x => x.Customer_Id == customer.Id);
+                    if(customerAddress != null)
+                    {
+                        customerAddress.Tripletex_Id = newContactObj.physicalAddress.id.ToString();
+                        customerAddress.Tripletex_Url = newContactObj.physicalAddress.url;
+                        _customerAddressRepository.Update(customerAddress);
+                    }
+                    _logger.LogInfo($"{count}) added customer: {customer.Name}");
+                    Thread.Sleep(TimeSpan.FromSeconds(2).Milliseconds);
+                }
+            }
+
+            count = 0;
+            foreach (var contact in contacts)
+            {
+                var newContactObj = SyncContact(contact);
+                if (newContactObj != null)
+                {
+                    contact.Tripletex_Id = newContactObj.id.ToString();
+                    contact.Tripletex_Url = newContactObj.url;
+                    _contactRepository.Update(contact);
+                    _logger.LogInfo($"{count}) added contact: {contact.FirstName}");
+                    Thread.Sleep(TimeSpan.FromSeconds(2).Milliseconds);
+                }
+            }
+        }
+
         public void DeleteProduct(Product product)
         {
             if (!string.IsNullOrEmpty(product.Tripletex_Id))
@@ -1091,13 +1135,22 @@ namespace Avalia.Urdal.API.Services
             if (unitObj != null)
             {
                 unit = unitObj.Name;
-            }
-            if (!string.IsNullOrEmpty(unit))
-            {
-                var units = GetTripletexProductUnits<TripletexEntity>(unit);
-                if (units != null && units.Count > 0)
+                
+                if(!string.IsNullOrEmpty(unitObj.Tripletex_Id))
                 {
-                    tripletexProduct.productUnit = units[0];
+                    int unitTripletexId = CommonHelper.ParseStringToInt(unitObj.Tripletex_Id);
+                    tripletexProduct.productUnit = new TripletexEntity() { id = unitTripletexId, url = unitObj.Tripletex_Url };
+                }
+                else
+                {
+                    if (!string.IsNullOrEmpty(unit))
+                    {
+                        var units = GetTripletexProductUnits<TripletexEntity>(unit);
+                        if (units != null && units.Count > 0)
+                        {
+                            tripletexProduct.productUnit = units[0];
+                        }
+                    }
                 }
             }
 

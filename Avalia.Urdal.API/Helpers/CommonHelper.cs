@@ -127,7 +127,7 @@ namespace Avalia.Urdal.API.Helpers
             return value;
         }
 
-        public static double ParseStringToInt(string strVal)
+        public static int ParseStringToInt(string strVal)
         {
             int value = 0;
             if (!string.IsNullOrEmpty(strVal))
