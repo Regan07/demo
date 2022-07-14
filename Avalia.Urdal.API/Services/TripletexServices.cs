@@ -1064,37 +1064,51 @@ namespace Avalia.Urdal.API.Services
             int count = 0;
             foreach (var customer in customers)
             {
-                var newContactObj = SyncCustomer(customer);
-                if (newContactObj != null)
+                try
                 {
-                    count++;
-                    customer.Tripletex_Id = newContactObj.id.ToString();
-                    customer.Tripletex_Url = newContactObj.url;
-                    _customerRepository.Update(customer);
-
-                    var customerAddress = customerAddresses.FirstOrDefault(x => x.Customer_Id == customer.Id);
-                    if(customerAddress != null)
+                    var newContactObj = SyncCustomer(customer);
+                    if (newContactObj != null)
                     {
-                        customerAddress.Tripletex_Id = newContactObj.physicalAddress.id.ToString();
-                        customerAddress.Tripletex_Url = newContactObj.physicalAddress.url;
-                        _customerAddressRepository.Update(customerAddress);
+                        count++;
+                        customer.Tripletex_Id = newContactObj.id.ToString();
+                        customer.Tripletex_Url = newContactObj.url;
+                        _customerRepository.Update(customer);
+
+                        var customerAddress = customerAddresses.FirstOrDefault(x => x.Customer_Id == customer.Id);
+                        if (customerAddress != null)
+                        {
+                            customerAddress.Tripletex_Id = newContactObj.physicalAddress.id.ToString();
+                            customerAddress.Tripletex_Url = newContactObj.physicalAddress.url;
+                            _customerAddressRepository.Update(customerAddress);
+                        }
+                        _logger.LogInfo($"{count}) added customer: {customer.Name}");
+                        Thread.Sleep(TimeSpan.FromSeconds(2).Milliseconds);
                     }
-                    _logger.LogInfo($"{count}) added customer: {customer.Name}");
-                    Thread.Sleep(TimeSpan.FromSeconds(2).Milliseconds);
+                }
+                catch(Exception ex)
+                {
+                    _logger.LogError($"customer bulk sync - {customer.Name} - {ex.ToString()}");
                 }
             }
 
             count = 0;
             foreach (var contact in contacts)
             {
-                var newContactObj = SyncContact(contact);
-                if (newContactObj != null)
+                try
                 {
-                    contact.Tripletex_Id = newContactObj.id.ToString();
-                    contact.Tripletex_Url = newContactObj.url;
-                    _contactRepository.Update(contact);
-                    _logger.LogInfo($"{count}) added contact: {contact.FirstName}");
-                    Thread.Sleep(TimeSpan.FromSeconds(2).Milliseconds);
+                    var newContactObj = SyncContact(contact);
+                    if (newContactObj != null)
+                    {
+                        contact.Tripletex_Id = newContactObj.id.ToString();
+                        contact.Tripletex_Url = newContactObj.url;
+                        _contactRepository.Update(contact);
+                        _logger.LogInfo($"{count}) added contact: {contact.FirstName}");
+                        Thread.Sleep(TimeSpan.FromSeconds(2).Milliseconds);
+                    }
+                }
+                catch(Exception ex)
+                {
+                    _logger.LogError($"contact bulk sync - {contact.FirstName} - {ex.ToString()}");
                 }
             }
         }
