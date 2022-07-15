@@ -56,6 +56,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<OrderStatusNotification> _orderStatusRepository;
         private readonly IDBRepository<OrderOverview> _orderOverviewRepository;
         private readonly IDBRepository<OrderEquipment> _orderEquipmentsRepository;
+        private readonly IDBRepository<OrderBuilding> _orderBuildingsRepository;
         private readonly IDBRepository<OrderParticipantStatu> _orderParticipantStatusRepository;
         private readonly IOrderOverviewServices _orderOverviewServices;
         private readonly ISyncForIntegrations _syncForIntegrations;
@@ -76,6 +77,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<User> usersRepository,
             IDBRepository<OrderOverview> orderOverviewRepository,
             IDBRepository<OrderEquipment> orderEquipmentsRepository,
+            IDBRepository<OrderBuilding> orderBuildingsRepository,
             IDBRepository<OrderStatusNotification> orderStatusRepository,
             IDBRepository<CheckList> checklistRepository,
             IDBRepository<OrderChecklist> orderChecklistRepository,
@@ -89,6 +91,7 @@ namespace Avalia.Urdal.API.Controllers
            )
         {
             _orderEquipmentsRepository = orderEquipmentsRepository;
+            _orderBuildingsRepository = orderBuildingsRepository;
             _orderOverviewServices = orderOverviewServices;
             _checklistRepository = checklistRepository;
             _orderChecklistRepository = orderChecklistRepository;
@@ -583,7 +586,7 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
-        public ActionResult<Order> Post(Order obj, int equipment_id)
+        public ActionResult<Order> Post(Order obj, int equipment_id, int builiding_id)
         {
             // remove tripletex reference from new orders
             obj.Tripletex_Id = null;
@@ -672,7 +675,16 @@ namespace Avalia.Urdal.API.Controllers
                 var allProducts = _productRepo.GetAll();
                 _orderOverviewServices.AddProductsToOrderFromEquipment(equipment_id, newObj.Id, allProducts, userId);
             }
-            
+
+            if (builiding_id != null && builiding_id > 0)
+            {
+                //add orderequipment relation
+                OrderBuilding orderBuilding = new OrderBuilding();
+                orderBuilding.Order_Id = newObj.Id;
+                orderBuilding.Building_Id = builiding_id;
+                _orderBuildingsRepository.Add(orderBuilding);
+            }
+
 
             //check for response/participant status and set status to completed
             if (newObj.Status == Constants.CUSTOMER_ORDER_STATE_ONGOING)
@@ -1099,7 +1111,7 @@ namespace Avalia.Urdal.API.Controllers
                         item.StartAt = null;
                         item.EndAt = null;
                         item.Id = 0;
-                        Post(item, 0);
+                        Post(item, 0, 0);
                     }
                     return new ResultBase { status = true, errorCode = (int)HttpStatusCode.OK };
                 }
