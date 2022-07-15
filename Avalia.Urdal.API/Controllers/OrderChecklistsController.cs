@@ -54,6 +54,135 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
+
+        [HttpGet]
+        [Route("get_all_order_equipment_checklists")]
+        public ActionResult<List<OrderEquipmentChecklist>> GetAllOrderAndEquipmentChecklists(
+            [FromServices] IDBRepository<Equipment> equipmentRepository,
+            [FromServices] IDBRepository<OrderEquipment> orderEquipmentRepository,
+            [FromServices] IDBRepository<EquipmentChecklist> equipmentChecklistRepository,
+            [FromServices] IDBRepository<User> usersRepository,
+            [FromServices] IDBRepository<EquipmentModel> equipmentModelRepo,
+            [FromServices] IDBRepository<EquipmentFabricate> equipmentFabricateRepo,
+            [FromServices] IDBRepository<DrainFill> drainFillRepository,
+            [FromServices] IDBRepository<Order> orderRepository,
+            [FromServices] IDBRepository<Product> productsRepository,
+            [FromServices] IDBRepository<CheckList> checklistTemplatesRepository,
+            [FromServices] IMapper mapper)
+        {
+            List<OrderEquipmentChecklist> checklists = new List<OrderEquipmentChecklist>();
+            /*Take all checklist template items*/
+            var checklistTemplates = checklistTemplatesRepository.GetAll();
+            var orderChecklists = _dBRepository.GetAll();
+            var users = usersRepository.GetAll();
+            var models = equipmentModelRepo.GetAll();
+            var fabricates = equipmentFabricateRepo.GetAll();
+            var allProducts = productsRepository.GetAll();
+            var allOrders = orderRepository.GetAll();
+
+            foreach (var item in orderChecklists)
+            {
+                OrderEquipmentChecklist checklist = new OrderEquipmentChecklist();
+                checklist.Checklist_Id = item.Checklist_Id;
+                checklist.Form_Id = item.Form_Id;
+                checklist.Status = item.Status ?? 0;
+                checklist.Id = item.Id;
+                checklist.Name = item.Name;
+                checklist.Order_Id = item.Order_Id;
+
+                var orderObj = allOrders.Find(x => x.Id == item.Order_Id);
+                if (orderObj != null)
+                {
+                    checklist.Order_Number = orderObj.Number;
+                    checklist.Order_Name = orderObj.Name;
+                }
+
+                checklist.Updated_On = item.Updated_On;
+                checklist.Updated_By = item.Updated_By ?? 0;
+                checklist.IncludeFillAndDrain = item.IncludeFillAndDrain;
+                checklist.NameEdited = item.NameEdited;
+                var userobj = users.FirstOrDefault(x => x.Id == item.Updated_By);
+                if (userobj != null)
+                {
+                    checklist.Updated_By_Name = userobj.Name;
+                    checklist.Updated_By_Initial = userobj.Initial;
+                }
+                /* Set template obj */
+                var checklistTemplate = checklistTemplates.FirstOrDefault(x => x.Id == item.Checklist_Template_Id);
+                if (checklistTemplate != null)
+                {
+                    checklist.PdfTemplatePath = checklistTemplate.PdfTemplatePath;
+                }
+                checklists.Add(checklist);
+            }
+
+            var equipmentChecklists = equipmentChecklistRepository.GetAll();
+            var equipments = equipmentRepository.GetAll(); 
+            foreach (var item in equipmentChecklists)
+            {
+                OrderEquipmentChecklist checklist = new OrderEquipmentChecklist();
+                checklist.Checklist_Id = item.Checklist_Id;
+                checklist.Form_Id = item.Form_Id;
+                checklist.Status = item.Status ?? 0;
+                checklist.Id = item.Id;
+                checklist.Name = item.Name;
+                checklist.Equipment_Id = item.Equipment_Id;
+                checklist.IncludeFillAndDrain = item.IncludeFillAndDrain;
+
+                var equipmentObj = equipments.Find(x => x.Id == item.Equipment_Id);
+                if (equipmentObj != null)
+                {
+                    checklist.Equipment_Name = equipmentObj.Machine;
+                    checklist.Equipment_Number = equipmentObj.Number;
+                    checklist.Equipment_Serial_Number = equipmentObj.Serial_Number;
+                    checklist.Equipment_Barcode = equipmentObj.Barcode;
+                    checklist.Equipment_SharePoint_Id = equipmentObj.SharePoint_Id;
+                    var modelObj = models.FirstOrDefault(x => x.Id == equipmentObj.Model_Id);
+                    if (modelObj != null)
+                    {
+                        checklist.Equipment_Model_Name = modelObj.Name;
+                    }
+                    var fabObj = fabricates.FirstOrDefault(x => x.Id == equipmentObj.Fabricate_Id);
+                    if (fabObj != null)
+                    {
+                        checklist.Equipment_Fabricate_Name = fabObj.Name;
+                    }
+                }
+
+                checklist.Updated_On = item.Updated_On;
+                checklist.Updated_By = item.Updated_By ?? 0;
+                checklist.Order_Id = item.Order_Id ?? 0;
+                var userobj = users.FirstOrDefault(x => x.Id == item.Updated_By);
+                if (userobj != null)
+                {
+                    checklist.Updated_By_Name = userobj.Name;
+                    checklist.Updated_By_Initial = userobj.Initial;
+                }
+                var drainAndFill = drainFillRepository.GetSingle(x => x.ChecklistId == checklist.Id);
+                if (drainAndFill != null)
+                {
+                    var drainAndFillView = mapper.Map<DrainFillViewModel>(drainAndFill);
+                    var drainProduct = allProducts.FirstOrDefault(x => x.Id == drainAndFill.DrainProductId);
+                    if (drainProduct != null)
+                    {
+                        drainAndFillView.DrainProductNumber = drainProduct.Number;
+                    }
+                    var fillProduct = allProducts.FirstOrDefault(x => x.Id == drainAndFill.FillProductId);
+                    if (fillProduct != null)
+                    {
+                        drainAndFillView.FillProductNumber = fillProduct.Number;
+                    }
+                    checklist.DrainFill = drainAndFillView;
+                }
+
+
+                checklists.Add(checklist);
+            }
+
+            return checklists;
+        }
+
+
         [HttpGet]
         [Route("get_order_equipment_checklists/{order_id}")]
         public ActionResult<List<OrderEquipmentChecklist>> GetOrderAndEquipmentChecklists(
