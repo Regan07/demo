@@ -55,7 +55,10 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<OrderChecklist> _orderChecklistRepository;
         private readonly IDBRepository<OrderStatusNotification> _orderStatusRepository;
         private readonly IDBRepository<OrderOverview> _orderOverviewRepository;
+        private readonly IDBRepository<OrderEquipment> _orderEquipmentsRepository;
+        private readonly IDBRepository<OrderBuilding> _orderBuildingsRepository;
         private readonly IDBRepository<OrderParticipantStatu> _orderParticipantStatusRepository;
+        private readonly IOrderOverviewServices _orderOverviewServices;
         private readonly ISyncForIntegrations _syncForIntegrations;
         private readonly ISharePointFolderServices _sharePointFolderServices;
         private readonly ICommonSettingService _commonSettingService;
@@ -73,6 +76,8 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<ProductTax> productTaxRepository,
             IDBRepository<User> usersRepository,
             IDBRepository<OrderOverview> orderOverviewRepository,
+            IDBRepository<OrderEquipment> orderEquipmentsRepository,
+            IDBRepository<OrderBuilding> orderBuildingsRepository,
             IDBRepository<OrderStatusNotification> orderStatusRepository,
             IDBRepository<CheckList> checklistRepository,
             IDBRepository<OrderChecklist> orderChecklistRepository,
@@ -81,9 +86,13 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<OrderParticipantStatu> orderParticipantStatusRepository,
             ISyncForIntegrations syncForIntegrations,
             ICommonSettingService commonSettingService,
+            IOrderOverviewServices orderOverviewServices,
             ISmtpMailboxServices smtpMailboxServices
            )
         {
+            _orderEquipmentsRepository = orderEquipmentsRepository;
+            _orderBuildingsRepository = orderBuildingsRepository;
+            _orderOverviewServices = orderOverviewServices;
             _checklistRepository = checklistRepository;
             _orderChecklistRepository = orderChecklistRepository;
             _dBRepository = dBRepository;
@@ -577,7 +586,7 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
-        public ActionResult<Order> Post(Order obj)
+        public ActionResult<Order> Post(Order obj, int equipment_id, int building_id)
         {
             // remove tripletex reference from new orders
             obj.Tripletex_Id = null;
@@ -654,6 +663,29 @@ namespace Avalia.Urdal.API.Controllers
 
             var newObj = _dBRepository.Add(obj);
 
+            if (equipment_id != null && equipment_id > 0)
+            {
+                //add orderequipment relation
+                OrderEquipment orderEquipment = new OrderEquipment();
+                orderEquipment.Order_Id = newObj.Id;
+                orderEquipment.Equipment_Id = equipment_id;
+                _orderEquipmentsRepository.Add(orderEquipment);
+
+                //include the equipment products to orderoverview
+                var allProducts = _productRepo.GetAll();
+                _orderOverviewServices.AddProductsToOrderFromEquipment(equipment_id, newObj.Id, allProducts, userId);
+            }
+
+            if (building_id != null && building_id > 0)
+            {
+                //add orderequipment relation
+                OrderBuilding orderBuilding = new OrderBuilding();
+                orderBuilding.Order_Id = newObj.Id;
+                orderBuilding.Building_Id = building_id;
+                _orderBuildingsRepository.Add(orderBuilding);
+            }
+
+
             //check for response/participant status and set status to completed
             if (newObj.Status == Constants.CUSTOMER_ORDER_STATE_ONGOING)
             {
@@ -727,7 +759,7 @@ namespace Avalia.Urdal.API.Controllers
             return newObj;
         }
 
-            
+
 
         [HttpPost]
         [Route("create_orders_from_equipment")]
@@ -882,10 +914,10 @@ namespace Avalia.Urdal.API.Controllers
            [FromServices] IDBRepository<CustomerBuilding> customerBuildingRepository,
            [FromServices] IDBRepository<OrderType> orderTypesRepository,
            [FromServices] IDBRepository<OrderCategory> orderCategoryRepository,
-            [FromServices] IDBRepository<Equipment> equipmentsRepository,
+           [FromServices] IDBRepository<Equipment> equipmentsRepository,
            [FromServices] IDBRepository<OrderEquipment> orderEquipmentsRepository,
-            [FromServices] IDBRepository<OrderBuilding> orderBuildingRepository,
-            [FromServices] IOrderOverviewServices orderOverviewServices,
+           [FromServices] IDBRepository<OrderBuilding> orderBuildingRepository,
+           [FromServices] IOrderOverviewServices orderOverviewServices,
            [FromBody] List<int> building_ids, bool include_equipment_products
            )
         {
@@ -1079,7 +1111,7 @@ namespace Avalia.Urdal.API.Controllers
                         item.StartAt = null;
                         item.EndAt = null;
                         item.Id = 0;
-                        Post(item);
+                        Post(item, 0, 0);
                     }
                     return new ResultBase { status = true, errorCode = (int)HttpStatusCode.OK };
                 }

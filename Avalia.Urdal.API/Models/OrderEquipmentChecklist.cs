@@ -40,6 +40,7 @@ namespace Avalia.Urdal.API.Models
         public string SharePoint_Id { get; set; }
 
         public int? Order_Number { get; set; }
+        public string Order_Name { get; set; }
         public int Order_Id { get; set; }
 
         public bool? IncludeFillAndDrain { get; set; }
