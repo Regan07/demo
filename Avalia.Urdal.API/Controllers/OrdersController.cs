@@ -586,7 +586,7 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
-        public ActionResult<Order> Post(Order obj, int equipment_id, int builiding_id)
+        public ActionResult<Order> Post(Order obj, int equipment_id, int building_id)
         {
             // remove tripletex reference from new orders
             obj.Tripletex_Id = null;
@@ -676,12 +676,12 @@ namespace Avalia.Urdal.API.Controllers
                 _orderOverviewServices.AddProductsToOrderFromEquipment(equipment_id, newObj.Id, allProducts, userId);
             }
 
-            if (builiding_id != null && builiding_id > 0)
+            if (building_id != null && building_id > 0)
             {
                 //add orderequipment relation
                 OrderBuilding orderBuilding = new OrderBuilding();
                 orderBuilding.Order_Id = newObj.Id;
-                orderBuilding.Building_Id = builiding_id;
+                orderBuilding.Building_Id = building_id;
                 _orderBuildingsRepository.Add(orderBuilding);
             }
 
