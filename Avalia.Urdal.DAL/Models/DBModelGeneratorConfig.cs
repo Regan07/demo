@@ -539,6 +539,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? Make_Project_Field_Required { get; set; }
         public virtual bool? AutoImportSupplierInvoices { get; set; }
         public virtual bool? SetOrderDateAsEndOfYear { get; set; }
+        public virtual string ChecklistColumns { get; set; }
     }
 
     /// <summary>
