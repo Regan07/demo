@@ -49,6 +49,16 @@ namespace Avalia.Urdal.API.Models
         public OrderDashboardHoursResult HoursData { get; set; }
     }
 
+    public class OrderDashboardWidgetChartResult
+    {
+        public float Hours_To_Approve { get; set; }
+        public float Hours_To_Invoice { get; set; }
+        public int Orderlines_To_Invoice { get; set; }
+        public int Orderlines_Invoiced { get; set; }
+        public List<DashboardChartResult> Sales_Report { get; set; }
+    }
+
+
     public class OrderDashboardRequest
     {
         public int OrderId { get; set; }
