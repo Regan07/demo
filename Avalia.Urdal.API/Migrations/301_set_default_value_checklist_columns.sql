@@ -1,0 +1,1 @@
+﻿Update [SystemConfiguration] Set ChecklistColumns = '["modifiedname","updated_on","status_actions","initials","equipment_data","order_data"]'

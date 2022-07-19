@@ -9,6 +9,7 @@ using System.Threading.Tasks;
 using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
@@ -314,13 +315,22 @@ namespace Avalia.Urdal.API.Controllers
 
                         string destMappedPdfPath = Path.Combine(filesLocation, checklistName + ".pdf");
 
-                        destMappedPdfPath = checklistPdfMappingServices.MapChecklistToPdf(filePath, destMappedPdfPath, model.Fields);
-
                         if (moduleId > 0)
                         {
                             var moduleFieldValues = sharePointFolderServices.GetSharepointModuleFieldValues(moduleId, recordId, new Dictionary<string, string>());
-                            spireDocServices.ReplacePdfPlaceholdersWithValues(destMappedPdfPath, moduleFieldValues);
+                            foreach (var item in moduleFieldValues)
+                            {
+                                
+                                var field = new ChecklistPdfTemplateFieldDataSet();
+                                field.Type = FieldTypes.TEXT;
+                                field.Name = "{"+item.Key+"}";
+                                field.Value = item.Value;
+                                model.Fields.Add(field);
+                                // spireDocServices.ReplacePdfPlaceholdersWithValues(destMappedPdfPath, moduleFieldValues);
+                            }
                         }
+                        destMappedPdfPath = checklistPdfMappingServices.MapChecklistToPdf(filePath, destMappedPdfPath, model.Fields);
+
 
                         // merge two pdfs
                         string pdfPath = Path.Combine(CommonHelper.GetTempFolderPath(), checklistName + ".pdf");

@@ -58,6 +58,25 @@ namespace Avalia.Urdal.API.Controllers
             var newObj = _commonManipulations.Add(obj);
             return newObj;
         }
+        [HttpPost("bulk_save/{id}")]
+        public ActionResult<List<EquipmentProduct>> Post(int id, [FromBody] List<EquipmentProduct> equipmentProducts)
+        {
+            var result = new List<EquipmentProduct>();
+            equipmentProducts.ForEach(x =>
+            {
+                x.Equipment_Id = id;
+                if (x.Id > 0)
+                {
+                    var obj = _commonManipulations.Update(x);
+                    result.Add(obj);
+                } else
+                {
+                    var obj = _commonManipulations.Add(x);
+                    result.Add(obj);
+                }
+            });
+            return result;
+        }
 
         [HttpPut("{id}")]
         public ActionResult<EquipmentProduct> Put(int id, [FromBody] Dictionary<string, object> parameters)

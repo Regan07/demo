@@ -539,6 +539,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? Make_Project_Field_Required { get; set; }
         public virtual bool? AutoImportSupplierInvoices { get; set; }
         public virtual bool? SetOrderDateAsEndOfYear { get; set; }
+        public virtual string ChecklistColumns { get; set; }
     }
 
     /// <summary>
@@ -1778,7 +1779,10 @@ namespace Avalia.Urdal.DAL.Models
         public virtual float? HourSalePrice { get; set; }
         public virtual bool? IsMainOrder { get; set; }
         public virtual string PowerOfficeId { get; set; }
+        public virtual double? Hours_Discount { get; set; }
+        public virtual double? Products_Discount { get; set; }
         public virtual decimal? Hours_Earning_Percentage { get; set; }
+
     }
 
     /// <summary>
@@ -1927,6 +1931,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? Supplier_InvoiceId { get; set; }
         public virtual string Supplier_InvoiceNumber { get; set; }
         public virtual decimal? Earning_Percentage { get; set; }
+        public virtual bool? Is_Excluded_From_Invoice { get; set; }
+
     }
 
     /// <summary>

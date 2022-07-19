@@ -777,15 +777,10 @@ namespace Avalia.Urdal.API.Services
                             }
                             
                             orderOverview.Unit_Id = _configuration.GetValue<int>("Hours_Unit_Id");
+                            
                             var customerObj = getInvoiceCustomer(orderOverview.Order_Id);
-                            if (customerObj.Hours_Discount_Rate != null)
-                            {
-                                orderOverview.Discount = (decimal)customerObj.Hours_Discount_Rate;
-                            }
-                            else
-                            {
-                                orderOverview.Discount = 0;
-                            }
+                            orderOverview.Discount = order.Hours_Discount != null ? (decimal)order.Hours_Discount : (customerObj.Hours_Discount_Rate != null ? (decimal)customerObj.Hours_Discount_Rate : 0);
+                            
                             orderOverview.Cost = orderOverview.Qty * orderOverview.Net_Price;
                             orderOverview.Vat = 25;
                             decimal salePrice = orderOverview.Base_Price ?? 0;
