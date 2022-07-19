@@ -1,5 +1,6 @@
 ﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.AdminModels;
@@ -44,7 +45,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet]
         [Route("print_all_events")]
         public ActionResult<bool> GetAllEvents(
-            [FromServices] ITripletexServices _tripletexServices
+           [FromServices] ITripletexServices _tripletexServices
             )
         {
             var response = _tripletexServices.ListAllSubscribedEvents();
