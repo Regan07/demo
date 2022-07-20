@@ -61,7 +61,7 @@ namespace Avalia.Urdal.API.Services
             if (ordersList.Count > 0)
             {
                 // order line logics
-                var orderOverviews = _orderOverviewRepository.GetMultiple(x => orderIds.Contains(x.Order_Id));
+                var orderOverviews = _orderOverviewRepository.GetMultiple(x => orderIds.Contains(x.Order_Id) && x.Is_Excluded != true && x.Is_Excluded_From_Invoice != true);
                 if (orderOverviews.Count > 0)
                 {
                     result.Orderlines_Invoiced = orderOverviews.FindAll(x => x.Invoice_Id != null).Count();
@@ -72,7 +72,7 @@ namespace Avalia.Urdal.API.Services
                 if (hours.Count > 0)
                 {
                     result.Hours_To_Approve = hours.FindAll(x => x.Invoice_Id == null && (x.State == null || x.State == Constants.HOUR_STATE_NOT_DELIVERED || x.State == Constants.HOUR_STATE_DELIVERED)).Sum(x => x.To_Invoice) ?? 0;
-                    result.Hours_To_Invoice = hours.FindAll(x => x.Invoice_Id == null && x.State != null || x.State == Constants.HOUR_STATE_APPROVED).Sum(x => x.To_Invoice) ?? 0;
+                    result.Hours_To_Invoice = hours.FindAll(x => x.Invoice_Id == null && x.State != null || x.State == Constants.HOUR_STATE_APPROVED && x.IsAddedToOverview != true).Sum(x => x.To_Invoice) ?? 0;
                 }
 
                 // orders sales data calculation
@@ -80,13 +80,13 @@ namespace Avalia.Urdal.API.Services
                 // Sale Price Calculation
                 result.Sales_Report.Add(new DashboardChartResult()
                 {
-                    Name = "Total Sale",
+                    Name = "overallSale",
                     Value = orderOverviews.Sum(x => x.Sum_Ex_Vat ?? 0)
                 });
                 // Cost Price Calculation
                 result.Sales_Report.Add(new DashboardChartResult()
                 {
-                    Name = "Total Cost",
+                    Name = "overallCost",
                     Value = orderOverviews.Sum(x => x.Cost ?? 0)
                 });
             }
