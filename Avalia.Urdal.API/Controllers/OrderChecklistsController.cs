@@ -146,8 +146,6 @@ namespace Avalia.Urdal.API.Controllers
                     // dont set order id, equipment id both value, because in web, they using the difference
                     if (orderObj != null)
                     {
-                        checklist.Order_Number = orderObj.Number;
-                        checklist.Order_Name = orderObj.Name;
                         checklist.Is_User_Included_In_Order = checkUserIncludedInOrder(orderObj, userId);
                     }
 
