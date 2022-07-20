@@ -165,5 +165,13 @@ namespace Avalia.Urdal.API.Controllers
             var result = orderDashboardServices.GetOrderDashboardData(model);
             return result;
         }
+
+        [HttpPost]
+        [Route("get_order_dashboard_widget_chart_data")]
+        public ActionResult<OrderDashboardWidgetChartResult> GetOrderDashboardWidgetData(
+            [FromServices] IOrderDashboardServices orderDashboardServices, OrderDashboardRequest model)
+        {
+            return orderDashboardServices.GetOrderWidgetChartResult(model);
+        }
     }
 }

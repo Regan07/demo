@@ -9,5 +9,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
     public interface IOrderDashboardServices
     {
         List<OrderDashboardResult> GetOrderDashboardData(OrderDashboardRequest model);
+        OrderDashboardWidgetChartResult GetOrderWidgetChartResult(OrderDashboardRequest model);
     }
 }

@@ -1013,6 +1013,22 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the SmsSetting table.
+    /// </summary>
+    [Table("SmsSetting", Schema = "dbo")]
+    public partial class SmsSetting
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int? OrderType { get; set; }
+        public virtual string ByHourOrTime { get; set; }
+        public virtual string TimeValue { get; set; }
+        public virtual float? HourValue { get; set; }
+        public virtual string SmsContent { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the Expertise table.
     /// </summary>
     [Table("Expertise", Schema = "dbo")]
