@@ -2,6 +2,7 @@
 	[Id] [int] IDENTITY(1,1) NOT NULL,
 	[Name] varchar(max),
 	[IsActive] bit NULL,
+	[IsDefault] bit NULL,
  CONSTRAINT [PK_EquipmentCategory] PRIMARY KEY CLUSTERED 
 (
 	[Id] ASC
