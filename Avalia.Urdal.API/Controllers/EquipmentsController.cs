@@ -58,17 +58,65 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet]
         [Route("get_with_building/{id}")]
         public ActionResult<EquipmentViewWithBuilding> GetWithBuilding(
-            [FromServices]IDBRepository<BuildingContact> _contactBuildingRepository,
             [FromServices]IDBRepository<Building> _buildingRepository,
+            [FromServices]IDBRepository<Order> orderRepository,
+            [FromServices]IDBRepository<OrderType> orderTypeRepository,
+            [FromServices]IDBRepository<OrderEquipment> orderEquipmentRepository,
             int id)
         {
             var obj = _dBRepository.GetSingle(x => x.Id == id);
             if (obj != null)
             {
+                var validOrdersForLastVisit = new List<Order>();
+                var validOrdersForNextVisit = new List<Order>();
+                var orders = orderRepository.GetAll();
+                DateTime? Last_Visit = null;
+                DateTime? Next_Visit = null;
+                if (orders.Count > 0)
+                {
+                    var allOrderEquipmentsIds = orderEquipmentRepository.GetMultiple(x => x.Equipment_Id == id).Select(x => x.Order_Id).ToList();
+                    var allOrderTypes = orderTypeRepository.GetAll();
+                    foreach (var order in orders)
+                    {
+                        if (allOrderEquipmentsIds.Contains(order.Id))
+                        {
+                            var typeOBj = allOrderTypes.Find(x => x.Id == order.Type_Id);
+                            var currentOrderType = allOrderTypes.Find(x => x.Id == order.Type_Id && x.IsServiceType == true);
+                            if (currentOrderType != null)
+                            {
+                                if (order.Status == 3 || order.Status == 4 || order.Status == 5)
+                                {
+                                    validOrdersForLastVisit.Add(order);
+                                }
+                                else
+                                { 
+                                    validOrdersForNextVisit.Add(order);
+                                }
+                            }
+                        }
+                    }
+
+                }
+                if (validOrdersForLastVisit.Count > 0)
+                {
+                    validOrdersForLastVisit = validOrdersForLastVisit.OrderByDescending(x => x.StartDate).ToList();
+                    Last_Visit = validOrdersForLastVisit[0].StartDate;
+                }
+
+                if (validOrdersForLastVisit.Count > 0)
+                {
+                    validOrdersForNextVisit = validOrdersForNextVisit.OrderBy(x => x.StartDate).ToList();
+                    Next_Visit = validOrdersForNextVisit[0].StartDate;
+                }
+
                 EquipmentViewWithBuilding model = new EquipmentViewWithBuilding();
                 model = _mapper.Map<EquipmentViewWithBuilding>(obj);
                 var building = _buildingRepository.GetSingle(x => x.Id == model.Building_Id);
                 model.Building = building;
+
+                model.LastService = Last_Visit == null ? model.LastService : Last_Visit;
+                model.NextService = Next_Visit == null ? model.NextService : Next_Visit;
+
                 return model;
             }
             else
