@@ -58,6 +58,7 @@ namespace Avalia.Urdal.API.Controllers
         public ActionResult<EquipmentCategory> Post(EquipmentCategory obj)
         {
             var newObj = _commonManipulations.Add(obj);
+            UpdateDefaultListItem(newObj);
             return newObj;
         }
 
@@ -68,6 +69,7 @@ namespace Avalia.Urdal.API.Controllers
             if (obj != null)
             {
                 var newObj = _commonManipulations.Update(obj, parameters);
+                UpdateDefaultListItem(newObj);
                 return newObj;
             }
             else
@@ -101,6 +103,23 @@ namespace Avalia.Urdal.API.Controllers
             else
             {
                 return NotFound();
+            }
+        }
+
+        private void UpdateDefaultListItem(EquipmentCategory obj)
+        {
+            if (obj.IsDefault != null && (bool)obj.IsDefault)
+            {
+                var allRecords = _commonManipulations.GetMultiple(x => x.IsDefault != null && (bool)x.IsDefault);
+                foreach (var item in allRecords)
+                {
+                    if (item.Id != obj.Id)
+                    {
+                        var param = new Dictionary<string, object>();
+                        param.Add(nameof(item.IsDefault).ToLower(), false);
+                        _commonManipulations.Update(item, param);
+                    }
+                }
             }
         }
     }
