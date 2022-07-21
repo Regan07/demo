@@ -1373,6 +1373,19 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the EquipmentCategory table.
+    /// </summary>
+    [Table("EquipmentCategory", Schema = "dbo")]
+    public partial class EquipmentCategory
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int? Name { get; set; }
+        public virtual string IsActive { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the EquipmentType table.
     /// </summary>
     [Table("EquipmentType", Schema = "dbo")]
@@ -1385,6 +1398,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsActive { get; set; }
         public virtual bool? IsDefault { get; set; }
         public virtual int? Position { get; set; }
+        public virtual int? CategoryId { get; set; }
+
     }
 
     /// <summary>
