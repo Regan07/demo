@@ -1141,10 +1141,14 @@ namespace Avalia.Urdal.API.Services
                 var  parentInvoice = _invoicesRepository.GetSingle(x =>x.Id == invoiceObj.Invoice_Ref);
                 if(parentInvoice != null && !string.IsNullOrEmpty(parentInvoice.External_Id))
                 {
-                    var outGoingInvoice = api.Voucher.OutgoingInvoice.Get(Guid.Parse(invoiceObj.External_Id));
+                    var outGoingInvoice = api.Voucher.OutgoingInvoice.Get(Guid.Parse(parentInvoice.External_Id));
                     if(outGoingInvoice != null && outGoingInvoice.Id != null)
                     {
                         api.Voucher.OutgoingInvoice.Reverse(outGoingInvoice.Id.Value);
+                    }
+                    else
+                    {
+                        throw new Exception("No matching invoice is found!");
                     }
                 }
             }
