@@ -1075,15 +1075,20 @@ namespace Avalia.Urdal.API.Controllers
             }
             int numStarts_fromDB = 0;
             var allRecords = _dBRepository.GetAll();
+            bool numberFoundFromDB = false;
             if (allRecords != null && allRecords.Count > 0)
             {
                 numStarts_fromDB = allRecords.Max(x => x.Number ?? numStarts);
+                if(numStarts_fromDB > 0)
+                {
+                    numberFoundFromDB = true;
+                }
             }
             if (numStarts_fromDB == 0)
             {
                 numStarts_fromDB = numStarts - 1;
             }
-            else if (numStarts_fromDB < numStarts)
+            else if (numStarts_fromDB < numStarts && !numberFoundFromDB)
             {
                 numStarts_fromDB = numStarts;
             }
