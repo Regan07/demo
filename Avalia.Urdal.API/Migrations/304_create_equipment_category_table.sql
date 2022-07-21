@@ -1,7 +1,7 @@
 ﻿CREATE TABLE [dbo].[EquipmentCategory](
 	[Id] [int] IDENTITY(1,1) NOT NULL,
-	[Name] int NULL,
-	[IsActive] varchar(255) NULL,
+	[Name] varchar(max),
+	[IsActive] bit NULL,
  CONSTRAINT [PK_EquipmentCategory] PRIMARY KEY CLUSTERED 
 (
 	[Id] ASC

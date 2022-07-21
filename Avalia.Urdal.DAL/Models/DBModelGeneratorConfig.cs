@@ -1268,6 +1268,11 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsServiceAgreement { get; set; }
         public virtual DateTime? LastService { get; set; }
         public virtual DateTime? NextService { get; set; }
+        public virtual string Model_Details { get; set; }
+        public virtual int? Year { get; set; }
+        public virtual string Swl { get; set; }
+        public virtual int? Responsible_Id { get; set; }
+        public virtual bool? DeactivateNotification { get; set; }
     }
 
     /// <summary>
@@ -1381,8 +1386,8 @@ namespace Avalia.Urdal.DAL.Models
         [Key]
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
         public virtual int Id { get; set; }
-        public virtual int? Name { get; set; }
-        public virtual string IsActive { get; set; }
+        public virtual string Name { get; set; }
+        public virtual bool? IsActive { get; set; }
     }
 
     /// <summary>
