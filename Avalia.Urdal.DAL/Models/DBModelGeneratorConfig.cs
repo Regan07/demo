@@ -1273,6 +1273,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Swl { get; set; }
         public virtual int? Responsible_Id { get; set; }
         public virtual bool? DeactivateNotification { get; set; }
+        public virtual string Location { get; set; }
+        public virtual int? CategoryId { get; set; }
     }
 
     /// <summary>
