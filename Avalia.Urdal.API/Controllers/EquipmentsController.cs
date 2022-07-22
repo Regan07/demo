@@ -433,7 +433,8 @@ namespace Avalia.Urdal.API.Controllers
                     var orderEquipments = orderEquipmentRepo.GetMultiple(x => x.Equipment_Id == obj.Id);
                     if (orderEquipments != null && orderEquipments.Count > 0)
                     {
-                        throw new Exception("Cannot delete! Equipment is used in Orders.");
+                        var equipmentRef = !string.IsNullOrEmpty(obj.Number) ? $"'{obj.Number}' " : !string.IsNullOrEmpty(obj.Machine) ? $"'{obj.Machine}' " : string.Empty;
+                        throw new Exception($"Cannot delete! Equipment {equipmentRef}is used in Orders.");
                     }
 
                     _dBRepository.Delete(obj);
