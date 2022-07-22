@@ -541,6 +541,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? SetOrderDateAsEndOfYear { get; set; }
         public virtual string ChecklistColumns { get; set; }
         public virtual int? InvoiceNumberStartsAt { get; set; }
+        public virtual bool? Equipment_As_Machine { get; set; }
     }
 
     /// <summary>
@@ -1268,6 +1269,14 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsServiceAgreement { get; set; }
         public virtual DateTime? LastService { get; set; }
         public virtual DateTime? NextService { get; set; }
+        public virtual string Model_Details { get; set; }
+        public virtual int? Year { get; set; }
+        public virtual string Swl { get; set; }
+        public virtual int? Responsible_Id { get; set; }
+        public virtual bool? DeactivateNotification { get; set; }
+        public virtual string Location { get; set; }
+        public virtual int? CategoryId { get; set; }
+        public virtual int? UpdatedBy { get; set; }
     }
 
     /// <summary>
@@ -1373,6 +1382,20 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the EquipmentCategory table.
+    /// </summary>
+    [Table("EquipmentCategory", Schema = "dbo")]
+    public partial class EquipmentCategory
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual bool? IsActive { get; set; }
+        public virtual bool? IsDefault { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the EquipmentType table.
     /// </summary>
     [Table("EquipmentType", Schema = "dbo")]
@@ -1385,6 +1408,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsActive { get; set; }
         public virtual bool? IsDefault { get; set; }
         public virtual int? Position { get; set; }
+        public virtual int? CategoryId { get; set; }
+
     }
 
     /// <summary>

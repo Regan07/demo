@@ -16,6 +16,7 @@ namespace Avalia.Urdal.API.Models
     public class EquipmentViewWithBuilding : Equipment
     {
         public Building Building { get; set; }
+        public User UpdatedByUser { get; set; }
     }
 
     public class EquipmentViewWithChecklists
