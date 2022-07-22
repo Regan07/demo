@@ -1175,7 +1175,7 @@ namespace Avalia.Urdal.API.Controllers
                 order.Created_On = obj.Created_On;
                 order.Created_By = obj.Created_By;
 
-                //sync to sharepoint
+                // sync to sharepoint
                 if (string.IsNullOrEmpty(order.SharePoint_Id))
                 {
                     order = _sharePointFolderServices.SyncOrderFolder(order);
