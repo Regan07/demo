@@ -166,9 +166,12 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     newObj.Custom_Number = getNumber();
                 }
-                
-                //sync to sharepoint
-                newObj = sharePointFolderServices.SyncCustomerFolder(newObj);
+
+                if (string.IsNullOrEmpty(newObj.SharePoint_Id))
+                {
+                    //sync to sharepoint
+                    newObj = sharePointFolderServices.SyncCustomerFolder(newObj);
+                }
 
                 //sync to integrations
                 newObj = _syncForIntegrations.On_CustomerUpdate(newObj);
