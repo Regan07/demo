@@ -8,6 +8,7 @@ using CsvHelper;
 using CsvHelper.Configuration;
 using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
+using OfficeOpenXml;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -154,10 +155,10 @@ namespace Avalia.Urdal.API.Services
                     invoice.CustomerData = JsonConvert.SerializeObject(new Customer());
                 }
 
-                if(order.Project_Id != null)
+                if (order.Project_Id != null)
                 {
                     var projectObj = _projectsRepository.GetById(order.Project_Id ?? 0);
-                    if(projectObj != null)
+                    if (projectObj != null)
                     {
                         var projectSimplifiedObj = _mapper.Map<ProjectSimplifiedModel>(projectObj);
                         invoice.ProjectData = JsonConvert.SerializeObject(projectSimplifiedObj);
@@ -311,7 +312,7 @@ namespace Avalia.Urdal.API.Services
                                                     && (x.Is_Excluded_From_Invoice != true)
                                                     ).OrderBy(x => x.Order_Index).ToList();
 
-                    if(specificOrderLines != null && specificOrderLines.Count > 0)
+                    if (specificOrderLines != null && specificOrderLines.Count > 0)
                     {
                         orderOverviews = orderOverviews.Where(x => specificOrderLines.Contains(x.Id)).ToList();
                     }
@@ -797,7 +798,7 @@ namespace Avalia.Urdal.API.Services
             };
         }
 
-        
+
         public void AddInvoiceHistory(Invoice invoice, List<InvoiceItem> invoiceItems)
         {
             InvoiceHistory invoiceHistory = _mapper.Map<InvoiceHistory>(invoice);
@@ -815,5 +816,59 @@ namespace Avalia.Urdal.API.Services
                 _invoiceItemHistoryRepository.Add(invoiceItemHistory);
             }
         }
+
+        public string ExportInvoicesAsExcel(MultipleIntIds ids)
+        {
+            var invoices = _invoiceRepository.GetMultiple(x => ids.ids.Contains(x.Id));
+            if (invoices != null && invoices.Count > 0)
+            {
+                string tempDir = CommonHelper.GetTempFolderPath();
+                string filePath = tempDir + "Fakturaer_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
+                if (File.Exists(filePath))
+                {
+                    File.Delete(filePath);
+                }
+                FileInfo file = new FileInfo(filePath);
+                using (ExcelPackage package = new ExcelPackage(file))
+                {
+                    // add a new worksheet to the empty workbook
+                    ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("Fakturaer");
+
+                    int row = 0;
+
+                    //Headers
+                    row++;
+                    worksheet.Cells[$"A{row}"].Value = "Nummer";
+                    worksheet.Cells[$"A{row}"].Style.Font.Bold = true;
+                    worksheet.Cells[$"B{row}"].Value = "Faktura til";
+                    worksheet.Cells[$"B{row}"].Style.Font.Bold = true;
+                    worksheet.Cells[$"C{row}"].Value = "Kunde";
+                    worksheet.Cells[$"C{row}"].Style.Font.Bold = true;
+                    worksheet.Cells[$"D{row}"].Value = "Type";
+                    worksheet.Cells[$"D{row}"].Style.Font.Bold = true;
+                    worksheet.Cells[$"E{row}"].Value = "Ordre nummer";
+                    worksheet.Cells[$"E{row}"].Style.Font.Bold = true;
+                    worksheet.Cells[$"F{row}"].Value = "Fakturadato";
+                    worksheet.Cells[$"F{row}"].Style.Font.Bold = true;
+                    worksheet.Cells[$"G{row}"].Value = "Forfall";
+                    worksheet.Cells[$"G{row}"].Style.Font.Bold = true;
+                    worksheet.Cells[$"H{row}"].Value = "Sum u/MVA";
+                    worksheet.Cells[$"H{row}"].Style.Font.Bold = true;
+                    worksheet.Cells[$"I{row}"].Value = "DG%";
+                    worksheet.Cells[$"I{row}"].Style.Font.Bold = true;
+                    worksheet.Cells[$"J{row}"].Value = "Status";
+                    worksheet.Cells[$"J{row}"].Style.Font.Bold = true;
+
+                    foreach (var invoice in invoices)
+                    {
+                        row++;
+                        worksheet.Cells[$"A{row}"].Value = invoice.Number;
+                        var 
+                        worksheet.Cells[$"B{row}"].Value = 
+                    }
+                }
+            }
+        }
+
     }
 }
