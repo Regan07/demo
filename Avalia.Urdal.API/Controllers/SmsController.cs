@@ -33,7 +33,6 @@ namespace Avalia.Urdal.API.Controllers
         public ActionResult<List<SmsViewModel>> GetMessage(string phonenumber)
         {
             // Return all messages from twilio depends on given number
-            // return new List<SmsViewModel>();
             return _smsServices.GetMessages(phonenumber);
         }
 
@@ -41,7 +40,6 @@ namespace Avalia.Urdal.API.Controllers
         [Route("send_sms")]
         public ActionResult SendSms(SmsSendModel model)
         {
-            // return Ok();
             return Ok(_smsServices.SendMessage(model));
         }
     }
