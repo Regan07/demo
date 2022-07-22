@@ -39,6 +39,7 @@ namespace Avalia.Urdal.API.Services
         public OrderDashboardWidgetChartResult GetOrderWidgetChartResult(OrderDashboardRequest model)
         {
             var result = new OrderDashboardWidgetChartResult();
+            result.Sales_Report = new List<DashboardChartResult>();
             var orderIds = new List<int>();
             var ordersList = new List<Order>();
             if (model.OrderId > 0)
@@ -76,7 +77,7 @@ namespace Avalia.Urdal.API.Services
                 }
 
                 // orders sales data calculation
-                result.Sales_Report = new List<DashboardChartResult>();
+                
                 // Sale Price Calculation
                 result.Sales_Report.Add(new DashboardChartResult()
                 {

@@ -224,8 +224,6 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBProcedureRepository dBProcedureRepository,
             EquipmentPaginationRequest paginationRequest)
         {
-            int start = 0;
-            int length = 10;
             string searchTerm = string.Empty;
 
             int sortOrder = 0;//0 - ASC , 1 - DESC
@@ -234,8 +232,8 @@ namespace Avalia.Urdal.API.Controllers
                 sortOrder = 1;
             }
 
-            start = paginationRequest.page;
-            length = paginationRequest.rowsPerPage;
+            int start = paginationRequest.page;
+            int length = paginationRequest.rowsPerPage;
 
             if (!string.IsNullOrEmpty(paginationRequest.search))
             {
@@ -402,8 +400,8 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<OrderEquipment> orderEquipmentRepo,
             int id)
         {
-            var orderEquipments = orderEquipmentRepo.GetMultiple(x => x.Equipment_Id == id);
-            if (orderEquipments != null && orderEquipments.Count > 0)
+            var orderEquipment = orderEquipmentRepo.GetSingle(x => x.Equipment_Id == id);
+            if (orderEquipment != null)
             {
                 throw new Exception("Cannot delete! Equipment is used in Orders.");
             }
@@ -428,12 +426,14 @@ namespace Avalia.Urdal.API.Controllers
             if (ids != null && ids.ids != null)
             {
                 var objs = _dBRepository.GetMultiple(x => ids.ids.Contains(x.Id));
+                var allOrderEquipments = orderEquipmentRepo.GetAll();
                 foreach (var obj in objs)
                 {
-                    var orderEquipments = orderEquipmentRepo.GetMultiple(x => x.Equipment_Id == obj.Id);
-                    if (orderEquipments != null && orderEquipments.Count > 0)
+                    var orderEquipment = allOrderEquipments.Find(x => x.Equipment_Id == obj.Id);
+                    if (orderEquipment != null)
                     {
-                        throw new Exception("Cannot delete! Equipment is used in Orders.");
+                        var equipmentRef = !string.IsNullOrEmpty(obj.Number) ? $"'{obj.Number}' " : !string.IsNullOrEmpty(obj.Machine) ? $"'{obj.Machine}' " : string.Empty;
+                        throw new Exception($"Cannot delete! Equipment {equipmentRef}is used in Orders.");
                     }
 
                     _dBRepository.Delete(obj);
