@@ -45,6 +45,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<InvoiceActivity> _invoiceActivitiesRepository;
         private readonly IDBRepository<User> _usersRepository;
         private readonly IDBRepository<InvoiceAttachmentFile> _invoiceAttachmentFileRepository;
+        private readonly IDBRepository<SystemConfiguration> _systemConfigurationRepository;
         private readonly IConfiguration _configuration;
         private readonly IAuthServices _authServices;
         private readonly ISyncForIntegrations _syncForIntegrations;
@@ -62,6 +63,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<InvoiceActivity> invoiceActivitiesRepository,
             IDBRepository<User> usersRepository,
             IDBRepository<InvoiceAttachmentFile> invoiceAttachmentFileRepository,
+            IDBRepository<SystemConfiguration> systemConfigurationRepository,
             IConfiguration configuration,
             IAuthServices authServices,
             ISyncForIntegrations syncForIntegrations)
@@ -77,6 +79,7 @@ namespace Avalia.Urdal.API.Controllers
             _invoiceChecklistRepository = invoiceChecklistRepository;
             _orderOverviewRepository = orderOverviewRepository;
             _invoiceActivitiesRepository = invoiceActivitiesRepository;
+            _systemConfigurationRepository = systemConfigurationRepository;
             _usersRepository = usersRepository;
             _configuration = configuration;
             _authServices = authServices;
@@ -1073,22 +1076,24 @@ namespace Avalia.Urdal.API.Controllers
 
                 numStarts = 0;
             }
+
+            var systemConfig = _systemConfigurationRepository.GetSingle(x => x.Id != 0);
+            if(systemConfig != null && systemConfig.InvoiceNumberStartsAt != null  && systemConfig.InvoiceNumberStartsAt != 0)
+            {
+                numStarts = (int)systemConfig.InvoiceNumberStartsAt;
+            }
+
             int numStarts_fromDB = 0;
             var allRecords = _dBRepository.GetAll();
-            bool numberFoundFromDB = false;
             if (allRecords != null && allRecords.Count > 0)
             {
                 numStarts_fromDB = allRecords.Max(x => x.Number ?? numStarts);
-                if(numStarts_fromDB > 0)
-                {
-                    numberFoundFromDB = true;
-                }
             }
             if (numStarts_fromDB == 0)
             {
                 numStarts_fromDB = numStarts - 1;
             }
-            else if (numStarts_fromDB < numStarts && !numberFoundFromDB)
+            else if (numStarts_fromDB < numStarts)
             {
                 numStarts_fromDB = numStarts;
             }
