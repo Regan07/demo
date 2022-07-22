@@ -899,6 +899,13 @@ namespace Avalia.Urdal.API.Services
 
                             worksheet.Cells[$"J{row}"].Value = completionType;
                         }
+
+                        for (int i = 1; i <= 9; i++)
+                        {
+                            worksheet.Column(i).Width = 20;
+                        }
+
+
                         package.Save(); //Save the workbook.
                     }
                 }
