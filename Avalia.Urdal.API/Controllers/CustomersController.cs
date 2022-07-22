@@ -60,8 +60,11 @@ namespace Avalia.Urdal.API.Controllers
             var obj = _dBRepository.GetSingle(x => x.Id == id);
             if (obj != null)
             {
-                //sync to sharepoint
-                obj = sharePointFolderServices.SyncCustomerFolder(obj);
+                if (string.IsNullOrEmpty(obj.SharePoint_Id))
+                {
+                    // sync to sharepoint
+                    obj = sharePointFolderServices.SyncCustomerFolder(obj);
+                }
                 return obj;
             }
             else
@@ -91,7 +94,7 @@ namespace Avalia.Urdal.API.Controllers
         public ActionResult<Customer> Post(
             [FromServices] ISharePointFolderServices sharePointFolderServices,
             [FromServices] ICustomerService customerServices,
-            DAL.Models.Customer obj)
+            Customer obj)
         {
             //sync to sharepoint
             if (obj.Custom_Number == null || obj.Custom_Number == 0)
@@ -167,11 +170,8 @@ namespace Avalia.Urdal.API.Controllers
                     newObj.Custom_Number = getNumber();
                 }
 
-                if (string.IsNullOrEmpty(newObj.SharePoint_Id))
-                {
-                    //sync to sharepoint
-                    newObj = sharePointFolderServices.SyncCustomerFolder(newObj);
-                }
+                //sync to sharepoint
+                newObj = sharePointFolderServices.SyncCustomerFolder(newObj);
 
                 //sync to integrations
                 newObj = _syncForIntegrations.On_CustomerUpdate(newObj);
