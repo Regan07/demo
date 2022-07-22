@@ -64,7 +64,7 @@ namespace Avalia.Urdal.API.Services.CronJobs
             //in milliseconds.Specify Infinite to prevent the timer from restarting.Specify zero (0) to restart the timer immediately.
              _timer?.Change(Timeout.Infinite,0);
            // _timer?.Dispose();
-            _errorTrackerService.LogError("Reminder Job is Stop", "Reminder Job is Stop", ErrorPriority.Severe);
+           // _errorTrackerService.LogError("Reminder Job is Stop", "Reminder Job is Stop", ErrorPriority.Severe);
             return Task.CompletedTask;
         }
 

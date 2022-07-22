@@ -1,5 +1,6 @@
 ﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.AdminModels;
@@ -44,7 +45,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet]
         [Route("print_all_events")]
         public ActionResult<bool> GetAllEvents(
-            [FromServices] ITripletexServices _tripletexServices
+           [FromServices] ITripletexServices _tripletexServices
             )
         {
             var response = _tripletexServices.ListAllSubscribedEvents();
@@ -109,6 +110,15 @@ namespace Avalia.Urdal.API.Controllers
 
         [Authorize]
         [HttpPost]
+        [Route("sync_unsynced_customersto_tripletex")]
+        public ActionResult<bool> Sync_UnSynced_Customers([FromServices] ITripletexServices _tripletexServices)
+        {
+            Task.Run(() => _tripletexServices.BulkSyncCustomersAndContactsToTripletex());
+            return true;
+        }
+
+        [Authorize]
+        [HttpPost]
         [Route("sync_all_orders")]
         public ActionResult<bool> Sync_All_Orders([FromServices] ITripletexServices _tripletexServices)
         {
@@ -134,6 +144,7 @@ namespace Avalia.Urdal.API.Controllers
             return true;
         }
 
+        [Authorize]
         [HttpPost]
         [Route("sync_all_employees")]
         public ActionResult<bool> SyncAllEmployees([FromServices] ITripletexServices _tripletexServices)

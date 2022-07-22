@@ -45,6 +45,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<InvoiceActivity> _invoiceActivitiesRepository;
         private readonly IDBRepository<User> _usersRepository;
         private readonly IDBRepository<InvoiceAttachmentFile> _invoiceAttachmentFileRepository;
+        private readonly IDBRepository<SystemConfiguration> _systemConfigurationRepository;
         private readonly IConfiguration _configuration;
         private readonly IAuthServices _authServices;
         private readonly ISyncForIntegrations _syncForIntegrations;
@@ -62,6 +63,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<InvoiceActivity> invoiceActivitiesRepository,
             IDBRepository<User> usersRepository,
             IDBRepository<InvoiceAttachmentFile> invoiceAttachmentFileRepository,
+            IDBRepository<SystemConfiguration> systemConfigurationRepository,
             IConfiguration configuration,
             IAuthServices authServices,
             ISyncForIntegrations syncForIntegrations)
@@ -77,6 +79,7 @@ namespace Avalia.Urdal.API.Controllers
             _invoiceChecklistRepository = invoiceChecklistRepository;
             _orderOverviewRepository = orderOverviewRepository;
             _invoiceActivitiesRepository = invoiceActivitiesRepository;
+            _systemConfigurationRepository = systemConfigurationRepository;
             _usersRepository = usersRepository;
             _configuration = configuration;
             _authServices = authServices;
@@ -501,6 +504,17 @@ namespace Avalia.Urdal.API.Controllers
             if (ids != null && ids.ids != null && ids.ids.Count > 0)
             {
                 return System.IO.Path.GetFileName(_invoiceServices.ExportToUni(ids.ids));
+            }
+            return NotFound();
+        }
+
+        [HttpPost]
+        [Route("export_as_excel")]
+        public ActionResult<string> ExportAsExcel(MultipleIntIds ids)
+        {
+            if (ids != null && ids.ids != null && ids.ids.Count > 0)
+            {
+                return Path.GetFileName(_invoiceServices.ExportInvoicesAsExcel(ids));
             }
             return NotFound();
         }
@@ -1073,6 +1087,13 @@ namespace Avalia.Urdal.API.Controllers
 
                 numStarts = 0;
             }
+
+            var systemConfig = _systemConfigurationRepository.GetSingle(x => x.Id != 0);
+            if(systemConfig != null && systemConfig.InvoiceNumberStartsAt != null  && systemConfig.InvoiceNumberStartsAt != 0)
+            {
+                numStarts = (int)systemConfig.InvoiceNumberStartsAt;
+            }
+
             int numStarts_fromDB = 0;
             var allRecords = _dBRepository.GetAll();
             if (allRecords != null && allRecords.Count > 0)
