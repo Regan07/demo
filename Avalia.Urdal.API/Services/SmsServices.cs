@@ -67,7 +67,7 @@ namespace Avalia.Urdal.API.Services
             ClickSendComposeSms composeSms = new ClickSendComposeSms();
             composeSms.body = model.SmsContent;
             composeSms.source = "Digitool";
-            composeSms.to = model.To;
+            composeSms.to = $"+{model.To}";
             composeSms.from = "Digitool";
             var messages = new ClickSendComposeSmsArray();
             messages.messages = new List<ClickSendComposeSms> { composeSms };

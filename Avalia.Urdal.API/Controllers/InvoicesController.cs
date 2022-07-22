@@ -514,7 +514,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             if (ids != null && ids.ids != null && ids.ids.Count > 0)
             {
-                return System.IO.Path.GetFileName(_invoiceServices.ExportToUni(ids.ids));
+                return Path.GetFileName(_invoiceServices.ExportInvoicesAsExcel(ids));
             }
             return NotFound();
         }

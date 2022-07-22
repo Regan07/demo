@@ -819,55 +819,74 @@ namespace Avalia.Urdal.API.Services
 
         public string ExportInvoicesAsExcel(MultipleIntIds ids)
         {
-            var invoices = _invoiceRepository.GetMultiple(x => ids.ids.Contains(x.Id));
-            if (invoices != null && invoices.Count > 0)
+            string tempDir = CommonHelper.GetTempFolderPath();
+            string filePath = tempDir + "Fakturaer_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
+            if (ids != null)
             {
-                string tempDir = CommonHelper.GetTempFolderPath();
-                string filePath = tempDir + "Fakturaer_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
-                if (File.Exists(filePath))
+                var invoices = _invoiceRepository.GetMultiple(x => ids.ids.Contains(x.Id));
+                if (invoices != null && invoices.Count > 0)
                 {
-                    File.Delete(filePath);
-                }
-                FileInfo file = new FileInfo(filePath);
-                using (ExcelPackage package = new ExcelPackage(file))
-                {
-                    // add a new worksheet to the empty workbook
-                    ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("Fakturaer");
-
-                    int row = 0;
-
-                    //Headers
-                    row++;
-                    worksheet.Cells[$"A{row}"].Value = "Nummer";
-                    worksheet.Cells[$"A{row}"].Style.Font.Bold = true;
-                    worksheet.Cells[$"B{row}"].Value = "Faktura til";
-                    worksheet.Cells[$"B{row}"].Style.Font.Bold = true;
-                    worksheet.Cells[$"C{row}"].Value = "Kunde";
-                    worksheet.Cells[$"C{row}"].Style.Font.Bold = true;
-                    worksheet.Cells[$"D{row}"].Value = "Type";
-                    worksheet.Cells[$"D{row}"].Style.Font.Bold = true;
-                    worksheet.Cells[$"E{row}"].Value = "Ordre nummer";
-                    worksheet.Cells[$"E{row}"].Style.Font.Bold = true;
-                    worksheet.Cells[$"F{row}"].Value = "Fakturadato";
-                    worksheet.Cells[$"F{row}"].Style.Font.Bold = true;
-                    worksheet.Cells[$"G{row}"].Value = "Forfall";
-                    worksheet.Cells[$"G{row}"].Style.Font.Bold = true;
-                    worksheet.Cells[$"H{row}"].Value = "Sum u/MVA";
-                    worksheet.Cells[$"H{row}"].Style.Font.Bold = true;
-                    worksheet.Cells[$"I{row}"].Value = "DG%";
-                    worksheet.Cells[$"I{row}"].Style.Font.Bold = true;
-                    worksheet.Cells[$"J{row}"].Value = "Status";
-                    worksheet.Cells[$"J{row}"].Style.Font.Bold = true;
-
-                    foreach (var invoice in invoices)
+                    var allOrders = _orderRepository.GetAll();
+                    if (File.Exists(filePath))
                     {
+                        File.Delete(filePath);
+                    }
+                    FileInfo file = new FileInfo(filePath);
+                    using (ExcelPackage package = new ExcelPackage(file))
+                    {
+                        // add a new worksheet to the empty workbook
+                        ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("Fakturaer");
+
+                        int row = 0;
+
+                        //Headers
                         row++;
-                        worksheet.Cells[$"A{row}"].Value = invoice.Number;
-                        var 
-                        worksheet.Cells[$"B{row}"].Value = 
+                        worksheet.Cells[$"A{row}"].Value = "Nummer";
+                        worksheet.Cells[$"A{row}"].Style.Font.Bold = true;
+                        worksheet.Cells[$"B{row}"].Value = "Faktura til";
+                        worksheet.Cells[$"B{row}"].Style.Font.Bold = true;
+                        worksheet.Cells[$"C{row}"].Value = "Kunde";
+                        worksheet.Cells[$"C{row}"].Style.Font.Bold = true;
+                        worksheet.Cells[$"D{row}"].Value = "Type";
+                        worksheet.Cells[$"D{row}"].Style.Font.Bold = true;
+                        worksheet.Cells[$"E{row}"].Value = "Ordre nummer";
+                        worksheet.Cells[$"E{row}"].Style.Font.Bold = true;
+                        worksheet.Cells[$"F{row}"].Value = "Fakturadato";
+                        worksheet.Cells[$"F{row}"].Style.Font.Bold = true;
+                        worksheet.Cells[$"G{row}"].Value = "Forfall";
+                        worksheet.Cells[$"G{row}"].Style.Font.Bold = true;
+                        worksheet.Cells[$"H{row}"].Value = "Sum u/MVA";
+                        worksheet.Cells[$"H{row}"].Style.Font.Bold = true;
+                        worksheet.Cells[$"I{row}"].Value = "DG%";
+                        worksheet.Cells[$"I{row}"].Style.Font.Bold = true;
+                        worksheet.Cells[$"J{row}"].Value = "Status";
+                        worksheet.Cells[$"J{row}"].Style.Font.Bold = true;
+
+                        foreach (var invoice in invoices)
+                        {
+                            row++;
+                            worksheet.Cells[$"A{row}"].Value = invoice.Number;
+                            worksheet.Cells[$"B{row}"].Value = invoice.CustomerName;
+                            worksheet.Cells[$"C{row}"].Value = invoice.OrderCustomerName;
+                            worksheet.Cells[$"D{row}"].Value =  invoice.Type == 1 ? "Faktura" : invoice.Type == 2 ? "Kreditnota" : string.Empty; // invoice.P;
+                            string orderNumber = string.Empty;
+                            var orderObj = allOrders.Find(x => x.Id == invoice.Order_Id);
+                            if (orderObj != null)
+                            {
+                                orderNumber = orderObj.Number != null && orderObj.Number > 0 ? orderObj.Number.ToString() : String.Empty;
+                            }
+                            worksheet.Cells[$"E{row}"].Value = orderNumber;
+                            worksheet.Cells[$"F{row}"].Value =  invoice.Invoice_Date;
+                            worksheet.Cells[$"G{row}"].Value =  invoice.Due_Date;
+                            worksheet.Cells[$"H{row}"].Value =  invoice.Total_Sum;
+                            worksheet.Cells[$"I{row}"].Value =  invoice.DG_Percentage;
+                            worksheet.Cells[$"J{row}"].Value =  invoice.Completion_Type;
+                        }
+                        package.Save(); //Save the workbook.
                     }
                 }
             }
+            return filePath;
         }
 
     }
