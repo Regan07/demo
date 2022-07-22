@@ -667,6 +667,14 @@ namespace Avalia.Urdal.API.Services
 
         public Building SyncBuildingFolder(Building obj)
         {
+            if (!string.IsNullOrEmpty(obj.SharePoint_Id))
+            {
+                var folderObj = _sharePointGraphServices.GetFolder(obj.SharePoint_Id);
+                if (folderObj == null)
+                {
+                    obj.SharePoint_Id = null;
+                }
+            }
             if (string.IsNullOrEmpty(obj.SharePoint_Id))
             {
                 string name = getFolderNameForBuilding(obj);
@@ -687,7 +695,6 @@ namespace Avalia.Urdal.API.Services
         {
             if(objs != null && objs.Count > 0)
             {
-                
                 List<string> folderNames = new List<string>();
                 foreach (var obj in objs)
                 {
