@@ -876,11 +876,28 @@ namespace Avalia.Urdal.API.Services
                                 orderNumber = orderObj.Number != null && orderObj.Number > 0 ? orderObj.Number.ToString() : String.Empty;
                             }
                             worksheet.Cells[$"E{row}"].Value = orderNumber;
-                            worksheet.Cells[$"F{row}"].Value =  invoice.Invoice_Date;
-                            worksheet.Cells[$"G{row}"].Value =  invoice.Due_Date;
-                            worksheet.Cells[$"H{row}"].Value =  invoice.Total_Sum;
-                            worksheet.Cells[$"I{row}"].Value =  invoice.DG_Percentage;
-                            worksheet.Cells[$"J{row}"].Value =  invoice.Completion_Type;
+                            worksheet.Cells[$"F{row}"].Value = invoice.Invoice_Date != null ? invoice.Invoice_Date.Value.ToString("dd.MM.yyyy") : string.Empty;
+                            worksheet.Cells[$"G{row}"].Value = invoice.Due_Date != null ? invoice.Due_Date.Value.ToString("dd.MM.yyyy") : string.Empty;
+                            worksheet.Cells[$"H{row}"].Value = invoice.Total_Sum == null ? string.Empty : CommonHelper.FormatNumberToNorwegianFormat((double)invoice.Total_Sum);
+                            worksheet.Cells[$"I{row}"].Value = invoice.DG_Percentage == null ? string.Empty : CommonHelper.FormatNumberToNorwegianFormat((double)invoice.DG_Percentage);
+                            string completionType = string.Empty;
+                            switch(invoice.Completion_Type)
+                            {
+                                case 1:
+                                    completionType = "Utkast";
+                                    break;
+                                case 2:
+                                    completionType = "Nedlasting";
+                                    break;
+                                case 3:
+                                    completionType = "EHF";
+                                    break;
+                                case 4:
+                                    completionType = "E-post";
+                                    break;
+                            }
+
+                            worksheet.Cells[$"J{row}"].Value = completionType;
                         }
                         package.Save(); //Save the workbook.
                     }
