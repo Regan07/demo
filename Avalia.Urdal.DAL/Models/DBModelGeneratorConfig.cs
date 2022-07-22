@@ -1275,6 +1275,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? DeactivateNotification { get; set; }
         public virtual string Location { get; set; }
         public virtual int? CategoryId { get; set; }
+        public virtual int? UpdatedBy { get; set; }
     }
 
     /// <summary>

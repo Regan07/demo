@@ -28,9 +28,12 @@ namespace Avalia.Urdal.API.Controllers
     {
         private readonly IDBRepository<Equipment> _dBRepository;
         private readonly IMapper _mapper;
+        private readonly IAuthServices _authServices;
         public EquipmentsController(IDBRepository<Equipment> dBRepository,
+            IAuthServices authServices,
             IMapper mapper)
         {
+            _authServices = authServices;
             _dBRepository = dBRepository;
             _mapper = mapper;
         }
@@ -62,6 +65,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices]IDBRepository<Order> orderRepository,
             [FromServices]IDBRepository<OrderType> orderTypeRepository,
             [FromServices]IDBRepository<OrderEquipment> orderEquipmentRepository,
+            [FromServices]IDBRepository<User> userRepository,
             int id)
         {
             var obj = _dBRepository.GetSingle(x => x.Id == id);
@@ -116,6 +120,11 @@ namespace Avalia.Urdal.API.Controllers
 
                 model.LastService = Last_Visit == null ? model.LastService : Last_Visit;
                 model.NextService = Next_Visit == null ? model.NextService : Next_Visit;
+
+                if (model.UpdatedBy != null && model.UpdatedBy > 0)
+                {
+                    model.UpdatedByUser = userRepository.GetSingle(x => x.Id == model.UpdatedBy);
+                }
 
                 return model;
             }
@@ -357,6 +366,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices]IDBRepository<CustomerBuilding> customerBuildingRepository,
             Equipment obj)
         {
+            obj.UpdatedBy = _authServices.GetUserId();
             var newObj = _dBRepository.Add(obj);
 
             //sync to sharepoint
@@ -433,6 +443,8 @@ namespace Avalia.Urdal.API.Controllers
                         customerBuildingRepository.Add(customerBuilding);
                     }
                 }
+
+                newObj.UpdatedBy = _authServices.GetUserId();
                 //sync to sharepoint
                 newObj = sharePointFolderServices.SyncEquipmentFolder(newObj);
                 _dBRepository.Update(newObj);
