@@ -361,9 +361,10 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
-        public ActionResult<Equipment> Post(
+        public ActionResult<EquipmentViewWithBuilding> Post(
             [FromServices] ISharePointFolderServices sharePointFolderServices,
             [FromServices]IDBRepository<CustomerBuilding> customerBuildingRepository,
+            [FromServices]IDBRepository<User> userRepository,
             Equipment obj)
         {
             obj.UpdatedBy = _authServices.GetUserId();
@@ -387,7 +388,15 @@ namespace Avalia.Urdal.API.Controllers
                 }
             }
 
-            return newObj;
+            EquipmentViewWithBuilding model = new EquipmentViewWithBuilding();
+            model = _mapper.Map<EquipmentViewWithBuilding>(newObj);
+
+            if (model.UpdatedBy != null && model.UpdatedBy > 0)
+            {
+                model.UpdatedByUser = userRepository.GetSingle(x => x.Id == model.UpdatedBy);
+            }
+
+            return model;
         }
 
         [HttpPost]
@@ -395,8 +404,7 @@ namespace Avalia.Urdal.API.Controllers
         public ActionResult<bool> CleanUpSharePointFolders(
             [FromServices] ISharePointFolderServices sharePointFolderServices,
             [FromServices] IAuthServices authServices,
-            [FromServices]ILoggerManager logger
-            )
+            [FromServices]ILoggerManager logger)
         {
 
             var allEquipments = _dBRepository.GetAll();
@@ -421,8 +429,9 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPut("{id}")]
-        public ActionResult<Equipment> Put(
+        public ActionResult<EquipmentViewWithBuilding> Put(
             [FromServices] ISharePointFolderServices sharePointFolderServices,
+            [FromServices] IDBRepository<User> userRepository,
             [FromServices]IDBRepository<CustomerBuilding> customerBuildingRepository,
             int id, [FromBody] Dictionary<string, object> parameters)
         {
@@ -448,7 +457,16 @@ namespace Avalia.Urdal.API.Controllers
                 //sync to sharepoint
                 newObj = sharePointFolderServices.SyncEquipmentFolder(newObj);
                 _dBRepository.Update(newObj);
-                return newObj;
+
+                EquipmentViewWithBuilding model = new EquipmentViewWithBuilding();
+                model = _mapper.Map<EquipmentViewWithBuilding>(newObj);
+
+                if (model.UpdatedBy != null && model.UpdatedBy > 0)
+                {
+                    model.UpdatedByUser = userRepository.GetSingle(x => x.Id == model.UpdatedBy);
+                }
+
+                return model;
             }
             else
             {
