@@ -116,20 +116,25 @@ namespace Avalia.Urdal.API.Controllers
                 model = _mapper.Map<EquipmentViewWithBuilding>(obj);
                 var building = _buildingRepository.GetSingle(x => x.Id == model.Building_Id);
                 model.Building = building;
-
-                model.Last_Visit = Last_Visit == null ? model.LastService : Last_Visit;
-                if (Next_Visit == null)
+                try
                 {
-                    if (Last_Visit != null)
+                    model.Last_Visit = Last_Visit == null ? model.LastService : Last_Visit;
+                    if (Next_Visit == null)
                     {
-                        model.Next_Visit = model.LastService.Value.AddMonths(model.ServiceInterval ?? 0);
+                        if (Last_Visit != null)
+                        {
+                            model.Next_Visit = model.LastService.Value.AddMonths(model.ServiceInterval ?? 0);
+                        } else
+                        {
+                            model.Next_Visit = Next_Visit;
+                        }
                     } else
                     {
                         model.Next_Visit = Next_Visit;
                     }
-                } else
+                } catch (Exception ex)
                 {
-                    model.Next_Visit = Next_Visit;
+                    throw new Exception(ex.ToString());
                 }
 
                 if (model.UpdatedBy != null && model.UpdatedBy > 0)
