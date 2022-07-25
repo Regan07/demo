@@ -117,19 +117,19 @@ namespace Avalia.Urdal.API.Controllers
                 var building = _buildingRepository.GetSingle(x => x.Id == model.Building_Id);
                 model.Building = building;
 
-                model.LastService = Last_Visit == null ? model.LastService : Last_Visit;
+                model.Last_Visit = Last_Visit == null ? model.LastService : Last_Visit;
                 if (Next_Visit == null)
                 {
                     if (Last_Visit != null)
                     {
-                        model.NextService = model.LastService.Value.AddMonths(model.ServiceInterval ?? 0);
+                        model.Next_Visit = model.LastService.Value.AddMonths(model.ServiceInterval ?? 0);
                     } else
                     {
-                        model.NextService = Next_Visit;
+                        model.Next_Visit = Next_Visit;
                     }
                 } else
                 {
-                    model.NextService = Next_Visit;
+                    model.Next_Visit = Next_Visit;
                 }
 
                 if (model.UpdatedBy != null && model.UpdatedBy > 0)
