@@ -77,18 +77,27 @@ namespace Avalia.Urdal.API.Services
                 }
 
                 // orders sales data calculation
-                
+
+                // Cost Price Calculation
+                var costPrice = orderOverviews.Sum(x => x.Cost ?? 0);
+                result.Sales_Report.Add(new DashboardChartResult()
+                {
+                    Name = "overallCost",
+                    Value = costPrice
+                });
                 // Sale Price Calculation
+                var salePrice = orderOverviews.Sum(x => x.Sum_Ex_Vat ?? 0);
                 result.Sales_Report.Add(new DashboardChartResult()
                 {
                     Name = "overallSale",
                     Value = orderOverviews.Sum(x => x.Sum_Ex_Vat ?? 0)
                 });
-                // Cost Price Calculation
+                // Earning Price Calculation
+                var earningPrice = salePrice - costPrice;
                 result.Sales_Report.Add(new DashboardChartResult()
                 {
-                    Name = "overallCost",
-                    Value = orderOverviews.Sum(x => x.Cost ?? 0)
+                    Name = "overallEarning",
+                    Value = earningPrice
                 });
             }
             return result;
