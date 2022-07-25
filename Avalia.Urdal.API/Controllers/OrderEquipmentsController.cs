@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Microsoft.AspNetCore.Authorization;
@@ -58,8 +59,11 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         public ActionResult<OrderEquipment> Post(
-            [FromServices]IDBRepository<Equipment> equipmentsRepository,
-            [FromServices]IDBRepository<OrderBuilding> orderBuildingRepository,
+            [FromServices] IOrderOverviewServices orderOverviewServices,
+            [FromServices] IDBRepository<Equipment> equipmentsRepository,
+            [FromServices] IDBRepository<Product> productsRepository,
+            [FromServices] IAuthServices authServices,
+            [FromServices] IDBRepository<OrderBuilding> orderBuildingRepository,
             OrderEquipment obj)
         {
             var newObj = _dBRepository.Add(obj);
@@ -76,6 +80,11 @@ namespace Avalia.Urdal.API.Controllers
                     orderBuildingRepository.Add(orderBuildingObj);
                 }
             }
+            //include the equipment products to orderoverview
+            var allProducts = productsRepository.GetAll();
+            var userId = authServices.GetUserId();
+            orderOverviewServices.AddProductsToOrderFromEquipment(newObj.Equipment_Id, newObj.Order_Id, allProducts, userId);
+            
             return newObj;
         }
 
