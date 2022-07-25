@@ -79,30 +79,23 @@ namespace Avalia.Urdal.API.Controllers
                 var allOrderEquipments = orderEquipmentRepository.GetMultiple(x => x.Equipment_Id == id);
                 if (allOrderEquipments != null && allOrderEquipments.Count > 0)
                 {
-                    try
+                    var allOrderEquipmentOrderIds = allOrderEquipments.Select(x => x.Order_Id).ToList();
+                    var allOrderTypes = orderTypeRepository.GetAll();
+                    var allOrders = orderRepository.GetMultiple(x => allOrderEquipmentOrderIds.Contains(x.Id) && x.StartDate != null);
+                    foreach (var order in allOrders)
                     {
-                        var allOrderEquipmentOrderIds = allOrderEquipments.Select(x => x.Order_Id).ToList();
-                        var allOrderTypes = orderTypeRepository.GetAll();
-                        var allOrders = orderRepository.GetMultiple(x => allOrderEquipmentOrderIds.Contains(x.Id) && x.StartDate != null);
-                        foreach (var order in allOrders)
+                        var currentOrderType = allOrderTypes.Find(x => x.Id == order.Type_Id && x.IsServiceType == true);
+                        if (currentOrderType != null)
                         {
-                            var currentOrderType = allOrderTypes.Find(x => x.Id == order.Type_Id && x.IsServiceType == true);
-                            if (currentOrderType != null)
+                            if (order.Status == 3 || order.Status == 4 || order.Status == 5)
                             {
-                                if (order.Status == 3 || order.Status == 4 || order.Status == 5)
-                                {
-                                    validOrdersForLastVisit.Add(order);
-                                }
-                                else
-                                { 
-                                    validOrdersForNextVisit.Add(order);
-                                }
+                                validOrdersForLastVisit.Add(order);
+                            }
+                            else
+                            { 
+                                validOrdersForNextVisit.Add(order);
                             }
                         }
-                    }
-                    catch (Exception ex)
-                    {
-                        throw new Exception("1" + ex.ToString());
                     }
                 }
 
@@ -128,7 +121,7 @@ namespace Avalia.Urdal.API.Controllers
                     }
                     catch (Exception ex)
                     {
-                        throw new Exception("3" + ex.ToString() + $"{JsonConvert.SerializeObject(validOrdersForNextVisit)}");
+                        throw new Exception("3" + $"Count: {validOrdersForNextVisit.Count}" + ex.ToString() + $"{JsonConvert.SerializeObject(validOrdersForNextVisit)}");
                     }
                 }
 
