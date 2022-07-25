@@ -521,9 +521,9 @@ namespace Avalia.Urdal.API.Services
 
         #region Invoice
 
-        public Invoice SyncInvoice(Invoice invoice)
+        public Invoice SyncInvoice(Invoice invoice, bool forPowerOfficeCreditNote = false)//invoiceitems will be sent for 
         {
-            if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
+            if (_enabledIntegrations.Contains(Integrations.TRIPLETEX) && !forPowerOfficeCreditNote)
             {
                 //sync to tripletex
                 if (invoice.Status == Constants.INVOICE_STATUS_COMPLETED && string.IsNullOrEmpty(invoice.Tripletex_Id))
@@ -531,14 +531,21 @@ namespace Avalia.Urdal.API.Services
                     //then create the invoice
                     invoice = _tripletexServices.SyncInvoice(invoice);
                 }
-
             }
             if (_enabledIntegrations.Contains(Integrations.POWEROFFICE))
             {
                 if (invoice.Status == Constants.INVOICE_STATUS_COMPLETED && string.IsNullOrEmpty(invoice.External_Id))
                 {
-                    var invoiceItems = _invoiceItemsRepository.GetMultiple(x => x.Invoice_Id == invoice.Id);
-                    _powerOfficeServices.AddOutgoingInvoiceVoucher(invoice, invoiceItems); //commenting out for testing tripletex invoice
+                    if(invoice.Type == Constants.INVOICE_TYPE_INVOICE && !forPowerOfficeCreditNote)
+                    {
+                        var invoiceItems = _invoiceItemsRepository.GetMultiple(x => x.Invoice_Id == invoice.Id);
+                        _powerOfficeServices.AddOutgoingInvoiceVoucher(invoice, invoiceItems); //commenting out for testing tripletex invoice
+                    }
+                    else if(invoice.Type == Constants.INVOICE_TYPE_CREDITNOTE && forPowerOfficeCreditNote)
+                    {
+                        var invoiceItems = _invoiceItemsRepository.GetMultiple(x => x.Invoice_Id == invoice.Id);
+                        _powerOfficeServices.AddOutgoingInvoiceVoucher(invoice, invoiceItems); //commenting out for testing tripletex invoice
+                    }
                 }
             }
             return invoice;

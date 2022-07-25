@@ -31,7 +31,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
 
         void SyncOrderProducts(int orderId, List<OrderOverview> items);
 
-        Invoice SyncInvoice(Invoice invoice);
+        Invoice SyncInvoice(Invoice invoice, bool forPowerOfficeCreditNote = false);
         bool NotSyncedInvoiceExists();
 
         WorkType AddUpdateWorkType_As_ProductInPO(WorkType obj);

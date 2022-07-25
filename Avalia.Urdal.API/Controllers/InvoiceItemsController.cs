@@ -116,7 +116,10 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("bulk_save_for_creditnote/{id}")]
-        public ActionResult<List<InvoiceItem>> BulkSaveForCredit(int id, InvoiceItemBulkSave items)
+        public ActionResult<List<InvoiceItem>> BulkSaveForCredit(
+            [FromServices] ISyncForIntegrations syncForIntegrations,
+            [FromServices] IDBRepository<Invoice> invoicesRepository,
+            int id, InvoiceItemBulkSave items)
         {
             List<InvoiceItem> result = new List<InvoiceItem>();
             if (items != null && items.Items != null)
@@ -159,7 +162,10 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
             }
-            
+            //sync to poweroffice
+            var invoiceObj = invoicesRepository.GetSingle(x => x.Id == id);
+            syncForIntegrations.SyncInvoice(invoiceObj, true);
+
             return result;
         }
 
