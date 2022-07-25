@@ -885,9 +885,12 @@ namespace Avalia.Urdal.API.Services
         {
             var api = await Authenticate();
             OutgoingInvoiceVoucher outgoingInvoice = new OutgoingInvoiceVoucher();
+            int customerNumber = 0;
             var contactObj = _customerManipulations.GetSingle(x => x.Id == invoiceObj.Customer_Id); // contactId changed into customerId
             if (contactObj != null)
             {
+                customerNumber = contactObj.Custom_Number ?? 0;
+
                 long customerCode = 0;
                 string phoneNumber = string.Empty;
                 long poId = CommonHelper.ParseStringToLong(contactObj.External_Id);
@@ -941,6 +944,22 @@ namespace Avalia.Urdal.API.Services
             outgoingInvoice.DueDate = invoiceObj.Due_Date;
             outgoingInvoice.DepartmentCode = _powerOfficeConfiguration.DepartmentCode;
             outgoingInvoice.VoucherDate = DateTime.Today;
+            outgoingInvoice.Cid = InvoiceHelper.CreateInvoiceKIDNumber(invoiceObj.Number.ToString(), customerNumber.ToString());
+            
+            if(invoiceObj.Type == Constants.INVOICE_TYPE_INVOICE)
+            {
+                outgoingInvoice.CustomMatchingReference = invoiceObj.Number.ToString();
+            }
+            else if(invoiceObj.Type == Constants.INVOICE_TYPE_CREDITNOTE)
+            {
+                var referenceInvoiceObj = _invoicesRepository.GetById(invoiceObj.Invoice_Ref ?? 0);
+                if(referenceInvoiceObj != null)
+                {
+                    outgoingInvoice.CustomMatchingReference = referenceInvoiceObj.Number.ToString();
+                }
+            }
+            
+
             if (invoiceObj.Order_Id != 0)
             {
                 var orderObj = _ordersRepository.GetById(invoiceObj.Order_Id);
