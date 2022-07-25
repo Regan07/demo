@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -14,6 +14,7 @@ using Dapper;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Newtonsoft.Json;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
 using static Avalia.Urdal.API.Models.PaginationWrapper;
@@ -80,7 +81,7 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     var allOrderEquipmentOrderIds = allOrderEquipments.Select(x => x.Order_Id).ToList();
                     var allOrderTypes = orderTypeRepository.GetAll();
-                    var allOrders = orderRepository.GetMultiple(x => allOrderEquipmentOrderIds.Contains(x.Id));
+                    var allOrders = orderRepository.GetMultiple(x => allOrderEquipmentOrderIds.Contains(x.Id) && x.StartDate != null);
                     foreach (var order in allOrders)
                     {
                         var currentOrderType = allOrderTypes.Find(x => x.Id == order.Type_Id && x.IsServiceType == true);
@@ -102,19 +103,21 @@ namespace Avalia.Urdal.API.Controllers
                 if (validOrdersForLastVisit.Count > 0)
                 {
                     validOrdersForLastVisit = validOrdersForLastVisit.OrderByDescending(x => x.StartDate).ToList();
-                    Last_Visit = validOrdersForLastVisit[0].StartDate;
+                    Last_Visit = validOrdersForLastVisit.First().StartDate;
                 }
 
                 if (validOrdersForNextVisit.Count > 0)
                 {
                     validOrdersForNextVisit = validOrdersForNextVisit.OrderBy(x => x.StartDate).ToList();
-                    Next_Visit = validOrdersForNextVisit[0].StartDate;
+                    Next_Visit = validOrdersForNextVisit.First().StartDate;
                 }
 
                 EquipmentViewWithBuilding model = new EquipmentViewWithBuilding();
                 model = _mapper.Map<EquipmentViewWithBuilding>(obj);
                 var building = _buildingRepository.GetSingle(x => x.Id == model.Building_Id);
                 model.Building = building;
+
+               
                 model.Last_Visit = Last_Visit == null ? model.LastService : Last_Visit;
                 if (Next_Visit == null)
                 {
