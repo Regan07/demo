@@ -14,6 +14,7 @@ using Dapper;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Newtonsoft.Json;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
 using static Avalia.Urdal.API.Models.PaginationWrapper;
@@ -82,7 +83,7 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         var allOrderEquipmentOrderIds = allOrderEquipments.Select(x => x.Order_Id).ToList();
                         var allOrderTypes = orderTypeRepository.GetAll();
-                        var allOrders = orderRepository.GetMultiple(x => allOrderEquipmentOrderIds.Contains(x.Id));
+                        var allOrders = orderRepository.GetMultiple(x => allOrderEquipmentOrderIds.Contains(x.Id) && x.StartDate != null);
                         foreach (var order in allOrders)
                         {
                             var currentOrderType = allOrderTypes.Find(x => x.Id == order.Type_Id && x.IsServiceType == true);
@@ -110,7 +111,7 @@ namespace Avalia.Urdal.API.Controllers
                     try
                     {
                         validOrdersForLastVisit = validOrdersForLastVisit.OrderByDescending(x => x.StartDate).ToList();
-                        Last_Visit = validOrdersForLastVisit[0].StartDate;
+                        Last_Visit = validOrdersForLastVisit.First().StartDate;
                     }
                     catch (Exception ex)
                     {
@@ -123,11 +124,11 @@ namespace Avalia.Urdal.API.Controllers
                     validOrdersForNextVisit = validOrdersForNextVisit.OrderBy(x => x.StartDate).ToList();
                     try
                     {
-                        Next_Visit = validOrdersForNextVisit[0].StartDate;
+                        Next_Visit = validOrdersForNextVisit.First().StartDate;
                     }
                     catch (Exception ex)
                     {
-                        throw new Exception("3" + ex.ToString());
+                        throw new Exception("3" + ex.ToString() + $"{JsonConvert.SerializeObject(validOrdersForNextVisit)}");
                     }
                 }
 
