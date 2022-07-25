@@ -73,34 +73,31 @@ namespace Avalia.Urdal.API.Controllers
             {
                 var validOrdersForLastVisit = new List<Order>();
                 var validOrdersForNextVisit = new List<Order>();
-                var orders = orderRepository.GetAll();
                 DateTime? Last_Visit = null;
                 DateTime? Next_Visit = null;
-                if (orders.Count > 0)
+                var allOrderEquipments = orderEquipmentRepository.GetMultiple(x => x.Equipment_Id == id);
+                if (allOrderEquipments != null && allOrderEquipments.Count > 0)
                 {
-                    var allOrderEquipmentsIds = orderEquipmentRepository.GetMultiple(x => x.Equipment_Id == id).Select(x => x.Order_Id).ToList();
+                    var allOrderEquipmentOrderIds = allOrderEquipments.Select(x => x.Order_Id).ToList();
                     var allOrderTypes = orderTypeRepository.GetAll();
-                    foreach (var order in orders)
+                    var allOrders = orderRepository.GetMultiple(x => allOrderEquipmentOrderIds.Contains(x.Id));
+                    foreach (var order in allOrders)
                     {
-                        if (allOrderEquipmentsIds.Contains(order.Id))
+                        var currentOrderType = allOrderTypes.Find(x => x.Id == order.Type_Id && x.IsServiceType == true);
+                        if (currentOrderType != null)
                         {
-                            var typeOBj = allOrderTypes.Find(x => x.Id == order.Type_Id);
-                            var currentOrderType = allOrderTypes.Find(x => x.Id == order.Type_Id && x.IsServiceType == true);
-                            if (currentOrderType != null)
+                            if (order.Status == 3 || order.Status == 4 || order.Status == 5)
                             {
-                                if (order.Status == 3 || order.Status == 4 || order.Status == 5)
-                                {
-                                    validOrdersForLastVisit.Add(order);
-                                }
-                                else
-                                { 
-                                    validOrdersForNextVisit.Add(order);
-                                }
+                                validOrdersForLastVisit.Add(order);
+                            }
+                            else
+                            { 
+                                validOrdersForNextVisit.Add(order);
                             }
                         }
                     }
-
                 }
+
                 if (validOrdersForLastVisit.Count > 0)
                 {
                     validOrdersForLastVisit = validOrdersForLastVisit.OrderByDescending(x => x.StartDate).ToList();
