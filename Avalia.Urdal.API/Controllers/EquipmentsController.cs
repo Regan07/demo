@@ -119,22 +119,22 @@ namespace Avalia.Urdal.API.Controllers
                 try
                 {
                     model.Last_Visit = Last_Visit == null ? model.LastService : Last_Visit;
-                    if (Next_Visit == null)
+                } catch (Exception ex)
+                {
+                    throw new Exception(ex.ToString());
+                }
+                if (Next_Visit == null)
+                {
+                    if (Last_Visit != null)
                     {
-                        if (Last_Visit != null)
-                        {
-                            model.Next_Visit = model.LastService.Value.AddMonths(model.ServiceInterval ?? 0);
-                        } else
-                        {
-                            model.Next_Visit = Next_Visit;
-                        }
+                        model.Next_Visit = model.LastService.Value.AddMonths(model.ServiceInterval ?? 0);
                     } else
                     {
                         model.Next_Visit = Next_Visit;
                     }
-                } catch (Exception ex)
+                } else
                 {
-                    throw new Exception(ex.ToString());
+                    model.Next_Visit = Next_Visit;
                 }
 
                 if (model.UpdatedBy != null && model.UpdatedBy > 0)
