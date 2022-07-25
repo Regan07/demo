@@ -91,7 +91,8 @@ namespace Avalia.Urdal.API.Controllers
                             {
                                 validOrdersForLastVisit.Add(order);
                             }
-                            else
+
+                            if (order.Status != 3 && order.Status != 4 && order.Status != 5)
                             { 
                                 validOrdersForNextVisit.Add(order);
                             }
