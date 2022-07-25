@@ -78,36 +78,57 @@ namespace Avalia.Urdal.API.Controllers
                 var allOrderEquipments = orderEquipmentRepository.GetMultiple(x => x.Equipment_Id == id);
                 if (allOrderEquipments != null && allOrderEquipments.Count > 0)
                 {
-                    var allOrderEquipmentOrderIds = allOrderEquipments.Select(x => x.Order_Id).ToList();
-                    var allOrderTypes = orderTypeRepository.GetAll();
-                    var allOrders = orderRepository.GetMultiple(x => allOrderEquipmentOrderIds.Contains(x.Id));
-                    foreach (var order in allOrders)
+                    try
                     {
-                        var currentOrderType = allOrderTypes.Find(x => x.Id == order.Type_Id && x.IsServiceType == true);
-                        if (currentOrderType != null)
+                        var allOrderEquipmentOrderIds = allOrderEquipments.Select(x => x.Order_Id).ToList();
+                        var allOrderTypes = orderTypeRepository.GetAll();
+                        var allOrders = orderRepository.GetMultiple(x => allOrderEquipmentOrderIds.Contains(x.Id));
+                        foreach (var order in allOrders)
                         {
-                            if (order.Status == 3 || order.Status == 4 || order.Status == 5)
+                            var currentOrderType = allOrderTypes.Find(x => x.Id == order.Type_Id && x.IsServiceType == true);
+                            if (currentOrderType != null)
                             {
-                                validOrdersForLastVisit.Add(order);
-                            }
-                            else
-                            { 
-                                validOrdersForNextVisit.Add(order);
+                                if (order.Status == 3 || order.Status == 4 || order.Status == 5)
+                                {
+                                    validOrdersForLastVisit.Add(order);
+                                }
+                                else
+                                { 
+                                    validOrdersForNextVisit.Add(order);
+                                }
                             }
                         }
+                    }
+                    catch (Exception ex)
+                    {
+                        throw new Exception("1" + ex.ToString());
                     }
                 }
 
                 if (validOrdersForLastVisit.Count > 0)
                 {
-                    validOrdersForLastVisit = validOrdersForLastVisit.OrderByDescending(x => x.StartDate).ToList();
-                    Last_Visit = validOrdersForLastVisit[0].StartDate;
+                    try
+                    {
+                        validOrdersForLastVisit = validOrdersForLastVisit.OrderByDescending(x => x.StartDate).ToList();
+                        Last_Visit = validOrdersForLastVisit[0].StartDate;
+                    }
+                    catch (Exception ex)
+                    {
+                        throw new Exception("2" + ex.ToString());
+                    }
                 }
 
                 if (validOrdersForLastVisit.Count > 0)
                 {
-                    validOrdersForNextVisit = validOrdersForNextVisit.OrderBy(x => x.StartDate).ToList();
-                    Next_Visit = validOrdersForNextVisit[0].StartDate;
+                    try
+                    {
+                        validOrdersForNextVisit = validOrdersForNextVisit.OrderBy(x => x.StartDate).ToList();
+                        Next_Visit = validOrdersForNextVisit[0].StartDate;
+                    }
+                    catch (Exception ex)
+                    {
+                        throw new Exception("3" + ex.ToString());
+                    }
                 }
 
                 EquipmentViewWithBuilding model = new EquipmentViewWithBuilding();
