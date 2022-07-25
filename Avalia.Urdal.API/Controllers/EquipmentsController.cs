@@ -117,7 +117,19 @@ namespace Avalia.Urdal.API.Controllers
                 model.Building = building;
 
                 model.LastService = Last_Visit == null ? model.LastService : Last_Visit;
-                model.NextService = Next_Visit == null ? model.NextService : Next_Visit;
+                if (Next_Visit == null)
+                {
+                    if (Last_Visit != null)
+                    {
+                        model.NextService = model.LastService.Value.AddMonths(model.ServiceInterval ?? 0);
+                    } else
+                    {
+                        model.NextService = Next_Visit;
+                    }
+                } else
+                {
+                    model.NextService = Next_Visit;
+                }
 
                 if (model.UpdatedBy != null && model.UpdatedBy > 0)
                 {
