@@ -80,7 +80,7 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     var allOrderEquipmentOrderIds = allOrderEquipments.Select(x => x.Order_Id).ToList();
                     var allOrderTypes = orderTypeRepository.GetAll();
-                    var allOrders = orderRepository.GetMultiple(x => allOrderEquipmentOrderIds.Contains(x.Id));
+                    var allOrders = orderRepository.GetMultiple(x => allOrderEquipmentOrderIds.Contains(x.Id) && x.StartDate != null);
                     foreach (var order in allOrders)
                     {
                         var currentOrderType = allOrderTypes.Find(x => x.Id == order.Type_Id && x.IsServiceType == true);
@@ -116,7 +116,7 @@ namespace Avalia.Urdal.API.Controllers
                 var building = _buildingRepository.GetSingle(x => x.Id == model.Building_Id);
                 model.Building = building;
                 model.Last_Visit = Last_Visit == null ? model.LastService : Last_Visit;
-                if (Next_Visit == null)
+                /*if (Next_Visit == null)
                 {
                     if (Last_Visit != null)
                     {
@@ -125,7 +125,7 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         model.Next_Visit = Next_Visit;
                     }
-                } else
+                } else*/
                 {
                     model.Next_Visit = Next_Visit;
                 }
