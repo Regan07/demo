@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -116,17 +116,17 @@ namespace Avalia.Urdal.API.Controllers
                 model = _mapper.Map<EquipmentViewWithBuilding>(obj);
                 var building = _buildingRepository.GetSingle(x => x.Id == model.Building_Id);
                 model.Building = building;
+
                
                 model.Last_Visit = Last_Visit == null ? model.LastService : Last_Visit;
                 if (Next_Visit == null)
                 {
                     if (Last_Visit != null)
                     {
-                        int serviceInterval = model.ServiceInterval == null ? 0 : model.ServiceInterval.Value;
-                        model.Next_Visit = Last_Visit.Value.AddMonths(serviceInterval);
+                        model.Next_Visit = Last_Visit.Value.AddMonths(model.ServiceInterval ?? 0);
                     } else
                     {
-                        model.Next_Visit = model.NextService;
+                        model.Next_Visit = Next_Visit;
                     }
                 } else
                 {
