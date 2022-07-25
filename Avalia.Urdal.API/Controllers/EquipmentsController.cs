@@ -120,9 +120,9 @@ namespace Avalia.Urdal.API.Controllers
 
                 if (validOrdersForLastVisit.Count > 0)
                 {
+                    validOrdersForNextVisit = validOrdersForNextVisit.OrderBy(x => x.StartDate).ToList();
                     try
                     {
-                        validOrdersForNextVisit = validOrdersForNextVisit.OrderBy(x => x.StartDate).ToList();
                         Next_Visit = validOrdersForNextVisit[0].StartDate;
                     }
                     catch (Exception ex)
