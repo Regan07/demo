@@ -101,28 +101,14 @@ namespace Avalia.Urdal.API.Controllers
 
                 if (validOrdersForLastVisit.Count > 0)
                 {
-                    try
-                    {
-                        validOrdersForLastVisit = validOrdersForLastVisit.OrderByDescending(x => x.StartDate).ToList();
-                        Last_Visit = validOrdersForLastVisit.First().StartDate;
-                    }
-                    catch (Exception ex)
-                    {
-                        throw new Exception("2" + ex.ToString());
-                    }
+                    validOrdersForLastVisit = validOrdersForLastVisit.OrderByDescending(x => x.StartDate).ToList();
+                    Last_Visit = validOrdersForLastVisit.First().StartDate;
                 }
 
-                if (validOrdersForLastVisit.Count > 0)
+                if (validOrdersForNextVisit.Count > 0)
                 {
                     validOrdersForNextVisit = validOrdersForNextVisit.OrderBy(x => x.StartDate).ToList();
-                    try
-                    {
-                        Next_Visit = validOrdersForNextVisit.First().StartDate;
-                    }
-                    catch (Exception ex)
-                    {
-                        throw new Exception("3" + $"Count: {validOrdersForNextVisit.Count}" + ex.ToString() + $"{JsonConvert.SerializeObject(validOrdersForNextVisit)}");
-                    }
+                    Next_Visit = validOrdersForNextVisit.First().StartDate;
                 }
 
                 EquipmentViewWithBuilding model = new EquipmentViewWithBuilding();
