@@ -542,6 +542,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string ChecklistColumns { get; set; }
         public virtual int? InvoiceNumberStartsAt { get; set; }
         public virtual bool? Equipment_As_Machine { get; set; }
+        public virtual bool Get_Hour_Cost_From_Employee { get; set; }
     }
 
     /// <summary>
