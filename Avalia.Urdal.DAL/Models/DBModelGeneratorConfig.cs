@@ -516,10 +516,10 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Tripletex_Url { get; set; }
         public virtual int? Contact_Id { get; set; }
         public virtual bool? HasSupplierInvoiceAutoImport { get; set; }
-        public virtual double? Hours_Estimation { get; set; }
+        public virtual double? HoursEstimation { get; set; }
         public virtual bool NotifyWhenHoursReach { get; set; }
         public virtual decimal? HoursNotifyPercentage { get; set; }
-        public virtual double? Sum_Estimation { get; set; }
+        public virtual double? SumEstimation { get; set; }
         public virtual decimal? SumNotifyPercentage { get; set; }
         public virtual bool NotifyWhenSumReach { get; set; }
     }
@@ -1832,10 +1832,10 @@ namespace Avalia.Urdal.DAL.Models
         public virtual decimal? Hours_Earning_Percentage { get; set; }
         public virtual double? Hours_Discount { get; set; }
         public virtual double? Products_Discount { get; set; }
-        public virtual double? Hours_Estimation { get; set; }
+        public virtual double? HoursEstimation { get; set; }
         public virtual bool NotifyWhenHoursReach { get; set; }
         public virtual decimal? HoursNotifyPercentage { get; set; }
-        public virtual double? Sum_Estimation { get; set; }
+        public virtual double? SumEstimation { get; set; }
         public virtual decimal? SumNotifyPercentage { get; set; }
         public virtual bool NotifyWhenSumReach { get; set; }
     }
