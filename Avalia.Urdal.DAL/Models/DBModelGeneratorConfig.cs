@@ -633,6 +633,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Building_Id { get; set; }
         public virtual int Contact_Id { get; set; }
         public virtual bool? IsMainContact { get; set; }
+        public virtual string UserRolesAccess { get; set; }
     }
 
     /// <summary>
@@ -647,6 +648,20 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Building_Id { get; set; }
         public virtual int Customer_Id { get; set; }
         public virtual DateTime Date_Changed_On { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the City table.
+    /// </summary>
+    [Table("City", Schema = "dbo")]
+    public partial class City
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Post_Number { get; set; }
+        public virtual string Name { get; set; }
+        public virtual string Municipality { get; set; }
     }
 
     /// <summary>
@@ -1838,6 +1853,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual double? SumEstimation { get; set; }
         public virtual decimal? SumNotifyPercentage { get; set; }
         public virtual bool NotifyWhenSumReach { get; set; }
+        public virtual string Internal_Comments { get; set; }
     }
 
     /// <summary>
@@ -2001,6 +2017,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Status { get; set; }
         public virtual bool? IsDefault { get; set; }
         public virtual bool? SetsEndDate { get; set; }
+        public virtual string UserRolesAccess { get; set; }
     }
 
     /// <summary>
