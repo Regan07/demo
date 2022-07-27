@@ -2016,6 +2016,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Status { get; set; }
         public virtual bool? IsDefault { get; set; }
         public virtual bool? SetsEndDate { get; set; }
+        public virtual string UserRolesAccess { get; set; }
     }
 
     /// <summary>
