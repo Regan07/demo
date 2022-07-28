@@ -516,6 +516,12 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Tripletex_Url { get; set; }
         public virtual int? Contact_Id { get; set; }
         public virtual bool? HasSupplierInvoiceAutoImport { get; set; }
+        public virtual double? HoursEstimation { get; set; }
+        public virtual bool NotifyWhenHoursReach { get; set; }
+        public virtual decimal? HoursNotifyPercentage { get; set; }
+        public virtual double? SumEstimation { get; set; }
+        public virtual decimal? SumNotifyPercentage { get; set; }
+        public virtual bool NotifyWhenSumReach { get; set; }
     }
 
     /// <summary>
@@ -542,6 +548,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string ChecklistColumns { get; set; }
         public virtual int? InvoiceNumberStartsAt { get; set; }
         public virtual bool? Equipment_As_Machine { get; set; }
+        public virtual bool Get_Hour_Cost_From_Employee { get; set; }
     }
 
     /// <summary>
@@ -626,6 +633,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Building_Id { get; set; }
         public virtual int Contact_Id { get; set; }
         public virtual bool? IsMainContact { get; set; }
+        public virtual string UserRolesAccess { get; set; }
     }
 
     /// <summary>
@@ -640,6 +648,20 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Building_Id { get; set; }
         public virtual int Customer_Id { get; set; }
         public virtual DateTime Date_Changed_On { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the City table.
+    /// </summary>
+    [Table("City", Schema = "dbo")]
+    public partial class City
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Post_Number { get; set; }
+        public virtual string Name { get; set; }
+        public virtual string Municipality { get; set; }
     }
 
     /// <summary>
@@ -1825,6 +1847,13 @@ namespace Avalia.Urdal.DAL.Models
         public virtual decimal? Hours_Earning_Percentage { get; set; }
         public virtual double? Hours_Discount { get; set; }
         public virtual double? Products_Discount { get; set; }
+        public virtual double? HoursEstimation { get; set; }
+        public virtual bool NotifyWhenHoursReach { get; set; }
+        public virtual decimal? HoursNotifyPercentage { get; set; }
+        public virtual double? SumEstimation { get; set; }
+        public virtual decimal? SumNotifyPercentage { get; set; }
+        public virtual bool NotifyWhenSumReach { get; set; }
+        public virtual string Internal_Comments { get; set; }
     }
 
     /// <summary>
@@ -1988,6 +2017,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Status { get; set; }
         public virtual bool? IsDefault { get; set; }
         public virtual bool? SetsEndDate { get; set; }
+        public virtual string UserRolesAccess { get; set; }
     }
 
     /// <summary>
