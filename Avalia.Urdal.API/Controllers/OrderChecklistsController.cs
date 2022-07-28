@@ -13,6 +13,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
+using Newtonsoft.Json;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
 using Shark.PdfConvert;
@@ -68,9 +69,11 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<Order> orderRepository,
             [FromServices] IDBRepository<Product> productsRepository,
             [FromServices] IDBRepository<CheckList> checklistTemplatesRepository,
+            [FromServices] IAuthServices authServices,
             [FromServices] IMapper mapper)
         {
             List<OrderEquipmentChecklist> checklists = new List<OrderEquipmentChecklist>();
+            var userId = authServices.GetUserId();
             /*Take all checklist template items*/
             var checklistTemplates = checklistTemplatesRepository.GetAll();
             var orderChecklists = _dBRepository.GetAll();
@@ -95,6 +98,7 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     checklist.Order_Number = orderObj.Number;
                     checklist.Order_Name = orderObj.Name;
+                    checklist.Is_User_Included_In_Order = checkUserIncludedInOrder(orderObj, userId);
                 }
 
                 checklist.Updated_On = item.Updated_On;
@@ -137,6 +141,15 @@ namespace Avalia.Urdal.API.Controllers
                     checklist.Equipment_Serial_Number = equipmentObj.Serial_Number;
                     checklist.Equipment_Barcode = equipmentObj.Barcode;
                     checklist.Equipment_SharePoint_Id = equipmentObj.SharePoint_Id;
+
+                    var orderObj = allOrders.Find(x => x.Id == item.Order_Id);
+                    // dont set order id, equipment id both value, because in web, they using the difference
+                    if (orderObj != null)
+                    {
+                        checklist.Is_User_Included_In_Order = checkUserIncludedInOrder(orderObj, userId);
+                    }
+
+
                     var modelObj = models.FirstOrDefault(x => x.Id == equipmentObj.Model_Id);
                     if (modelObj != null)
                     {
@@ -180,6 +193,34 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             return checklists;
+        }
+
+        private bool checkUserIncludedInOrder(Order order, int userId)
+        {
+            if (order.Responsible_Id == userId)
+            {
+                return true;
+            } 
+            if (order.ProjectLead_Id == userId)
+            {
+                return true;
+            }
+            if (!string.IsNullOrEmpty(order.Participant))
+            {
+                var orderParticipants = new List<int>();
+                try
+                {
+                    orderParticipants = JsonConvert.DeserializeObject<List<int>>(order.Participant);
+                } catch
+                {
+                    orderParticipants = new List<int>();
+                } 
+                if (orderParticipants.Contains(userId))
+                {
+                    return true;
+                }
+            }
+            return false;
         }
 
 
