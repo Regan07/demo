@@ -31,11 +31,13 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<OrderOverview> _orderOverviewRepository;
         private readonly IDBRepository<ProductTax> _productTaxRepository;
         private readonly IDBRepository<EquipmentProduct> _equipmentProductsRepository;
+        private readonly IDBRepository<SystemConfiguration> _systemConfigRepository;
 
         public OrderOverviewServices(
             IConfiguration configuration,
             IDBRepository<Order> ordersRepository,
             IDBRepository<Customer> customersRepository,
+            IDBRepository<SystemConfiguration> systemConfigRepository,
             IDBRepository<OrderProduct> orderProductsRepository,
             IDBRepository<Hour> hoursRepository,
             IDBRepository<Invoice> invoicesRepository,
@@ -48,6 +50,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<ProductTax> productTaxRepository,
             IDBRepository<EquipmentProduct> equipmentProductsRepository)
         {
+            _systemConfigRepository = systemConfigRepository;
             _configuration = configuration;
             _ordersRepository = ordersRepository;
             _customersRepository = customersRepository;
@@ -98,6 +101,9 @@ namespace Avalia.Urdal.API.Services
             var orderProducts = _orderProductsRepository.GetMultiple(x => x.OrderId == order_id);
             var units = _unitsRepository.GetAll();
             var order = _ordersRepository.GetSingle(x => x.Id == order_id);
+            var systemConfig = _systemConfigRepository.GetSingle(x => x.Id > 0);
+            bool getHourCostFromEmployee = systemConfig != null ? systemConfig.Get_Hour_Cost_From_Employee : false;
+
             if (order == null)
             {
                 order = new Order();
@@ -252,7 +258,13 @@ namespace Avalia.Urdal.API.Services
                         }
                         else
                         {
-                            productViewModel.Cost = workTypeObj.Price != null ? (decimal)workTypeObj.Price : 0;
+                            if (getHourCostFromEmployee)
+                            {
+                                productViewModel.Cost = userObj != null && userObj.Cost_Per_Hour != null ? (decimal)userObj.Cost_Per_Hour : 0;
+                            } else
+                            {
+                                productViewModel.Cost = workTypeObj.Price != null ? (decimal)workTypeObj.Price : 0;
+                            }
                             productViewModel.Sale_Price = workTypeObj.Sale_Price != null ? (decimal)workTypeObj.Sale_Price : 0;
                         }
                         productViewModel.Total_Cost = productViewModel.Amount * productViewModel.Cost;
@@ -702,6 +714,9 @@ namespace Avalia.Urdal.API.Services
 
         public void AdddOrUpdateFromHour(List<Hour> hours)
         {
+            var systemConfig = _systemConfigRepository.GetSingle(x => x.Id > 0);
+            bool getHourCostFromEmployee = systemConfig != null ? systemConfig.Get_Hour_Cost_From_Employee : false;
+
             hours = hours.Where(x => x.Order_Id != null && x.Order_Id != 0).ToList();
             if (hours != null && hours.Count > 0)
             {
@@ -772,7 +787,13 @@ namespace Avalia.Urdal.API.Services
                             }
                             else
                             {
-                                orderOverview.Net_Price = workTypeObj.Price != null ? (decimal)workTypeObj.Price : 0;
+                                if (getHourCostFromEmployee)
+                                {
+                                    orderOverview.Net_Price = userObj != null && userObj.Cost_Per_Hour != null ? (decimal)userObj.Cost_Per_Hour : 0;
+                                } else
+                                {
+                                    orderOverview.Net_Price = workTypeObj.Price != null ? (decimal)workTypeObj.Price : 0;
+                                }
                                 orderOverview.Base_Price = workTypeObj.Sale_Price != null ? (decimal)workTypeObj.Sale_Price : 0;
                             }
                             
