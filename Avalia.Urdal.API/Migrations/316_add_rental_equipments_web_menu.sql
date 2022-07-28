@@ -1,0 +1,2 @@
+﻿INSERT [dbo].[WebPage] ([Name_EN], [Name_NO], [IsEnabled], [Path], [ModuleId], [Url], [Icon], [Order_No], [Is_Mobile_Page], [Parent_Id], [Is_Setting_Page],[TranslationKey]) 
+				VALUES ('Equipments Rental', 'Equipments Rental', 1, '/equipments_rental', 'equipments', NULL, 'mdi-developer-board', 7, 0, 0, 0,'layout.equipmentsRental');

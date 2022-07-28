@@ -438,6 +438,40 @@ namespace Avalia.Urdal.API.Controllers
             return true;
         }
 
+        [HttpPost]
+        [Route("get_resource_view")]
+        public ActionResult<List<OrderWithEquipments>> GetView(
+            [FromServices] IDBRepository<Order> orderRepository,
+            [FromServices] IDBRepository<OrderEquipment> orderEquipmentsRepository,
+            EquipmentResourceViewFilter filter)
+        {
+            List<OrderWithEquipments> result = new List<OrderWithEquipments>();
+            var orders = orderRepository.GetMultiple(x => x.StartDate != null && x.EndDate != null &&
+                                                                ((x.StartDate >= filter.Start && x.StartDate <= filter.End) ||
+                                                                    (x.EndDate >= filter.Start && x.EndDate <= filter.End) ||
+                                                                    (filter.Start >= x.StartDate && filter.Start <= x.EndDate) ||
+                                                                    (filter.End >= x.StartDate && filter.End <= x.EndDate))
+                                                                );
+            if (orders.Count > 0)
+            {
+                var allOrderEquipmetns = orderEquipmentsRepository.GetAll();
+                result = JsonConvert.DeserializeObject<List<OrderWithEquipments>>(JsonConvert.SerializeObject(orders));
+
+                foreach (var order in result)
+                {
+                    order.EquipmentIds = new List<int>();
+
+                    var orderEquipments = allOrderEquipmetns.FindAll(x => x.Order_Id == order.Id);
+                    if (orderEquipments.Count > 0)
+                    {
+                        order.EquipmentIds = orderEquipments.Select(x => x.Equipment_Id).Distinct().ToList();
+                    }
+                }
+            }
+
+            return result;
+        }
+
         [HttpPut("{id}")]
         public ActionResult<EquipmentViewWithBuilding> Put(
             [FromServices] ISharePointFolderServices sharePointFolderServices,

@@ -58,6 +58,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<OrderEquipment> _orderEquipmentsRepository;
         private readonly IDBRepository<OrderBuilding> _orderBuildingsRepository;
         private readonly IDBRepository<OrderParticipantStatu> _orderParticipantStatusRepository;
+        private readonly IDBRepository<SystemConfiguration> _systemConfigRepository;
         private readonly IOrderOverviewServices _orderOverviewServices;
         private readonly ISyncForIntegrations _syncForIntegrations;
         private readonly ISharePointFolderServices _sharePointFolderServices;
@@ -84,12 +85,14 @@ namespace Avalia.Urdal.API.Controllers
             ISharePointFolderServices sharePointFolderServices,
             IChecklistApiConfiguration checklistApiConfiguration,
             IDBRepository<OrderParticipantStatu> orderParticipantStatusRepository,
+            IDBRepository<SystemConfiguration> systemConfigRepository,
             ISyncForIntegrations syncForIntegrations,
             ICommonSettingService commonSettingService,
             IOrderOverviewServices orderOverviewServices,
             ISmtpMailboxServices smtpMailboxServices
            )
         {
+            _systemConfigRepository = systemConfigRepository;
             _orderEquipmentsRepository = orderEquipmentsRepository;
             _orderBuildingsRepository = orderBuildingsRepository;
             _orderOverviewServices = orderOverviewServices;
@@ -1902,6 +1905,9 @@ namespace Avalia.Urdal.API.Controllers
             var getAllOrders = _dBRepository.GetAll();
             var getAllProducts = _productRepo.GetAll();
             var commanSetting = _commonSettingService.Get();
+            var systemConfig = _systemConfigRepository.GetSingle(x => x.Id > 0);
+            bool getHourCostFromEmployee = systemConfig != null ? systemConfig.Get_Hour_Cost_From_Employee : false;
+
             if (request != null)
             {
                 if (request.Project_Id != null && request.Project_Id != 0)
@@ -2084,18 +2090,25 @@ namespace Avalia.Urdal.API.Controllers
                             reportItem.TotalHours += getHours;
 
                             decimal workTypeCost = 0;
-                            if(order.IsHourlyBased != null && (bool)order.IsHourlyBased)
+                            if(order.IsHourlyBased == true)
                             {
                                 workTypeCost = order.HourCostPrice != null ? (decimal)order.HourCostPrice : 0;
                             }
                             else
                             {
-                                if (hour.Work_Id != null)
+                                if (getHourCostFromEmployee)
                                 {
-                                    var workTypeObj = workTypes.FirstOrDefault(x => x.Id == hour.Work_Id);
-                                    if (workTypeObj != null && workTypeObj.Price != null)
+                                    var hourUserObj = allUsers.Find(x => x.Id == hour.User_Id);
+                                    workTypeCost = hourUserObj != null && hourUserObj.Cost_Per_Hour != null ? (decimal)hourUserObj.Cost_Per_Hour : 0;
+                                } else
+                                {
+                                    if (hour.Work_Id != null)
                                     {
-                                        workTypeCost = (decimal)workTypeObj.Price;
+                                        var workTypeObj = workTypes.FirstOrDefault(x => x.Id == hour.Work_Id);
+                                        if (workTypeObj != null && workTypeObj.Price != null)
+                                        {
+                                            workTypeCost = (decimal)workTypeObj.Price;
+                                        }
                                     }
                                 }
                             }

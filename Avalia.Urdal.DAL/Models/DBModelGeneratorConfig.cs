@@ -416,6 +416,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Tripletex_Id { get; set; }
         public virtual string Tripletex_Url { get; set; }
         public virtual string Color { get; set; }
+        public virtual double? Cost_Per_Hour { get; set; }
     }
 
     /// <summary>
