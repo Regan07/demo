@@ -1853,6 +1853,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual double? SumEstimation { get; set; }
         public virtual decimal? SumNotifyPercentage { get; set; }
         public virtual bool NotifyWhenSumReach { get; set; }
+        public virtual string Internal_Comments { get; set; }
     }
 
     /// <summary>
