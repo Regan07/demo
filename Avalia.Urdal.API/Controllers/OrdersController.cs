@@ -2084,7 +2084,7 @@ namespace Avalia.Urdal.API.Controllers
                             reportItem.TotalHours += getHours;
 
                             decimal workTypeCost = 0;
-                            if(order.IsHourlyBased != null && (bool)order.IsHourlyBased)
+                            if(order.IsHourlyBased == true)
                             {
                                 workTypeCost = order.HourCostPrice != null ? (decimal)order.HourCostPrice : 0;
                             }

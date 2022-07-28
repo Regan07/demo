@@ -245,7 +245,7 @@ namespace Avalia.Urdal.API.Services
                         productViewModel.To_Invoice = item.To_Invoice != null ? (decimal)item.To_Invoice : 0;
                         
                         
-                        if(order.IsHourlyBased != null && (bool)order.IsHourlyBased)
+                        if(order.IsHourlyBased == true)
                         {
                             productViewModel.Cost = order.HourCostPrice != null ? (decimal)order.HourCostPrice : 0;
                             productViewModel.Sale_Price = order.HourSalePrice != null ? (decimal)order.HourSalePrice : 0;
@@ -765,7 +765,7 @@ namespace Avalia.Urdal.API.Services
                             orderOverview.To_Invoice = hour.To_Invoice != null ? (decimal)hour.To_Invoice : 0;
                             orderOverview.Is_Hour_Or_UsedProduct = true;
 
-                            if(order.IsHourlyBased != null && (bool)order.IsHourlyBased)
+                            if(order.IsHourlyBased == true)
                             {
                                 orderOverview.Net_Price = order.HourCostPrice != null ? (decimal)order.HourCostPrice : 0;
                                 orderOverview.Base_Price = order.HourSalePrice != null ? (decimal)order.HourSalePrice : 0;
