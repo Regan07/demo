@@ -38,11 +38,11 @@ namespace Avalia.Urdal.API.Controllers
     [ApiController]
     public class OrdersController : ControllerBase
     {
-        private readonly IDBRepository<Order> _dBRepository;
         private readonly IAuthServices _authServices;
         private readonly IConfiguration _configuration;
         private readonly IChecklistApiConfiguration _checklistApiConfiguration;
 
+        private readonly IDBRepository<Order> _dBRepository;
         private readonly IDBRepository<Product> _productRepo;
         private readonly IDBRepository<Hour> _hoursRepo;
         private readonly IDBRepository<WorkType> _workTypesRepository;
@@ -58,17 +58,21 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<OrderEquipment> _orderEquipmentsRepository;
         private readonly IDBRepository<OrderBuilding> _orderBuildingsRepository;
         private readonly IDBRepository<OrderParticipantStatu> _orderParticipantStatusRepository;
+        private readonly IDBRepository<SystemConfiguration> _systemConfigRepository;
         private readonly IOrderOverviewServices _orderOverviewServices;
         private readonly ISyncForIntegrations _syncForIntegrations;
         private readonly ISharePointFolderServices _sharePointFolderServices;
         private readonly ICommonSettingService _commonSettingService;
         private readonly ISmtpMailboxServices _smtpMailboxServices;
         private int userId = 0;
-        public OrdersController(IDBRepository<Order> dBRepository,
-            IDBRepository<Product> productRepo,
-            IDBRepository<Hour> hoursRepo,
+        public OrdersController(
             IConfiguration configuration,
             IAuthServices authServices,
+            IChecklistApiConfiguration checklistApiConfiguration,
+
+            IDBRepository<Order> dBRepository,
+            IDBRepository<Product> productRepo,
+            IDBRepository<Hour> hoursRepo,
             IDBRepository<WorkType> workTypesRepository,
             IDBRepository<InvoiceItem> invoiceItemRepository,
             IDBRepository<Invoice> invoiceRepository,
@@ -81,9 +85,9 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<OrderStatusNotification> orderStatusRepository,
             IDBRepository<CheckList> checklistRepository,
             IDBRepository<OrderChecklist> orderChecklistRepository,
-            ISharePointFolderServices sharePointFolderServices,
-            IChecklistApiConfiguration checklistApiConfiguration,
             IDBRepository<OrderParticipantStatu> orderParticipantStatusRepository,
+            IDBRepository<SystemConfiguration> systemConfigRepository,
+            ISharePointFolderServices sharePointFolderServices,
             ISyncForIntegrations syncForIntegrations,
             ICommonSettingService commonSettingService,
             IOrderOverviewServices orderOverviewServices,
@@ -111,6 +115,7 @@ namespace Avalia.Urdal.API.Controllers
             _checklistApiConfiguration = checklistApiConfiguration;
             _orderOverviewRepository = orderOverviewRepository;
             _orderParticipantStatusRepository = orderParticipantStatusRepository;
+            _systemConfigRepository = systemConfigRepository;
             _syncForIntegrations = syncForIntegrations;
             _smtpMailboxServices = smtpMailboxServices;
             userId = _authServices.GetUserId();
@@ -941,7 +946,7 @@ namespace Avalia.Urdal.API.Controllers
                     obj.ProjectLead_Id = _authServices.GetUserId();
 
                     var _mainCustomer = customerBuildingRepository.GetMultiple(x => x.Building_Id == item.Id && x.IsMainContact == true).FirstOrDefault();
-                    if(_mainCustomer == null)
+                    if (_mainCustomer == null)
                     {
                         _mainCustomer = customerBuildingRepository.GetMultiple(x => x.Building_Id == item.Id).FirstOrDefault();
                     }
@@ -1299,7 +1304,7 @@ namespace Avalia.Urdal.API.Controllers
                         var resourcePlans = resourcePlanningRepository.GetMultiple(x => x.OrderId == updatedObj.Id);
                         if (resourcePlans != null && resourcePlans.Count > 0)
                         {
-                            foreach(var resourcePlan in resourcePlans)
+                            foreach (var resourcePlan in resourcePlans)
                             {
                                 resourcePlan.StartAt = updatedObj.StartAt;
                                 resourcePlan.EndAt = updatedObj.EndAt;
@@ -1337,10 +1342,11 @@ namespace Avalia.Urdal.API.Controllers
                     foreach (var item in existingRecords)
                     {
                         item.IsMainOrder = item.Id == order_id ? true : false;
-                    
+
                         _dBRepository.Update(item);
                     }
-                } else
+                }
+                else
                 {
                     var oldObj = existingRecords.Find(x => x.Id == order_id);
                     if (oldObj != null)
@@ -1749,11 +1755,11 @@ namespace Avalia.Urdal.API.Controllers
                         var defaultChecklists = new List<CheckList>();
 
                         foreach (var checklist in allChecklists)
-                        { 
+                        {
                             if (!string.IsNullOrEmpty(checklist.ChecklistDefaultIds))
                             {
                                 var parsedDefaultIds = JsonConvert.DeserializeObject<List<int>>(checklist.ChecklistDefaultIds);
-                                if(parsedDefaultIds != null && parsedDefaultIds.Count > 0 && parsedDefaultIds.Contains(order.ChecklistDefaultId ?? 0))
+                                if (parsedDefaultIds != null && parsedDefaultIds.Count > 0 && parsedDefaultIds.Contains(order.ChecklistDefaultId ?? 0))
                                 {
                                     defaultChecklists.Add(checklist);
                                 }
@@ -1899,9 +1905,22 @@ namespace Avalia.Urdal.API.Controllers
         private List<OrderReportResult> GetReportResult(OrderReportRequestModel request)
         {
             List<OrderReportResult> results = new List<OrderReportResult>();
+
+            //var getAllOrderProducts = _orderProductRepo.GetAll();
             var getAllOrders = _dBRepository.GetAll();
             var getAllProducts = _productRepo.GetAll();
             var commanSetting = _commonSettingService.Get();
+            var getAllHours = _hoursRepo.GetAll();
+            var workTypes = _workTypesRepository.GetAll();
+            var allInvoices = _invoiceRepository.GetAll();
+            var allInvoiceItems = _invoiceItemRepository.GetAll();
+            var allCustomers = _customerRepository.GetAll();
+            var productTaxes = _productTaxRepository.GetAll();
+            var orderOverviewItems = _orderOverviewRepository.GetAll();
+            var allUsers = _usersRepository.GetAll();
+            var systemConfig = _systemConfigRepository.GetSingle(x => x.Id > 0);
+            bool getHourCostFromEmployee = systemConfig != null ? systemConfig.Get_Hour_Cost_From_Employee : false;
+
             if (request != null)
             {
                 if (request.Project_Id != null && request.Project_Id != 0)
@@ -1960,15 +1979,6 @@ namespace Avalia.Urdal.API.Controllers
                     getAllOrders = getAllOrders.Where(x => x.Created_By == request.CreatedBy).ToList();
                 }
             }
-            //var getAllOrderProducts = _orderProductRepo.GetAll();
-            var getAllHours = _hoursRepo.GetAll();
-            var workTypes = _workTypesRepository.GetAll();
-            var allInvoices = _invoiceRepository.GetAll();
-            var allInvoiceItems = _invoiceItemRepository.GetAll();
-            var allCustomers = _customerRepository.GetAll();
-            var productTaxes = _productTaxRepository.GetAll();
-            var orderOverviewItems = _orderOverviewRepository.GetAll();
-            var allUsers = _usersRepository.GetAll();
 
             if (getAllOrders != null)
             {
@@ -2084,22 +2094,30 @@ namespace Avalia.Urdal.API.Controllers
                             reportItem.TotalHours += getHours;
 
                             decimal workTypeCost = 0;
-                            if(order.IsHourlyBased != null && (bool)order.IsHourlyBased)
+                            if (order.IsHourlyBased == true)
                             {
                                 workTypeCost = order.HourCostPrice != null ? (decimal)order.HourCostPrice : 0;
                             }
                             else
                             {
-                                if (hour.Work_Id != null)
+                                if (getHourCostFromEmployee == true)
                                 {
-                                    var workTypeObj = workTypes.FirstOrDefault(x => x.Id == hour.Work_Id);
-                                    if (workTypeObj != null && workTypeObj.Price != null)
+                                    var userObj = allUsers.FirstOrDefault(x => x.Id == hour.User_Id);
+                                    workTypeCost = userObj != null && !string.IsNullOrEmpty(userObj.Wages_Per_Hour) ? (decimal)(float.Parse(userObj.Wages_Per_Hour)) : 0;
+                                }
+                                else
+                                {
+                                    if (hour.Work_Id != null)
                                     {
-                                        workTypeCost = (decimal)workTypeObj.Price;
+                                        var workTypeObj = workTypes.FirstOrDefault(x => x.Id == hour.Work_Id);
+                                        if (workTypeObj != null && workTypeObj.Price != null)
+                                        {
+                                            workTypeCost = (decimal)workTypeObj.Price;
+                                        }
                                     }
                                 }
                             }
-                           
+
                             reportItem.HoursCost += getHours * workTypeCost;
                             decimal uninvoicedCost = 0;
                             decimal uninvoicedQty = 0;

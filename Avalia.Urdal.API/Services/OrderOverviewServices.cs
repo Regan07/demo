@@ -24,6 +24,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Hour> _hoursRepository;
         private readonly IDBRepository<Invoice> _invoicesRepository;
         private readonly IDBRepository<InvoiceItem> _invoiceItemsRepository;
+        private readonly IDBRepository<SystemConfiguration> _systemConfigRepository;
         private readonly IDBRepository<Product> _productsRepository;
         private readonly IDBRepository<User> _usersRepository;
         private readonly IDBRepository<WorkType> _workTypesRepository;
@@ -40,6 +41,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Hour> hoursRepository,
             IDBRepository<Invoice> invoicesRepository,
             IDBRepository<InvoiceItem> invoiceItemsRepository,
+            IDBRepository<SystemConfiguration> systemConfigRepository,
             IDBRepository<Product> productsRepository,
             IDBRepository<User> usersRepository,
             IDBRepository<WorkType> workTypesRepository,
@@ -55,6 +57,7 @@ namespace Avalia.Urdal.API.Services
             _hoursRepository = hoursRepository;
             _invoicesRepository = invoicesRepository;
             _invoiceItemsRepository = invoiceItemsRepository;
+            _systemConfigRepository = systemConfigRepository;
             _productsRepository = productsRepository;
             _usersRepository = usersRepository;
             _workTypesRepository = workTypesRepository;
@@ -98,6 +101,8 @@ namespace Avalia.Urdal.API.Services
             var orderProducts = _orderProductsRepository.GetMultiple(x => x.OrderId == order_id);
             var units = _unitsRepository.GetAll();
             var order = _ordersRepository.GetSingle(x => x.Id == order_id);
+            var systemConfig = _systemConfigRepository.GetSingle(x => x.Id > 0);
+            bool getHourCostFromEmployee = systemConfig != null ? systemConfig.Get_Hour_Cost_From_Employee : false;
             if (order == null)
             {
                 order = new Order();
@@ -245,15 +250,23 @@ namespace Avalia.Urdal.API.Services
                         productViewModel.To_Invoice = item.To_Invoice != null ? (decimal)item.To_Invoice : 0;
                         
                         
-                        if(order.IsHourlyBased != null && (bool)order.IsHourlyBased)
+                        if(order.IsHourlyBased == true)
                         {
                             productViewModel.Cost = order.HourCostPrice != null ? (decimal)order.HourCostPrice : 0;
                             productViewModel.Sale_Price = order.HourSalePrice != null ? (decimal)order.HourSalePrice : 0;
                         }
                         else
                         {
-                            productViewModel.Cost = workTypeObj.Price != null ? (decimal)workTypeObj.Price : 0;
-                            productViewModel.Sale_Price = workTypeObj.Sale_Price != null ? (decimal)workTypeObj.Sale_Price : 0;
+                            if (getHourCostFromEmployee == true)
+                            {
+                                productViewModel.Cost = userObj != null && !string.IsNullOrEmpty(userObj.Wages_Per_Hour) ? (decimal)(float.Parse(userObj.Wages_Per_Hour)) : 0;
+                                productViewModel.Sale_Price = userObj != null && !string.IsNullOrEmpty(userObj.Wages_Per_Hour) ? (decimal)(float.Parse(userObj.Wages_Per_Hour)) : 0;
+
+                            } else
+                            {
+                                productViewModel.Cost = workTypeObj.Price != null ? (decimal)workTypeObj.Price : 0;
+                                productViewModel.Sale_Price = workTypeObj.Sale_Price != null ? (decimal)workTypeObj.Sale_Price : 0;
+                            }
                         }
                         productViewModel.Total_Cost = productViewModel.Amount * productViewModel.Cost;
                         if (customerObj.Hours_Discount_Rate != null)
@@ -702,6 +715,8 @@ namespace Avalia.Urdal.API.Services
 
         public void AdddOrUpdateFromHour(List<Hour> hours)
         {
+            var systemConfig = _systemConfigRepository.GetSingle(x => x.Id > 0);
+            bool getHourCostFromEmployee = systemConfig != null ? systemConfig.Get_Hour_Cost_From_Employee : false;
             hours = hours.Where(x => x.Order_Id != null && x.Order_Id != 0).ToList();
             if (hours != null && hours.Count > 0)
             {
@@ -765,15 +780,22 @@ namespace Avalia.Urdal.API.Services
                             orderOverview.To_Invoice = hour.To_Invoice != null ? (decimal)hour.To_Invoice : 0;
                             orderOverview.Is_Hour_Or_UsedProduct = true;
 
-                            if(order.IsHourlyBased != null && (bool)order.IsHourlyBased)
+                            if(order.IsHourlyBased == true)
                             {
                                 orderOverview.Net_Price = order.HourCostPrice != null ? (decimal)order.HourCostPrice : 0;
                                 orderOverview.Base_Price = order.HourSalePrice != null ? (decimal)order.HourSalePrice : 0;
                             }
                             else
                             {
-                                orderOverview.Net_Price = workTypeObj.Price != null ? (decimal)workTypeObj.Price : 0;
-                                orderOverview.Base_Price = workTypeObj.Sale_Price != null ? (decimal)workTypeObj.Sale_Price : 0;
+                                if (getHourCostFromEmployee == true)
+                                {
+                                    orderOverview.Net_Price = userObj != null && !string.IsNullOrEmpty(userObj.Wages_Per_Hour) ? (decimal)(float.Parse(userObj.Wages_Per_Hour)) : 0;
+                                    orderOverview.Base_Price = userObj != null && !string.IsNullOrEmpty(userObj.Wages_Per_Hour) ? (decimal)(float.Parse(userObj.Wages_Per_Hour)) : 0;
+                                } else
+                                {
+                                    orderOverview.Net_Price = workTypeObj.Price != null ? (decimal)workTypeObj.Price : 0;
+                                    orderOverview.Base_Price = workTypeObj.Sale_Price != null ? (decimal)workTypeObj.Sale_Price : 0;
+                                }
                             }
                             
                             orderOverview.Unit_Id = _configuration.GetValue<int>("Hours_Unit_Id");
