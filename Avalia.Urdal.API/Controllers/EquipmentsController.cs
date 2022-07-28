@@ -464,7 +464,7 @@ namespace Avalia.Urdal.API.Controllers
                     var orderEquipments = allOrderEquipmetns.FindAll(x => x.Order_Id == order.Id);
                     if (orderEquipments.Count > 0)
                     {
-                        order.EquipmentIds = orderEquipments.Select(x => x.Equipment_Id).ToList();
+                        order.EquipmentIds = orderEquipments.Select(x => x.Equipment_Id).Distinct().ToList();
                     }
                 }
             }
