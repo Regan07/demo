@@ -184,8 +184,6 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBProcedureRepository dBProcedureRepository,
             BuildingPaginationRequest paginationRequest)
         {
-            int start = 0;
-            int length = 10;
             string searchTerm = string.Empty;
 
             int sortOrder = 0;//0 - ASC , 1 - DESC
@@ -194,8 +192,8 @@ namespace Avalia.Urdal.API.Controllers
                 sortOrder = 1;
             }
 
-            start = paginationRequest.page;
-            length = paginationRequest.rowsPerPage;
+            int start = paginationRequest.page;
+            int length = paginationRequest.rowsPerPage;
 
             if (!string.IsNullOrEmpty(paginationRequest.search))
             {
@@ -246,8 +244,6 @@ namespace Avalia.Urdal.API.Controllers
         {
             var newObj = _dBRepository.Add(obj);
             newObj = sharePointFolderServices.SyncBuildingFolder(newObj);
-            
-            //addBuildingHistory(newObj);
             return newObj;
         }
 
@@ -276,15 +272,8 @@ namespace Avalia.Urdal.API.Controllers
             var obj = _dBRepository.GetSingle(x => x.Id == id);
             if (obj != null)
             {
-                //int customerId = obj.Customer_Id;
-                
                 var newObj = _dBRepository.Update(obj, parameters);
                 newObj = sharePointFolderServices.SyncBuildingFolder(newObj);
-                /* if(customerId != newObj.Customer_Id)
-                 {
-                     addBuildingHistory(newObj);
-                 }*/
-
                 return newObj;
             }
             else

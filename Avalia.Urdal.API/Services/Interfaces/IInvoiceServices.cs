@@ -1,4 +1,5 @@
-﻿using Avalia.Urdal.DAL.Models;
+﻿using Avalia.Urdal.API.Models;
+using Avalia.Urdal.DAL.Models;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -15,5 +16,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
        // string ExportInvoiceForVisma(List<int> invoiceIds);
         //string CreateInvoiceKIDNumber(string invoiceNumber, string customerAccNo);
         string ExportToUni(List<int> invoiceIds);
+        string ExportInvoicesAsExcel(MultipleIntIds ids);
     }
 }
