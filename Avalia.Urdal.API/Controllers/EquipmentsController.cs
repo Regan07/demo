@@ -441,6 +441,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         [Route("get_resource_view")]
         public ActionResult<List<OrderWithEquipments>> GetView(
+            [FromServices] IAuthServices authServices,
             [FromServices] IDBRepository<Order> orderRepository,
             [FromServices] IDBRepository<OrderEquipment> orderEquipmentsRepository,
             EquipmentResourceViewFilter filter)
@@ -454,13 +455,14 @@ namespace Avalia.Urdal.API.Controllers
                                                                 );
             if (orders.Count > 0)
             {
+                var userId = authServices.GetUserId();
                 var allOrderEquipmetns = orderEquipmentsRepository.GetAll();
                 result = JsonConvert.DeserializeObject<List<OrderWithEquipments>>(JsonConvert.SerializeObject(orders));
 
                 foreach (var order in result)
                 {
                     order.EquipmentIds = new List<int>();
-
+                    order.Is_User_Included_In_Order = checkUserIncludedInOrder(order, userId);
                     var orderEquipments = allOrderEquipmetns.FindAll(x => x.Order_Id == order.Id);
                     if (orderEquipments.Count > 0)
                     {
@@ -470,6 +472,35 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             return result;
+        }
+
+        private bool checkUserIncludedInOrder(Order order, int userId)
+        {
+            if (order.Responsible_Id == userId)
+            {
+                return true;
+            }
+            if (order.ProjectLead_Id == userId)
+            {
+                return true;
+            }
+            if (!string.IsNullOrEmpty(order.Participant))
+            {
+                var orderParticipants = new List<int>();
+                try
+                {
+                    orderParticipants = JsonConvert.DeserializeObject<List<int>>(order.Participant);
+                }
+                catch
+                {
+                    orderParticipants = new List<int>();
+                }
+                if (orderParticipants.Contains(userId))
+                {
+                    return true;
+                }
+            }
+            return false;
         }
 
         [HttpPut("{id}")]

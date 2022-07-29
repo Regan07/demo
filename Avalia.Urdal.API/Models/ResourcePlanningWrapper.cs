@@ -63,6 +63,7 @@ namespace Avalia.Urdal.API.Models
 
     public class OrderWithEquipments : Order
     {
+        public bool Is_User_Included_In_Order { get; set; }
         public List<int> EquipmentIds { get; set; }
     }
 }
