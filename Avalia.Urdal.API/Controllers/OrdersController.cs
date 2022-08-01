@@ -771,6 +771,7 @@ namespace Avalia.Urdal.API.Controllers
         public ActionResult<int> CreateOrders(
             [FromServices] IDBRepository<Equipment> equipmentsRepository,
             [FromServices] IDBRepository<OrderType> orderTypesRepository,
+            [FromServices] IDBRepository<Customer> customerRepository,
             [FromServices] IDBRepository<OrderCategory> orderCategoryRepository,
             [FromServices] IDBRepository<OrderEquipment> orderEquipmentsRepository,
             [FromServices] IOrderOverviewServices orderOverviewServices,
@@ -785,6 +786,7 @@ namespace Avalia.Urdal.API.Controllers
                 var defaultType = orderTypesRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
                 var defaultCategory = orderCategoryRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
                 var allProducts = _productRepo.GetAll();
+                var allCustomers = customerRepository.GetAll();
 
                 foreach (var equipment in allEquipments)
                 {
@@ -800,6 +802,16 @@ namespace Avalia.Urdal.API.Controllers
                     if (equipment.Customer_Id != null)
                     {
                         obj.CustomerId = equipment.Customer_Id ?? 0;
+                        if (obj.CustomerId > 0)
+                        {
+                            var customerObj = allCustomers.Find(x => x.Id == obj.CustomerId);
+                            if (customerObj != null)
+                            {
+                                obj.Address = customerObj.Address;
+                                obj.CustomerPhone = customerObj.Phone;
+                                obj.CustomerEmail = customerObj.Email;
+                            }
+                        }
                     }
 
                     if (defaultType != null)
