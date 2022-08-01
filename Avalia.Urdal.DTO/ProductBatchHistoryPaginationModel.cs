@@ -24,5 +24,7 @@ namespace Avalia.Urdal.DTO
         public string WarehouseOrder_Type { get; set; }
         public string CustomerName { get; set; }
         public float ProductCostPrice { get; set; }
+
+        public int Total { get; set; }
     }
 }

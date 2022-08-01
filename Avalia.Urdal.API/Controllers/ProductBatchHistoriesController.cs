@@ -77,7 +77,6 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@search", searchTerm);
 
             PaginationResponse<ProductBatchHistoryPaginationModel> paginationResult = new PaginationResponse<ProductBatchHistoryPaginationModel>();
-            paginationResult.total = dBProcedureRepository.GetProductBatchHistoryPaginationCount(parameters);
 
             if (length == 0)
             {
@@ -102,6 +101,7 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@order", sortOrder);
 
             paginationResult.items = dBProcedureRepository.PaginateProductBatchHistory(parameters);
+            paginationResult.total = paginationResult.items == null || paginationResult.items.Count == 0 ? 0 : paginationResult.items.FirstOrDefault().Total;
             return paginationResult;
         }
 
