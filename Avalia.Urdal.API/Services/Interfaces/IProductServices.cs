@@ -1,4 +1,5 @@
-﻿using Avalia.Urdal.DAL.Models;
+﻿using Avalia.Urdal.API.Models;
+using Avalia.Urdal.DAL.Models;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -8,9 +9,15 @@ namespace Avalia.Urdal.API.Services.Interfaces
 {
     public interface IProductServices
     {
-        string ExportProductsAsXlsx(List<int> ids);
-        string ExportProductsAsXlsx(int? type_id, int? group_id);
+        ProductExportResultModel ExportProductsAsXlsx(bool? isPackage, int? groupId, int? mainSupplierId);
+        ProductExportResultModel ExportProductsAsXlsx(List<int> ids);
+        string ExportProductSupplierPricesAsXlsx(int id);
+        string ExportProductSuppliersAsXlsx(int id);
+        Product HandlePriceHistoryUpdateOnProductOrSupplierUpdate(Product oldObject, Product newObject);
         void ImportProducts(string filePath);
-        void HandlePriceHistoryUpdateOnProductUpdate(Product oldObject, Product newObject, int userId, bool fromImport = false);
+        void ImportProductSuppliers(string filePath);
+        string ExportForCustomer(int customerId);
+        void ImportSuppliersPrices(string filePath, int supplierId);
+        void RecalculateProductPrices(GrossMargin margin);
     }
 }

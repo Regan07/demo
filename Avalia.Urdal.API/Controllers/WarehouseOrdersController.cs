@@ -1,0 +1,506 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.API.Models;
+using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO;
+using Dapper;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Configuration;
+using ProcessDrive.Libs.PDOData;
+using ProcessDrive.Libs.PDOData.Models;
+using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.API.Helpers;
+using System.IO;
+using Avalia.Urdal.API.Services;
+using Microsoft.AspNetCore.Authorization;
+
+namespace Avalia.Urdal.API.Controllers
+{
+    [Authorize]
+    [ServiceFilter(typeof(WebVersionCheckingFilter))]
+    [Route("api/[controller]")]
+    [ApiController]
+    public class WarehouseOrdersController : ControllerBase
+    {
+        private readonly IDBRepository<WarehouseOrder> _commonManipulations;
+        private readonly IDBRepository<WarehouseOrderItem> _orderItemsManipulations;
+        private readonly IConfiguration _configuration;
+        private readonly IAuthServices _authServices;
+        public WarehouseOrdersController(IDBRepository<WarehouseOrder> commonManipulations,
+            IDBRepository<WarehouseOrderItem> orderItemsManipulations,
+            IConfiguration configuration, IAuthServices authServices)
+        {
+            _authServices = authServices;
+            _commonManipulations = commonManipulations;
+            _orderItemsManipulations = orderItemsManipulations;
+            _configuration = configuration;
+        }
+
+        [HttpGet]
+        public ActionResult<List<WarehouseOrder>> Get()
+        {
+            return _commonManipulations.GetAll().OrderByDescending(x => x.OrderDate).ToList();
+        }
+
+        [HttpGet("{id}")]
+        public ActionResult<WarehouseOrder> Get(int id)
+        {
+            var obj = _commonManipulations.GetSingle(x => x.Id == id);
+            if (obj != null)
+            {
+                return obj;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpPost]
+        [Route("query")]
+        public ActionResult<dynamic> Query([FromServices] ITenantProvider tenantProvider, [FromServices] IPDOData<WarehouseOrder> pDOData, PDOQuery query)
+        {
+            var result = pDOData.Run(tenantProvider.GetDBName(), query);
+            return result;
+        }
+
+        [HttpPost]
+        [Route("paginate_filter")]
+        public ActionResult<WarehouseOrderPaginationResponse> PaginateAndFilter([FromServices]IDBProcedureRepository procedureRepo,
+            WarehouseOrderPaginationRequest paginationRequest)
+        {
+            int start = 0;
+            int length = 10;
+            string searchTerm = string.Empty;
+            string municipality = string.Empty;
+
+            int sortOrder = 0;//0 - ASC , 1 - DESC
+            if (paginationRequest.descending)
+            {
+                sortOrder = 1;
+            }
+
+            start = paginationRequest.page;
+            length = paginationRequest.rowsPerPage;
+
+            if (!string.IsNullOrEmpty(paginationRequest.search))
+            {
+                searchTerm = paginationRequest.search;
+            }
+
+            var parameters = new DynamicParameters();
+            parameters.Add("@search", searchTerm);
+            parameters.Add("@status", paginationRequest.status);
+            parameters.Add("@type", paginationRequest.type);
+
+            string ids = string.Empty;
+            if (paginationRequest.ids != null && paginationRequest.ids.Count > 0)
+            {
+                ids = string.Join(",", paginationRequest.ids.Select(x => x.ToString()));
+            }
+
+            parameters.Add("@ids", ids);
+
+            // var recordsCount = procedureRepo.GetWarehouseOrderPaginationCount(parameters);
+
+            if (length < 0)
+            {
+                length = Int32.MaxValue;
+            }
+
+            if (length == 0)
+            {
+                length = 1;//for safety
+            }
+
+            int offset = (start * length) - length;
+            if (offset < 0)
+            {
+                offset = 0;
+            }
+            parameters.Add("@offset", offset);
+            parameters.Add("@limit", length);
+
+
+            parameters.Add("@sortcolumn", paginationRequest.sortBy);
+            parameters.Add("@order", sortOrder);
+
+            var results = procedureRepo.PaginateWarehouseOrders(parameters);
+            var finalResult = new WarehouseOrderPaginationResponse
+            {
+                Total = results == null || results.Count == 0 ? 0 : results.FirstOrDefault().Total, 
+                Items = results
+            };
+            return finalResult;
+        }
+
+        [HttpPost]
+        [Route("get_supplierorder_with_qty")]
+        public ActionResult<PaginationResponse<SupplierOrderModel>> GetSupplierWithQty([FromServices] IDBProcedureRepository dBProcedureRepository,
+            PaginationRequest pagination)//, Query query
+        {
+            PaginationResponse<SupplierOrderModel> paginationResponse = new PaginationResponse<SupplierOrderModel>();
+            int start = 0;
+            int length = 6;
+
+            start = pagination.page;
+            length = pagination.rowsPerPage;
+
+            var recordsCount = dBProcedureRepository.GetSupplierOrderCount();
+
+            if (length < 0)
+            {
+                length = recordsCount;
+            }
+
+            if (length == 0)
+            {
+                length = 1;//for safety
+            }
+
+            int offset = (start * length) - length;
+            if (offset < 0)
+            {
+                offset = 0;
+            }
+
+            var parameters = new DynamicParameters();
+            parameters.Add("@offset", offset);
+            parameters.Add("@limit", length);
+
+            paginationResponse.items = dBProcedureRepository.GetSupplierOrderWithQty(parameters);
+            paginationResponse.total = recordsCount;
+            return paginationResponse;
+        }
+
+        [HttpPost]
+        [Route("get_transfer_orders")]
+        public ActionResult<PaginationResponse<TransferOrderModel>> GetTransferOrder([FromServices] IDBProcedureRepository dBProcedureRepository,
+            PaginationRequest pagination)
+        {
+            PaginationResponse<TransferOrderModel> paginationResponse = new PaginationResponse<TransferOrderModel>();
+            int start = 0;
+            int length = 6;
+
+            start = pagination.page;
+            length = pagination.rowsPerPage;
+
+            var recordsCount = dBProcedureRepository.GetTransferOrderCount();
+
+            if (length < 0)
+            {
+                length = recordsCount;
+            }
+
+            if (length == 0)
+            {
+                length = 1;//for safety
+            }
+
+            int offset = (start * length) - length;
+            if (offset < 0)
+            {
+                offset = 0;
+            }
+
+            var parameters = new DynamicParameters();
+            parameters.Add("@offset", offset);
+            parameters.Add("@limit", length);
+
+            paginationResponse.items = dBProcedureRepository.GetTransferOrderForPWA(parameters);
+            paginationResponse.total = recordsCount;
+            return paginationResponse;
+        }
+
+        [HttpPost]
+        [Route("get_adjustment_orders")]
+        public ActionResult<PaginationResponse<AdjustmentOrderModel>> GetAdjustmentOrder([FromServices] IDBProcedureRepository dBProcedureRepository,
+            PaginationRequest pagination)
+        {
+            PaginationResponse<AdjustmentOrderModel> paginationResponse = new PaginationResponse<AdjustmentOrderModel>();
+            int start = 0;
+            int length = 6;
+
+            start = pagination.page;
+            length = pagination.rowsPerPage;
+
+            var recordsCount = dBProcedureRepository.GetAdjustmentOrderCount();
+
+            if (length < 0)
+            {
+                length = recordsCount;
+            }
+
+            if (length == 0)
+            {
+                length = 1;//for safety
+            }
+
+            int offset = (start * length) - length;
+            if (offset < 0)
+            {
+                offset = 0;
+            }
+
+            var parameters = new DynamicParameters();
+            parameters.Add("@offset", offset);
+            parameters.Add("@limit", length);
+
+            paginationResponse.items = dBProcedureRepository.GetAdjustmentOrderForPWA(parameters);
+            paginationResponse.total = recordsCount;
+            return paginationResponse;
+        }
+
+        [HttpGet]
+        [Route("get_products_by_order/{order_id}")]
+        public ActionResult<List<ProductByOrder>> GetProductByOrder([FromServices] IDBProcedureRepository dBProcedureRepository,
+            int order_id)
+        {
+            if (order_id > 0)
+            {
+                var parameters = new DynamicParameters();
+                parameters.Add("@order_id", order_id);
+                var result = dBProcedureRepository.GetProductByOrderWithQty(parameters);
+                return result;
+            } else
+            {
+                return new List<ProductByOrder>();
+            }
+        }
+
+        [HttpPost]
+        public ActionResult<WarehouseOrder> Post(WarehouseOrder obj,
+            [FromServices]IWarehouseServices warehouseServices)
+        {
+            obj.UpdatedBy = _authServices.GetUserId();
+            obj.UpdatedOn = DateTime.Now;
+            obj.Number = warehouseServices.GetOrderNumber();
+            var newObj = _commonManipulations.Add(obj);
+            return newObj;
+        }
+
+        [HttpPost]
+        [Route("create_bulk_supplier_orders")]
+        public ActionResult<bool> CreateBulkSupplierOrders(
+            [FromServices] IStockServices stockServices,
+            [FromServices] IWarehouseServices warehouseServices,
+            WarehouseSupplierOrderBulkSaveModel model)
+        {
+            if(model != null && model.Items != null && model.Items.Count > 0)
+            {
+                List<WarehouseOrder> warehouseOrders = new List<WarehouseOrder>();
+                List<WarehouseOrderItem> orderItemsResult = new List<WarehouseOrderItem>();
+
+                var groupedBySupplierList = model.Items.GroupBy(x => x.SupplierId);
+                foreach (var groupedBySupplier in groupedBySupplierList)
+                {
+                    WarehouseOrder obj = new WarehouseOrder();
+                    obj = CommonHelper.Clone<WarehouseOrder>(model.WarehouseOrder);//just clone this to avoid reference
+                    obj.Type = Constants.ORDER_TYPE_SUPPLIER;
+                    obj.SupplierId = groupedBySupplier.Key;
+                    obj.UpdatedBy = _authServices.GetUserId();
+                    obj.UpdatedOn = DateTime.Now;
+                    obj.Number = warehouseServices.GetOrderNumber();
+                    obj.Status = Constants.ORDER_STATE_ORDERED;//must be in ordered state as explained by Vitali
+                    var newObj = _commonManipulations.Add(obj);
+
+                    warehouseOrders.Add(newObj);
+
+                    List<WarehouseOrderItemSaveModel> warehouseOrderItems = new List<WarehouseOrderItemSaveModel>();
+                    foreach (var item in groupedBySupplier)
+                    {
+                        WarehouseOrderItemSaveModel itemObj = new WarehouseOrderItemSaveModel();
+                        itemObj = item;
+                        itemObj.OrderId = newObj.Id;
+                        warehouseOrderItems.Add(itemObj);
+                    }
+
+                    var orderItems = stockServices.UpdateStockAndAddItems(newObj.Id, warehouseOrderItems, false, false);
+                    orderItemsResult.AddRange(orderItems);
+                }
+
+                if (model.CreateAndSendMail)
+                {
+                    Task.Run(() => warehouseServices.SendMailToSuppliersOnBulkSupplierOrderCreation(warehouseOrders, orderItemsResult));
+                }
+            }
+            return true;
+        }
+       
+        [HttpPost]
+        [Route("get_receivable_items_location/{supplier_order_id}")]
+        public ActionResult<List<Receivable_Order_Item>> GetReceivableItemsLocations([FromServices] IDBRepository<WarehouseOrderItem> orderItemRepository,
+                                                       [FromServices] IDBRepository<Stock> stockRepository,
+                                                       [FromServices] IDBRepository<WarehouseLocation> warehouseLocationRepository,
+                                                       [FromServices] IDBRepository<WarehouseOrder> warehouseorderRepository,
+                                                        int supplier_order_id)
+        {
+            var result = new List<Receivable_Order_Item>();
+            var orderItems = orderItemRepository.GetMultiple(x => x.OrderId == supplier_order_id);
+            var orderObj = warehouseorderRepository.GetSingle(x => x.Id == supplier_order_id);
+            if (orderObj != null && orderObj.WarehouseId > 0)
+            {
+                var warehouseLocations = warehouseLocationRepository.GetAll();
+                if (orderItems.Count > 0)
+                {
+                    List<int> orderProductItemIds = orderItems.Select(x => x.ProductId).ToList();
+                    var stocks = stockRepository.GetMultiple(x => orderProductItemIds.Contains(x.ProductId));
+                
+                    orderItems.ForEach(x =>
+                    {
+                        var orderItemStocks = stocks.FindAll(y => y.WarehouseId == orderObj.WarehouseId && x.ProductId == y.ProductId).GroupBy(z => z.LocationId);
+                        if (orderItemStocks.Count() == 1)
+                        {
+                            var value = new Receivable_Order_Item();
+                            value.OrderItemId = x.Id;
+                            value.ProductId = x.ProductId;
+                            value.LocationId = orderItemStocks.FirstOrDefault().Key;
+                            value.LocationName = warehouseLocations.FirstOrDefault(y => y.Id == value.LocationId)?.Name;
+                            value.Qty = x.Qty;
+                            result.Add(value);
+                        }
+                    
+                    });
+                }
+            }
+            
+            return result;
+        }
+
+
+        [HttpPut("{id}")]
+        public ActionResult<WarehouseOrder> Put(int id, [FromBody] Dictionary<string, object> parameters)
+        {
+            var obj = _commonManipulations.GetSingle(x => x.Id == id);
+            if (obj != null)
+            {
+                obj.UpdatedBy = _authServices.GetUserId();
+                obj.UpdatedOn = DateTime.Now;
+                var newObj = _commonManipulations.Update(obj, parameters);
+                return newObj;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpDelete("{id}")]
+        public ActionResult<bool> Delete(int id)
+        {
+            var obj = _commonManipulations.GetSingle(x => x.Id == id);
+            if (obj != null)
+            {
+                if (_commonManipulations.Delete(obj))
+                {
+                    _orderItemsManipulations.DeleteMultiple(x => x.OrderId == id);//delete all related elements
+                }
+                return true;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpGet("get_order_by_number/{number}/{type}")]
+        public ActionResult<int> GetOrderNumber(string number, int type)
+        {
+            if (!string.IsNullOrEmpty(number))
+            {
+                var getOrders = new List<WarehouseOrder>();
+                if (type == 1)
+                {
+                    getOrders = _commonManipulations.GetMultiple(x => x.Type == Constants.ORDER_TYPE_SUPPLIER && (x.Status != Constants.ORDER_STATE_DRAFT && x.Status != Constants.ORDER_STATE_RECEIVED));
+                }
+                else if (type == 2)
+                {
+                    getOrders = _commonManipulations.GetMultiple(x => x.Type == Constants.ORDER_TYPE_ADJUSTMENT && (x.Status != Constants.ORDER_STATE_RECEIVED));
+                }
+                else if (type == 3)
+                {
+                    getOrders = _commonManipulations.GetMultiple(x => x.Type == Constants.ORDER_TYPE_TRANSFER && (x.Status != Constants.ORDER_STATE_DRAFT && x.Status != Constants.ORDER_STATE_RECEIVED));
+                }
+                var getObj = getOrders.Find(x => x.Number == number);
+                if (getObj != null) return getObj.Id;
+            }
+            return 0;
+        }
+
+        [HttpDelete]
+        [Route("delete_multiple")]
+        public ActionResult<bool> DeleteMultiple(MultipleIntIds ids,
+            [FromServices] IDBRepository<OrderOverview> _orderMaterialsManipulations)
+        {
+            if (ids != null && ids.ids != null)
+            {
+                var orderMaterials = _orderMaterialsManipulations.GetAll();
+                foreach (var id in ids.ids)
+                {
+                    var orderItems = orderMaterials.Where(x => x.SupplierOrderId == id);
+                    if (orderItems != null)
+                    {
+                        foreach (var item in orderItems)
+                        {
+                            item.SupplierId = 0;
+                            item.SupplierOrderItemId = 0;
+                            _orderMaterialsManipulations.Update(item);
+                        }
+                    }
+                }
+                
+                return _commonManipulations.DeleteMultiple(x => ids.ids.Contains(x.Id));
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpPost]
+        [Route("share/{order_id}")]
+        public ActionResult<bool> Share([FromServices] ISmtpConfiguration _smtpConfiguration,
+            int order_id,
+            ShareAttachment share)
+        {
+            
+            string tempDir = CommonHelper.GetTempFolderPath();
+            string filePath = tempDir + share.FileName;
+            if (!System.IO.File.Exists(filePath))
+            {
+                return false;
+            }
+            List<AttachmentModel> attachments = new List<AttachmentModel>();
+            AttachmentModel attachment = new AttachmentModel();
+            attachment.OriginalFileName = Path.GetFileName(filePath);
+            if (!string.IsNullOrEmpty(share.VisibleFileName))
+            {
+                attachment.OriginalFileName = share.VisibleFileName;
+            }
+
+            attachment.PhysicalPath = filePath;
+            attachments.Add(attachment);
+            string body = string.Empty;
+            if (!string.IsNullOrEmpty(share.Body))
+            {
+                body = share.Body;
+            }
+
+            MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, share.To, share.Cc, share.Bcc, share.Subject, body, attachments);
+            // Change the order status to ORDERED
+            var getOrder = _commonManipulations.GetSingle(x => x.Id == order_id);
+            if (getOrder != null)
+            {
+                getOrder.Status = Constants.ORDER_STATE_ORDERED;
+                _commonManipulations.Update(getOrder);
+            }
+
+            return true;
+        }
+    }
+}

@@ -1,0 +1,826 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using AutoMapper;
+using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services;
+using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.Models;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Newtonsoft.Json;
+using ProcessDrive.Libs.PDOData;
+using ProcessDrive.Libs.PDOData.Models;
+
+namespace Avalia.Urdal.API.Controllers
+{
+    [Authorize]
+    [ServiceFilter(typeof(WebVersionCheckingFilter))]
+    [Route("api/[controller]")]
+    [ApiController]
+    public class WarehouseOrderItemsController : ControllerBase
+    {
+        private readonly IDBRepository<WarehouseOrderItem> _commonManipulations;
+        private readonly IDBRepository<WarehouseReceivedOrder> _receivedOrderManipulations;
+        private readonly IDBRepository<WarehouseOrder> _orderManipulations;
+        private readonly IDBRepository<WarehouseAdjustOrder> _adjustOrderManipulations;
+        private readonly IDBRepository<Stock> _stockManipulations;
+        private readonly IStockServices _stockServices;
+        private readonly IAuthServices _authService;
+
+        public WarehouseOrderItemsController(IDBRepository<WarehouseOrderItem> commonManipulations,
+            IDBRepository<WarehouseReceivedOrder> receivedOrderManipulations,
+            IDBRepository<WarehouseOrder> orderManipulations,
+            IDBRepository<Stock> stockManipulations,
+            IDBRepository<WarehouseAdjustOrder> adjustOrderManipulations,
+            IStockServices stockServices,
+            IAuthServices authService
+            )
+        {
+            _commonManipulations = commonManipulations;
+            _receivedOrderManipulations = receivedOrderManipulations;
+            _orderManipulations = orderManipulations;
+            _stockManipulations = stockManipulations;
+            _adjustOrderManipulations = adjustOrderManipulations;
+            _stockServices = stockServices;
+            _authService = authService;
+        }
+
+        [HttpGet]
+        public ActionResult<List<WarehouseOrderItem>> Get()
+        {
+            return _commonManipulations.GetAll();
+        }
+
+        [HttpGet]
+        [Route("get_by_order/{id}")]
+        public ActionResult<List<WarehouseOrderItemsModelForWeb>> GetByOrder(
+            [FromServices]IDBRepository<Product> productsRepo,
+            [FromServices]IDBRepository<ProductSupplier> productSuppliersRepo,
+            [FromServices]IDBRepository<WarehousePurchaseOrder> purchaseOrdersRepo,
+            [FromServices]IDBRepository<CurrencyList> currencyListRepository,
+            [FromServices]IDBRepository<WarehouseLocation> warehouseLocationRepository,
+            [FromServices]IDBRepository<UnitMatrix> unitMatrixRepository,
+            [FromServices]IMapper mapper,
+            int id)//Order Id
+        {
+            List<WarehouseOrderItemsModelForWeb> orderItemsModels = new List<WarehouseOrderItemsModelForWeb>();
+            var orderItems = _commonManipulations.GetMultiple(x => x.OrderId == id);
+            var orderObj = _orderManipulations.GetSingle(x => x.Id == id);
+            var allCurrencies = currencyListRepository.GetAll();
+            var allUnits = unitMatrixRepository.GetAll();
+            List<int> orderItemIds = new List<int>();
+            List<int> productIds = new List<int>();
+            if (orderObj != null && orderItems != null && orderItems.Count > 0)
+            {
+                orderItemIds = orderItems.Select(x => x.Id).ToList();
+                productIds = orderItems.Select(x => x.ProductId).ToList();
+            }
+            var allReceivedOrderItems = _receivedOrderManipulations.GetAll();
+            var receivedItems = _receivedOrderManipulations.GetMultiple(x => orderItemIds.Contains(x.OrderItemId));
+            var purchasedItems = purchaseOrdersRepo.GetMultiple(x => orderItemIds.Contains(x.OrderItemId));
+            var allAdjustedItems = _adjustOrderManipulations.GetAll();
+            var pickedItems = allAdjustedItems.Where(x => orderItemIds.Contains(x.OrderItemId));
+            var allStocks = _stockManipulations.GetMultiple(x => productIds.Contains(x.ProductId));
+            var allProducts = productsRepo.GetMultiple(x => productIds.Contains(x.Id));
+            var allProductSuppliers = productSuppliersRepo.GetMultiple(x => x.ProductId != null && productIds.Contains(x.ProductId ?? 0));
+            var allLocations = warehouseLocationRepository.GetAll();
+            foreach (var item in orderItems)
+            {
+                WarehouseOrderItemsModelForWeb orderItemsModel = new WarehouseOrderItemsModelForWeb();
+                orderItemsModel.Comments = item.Comments;
+                orderItemsModel.Id = item.Id;
+                orderItemsModel.OrderId = item.OrderId;
+                orderItemsModel.ProductId = item.ProductId;
+                orderItemsModel.MinQty = item.MinQty;
+                orderItemsModel.UnitQty = item.UnitQty;
+                orderItemsModel.UnitId = item.UnitId;
+                orderItemsModel.Qty = item.Qty;
+                orderItemsModel.CustmerOrderMaterialId = item.CustmerOrderMaterialId;
+                orderItemsModel.CustomerOrderId = item.CustomerOrderId;
+                orderItemsModel.CostPriceNOK = item.CostPriceNOK;
+                orderItemsModel.CostPrice = item.CostPrice;
+
+                var productSupplier = allProductSuppliers.FirstOrDefault(x => x.ProductId == item.ProductId && x.SupplierId == orderObj.SupplierId);
+
+                if(productSupplier != null)
+                {
+                    orderItemsModel.DiscountedPrice = productSupplier.Discounted ?? 0;
+                    var unitObj = allUnits.FirstOrDefault(x => x.Id == productSupplier.UnitId);
+                    if(unitObj != null && unitObj.Qty != null && unitObj.Qty != 0)
+                    {
+                        float unitQty = unitObj.Qty ?? 0;
+                        orderItemsModel.DiscountedPrice = (float)Math.Round(orderItemsModel.DiscountedPrice / unitQty, 2);
+                    }
+                }
+                else
+                {
+                    orderItemsModel.DiscountedPrice = item.CostPrice ?? 0;
+                }
+
+                var totalOrdered = (orderItemsModel.Qty * orderItemsModel.UnitQty) ?? 0;
+                orderItemsModel.TotalPrice = (float)Math.Round(totalOrdered * orderItemsModel.DiscountedPrice, 2);
+
+                if (productSupplier != null &&  productSupplier.CurrencyId > 0)
+                {
+                    var getCurrencyName = allCurrencies.FirstOrDefault(x => x.Id == productSupplier.CurrencyId);
+                    orderItemsModel.SupplierCurrency = getCurrencyName != null ? getCurrencyName.Name : string.Empty;
+                }
+                var getMaterialIds = new List<int>();
+                if (item.CustmerOrderMaterialId != null)
+                {
+                    getMaterialIds = JsonConvert.DeserializeObject<List<int>>(item.CustmerOrderMaterialId);
+                }
+                List<WarehouseReceivedOrder> receivedOrders = new List<WarehouseReceivedOrder>();
+                if (getMaterialIds.Count > 0)
+                {
+                    var convertItems = JsonConvert.SerializeObject(purchasedItems);
+                    var purchasedOrderItems = JsonConvert.DeserializeObject<List<WarehouseReceivedOrder>>(convertItems);
+                    receivedOrders = purchasedOrderItems.Where(x => x.OrderItemId == item.Id).OrderBy(x => x.ReceivedOn).ToList();
+                } 
+                else
+                {
+                    receivedOrders = receivedItems.Where(x => x.OrderItemId == item.Id).OrderBy(x => x.ReceivedOn).ToList();
+                }
+
+                //prepare received orders
+                orderItemsModel.ReceivedOrders = new List<WarehouseReceivedOrderViewModel>();
+                foreach (var receivedOrder in receivedOrders)
+                {
+                    var viewModel = mapper.Map<WarehouseReceivedOrderViewModel>(receivedOrder);
+                    viewModel.ReceivedQty = (float)((float)viewModel.ReceivedQty > 0 ? (float)viewModel.ReceivedQty / (viewModel.UnitQty != null ? viewModel.UnitQty : 1) : 0);
+                    var locationObj = allLocations.FirstOrDefault(x => x.Id == viewModel.LocationId);
+                    if (locationObj != null)
+                    {
+                        viewModel.LocationName = locationObj.Name;
+                    }
+
+                    var stockObjs = allStocks.Where(x => x.ProductId == item.ProductId && x.WarehouseId == orderObj.WarehouseId
+                    && x.LocationId == viewModel.LocationId);
+                    if (stockObjs != null)
+                    {
+                        viewModel.AvailableStockQty = stockObjs.Sum(x => x.OnStock);
+                    }
+                    orderItemsModel.ReceivedOrders.Add(viewModel);
+                }
+
+                var pickedOrders = pickedItems.Where(x => x.OrderItemId == item.Id).OrderBy(x => x.AdjustedOn).ToList();
+                orderItemsModel.PickedOrders = new List<WarehouseAdjustOrderViewModel>();
+                foreach (var pickedOrder in pickedOrders)
+                {
+                    var viewModel = mapper.Map<WarehouseAdjustOrderViewModel>(pickedOrder);
+                    var locationObj = allLocations.FirstOrDefault(x => x.Id == viewModel.LocationId);
+                    if (locationObj != null)
+                    {
+                        viewModel.LocationName = locationObj.Name;
+                    }
+
+                    var stockObjs = allStocks.Where(x => x.ProductId == item.ProductId && x.WarehouseId == orderObj.WarehouseId
+                    && x.LocationId == viewModel.LocationId);
+                    if (stockObjs != null)
+                    {
+                        viewModel.AvailableStockQty = stockObjs.Sum(x => x.OnStock);
+                    }
+                    orderItemsModel.PickedOrders.Add(viewModel);
+                }
+                orderItemsModel.ReceivedQty = item.ReceivedQty;
+                var adjustOrder = allAdjustedItems.FirstOrDefault(x => x.OrderItemId == item.Id);
+                if (adjustOrder != null)
+                {
+                    var viewModel = mapper.Map<WarehouseAdjustOrderViewModel>(adjustOrder);
+                    var locationObj = allLocations.FirstOrDefault(x => x.Id == viewModel.LocationId);
+                    if (locationObj != null)
+                    {
+                        viewModel.LocationName = locationObj.Name;
+                    }
+
+                    var stockObjs = allStocks.Where(x => x.ProductId == item.ProductId && x.WarehouseId == orderObj.WarehouseId
+                    && x.LocationId == viewModel.LocationId);
+                    if (stockObjs != null)
+                    {
+                        viewModel.AvailableStockQty = stockObjs.Sum(x => x.OnStock);
+                    }
+
+                   
+                    var stockPerBatch = calculateOnStockPerBatchNumber(allReceivedOrderItems, viewModel.BatchNumber, 
+                                                item.ProductId, orderObj.WarehouseId, viewModel.LocationId);
+                    if (stockPerBatch != null)
+                    {
+                        viewModel.StockQtyPerBatchNumber = stockPerBatch ?? 0;
+                    }
+
+                    orderItemsModel.AdjustOrder = viewModel;
+                } 
+                else
+                {
+                    orderItemsModel.AdjustOrder = new WarehouseAdjustOrderViewModel();
+                }
+
+                var product = allProducts.FirstOrDefault(x => x.Id == item.ProductId);
+                if (product != null)
+                {
+                    orderItemsModel.ProductNumber = product.Number;
+                    orderItemsModel.ProductName = product.Name;
+                    orderItemsModel.Available = product.Available;
+                    orderItemsModel.MinStock = product.MinStock;
+                    orderItemsModel.IsBatch = product.BatchRequired;
+                    orderItemsModel.Barcode = product.Barcode;
+                }
+
+                var productObj = allStocks.FirstOrDefault(x => x.ProductId == item.ProductId && x.WarehouseId == orderObj.WarehouseId);
+                if (productObj != null)
+                {
+                    orderItemsModel.OnStock = productObj.OnStock;
+                    // orderItemsModel.LocationId = productObj.LocationId;
+                }
+                else
+                {
+                    orderItemsModel.OnStock = null;
+                    // orderItemsModel.LocationId = null;
+                }
+                orderItemsModel.RestQty = item.RestQty;
+
+                orderItemsModels.Add(orderItemsModel);
+            }
+            return orderItemsModels;
+        }
+
+
+        private float? calculateOnStockPerBatchNumber(List<WarehouseReceivedOrder> allReceivedOrderItems,
+            string batchNumber,
+            int product_id, int warehouse_id, int location_id)
+        {
+            float? onStock = 0;
+            var getBatchNumbers = allReceivedOrderItems.Where(x => !string.IsNullOrEmpty(x.BatchNumber) && x.ProductId == product_id
+            && x.BatchNumber == batchNumber
+            && x.WarehouseId == warehouse_id && x.LocationId == location_id);
+
+            var receivedQties = getBatchNumbers.Sum(x => x.ReceivedQty);
+            var adjustedQties = getBatchNumbers.Sum(x => x.AdjustedQty ?? 0);
+            onStock = receivedQties + adjustedQties;
+
+            return onStock;
+        }
+
+        [HttpGet]
+        [Route("get_by_order_for_report/{id}")]
+        public ActionResult<List<WarehouseOrderItemViewModel>> GetByOrderForReport(
+            [FromServices]IDBRepository<Product> productsRepo,
+            [FromServices]IDBRepository<ProductUnit> productUnitsRepo,
+            [FromServices]IDBRepository<UnitMatrix> unitMatrixRepo,
+            [FromServices]IDBRepository<ProductSupplier> productSuppliersRepo,
+            [FromServices]IDBRepository<CurrencyList> currencyListRepo,
+            [FromServices]IDBRepository<Customer> customersRepository,
+            int id)//Order Id
+        {
+            List<WarehouseOrderItemViewModel> orderItemsModels = new List<WarehouseOrderItemViewModel>();
+            var orderItems = _commonManipulations.GetMultiple(x => x.OrderId == id);
+            var orderObj = _orderManipulations.GetSingle(x => x.Id == id);
+            List<int> orderItemIds = new List<int>();
+            if (orderObj != null && orderItems != null && orderItems.Count > 0)
+            {
+                orderItemIds = orderItems.Select(x => x.Id).ToList();
+            }
+            var allStocks = _stockManipulations.GetAll();
+            var allProducts = productsRepo.GetAll();
+            var allUnits = productUnitsRepo.GetAll();
+            var allUnitMatrices = unitMatrixRepo.GetAll();
+            var allCurrencies = currencyListRepo.GetAll();
+            var allProductSuppliers = productSuppliersRepo.GetAll();
+            foreach (var item in orderItems)
+            {
+                WarehouseOrderItemViewModel orderItemsModel = new WarehouseOrderItemViewModel();
+                orderItemsModel.Comments = item.Comments;
+                orderItemsModel.Id = item.Id;
+                orderItemsModel.OrderId = item.OrderId;
+                orderItemsModel.ProductId = item.ProductId;
+                orderItemsModel.Qty = item.Qty;
+                orderItemsModel.ReceivedQty = item.ReceivedQty;
+                
+
+                var product = allProducts.FirstOrDefault(x => x.Id == item.ProductId);
+                if (product != null)
+                {
+                    orderItemsModel.ProductNumber = product.Number;
+                    orderItemsModel.ProductName = product.Name;
+                    orderItemsModel.Barcode = product.Barcode;
+                    var unitMatrixObj = allUnitMatrices.FirstOrDefault(x => x.Id == item.UnitId);
+                    if (unitMatrixObj != null && unitMatrixObj.UnitId != null)
+                    {
+                        var unitObj = allUnits.FirstOrDefault(x => x.Id == unitMatrixObj.UnitId);
+                        if (unitObj != null)
+                        {
+                            orderItemsModel.UnitName = unitObj.Name;
+                        }
+                    }
+
+                    var productSupplier = allProductSuppliers.FirstOrDefault(x => x.ProductId == product.Id && x.SupplierId == orderObj.SupplierId);
+                    if (productSupplier == null)
+                    {
+                        productSupplier = allProductSuppliers.FirstOrDefault(x => x.ProductId == product.Id);
+                    }
+                    if (productSupplier != null)
+                    {
+                        orderItemsModel.SupplierNumber = productSupplier.ArticleNumber;
+
+                        orderItemsModel.DiscountedPrice = productSupplier.Discounted ?? 0;
+                        var currency = allCurrencies.FirstOrDefault(x => x.Id == productSupplier.CurrencyId);
+                        if (currency != null)
+                        {
+                            orderItemsModel.Currency = currency.Name;
+                        }
+
+                        var totalOrdered = (item.Qty * item.UnitQty) ?? 0;
+                        orderItemsModel.TotalPrice = (float)Math.Round(totalOrdered * orderItemsModel.DiscountedPrice, 2);
+                    }
+                }
+
+                var productObj = allStocks.FirstOrDefault(x => x.ProductId == item.ProductId && x.WarehouseId == orderObj.WarehouseId);
+                if (productObj != null)
+                {
+                    orderItemsModel.OnStock = productObj.OnStock;
+                    // orderItemsModel.LocationId = productObj.LocationId;
+                }
+                else
+                {
+                    orderItemsModel.OnStock = null;
+                    // orderItemsModel.LocationId = null;
+                }
+
+                orderItemsModels.Add(orderItemsModel);
+            }
+            return orderItemsModels;
+        }
+
+        [HttpGet]
+        [Route("get_by_order_pwa/{id}")]
+        public ActionResult<List<WarehouseOrderItem>> GetByOrder(
+            [FromServices]IDBRepository<Product> productsRepo,
+            [FromServices]IDBRepository<ProductUnit> productUnitsRepo,
+            int id)//Order Id
+        {
+            List<WarehouseOrderItem> orderItemsModels = new List<WarehouseOrderItem>();
+            var orderItems = _commonManipulations.GetMultiple(x => x.OrderId == id);
+            var orderObj = _orderManipulations.GetSingle(x => x.Id == id);
+            var units = productUnitsRepo.GetAll();
+            List<int> orderItemIds = new List<int>();
+            if (orderObj != null && orderItems != null && orderItems.Count > 0)
+            {
+                orderItemIds = orderItems.Select(x => x.Id).ToList();
+            }
+            var receivedItems = _receivedOrderManipulations.GetMultiple(x => orderItemIds.Contains(x.OrderItemId));
+            var pickedItems = _adjustOrderManipulations.GetMultiple(x => orderItemIds.Contains(x.OrderItemId));
+            var allStocks = _stockManipulations.GetAll();
+            var allProducts = productsRepo.GetAll();
+            foreach (var item in orderItems)
+            {
+                WarehouseOrderItemsModelForPwa orderItemsModel = new WarehouseOrderItemsModelForPwa();
+                orderItemsModel.Comments = item.Comments;
+                orderItemsModel.Id = item.Id;
+                orderItemsModel.OrderId = item.OrderId;
+                orderItemsModel.ProductId = item.ProductId;
+                orderItemsModel.MinQty = item.MinQty;
+                orderItemsModel.UnitQty = item.UnitQty;
+                orderItemsModel.UnitId = item.UnitId;
+                orderItemsModel.Qty = item.Qty;
+                orderItemsModel.ReceivedOrders = receivedItems.Where(x => x.OrderItemId == item.Id).OrderBy(x => x.ReceivedOn).ToList();
+                orderItemsModel.PickedOrders = pickedItems.Where(x => x.OrderItemId == item.Id).OrderBy(x => x.AdjustedOn).ToList();
+                orderItemsModel.ReceivedQty = item.ReceivedQty;
+                var adjustOrder = _adjustOrderManipulations.GetSingle(x => x.OrderItemId == item.Id);
+                if (adjustOrder != null)
+                {
+                    orderItemsModel.AdjustOrder = _adjustOrderManipulations.GetSingle(x => x.OrderItemId == item.Id);
+                }
+                else
+                {
+                    orderItemsModel.AdjustOrder = new WarehouseAdjustOrder();
+                }
+
+                var product = allProducts.FirstOrDefault(x => x.Id == item.ProductId);
+                if (product != null)
+                {
+                    orderItemsModel.ProductNumber = product.Number;
+                    orderItemsModel.ProductName = product.Name;
+                    orderItemsModel.Available = product.Available;
+                    orderItemsModel.MinStock = product.MinStock;
+                    var unitValue = units.Find(x => x.Id == item.UnitId);
+                    if (unitValue != null)
+                    {
+                        orderItemsModel.UnitName = unitValue.Name;
+                    }
+                    else
+                    {
+                        orderItemsModel.UnitName = "";
+                    }
+                    orderItemsModel.IsBatch = product.BatchRequired;
+                    orderItemsModel.Barcode = product.Barcode;
+                }
+
+                var productObj = allStocks.FirstOrDefault(x => x.ProductId == item.ProductId && x.WarehouseId == orderObj.WarehouseId);
+                if (productObj != null)
+                {
+                    orderItemsModel.OnStock = productObj.OnStock;
+                }
+                else
+                {
+                    orderItemsModel.OnStock = null;
+                }
+
+                orderItemsModels.Add(orderItemsModel);
+            }
+            return orderItemsModels;
+        }
+
+        [HttpGet]
+        [Route("get_received_items_by_order/{id}")]
+        public ActionResult<List<WarehouseReceivedOrder>> GetReceivedItemsByOrder(int id)//Order Id
+        {
+            var orderItems = _commonManipulations.GetMultiple(x => x.OrderId == id);
+            List<int> orderItemIds = new List<int>();
+            if (orderItems != null && orderItems.Count > 0)
+            {
+                orderItemIds = orderItems.Select(x => x.Id).ToList();
+            }
+            return _receivedOrderManipulations.GetMultiple(x => orderItemIds.Contains(x.OrderItemId)).OrderBy(x => x.ReceivedOn).ToList();
+        }
+
+        [HttpGet]
+        [Route("is_batchnumber_exists")]
+        public ActionResult<bool> CheckIfBatchNumberExists(string batchNumber, int productId, int locationId)//Order Id
+        {
+            var allReceivedOrder = _receivedOrderManipulations.GetMultiple(x => x.ProductId == productId).ToList();
+            var totalBatchNumbers = allReceivedOrder.Where(x => x.LocationId == locationId && x.BatchNumber == batchNumber && (x.ReceivedQty + x.AdjustedQty) > 0).ToList();
+            if (totalBatchNumbers != null && totalBatchNumbers.Count > 0) return true;
+            return false;
+        }
+
+        [HttpGet]
+        [Route("get_batchnumbers_by_location")]
+        public ActionResult<List<ReceivedOrderWrapper>> GetBatchNumbersByLocation(
+           // [FromServices]IDBRepository<OrderMaterial> _orderMaterialsRepository,
+            int product_id, int location_id)
+        {
+            List<ReceivedOrderWrapper> listOfBatches = new List<ReceivedOrderWrapper>();
+           // var allOrderMaterials = _orderMaterialsRepository.GetMultiple(x => !string.IsNullOrEmpty(x.BatchNumber) && x.ProductId == product_id && x.LocationId == location_id);
+            var getBatchNumbers = _receivedOrderManipulations.GetMultiple(x => !string.IsNullOrEmpty(x.BatchNumber) && x.ProductId == product_id && x.LocationId == location_id);
+
+            var groupedByBatchNumberList = getBatchNumbers.GroupBy(x => x.BatchNumber);
+            foreach (var groupedByBatchNumber in groupedByBatchNumberList)
+            {
+                ReceivedOrderWrapper model = new ReceivedOrderWrapper();
+                model.BatchNumber = groupedByBatchNumber.Key;
+                var receivedQties = groupedByBatchNumber.Sum(x => x.ReceivedQty);
+                var adjustedQties = groupedByBatchNumber.Sum(x => x.AdjustedQty ?? 0);
+                model.OnStock = receivedQties + adjustedQties;
+
+                //var orderMaterials = allOrderMaterials.Where(x => x.BatchNumber == model.BatchNumber && !x.IsApproved);
+                //if(orderMaterials != null)
+                //{
+                //    var customerOrderQties = orderMaterials.Sum(x => x.Qty ?? 0);
+                //    var onStock = (float)model.OnStock;
+                //    model.OnStock =  onStock - (float)customerOrderQties;
+                //}
+                if(model.OnStock != null && model.OnStock > 0)
+                {
+                    listOfBatches.Add(model);
+                }
+            }
+            return listOfBatches;
+            //foreach (var batch in getBatchNumbers)
+            //{
+
+            //    var getOnStock = batch.ReceivedQty + batch.AdjustedQty;
+            //    //if (getOnStock > 0)
+            //    //{
+            //        var getExsIndex = listOfBatches.FindIndex(x => x.BatchNumber == batch.BatchNumber);
+            //        if (getExsIndex != -1)
+            //        {
+            //            var getExsStock = listOfBatches[getExsIndex].OnStock + getOnStock;
+            //            listOfBatches[getExsIndex].OnStock = getExsStock;
+            //        }
+            //        else
+            //        {
+            //            if (!string.IsNullOrEmpty(batch.BatchNumber))
+            //            {
+            //                listOfBatches.Add(new ReceivedOrderWrapper { BatchNumber = batch.BatchNumber, OnStock = getOnStock });
+            //            }
+            //        }
+            //   // }
+            //}
+            //return listOfBatches;
+        }
+
+
+
+        [HttpGet]
+        [Route("get_batchnumbers_by_product")]
+        public ActionResult<List<ReceivedOrderWrapper>> GetBatchNumbersByProduct(
+            [FromServices]IDBRepository<OrderOverview> _orderMaterialsRepository,
+            int product_id)
+        {
+            List<ReceivedOrderWrapper> listOfBatches = new List<ReceivedOrderWrapper>();
+            var allOrderMaterials = _orderMaterialsRepository.GetMultiple(x => !string.IsNullOrEmpty(x.BatchNumber) && x.Product_Id == product_id);
+            var getBatchNumbers = _receivedOrderManipulations.GetMultiple(x => !string.IsNullOrEmpty(x.BatchNumber) && x.ProductId == product_id);
+
+            var groupedByBatchNumberList = getBatchNumbers.GroupBy(x => x.BatchNumber);
+            foreach (var groupedByBatchNumber in groupedByBatchNumberList)
+            {
+                ReceivedOrderWrapper model = new ReceivedOrderWrapper();
+                model.BatchNumber = groupedByBatchNumber.Key;
+                var receivedQties = groupedByBatchNumber.Sum(x => x.ReceivedQty);
+                var adjustedQties = groupedByBatchNumber.Sum(x => x.AdjustedQty ?? 0);
+                model.OnStock = receivedQties + adjustedQties;
+
+                //var orderMaterials = allOrderMaterials.Where(x => x.BatchNumber == model.BatchNumber);
+                //if (orderMaterials != null)
+                //{
+                //    var customerOrderQties = orderMaterials.Sum(x => x.Qty ?? 0);
+                //    var onStock = (float)model.OnStock;
+                //    model.OnStock = onStock - (float)customerOrderQties;
+                //}
+                if (model.OnStock != null && model.OnStock > 0)
+                {
+                    listOfBatches.Add(model);
+                }
+            }
+            return listOfBatches;
+        }
+
+        [HttpGet]
+        [Route("get_products_with_locations/{order_id}")]
+        public ActionResult<List<ProductWithLocations>> GetProductWithLocations(int order_id,
+            [FromServices]IDBRepository<Product> productsRepo,
+            [FromServices]IDBRepository<WarehouseLocation> locationsRepo)
+        {
+            List<ProductWithLocations> result = new List<ProductWithLocations>();
+            var allProducts = productsRepo.GetAll();
+            var allLocations = locationsRepo.GetAll();
+            var orderItems = _commonManipulations.GetMultiple(x => x.OrderId == order_id);
+            var orderObj = _orderManipulations.GetSingle(x => x.Id == order_id);
+            List<int> orderItemIds = new List<int>();
+            if (orderObj != null && orderItems != null && orderItems.Count > 0)
+            {
+                orderItemIds = orderItems.Select(x => x.Id).ToList();
+            }
+            var receivedItems = _receivedOrderManipulations.GetMultiple(x => orderItemIds.Contains(x.OrderItemId));
+            var groupByProduct = orderItems.GroupBy(x => x.ProductId);
+            foreach (var item in groupByProduct)
+            {
+                ProductWithLocations productWithLocations = new ProductWithLocations();
+                
+                var orderItem = item.FirstOrDefault();
+                var productObj = allProducts.FirstOrDefault(x => x.Id == item.Key);
+                var receivedOrders = receivedItems.Where(x => x.OrderItemId == orderItem.Id).OrderBy(x => x.ReceivedOn).ToList();
+                if (productObj != null)
+                {
+                    productWithLocations.ProductId = productObj.Id;
+                    productWithLocations.ProductName = productObj.Name;
+                    productWithLocations.ProductNumber = productObj.Number;
+                    productWithLocations.IsBatch = productObj.BatchRequired;
+
+                    
+                    productWithLocations.Locations = new List<ReceivedQtyByLocation>();
+                    foreach (var order in receivedOrders)
+                    {
+                        ReceivedQtyByLocation location = new ReceivedQtyByLocation();
+                        location.Id = order.LocationId;
+                        location.ReceivedQty = order.ReceivedQty;
+                        var getLocation = allLocations.Find(x => x.Id == location.Id);
+                        if (getLocation != null)
+                        {
+                            location.Name = getLocation.Name;
+                        }
+                        productWithLocations.Locations.Add(location);
+                    }
+                    productWithLocations.OrderedQty = item.Sum(x => x.Qty);
+                    productWithLocations.ReceivedQty = receivedOrders.Sum(x => x.ReceivedQty);
+
+                    
+                }
+                result.Add(productWithLocations);
+            }
+            return result;
+        }
+
+        [HttpGet("{id}")]
+        public ActionResult<WarehouseOrderItem> Get(int id)
+        {
+            var obj = _commonManipulations.GetSingle(x => x.Id == id);
+            if (obj != null)
+            {
+                return obj;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpPost]
+        [Route("query")]
+        public ActionResult<dynamic> Query([FromServices] ITenantProvider tenantProvider, [FromServices] IPDOData<WarehouseOrderItem> pDOData, PDOQuery query)//, Query query
+        {
+            var result = pDOData.Run(tenantProvider.GetDBName(), query);
+            return result;
+        }
+
+        [HttpPost]
+        public ActionResult<WarehouseOrderItem> Post(WarehouseOrderItem obj)
+        {
+            var newObj = _commonManipulations.Add(obj);
+            return newObj;
+        }
+
+        [HttpPost]
+        [Route("bulk_save/{id}")]
+        public ActionResult<List<WarehouseOrderItem>> BulkSave(int id, WarehouseOrderItemBulkSave objs)
+        {
+            List<WarehouseOrderItem> result = new List<WarehouseOrderItem>();
+            if (objs != null && objs.Items != null)
+            {
+                result = _stockServices.UpdateStockAndAddItems(id, objs.Items, false, false);
+            }
+
+            return result;
+        }
+
+        [HttpPost]
+        [Route("complete_adjustment_order/{id}")]
+        public ActionResult<bool> CompleteAdjustmentOrder(int id)
+        {
+            if (id > 0)
+            {
+                var getOrder = _orderManipulations.GetSingle(x => x.Id == id);
+                var getItems = _commonManipulations.GetMultiple(x => x.OrderId == id);
+                float allReceived = 0;
+                float grandTotalCount = 0;
+
+                foreach (var item in getItems)
+                {
+                    grandTotalCount += item.Qty;
+                    allReceived += item.ReceivedQty ?? 0;
+                }
+                if (grandTotalCount == allReceived)
+                {
+                    if (getOrder != null)
+                    {
+                        getOrder.Status = Constants.ORDER_STATE_RECEIVED;
+                    }
+                    _orderManipulations.Update(getOrder, new Dictionary<string, object>());
+                }
+            }
+
+            return true;
+        }
+
+        [HttpPost]
+        [Route("bulk_save_pwa/{id}/{isNewProduct}")]
+        public ActionResult<WarehouseOrder> BulkSavePWA(int id, bool isNewProduct, WarehouseOrderItemBulkSave objs)
+        {
+            if (objs != null && objs.Items != null)
+            {
+                _stockServices.UpdateStockAndAddItems(id, objs.Items, true, isNewProduct);
+            }
+            var getOrder = _orderManipulations.GetSingle(x => x.Id == id);
+            if (getOrder != null) return getOrder;
+            else return new WarehouseOrder();
+        }
+
+        [HttpPost]
+        [Route("create_order_from_material/{id}/{type}")]
+        public ActionResult<bool> CreateSupplierOrderFromMaterials(int id, int type,
+            [FromServices]IDBRepository<Order> customerOrderRepo,
+            [FromServices]IDBRepository<Product> productRepo,
+            [FromServices]IWarehouseServices warehouseServices,
+            [FromServices]IDBRepository<Warehouse> warehouseRepo,
+            [FromServices]IDBRepository<OrderOverview> customerOrderMaterialsRepo,
+            [FromServices] IDBRepository<ProductSupplier> productSuppliersRepo,
+            [FromServices] IDBRepository<UnitMatrix> unitMatrixRepo)
+        {
+            var products = productRepo.GetAll();
+            var defaultWarehouse = warehouseRepo.GetSingle(x => x.IsActive && x.Id > 0);
+            var getCustomerOrder = customerOrderRepo.GetSingle(x => x.Id == id);
+            var orderMaterials = customerOrderMaterialsRepo.GetMultiple(x => x.Order_Id == id && x.Product_Id != null);
+            var materialProductIds = orderMaterials.Select(x => x.Product_Id).ToList();
+            var unitMatrix = unitMatrixRepo.GetAll();
+            var productSuppliers = productSuppliersRepo.GetAll();
+            var workProducts = products.Where(x => materialProductIds.Contains(x.Id) && x.Type == Constants.PRODUCT_TYPE_WORK).Select(x => x.Id).ToList();
+            // create order for all products
+            orderMaterials = orderMaterials.Where(x => (x.IsPackage == null || (x.IsPackage != null && !(bool)x.IsPackage)) && !workProducts.Contains(x.Product_Id ?? 0) && (x.SupplierOrderItemId == null || x.SupplierOrderItemId <= 0) && x.Invoice_Id == null && (x.IsFreight == null || (x.IsFreight != null && !(bool)x.IsFreight))).ToList();
+            if (type == 2)
+            {
+                // create order for not enough stock products
+                orderMaterials = orderMaterials.Where(x => getProductsNotOnStock(x, products.Find(y => y.Id == x.Product_Id))).ToList();
+            }
+            var supplierProducts = orderMaterials.GroupBy(x => x.SupplierId).ToList();
+            foreach (var supplier in supplierProducts)
+            {
+                if (supplier.Key != null && supplier.Key.Value > 0)
+                {
+                    var getSupplierOrderNumber = warehouseServices.GetOrderNumber();
+                    var order = createSupplierOrder(supplier.Key.Value, getSupplierOrderNumber);
+                    foreach (var product in supplier)
+                    {
+                        var unitObj = unitMatrix.FirstOrDefault(x => x.ProductId == product.Product_Id && x.IsSupplier != null && (bool)x.IsSupplier);
+                        var productSupplier = productSuppliers.FirstOrDefault(x => x.ProductId == product.Product_Id && x.IsMain);
+                        var getOrderItem = createSupplierOrderItems(order, product, defaultWarehouse.Id, unitObj, productSupplier);
+                        product.SupplierOrderId = order.Id;
+                        product.SupplierOrderItemId = getOrderItem.Id;
+                        customerOrderMaterialsRepo.Update(product);
+                    }
+                }
+            }
+            return true; 
+        }
+
+        private WarehouseOrder createSupplierOrder(int supplierId, string orderNumber)
+        {
+            WarehouseOrder order = new WarehouseOrder();
+            order.Type = Constants.ORDER_TYPE_SUPPLIER;
+            order.SupplierId = supplierId;
+            order.OrderDate = DateTime.Now;
+            order.Priority = Constants.ORDER_PRIORITY_MEDIUM;
+            order.Status = Constants.ORDER_STATE_DRAFT;
+            order.Number = orderNumber;
+            order.UpdatedOn = DateTime.Now;
+            order.UpdatedBy = _authService.GetUserId();
+            return _orderManipulations.Add(order);
+        }
+
+        private WarehouseOrderItem createSupplierOrderItems(WarehouseOrder order, OrderOverview orderMaterial, int warehouseId,
+                UnitMatrix unit, ProductSupplier supplier)
+        {
+            WarehouseOrderItem orderItem = new WarehouseOrderItem();
+
+            int productId = orderMaterial.Product_Id ?? 0;
+            int customerOrderId = orderMaterial.Order_Id;
+
+            decimal qty = orderMaterial.Qty ?? 0;
+
+            orderItem.ProductId = productId;
+            orderItem.OrderId = order.Id;
+            orderItem.Qty = (float)qty;
+            var constructIds = new List<int> { orderMaterial.Id };
+            orderItem.CustmerOrderMaterialId = JsonConvert.SerializeObject(constructIds);
+            orderItem.CustomerOrderId = customerOrderId;
+            if (unit != null)
+            {
+                orderItem.UnitId = unit.Id;
+                orderItem.MinQty = unit.MinQty;
+                orderItem.UnitQty = unit.Qty;
+                if (supplier != null)
+                {
+                    orderItem.CostPriceNOK = supplier.RealCostNOK;
+                }
+            }
+            var getItemObj = _commonManipulations.Add(orderItem);
+
+            if (order.WarehouseId == 0)
+            {
+                int materialWarehouseId = orderMaterial.WarehouseId ?? 0;
+                order.WarehouseId = materialWarehouseId > 0 ? materialWarehouseId : warehouseId;
+                _orderManipulations.Update(order);
+            }
+            return getItemObj;
+        }
+
+        private bool getProductsNotOnStock(OrderOverview material, Product product)
+        {
+            if (material.Qty != null && (float)material.Qty > (product.Available ?? 0)) return true;
+            else return false;
+        }
+
+        [HttpDelete("{id}")]
+        public ActionResult<bool> Delete(int id)
+        {
+            var obj = _commonManipulations.GetSingle(x => x.Id == id);
+            if (obj != null)
+            {
+                return _commonManipulations.Delete(obj);
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+
+        [HttpDelete]
+        [Route("delete_multiple")]
+        public ActionResult<bool> DeleteMultiple(MultipleIntIds ids)
+        {
+            if (ids != null && ids.ids != null)
+            {
+                return _commonManipulations.DeleteMultiple(x => ids.ids.Contains(x.Id));
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+    }
+}

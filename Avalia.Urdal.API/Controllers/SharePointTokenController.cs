@@ -11,6 +11,7 @@ using Avalia.Urdal.DAL.Models;
 
 namespace Avalia.Urdal.API.Controllers
 {
+    //no authorize should be added, it must be open
     [Route("api/[controller]")]
     [ApiController]
     public class SharePointTokenController : ControllerBase

@@ -1137,11 +1137,11 @@ namespace Avalia.Urdal.API.Services
                     tripletexProduct.id = id;
                 }
             }
-            tripletexProduct.costExcludingVatCurrency = product.NetPrice ?? 0;
+            tripletexProduct.costExcludingVatCurrency = product.CostPrice ?? 0;
             tripletexProduct.description = product.Description;
             tripletexProduct.name = product.Name;
             tripletexProduct.number = product.Number;
-            tripletexProduct.priceExcludingVatCurrency = product.SalePrice ?? 0;
+            tripletexProduct.priceExcludingVatCurrency = product.SalesPrice ?? 0;
             tripletexProduct.ean = product.Barcode;
             //tripletexProduct.isStockItem = product.StockItem ?? false;
             string unit = string.Empty;
@@ -1187,11 +1187,11 @@ namespace Avalia.Urdal.API.Services
                     tripletexProduct.id = id;
                 }
             }
-            tripletexProduct.costExcludingVatCurrency = product.NetPrice ?? 0;
+            tripletexProduct.costExcludingVatCurrency = product.CostPrice ?? 0;
             tripletexProduct.description = product.Description;
             tripletexProduct.name = product.Name;
             tripletexProduct.number = product.Number;
-            tripletexProduct.priceExcludingVatCurrency = product.SalePrice ?? 0;
+            tripletexProduct.priceExcludingVatCurrency = product.SalesPrice ?? 0;
             tripletexProduct.ean = product.Barcode;
             //tripletexProduct.isStockItem = product.StockItem ?? false;
 
@@ -1246,9 +1246,9 @@ namespace Avalia.Urdal.API.Services
 
             productObj.Number = tripletexObj.number;
             productObj.Name = tripletexObj.name;
-            productObj.NetPrice = tripletexObj.costExcludingVatCurrency;
+            productObj.CostPrice = tripletexObj.costExcludingVatCurrency;
             //productObj.GrosMargin = tripletexObj.profitInPercent;
-            productObj.SalePrice = tripletexObj.priceExcludingVatCurrency;
+            productObj.SalesPrice = tripletexObj.priceExcludingVatCurrency;
             //productObj.StockItem = tripletexObj.isStockItem;
 
             // set default values

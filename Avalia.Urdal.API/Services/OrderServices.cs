@@ -3,6 +3,8 @@ using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO;
+using Dapper;
 using Newtonsoft.Json;
 using OfficeOpenXml;
 using System;
@@ -18,25 +20,34 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Order> _ordersRepository;
         private readonly IDBRepository<OrderCategory> _orderCategoriesRepository;
         private readonly IDBRepository<OrderType> _orderTypesRepository;
+        private readonly IDBRepository<Product> _productsRepository;
         private readonly ILoggerManager _logger;
         private readonly IAuthServices _authServices;
         private readonly IDBRepository<User> _usersRepository;
         private readonly IDBRepository<Contact> _contactRepository;
+        private readonly IDBRepository<CustomerNetPrice> _customerNetpricessRepository;
+        private readonly IDBProcedureRepository _dBProcedureRepository;
         public OrderServices(IDBRepository<Order> ordersRepository,
             IDBRepository<OrderCategory> orderCategoriesRepository,
             IDBRepository<OrderType> orderTypesRepository,
+            IDBRepository<Product> productsRepository,
             ILoggerManager logger,
             IAuthServices authServices,
             IDBRepository<User> usersRepository,
-            IDBRepository<Contact> contactRepository)
+            IDBRepository<Contact> contactRepository,
+            IDBRepository<CustomerNetPrice> customerNetpricessRepository,
+            IDBProcedureRepository dBProcedureRepository)
         {
             _usersRepository = usersRepository;
             _orderCategoriesRepository = orderCategoriesRepository;
             _orderTypesRepository = orderTypesRepository;
+            _productsRepository = productsRepository;
             _logger = logger;
             _authServices = authServices;
             _ordersRepository = ordersRepository;
+            _customerNetpricessRepository = customerNetpricessRepository;
             _contactRepository = contactRepository;
+            _dBProcedureRepository = dBProcedureRepository;
             //_sharePointFolderServices = sharePointFolderServices;
         }
 
@@ -460,6 +471,28 @@ namespace Avalia.Urdal.API.Services
                 }
             }
             return orders;
+        }
+
+
+        public ProductWrapper GetProductDetails(string barCode)
+        {
+            var allProducts = _productsRepository.GetAll();
+            if (!string.IsNullOrEmpty(barCode))
+            {
+                var getProduct = allProducts.Find(x => x.Barcode == barCode || x.Number == barCode);
+                if (getProduct != null)
+                {
+                    DynamicParameters parameters = new DynamicParameters();
+                    parameters.Add("@product_id", getProduct.Id);
+                    return _dBProcedureRepository.GetProductInformation(parameters);
+                }
+            }
+            return null;
+        }
+
+        public CustomerNetPrice GetCustomerNetPriceForSaleOrder(Order orderObj, int productid)
+        {
+            return _customerNetpricessRepository.GetMultiple(x => x.CustomerId == orderObj.CustomerId && x.ProductId == productid && x.ValidUntil >= DateTime.Now.Date).OrderByDescending(x => x.ValidUntil).FirstOrDefault();
         }
 
     }

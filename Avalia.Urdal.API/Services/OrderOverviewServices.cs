@@ -536,7 +536,7 @@ namespace Avalia.Urdal.API.Services
                     orderOverview.Is_Rate = productObj.Is_Rate;
                     orderOverview.Number = productObj.Number;
                     orderOverview.Description = productObj.Name;
-                    orderOverview.Net_Price = productObj.NetPrice != null ? (decimal)productObj.NetPrice : 0;
+                    orderOverview.Net_Price = productObj.CostPrice != null ? (decimal)productObj.CostPrice : 0;
                     productTax = productObj.Tax ?? 0;
 
                     var unitObj = _unitsRepository.GetSingle(x => x.Id == productObj.UnitId);
@@ -1273,10 +1273,10 @@ namespace Avalia.Urdal.API.Services
                     {
                         OrderProduct orderProduct = new OrderProduct();
                         orderProduct.ProductId = productObj.Id;
-                        orderProduct.Cost = productObj.NetPrice;
+                        orderProduct.Cost = productObj.CostPrice;
                         orderProduct.DateUsed = DateTime.Now;
                         orderProduct.OrderId = orderId;
-                        orderProduct.Price = productObj.SalePrice;
+                        orderProduct.Price = productObj.SalesPrice;
                         orderProduct.UserId = userId;
                         orderProduct.Supplier_Id = productObj.Supplier_Id;
                         orderProduct.Qty = equipmentProduct.Qty ?? 0;

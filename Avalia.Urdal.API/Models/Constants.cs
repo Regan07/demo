@@ -37,25 +37,6 @@ namespace Avalia.Urdal.API.Models
         public static int OFFER_STATE_ACCEPTED = 4;
         public static int OFFER_STATE_DECLINED = 5;
 
-        //Order elements
-        public static string ORDER_STATE_DRAFT = "draft";
-        public static string ORDER_STATE_ORDERED = "ordered";
-        public static string ORDER_STATE_IN_PROGRESS = "inprogress";
-        public static string ORDER_STATE_PARTIALLY_RECEIVED = "partiallyreceived";
-        public static string ORDER_STATE_RECEIVED = "received";
-        public static string ORDER_STATE_ARCHIVED = "archived";
-
-        public static string ORDER_TYPE_SUPPLIER = "supplier";
-        public static string ORDER_TYPE_ADJUSTMENT = "adjustment";
-
-        public static string ORDER_PRIORITY_MEDIUM = "medium";
-        public static string ORDER_PRIORITY_LOW = "low";
-        public static string ORDER_PRIORITY_HIGH = "high";
-
-        //CCSheet elements
-        public static string CCSHEET_STATE_ON_GOING = "ongoing";
-        public static string CCSHEET_STATE_COMPLETED = "completed";
-
         //Project Sales Volume stages
         public static string PROJECT_SALE_STAGE_BASIS = "basis";
         public static string PROJECT_SALE_STAGE_DESIGN = "design";
@@ -154,9 +135,6 @@ namespace Avalia.Urdal.API.Models
 
         public static string TENANT_LOGOS_PATH = "system_logos";
 
-        // product price history
-        public static string PRODUCT_PRICE_IMPORT_BY_IMPORT = "by_import";
-        public static string PRODUCT_PRICE_IMPORT_BY_DIRECT_UPDATE = "by_direct_update";
 
         public static List<string> SuperAdmins = new List<string>() {
                                                             "ruban@processdrive.com",
@@ -170,5 +148,54 @@ namespace Avalia.Urdal.API.Models
                                                 };
 
         public static int INVALID_TOKEN_STATUS_CODE = 410;
+
+
+        /*************** Warehouse part ***************/
+
+        public static string WAREHOUSE = "warehouse";
+        public static string CUSTOMER = "customer";
+
+        //CCSheet elements
+        public static string CCSHEET_STATE_ON_GOING = "ongoing";
+        public static string CCSHEET_STATE_COMPLETED = "completed";
+        public static string CCSHEET_STATE_COUNTED = "counted";
+        public static string CCSHEET_STATE_RECOUNT = "recount";
+        public static string CCSHEET_STATE_COMPLETED_AND_ADJUSTED = "completed_and_adjusted";
+
+        public static string CURRENCY_NOK = "NOK";
+
+        public static string PRODUCT_PRICE_IMPORT_BY_MASS_ADJUSTMENT = "by_mass_adjust";
+        public static string PRODUCT_PRICE_IMPORT_BY_IMPORT = "by_import";
+        public static string PRODUCT_PRICE_IMPORT_BY_DIRECT_UPDATE = "by_direct_update";
+
+        public static string ORDER_STATE_DRAFT = "draft";
+        public static string ORDER_STATE_ORDERED = "ordered";
+        public static string ORDER_STATE_IN_PROGRESS = "inprogress";
+        public static string ORDER_STATE_PARTIALLY_RECEIVED = "partiallyreceived";
+        public static string ORDER_STATE_REQUEST = "request";
+        public static string ORDER_STATE_PARTIALLY_PICKED = "partiallypicked";
+        public static string ORDER_STATE_PICKED = "picked";
+        public static string ORDER_STATE_RECEIVED = "received";
+        public static string ORDER_STATE_ARCHIVED = "archived";
+
+        public static string ORDER_TYPE_SUPPLIER = "supplier";
+        public static string ORDER_TYPE_ADJUSTMENT = "adjustment";
+        public static string ORDER_TYPE_RETURN = "return";
+        public static string ORDER_TYPE_TRANSFER = "transfer";
+
+        public static string ORDER_PRIORITY_MEDIUM = "medium";
+        public static string ORDER_PRIORITY_LOW = "low";
+        public static string ORDER_PRIORITY_HIGH = "high";
+
+        public static string CUSTOMER_ORDER_TYPE_OFFER = "offer";
+        public static string CUSTOMER_ORDER_TYPE_ORDER = "order";
+
+
+        public static string PRODUCT_TYPE_PRODUCT = "product";
+        public static string PRODUCT_TYPE_WORK = "work";
+
+        //public static string CUSTOMER_ORDER_TYPE_REST_ORDER = "rest_order";
+
+        /************** Warehouse part ends ***********/
     }
 }

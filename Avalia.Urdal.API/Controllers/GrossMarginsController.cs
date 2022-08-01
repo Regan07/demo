@@ -1,0 +1,129 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.Models;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using ProcessDrive.Libs.PDOData;
+using ProcessDrive.Libs.PDOData.Models;
+
+namespace Avalia.Urdal.API.Controllers
+{
+    [Authorize]
+    [ServiceFilter(typeof(WebVersionCheckingFilter))]
+    [Route("api/[controller]")]
+    [ApiController]
+    public class GrossMarginsController : ControllerBase
+    {
+        private readonly IDBRepository<GrossMargin> _commonManipulations;
+        public GrossMarginsController(IDBRepository<GrossMargin> commonManipulations)
+        {
+            _commonManipulations = commonManipulations;
+        }
+
+        [HttpGet]
+        public ActionResult<List<GrossMargin>> Get()
+        {
+            return _commonManipulations.GetAll().ToList();
+        }
+
+        [HttpGet("{id}")]
+        public ActionResult<GrossMargin> Get(int id)
+        {
+            var obj = _commonManipulations.GetSingle(x => x.Id == id);
+            if (obj != null)
+            {
+                return obj;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpPost]
+        [Route("query")]
+        public ActionResult<dynamic> Query(
+            [FromServices] ITenantProvider tenantProvider,
+            [FromServices] IPDOData<GrossMargin> pDOData, PDOQuery query)
+        {
+            var result = pDOData.Run(tenantProvider.GetDBName(), query);
+            return result;
+        }
+
+        [HttpPost]
+        public ActionResult<GrossMargin> Post(GrossMargin obj,
+            [FromServices] IProductServices productsRepository)
+        {
+            var existingObjs = _commonManipulations.GetAll();
+            if(existingObjs.Any(x =>x.Group_Id == obj.Group_Id && x.Supplier_Id == obj.Supplier_Id))
+            {
+                throw new Exception("This combination of group and supplier already exists!");
+            }
+            var newObj = _commonManipulations.Add(obj);
+            // Calculate all the product prices
+            productsRepository.RecalculateProductPrices(newObj);
+            return newObj;
+        }
+
+        [HttpPut("{id}")]
+        public ActionResult<GrossMargin> Put(int id, GrossMargin obj,
+            [FromServices] IProductServices productsRepository)
+        {
+            var existingObjs = _commonManipulations.GetAll();
+            if (existingObjs.Any(x => x.Id != id && x.Group_Id == obj.Group_Id && x.Supplier_Id == obj.Supplier_Id))
+            {
+                throw new Exception("This combination of group and supplier already exists!");
+            }
+            // Recalculate all the product prices
+            productsRepository.RecalculateProductPrices(obj);
+
+            var existingObj = _commonManipulations.GetSingle(x => x.Id == id);
+            if (existingObj != null)
+            {
+                existingObj = obj;
+                existingObj.Id = id;
+                var newObj = _commonManipulations.Update(existingObj);
+                return newObj;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpDelete("{id}")]
+        public ActionResult<bool> Delete(int id)
+        {
+            var obj = _commonManipulations.GetSingle(x => x.Id == id);
+            if (obj != null)
+            {
+                return _commonManipulations.Delete(obj);
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpDelete]
+        [Route("delete_multiple")]
+        public ActionResult<bool> DeleteMultiple(MultipleIntIds ids)
+        {
+            if (ids != null && ids.ids != null)
+            {
+                return _commonManipulations.DeleteMultiple(x => ids.ids.Contains(x.Id));
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+    }
+}
