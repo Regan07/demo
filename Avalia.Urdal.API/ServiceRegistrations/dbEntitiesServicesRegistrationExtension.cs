@@ -433,6 +433,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IDBRepository<SalesAccount>, DBRepository<SalesAccount>>();
             services.AddScoped<IPDOData<SalesAccount>, PDOData<SalesAccount>>();
 
+            services.AddScoped<IDBRepository<TransportationCost>, DBRepository<TransportationCost>>();
+            services.AddScoped<IPDOData<TransportationCost>, PDOData<TransportationCost>>();
+
             #endregion warehouse_related
         }
     }

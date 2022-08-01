@@ -1549,6 +1549,21 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the TransportationCost table.
+    /// </summary>
+    [Table("TransportationCost", Schema = "dbo")]
+    public partial class TransportationCost
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int ProductGroupId { get; set; }
+        public virtual int SupplierId { get; set; }
+        public virtual float? Shipment { get; set; }
+        public virtual float? Other { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the ExpertiseAttachment table.
     /// </summary>
     [Table("ExpertiseAttachment", Schema = "dbo")]
