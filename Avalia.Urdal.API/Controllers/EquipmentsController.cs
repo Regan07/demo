@@ -443,9 +443,11 @@ namespace Avalia.Urdal.API.Controllers
         public ActionResult<List<OrderWithEquipments>> GetView(
             [FromServices] IAuthServices authServices,
             [FromServices] IDBRepository<Order> orderRepository,
+            [FromServices] IDBRepository<OrderStatusList> orderStatusListRepository,
             [FromServices] IDBRepository<OrderEquipment> orderEquipmentsRepository,
             EquipmentResourceViewFilter filter)
         {
+            var orderStatusList = orderStatusListRepository.GetAll();
             List<OrderWithEquipments> result = new List<OrderWithEquipments>();
             var orders = orderRepository.GetMultiple(x => x.StartDate != null && x.EndDate != null &&
                                                                 ((x.StartDate >= filter.Start && x.StartDate <= filter.End) ||
@@ -461,7 +463,9 @@ namespace Avalia.Urdal.API.Controllers
 
                 foreach (var order in result)
                 {
-                    order.EquipmentIds = new List<int>();
+                    var orderStatusObj = orderStatusList.Find(x => x.Status == order.Status);
+                    if (orderStatusObj != null) order.OrderStatusColor = orderStatusObj.Color;
+                        order.EquipmentIds = new List<int>();
                     order.Is_User_Included_In_Order = checkUserIncludedInOrder(order, userId);
                     var orderEquipments = allOrderEquipmetns.FindAll(x => x.Order_Id == order.Id);
                     if (orderEquipments.Count > 0)
