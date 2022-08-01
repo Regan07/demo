@@ -396,6 +396,40 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<IDBRepository<ProductBatchNumber>, DBRepository<ProductBatchNumber>>();
             services.AddScoped<IPDOData<ProductBatchNumber>, PDOData<ProductBatchNumber>>();
+
+            services.AddScoped<IDBRepository<ProductStockHistory>, DBRepository<ProductStockHistory>>();
+            services.AddScoped<IPDOData<ProductStockHistory>, PDOData<ProductStockHistory>>();
+
+            services.AddScoped<IDBRepository<ProductStockTracking>, DBRepository<ProductStockTracking>>();
+            services.AddScoped<IPDOData<ProductStockTracking>, PDOData<ProductStockTracking>>();
+
+            services.AddScoped<IDBRepository<ProductPriceImport>, DBRepository<ProductPriceImport>>();
+            services.AddScoped<IPDOData<ProductPriceImport>, PDOData<ProductPriceImport>>();
+
+            services.AddScoped<IDBRepository<ProductPackage>, DBRepository<ProductPackage>>();
+            services.AddScoped<IPDOData<ProductPackage>, PDOData<ProductPackage>>();
+
+            services.AddScoped<IDBRepository<Currency>, DBRepository<Currency>>();
+            services.AddScoped<IPDOData<Currency>, PDOData<Currency>>();
+
+            services.AddScoped<IDBRepository<CurrencyList>, DBRepository<CurrencyList>>();
+            services.AddScoped<IPDOData<CurrencyList>, PDOData<CurrencyList>>();
+
+            services.AddScoped<IDBRepository<CurrencyRateHistory>, DBRepository<CurrencyRateHistory>>();
+            services.AddScoped<IPDOData<CurrencyRateHistory>, PDOData<CurrencyRateHistory>>();
+
+            services.AddScoped<IDBRepository<CustomerNetPrice>, DBRepository<CustomerNetPrice>>();
+            services.AddScoped<IPDOData<CustomerNetPrice>, PDOData<CustomerNetPrice>>();
+
+            services.AddScoped<IDBRepository<DiscountGroup>, DBRepository<DiscountGroup>>();
+            services.AddScoped<IPDOData<DiscountGroup>, PDOData<DiscountGroup>>();
+
+            services.AddScoped<IDBRepository<GrossMargin>, DBRepository<GrossMargin>>();
+            services.AddScoped<IPDOData<GrossMargin>, PDOData<GrossMargin>>();
+
+            services.AddScoped<IDBRepository<ProductSupplier>, DBRepository<ProductSupplier>>();
+            services.AddScoped<IPDOData<ProductSupplier>, PDOData<ProductSupplier>>();
+
             #endregion warehouse_related
         }
     }
