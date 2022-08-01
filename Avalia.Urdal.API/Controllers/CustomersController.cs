@@ -29,12 +29,14 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<Order> _ordersRepository;
         private readonly ILoggerManager _loggerManager;
         private readonly IDBRepository<CustomerBuilding> _buildingsRepository;
+        private readonly IDBRepository<CustomerAddress> _customerAddressRepository;
         private readonly IDBRepository<Equipment> _equipmentsRepository;
         private readonly ISyncForIntegrations _syncForIntegrations;
         public CustomersController(IDBRepository<Customer> dBRepository,
             IDBRepository<Order> ordersRepository,
             IDBRepository<CustomerBuilding> buildingsRepository,
             IDBRepository<Equipment> equipmentsRepository,
+            IDBRepository<CustomerAddress> customerAddressRepository,
             ISyncForIntegrations syncForIntegrations,
             ILoggerManager loggerManager)
         {
@@ -43,6 +45,7 @@ namespace Avalia.Urdal.API.Controllers
             _ordersRepository = ordersRepository;
             _buildingsRepository = buildingsRepository;
             _equipmentsRepository = equipmentsRepository;
+            _customerAddressRepository = customerAddressRepository;
             _syncForIntegrations = syncForIntegrations;
         }
 
@@ -116,8 +119,8 @@ namespace Avalia.Urdal.API.Controllers
         [Route("bulksave_for_1881lookup")]
         public ActionResult<List<CustomerWithAddress>> BulkSaveFor1881(
             [FromServices] ISharePointFolderServices sharePointFolderServices,
+            [FromServices] ISyncForIntegrations syncForIntegrations,
             [FromServices] IDBRepository<CustomerAddress> customerAddressRepository,
-            [FromServices]  ISyncForIntegrations syncForIntegrations,
             [FromBody] List<CustomerWithAddress> contactWithAddresses)
         {
             List<CustomerWithAddress> result = new List<CustomerWithAddress>();
@@ -169,6 +172,16 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     newObj.Custom_Number = getNumber();
                 }
+
+                // sync customer address to customer's default address
+                var custoemrAddressObj = _customerAddressRepository.GetSingle(x => x.Customer_Id == newObj.Id && x.IsDefault == true);
+                if (custoemrAddressObj != null)
+                {
+                    custoemrAddressObj.Address1 = newObj.Address;
+                    custoemrAddressObj.PostCode = newObj.PostCode;
+                    custoemrAddressObj.City = newObj.City;
+                }
+
 
                 //sync to sharepoint
                 newObj = sharePointFolderServices.SyncCustomerFolder(newObj);
