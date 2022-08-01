@@ -352,6 +352,51 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<IDBRepository<OrderStatusList>, DBRepository<OrderStatusList>>();
             services.AddScoped<IPDOData<OrderStatusList>, PDOData<OrderStatusList>>();
+
+            #region warehouse_related
+
+            services.AddScoped<IDBRepository<Stock>, DBRepository<Stock>>();
+            services.AddScoped<IPDOData<Stock>, PDOData<Stock>>();
+
+            services.AddScoped<IDBRepository<Warehouse>, DBRepository<Warehouse>>();
+            services.AddScoped<IPDOData<Warehouse>, PDOData<Warehouse>>();
+
+            services.AddScoped<IDBRepository<WarehouseLocation>, DBRepository<WarehouseLocation>>();
+            services.AddScoped<IPDOData<WarehouseLocation>, PDOData<WarehouseLocation>>();
+
+            services.AddScoped<IDBRepository<WarehouseAdjustOrder>, DBRepository<WarehouseAdjustOrder>>();
+            services.AddScoped<IPDOData<WarehouseAdjustOrder>, PDOData<WarehouseAdjustOrder>>();
+
+            services.AddScoped<IDBRepository<WarehouseOrder>, DBRepository<WarehouseOrder>>();
+            services.AddScoped<IPDOData<WarehouseOrder>, PDOData<WarehouseOrder>>();
+
+            services.AddScoped<IDBRepository<WarehouseOrderAttachment>, DBRepository<WarehouseOrderAttachment>>();
+            services.AddScoped<IPDOData<WarehouseOrderAttachment>, PDOData<WarehouseOrderAttachment>>();
+
+            services.AddScoped<IDBRepository<WarehouseOrderItem>, DBRepository<WarehouseOrderItem>>();
+            services.AddScoped<IPDOData<WarehouseOrderItem>, PDOData<WarehouseOrderItem>>();
+
+            services.AddScoped<IDBRepository<WarehousePurchaseOrder>, DBRepository<WarehousePurchaseOrder>>();
+            services.AddScoped<IPDOData<WarehousePurchaseOrder>, PDOData<WarehousePurchaseOrder>>();
+
+            services.AddScoped<IDBRepository<WarehouseReceivedOrder>, DBRepository<WarehouseReceivedOrder>>();
+            services.AddScoped<IPDOData<WarehouseReceivedOrder>, PDOData<WarehouseReceivedOrder>>();
+
+            services.AddScoped<IDBRepository<WarehouseReceivedOrder>, DBRepository<WarehouseReceivedOrder>>();
+            services.AddScoped<IPDOData<WarehouseReceivedOrder>, PDOData<WarehouseReceivedOrder>>();
+
+            services.AddScoped<IDBRepository<CCSheet>, DBRepository<CCSheet>>();
+            services.AddScoped<IPDOData<CCSheet>, PDOData<CCSheet>>();
+
+            services.AddScoped<IDBRepository<CCSheetItem>, DBRepository<CCSheetItem>>();
+            services.AddScoped<IPDOData<CCSheetItem>, PDOData<CCSheetItem>>();
+
+            services.AddScoped<IDBRepository<UnitMatrix>, DBRepository<UnitMatrix>>();
+            services.AddScoped<IPDOData<UnitMatrix>, PDOData<UnitMatrix>>();
+
+            services.AddScoped<IDBRepository<ProductBatchNumber>, DBRepository<ProductBatchNumber>>();
+            services.AddScoped<IPDOData<ProductBatchNumber>, PDOData<ProductBatchNumber>>();
+            #endregion warehouse_related
         }
- }
+    }
 }
