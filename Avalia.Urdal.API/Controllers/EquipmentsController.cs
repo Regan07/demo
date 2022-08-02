@@ -45,6 +45,36 @@ namespace Avalia.Urdal.API.Controllers
             return _dBRepository.GetAll().OrderBy(x => x.Number).ToList();
         }
 
+        [HttpGet]
+        [Route("get_equipments_for_rental")]
+        public ActionResult<List<EquipmentViewForRental>> GetEquipmentsForRental(
+            [FromServices] IDBRepository<Product> productRepository,
+            [FromServices] IDBRepository<EquipmentProduct> equipmentProductRepository)
+        {
+            var allRentalEquipments = _dBRepository.GetMultiple(x => x.AvailableForRental == true);
+            var allEquipmentProducts = equipmentProductRepository.GetAll();
+            var allProducts = productRepository.GetAll();
+            var result = new List<EquipmentViewForRental>();
+            foreach(var equipment in allRentalEquipments)
+            {
+                var equipmentForRentalObj = JsonConvert.DeserializeObject<EquipmentViewForRental>(JsonConvert.SerializeObject(equipment));
+                var equipmentProductObj = allEquipmentProducts.Find(x => x.Equipment_Id == equipment.Id);
+                if (equipmentProductObj != null)
+                {
+                    var productObj = allProducts.Find(x => x.Id == equipmentProductObj.ProductId);
+                    if (productObj != null)
+                    {
+                        equipmentForRentalObj.Product = productObj;
+                        equipmentForRentalObj.PriceWithInsurance = (productObj.SalePrice ?? 0) + (float)(productObj.InsuranceRate ?? 0);
+                        equipmentForRentalObj.PriceInclInsuranceAndVat = (equipmentForRentalObj.PriceWithInsurance * (((float)(productObj.Tax ?? 25) + 100) / 100));
+                    }
+                }
+
+                result.Add(equipmentForRentalObj);
+            }
+            return result;
+        }
+
         [HttpGet("{id}")]
         public ActionResult<Equipment> Get(int id)
         {
