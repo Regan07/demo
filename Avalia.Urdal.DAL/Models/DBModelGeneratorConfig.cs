@@ -1596,6 +1596,21 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the OrderMaterialStockPickTrack table.
+    /// </summary>
+    [Table("OrderMaterialStockPickTrack", Schema = "dbo")]
+    public partial class OrderMaterialStockPickTrack
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int OrderMaterialId { get; set; }
+        public virtual int ReceivedOrderId { get; set; }
+        public virtual float QtyPicked { get; set; }
+        public virtual DateTime? DateOn { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the ProductPriceHistory table.
     /// </summary>
     [Table("ProductPriceHistory", Schema = "dbo")]
@@ -2574,6 +2589,9 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Supplier_InvoiceNumber { get; set; }
         public virtual string ProductNumber { get; set; }
         public virtual decimal? Earning_Percentage { get; set; }
+        public virtual int? WarehouseId { get; set; }
+        public virtual int? LocationId { get; set; }
+        public virtual string BatchNumber { get; set; }
     }
 
     /// <summary>

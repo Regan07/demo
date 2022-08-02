@@ -378,6 +378,11 @@ select ord.Id as eventId,ord.Number,ord.Name, responsible.Id as resourceId,respo
             return _con.Query<ProductSearchModel>("P_SearchForProduct", parameters, commandType: CommandType.StoredProcedure).ToList();
         }
 
+        public List<ProductSearchModel> SearchForProductBySupplier(DynamicParameters parameters)//added
+        {
+            return _con.Query<ProductSearchModel>("P_SearchForProductBySupplier", parameters, commandType: CommandType.StoredProcedure).ToList();
+        }
+
         public ProductWrapper GetProductInformation(DynamicParameters parameters)//added
         {
             var result = _con.QueryMultiple($"P_GetProductStockRecords", parameters, commandType: CommandType.StoredProcedure);

@@ -66,6 +66,7 @@ namespace Avalia.Urdal.DAL.Interfaces
         List<StockPaginationResult> GetStocksPagination(DynamicParameters parameters);
 
         List<ProductSearchModel> SearchForProduct(DynamicParameters parameters);
+        List<ProductSearchModel> SearchForProductBySupplier(DynamicParameters parameters);
         ProductWrapper GetProductInformation(DynamicParameters parameters);
 
         List<CCSheetItemPaginationModel> PaginateCCSheetItem(DynamicParameters parameters);

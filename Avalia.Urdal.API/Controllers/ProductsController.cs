@@ -400,6 +400,25 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
+        [Route("search_for_products_by_supplier")]
+        public ActionResult<List<ProductSearchModel>> SearchForProductBySupplier(
+           [FromServices] IDBProcedureRepository dBProcedureRepository,
+           int supplierId,
+           string term, bool excludeopenstructure = false)
+        {
+            DynamicParameters parameters = new DynamicParameters();
+            parameters.Add("@supplierId", supplierId);
+            parameters.Add("@term", term);
+            List<ProductSearchModel> productSearchModels = new List<ProductSearchModel>();
+            productSearchModels = dBProcedureRepository.SearchForProductBySupplier(parameters);
+            if (excludeopenstructure)
+            {
+                productSearchModels = productSearchModels.Where(x => x.OpenStructure == null || !(bool)x.OpenStructure).ToList();
+            }
+            return productSearchModels;
+        }
+
+        [HttpPost]
         [Route("export")]
         public ActionResult<ProductExportResultModel> ExportProducts([FromServices] IProductServices productServices,
             bool? is_package, int? group_id, int? main_supplier)
