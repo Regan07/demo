@@ -4,7 +4,7 @@ Add
 
 Alter table [Equipment]
 Add
-	AvaliableForRental bit NOT NULL DEFAULT 0
+	AvailableForRental bit NOT NULL DEFAULT 0
 
 Alter table [OrderStatusList]
 Add

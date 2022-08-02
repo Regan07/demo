@@ -1301,7 +1301,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Location { get; set; }
         public virtual int? CategoryId { get; set; }
         public virtual int? UpdatedBy { get; set; }
-        public virtual bool AvaliableForRental { get; set; }
+        public virtual bool AvailableForRental { get; set; }
     }
 
     /// <summary>
