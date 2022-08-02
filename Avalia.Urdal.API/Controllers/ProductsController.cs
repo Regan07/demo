@@ -399,7 +399,7 @@ namespace Avalia.Urdal.API.Controllers
             return productSearchModels;
         }
 
-        [HttpPost]
+        [HttpGet]
         [Route("search_for_products_by_supplier")]
         public ActionResult<List<ProductSearchModel>> SearchForProductBySupplier(
            [FromServices] IDBProcedureRepository dBProcedureRepository,
