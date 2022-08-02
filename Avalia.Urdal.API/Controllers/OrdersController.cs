@@ -772,8 +772,10 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<Equipment> equipmentsRepository,
             [FromServices] IDBRepository<OrderType> orderTypesRepository,
             [FromServices] IDBRepository<Customer> customerRepository,
+            [FromServices] IDBRepository<CustomerAddress> customerAddressRepository,
             [FromServices] IDBRepository<OrderCategory> orderCategoryRepository,
             [FromServices] IDBRepository<OrderEquipment> orderEquipmentsRepository,
+            [FromServices] IDBRepository<OrderBuilding> orderBuildingRepository,
             [FromServices] IOrderOverviewServices orderOverviewServices,
             [FromBody] List<int> equipment_ids, bool include_equipment_products
             )
@@ -808,6 +810,23 @@ namespace Avalia.Urdal.API.Controllers
                             if (customerObj != null)
                             {
                                 obj.Address = customerObj.Address;
+                                if (string.IsNullOrEmpty(obj.Address))
+                                {
+                                    var customerAddresses = customerAddressRepository.GetMultiple(x => x.Customer_Id == customerObj.Id);
+                                    if (customerAddresses != null && customerAddresses.Count() > 0)
+                                    {
+                                        var defaultAddress = customerAddresses.FirstOrDefault(x => x.IsDefault != null && (bool)x.IsDefault);
+                                        if (defaultAddress == null)
+                                        {
+                                            defaultAddress = customerAddresses.FirstOrDefault();
+                                        }
+                                        if (defaultAddress != null)
+                                        {
+                                            obj.Address = defaultAddress.Address1;
+                                        }
+                                    }
+                                }
+
                                 obj.CustomerPhone = customerObj.Phone;
                                 obj.CustomerEmail = customerObj.Email;
                             }
@@ -904,6 +923,15 @@ namespace Avalia.Urdal.API.Controllers
                     orderEquipment.Order_Id = newObj.Id;
                     orderEquipment.Equipment_Id = equipment.Id;
                     orderEquipmentsRepository.Add(orderEquipment);
+
+                    //add orderfacilityaddress relation
+                    if (equipment.Building_Id != null && equipment.Building_Id != 0)
+                    {
+                        OrderBuilding building = new OrderBuilding();
+                        building.Order_Id = newObj.Id;
+                        building.Building_Id = (int)equipment.Building_Id;
+                        orderBuildingRepository.Add(building);
+                    }
 
                     if (include_equipment_products)
                     {
