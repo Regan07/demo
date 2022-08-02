@@ -79,7 +79,9 @@ namespace Avalia.Urdal.API.Controllers
                             }
                             if (defaultAddress != null)
                             {
-                                customer.Address = defaultAddress.Address1;
+                                var addressList = new List<string>() { defaultAddress.Address1, defaultAddress.Address2, defaultAddress.City, defaultAddress.PostCode };
+                                addressList = addressList.FindAll(x => !string.IsNullOrEmpty(x));
+                                customer.Address = String.Join(", ", addressList.ToArray());
                             }
                         }
                     }
