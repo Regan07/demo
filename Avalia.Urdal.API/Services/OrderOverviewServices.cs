@@ -1281,10 +1281,11 @@ namespace Avalia.Urdal.API.Services
             return true;
         }
 
-        public void AddProductsToOrderFromEquipment(int equipmentId, int orderId, List<Product> allProducts, int userId)
+        public void AddProductsToOrderFromEquipment(int equipmentId, int orderId, List<Product> allProducts, int userId, bool isFromEquipmentRental)
         {
             var equipmentProducts = _equipmentProductsRepository.GetMultiple(x => x.Equipment_Id == equipmentId);
-            if(equipmentProducts != null && equipmentProducts.Count > 0)
+            var orderObj = _ordersRepository.GetSingle(x => x.Id == orderId);
+            if (equipmentProducts != null && equipmentProducts.Count > 0)
             {
                 List<OrderProduct> orderProducts = new List<OrderProduct>();
                 foreach (var equipmentProduct in equipmentProducts)
@@ -1300,7 +1301,18 @@ namespace Avalia.Urdal.API.Services
                         orderProduct.Price = productObj.SalePrice;
                         orderProduct.UserId = userId;
                         orderProduct.Supplier_Id = productObj.Supplier_Id;
-                        orderProduct.Qty = equipmentProduct.Qty ?? 0;
+                        orderProduct.Qty = 0;
+                        if (isFromEquipmentRental && orderObj != null)
+                        {
+                            if (orderObj.StartDate != null && orderObj.EndDate != null)
+                            {
+                                orderProduct.Qty = (float)((orderObj.EndDate.Value.Date - orderObj.StartDate.Value.Date).TotalDays);
+                            }
+                        } else
+                        {
+                            orderProduct.Qty = equipmentProduct.Qty ?? 0;
+                        }
+
                         orderProduct.Comments = equipmentProduct.Comments;
 
                         orderProduct = _orderProductsRepository.Add(orderProduct);
