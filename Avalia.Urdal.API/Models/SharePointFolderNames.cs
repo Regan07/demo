@@ -20,5 +20,6 @@ namespace Avalia.Urdal.API.Models
         public string ProjectFolder { get; set; }
 
         public string TodoFolder { get; set; }
+        public string ProductFolder { get; set; }
     }
 }
