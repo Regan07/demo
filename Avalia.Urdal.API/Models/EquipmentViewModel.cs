@@ -23,8 +23,8 @@ namespace Avalia.Urdal.API.Models
 
     public class EquipmentViewForRental : Equipment
     {
-        public Product Product { get; set; }
-        public float PriceWithInsurance { get; set; }
+        public float ProductSalePrice { get; set; }
+        public decimal ProductInsuranceRate { get; set; }
         public float PriceInclInsuranceAndVat { get; set; }
     }
 

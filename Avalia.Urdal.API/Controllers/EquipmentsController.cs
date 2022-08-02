@@ -64,9 +64,11 @@ namespace Avalia.Urdal.API.Controllers
                     var productObj = allProducts.Find(x => x.Id == equipmentProductObj.ProductId);
                     if (productObj != null)
                     {
-                        equipmentForRentalObj.Product = productObj;
-                        equipmentForRentalObj.PriceWithInsurance = (productObj.SalePrice ?? 0) + (float)(productObj.InsuranceRate ?? 0);
-                        equipmentForRentalObj.PriceInclInsuranceAndVat = (equipmentForRentalObj.PriceWithInsurance * (((float)(productObj.Tax ?? 25) + 100) / 100));
+                        equipmentForRentalObj.ProductSalePrice = productObj.SalePrice ?? 0;
+                        equipmentForRentalObj.ProductInsuranceRate = productObj.InsuranceRate ?? 0;
+
+                        var priceWithInsurance = (productObj.SalePrice ?? 0) + (float)(productObj.InsuranceRate ?? 0);
+                        equipmentForRentalObj.PriceInclInsuranceAndVat = (priceWithInsurance * (((float)(productObj.Tax ?? 25) + 100) / 100));
                     }
                 }
 
