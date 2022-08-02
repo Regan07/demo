@@ -67,22 +67,19 @@ namespace Avalia.Urdal.API.Controllers
             {
                 if (string.IsNullOrEmpty(customer.Address))
                 {
-                    if (string.IsNullOrEmpty(customer.Address))
+                    var customerAddresses = allCustomerAddresses.FindAll(x => x.Customer_Id == customer.Id);
+                    if (customerAddresses != null && customerAddresses.Count() > 0)
                     {
-                        var customerAddresses = allCustomerAddresses.FindAll(x => x.Customer_Id == customer.Id);
-                        if (customerAddresses != null && customerAddresses.Count() > 0)
+                        var defaultAddress = customerAddresses.FirstOrDefault(x => x.IsDefault != null && (bool)x.IsDefault);
+                        if (defaultAddress == null)
                         {
-                            var defaultAddress = customerAddresses.FirstOrDefault(x => x.IsDefault != null && (bool)x.IsDefault);
-                            if (defaultAddress == null)
-                            {
-                                defaultAddress = customerAddresses.FirstOrDefault();
-                            }
-                            if (defaultAddress != null)
-                            {
-                                var addressList = new List<string>() { defaultAddress.Address1, defaultAddress.Address2, defaultAddress.City, defaultAddress.PostCode };
-                                addressList = addressList.FindAll(x => !string.IsNullOrEmpty(x));
-                                customer.Address = String.Join(", ", addressList.ToArray());
-                            }
+                            defaultAddress = customerAddresses.FirstOrDefault();
+                        }
+                        if (defaultAddress != null)
+                        {
+                            customer.Address = defaultAddress.Address1;
+                            customer.City = defaultAddress.City;
+                            customer.PostCode = defaultAddress.PostCode;
                         }
                     }
                 }
