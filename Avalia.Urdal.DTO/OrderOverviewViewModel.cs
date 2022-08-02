@@ -78,5 +78,16 @@ namespace Avalia.Urdal.DTO
         public int? Supplier_InvoiceId { get; set; }
         public string Supplier_InvoiceNumber { get; set; }
         public decimal? Earning_Percentage { get; set; }
+        public bool? StockAdjusted { get; set; }
+        public bool? IsFreight { get; set; }
+        public int? WarehouseId { get; set; }
+        public int? LocationId { get; set; }
+        public string BatchNumber { get; set; }
+        public int? SupplierId { get; set; }
+        public bool? IsPackage { get; set; }
+        public bool? QtyAdjusted { get; set; }
+        public decimal? OriginalQty { get; set; }
+        public int? SupplierOrderId { get; set; }
+        public int? SupplierOrderItemId { get; set; }
     }
 }

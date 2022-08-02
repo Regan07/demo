@@ -28,6 +28,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Project> _projectsRepo;
         private readonly IDBRepository<Event> _eventsRepo;
         private readonly IDBRepository<Product> _productsRepository;
+        private readonly IDBRepository<WarehouseOrder> _warehouseOrderRepository;
         private readonly IDBRepository<EnabledIntegration> _enabledIntegrationsRepository;
 
         private int userId = 0;
@@ -49,6 +50,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<ToDo> todoRepo,
             IDBRepository<Event> eventsRepo,
             IDBRepository<Product> productsRepository,
+            IDBRepository<WarehouseOrder> warehouseOrderRepository,
             IDBRepository<EnabledIntegration> enabledIntegrationsRepository
             )
         {
@@ -70,6 +72,7 @@ namespace Avalia.Urdal.API.Services
             _eventsRepo = eventsRepo;
             _todoRepo = todoRepo;
             _productsRepository = productsRepository;
+            _warehouseOrderRepository = warehouseOrderRepository;
             _enabledIntegrationsRepository = enabledIntegrationsRepository;
 
             userId = _authServices.GetUserId();
@@ -217,6 +220,17 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
                     break;
+                case 14: //Warehouse
+                    {
+                        var obj = _warehouseOrderRepository.GetById(recordId);
+                        if (obj != null)
+                        {
+                            obj = SyncSupplierOrderFolder(obj);
+                            _warehouseOrderRepository.Update(obj);
+                            folderId = obj.SharePoint_Id;
+                        }
+                    }
+                    break;
 
             }
             return folderId;
@@ -300,6 +314,12 @@ namespace Avalia.Urdal.API.Services
                 case 13: //Product
                     {
                         var obj = _productsRepository.GetById(recordId);
+                        if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
+                    }
+                    break;
+                case 14: //SupplierOrder
+                    {
+                        var obj = _warehouseOrderRepository.GetById(recordId);
                         if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
                     }
                     break;
@@ -851,7 +871,29 @@ namespace Avalia.Urdal.API.Services
                     _sharePointSettingRepository.Update(setting);
                 }
             }
-            return setting.Project_Base_Folder_Id; ;
+            return setting.Project_Base_Folder_Id;
+        }
+
+        public WarehouseOrder SyncSupplierOrderFolder(WarehouseOrder obj)
+        {
+            if (string.IsNullOrEmpty(obj.SharePoint_Id))
+            {
+                var customerObj = _customerRepository.GetById(obj.SupplierId);
+                if (customerObj != null)
+                {
+                    string name = obj.Number;
+                    var parentModule = SyncCustomerFolder(customerObj);//create it inside of Customer
+                    var moduleFolderId = parentModule.SharePoint_Id;
+                    var sPFolder = _sharePointGraphServices.FindOrCreateFolder(moduleFolderId, name);
+                    if (sPFolder != null)
+                    {
+                        obj.SharePoint_Link = sPFolder.WebUrl;
+                        obj.SharePoint_Id = sPFolder.Id;
+                    }
+                }
+
+            }
+            return obj;
         }
 
         private string getOfferBaseFolder()
