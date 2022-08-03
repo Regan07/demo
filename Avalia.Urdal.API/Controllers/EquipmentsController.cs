@@ -30,12 +30,15 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<Equipment> _dBRepository;
         private readonly IMapper _mapper;
         private readonly IAuthServices _authServices;
+        private readonly IDBRepository<ProductTax> _productTaxRepository;
         public EquipmentsController(IDBRepository<Equipment> dBRepository,
             IAuthServices authServices,
+            IDBRepository<ProductTax> productTaxRepository,
             IMapper mapper)
         {
             _authServices = authServices;
             _dBRepository = dBRepository;
+            _productTaxRepository = productTaxRepository;
             _mapper = mapper;
         }
 
@@ -67,8 +70,14 @@ namespace Avalia.Urdal.API.Controllers
                         equipmentForRentalObj.ProductSalePrice = productObj.SalePrice ?? 0;
                         equipmentForRentalObj.ProductInsuranceRate = productObj.InsuranceRate ?? 0;
 
-                        var priceWithInsurance = (productObj.SalePrice ?? 0) + (float)(productObj.InsuranceRate ?? 0);
-                        equipmentForRentalObj.PriceInclInsuranceAndVat = (priceWithInsurance * (((float)(productObj.Tax ?? 25) + 100) / 100));
+                        var priceWithInsurance = equipmentForRentalObj.ProductSalePrice + ((equipmentForRentalObj.ProductSalePrice * (float)equipmentForRentalObj.ProductInsuranceRate) / 100);
+                        var taxObj = _productTaxRepository.GetSingle(x => x.Id == productObj.ProductTax_Id);
+                        float Vat = 25;
+                        if (taxObj != null)
+                        {
+                            Vat = taxObj.Percentage;
+                        }
+                        equipmentForRentalObj.PriceInclInsuranceAndVat = priceWithInsurance + ((priceWithInsurance * Vat) / 100);
                     }
                 }
 
