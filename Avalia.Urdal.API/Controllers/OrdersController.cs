@@ -592,7 +592,7 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
-        public ActionResult<Order> Post(Order obj, int equipment_id, int building_id, bool isorderfromproject)
+        public ActionResult<Order> Post(Order obj, int equipment_id, int building_id, bool isorderfromproject, bool isfromequipmentrental)
         {
             // remove tripletex reference from new orders
             obj.Tripletex_Id = null;
@@ -695,7 +695,7 @@ namespace Avalia.Urdal.API.Controllers
 
                 //include the equipment products to orderoverview
                 var allProducts = _productRepo.GetAll();
-                _orderOverviewServices.AddProductsToOrderFromEquipment(equipment_id, newObj.Id, allProducts, userId);
+                _orderOverviewServices.AddProductsToOrderFromEquipment(equipment_id, newObj.Id, allProducts, userId, isfromequipmentrental);
             }
 
             if (building_id != null && building_id > 0)
@@ -1174,7 +1174,7 @@ namespace Avalia.Urdal.API.Controllers
                         item.StartAt = null;
                         item.EndAt = null;
                         item.Id = 0;
-                        Post(item, 0, 0, false);
+                        Post(item, 0, 0, false, false);
                     }
                     return new ResultBase { status = true, errorCode = (int)HttpStatusCode.OK };
                 }
@@ -1193,7 +1193,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPut("{id}")]
         public ActionResult<Order> Put(
             [FromServices] IDBRepository<ResourcePlanning> resourcePlanningRepository,
-            int id, Order order)
+            int id, Order order, bool isfromequipmentrental)
         {
             var obj = _dBRepository.GetSingle(x => x.Id == id);
 
@@ -1379,7 +1379,15 @@ namespace Avalia.Urdal.API.Controllers
 
                 //participant states in seperate table
                 Task.Run(() => manageParticipantStates(newObj));
-
+                // 
+                if (isfromequipmentrental)
+                {
+                    var orderEquipmentFirstRecord = _orderEquipmentsRepository.GetSingle(x => x.Order_Id == order.Id);
+                    if (orderEquipmentFirstRecord != null)
+                    {
+                        _orderOverviewServices.UpdateOverViewItems(order.Id, orderEquipmentFirstRecord.Equipment_Id, isfromequipmentrental);
+                    }
+                }
                 return newObj;
             }
             else
