@@ -512,6 +512,80 @@ namespace Avalia.Urdal.API.Services
             return results;
         }
 
+        public bool UpdateOverViewItems(int orderId, int equipmentId, bool isFromEquipmentRental)
+        {
+            var equipmentProduct = _equipmentProductsRepository.GetSingle(x => x.Equipment_Id == equipmentId);
+            List<OrderOverview> orderOverviews = new List<OrderOverview>();
+            bool isUpdated = false;
+            if (equipmentProduct != null)
+            {
+                var overviewItem = _orderOverviewRepository.GetSingle(x => x.Order_Id == orderId && x.Product_Id == equipmentProduct.ProductId && !(x.IsTaxRow ?? false));
+                if (overviewItem != null) orderOverviews.Add(overviewItem);
+            }
+            if (orderOverviews != null && orderOverviews.Count > 0)
+            {
+                foreach (var orderOverview in orderOverviews)
+                {
+                    var productObj = _productsRepository.GetSingle(x => x.Id == orderOverview.Product_Id);
+                    decimal productTax = 0;
+                    if (productObj != null) productTax = productObj.Tax ?? 0;
+
+                    orderOverview.Qty = (decimal)orderOverview.Qty;
+                    var orderObj = _ordersRepository.GetById(orderId);
+                    if (isFromEquipmentRental && orderObj != null)
+                    {
+                        if (orderObj.StartDate != null && orderObj.EndDate != null)
+                        {
+                            orderOverview.Qty = (decimal)((orderObj.EndDate.Value.Date - orderObj.StartDate.Value.Date).TotalDays + 1);
+                        }
+                    }
+                    orderOverview.Entered_Qty = orderOverview.Qty;
+                    orderOverview.To_Invoice = orderOverview.Qty;
+                    decimal salePrice = orderOverview.Base_Price ?? 0;
+                    decimal qty = orderOverview.Qty ?? 0;
+                    decimal vat = orderOverview.Vat ?? 0;
+                    if (vat != 0)
+                    {
+                        vat = vat / 100;
+                    }
+
+                    //new calculation from front-end logic
+                    var sumExVat = qty * salePrice * (1 - orderOverview.Discount / 100);
+                    if (orderOverview.Earning_Percentage != null && orderOverview.Earning_Percentage > 0)
+                    {
+                        sumExVat = sumExVat + ((sumExVat * orderOverview.Earning_Percentage) / 100);
+                    }
+                    var sumIncVat = sumExVat * (1 + vat);
+                    orderOverview.Sum_Ex_Vat = sumExVat;
+                    orderOverview.Price = sumIncVat;
+                    if (orderOverview.Cost != null)
+                    {
+                        orderOverview.DB = orderOverview.Sum_Ex_Vat - orderOverview.Cost;
+                    }
+                    if (orderOverview.DB != null)
+                    {
+                        if (sumExVat == 0)
+                        {
+                            sumExVat = 1;
+                        }
+                        orderOverview.DG = orderOverview.DB * 100 / sumExVat;
+                    }
+                    // orderOverview.Modified_On = DateTime.Now;
+                    // orderOverview.Modified_By = orderOverview.UserId;
+                    _orderOverviewRepository.Update(orderOverview);
+
+                    if (productTax > 0)
+                    {
+                        addOrUpdateProductTaxRow(orderOverview, productTax);
+                    }
+                    isUpdated = true;
+
+                }
+            }
+            return isUpdated;
+        }
+
+
         public void AddOrUpdateFromDrainFill(DrainFill orderProduct, string userInitial, int sysNr, string equipmentNumber, int orderId)
         {
             float filledQty = 0;
@@ -1306,7 +1380,7 @@ namespace Avalia.Urdal.API.Services
                         {
                             if (orderObj.StartDate != null && orderObj.EndDate != null)
                             {
-                                orderProduct.Qty = (float)((orderObj.EndDate.Value.Date - orderObj.StartDate.Value.Date).TotalDays);
+                                orderProduct.Qty = (float)((orderObj.EndDate.Value.Date - orderObj.StartDate.Value.Date).TotalDays + 1);
                             }
                         } else
                         {

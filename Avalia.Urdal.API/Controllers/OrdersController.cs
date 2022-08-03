@@ -1192,7 +1192,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPut("{id}")]
         public ActionResult<Order> Put(
             [FromServices] IDBRepository<ResourcePlanning> resourcePlanningRepository,
-            int id, Order order)
+            int id, Order order, bool isfromequipmentrental)
         {
             var obj = _dBRepository.GetSingle(x => x.Id == id);
 
@@ -1378,7 +1378,15 @@ namespace Avalia.Urdal.API.Controllers
 
                 //participant states in seperate table
                 Task.Run(() => manageParticipantStates(newObj));
-
+                // 
+                if (isfromequipmentrental)
+                {
+                    var orderEquipmentFirstRecord = _orderEquipmentsRepository.GetSingle(x => x.Order_Id == order.Id);
+                    if (orderEquipmentFirstRecord != null)
+                    {
+                        _orderOverviewServices.UpdateOverViewItems(order.Id, orderEquipmentFirstRecord.Equipment_Id, isfromequipmentrental);
+                    }
+                }
                 return newObj;
             }
             else
