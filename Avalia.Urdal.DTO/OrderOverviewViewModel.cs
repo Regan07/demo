@@ -91,5 +91,6 @@ namespace Avalia.Urdal.DTO
         public int? SupplierOrderItemId { get; set; }
 
         public string SupplierName { get; set; }
+        public bool BatchRequired { get; set; }
     }
 }

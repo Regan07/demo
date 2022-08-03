@@ -16,5 +16,6 @@ namespace Avalia.Urdal.DTO
         public float SalesPrice { get; set; }
         public bool? OpenStructure { get; set; }
         public string Type { get; set; }
+        public bool BatchRequired { get; set; }
     }
 }
