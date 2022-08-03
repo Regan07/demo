@@ -89,5 +89,7 @@ namespace Avalia.Urdal.DTO
         public decimal? OriginalQty { get; set; }
         public int? SupplierOrderId { get; set; }
         public int? SupplierOrderItemId { get; set; }
+
+        public string SupplierName { get; set; }
     }
 }

@@ -484,6 +484,7 @@ namespace Avalia.Urdal.API.Services
                     orderOverview.Modified_On = DateTime.Now;
                     orderOverview.Modified_By = orderProduct.UserId;
 
+                    orderOverview.SupplierId = orderProduct.Supplier_Id;
                     orderOverview.BatchNumber = orderProduct.BatchNumber;
                     orderOverview.WarehouseId = orderProduct.WarehouseId;
                     orderOverview.LocationId = orderProduct.LocationId;
