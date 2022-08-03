@@ -826,22 +826,29 @@ namespace Avalia.Urdal.API.Controllers
                             var customerObj = allCustomers.Find(x => x.Id == obj.CustomerId);
                             if (customerObj != null)
                             {
-                                obj.Address = customerObj.Address;
-                                if(string.IsNullOrEmpty(obj.Address))
+                                if (string.IsNullOrEmpty(customerObj.Address))
                                 {
                                     var customerAddresses = customerAddressRepository.GetMultiple(x => x.Customer_Id == customerObj.Id);
-                                    if(customerAddresses != null && customerAddresses.Count() > 0)
+                                    if (customerAddresses != null && customerAddresses.Count() > 0)
                                     {
                                         var defaultAddress = customerAddresses.FirstOrDefault(x => x.IsDefault != null && (bool)x.IsDefault);
-                                        if(defaultAddress == null)
+                                        if (defaultAddress == null)
                                         {
                                             defaultAddress = customerAddresses.FirstOrDefault();
                                         }
-                                        if(defaultAddress != null)
+                                        if (defaultAddress != null)
                                         {
-                                            obj.Address = defaultAddress.Address1;
+                                            var addressProps = new List<string>() { defaultAddress.Address1, defaultAddress.Address2, defaultAddress.City, defaultAddress.PostCode };
+                                            addressProps = addressProps.FindAll(x => string.IsNullOrEmpty(x));
+                                            obj.Address = String.Join(", ", addressProps.ToArray());
                                         }
                                     }
+                                }
+                                else
+                                {
+                                    var addressProps = new List<string>() { customerObj.Address, customerObj.City, customerObj.PostCode };
+                                    addressProps = addressProps.FindAll(x => string.IsNullOrEmpty(x));
+                                    obj.Address = String.Join(", ", addressProps.ToArray());
                                 }
 
                                 obj.CustomerPhone = customerObj.Phone;
