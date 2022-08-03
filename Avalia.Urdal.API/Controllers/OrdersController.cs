@@ -695,7 +695,7 @@ namespace Avalia.Urdal.API.Controllers
 
                 //include the equipment products to orderoverview
                 var allProducts = _productRepo.GetAll();
-                _orderOverviewServices.AddProductsToOrderFromEquipment(equipment_id, newObj.Id, allProducts, userId);
+                _orderOverviewServices.AddProductsToOrderFromEquipment(equipment_id, newObj.Id, allProducts, userId, isfromequipmentrental);
             }
 
             if (building_id != null && building_id > 0)
