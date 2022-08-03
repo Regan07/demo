@@ -1301,6 +1301,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Location { get; set; }
         public virtual int? CategoryId { get; set; }
         public virtual int? UpdatedBy { get; set; }
+        public virtual bool AvailableForRental { get; set; }
     }
 
     /// <summary>
@@ -2020,6 +2021,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsDefault { get; set; }
         public virtual bool? SetsEndDate { get; set; }
         public virtual string UserRolesAccess { get; set; }
+        public virtual string Color { get; set; }
     }
 
     /// <summary>
@@ -2215,6 +2217,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Tripletex_Url { get; set; }
         public virtual string Tripletex_Supplier_Id { get; set; }
         public virtual string Tripletex_Supplier_Url { get; set; }
+        public virtual decimal? InsuranceRate { get; set; }
     }
 
     /// <summary>

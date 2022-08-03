@@ -21,6 +21,15 @@ namespace Avalia.Urdal.API.Models
         public DateTime? Last_Visit { get; set; }
     }
 
+    public class EquipmentViewForRental : Equipment
+    {
+        public float ProductSalePrice { get; set; }
+        public decimal ProductInsuranceRate { get; set; }
+        public float PriceInclInsuranceAndVat { get; set; }
+    }
+
+
+
     public class EquipmentViewWithChecklists
     {
         public EquipmentPaginationModel Equipment {get;set;}

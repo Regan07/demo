@@ -45,6 +45,38 @@ namespace Avalia.Urdal.API.Controllers
             return _dBRepository.GetAll().OrderBy(x => x.Number).ToList();
         }
 
+        [HttpGet]
+        [Route("get_equipments_for_rental")]
+        public ActionResult<List<EquipmentViewForRental>> GetEquipmentsForRental(
+            [FromServices] IDBRepository<Product> productRepository,
+            [FromServices] IDBRepository<EquipmentProduct> equipmentProductRepository)
+        {
+            var allRentalEquipments = _dBRepository.GetMultiple(x => x.AvailableForRental == true);
+            var allEquipmentProducts = equipmentProductRepository.GetAll();
+            var allProducts = productRepository.GetAll();
+            var result = new List<EquipmentViewForRental>();
+            foreach(var equipment in allRentalEquipments)
+            {
+                var equipmentForRentalObj = JsonConvert.DeserializeObject<EquipmentViewForRental>(JsonConvert.SerializeObject(equipment));
+                var equipmentProductObj = allEquipmentProducts.Find(x => x.Equipment_Id == equipment.Id);
+                if (equipmentProductObj != null)
+                {
+                    var productObj = allProducts.Find(x => x.Id == equipmentProductObj.ProductId);
+                    if (productObj != null)
+                    {
+                        equipmentForRentalObj.ProductSalePrice = productObj.SalePrice ?? 0;
+                        equipmentForRentalObj.ProductInsuranceRate = productObj.InsuranceRate ?? 0;
+
+                        var priceWithInsurance = (productObj.SalePrice ?? 0) + (float)(productObj.InsuranceRate ?? 0);
+                        equipmentForRentalObj.PriceInclInsuranceAndVat = (priceWithInsurance * (((float)(productObj.Tax ?? 25) + 100) / 100));
+                    }
+                }
+
+                result.Add(equipmentForRentalObj);
+            }
+            return result;
+        }
+
         [HttpGet("{id}")]
         public ActionResult<Equipment> Get(int id)
         {
@@ -443,9 +475,11 @@ namespace Avalia.Urdal.API.Controllers
         public ActionResult<List<OrderWithEquipments>> GetView(
             [FromServices] IAuthServices authServices,
             [FromServices] IDBRepository<Order> orderRepository,
+            [FromServices] IDBRepository<OrderStatusList> orderStatusListRepository,
             [FromServices] IDBRepository<OrderEquipment> orderEquipmentsRepository,
             EquipmentResourceViewFilter filter)
         {
+            var orderStatusList = orderStatusListRepository.GetAll();
             List<OrderWithEquipments> result = new List<OrderWithEquipments>();
             var orders = orderRepository.GetMultiple(x => x.StartDate != null && x.EndDate != null &&
                                                                 ((x.StartDate >= filter.Start && x.StartDate <= filter.End) ||
@@ -461,7 +495,9 @@ namespace Avalia.Urdal.API.Controllers
 
                 foreach (var order in result)
                 {
-                    order.EquipmentIds = new List<int>();
+                    var orderStatusObj = orderStatusList.Find(x => x.Status == order.Status);
+                    if (orderStatusObj != null) order.OrderStatusColor = orderStatusObj.Color;
+                        order.EquipmentIds = new List<int>();
                     order.Is_User_Included_In_Order = checkUserIncludedInOrder(order, userId);
                     var orderEquipments = allOrderEquipmetns.FindAll(x => x.Order_Id == order.Id);
                     if (orderEquipments.Count > 0)
