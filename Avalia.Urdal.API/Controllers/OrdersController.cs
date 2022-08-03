@@ -785,7 +785,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("create_orders_from_equipment")]
-        public ActionResult<int> CreateOrders(
+        public ActionResult<List<int>> CreateOrders(
             [FromServices] IDBRepository<Equipment> equipmentsRepository,
             [FromServices] IDBRepository<OrderType> orderTypesRepository,
             [FromServices] IDBRepository<Customer> customerRepository,
@@ -959,14 +959,15 @@ namespace Avalia.Urdal.API.Controllers
             }
             if (createdOrderIds != null && createdOrderIds.Count > 0)
             {
-                return createdOrderIds[0];
+                // return createdOrderIds[0];
+                return createdOrderIds;
             }
             if (createdOrders != null && createdOrders.Count > 0)
             {
                 // create default checklists
                 Task.Run(() => createDefaultChecklists(createdOrders));
             }
-            return 0;
+            return createdOrderIds;
         }
 
         [HttpPost]
