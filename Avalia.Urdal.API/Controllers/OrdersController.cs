@@ -839,7 +839,7 @@ namespace Avalia.Urdal.API.Controllers
                                         if (defaultAddress != null)
                                         {
                                             var addressProps = new List<string>() { defaultAddress.Address1, defaultAddress.Address2, defaultAddress.City, defaultAddress.PostCode };
-                                            addressProps = addressProps.FindAll(x => string.IsNullOrEmpty(x));
+                                            addressProps = addressProps.FindAll(x => !string.IsNullOrEmpty(x));
                                             obj.Address = String.Join(", ", addressProps.ToArray());
                                         }
                                     }
@@ -847,7 +847,7 @@ namespace Avalia.Urdal.API.Controllers
                                 else
                                 {
                                     var addressProps = new List<string>() { customerObj.Address, customerObj.City, customerObj.PostCode };
-                                    addressProps = addressProps.FindAll(x => string.IsNullOrEmpty(x));
+                                    addressProps = addressProps.FindAll(x => !string.IsNullOrEmpty(x));
                                     obj.Address = String.Join(", ", addressProps.ToArray());
                                 }
 

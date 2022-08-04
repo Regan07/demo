@@ -56,6 +56,42 @@ namespace Avalia.Urdal.API.Controllers
         }
 
 
+        [HttpGet]
+        [Route("get_customer_default_address/{id}")]
+        public ActionResult<string> GetCustomerDefaultAddress(int id)
+        {
+            var addressString = string.Empty;
+            var customerObj = _dBRepository.GetSingle(x => x.Id == id);
+            if (customerObj != null)
+            {
+                if (string.IsNullOrEmpty(customerObj.Address))
+                {
+                    var customerAddresses = _customerAddressRepository.GetMultiple(x => x.Customer_Id == customerObj.Id);
+                    if (customerAddresses != null && customerAddresses.Count() > 0)
+                    {
+                        var defaultAddress = customerAddresses.FirstOrDefault(x => x.IsDefault != null && (bool)x.IsDefault);
+                        if (defaultAddress == null)
+                        {
+                            defaultAddress = customerAddresses.FirstOrDefault();
+                        }
+                        if (defaultAddress != null)
+                        {
+                            var addressProps = new List<string>() { defaultAddress.Address1, defaultAddress.Address2, defaultAddress.City, defaultAddress.PostCode };
+                            addressProps = addressProps.FindAll(x => !string.IsNullOrEmpty(x));
+                            addressString = String.Join(", ", addressProps.ToArray());
+                        }
+                    }
+                }
+                else
+                {
+                    var addressProps = new List<string>() { customerObj.Address, customerObj.City, customerObj.PostCode };
+                    addressProps = addressProps.FindAll(x => !string.IsNullOrEmpty(x));
+                    addressString = String.Join(", ", addressProps.ToArray());
+                }
+            }
+
+            return addressString;
+        }
 
         [HttpGet]
         [Route("get_customers_with_default_address")]
