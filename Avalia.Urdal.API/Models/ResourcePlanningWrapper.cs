@@ -52,4 +52,19 @@ namespace Avalia.Urdal.API.Models
         public string EmployeeName { get; set; }
         public string EmployeeColor { get; set; }
     }
+
+    public class EquipmentResourceViewFilter
+    {
+        public DateTime Start { get; set; }
+        public DateTime End { get; set; }
+        public List<int> Equipments { get; set; }
+    }
+
+
+    public class OrderWithEquipments : Order
+    {
+        public bool Is_User_Included_In_Order { get; set; }
+        public List<int> EquipmentIds { get; set; }
+        public string OrderStatusColor { get; set; }
+    }
 }
