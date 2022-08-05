@@ -1382,7 +1382,16 @@ namespace Avalia.Urdal.API.Services
                             {
                                 orderProduct.Qty = (float)((orderObj.EndDate.Value.Date - orderObj.StartDate.Value.Date).TotalDays + 1);
                             }
-                        } else
+                            if (productObj.InsuranceRate != null && productObj.InsuranceRate > 0)
+                            {
+                                // Check if customer isprivatecustomer
+                                var customerObj = _customersRepository.GetSingle(x => x.Id == orderObj.CustomerId);
+                                if (customerObj != null && customerObj.IsPrivateCustomer == true) {
+                                    orderProduct.Price = productObj.SalePrice + ((productObj.SalePrice * (float)productObj.InsuranceRate) / 100);
+                                }
+                            }
+                        }
+                        else
                         {
                             orderProduct.Qty = equipmentProduct.Qty ?? 0;
                         }
