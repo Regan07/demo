@@ -16,6 +16,7 @@ namespace Avalia.Urdal.API.Services
         private readonly ISharePointFolderNames _sharePointFolderNames;
         private readonly IDBRepository<SharePointSetting> _sharePointSettingRepository;
         private readonly IDBRepository<Customer> _customerRepository;
+        private readonly IDBRepository<Contact> _contactRepository;
         private readonly IDBRepository<EquipmentModel> _equipmentModelRepository;
         private readonly IDBRepository<Building> _buildingsRepository;
         private readonly IDBRepository<Order> _ordersRepository;
@@ -36,6 +37,7 @@ namespace Avalia.Urdal.API.Services
             ISharePointFolderNames sharePointFolderNames,
             IDBRepository<SharePointSetting> sharePointSettingRepository,
             IDBRepository<Customer> customerRepository,
+            IDBRepository<Contact> contactRepository,
             IDBRepository<EquipmentModel> equipmentModelRepository,
             IDBRepository<Building> buildingsRepository,
             IDBRepository<Order> ordersRepository,
@@ -56,6 +58,7 @@ namespace Avalia.Urdal.API.Services
             _sharePointSettingRepository = sharePointSettingRepository;
 
             _customerRepository = customerRepository;
+            _contactRepository = contactRepository;
             _equipmentModelRepository = equipmentModelRepository;
             _buildingsRepository = buildingsRepository;
             _ordersRepository = ordersRepository;
@@ -222,7 +225,77 @@ namespace Avalia.Urdal.API.Services
                 case 2: //Order
                     {
                         var obj = _ordersRepository.GetSingle(x => x.Id == recordId);
-                        if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
+                        if (obj != null)
+                        {
+                            moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
+                            
+                            // cusotmer
+                            string customerName = string.Empty;
+                            if (obj.CustomerId > 0)
+                            {
+                                var customerObj = _customerRepository.GetSingle(x => x.Id == obj.CustomerId);
+                                if (customerObj != null)
+                                {
+                                    customerName = customerObj.Name;
+                                }
+                            }
+                            moduleFieldValues["customer"] = customerName;
+
+                            // contact
+                            string contactName = string.Empty;
+                            if (obj.Contact_Id > 0)
+                            {
+                                var contactObj = _contactRepository.GetSingle(x => x.Id == obj.Contact_Id);
+                                if (contactObj != null)
+                                {
+                                    contactName = $"{contactObj.FirstName} {contactObj.LastName}";
+                                }
+                            }
+                            moduleFieldValues["contact"] = contactName;
+
+                            // responsible
+                            string responsibleName = string.Empty;
+                            if (obj.Responsible_Id > 0)
+                            {
+                                var responsibleObj = _usersRepo.GetSingle(x => x.Id == obj.Responsible_Id);
+                                if (responsibleObj != null)
+                                {
+                                    responsibleName = responsibleObj.Name;
+                                }
+                            }
+                            moduleFieldValues["responsible"] = responsibleName;
+
+                            // participants
+                            var orderParticipants = new List<int>();
+                            string participantNamesString = string.Empty;
+                            if (!string.IsNullOrEmpty(obj.Participant))
+                            {
+                                try
+                                {
+                                    orderParticipants = JsonConvert.DeserializeObject<List<int>>(obj.Participant);
+                                }
+                                catch
+                                {
+                                    orderParticipants = new List<int>();
+                                }
+                                if (orderParticipants != null && orderParticipants.Count > 0)
+                                {
+                                    var participantList = _usersRepo.GetMultiple(x => orderParticipants.Contains(x.Id));
+                                    if (participantList.Count > 0)
+                                    {
+                                        var participantNamesList = new List<string>();
+                                        foreach(var participant in participantList)
+                                        {
+                                            participantNamesList.Add(participant.Name);
+                                        }
+                                        participantNamesString = String.Join(", ", participantNamesList.ToArray());
+                                    }
+                                }
+                            }
+                            moduleFieldValues["participants"] = participantNamesString;
+
+
+                        }
                     }
                     break;
                 case 3: //Equipment

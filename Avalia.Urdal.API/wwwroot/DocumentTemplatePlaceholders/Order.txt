@@ -8,7 +8,7 @@
 {"title":"Heading","name":"Heading"},
 {"title":"Utført","name":"Tasks_Performed"},
 {"title":"Kunde","name":"customer"},
-{"title":"Adresse","name":"building"},
+{"title":"Adresse","name":"address"},
 {"title":"Ansvarlig","name":"responsible"},
 {"title":"Deltakere","name":"participants"},
 {"title":"Kontakt","name":"contact"},
