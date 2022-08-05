@@ -1414,7 +1414,7 @@ namespace Avalia.Urdal.API.Services
                                 // Check if customer isprivatecustomer
                                 var customerObj = _customersRepository.GetSingle(x => x.Id == orderObj.CustomerId);
                                 if (customerObj != null && customerObj.IsPrivateCustomer == true) {
-                                    orderProduct.Price = productObj.SalePrice + ((productObj.SalePrice * (float)productObj.InsuranceRate) / 100);
+                                    orderProduct.Price = productObj.SalesPrice + ((productObj.SalesPrice * (float)productObj.InsuranceRate) / 100);
                                 }
                             }
                         }
