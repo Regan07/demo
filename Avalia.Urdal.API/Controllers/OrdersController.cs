@@ -38,11 +38,12 @@ namespace Avalia.Urdal.API.Controllers
     [ApiController]
     public class OrdersController : ControllerBase
     {
-        private readonly IDBRepository<Order> _dBRepository;
         private readonly IAuthServices _authServices;
         private readonly IConfiguration _configuration;
         private readonly IChecklistApiConfiguration _checklistApiConfiguration;
 
+        private readonly IDBRepository<Order> _dBRepository;
+        private readonly IDBRepository<Project> _projectRepository;
         private readonly IDBRepository<Product> _productRepo;
         private readonly IDBRepository<Hour> _hoursRepo;
         private readonly IDBRepository<WorkType> _workTypesRepository;
@@ -58,6 +59,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<OrderEquipment> _orderEquipmentsRepository;
         private readonly IDBRepository<OrderBuilding> _orderBuildingsRepository;
         private readonly IDBRepository<OrderParticipantStatu> _orderParticipantStatusRepository;
+        private readonly IDBRepository<SystemConfiguration> _systemConfigRepository;
         private readonly IOrderOverviewServices _orderOverviewServices;
         private readonly ISyncForIntegrations _syncForIntegrations;
         private readonly ISharePointFolderServices _sharePointFolderServices;
@@ -65,10 +67,12 @@ namespace Avalia.Urdal.API.Controllers
         private readonly ISmtpMailboxServices _smtpMailboxServices;
         private int userId = 0;
         public OrdersController(IDBRepository<Order> dBRepository,
+            IConfiguration configuration,
+            IChecklistApiConfiguration checklistApiConfiguration,
+            IAuthServices authServices,
+            IDBRepository<Project> projectRepository,
             IDBRepository<Product> productRepo,
             IDBRepository<Hour> hoursRepo,
-            IConfiguration configuration,
-            IAuthServices authServices,
             IDBRepository<WorkType> workTypesRepository,
             IDBRepository<InvoiceItem> invoiceItemRepository,
             IDBRepository<Invoice> invoiceRepository,
@@ -81,15 +85,17 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<OrderStatusNotification> orderStatusRepository,
             IDBRepository<CheckList> checklistRepository,
             IDBRepository<OrderChecklist> orderChecklistRepository,
-            ISharePointFolderServices sharePointFolderServices,
-            IChecklistApiConfiguration checklistApiConfiguration,
             IDBRepository<OrderParticipantStatu> orderParticipantStatusRepository,
+            IDBRepository<SystemConfiguration> systemConfigRepository,
+            ISharePointFolderServices sharePointFolderServices,
             ISyncForIntegrations syncForIntegrations,
             ICommonSettingService commonSettingService,
             IOrderOverviewServices orderOverviewServices,
             ISmtpMailboxServices smtpMailboxServices
            )
         {
+            _projectRepository = projectRepository;
+            _systemConfigRepository = systemConfigRepository;
             _orderEquipmentsRepository = orderEquipmentsRepository;
             _orderBuildingsRepository = orderBuildingsRepository;
             _orderOverviewServices = orderOverviewServices;
@@ -111,6 +117,7 @@ namespace Avalia.Urdal.API.Controllers
             _checklistApiConfiguration = checklistApiConfiguration;
             _orderOverviewRepository = orderOverviewRepository;
             _orderParticipantStatusRepository = orderParticipantStatusRepository;
+            _systemConfigRepository = systemConfigRepository;
             _syncForIntegrations = syncForIntegrations;
             _smtpMailboxServices = smtpMailboxServices;
             userId = _authServices.GetUserId();
@@ -586,7 +593,7 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
-        public ActionResult<Order> Post(Order obj, int equipment_id, int building_id)
+        public ActionResult<Order> Post(Order obj, int equipment_id, int building_id, bool isorderfromproject, bool isfromequipmentrental)
         {
             // remove tripletex reference from new orders
             obj.Tripletex_Id = null;
@@ -661,6 +668,22 @@ namespace Avalia.Urdal.API.Controllers
 
             obj = _syncForIntegrations.On_OrderCreate(obj);
 
+            if (isorderfromproject && obj.Project_Id != null && obj.Project_Id > 0)
+            {
+                var projectObj = _projectRepository.GetSingle(x => x.Id == obj.Project_Id);
+                if (projectObj != null)
+                {
+                    obj.HoursEstimation = projectObj.HoursEstimation;
+                    obj.HoursNotifyPercentage = projectObj.HoursNotifyPercentage;
+                    obj.NotifyWhenHoursReach = projectObj.NotifyWhenHoursReach;
+
+                    obj.SumEstimation = projectObj.SumEstimation;
+                    obj.SumNotifyPercentage = projectObj.SumNotifyPercentage;
+                    obj.NotifyWhenSumReach = projectObj.NotifyWhenSumReach;
+                }
+            }
+
+
             var newObj = _dBRepository.Add(obj);
 
             if (equipment_id != null && equipment_id > 0)
@@ -673,7 +696,7 @@ namespace Avalia.Urdal.API.Controllers
 
                 //include the equipment products to orderoverview
                 var allProducts = _productRepo.GetAll();
-                _orderOverviewServices.AddProductsToOrderFromEquipment(equipment_id, newObj.Id, allProducts, userId);
+                _orderOverviewServices.AddProductsToOrderFromEquipment(equipment_id, newObj.Id, allProducts, userId, isfromequipmentrental);
             }
 
             if (building_id != null && building_id > 0)
@@ -763,12 +786,14 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("create_orders_from_equipment")]
-        public ActionResult<int> CreateOrders(
+        public ActionResult<List<int>> CreateOrders(
             [FromServices] IDBRepository<Equipment> equipmentsRepository,
             [FromServices] IDBRepository<OrderType> orderTypesRepository,
             [FromServices] IDBRepository<Customer> customerRepository,
+            [FromServices] IDBRepository<CustomerAddress> customerAddressRepository,
             [FromServices] IDBRepository<OrderCategory> orderCategoryRepository,
             [FromServices] IDBRepository<OrderEquipment> orderEquipmentsRepository,
+            [FromServices] IDBRepository<OrderBuilding> orderBuildingRepository,
             [FromServices] IOrderOverviewServices orderOverviewServices,
             [FromBody] List<int> equipment_ids, bool include_equipment_products
             )
@@ -802,7 +827,31 @@ namespace Avalia.Urdal.API.Controllers
                             var customerObj = allCustomers.Find(x => x.Id == obj.CustomerId);
                             if (customerObj != null)
                             {
-                                obj.Address = customerObj.Address;
+                                if (string.IsNullOrEmpty(customerObj.Address))
+                                {
+                                    var customerAddresses = customerAddressRepository.GetMultiple(x => x.Customer_Id == customerObj.Id);
+                                    if (customerAddresses != null && customerAddresses.Count() > 0)
+                                    {
+                                        var defaultAddress = customerAddresses.FirstOrDefault(x => x.IsDefault != null && (bool)x.IsDefault);
+                                        if (defaultAddress == null)
+                                        {
+                                            defaultAddress = customerAddresses.FirstOrDefault();
+                                        }
+                                        if (defaultAddress != null)
+                                        {
+                                            var addressProps = new List<string>() { defaultAddress.Address1, defaultAddress.Address2, defaultAddress.City, defaultAddress.PostCode };
+                                            addressProps = addressProps.FindAll(x => !string.IsNullOrEmpty(x));
+                                            obj.Address = String.Join(", ", addressProps.ToArray());
+                                        }
+                                    }
+                                }
+                                else
+                                {
+                                    var addressProps = new List<string>() { customerObj.Address, customerObj.City, customerObj.PostCode };
+                                    addressProps = addressProps.FindAll(x => !string.IsNullOrEmpty(x));
+                                    obj.Address = String.Join(", ", addressProps.ToArray());
+                                }
+
                                 obj.CustomerPhone = customerObj.Phone;
                                 obj.CustomerEmail = customerObj.Email;
                             }
@@ -900,6 +949,15 @@ namespace Avalia.Urdal.API.Controllers
                     orderEquipment.Equipment_Id = equipment.Id;
                     orderEquipmentsRepository.Add(orderEquipment);
 
+                    //add orderfacilityaddress relation
+                    if (equipment.Building_Id != null && equipment.Building_Id != 0)
+                    {
+                        OrderBuilding building = new OrderBuilding();
+                        building.Order_Id = newObj.Id;
+                        building.Building_Id = (int)equipment.Building_Id;
+                        orderBuildingRepository.Add(building);
+                    }
+
                     if (include_equipment_products)
                     {
                         //include the equipment products to orderoverview
@@ -909,14 +967,15 @@ namespace Avalia.Urdal.API.Controllers
             }
             if (createdOrderIds != null && createdOrderIds.Count > 0)
             {
-                return createdOrderIds[0];
+                // return createdOrderIds[0];
+                return createdOrderIds;
             }
             if (createdOrders != null && createdOrders.Count > 0)
             {
                 // create default checklists
                 Task.Run(() => createDefaultChecklists(createdOrders));
             }
-            return 0;
+            return createdOrderIds;
         }
 
         [HttpPost]
@@ -953,7 +1012,7 @@ namespace Avalia.Urdal.API.Controllers
                     obj.ProjectLead_Id = _authServices.GetUserId();
 
                     var _mainCustomer = customerBuildingRepository.GetMultiple(x => x.Building_Id == item.Id && x.IsMainContact == true).FirstOrDefault();
-                    if(_mainCustomer == null)
+                    if (_mainCustomer == null)
                     {
                         _mainCustomer = customerBuildingRepository.GetMultiple(x => x.Building_Id == item.Id).FirstOrDefault();
                     }
@@ -1123,7 +1182,7 @@ namespace Avalia.Urdal.API.Controllers
                         item.StartAt = null;
                         item.EndAt = null;
                         item.Id = 0;
-                        Post(item, 0, 0);
+                        Post(item, 0, 0, false, false);
                     }
                     return new ResultBase { status = true, errorCode = (int)HttpStatusCode.OK };
                 }
@@ -1142,7 +1201,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPut("{id}")]
         public ActionResult<Order> Put(
             [FromServices] IDBRepository<ResourcePlanning> resourcePlanningRepository,
-            int id, Order order)
+            int id, Order order, bool isfromequipmentrental)
         {
             var obj = _dBRepository.GetSingle(x => x.Id == id);
 
@@ -1311,7 +1370,7 @@ namespace Avalia.Urdal.API.Controllers
                         var resourcePlans = resourcePlanningRepository.GetMultiple(x => x.OrderId == updatedObj.Id);
                         if (resourcePlans != null && resourcePlans.Count > 0)
                         {
-                            foreach(var resourcePlan in resourcePlans)
+                            foreach (var resourcePlan in resourcePlans)
                             {
                                 resourcePlan.StartAt = updatedObj.StartAt;
                                 resourcePlan.EndAt = updatedObj.EndAt;
@@ -1328,7 +1387,15 @@ namespace Avalia.Urdal.API.Controllers
 
                 //participant states in seperate table
                 Task.Run(() => manageParticipantStates(newObj));
-
+                // 
+                if (isfromequipmentrental)
+                {
+                    var orderEquipmentFirstRecord = _orderEquipmentsRepository.GetSingle(x => x.Order_Id == order.Id);
+                    if (orderEquipmentFirstRecord != null)
+                    {
+                        _orderOverviewServices.UpdateOverViewItems(order.Id, orderEquipmentFirstRecord.Equipment_Id, isfromequipmentrental);
+                    }
+                }
                 return newObj;
             }
             else
@@ -1349,10 +1416,11 @@ namespace Avalia.Urdal.API.Controllers
                     foreach (var item in existingRecords)
                     {
                         item.IsMainOrder = item.Id == order_id ? true : false;
-                    
+
                         _dBRepository.Update(item);
                     }
-                } else
+                }
+                else
                 {
                     var oldObj = existingRecords.Find(x => x.Id == order_id);
                     if (oldObj != null)
@@ -1761,11 +1829,11 @@ namespace Avalia.Urdal.API.Controllers
                         var defaultChecklists = new List<CheckList>();
 
                         foreach (var checklist in allChecklists)
-                        { 
+                        {
                             if (!string.IsNullOrEmpty(checklist.ChecklistDefaultIds))
                             {
                                 var parsedDefaultIds = JsonConvert.DeserializeObject<List<int>>(checklist.ChecklistDefaultIds);
-                                if(parsedDefaultIds != null && parsedDefaultIds.Count > 0 && parsedDefaultIds.Contains(order.ChecklistDefaultId ?? 0))
+                                if (parsedDefaultIds != null && parsedDefaultIds.Count > 0 && parsedDefaultIds.Contains(order.ChecklistDefaultId ?? 0))
                                 {
                                     defaultChecklists.Add(checklist);
                                 }
@@ -1911,9 +1979,22 @@ namespace Avalia.Urdal.API.Controllers
         private List<OrderReportResult> GetReportResult(OrderReportRequestModel request)
         {
             List<OrderReportResult> results = new List<OrderReportResult>();
+
+            //var getAllOrderProducts = _orderProductRepo.GetAll();
             var getAllOrders = _dBRepository.GetAll();
             var getAllProducts = _productRepo.GetAll();
             var commanSetting = _commonSettingService.Get();
+            var getAllHours = _hoursRepo.GetAll();
+            var workTypes = _workTypesRepository.GetAll();
+            var allInvoices = _invoiceRepository.GetAll();
+            var allInvoiceItems = _invoiceItemRepository.GetAll();
+            var allCustomers = _customerRepository.GetAll();
+            var productTaxes = _productTaxRepository.GetAll();
+            var orderOverviewItems = _orderOverviewRepository.GetAll();
+            var allUsers = _usersRepository.GetAll();
+            var systemConfig = _systemConfigRepository.GetSingle(x => x.Id > 0);
+            bool getHourCostFromEmployee = systemConfig != null ? systemConfig.Get_Hour_Cost_From_Employee : false;
+
             if (request != null)
             {
                 if (request.Project_Id != null && request.Project_Id != 0)
@@ -1972,15 +2053,6 @@ namespace Avalia.Urdal.API.Controllers
                     getAllOrders = getAllOrders.Where(x => x.Created_By == request.CreatedBy).ToList();
                 }
             }
-            //var getAllOrderProducts = _orderProductRepo.GetAll();
-            var getAllHours = _hoursRepo.GetAll();
-            var workTypes = _workTypesRepository.GetAll();
-            var allInvoices = _invoiceRepository.GetAll();
-            var allInvoiceItems = _invoiceItemRepository.GetAll();
-            var allCustomers = _customerRepository.GetAll();
-            var productTaxes = _productTaxRepository.GetAll();
-            var orderOverviewItems = _orderOverviewRepository.GetAll();
-            var allUsers = _usersRepository.GetAll();
 
             if (getAllOrders != null)
             {
@@ -2096,22 +2168,29 @@ namespace Avalia.Urdal.API.Controllers
                             reportItem.TotalHours += getHours;
 
                             decimal workTypeCost = 0;
-                            if(order.IsHourlyBased != null && (bool)order.IsHourlyBased)
+                            if (order.IsHourlyBased == true)
                             {
                                 workTypeCost = order.HourCostPrice != null ? (decimal)order.HourCostPrice : 0;
                             }
                             else
                             {
-                                if (hour.Work_Id != null)
+                                if (getHourCostFromEmployee)
                                 {
-                                    var workTypeObj = workTypes.FirstOrDefault(x => x.Id == hour.Work_Id);
-                                    if (workTypeObj != null && workTypeObj.Price != null)
+                                    var hourUserObj = allUsers.Find(x => x.Id == hour.User_Id);
+                                    workTypeCost = hourUserObj != null && hourUserObj.Cost_Per_Hour != null ? (decimal)hourUserObj.Cost_Per_Hour : 0;
+                                } else
+                                {
+                                    if (hour.Work_Id != null)
                                     {
-                                        workTypeCost = (decimal)workTypeObj.Price;
+                                        var workTypeObj = workTypes.FirstOrDefault(x => x.Id == hour.Work_Id);
+                                        if (workTypeObj != null && workTypeObj.Price != null)
+                                        {
+                                            workTypeCost = (decimal)workTypeObj.Price;
+                                        }
                                     }
                                 }
                             }
-                           
+
                             reportItem.HoursCost += getHours * workTypeCost;
                             decimal uninvoicedCost = 0;
                             decimal uninvoicedQty = 0;

@@ -100,8 +100,21 @@ namespace Avalia.Urdal.API.Controllers
             var obj = _dBRepository.GetSingle(x => x.Id == id);
             if (obj != null)
             {
-                
+                bool? isDefaultOnExist = obj.IsDefault;
                 var newObj = _dBRepository.Update(obj, parameters);
+
+                if (isDefaultOnExist != true && newObj.IsDefault == true)
+                {
+                    var customerObj = _customersRepository.GetSingle(x => x.Id == newObj.Customer_Id);
+                    if (customerObj != null)
+                    {
+                        customerObj.Address = newObj.Address1;
+                        customerObj.PostCode = newObj.PostCode;
+                        customerObj.City = newObj.City;
+
+                        _customersRepository.Update(customerObj);
+                    }
+                }
 
                 UpdateDefaultListItem(newObj);
 
