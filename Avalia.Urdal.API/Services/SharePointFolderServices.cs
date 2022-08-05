@@ -28,6 +28,8 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Offer> _offersRepo;
         private readonly IDBRepository<Project> _projectsRepo;
         private readonly IDBRepository<Event> _eventsRepo;
+        private readonly IDBRepository<Product> _productsRepository;
+        private readonly IDBRepository<WarehouseOrder> _warehouseOrderRepository;
         private readonly IDBRepository<EnabledIntegration> _enabledIntegrationsRepository;
 
         private int userId = 0;
@@ -49,6 +51,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Project> projectsRepo,
             IDBRepository<ToDo> todoRepo,
             IDBRepository<Event> eventsRepo,
+            IDBRepository<Product> productsRepository,
+            IDBRepository<WarehouseOrder> warehouseOrderRepository,
             IDBRepository<EnabledIntegration> enabledIntegrationsRepository
             )
         {
@@ -70,6 +74,8 @@ namespace Avalia.Urdal.API.Services
             _projectsRepo = projectsRepo;
             _eventsRepo = eventsRepo;
             _todoRepo = todoRepo;
+            _productsRepository = productsRepository;
+            _warehouseOrderRepository = warehouseOrderRepository;
             _enabledIntegrationsRepository = enabledIntegrationsRepository;
 
             userId = _authServices.GetUserId();
@@ -82,7 +88,7 @@ namespace Avalia.Urdal.API.Services
             {
                 case 1: //Customer
                     {
-                        var obj = _customerRepository.GetSingle(x => x.Id == recordId);
+                        var obj = _customerRepository.GetById(recordId);
                         if (obj != null)
                         {
                             obj = SyncCustomerFolder(obj);
@@ -93,7 +99,7 @@ namespace Avalia.Urdal.API.Services
                     break;
                 case 2: //Order
                     {
-                        var obj = _ordersRepository.GetSingle(x => x.Id == recordId);
+                        var obj = _ordersRepository.GetById(recordId);
                         if (obj != null)
                         {
                             obj = SyncOrderFolder(obj);
@@ -104,7 +110,7 @@ namespace Avalia.Urdal.API.Services
                     break;
                 case 3: //Equipment
                     {
-                        var obj = _equipmentRepo.GetSingle(x => x.Id == recordId);
+                        var obj = _equipmentRepo.GetById(recordId);
                         if (obj != null)
                         {
                             obj = SyncEquipmentFolder(obj);
@@ -115,7 +121,7 @@ namespace Avalia.Urdal.API.Services
                     break;
                 case 4://Offer
                     {
-                        var obj = _offersRepo.GetSingle(x => x.Id == recordId);
+                        var obj = _offersRepo.GetById(recordId);
                         if (obj != null)
                         {
                             obj = SyncOfferFolder(obj);
@@ -126,7 +132,7 @@ namespace Avalia.Urdal.API.Services
                     break;
                 case 5://Project
                     {
-                        var obj = _projectsRepo.GetSingle(x => x.Id == recordId);
+                        var obj = _projectsRepo.GetById(recordId);
                         if (obj != null)
                         {
                             obj = SyncProjectFolder(obj);
@@ -137,7 +143,7 @@ namespace Avalia.Urdal.API.Services
                     break;
                 case 6: //Employee
                     {
-                        var obj = _usersRepo.GetSingle(x => x.Id == recordId);
+                        var obj = _usersRepo.GetById(recordId);
                         if (obj != null)
                         {
                             obj = SyncEmployeeFolder(obj);
@@ -148,7 +154,7 @@ namespace Avalia.Urdal.API.Services
                     break;
                 case 7: //Building
                     {
-                        var obj = _buildingsRepository.GetSingle(x => x.Id == recordId);
+                        var obj = _buildingsRepository.GetById(recordId);
                         if (obj != null)
                         {
                             obj = SyncBuildingFolder(obj);
@@ -159,7 +165,7 @@ namespace Avalia.Urdal.API.Services
                     break;
                 case 8: //Event
                     {
-                        var obj = _eventsRepo.GetSingle(x => x.Id == recordId);
+                        var obj = _eventsRepo.GetById(recordId);
                         if (obj != null)
                         {
                             obj = SyncEventsFolder(obj);
@@ -170,7 +176,7 @@ namespace Avalia.Urdal.API.Services
                     break;
                 case 9: //ChemicalList
                     {
-                        var obj = _chemicalListRepo.GetSingle(x => x.Id == recordId);
+                        var obj = _chemicalListRepo.GetById(recordId);
                         if (obj != null)
                         {
                             obj = SyncChemicalListFolder(obj);
@@ -181,7 +187,7 @@ namespace Avalia.Urdal.API.Services
                     break;
                 case 10: //Expertise
                     {
-                        var obj = _expertiseRepo.GetSingle(x => x.Id == recordId);
+                        var obj = _expertiseRepo.GetById(recordId);
                         if (obj != null)
                         {
                             obj = SyncExpertiseFolder(obj);
@@ -197,11 +203,33 @@ namespace Avalia.Urdal.API.Services
                     break;
                 case 12: //Task
                     {
-                        var obj = _todoRepo.GetSingle(x => x.Id == recordId);
+                        var obj = _todoRepo.GetById(recordId);
                         if (obj != null)
                         {
                             obj = SyncTodoFolder(obj);
                             _todoRepo.Update(obj);
+                            folderId = obj.SharePoint_Id;
+                        }
+                    }
+                    break;
+                case 13: //Product
+                    {
+                        var obj = _productsRepository.GetById(recordId);
+                        if (obj != null)
+                        {
+                            obj = SyncProductFolder(obj);
+                            _productsRepository.Update(obj);
+                            folderId = obj.SharePoint_Id;
+                        }
+                    }
+                    break;
+                case 14: //Warehouse
+                    {
+                        var obj = _warehouseOrderRepository.GetById(recordId);
+                        if (obj != null)
+                        {
+                            obj = SyncSupplierOrderFolder(obj);
+                            _warehouseOrderRepository.Update(obj);
                             folderId = obj.SharePoint_Id;
                         }
                     }
@@ -218,13 +246,15 @@ namespace Avalia.Urdal.API.Services
             {
                 case 1: //Customer
                     {
-                        var obj = _customerRepository.GetSingle(x => x.Id == recordId);
+                        var obj = _customerRepository.GetById(recordId);
                         if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
                     }
                     break;
                 case 2: //Order
                     {
-                        var obj = _ordersRepository.GetSingle(x => x.Id == recordId);
+
+                        var obj = _ordersRepository.GetById(recordId);
+                     
                         if (obj != null)
                         {
                             moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
@@ -294,55 +324,54 @@ namespace Avalia.Urdal.API.Services
                             }
                             moduleFieldValues["participants"] = participantNamesString;
 
-
                         }
                     }
                     break;
                 case 3: //Equipment
                     {
-                        var obj = _equipmentRepo.GetSingle(x => x.Id == recordId);
+                        var obj = _equipmentRepo.GetById(recordId);
                         if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
                     }
                     break;
                 case 4://Offer
                     {
-                        var obj = _offersRepo.GetSingle(x => x.Id == recordId);
+                        var obj = _offersRepo.GetById(recordId);
                         if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
                     }
                     break;
                 case 5://Project
                     {
-                        var obj = _projectsRepo.GetSingle(x => x.Id == recordId);
+                        var obj = _projectsRepo.GetById(recordId);
                         if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
                     }
                     break;
                 case 6: //Employee
                     {
-                        var obj = _usersRepo.GetSingle(x => x.Id == recordId);
+                        var obj = _usersRepo.GetById(recordId);
                         if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
                     }
                     break;
                 case 7: //Building
                     {
-                        var obj = _buildingsRepository.GetSingle(x => x.Id == recordId);
+                        var obj = _buildingsRepository.GetById(recordId);
                         if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
                     }
                     break;
                 case 8: //Event
                     {
-                        var obj = _eventsRepo.GetSingle(x => x.Id == recordId);
+                        var obj = _eventsRepo.GetById(recordId);
                         if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
                     }
                     break;
                 case 9: //ChemicalList
                     {
-                        var obj = _chemicalListRepo.GetSingle(x => x.Id == recordId);
+                        var obj = _chemicalListRepo.GetById(recordId);
                         if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
                     }
                     break;
                 case 10: //Expertise
                     {
-                        var obj = _expertiseRepo.GetSingle(x => x.Id == recordId);
+                        var obj = _expertiseRepo.GetById(recordId);
                         if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
                     }
                     break;
@@ -352,7 +381,19 @@ namespace Avalia.Urdal.API.Services
                     break;
                 case 12: //Task
                     {
-                        var obj = _todoRepo.GetSingle(x => x.Id == recordId);
+                        var obj = _todoRepo.GetById(recordId);
+                        if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
+                    }
+                    break;
+                case 13: //Product
+                    {
+                        var obj = _productsRepository.GetById(recordId);
+                        if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
+                    }
+                    break;
+                case 14: //SupplierOrder
+                    {
+                        var obj = _warehouseOrderRepository.GetById(recordId);
                         if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
                     }
                     break;
@@ -689,6 +730,35 @@ namespace Avalia.Urdal.API.Services
             return obj;
         }
 
+        public Product SyncProductFolder(Product obj)
+        {
+            var folderObj = _sharePointGraphServices.GetFolder(obj.SharePoint_Id);
+            if (folderObj == null)
+            {
+                obj.SharePoint_Id = null;
+            }
+            if (string.IsNullOrEmpty(obj.SharePoint_Id))
+            {
+                string name = string.Empty;
+                if(!string.IsNullOrEmpty(obj.Number))
+                {
+                    name = $"{obj.Number}-{obj.Name}";
+                }
+                else
+                {
+                    name = obj.Name;
+                }
+                var moduleFolderId = getProductBaseFolder();
+                var sPFolder = _sharePointGraphServices.FindOrCreateFolder(moduleFolderId, name);
+                if (sPFolder != null)
+                {
+                    obj.SharePoint_Link = sPFolder.WebUrl;
+                    obj.SharePoint_Id = sPFolder.Id;
+                }
+            }
+            return obj;
+        }
+
         public Equipment SyncEquipmentFolder(Equipment obj)
         {
             if(obj.Building_Id != null)
@@ -907,7 +977,29 @@ namespace Avalia.Urdal.API.Services
                     _sharePointSettingRepository.Update(setting);
                 }
             }
-            return setting.Project_Base_Folder_Id; ;
+            return setting.Project_Base_Folder_Id;
+        }
+
+        public WarehouseOrder SyncSupplierOrderFolder(WarehouseOrder obj)
+        {
+            if (string.IsNullOrEmpty(obj.SharePoint_Id))
+            {
+                var customerObj = _customerRepository.GetById(obj.SupplierId);
+                if (customerObj != null)
+                {
+                    string name = obj.Number;
+                    var parentModule = SyncCustomerFolder(customerObj);//create it inside of Customer
+                    var moduleFolderId = parentModule.SharePoint_Id;
+                    var sPFolder = _sharePointGraphServices.FindOrCreateFolder(moduleFolderId, name);
+                    if (sPFolder != null)
+                    {
+                        obj.SharePoint_Link = sPFolder.WebUrl;
+                        obj.SharePoint_Id = sPFolder.Id;
+                    }
+                }
+
+            }
+            return obj;
         }
 
         private string getOfferBaseFolder()
@@ -1028,6 +1120,23 @@ namespace Avalia.Urdal.API.Services
                 }
             }
             var moduleFolderId = setting.Equipment_Base_Folder_Id;
+            return moduleFolderId;
+        }
+
+        private string getProductBaseFolder()
+        {
+            var setting = getSharepointSetting();
+
+            if (string.IsNullOrEmpty(setting.Product_Base_Folder_Id))
+            {
+                var sPFolder = _sharePointGraphServices.FindOrCreateFolder(null, _sharePointFolderNames.ProductFolder);
+                if (sPFolder != null)
+                {
+                    setting.Product_Base_Folder_Id = sPFolder.Id;
+                    _sharePointSettingRepository.Update(setting);
+                }
+            }
+            var moduleFolderId = setting.Product_Base_Folder_Id;
             return moduleFolderId;
         }
 

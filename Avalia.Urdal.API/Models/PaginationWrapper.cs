@@ -1,4 +1,5 @@
-﻿using System;
+﻿using Avalia.Urdal.DTO;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -7,70 +8,107 @@ namespace Avalia.Urdal.API.Models
 {
     public class PaginationWrapper
     {
-        public class PaginationResponse<T>
-        {
-            public List<T> items { get; set; }
-            public int total { get; set; }
-        }
+        
+    }
 
-        public class PaginationRequest
-        {
-            public bool descending { get; set; }
-            public int page { get; set; }
-            public int rowsPerPage { get; set; }
-            public string sortBy { get; set; }
-            public string search { get; set; }
-        }
+    public class PaginationResponse<T>
+    {
+        public List<T> items { get; set; }
+        public int total { get; set; }
+    }
 
-        public class BuildingPaginationRequest : PaginationRequest 
-        {
-            public DateTime? From_Date { get; set; }
-            public DateTime? To_Date { get; set; }
-            public int? ZipFrom { get; set; }
-            public int? ZipTo { get; set; }
-        }
+    public class PaginationRequest
+    {
+        public bool descending { get; set; }
+        public int page { get; set; }
+        public int rowsPerPage { get; set; }
+        public string sortBy { get; set; }
+        public string search { get; set; }
+    }
 
-        public class OrderPaginationRequest : PaginationRequest
-        {
-            public int CustomerId { get; set; }
-            public List<int> ResponsibleId { get; set; }
-            public int ProjectLeadId { get; set; }
-            public int TypeId { get; set; }
-            public List<int> Status { get; set; }
-            public int? ZipFrom { get; set; }
-            public int? ZipTo { get; set; }
-            public DateTime? DateFrom { get; set; }
-            public DateTime? DateTo { get; set; }
-        }
+    public class BuildingPaginationRequest : PaginationRequest
+    {
+        public DateTime? From_Date { get; set; }
+        public DateTime? To_Date { get; set; }
+        public int? ZipFrom { get; set; }
+        public int? ZipTo { get; set; }
+    }
 
-        public class ProductPaginationRequest : PaginationRequest
-        {
-            public int TypeId { get; set; }
-            public int GroupId { get; set; }
-            public int SupplierId { get; set; }
-        }
+    public class OrderPaginationRequest : PaginationRequest
+    {
+        public int CustomerId { get; set; }
+        public List<int> ResponsibleId { get; set; }
+        public int ProjectLeadId { get; set; }
+        public int TypeId { get; set; }
+        public List<int> Status { get; set; }
+        public int? ZipFrom { get; set; }
+        public int? ZipTo { get; set; }
+        public DateTime? DateFrom { get; set; }
+        public DateTime? DateTo { get; set; }
+        public List<int> Ids { get; set; }
+    }
 
-        public class EquipmentPaginationRequest : PaginationRequest
-        {
-            public int? Customer_Id { get; set; }
-            public int? Order_Id { get; set; }
-            public DateTime? From_Date { get; set; }
-            public DateTime? To_Date { get; set; }
-            public int? Building_Id { get; set; }
-            public bool? ServiceAgreement { get; set; }
-            public int? PlannedFilter { get; set; }//1-unplanned, 2-planned in 3 months
-            public int? ZipFrom { get; set; }
-            public int? ZipTo { get; set; }
-        }
-        public class ToDoPaginationRequest : PaginationRequest
-        {
-         
-        }
-        public class OfferPaginationRequest : PaginationRequest
-        {
-            public int CustomerId { get; set; }
-            public List<int> Status { get; set; }
-        }
+    public class ProductPaginationRequest : PaginationRequest
+    {
+        public int GroupId { get; set; }
+        public int WhatToShow { get; set; } //0=all, 1= packages , 2 =  products
+        public int MainSupplier { get; set; }
+        public int SubSupplier { get; set; }
+        public int Status { get; set; }
+    }
+
+    public class EquipmentPaginationRequest : PaginationRequest
+    {
+        public int? Customer_Id { get; set; }
+        public int? Order_Id { get; set; }
+        public DateTime? From_Date { get; set; }
+        public DateTime? To_Date { get; set; }
+        public int? Building_Id { get; set; }
+        public bool? ServiceAgreement { get; set; }
+        public int? PlannedFilter { get; set; }//1-unplanned, 2-planned in 3 months
+        public int? ZipFrom { get; set; }
+        public int? ZipTo { get; set; }
+    }
+    public class ToDoPaginationRequest : PaginationRequest
+    {
 
     }
+    public class OfferPaginationRequest : PaginationRequest
+    {
+        public int CustomerId { get; set; }
+        public List<int> Status { get; set; }
+    }
+
+    public class ProductBatchHistoryPaginationRequest : PaginationRequest
+    {
+        public int ProductId { get; set; }
+    }
+
+    public class WarehouseOrderPaginationResponse
+    {
+        public List<WarehouseOrderPaginationModel> Items { get; set; }
+        public int Total { get; set; }
+    }
+
+    public class StckPaginationResponse
+    {
+        public List<StockWrapper> Items { get; set; }
+        public int Total { get; set; }
+    }
+
+    public class WarehouseOrderPaginationRequest : PaginationRequest
+    {
+        public string type { get; set; }
+        public string status { get; set; }
+        public List<int> products { get; set; }
+        public List<int> ids { get; set; }
+    }
+
+    public class CCSheetPaginationRequest : PaginationRequest
+    {
+        public int CCSheetId { get; set; }
+        public int LocationId { get; set; }
+        public bool GetOnlyMismatching { get; set; }
+    }
+
 }

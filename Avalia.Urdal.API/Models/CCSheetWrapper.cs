@@ -1,0 +1,74 @@
+﻿using Avalia.Urdal.DAL.Models;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+
+namespace Avalia.Urdal.API.Models
+{
+    public class CCSheetWrapper
+    {
+        public int Id { get; set; }
+        public DateTime Date { get; set; }
+        public int WarehouseId { get; set; }
+        public string WarehouseName { get; set; }
+        public bool HavingConflict { get; set; }
+        public string Status { get; set; }
+        public int EditCount { get; set; }
+        public List<CCSheetItemModel> Stocks { get; set; }
+
+        public string Comments { get; set; }
+        public User ModifiedBy { get; set; }
+    }
+
+    public class CCSheetListModel : CCSheet
+    {
+        public double Total { get; set; }
+        public double Difference { get; set; }
+        public string WarehouseName { get; set; }
+        public decimal Counted { get; set; }
+        public double Total_Counted { get; set; }
+    }
+
+    public class CCSheetItemModel
+    {
+        public int Id { get; set; }
+        public int ProductId { get; set; }
+        public string BatchNumber { get; set; }
+        public string ProductNumber { get; set; }
+        public string ProductName { get; set; }
+        public bool ProductHasBatch { get; set; }
+        public string ProductUnit { get; set; }
+        public int LocationId { get; set; }
+        public string LocationName { get; set; }
+        public float OnStock { get; set; }
+        public float? Counted { get; set; }
+        public float? SalesPrice { get; set; }
+    }
+
+    public class CCSheetSaveModel
+    {
+        public int SheetId { get; set; }
+        public List<CCSheetItem> Stocks { get; set; }
+    }
+
+    public class CCSheetSaveCountedModel
+    {
+        public CCSheetItem CCSheetItem { get; set; }
+        public bool AllCounted { get; set; }
+    }
+
+    public class CreateAdjustmentOrderModel
+    {
+        public int CCSheetId { get; set; }
+        public WarehouseOrder Order { get; set; }
+        public List<WarehouseOrderItemsModel> OrderItems { get; set; }
+    }
+
+    public class SaveAdjustmentOrderModel
+    {
+        public int CCSheetId { get; set; }
+        public WarehouseOrder Order { get; set; }
+        public List<WarehouseOrderItemSaveModel> OrderItems { get; set; }
+    }
+}

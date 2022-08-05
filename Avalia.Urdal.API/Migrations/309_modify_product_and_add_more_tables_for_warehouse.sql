@@ -1,0 +1,27 @@
+﻿EXEC sp_RENAME 'Product.Short_Name' , 'ShortName', 'COLUMN'
+GO
+
+CREATE TABLE [dbo].[DiscountGroup](
+	[Id] [int] IDENTITY(1,1) NOT NULL,
+	[Group_Id] [int] NOT NULL,
+	[CustomerPriority_Id] [int] NOT NULL,
+	[Discount] [real] NOT NULL,
+ CONSTRAINT [PK_DiscountGroup] PRIMARY KEY CLUSTERED 
+(
+	[Id] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
+) ON [PRIMARY]
+GO
+
+CREATE TABLE [dbo].[GrossMargin](
+	[Id] [int] IDENTITY(1,1) NOT NULL,
+	[Group_Id] [int] NOT NULL,
+	[Supplier_Id] [int] NOT NULL,
+	[Gross_Margin] [real] NOT NULL,
+ CONSTRAINT [PK_GrossMargin] PRIMARY KEY CLUSTERED 
+(
+	[Id] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
+) ON [PRIMARY]
+GO
+
