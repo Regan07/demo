@@ -1376,6 +1376,8 @@ namespace Avalia.Urdal.API.Services
                         orderProduct.UserId = userId;
                         orderProduct.Supplier_Id = productObj.Supplier_Id;
                         orderProduct.Qty = 0;
+                        orderProduct.Earning_Percentage = orderObj.Earning_Percentage ?? 0;
+                        orderProduct.Discount = (decimal?)orderObj.Products_Discount ?? 0;
                         if (isFromEquipmentRental && orderObj != null)
                         {
                             if (orderObj.StartDate != null && orderObj.EndDate != null)
