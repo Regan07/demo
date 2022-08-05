@@ -12,9 +12,10 @@ namespace Avalia.Urdal.API.Services
 {
     public class SmsServices : ISmsServices
     {
-        public SmsServices()
+        private readonly IClickSendConfiguration _clickSendConfiguration;
+        public SmsServices(IClickSendConfiguration clickSendConfiguration)
         {
-            
+            _clickSendConfiguration = clickSendConfiguration;
         }
 
         public List<SmsViewModel> GetMessages(string phonenumber)
@@ -65,9 +66,9 @@ namespace Avalia.Urdal.API.Services
             string authToken = getAuthToken();
             ClickSendComposeSms composeSms = new ClickSendComposeSms();
             composeSms.body = model.SmsContent;
-            composeSms.source = "jakobsen";
-            composeSms.to = model.To;
-            composeSms.from = "Jakobsen";
+            composeSms.source = "Digitool";
+            composeSms.to = $"+{model.To}";
+            composeSms.from = "Digitool";
             var messages = new ClickSendComposeSmsArray();
             messages.messages = new List<ClickSendComposeSms> { composeSms };
             var response = MakePOSTORPUTRequest(url, authToken, messages);
@@ -82,15 +83,11 @@ namespace Avalia.Urdal.API.Services
 
         private string getAuthToken()
         {
-            /*var configuration = _configuration.GetSingle(x => x.Id != 0);
-            if (configuration == null)
+            if (_clickSendConfiguration == null || string.IsNullOrEmpty(_clickSendConfiguration.UserName) || string.IsNullOrEmpty(_clickSendConfiguration.Password))
             {
                 throw new Exception("No ClickSend configuration found!");
-            }*/
-            var username = ""; //  configuration.Username;
-            var password = ""; // configuration.Password;
-            var authToken = CommonHelper.Base64Encode($"{username}:{password}");
-            return authToken;
+            }
+            return CommonHelper.Base64Encode($"{_clickSendConfiguration.UserName}:{_clickSendConfiguration.Password}");
         }
 
         private string MakeGETRequest(string url, string authToken)

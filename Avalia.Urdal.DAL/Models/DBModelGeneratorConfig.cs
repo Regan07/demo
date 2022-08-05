@@ -434,6 +434,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Tripletex_Id { get; set; }
         public virtual string Tripletex_Url { get; set; }
         public virtual string Color { get; set; }
+        public virtual double? Cost_Per_Hour { get; set; }
     }
 
     /// <summary>
@@ -534,6 +535,12 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Tripletex_Url { get; set; }
         public virtual int? Contact_Id { get; set; }
         public virtual bool? HasSupplierInvoiceAutoImport { get; set; }
+        public virtual double? HoursEstimation { get; set; }
+        public virtual bool NotifyWhenHoursReach { get; set; }
+        public virtual decimal? HoursNotifyPercentage { get; set; }
+        public virtual double? SumEstimation { get; set; }
+        public virtual decimal? SumNotifyPercentage { get; set; }
+        public virtual bool NotifyWhenSumReach { get; set; }
     }
 
     /// <summary>
@@ -625,6 +632,9 @@ namespace Avalia.Urdal.DAL.Models
         public virtual float ExchangeRate { get; set; }
         public virtual DateTime ValidFrom { get; set; }
         public virtual DateTime? CreatedAt { get; set; }
+        public virtual bool? Equipment_As_Machine { get; set; }
+        public virtual bool Get_Hour_Cost_From_Employee { get; set; }
+        public virtual bool HasEquipmentRentals { get; set; }
     }
 
     /// <summary>
@@ -775,6 +785,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Building_Id { get; set; }
         public virtual int Contact_Id { get; set; }
         public virtual bool? IsMainContact { get; set; }
+        public virtual string UserRolesAccess { get; set; }
     }
 
     /// <summary>
@@ -811,6 +822,10 @@ namespace Avalia.Urdal.DAL.Models
     /// </summary>
     [Table("WarehouseAdjustOrder", Schema = "dbo")]
     public partial class WarehouseAdjustOrder
+    /// A class which represents the City table.
+    /// </summary>
+    [Table("City", Schema = "dbo")]
+    public partial class City
     {
         [Key]
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
@@ -823,6 +838,9 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? AdjustedOn { get; set; }
         public virtual float? CostPrice { get; set; }
         public virtual float? CostPriceNOK { get; set; }
+        public virtual string Post_Number { get; set; }
+        public virtual string Name { get; set; }
+        public virtual string Municipality { get; set; }
     }
 
     /// <summary>
@@ -1384,6 +1402,12 @@ namespace Avalia.Urdal.DAL.Models
         public virtual float? CostPrice { get; set; }
         public virtual float? CostPriceNOK { get; set; }
         public virtual int? CurrencyId { get; set; }
+        public virtual int? OrderType { get; set; }
+        public virtual string ByHourOrTime { get; set; }
+        public virtual string TimeValue { get; set; }
+        public virtual float? HourValue { get; set; }
+        public virtual string SmsContent { get; set; }
+        public virtual DateTime? LastNotificationSendAt { get; set; }
     }
 
     /// <summary>
@@ -1774,6 +1798,15 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsServiceAgreement { get; set; }
         public virtual DateTime? LastService { get; set; }
         public virtual DateTime? NextService { get; set; }
+        public virtual string Model_Details { get; set; }
+        public virtual int? Year { get; set; }
+        public virtual string Swl { get; set; }
+        public virtual int? Responsible_Id { get; set; }
+        public virtual bool? DeactivateNotification { get; set; }
+        public virtual string Location { get; set; }
+        public virtual int? CategoryId { get; set; }
+        public virtual int? UpdatedBy { get; set; }
+        public virtual bool AvailableForRental { get; set; }
     }
 
     /// <summary>
@@ -1883,6 +1916,10 @@ namespace Avalia.Urdal.DAL.Models
     /// </summary>
     [Table("DiscountGroup", Schema = "dbo")]
     public partial class DiscountGroup
+    /// A class which represents the EquipmentCategory table.
+    /// </summary>
+    [Table("EquipmentCategory", Schema = "dbo")]
+    public partial class EquipmentCategory
     {
         [Key]
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
@@ -1890,6 +1927,9 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Group_Id { get; set; }
         public virtual int CustomerPriority_Id { get; set; }
         public virtual float Discount { get; set; }
+        public virtual string Name { get; set; }
+        public virtual bool? IsActive { get; set; }
+        public virtual bool? IsDefault { get; set; }
     }
 
     /// <summary>
@@ -1905,6 +1945,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsActive { get; set; }
         public virtual bool? IsDefault { get; set; }
         public virtual int? Position { get; set; }
+        public virtual int? CategoryId { get; set; }
+
     }
 
     /// <summary>
@@ -2334,6 +2376,13 @@ namespace Avalia.Urdal.DAL.Models
         public virtual decimal? Hours_Earning_Percentage { get; set; }
         public virtual double? Hours_Discount { get; set; }
         public virtual double? Products_Discount { get; set; }
+        public virtual double? HoursEstimation { get; set; }
+        public virtual bool NotifyWhenHoursReach { get; set; }
+        public virtual decimal? HoursNotifyPercentage { get; set; }
+        public virtual double? SumEstimation { get; set; }
+        public virtual decimal? SumNotifyPercentage { get; set; }
+        public virtual bool NotifyWhenSumReach { get; set; }
+        public virtual string Internal_Comments { get; set; }
     }
 
     /// <summary>
@@ -2491,6 +2540,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Status { get; set; }
         public virtual bool? IsDefault { get; set; }
         public virtual bool? SetsEndDate { get; set; }
+        public virtual string UserRolesAccess { get; set; }
+        public virtual string Color { get; set; }
     }
 
     /// <summary>
@@ -2728,6 +2779,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual float? SalesPriceIncVat { get; set; }
         public virtual float? LeadTime { get; set; }
         public virtual string Type { get; set; }
+        public virtual decimal? InsuranceRate { get; set; }
     }
 
     /// <summary>

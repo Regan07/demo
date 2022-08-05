@@ -38,11 +38,13 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<OrderMaterialStockPickTrack> _orderMaterialStockPickTrackRepository;
         private readonly IDBRepository<WarehouseLocation> _warehouseLocationRepository;
         private readonly ILoggerManager _logger;
+        private readonly IDBRepository<SystemConfiguration> _systemConfigRepository;
 
         public OrderOverviewServices(
             IConfiguration configuration,
             IDBRepository<Order> ordersRepository,
             IDBRepository<Customer> customersRepository,
+            IDBRepository<SystemConfiguration> systemConfigRepository,
             IDBRepository<OrderProduct> orderProductsRepository,
             IDBRepository<Hour> hoursRepository,
             IDBRepository<Invoice> invoicesRepository,
@@ -61,6 +63,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<WarehouseLocation> warehouseLocationRepository,
             ILoggerManager logger)
         {
+            _systemConfigRepository = systemConfigRepository;
             _configuration = configuration;
             _ordersRepository = ordersRepository;
             _customersRepository = customersRepository;
@@ -117,6 +120,9 @@ namespace Avalia.Urdal.API.Services
             var orderProducts = _orderProductsRepository.GetMultiple(x => x.OrderId == order_id);
             var units = _unitsRepository.GetAll();
             var order = _ordersRepository.GetSingle(x => x.Id == order_id);
+            var systemConfig = _systemConfigRepository.GetSingle(x => x.Id > 0);
+            bool getHourCostFromEmployee = systemConfig != null ? systemConfig.Get_Hour_Cost_From_Employee : false;
+
             if (order == null)
             {
                 order = new Order();
@@ -264,14 +270,20 @@ namespace Avalia.Urdal.API.Services
                         productViewModel.To_Invoice = item.To_Invoice != null ? (decimal)item.To_Invoice : 0;
                         
                         
-                        if(order.IsHourlyBased != null && (bool)order.IsHourlyBased)
+                        if(order.IsHourlyBased == true)
                         {
                             productViewModel.Cost = order.HourCostPrice != null ? (decimal)order.HourCostPrice : 0;
                             productViewModel.Sale_Price = order.HourSalePrice != null ? (decimal)order.HourSalePrice : 0;
                         }
                         else
                         {
-                            productViewModel.Cost = workTypeObj.Price != null ? (decimal)workTypeObj.Price : 0;
+                            if (getHourCostFromEmployee)
+                            {
+                                productViewModel.Cost = userObj != null && userObj.Cost_Per_Hour != null ? (decimal)userObj.Cost_Per_Hour : 0;
+                            } else
+                            {
+                                productViewModel.Cost = workTypeObj.Price != null ? (decimal)workTypeObj.Price : 0;
+                            }
                             productViewModel.Sale_Price = workTypeObj.Sale_Price != null ? (decimal)workTypeObj.Sale_Price : 0;
                         }
                         productViewModel.Total_Cost = productViewModel.Amount * productViewModel.Cost;
@@ -525,6 +537,80 @@ namespace Avalia.Urdal.API.Services
             return results;
         }
 
+        public bool UpdateOverViewItems(int orderId, int equipmentId, bool isFromEquipmentRental)
+        {
+            var equipmentProduct = _equipmentProductsRepository.GetSingle(x => x.Equipment_Id == equipmentId);
+            List<OrderOverview> orderOverviews = new List<OrderOverview>();
+            bool isUpdated = false;
+            if (equipmentProduct != null)
+            {
+                var overviewItem = _orderOverviewRepository.GetSingle(x => x.Order_Id == orderId && x.Product_Id == equipmentProduct.ProductId && !(x.IsTaxRow ?? false));
+                if (overviewItem != null) orderOverviews.Add(overviewItem);
+            }
+            if (orderOverviews != null && orderOverviews.Count > 0)
+            {
+                foreach (var orderOverview in orderOverviews)
+                {
+                    var productObj = _productsRepository.GetSingle(x => x.Id == orderOverview.Product_Id);
+                    decimal productTax = 0;
+                    if (productObj != null) productTax = productObj.Tax ?? 0;
+
+                    orderOverview.Qty = (decimal)orderOverview.Qty;
+                    var orderObj = _ordersRepository.GetById(orderId);
+                    if (isFromEquipmentRental && orderObj != null)
+                    {
+                        if (orderObj.StartDate != null && orderObj.EndDate != null)
+                        {
+                            orderOverview.Qty = (decimal)((orderObj.EndDate.Value.Date - orderObj.StartDate.Value.Date).TotalDays + 1);
+                        }
+                    }
+                    orderOverview.Entered_Qty = orderOverview.Qty;
+                    orderOverview.To_Invoice = orderOverview.Qty;
+                    decimal salePrice = orderOverview.Base_Price ?? 0;
+                    decimal qty = orderOverview.Qty ?? 0;
+                    decimal vat = orderOverview.Vat ?? 0;
+                    if (vat != 0)
+                    {
+                        vat = vat / 100;
+                    }
+
+                    //new calculation from front-end logic
+                    var sumExVat = qty * salePrice * (1 - orderOverview.Discount / 100);
+                    if (orderOverview.Earning_Percentage != null && orderOverview.Earning_Percentage > 0)
+                    {
+                        sumExVat = sumExVat + ((sumExVat * orderOverview.Earning_Percentage) / 100);
+                    }
+                    var sumIncVat = sumExVat * (1 + vat);
+                    orderOverview.Sum_Ex_Vat = sumExVat;
+                    orderOverview.Price = sumIncVat;
+                    if (orderOverview.Cost != null)
+                    {
+                        orderOverview.DB = orderOverview.Sum_Ex_Vat - orderOverview.Cost;
+                    }
+                    if (orderOverview.DB != null)
+                    {
+                        if (sumExVat == 0)
+                        {
+                            sumExVat = 1;
+                        }
+                        orderOverview.DG = orderOverview.DB * 100 / sumExVat;
+                    }
+                    // orderOverview.Modified_On = DateTime.Now;
+                    // orderOverview.Modified_By = orderOverview.UserId;
+                    _orderOverviewRepository.Update(orderOverview);
+
+                    if (productTax > 0)
+                    {
+                        addOrUpdateProductTaxRow(orderOverview, productTax);
+                    }
+                    isUpdated = true;
+
+                }
+            }
+            return isUpdated;
+        }
+
+
         public void AddOrUpdateFromDrainFill(DrainFill orderProduct, string userInitial, int sysNr, string equipmentNumber, int orderId)
         {
             float filledQty = 0;
@@ -727,6 +813,9 @@ namespace Avalia.Urdal.API.Services
 
         public void AdddOrUpdateFromHour(List<Hour> hours)
         {
+            var systemConfig = _systemConfigRepository.GetSingle(x => x.Id > 0);
+            bool getHourCostFromEmployee = systemConfig != null ? systemConfig.Get_Hour_Cost_From_Employee : false;
+
             hours = hours.Where(x => x.Order_Id != null && x.Order_Id != 0).ToList();
             if (hours != null && hours.Count > 0)
             {
@@ -790,14 +879,20 @@ namespace Avalia.Urdal.API.Services
                             orderOverview.To_Invoice = hour.To_Invoice != null ? (decimal)hour.To_Invoice : 0;
                             orderOverview.Is_Hour_Or_UsedProduct = true;
 
-                            if(order.IsHourlyBased != null && (bool)order.IsHourlyBased)
+                            if(order.IsHourlyBased == true)
                             {
                                 orderOverview.Net_Price = order.HourCostPrice != null ? (decimal)order.HourCostPrice : 0;
                                 orderOverview.Base_Price = order.HourSalePrice != null ? (decimal)order.HourSalePrice : 0;
                             }
                             else
                             {
-                                orderOverview.Net_Price = workTypeObj.Price != null ? (decimal)workTypeObj.Price : 0;
+                                if (getHourCostFromEmployee)
+                                {
+                                    orderOverview.Net_Price = userObj != null && userObj.Cost_Per_Hour != null ? (decimal)userObj.Cost_Per_Hour : 0;
+                                } else
+                                {
+                                    orderOverview.Net_Price = workTypeObj.Price != null ? (decimal)workTypeObj.Price : 0;
+                                }
                                 orderOverview.Base_Price = workTypeObj.Sale_Price != null ? (decimal)workTypeObj.Sale_Price : 0;
                             }
                             
@@ -1285,10 +1380,11 @@ namespace Avalia.Urdal.API.Services
             return true;
         }
 
-        public void AddProductsToOrderFromEquipment(int equipmentId, int orderId, List<Product> allProducts, int userId)
+        public void AddProductsToOrderFromEquipment(int equipmentId, int orderId, List<Product> allProducts, int userId, bool isFromEquipmentRental)
         {
             var equipmentProducts = _equipmentProductsRepository.GetMultiple(x => x.Equipment_Id == equipmentId);
-            if(equipmentProducts != null && equipmentProducts.Count > 0)
+            var orderObj = _ordersRepository.GetSingle(x => x.Id == orderId);
+            if (equipmentProducts != null && equipmentProducts.Count > 0)
             {
                 List<OrderProduct> orderProducts = new List<OrderProduct>();
                 foreach (var equipmentProduct in equipmentProducts)
@@ -1304,7 +1400,29 @@ namespace Avalia.Urdal.API.Services
                         orderProduct.Price = productObj.SalesPrice;
                         orderProduct.UserId = userId;
                         orderProduct.Supplier_Id = productObj.Supplier_Id;
-                        orderProduct.Qty = equipmentProduct.Qty ?? 0;
+                        orderProduct.Qty = 0;
+                        orderProduct.Earning_Percentage = orderObj.Earning_Percentage ?? 0;
+                        orderProduct.Discount = (decimal?)orderObj.Products_Discount ?? 0;
+                        if (isFromEquipmentRental && orderObj != null)
+                        {
+                            if (orderObj.StartDate != null && orderObj.EndDate != null)
+                            {
+                                orderProduct.Qty = (float)((orderObj.EndDate.Value.Date - orderObj.StartDate.Value.Date).TotalDays + 1);
+                            }
+                            if (productObj.InsuranceRate != null && productObj.InsuranceRate > 0)
+                            {
+                                // Check if customer isprivatecustomer
+                                var customerObj = _customersRepository.GetSingle(x => x.Id == orderObj.CustomerId);
+                                if (customerObj != null && customerObj.IsPrivateCustomer == true) {
+                                    orderProduct.Price = productObj.SalePrice + ((productObj.SalePrice * (float)productObj.InsuranceRate) / 100);
+                                }
+                            }
+                        }
+                        else
+                        {
+                            orderProduct.Qty = equipmentProduct.Qty ?? 0;
+                        }
+
                         orderProduct.Comments = equipmentProduct.Comments;
 
                         orderProduct = _orderProductsRepository.Add(orderProduct);

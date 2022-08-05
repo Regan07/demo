@@ -16,6 +16,7 @@ namespace Avalia.Urdal.API.Services
         private readonly ISharePointFolderNames _sharePointFolderNames;
         private readonly IDBRepository<SharePointSetting> _sharePointSettingRepository;
         private readonly IDBRepository<Customer> _customerRepository;
+        private readonly IDBRepository<Contact> _contactRepository;
         private readonly IDBRepository<EquipmentModel> _equipmentModelRepository;
         private readonly IDBRepository<Building> _buildingsRepository;
         private readonly IDBRepository<Order> _ordersRepository;
@@ -38,6 +39,7 @@ namespace Avalia.Urdal.API.Services
             ISharePointFolderNames sharePointFolderNames,
             IDBRepository<SharePointSetting> sharePointSettingRepository,
             IDBRepository<Customer> customerRepository,
+            IDBRepository<Contact> contactRepository,
             IDBRepository<EquipmentModel> equipmentModelRepository,
             IDBRepository<Building> buildingsRepository,
             IDBRepository<Order> ordersRepository,
@@ -60,6 +62,7 @@ namespace Avalia.Urdal.API.Services
             _sharePointSettingRepository = sharePointSettingRepository;
 
             _customerRepository = customerRepository;
+            _contactRepository = contactRepository;
             _equipmentModelRepository = equipmentModelRepository;
             _buildingsRepository = buildingsRepository;
             _ordersRepository = ordersRepository;
@@ -249,8 +252,79 @@ namespace Avalia.Urdal.API.Services
                     break;
                 case 2: //Order
                     {
+
                         var obj = _ordersRepository.GetById(recordId);
-                        if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
+                     
+                        if (obj != null)
+                        {
+                            moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
+                            
+                            // cusotmer
+                            string customerName = string.Empty;
+                            if (obj.CustomerId > 0)
+                            {
+                                var customerObj = _customerRepository.GetSingle(x => x.Id == obj.CustomerId);
+                                if (customerObj != null)
+                                {
+                                    customerName = customerObj.Name;
+                                }
+                            }
+                            moduleFieldValues["customer"] = customerName;
+
+                            // contact
+                            string contactName = string.Empty;
+                            if (obj.Contact_Id > 0)
+                            {
+                                var contactObj = _contactRepository.GetSingle(x => x.Id == obj.Contact_Id);
+                                if (contactObj != null)
+                                {
+                                    contactName = $"{contactObj.FirstName} {contactObj.LastName}";
+                                }
+                            }
+                            moduleFieldValues["contact"] = contactName;
+
+                            // responsible
+                            string responsibleName = string.Empty;
+                            if (obj.Responsible_Id > 0)
+                            {
+                                var responsibleObj = _usersRepo.GetSingle(x => x.Id == obj.Responsible_Id);
+                                if (responsibleObj != null)
+                                {
+                                    responsibleName = responsibleObj.Name;
+                                }
+                            }
+                            moduleFieldValues["responsible"] = responsibleName;
+
+                            // participants
+                            var orderParticipants = new List<int>();
+                            string participantNamesString = string.Empty;
+                            if (!string.IsNullOrEmpty(obj.Participant))
+                            {
+                                try
+                                {
+                                    orderParticipants = JsonConvert.DeserializeObject<List<int>>(obj.Participant);
+                                }
+                                catch
+                                {
+                                    orderParticipants = new List<int>();
+                                }
+                                if (orderParticipants != null && orderParticipants.Count > 0)
+                                {
+                                    var participantList = _usersRepo.GetMultiple(x => orderParticipants.Contains(x.Id));
+                                    if (participantList.Count > 0)
+                                    {
+                                        var participantNamesList = new List<string>();
+                                        foreach(var participant in participantList)
+                                        {
+                                            participantNamesList.Add(participant.Name);
+                                        }
+                                        participantNamesString = String.Join(", ", participantNamesList.ToArray());
+                                    }
+                                }
+                            }
+                            moduleFieldValues["participants"] = participantNamesString;
+
+                        }
                     }
                     break;
                 case 3: //Equipment
@@ -453,10 +527,13 @@ namespace Avalia.Urdal.API.Services
                 return obj;
             }
             // Following logic added, to prevent issues while folder is deleted form sharepoint
-            var customerFolderObj = _sharePointGraphServices.GetFolder(obj.SharePoint_Id);
-            if (customerFolderObj == null)
-            {
-                obj.SharePoint_Id = null;
+            if (!string.IsNullOrEmpty(obj.SharePoint_Id))
+            { 
+                var customerFolderObj = _sharePointGraphServices.GetFolder(obj.SharePoint_Id);
+                if (customerFolderObj == null)
+                {
+                    obj.SharePoint_Id = null;
+                }
             }
 
             if (string.IsNullOrEmpty(obj.SharePoint_Id))
@@ -483,10 +560,13 @@ namespace Avalia.Urdal.API.Services
                 return obj;
             }
             // Following logic added, to prevent issues while folder is deleted form sharepoint
-            var employeeFolderObj = _sharePointGraphServices.GetFolder(obj.SharePoint_Id);
-            if (employeeFolderObj == null)
-            {
-                obj.SharePoint_Id = null;
+            if (!string.IsNullOrEmpty(obj.SharePoint_Id))
+            { 
+                var employeeFolderObj = _sharePointGraphServices.GetFolder(obj.SharePoint_Id);
+                if (employeeFolderObj == null)
+                {
+                    obj.SharePoint_Id = null;
+                }
             }
 
             if (string.IsNullOrEmpty(obj.SharePoint_Id))
@@ -509,10 +589,13 @@ namespace Avalia.Urdal.API.Services
                 return obj;
             }
             // Following logic added, to prevent issues while folder is deleted form sharepoint
-            var projectFolderObj = _sharePointGraphServices.GetFolder(obj.SharePoint_Id);
-            if (projectFolderObj == null)
-            {
-                obj.SharePoint_Id = null;
+            if (!string.IsNullOrEmpty(obj.SharePoint_Id))
+            { 
+                var projectFolderObj = _sharePointGraphServices.GetFolder(obj.SharePoint_Id);
+                if (projectFolderObj == null)
+                {
+                    obj.SharePoint_Id = null;
+                }
             }
 
             if (string.IsNullOrEmpty(obj.SharePoint_Id))
@@ -537,10 +620,13 @@ namespace Avalia.Urdal.API.Services
 
         public Event SyncEventsFolder(Event obj)
         {
-            var folderObj = _sharePointGraphServices.GetFolder(obj.SharePoint_Id);
-            if (folderObj == null)
-            {
-                obj.SharePoint_Id = null;
+            if (!string.IsNullOrEmpty(obj.SharePoint_Id))
+            { 
+                var folderObj = _sharePointGraphServices.GetFolder(obj.SharePoint_Id);
+                if (folderObj == null)
+                {
+                    obj.SharePoint_Id = null;
+                }
             }
             if (string.IsNullOrEmpty(obj.SharePoint_Id))
             {
@@ -561,11 +647,15 @@ namespace Avalia.Urdal.API.Services
         }
         public ChemicalList SyncChemicalListFolder(ChemicalList obj)
         {
-            var folderObj = _sharePointGraphServices.GetFolder(obj.SharePoint_Id);
-            if (folderObj == null)
+            if (!string.IsNullOrEmpty(obj.SharePoint_Id))
             {
-                obj.SharePoint_Id = null;
+                var folderObj = _sharePointGraphServices.GetFolder(obj.SharePoint_Id);
+                if (folderObj == null)
+                {
+                    obj.SharePoint_Id = null;
+                }
             }
+            
             if (string.IsNullOrEmpty(obj.SharePoint_Id))
             {
                 string name = string.Empty;
@@ -586,10 +676,13 @@ namespace Avalia.Urdal.API.Services
 
         public Expertise SyncExpertiseFolder(Expertise obj)
         {
-            var folderObj = _sharePointGraphServices.GetFolder(obj.SharePoint_Id);
-            if (folderObj == null)
+            if (!string.IsNullOrEmpty(obj.SharePoint_Id))
             {
-                obj.SharePoint_Id = null;
+                var folderObj = _sharePointGraphServices.GetFolder(obj.SharePoint_Id);
+                if (folderObj == null)
+                {
+                    obj.SharePoint_Id = null;
+                }
             }
             if (string.IsNullOrEmpty(obj.SharePoint_Id))
             {
@@ -611,10 +704,13 @@ namespace Avalia.Urdal.API.Services
 
         public ToDo SyncTodoFolder(ToDo obj)
         {
-            var folderObj = _sharePointGraphServices.GetFolder(obj.SharePoint_Id);
-            if (folderObj == null)
+            if (!string.IsNullOrEmpty(obj.SharePoint_Id))
             {
-                obj.SharePoint_Id = null;
+                var folderObj = _sharePointGraphServices.GetFolder(obj.SharePoint_Id);
+                if (folderObj == null)
+                {
+                    obj.SharePoint_Id = null;
+                }
             }
             if (string.IsNullOrEmpty(obj.SharePoint_Id))
             {
@@ -667,10 +763,13 @@ namespace Avalia.Urdal.API.Services
         {
             if(obj.Building_Id != null)
             {
-                var folderObj = _sharePointGraphServices.GetFolder(obj.SharePoint_Id);
-                if (folderObj == null)
+                if (!string.IsNullOrEmpty(obj.SharePoint_Id))
                 {
-                    obj.SharePoint_Id = null;
+                    var folderObj = _sharePointGraphServices.GetFolder(obj.SharePoint_Id);
+                    if (folderObj == null)
+                    {
+                        obj.SharePoint_Id = null;
+                    }
                 }
                 if (string.IsNullOrEmpty(obj.SharePoint_Id))
                 {
@@ -711,6 +810,14 @@ namespace Avalia.Urdal.API.Services
 
         public Building SyncBuildingFolder(Building obj)
         {
+            if (!string.IsNullOrEmpty(obj.SharePoint_Id))
+            {
+                var folderObj = _sharePointGraphServices.GetFolder(obj.SharePoint_Id);
+                if (folderObj == null)
+                {
+                    obj.SharePoint_Id = null;
+                }
+            }
             if (string.IsNullOrEmpty(obj.SharePoint_Id))
             {
                 string name = getFolderNameForBuilding(obj);
@@ -731,7 +838,6 @@ namespace Avalia.Urdal.API.Services
         {
             if(objs != null && objs.Count > 0)
             {
-                
                 List<string> folderNames = new List<string>();
                 foreach (var obj in objs)
                 {
@@ -947,24 +1053,6 @@ namespace Avalia.Urdal.API.Services
             return moduleFolderId;
         }
 
-        /*private string getTaskListFolder()
-        {
-            var setting = getSharepointSetting();
-
-            if (string.IsNullOrEmpty(setting.Ta))
-            {
-                var parentId = getHseBaseFolder();
-                var sPFolder = _sharePointGraphServices.FindOrCreateFolder(parentId, _sharePointFolderNames.ChemicalListFolder);
-                if (sPFolder != null)
-                {
-                    setting.ChemicalList_Base_Folder_Id = sPFolder.Id;
-                    _sharePointSettingRepository.Update(setting);
-                }
-            }
-            var moduleFolderId = setting.ChemicalList_Base_Folder_Id;
-            return moduleFolderId;
-        }*/
-
         private string getChemicalListFolder()
         {
             var setting = getSharepointSetting();
@@ -1054,11 +1142,7 @@ namespace Avalia.Urdal.API.Services
 
         private string getFacilityAddressBaseFolder()
         {
-            var setting = _sharePointSettingRepository.GetSingle(x => x.Id != 0);
-            if (setting == null)
-            {
-                throw new Exception("SharePoint setting is missing!");
-            }
+            var setting = getSharepointSetting();
 
             if (string.IsNullOrEmpty(setting.FacilityAddress_Base_Folder))
             {

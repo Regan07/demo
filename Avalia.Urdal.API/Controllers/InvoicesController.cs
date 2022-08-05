@@ -516,6 +516,17 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
+        [Route("export_as_excel")]
+        public ActionResult<string> ExportAsExcel(MultipleIntIds ids)
+        {
+            if (ids != null && ids.ids != null && ids.ids.Count > 0)
+            {
+                return Path.GetFileName(_invoiceServices.ExportInvoicesAsExcel(ids));
+            }
+            return NotFound();
+        }
+
+        [HttpPost]
         [Route("generate_ehf")]
         public ActionResult<InvoiceCompleteActionResult> GenerateEHF([FromServices] IDBProcedureRepository procedureRepo,
             [FromServices] IEHFServices iEHFServices,

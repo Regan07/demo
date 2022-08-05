@@ -17,6 +17,7 @@ namespace Avalia.Urdal.API.Models
     public class OrderEquipmentChecklist : EquipmentChecklistViewModel
     {
         public string Equipment_SharePoint_Id { get; set; }
+        public bool Is_User_Included_In_Order { get; set; }
     }
 
     public class EquipmentChecklistViewModel
