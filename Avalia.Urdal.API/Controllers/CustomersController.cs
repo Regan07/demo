@@ -57,29 +57,65 @@ namespace Avalia.Urdal.API.Controllers
 
 
         [HttpGet]
+        [Route("get_customer_default_address/{id}")]
+        public ActionResult<string> GetCustomerDefaultAddress(int id)
+        {
+            var addressString = string.Empty;
+            var customerObj = _dBRepository.GetSingle(x => x.Id == id);
+            if (customerObj != null)
+            {
+                if (string.IsNullOrEmpty(customerObj.Address))
+                {
+                    var customerAddresses = _customerAddressRepository.GetMultiple(x => x.Customer_Id == customerObj.Id);
+                    if (customerAddresses != null && customerAddresses.Count() > 0)
+                    {
+                        var defaultAddress = customerAddresses.FirstOrDefault(x => x.IsDefault != null && (bool)x.IsDefault);
+                        if (defaultAddress == null)
+                        {
+                            defaultAddress = customerAddresses.FirstOrDefault();
+                        }
+                        if (defaultAddress != null)
+                        {
+                            var addressProps = new List<string>() { defaultAddress.Address1, defaultAddress.Address2, defaultAddress.City, defaultAddress.PostCode };
+                            addressProps = addressProps.FindAll(x => !string.IsNullOrEmpty(x));
+                            addressString = String.Join(", ", addressProps.ToArray());
+                        }
+                    }
+                }
+                else
+                {
+                    var addressProps = new List<string>() { customerObj.Address, customerObj.City, customerObj.PostCode };
+                    addressProps = addressProps.FindAll(x => !string.IsNullOrEmpty(x));
+                    addressString = String.Join(", ", addressProps.ToArray());
+                }
+            }
+
+            return addressString;
+        }
+
+        [HttpGet]
         [Route("get_customers_with_default_address")]
         public ActionResult<List<Customer>> GetCustomersWithDefaultAddress()
         {
             var allCustomers = _dBRepository.GetMultiple(x => x.IsActive == true && (x.IsPrivateCustomer == true || x.IsCustomer == true));
             var allCustomerAddresses = _customerAddressRepository.GetAll();
-            foreach (var customer in allCustomers)
+            foreach(var customer in allCustomers)
             {
                 if (string.IsNullOrEmpty(customer.Address))
                 {
-                    if (string.IsNullOrEmpty(customer.Address))
+                    var customerAddresses = allCustomerAddresses.FindAll(x => x.Customer_Id == customer.Id);
+                    if (customerAddresses != null && customerAddresses.Count() > 0)
                     {
-                        var customerAddresses = allCustomerAddresses.FindAll(x => x.Customer_Id == customer.Id);
-                        if (customerAddresses != null && customerAddresses.Count() > 0)
+                        var defaultAddress = customerAddresses.FirstOrDefault(x => x.IsDefault != null && (bool)x.IsDefault);
+                        if (defaultAddress == null)
                         {
-                            var defaultAddress = customerAddresses.FirstOrDefault(x => x.IsDefault != null && (bool)x.IsDefault);
-                            if (defaultAddress == null)
-                            {
-                                defaultAddress = customerAddresses.FirstOrDefault();
-                            }
-                            if (defaultAddress != null)
-                            {
-                                customer.Address = defaultAddress.Address1;
-                            }
+                            defaultAddress = customerAddresses.FirstOrDefault();
+                        }
+                        if (defaultAddress != null)
+                        {
+                            customer.Address = defaultAddress.Address1;
+                            customer.City = defaultAddress.City;
+                            customer.PostCode = defaultAddress.PostCode;
                         }
                     }
                 }
@@ -152,8 +188,8 @@ namespace Avalia.Urdal.API.Controllers
         [Route("bulksave_for_1881lookup")]
         public ActionResult<List<CustomerWithAddress>> BulkSaveFor1881(
             [FromServices] ISharePointFolderServices sharePointFolderServices,
+            [FromServices] ISyncForIntegrations syncForIntegrations,
             [FromServices] IDBRepository<CustomerAddress> customerAddressRepository,
-            [FromServices]  ISyncForIntegrations syncForIntegrations,
             [FromBody] List<CustomerWithAddress> contactWithAddresses)
         {
             List<CustomerWithAddress> result = new List<CustomerWithAddress>();
@@ -205,6 +241,16 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     newObj.Custom_Number = getNumber();
                 }
+
+                // sync customer address to customer's default address
+                var custoemrAddressObj = _customerAddressRepository.GetSingle(x => x.Customer_Id == newObj.Id && x.IsDefault == true);
+                if (custoemrAddressObj != null)
+                {
+                    custoemrAddressObj.Address1 = newObj.Address;
+                    custoemrAddressObj.PostCode = newObj.PostCode;
+                    custoemrAddressObj.City = newObj.City;
+                }
+
 
                 //sync to sharepoint
                 newObj = sharePointFolderServices.SyncCustomerFolder(newObj);

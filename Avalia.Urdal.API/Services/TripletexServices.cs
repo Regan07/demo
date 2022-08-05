@@ -304,6 +304,10 @@ namespace Avalia.Urdal.API.Services
             tripletexCustomer.description = customer.Description;
             tripletexCustomer.email = customer.Email;
             tripletexCustomer.isCustomer = customer.IsCustomer ?? false;
+            if (!tripletexCustomer.isCustomer && customer.IsPrivateCustomer == true)
+            {
+                tripletexCustomer.isCustomer = true;
+            }
             tripletexCustomer.isSupplier = customer.IsSupplier ?? false;
             tripletexCustomer.name = customer.Name;
             tripletexCustomer.invoicesDueIn = customer.PaymentTerm ?? 0;
