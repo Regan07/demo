@@ -6,5 +6,12 @@
 {"title":"Status","name":"Status"},
 {"title":"Beskrivelse","name":"Description"},
 {"title":"Heading","name":"Heading"},
-{"title":"Utført","name":"Tasks_Performed"}
+{"title":"Utført","name":"Tasks_Performed"},
+{"title":"Kunde","name":"customer"},
+{"title":"Adresse","name":"address"},
+{"title":"Ansvarlig","name":"responsible"},
+{"title":"Deltakere","name":"participants"},
+{"title":"Kontakt","name":"contact"},
+{"title":"Telefon","name":"customerphone"},
+{"title":"E-post","name":"customeremail"}
 ]

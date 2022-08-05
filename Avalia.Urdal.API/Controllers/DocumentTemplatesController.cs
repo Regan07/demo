@@ -257,6 +257,15 @@ namespace Avalia.Urdal.API.Controllers
             return templateVariablesView;
         }
 
+        [HttpGet]
+        [Route("get_module_field_values")]
+        public ActionResult<Dictionary<string, object>> GetModuleFieldValues(
+            [FromServices] ISharePointFolderServices sharePointFolderServices,
+            int module, int record_id)
+        {
+            return sharePointFolderServices.GetSharepointModuleFieldValues(module, record_id, new Dictionary<string, string>());
+        }
+
         private string getSharePointId(int userId)
         {
             string sharepointId = null;

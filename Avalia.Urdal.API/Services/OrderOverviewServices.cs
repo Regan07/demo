@@ -1376,13 +1376,24 @@ namespace Avalia.Urdal.API.Services
                         orderProduct.UserId = userId;
                         orderProduct.Supplier_Id = productObj.Supplier_Id;
                         orderProduct.Qty = 0;
+                        orderProduct.Earning_Percentage = orderObj.Earning_Percentage ?? 0;
+                        orderProduct.Discount = (decimal?)orderObj.Products_Discount ?? 0;
                         if (isFromEquipmentRental && orderObj != null)
                         {
                             if (orderObj.StartDate != null && orderObj.EndDate != null)
                             {
                                 orderProduct.Qty = (float)((orderObj.EndDate.Value.Date - orderObj.StartDate.Value.Date).TotalDays + 1);
                             }
-                        } else
+                            if (productObj.InsuranceRate != null && productObj.InsuranceRate > 0)
+                            {
+                                // Check if customer isprivatecustomer
+                                var customerObj = _customersRepository.GetSingle(x => x.Id == orderObj.CustomerId);
+                                if (customerObj != null && customerObj.IsPrivateCustomer == true) {
+                                    orderProduct.Price = productObj.SalePrice + ((productObj.SalePrice * (float)productObj.InsuranceRate) / 100);
+                                }
+                            }
+                        }
+                        else
                         {
                             orderProduct.Qty = equipmentProduct.Qty ?? 0;
                         }
