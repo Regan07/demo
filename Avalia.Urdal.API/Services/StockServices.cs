@@ -103,17 +103,12 @@ namespace Avalia.Urdal.API.Services
                 allStocks = allStocks.Where(x => x.WarehouseId == filter.Warehouse).ToList();
             }
 
-            //if (filter.ProductId != null && filter.ProductId != 0)
-            //{
-            //    allProducts = allProducts.Where(x => x.ProductId == filter.ProductId).ToList();
-            //}
-
             
             var allWarehouse = _warehouseManipulations.GetAll();
 
             var allReceivedOrders = _receivedOrdersManipulations.GetAll();
 
-            var getAllOrderMaterials = _orderMaterialManipulations.GetAll();
+            var getAllOrderMaterials = _orderMaterialManipulations.GetMultiple(x => x.Invoice_Id == null || x.Invoice_Id == 0);
 
             var allWareHouseLocations = _warehouseLocationsManipulations.GetAll();
             var allOrders = _orderManipulations.GetMultiple(x => x.Type.Equals(Constants.ORDER_TYPE_SUPPLIER) &&
@@ -139,36 +134,10 @@ namespace Avalia.Urdal.API.Services
                 {
                     StockWrapper product = _mapper.Map<StockWrapper>(item);
 
-                    //product.Total = productObj.Total;
-
-                    //product.OnCustomerOrder = allCustomerOrders.Where(x => x.ProductId == stockObj.ProductId).Sum(x => x.PickedQty);
                     var getCustomerOrderMaterials = getAllOrderMaterials.Where(x => x.Product_Id == product.ProductId);
                     var qty = getCustomerOrderMaterials.Sum(x => x.Qty ?? 0);
-                    decimal pickedQty = 0;
-                    List<int> customerOrders = new List<int>();
-                    foreach (var material in getCustomerOrderMaterials)
-                    {
-                        if(material.Invoice_Id != null)
-                        {
-                            pickedQty += material.Qty ?? 0;
-                           
-                            var currentItemPicked = material.Qty ?? 0;
-                            var getSum = material.Qty - currentItemPicked;
-                            if (getSum > 0)
-                            {
-                                var isExists = customerOrders.IndexOf(material.Order_Id);//this part needs testing
-                                if (isExists == -1) customerOrders.Add(material.Order_Id);
-                            }
-                        }
-                    }
-
-                    // var onCustomerOrder = getAllOrderMaterials.Where(x => x.ProductId == stockObj.ProductId && !x.IsApproved).Sum(x => x.Qty - (x.PickedQty != null ? x.PickedQty : 0));
-                    var onCustomerOrder = qty - pickedQty;
-                    if (onCustomerOrder >= 0)
-                    {
-                        product.OnCustomerOrder = (float)onCustomerOrder;
-                    }
-
+                    List<int> customerOrders = getCustomerOrderMaterials.Select(x =>x.Order_Id).ToList();
+                    product.OnCustomerOrder = (float)qty;
                     product.ListOfCustomerOrders = customerOrders;
                     product.StocksPerLocation = new List<StockPerLocation>();
 
@@ -211,46 +180,17 @@ namespace Avalia.Urdal.API.Services
 
                                             var getListOnCustomerOrder = getAllOrderMaterials.Where(x => x.Product_Id == item.ProductId && x.WarehouseId == entry.WarehouseId && x.LocationId == entry.LocationId);
                                             var onCustomerQty = getListOnCustomerOrder.Sum(x => x.Qty ?? 0);
-                                            decimal onMaterialPickedQty = getListOnCustomerOrder.Where(x =>x.Invoice_Id != null && x.Invoice_Id != 0).Sum(x => x.Qty ?? 0);//in Digitool if the orderline is invoiced then consider it as picked.
-                                            //foreach (var material in getListOnCustomerOrder)
-                                            //{
-                                            //    if(material.Invoice_Id != null && material.Invoice_Id != 0)
-                                            //    {
-                                            //        onMaterialPickedQty += material.Qty ?? 0;
-                                            //        var getSplittedItems = getAllOrderMaterials.Where(x => x.OrderIndex == material.Id).ToList();
-                                            //        onMaterialPickedQty += getSplittedItems.Sum(x => x.PickedQty ?? 0);
-                                            //    }
-
-                                            //}
-
-                                            var getOnCustomerOrderStock = onCustomerQty - onMaterialPickedQty;
-
-                                            // var getOnCustomerOrderStock = getListOnCustomerOrder.Sum(x => x.Qty - x.PickedQty);
+                                            
                                             if (getOnStock > 0)
                                             {
                                                 float OnCustomerOrderVal = 0;
-                                                OnCustomerOrderVal = (float)getOnCustomerOrderStock;
+                                                OnCustomerOrderVal = (float)onCustomerQty;
                                                 receivedOrderWrappers.Add(new ReceivedOrderWrapper { BatchNumber = batch.Key, OnStock = getOnStock, OnCustomerOrder = OnCustomerOrderVal });
                                                 stockPerLocation.ReceivedOrderWithBatches = receivedOrderWrappers;
                                             }
                                         }
                                     }
                                     var getOnStockOnLocation = itemByWarehouse.Sum(x => x.OnStock);
-                                    // var getOnCustomerOrder = allCustomerOrders.Where(x => x.ProductId == stockObj.ProductId && x.WarehouseId == entry.WarehouseId && x.LocationId == entry.LocationId).Sum(x => x.PickedQty) ?? 0;
-                                    // var getOnCustomerOrder = getAllOrderMaterials.Where(x => ).Sum(x => x.Qty - x.PickedQty) ?? 0;
-
-                                    //var getOnCustomerOrderData = getAllOrderMaterials.Where(x => x.ProductId == stockObj.ProductId && x.WarehouseId == entry.WarehouseId && x.LocationId == entry.LocationId && !x.IsApproved && (x.OrderIndex == null || x.OrderIndex <= 0));
-                                    //var customerQty = getOnCustomerOrderData.Sum(x => x.Qty ?? 0);
-                                    //decimal materialPickedQty = 0;
-                                    //foreach (var material in getOnCustomerOrderData)
-                                    //{
-                                    //    materialPickedQty += material.PickedQty ?? 0;
-                                    //    var getSplittedItems = getAllOrderMaterials.Where(x => x.OrderIndex == material.Id).ToList();
-                                    //    materialPickedQty += getSplittedItems.Sum(x => x.PickedQty ?? 0);
-                                    //}
-
-                                    //var getOnCustomerOrder = customerQty - materialPickedQty;
-
                                     if (getOnStockOnLocation > 0)
                                     {
                                         stockPerLocation.OnStock = getOnStockOnLocation;
@@ -818,8 +758,7 @@ namespace Avalia.Urdal.API.Services
             var availableStocks = _stockManipulations.GetMultiple(x => x.ProductId == productId);
             var productObj = _productManipulations.GetById(productId);
             var allReceivedOrders = _receivedOrdersManipulations.GetMultiple(x => x.ProductId == productId);
-            var allCustomerOrdersIds = _customerOrderManipulations.GetAll().Select(x => x.Id);
-            var getAllOrderMaterials = _orderMaterialManipulations.GetMultiple(x => allCustomerOrdersIds.Contains(x.Order_Id) && x.Product_Id == productId);
+            var getAllOrderMaterials = _orderMaterialManipulations.GetMultiple(x => x.Product_Id != null && x.Product_Id == productId && x.Invoice_Id == null);
             var getAllOrders = _customerOrderManipulations.GetAll();
             var getAllWarehouseOrders = _orderManipulations.GetAll();
             var getAllCustomers = _customerManipulations.GetAll();
@@ -844,7 +783,7 @@ namespace Avalia.Urdal.API.Services
 
             if (productObj != null)
             {
-                var getCustomerOrderMaterials = getAllOrderMaterials.Where(x => x.Product_Id == productId);
+                var getCustomerOrderMaterials = getAllOrderMaterials.Where(x => x.Product_Id == productId && x.Invoice_Id == null);
 
                 if (getCustomerOrderMaterials != null && getCustomerOrderMaterials.Count() > 0)
                 {
@@ -852,16 +791,7 @@ namespace Avalia.Urdal.API.Services
                     foreach (var groupedByOrder in groupedByOrderList)
                     {
                         var qty = groupedByOrder.Sum(x => x.Qty ?? 0);
-                        decimal pickedQty = 0;
-                        decimal totalQty = 0;
-                        foreach (var material in groupedByOrder)
-                        {
-                            pickedQty += material.Qty ?? 0;
-                           // var getSplittedItems = getAllOrderMaterials.Where(x => x.OrderIndex == material.Id).ToList();
-                           // pickedQty += getSplittedItems.Sum(x => x.PickedQty ?? 0);
-                        }
-                        totalQty = qty - pickedQty;
-                        if (totalQty > 0)
+                        if (qty > 0)
                         {
                             var orderObj = getAllOrders.FirstOrDefault(x => x.Id == groupedByOrder.Key);
                             if (orderObj != null)
@@ -875,7 +805,7 @@ namespace Avalia.Urdal.API.Services
                                 {
                                     openOrder.CustomerName = getCustomer.Name;
                                 }
-                                openOrder.Qty = (float) totalQty;
+                                openOrder.Qty = (float) qty;
                                 openOrder.OrderDate = orderObj.StartDate;
                                 openOrder.EstimateDeliveryDate = orderObj.EndDate;
 

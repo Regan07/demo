@@ -6,6 +6,7 @@ using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Dapper;
 using Microsoft.Extensions.Configuration;
+using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -35,6 +36,8 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<ProductStockHistory> _stockHistoryRepository;
         private readonly IDBRepository<WarehouseReceivedOrder> _receivedOrderRepository;
         private readonly IDBRepository<OrderMaterialStockPickTrack> _orderMaterialStockPickTrackRepository;
+        private readonly IDBRepository<WarehouseLocation> _warehouseLocationRepository;
+        private readonly ILoggerManager _logger;
 
         public OrderOverviewServices(
             IConfiguration configuration,
@@ -54,7 +57,9 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Stock> stockRepository,
             IDBRepository<ProductStockHistory> stockHistoryRepository,
             IDBRepository<WarehouseReceivedOrder> receivedOrderRepository,
-            IDBRepository<OrderMaterialStockPickTrack> orderMaterialStockPickTrackRepository)
+            IDBRepository<OrderMaterialStockPickTrack> orderMaterialStockPickTrackRepository,
+            IDBRepository<WarehouseLocation> warehouseLocationRepository,
+            ILoggerManager logger)
         {
             _configuration = configuration;
             _ordersRepository = ordersRepository;
@@ -74,6 +79,8 @@ namespace Avalia.Urdal.API.Services
             _stockHistoryRepository = stockHistoryRepository;
             _receivedOrderRepository = receivedOrderRepository;
             _orderMaterialStockPickTrackRepository = orderMaterialStockPickTrackRepository;
+            _warehouseLocationRepository = warehouseLocationRepository;
+            _logger = logger;
         }
 
     public OrderOverviewServices(IConfiguration configuration, string dbName)
@@ -504,9 +511,6 @@ namespace Avalia.Urdal.API.Services
                         orderOverview = _orderOverviewRepository.Update(orderOverview);
                     }
                     results.Add(orderOverview);
-
-                    //adjust the stock
-                    CalculateTotalStockOfProduct(results);
 
                     if (productTax > 0)
                     {
@@ -1324,17 +1328,7 @@ namespace Avalia.Urdal.API.Services
             {
                 if(order.Product_Id != null && order.Product_Id != 0)
                 {
-                    if (order.Qty != null && (order.QtyAdjusted == null || !(bool)order.QtyAdjusted))
-                    {
-                        var productObj = allProducts.FirstOrDefault(x => x.Id == order.Product_Id);
-                        if (productObj != null)
-                        {
-                            order.QtyAdjusted = true;
-                            _orderOverviewRepository.Update(order);
-                        }
-                    }
-
-                    if (order.Qty != null && order.Qty > 0 && (order.StockAdjusted == null || !(bool)order.StockAdjusted))
+                    if (order.Qty != null && order.Qty > 0)
                     {
                         decimal receivedQty = order.Qty ?? 0;
                         var stockObj = _stockRepository.GetSingle(x => x.ProductId == order.Product_Id
@@ -1359,11 +1353,11 @@ namespace Avalia.Urdal.API.Services
                                 _productsRepository.Update(productObj);
                             }
 
-                            order.StockAdjusted = true;
-                            _orderOverviewRepository.Update(order);
+                           // order.StockAdjusted = true;
+                           // _orderOverviewRepository.Update(order);
                         }
 
-                        AddProductStockHistory(order, (float)receivedQty, allProducts);
+                        AddProductStockHistory(order, (float)receivedQty * -1, allProducts);//multiply the qty with -1 to show in minus in history, only for DIGITOOL
                     }
                 }
             }
@@ -1420,6 +1414,91 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
+        private void upAdjustStocksAccordingToFIFO(Product productObj, OrderOverview item, float qtyToAdjust)
+        {
+            var trackedItems = _orderMaterialStockPickTrackRepository.GetMultiple(x => x.OrderMaterialId == item.Id);
+            if (trackedItems != null && trackedItems.Count > 0)
+            {
+                foreach (var trackedItem in trackedItems)
+                {
+                    var recOrderObj = _receivedOrderRepository.GetById(trackedItem.ReceivedOrderId);
+                    if (recOrderObj != null)
+                    {
+                        float adjustedQty = recOrderObj.AdjustedQty ?? 0;
+                        recOrderObj.AdjustedQty = adjustedQty - trackedItem.QtyPicked;
+                        _receivedOrderRepository.Update(recOrderObj);
+                    }
+                    _orderMaterialStockPickTrackRepository.Delete(trackedItem);//it is only in Digitool not in NOSO
+                }
+            }
+            else
+            {
+                //this must be an old record of ordermaterial, what to do here ?
+                throw new Exception("No tracked record is found, it must be an old record. Please report this to Vitali");
+            }
+        }
+
+        public void HandleOrderMaterialDeletionAndAdjustStocks(List<OrderOverview> orderMaterials)
+        {
+            if (orderMaterials != null && orderMaterials.Count > 0)
+            {
+                if (orderMaterials != null && orderMaterials.Count > 0)
+                {
+                    // new logic
+                    var pickedMaterials = orderMaterials.Where(x => x.Qty > 0 && x.Product_Id != null && x.Product_Id != 0).ToList();
+                    if (pickedMaterials != null && pickedMaterials.Count > 0)
+                    {
+                        var allProducts = _productsRepository.GetAll();
+                        foreach (var order in pickedMaterials)
+                        {
+                            decimal receivedQty = order.Qty ?? 0;
+                            var stockObj = _stockRepository.GetSingle(x => x.ProductId == order.Product_Id
+                            && x.LocationId == order.LocationId
+                            && x.WarehouseId == order.WarehouseId);
+
+                            if (stockObj != null)
+                            {
+                                var productObj = allProducts.Find(x => x.Id == order.Product_Id);
+                                try
+                                {
+                                    upAdjustStocksAccordingToFIFO(productObj, order, (float)order.Qty);
+                                }
+                                catch (Exception ex)
+                                {
+                                    _logger.LogError($"Following issue occurred during upadjust: \n Error : {ex.ToString()} \n OrderMaterials : {JsonConvert.SerializeObject(orderMaterials)}");
+                                    throw ex;
+                                }
+
+                                stockObj.OnStock = stockObj.OnStock + (float)receivedQty;
+                                _stockRepository.Update(stockObj, new Dictionary<string, object>());
+
+                                // Adjust Product Available Qty
+                                var productStockObj = _stockRepository.GetMultiple(x => x.ProductId == order.Product_Id).ToList();
+                                if (productStockObj != null)
+                                {
+                                    productObj.Available = productStockObj.Sum(x => x.OnStock);
+                                    _productsRepository.Update(productObj);
+                                }
+                            }
+
+                            AddProductStockHistory(order, (float)receivedQty, allProducts);
+                        }
+                    }
+                    ////adjust stocks on deletion
+                    //foreach (var item in orderMaterials)
+                    //{
+                    //    var qty = item.Qty ?? 0;
+                    //    var pickedQty = item.Qty ?? 0;
+                    //    item.Qty = -pickedQty;
+                    //    item.Qty = -qty;
+                    //    item.QtyAdjusted = false;
+                    //}
+                    //CalculateTotalStockOfProduct(orderMaterials);
+                }
+
+            }
+        }
+
         private void AddProductStockHistory(OrderOverview order, float receivedQty, List<Product> allProducts)
         {
             ProductStockHistory stock = new ProductStockHistory();
@@ -1436,6 +1515,12 @@ namespace Avalia.Urdal.API.Services
             {
                 stock.CostPrice = productObj.CostPrice;
                 stock.CostPriceNOK = productObj.CostPrice;
+            }
+
+            var locationObj = _warehouseLocationRepository.GetById(stock.LocationId);
+            if(locationObj != null)
+            {
+                stock.LocationName = locationObj.Name;
             }
             _stockHistoryRepository.Add(stock);
         }

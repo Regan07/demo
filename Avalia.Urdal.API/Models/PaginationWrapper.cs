@@ -45,6 +45,7 @@ namespace Avalia.Urdal.API.Models
         public int? ZipTo { get; set; }
         public DateTime? DateFrom { get; set; }
         public DateTime? DateTo { get; set; }
+        public List<int> Ids { get; set; }
     }
 
     public class ProductPaginationRequest : PaginationRequest

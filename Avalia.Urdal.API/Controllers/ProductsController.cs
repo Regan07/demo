@@ -185,8 +185,7 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
-        public ActionResult<Product> Post([FromServices] IProductServices productServices, 
-            [FromServices] IAuthServices authServices, 
+        public ActionResult<Product> Post([FromServices] IAuthServices authServices, 
                                         Product obj)
         {
             if (obj != null)
