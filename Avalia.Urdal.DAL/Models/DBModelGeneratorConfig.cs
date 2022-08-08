@@ -2152,6 +2152,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsDefault { get; set; }
         public virtual int? Position { get; set; }
         public virtual bool? IsServiceType { get; set; }
+        public virtual bool ExcludeFromResourceCalendar { get; set; }
     }
 
     /// <summary>

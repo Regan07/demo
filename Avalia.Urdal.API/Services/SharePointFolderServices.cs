@@ -293,8 +293,6 @@ namespace Avalia.Urdal.API.Services
                                 }
                             }
                             moduleFieldValues["participants"] = participantNamesString;
-
-
                         }
                     }
                     break;
