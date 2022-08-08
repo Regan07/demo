@@ -14,7 +14,7 @@
 {"title":"Kontakt","name":"contact"},
 {"title":"Telefon","name":"customerphone"},
 {"title":"E-post","name":"customeremail"},
-{"title":"Prosjekt nummer","name":"projectnumber"},
-{"title":"Prosjekt leder","name":"projectleader"},
-{"title":"Prosjekt ansvarlig,"name":"projectresponsible"}
+{"title":"ProsjektNummer","name":"projectnumber"},
+{"title":"ProsjektLeder","name":"projectleader"},
+{"title":"ProsjektAnsvarlig,"name":"projectresponsible"}
 ]
