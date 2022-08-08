@@ -306,7 +306,7 @@ namespace Avalia.Urdal.API.Services
 
                                     // Project Responsible
                                     string projectResponsibleName = string.Empty;
-                                    if (obj.Responsible_Id > 0)
+                                    if (projectObj.Responsible_Id > 0)
                                     {
                                         var responsibleObj = allUsers.Find(x => x.Id == projectObj.Responsible_Id);
                                         if (responsibleObj != null)
@@ -318,7 +318,7 @@ namespace Avalia.Urdal.API.Services
 
                                     // Project Leader
                                     string projectLeaderName = string.Empty;
-                                    if (obj.Responsible_Id > 0)
+                                    if (projectObj.ProjectLead_Id > 0)
                                     {
                                         var leadObj = allUsers.Find(x => x.Id == projectObj.ProjectLead_Id);
                                         if (leadObj != null)
