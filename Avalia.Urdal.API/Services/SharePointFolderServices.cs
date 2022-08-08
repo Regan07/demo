@@ -228,7 +228,8 @@ namespace Avalia.Urdal.API.Services
                         if (obj != null)
                         {
                             moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
-                            
+                            var allUsers = _usersRepo.GetAll();
+
                             // cusotmer
                             string customerName = string.Empty;
                             if (obj.CustomerId > 0)
@@ -257,7 +258,7 @@ namespace Avalia.Urdal.API.Services
                             string responsibleName = string.Empty;
                             if (obj.Responsible_Id > 0)
                             {
-                                var responsibleObj = _usersRepo.GetSingle(x => x.Id == obj.Responsible_Id);
+                                var responsibleObj = allUsers.Find(x => x.Id == obj.Responsible_Id);
                                 if (responsibleObj != null)
                                 {
                                     responsibleName = responsibleObj.Name;
@@ -280,7 +281,7 @@ namespace Avalia.Urdal.API.Services
                                 }
                                 if (orderParticipants != null && orderParticipants.Count > 0)
                                 {
-                                    var participantList = _usersRepo.GetMultiple(x => orderParticipants.Contains(x.Id));
+                                    var participantList = allUsers.FindAll(x => orderParticipants.Contains(x.Id));
                                     if (participantList.Count > 0)
                                     {
                                         var participantNamesList = new List<string>();
@@ -293,6 +294,41 @@ namespace Avalia.Urdal.API.Services
                                 }
                             }
                             moduleFieldValues["participants"] = participantNamesString;
+
+
+                            if (obj.Project_Id > 0)
+                            {
+                                var projectObj = _projectsRepo.GetSingle(x => x.Id == obj.Project_Id);
+                                if (projectObj != null)
+                                {
+                                    // Project Number 
+                                    moduleFieldValues["projectnumber"] = projectObj.Number;
+
+                                    // Project Responsible
+                                    string projectResponsibleName = string.Empty;
+                                    if (obj.Responsible_Id > 0)
+                                    {
+                                        var responsibleObj = allUsers.Find(x => x.Id == projectObj.Responsible_Id);
+                                        if (responsibleObj != null)
+                                        {
+                                            projectResponsibleName = responsibleObj.Name;
+                                        }
+                                    }
+                                    moduleFieldValues["projectresponsible"] = projectResponsibleName;
+
+                                    // Project Leader
+                                    string projectLeaderName = string.Empty;
+                                    if (obj.Responsible_Id > 0)
+                                    {
+                                        var leadObj = allUsers.Find(x => x.Id == projectObj.ProjectLead_Id);
+                                        if (leadObj != null)
+                                        {
+                                            projectLeaderName = leadObj.Name;
+                                        }
+                                    }
+                                    moduleFieldValues["projectresponsible"] = projectLeaderName;
+                                }
+                            }
                         }
                     }
                     break;
