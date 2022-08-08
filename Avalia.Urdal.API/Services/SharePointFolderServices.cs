@@ -326,7 +326,7 @@ namespace Avalia.Urdal.API.Services
                                             projectLeaderName = leadObj.Name;
                                         }
                                     }
-                                    moduleFieldValues["projectresponsible"] = projectLeaderName;
+                                    moduleFieldValues["projectleader"] = projectLeaderName;
                                 }
                             }
                         }
