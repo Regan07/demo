@@ -16,5 +16,11 @@
 {"title":"E-post","name":"customeremail"},
 {"title":"Prosjekt Nummer","name":"projectnumber"},
 {"title":"Prosjekt Leder","name":"projectleader"},
-{"title":"Prosjekt Ansvarlig","name":"projectresponsible"}
+{"title":"Prosjekt Ansvarlig","name":"projectresponsible"},
+{"title":"Anlegg Nummer","name":"equipmentnumber"},
+{"title":"Anlegg Navn","name":"equipmentname"},
+{"title":"Anlegg fabrikat","name":"equipmentfabricate"},
+{"title":"Anlegg Modell","name":"equipmentmodel"},
+{"title":"Anlegg Serienummer","name":"equipmentserialnumber"},
+{"title":"Anlegg År","name":"equipmentyear"},
 ]

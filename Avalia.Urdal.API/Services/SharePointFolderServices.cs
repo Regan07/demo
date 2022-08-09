@@ -18,6 +18,8 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Customer> _customerRepository;
         private readonly IDBRepository<Contact> _contactRepository;
         private readonly IDBRepository<EquipmentModel> _equipmentModelRepository;
+        private readonly IDBRepository<EquipmentFabricate> _equipmentFabricateRepository;
+        private readonly IDBRepository<OrderEquipment> _orderEquipmentRepository;
         private readonly IDBRepository<Building> _buildingsRepository;
         private readonly IDBRepository<Order> _ordersRepository;
         private readonly IDBRepository<Equipment> _equipmentRepo;
@@ -39,6 +41,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Customer> customerRepository,
             IDBRepository<Contact> contactRepository,
             IDBRepository<EquipmentModel> equipmentModelRepository,
+            IDBRepository<EquipmentFabricate> equipmentFabricateRepository,
+            IDBRepository<OrderEquipment> orderEquipmentRepository,
             IDBRepository<Building> buildingsRepository,
             IDBRepository<Order> ordersRepository,
             IDBRepository<Equipment> equipmentRepo,
@@ -60,6 +64,8 @@ namespace Avalia.Urdal.API.Services
             _customerRepository = customerRepository;
             _contactRepository = contactRepository;
             _equipmentModelRepository = equipmentModelRepository;
+            _equipmentFabricateRepository = equipmentFabricateRepository;
+            _orderEquipmentRepository = orderEquipmentRepository;
             _buildingsRepository = buildingsRepository;
             _ordersRepository = ordersRepository;
             _equipmentRepo = equipmentRepo;
@@ -228,6 +234,10 @@ namespace Avalia.Urdal.API.Services
                         if (obj != null)
                         {
                             moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
+                            
+                            // status
+                            moduleFieldValues["status"] = getOrderStatusTextById(obj.Status ?? 0);
+                            
                             var allUsers = _usersRepo.GetAll();
 
                             // cusotmer
@@ -244,7 +254,7 @@ namespace Avalia.Urdal.API.Services
 
                             // contact
                             string contactName = string.Empty;
-                            if (obj.Contact_Id > 0)
+                            if (obj.Contact_Id != null && obj.Contact_Id > 0)
                             {
                                 var contactObj = _contactRepository.GetSingle(x => x.Id == obj.Contact_Id);
                                 if (contactObj != null)
@@ -256,7 +266,7 @@ namespace Avalia.Urdal.API.Services
 
                             // responsible
                             string responsibleName = string.Empty;
-                            if (obj.Responsible_Id > 0)
+                            if (obj.Responsible_Id != null && obj.Responsible_Id > 0)
                             {
                                 var responsibleObj = allUsers.Find(x => x.Id == obj.Responsible_Id);
                                 if (responsibleObj != null)
@@ -296,7 +306,7 @@ namespace Avalia.Urdal.API.Services
                             moduleFieldValues["participants"] = participantNamesString;
 
 
-                            if (obj.Project_Id > 0)
+                            if (obj.Project_Id != null && obj.Project_Id > 0)
                             {
                                 var projectObj = _projectsRepo.GetSingle(x => x.Id == obj.Project_Id);
                                 if (projectObj != null)
@@ -306,7 +316,7 @@ namespace Avalia.Urdal.API.Services
 
                                     // Project Responsible
                                     string projectResponsibleName = string.Empty;
-                                    if (projectObj.Responsible_Id > 0)
+                                    if (projectObj.Responsible_Id != null && projectObj.Responsible_Id > 0)
                                     {
                                         var responsibleObj = allUsers.Find(x => x.Id == projectObj.Responsible_Id);
                                         if (responsibleObj != null)
@@ -318,7 +328,7 @@ namespace Avalia.Urdal.API.Services
 
                                     // Project Leader
                                     string projectLeaderName = string.Empty;
-                                    if (projectObj.ProjectLead_Id > 0)
+                                    if (projectObj.ProjectLead_Id != null && projectObj.ProjectLead_Id > 0)
                                     {
                                         var leadObj = allUsers.Find(x => x.Id == projectObj.ProjectLead_Id);
                                         if (leadObj != null)
@@ -327,6 +337,50 @@ namespace Avalia.Urdal.API.Services
                                         }
                                     }
                                     moduleFieldValues["projectleader"] = projectLeaderName;
+                                }
+                            }
+
+                            var orderEquipmentObj = _orderEquipmentRepository.GetSingle(x => x.Order_Id == obj.Id);
+                            if (orderEquipmentObj != null)
+                            {
+                                var equipmentObj = _equipmentRepo.GetSingle(x => x.Id == orderEquipmentObj.Equipment_Id);
+                                if (equipmentObj != null)
+                                {
+                                    // Equipment Number 
+                                    moduleFieldValues["equipmentnumber"] = equipmentObj.Number;
+
+                                    // Equipment Name 
+                                    moduleFieldValues["equipmentname"] = equipmentObj.Machine;
+
+                                    // Equipment Model
+                                    string fabricateName = string.Empty;
+                                    if (equipmentObj.Fabricate_Id != null && equipmentObj.Fabricate_Id > 0)
+                                    {
+                                        var fabriicateObj = _equipmentFabricateRepository.GetSingle(x => x.Id == equipmentObj.Fabricate_Id);
+                                        if (fabriicateObj != null)
+                                        {
+                                            fabricateName = fabriicateObj.Name;
+                                        }
+                                    }
+                                    moduleFieldValues["equipmentfabricate"] = fabricateName;
+
+                                    // Equipment Model
+                                    string modelName = string.Empty;
+                                    if (equipmentObj.Model_Id != null && equipmentObj.Model_Id > 0)
+                                    {
+                                        var modelObj = _equipmentModelRepository.GetSingle(x => x.Id == equipmentObj.Model_Id);
+                                        if (modelObj != null)
+                                        {
+                                            modelName = modelObj.Name;
+                                        }
+                                    }
+                                    moduleFieldValues["equipmentmodel"] = modelName;
+
+                                    // Equipment Serial Number 
+                                    moduleFieldValues["equipmentserialnumber"] = equipmentObj.Serial_Number;
+                                    
+                                    // Equipment Year 
+                                    moduleFieldValues["equipmentyear"] = equipmentObj.Year;
                                 }
                             }
                         }
@@ -401,6 +455,30 @@ namespace Avalia.Urdal.API.Services
                 }
             }
             return moduleFieldValues;
+        }
+
+        private string getOrderStatusTextById(int status)
+        {
+            switch (status) 
+            {
+                case 1:
+                    return "Venter på tildeling"; // toBeAssigned
+                case 2:
+                    return "I gang"; // onGoing
+                case 3:
+                    return "Ferdig"; // completed
+                case 4:
+                    return "Kontrollert"; // controlled
+                case 5:
+                    return "Fakturert"; // invoiced
+                case 6:
+                    return "Maskinen er på service"; // onService
+                case 7:
+                    return "Pause"; // paused
+                default:
+                    return "";
+
+            }
         }
 
         public Order SyncOrderFolder(Order obj)
