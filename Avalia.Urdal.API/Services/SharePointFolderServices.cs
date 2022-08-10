@@ -6,6 +6,7 @@ using Avalia.Urdal.DAL.Models;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -16,6 +17,7 @@ namespace Avalia.Urdal.API.Services
         private readonly ISharePointFolderNames _sharePointFolderNames;
         private readonly IDBRepository<SharePointSetting> _sharePointSettingRepository;
         private readonly IDBRepository<Customer> _customerRepository;
+        private readonly IDBRepository<CustomerAddress> _customerAddressRepository;
         private readonly IDBRepository<Contact> _contactRepository;
         private readonly IDBRepository<EquipmentModel> _equipmentModelRepository;
         private readonly IDBRepository<EquipmentFabricate> _equipmentFabricateRepository;
@@ -39,6 +41,7 @@ namespace Avalia.Urdal.API.Services
             ISharePointFolderNames sharePointFolderNames,
             IDBRepository<SharePointSetting> sharePointSettingRepository,
             IDBRepository<Customer> customerRepository,
+            IDBRepository<CustomerAddress> customerAddressRepository,
             IDBRepository<Contact> contactRepository,
             IDBRepository<EquipmentModel> equipmentModelRepository,
             IDBRepository<EquipmentFabricate> equipmentFabricateRepository,
@@ -62,6 +65,7 @@ namespace Avalia.Urdal.API.Services
             _sharePointSettingRepository = sharePointSettingRepository;
 
             _customerRepository = customerRepository;
+            _customerAddressRepository = customerAddressRepository;
             _contactRepository = contactRepository;
             _equipmentModelRepository = equipmentModelRepository;
             _equipmentFabricateRepository = equipmentFabricateRepository;
@@ -248,6 +252,29 @@ namespace Avalia.Urdal.API.Services
                                 if (customerObj != null)
                                 {
                                     customerName = customerObj.Name;
+                                    if (string.IsNullOrEmpty(customerObj.City))
+                                    {
+                                        var customerAddresses = _customerAddressRepository.GetMultiple(x => x.Customer_Id == customerObj.Id);
+                                        if (customerAddresses != null && customerAddresses.Count() > 0)
+                                        {
+                                            var defaultAddress = customerAddresses.FirstOrDefault(x => x.IsDefault != null && (bool)x.IsDefault);
+                                            if (defaultAddress == null)
+                                            {
+                                                defaultAddress = customerAddresses.FirstOrDefault();
+                                            }
+                                            if (defaultAddress != null)
+                                            {
+                                                moduleFieldValues["customerzipcode"] = defaultAddress.PostCode;
+                                                moduleFieldValues["customerpostalplace"] = defaultAddress.City;
+                                                moduleFieldValues["customerzipandpostal"] = $"{defaultAddress.PostCode}, {defaultAddress.City}";
+                                            }
+                                        }
+                                    } else
+                                    {
+                                        moduleFieldValues["customerzipcode"] = customerObj.PostCode;
+                                        moduleFieldValues["customerpostalplace"] = customerObj.City;
+                                        moduleFieldValues["customerzipandpostal"] = $"{customerObj.PostCode}, {customerObj.City}";
+                                    }
                                 }
                             }
                             moduleFieldValues["customer"] = customerName;
