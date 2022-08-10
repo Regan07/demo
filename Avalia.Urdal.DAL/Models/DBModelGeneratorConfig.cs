@@ -684,6 +684,10 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string TemplateOriginalName { get; set; }
         public virtual int? ChecklistDefaultId { get; set; }
         public virtual string ChecklistDefaultIds { get; set; }
+        public virtual bool IsMachineServiceChecklist { get; set; }
+        public virtual string ChecklistHeader { get; set; }
+        public virtual string ChecklistFooter { get; set; }
+
     }
 
     /// <summary>
