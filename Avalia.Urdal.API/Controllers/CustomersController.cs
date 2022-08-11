@@ -176,6 +176,9 @@ namespace Avalia.Urdal.API.Controllers
                     item.Customer = sharePointFolderServices.SyncCustomerFolder(item.Customer);
                     // sync to integrations
                     item.Customer = _syncForIntegrations.On_CustomerCreate(item.Customer);
+
+                    item.Customer.IsPrivateCustomer = item.Customer.IsCustomer == true ? false : item.Customer.IsPrivateCustomer;
+
                     var customerObj = _dBRepository.Add(item.Customer);
                     contactWithAddress.CustomerAddresses = new List<CustomerAddress>();
                     if (item.CustomerAddresses != null && item.CustomerAddresses.Count > 0)
