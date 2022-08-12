@@ -526,6 +526,19 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the ListConfiguration table.
+    /// </summary>
+    [Table("ListConfiguration", Schema = "dbo")]
+    public partial class ListConfiguration
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string VisibleColumns { get; set; }
+        public virtual string Module { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the SystemConfiguration table.
     /// </summary>
     [Table("SystemConfiguration", Schema = "dbo")]

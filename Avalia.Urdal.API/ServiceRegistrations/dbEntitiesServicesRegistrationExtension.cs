@@ -54,6 +54,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IDBRepository<EquipmentCategory>, DBRepository<EquipmentCategory>>();
             services.AddScoped<IPDOData<EquipmentCategory>, PDOData<EquipmentCategory>>();
 
+            services.AddScoped<IDBRepository<ListConfiguration>, DBRepository<ListConfiguration>>();
+            services.AddScoped<IPDOData<ListConfiguration>, PDOData<ListConfiguration>>();
+
             services.AddScoped<IDBRepository<SmsSetting>, DBRepository<SmsSetting>>();
             services.AddScoped<IPDOData<SmsSetting>, PDOData<SmsSetting>>();
 
