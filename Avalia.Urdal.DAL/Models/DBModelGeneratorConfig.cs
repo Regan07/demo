@@ -800,6 +800,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? ResponsibleId { get; set; }
         public virtual bool IsActive { get; set; }
         public virtual string NotificationMail { get; set; }
+        public virtual bool? IsDefault { get; set; }
     }
 
     /// <summary>
