@@ -1,0 +1,21 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Text;
+
+namespace Avalia.Urdal.DTO
+{
+    public class ProductSearchModel
+    {
+        public int Id { get; set; }
+        public string Number { get; set; }
+        public string Name { get; set; }
+        public int UnitId { get; set; }
+        public string UnitName { get; set; }
+        public bool IsActive { get; set; }
+        public float CostPrice { get; set; }
+        public float SalesPrice { get; set; }
+        public bool? OpenStructure { get; set; }
+        public string Type { get; set; }
+        public bool BatchRequired { get; set; }
+    }
+}

@@ -10,7 +10,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 
-namespace Avalia.Conform.API.Controllers
+namespace Avalia.Urdal.API.Controllers
 {
     [Authorize]
     [ServiceFilter(typeof(WebVersionCheckingFilter))]

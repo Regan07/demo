@@ -319,5 +319,108 @@ select ord.Id as eventId,ord.Number,ord.Name, responsible.Id as resourceId,respo
             return _con.Query<LeaveList>(query, parameters, commandType: CommandType.Text).ToList();
         }
         #endregion
+
+
+        #region WarehouseProcedures
+
+
+        public List<WarehouseOrderPaginationModel> PaginateWarehouseOrders(DynamicParameters parameters)
+        {
+            return _con.Query<WarehouseOrderPaginationModel>("P_PaginateWarehouseOrders", parameters, commandType: CommandType.StoredProcedure).ToList();
+        }
+
+        public List<SupplierOrderModel> GetSupplierOrderWithQty(DynamicParameters parameters)//added
+        {
+            var result = _con.Query<SupplierOrderModel>($"P_GetSupplierOrdersWithQty", parameters, commandType: CommandType.StoredProcedure).ToList();
+            return result;
+        }
+
+        public int GetSupplierOrderCount()//added
+        {
+            return _con.Query<int>($"P_GetSupplierOrdersWithQtyCount", null, commandType: CommandType.StoredProcedure).FirstOrDefault();
+        }
+
+        public int GetTransferOrderCount()//added
+        {
+            return _con.Query<int>($"P_GetTransferOrdersCountForPWA", null, commandType: CommandType.StoredProcedure).FirstOrDefault();
+        }
+
+        public List<AdjustmentOrderModel> GetAdjustmentOrderForPWA(DynamicParameters parameters) //added
+        {
+            var result = _con.Query<AdjustmentOrderModel>($"P_GetAdjustmentOrdersForPWA", parameters, commandType: CommandType.StoredProcedure).ToList();
+            return result;
+        }
+
+        public int GetAdjustmentOrderCount()//added
+        {
+            return _con.Query<int>($"P_GetAdjustmentOrdersCountForPWA", null, commandType: CommandType.StoredProcedure).FirstOrDefault();
+        }
+
+        public List<TransferOrderModel> GetTransferOrderForPWA(DynamicParameters parameters)//added
+        {
+            var result = _con.Query<TransferOrderModel>($"P_GetTransferOrdersForPWA", parameters, commandType: CommandType.StoredProcedure).ToList();
+            return result;
+        }
+
+        public List<ProductByOrder> GetProductByOrderWithQty(DynamicParameters parameters)//added
+        {
+            var result = _con.Query<ProductByOrder>($"P_GetProductByOrdersWithQty", parameters, commandType: CommandType.StoredProcedure).ToList();
+            return result;
+        }
+
+        public List<StockPaginationResult> GetStocksPagination(DynamicParameters parameters)//added
+        {
+            return _con.Query<StockPaginationResult>("P_GetStocksPagination", parameters, commandTimeout: 60, commandType: CommandType.StoredProcedure).ToList();
+        }
+
+        public List<ProductSearchModel> SearchForProduct(DynamicParameters parameters)//added
+        {
+            return _con.Query<ProductSearchModel>("P_SearchForProduct", parameters, commandType: CommandType.StoredProcedure).ToList();
+        }
+
+        public List<ProductSearchModel> SearchForProductBySupplier(DynamicParameters parameters)//added
+        {
+            return _con.Query<ProductSearchModel>("P_SearchForProductBySupplier", parameters, commandType: CommandType.StoredProcedure).ToList();
+        }
+
+        public ProductWrapper GetProductInformation(DynamicParameters parameters)//added
+        {
+            var result = _con.QueryMultiple($"P_GetProductStockRecords", parameters, commandType: CommandType.StoredProcedure);
+            var productInfo = result.Read<ProductStockInfo>().ToList();
+            var customerOrders = result.Read<ProductCustomerOrder>().ToList();
+            var supplierOrders = result.Read<ProductSupplierOrder>().ToList();
+            ProductWrapper productWrapper = new ProductWrapper();
+            productWrapper.ProuductInfo = productInfo;
+            productWrapper.CustomerOrders = customerOrders;
+            productWrapper.SupplierOrders = supplierOrders;
+            return productWrapper;
+        }
+
+        public List<CCSheetItemPaginationModel> PaginateCCSheetItem(DynamicParameters parameters)
+        {
+            return _con.Query<CCSheetItemPaginationModel>("P_PaginateCCSheetItems", parameters, commandType: CommandType.StoredProcedure).ToList();
+        }
+        public List<CCSheetAddNewSearchResult> GetCCSheetAddNewSearchResult(DynamicParameters parameters)
+        {
+            var result = _con.Query<CCSheetAddNewSearchResult>($"P_SearchNewCCSheetProduct", parameters, commandType: CommandType.StoredProcedure).ToList();
+            return result;
+        }
+
+        public int GetProductBatchHistoryPaginationCount(DynamicParameters parameters)
+        {
+            return _con.Query<int>("P_GetBatchHistoryPaginationCount", parameters, commandType: CommandType.StoredProcedure).FirstOrDefault();
+        }
+
+        public List<ProductBatchHistoryPaginationModel> PaginateProductBatchHistory(DynamicParameters parameters)
+        {
+            return _con.Query<ProductBatchHistoryPaginationModel>("P_PaginateProductBatchHistories", parameters, commandType: CommandType.StoredProcedure).ToList();
+        }
+
+        public List<SupplierProductPackage> GetSupplierProductpakage(DynamicParameters parameters)
+        {
+            return _con.Query<SupplierProductPackage>("P_GetSupplierProductAndPackages", parameters, commandType: CommandType.StoredProcedure).ToList();
+        }
+
+        #endregion WarehouseProcedures
     }
 }
