@@ -48,9 +48,8 @@ namespace Avalia.Urdal.API.Controllers
             ResourcePlanningFilter filter)
         {
             List<ResourcePlanningViewModel> resourcePlanningViewModels = new List<ResourcePlanningViewModel>();
+            var allOrders = _ordersRepository.GetMultiple(x => x.StartDate != null || x.EndDate != null);
             var allOrderTypes = _orderTypesRepository.GetAll();
-            var validOrderTypeIdsForRC = allOrderTypes.FindAll(x => x.ExcludeFromResourceCalendar == false).Select(x => x.Id).ToList();
-            var allOrders = _ordersRepository.GetMultiple(x => (x.StartDate != null || x.EndDate != null) && validOrderTypeIdsForRC.Contains(x.Type_Id ?? 0));
             //var allCustomers = _customersRepository.GetAll();
 
             if (filter.Show_UnAssigned)
@@ -173,12 +172,7 @@ namespace Avalia.Urdal.API.Controllers
         public ActionResult<List<Order>> GetUnassignedOrders(
             ResourcePlanningFilter filter)
         {
-
-            var allOrderTypes = _orderTypesRepository.GetAll();
-            var validOrderTypeIdsForRC = allOrderTypes.FindAll(x => x.ExcludeFromResourceCalendar == false).Select(x => x.Id).ToList();
-            var allOrders = _ordersRepository.GetMultiple(x => (x.StartDate != null || x.EndDate != null) && validOrderTypeIdsForRC.Contains(x.Type_Id ?? 0));
-
-            // var allOrders = _ordersRepository.GetMultiple(x => x.StartDate != null || x.EndDate != null);
+            var allOrders = _ordersRepository.GetMultiple(x => x.StartDate != null || x.EndDate != null);
             var unAssignedOrders = allOrders.Where(x => x.Status == Constants.CUSTOMER_ORDER_STATE_TO_BE_ASSIGNED).ToList();
             List<Order> selectedOrders = new List<Order>();
             var ordersWithStartAndEndDates = unAssignedOrders.Where(x => x.StartDate != null && x.EndDate != null).ToList();

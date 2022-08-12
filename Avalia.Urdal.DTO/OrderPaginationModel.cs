@@ -19,7 +19,6 @@ namespace Avalia.Urdal.DTO
         public DateTime? StartDate { get; set; }
         public int? Type_Id { get; set; }
         public string Type { get; set; }
-        public string Standard { get; set; }
         public int? Status { get; set; }
         public string Participant { get; set; }
         public string Participant_Name { get; set; }

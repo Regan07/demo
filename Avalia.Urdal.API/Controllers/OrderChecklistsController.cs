@@ -116,9 +116,6 @@ namespace Avalia.Urdal.API.Controllers
                 if (checklistTemplate != null)
                 {
                     checklist.PdfTemplatePath = checklistTemplate.PdfTemplatePath;
-                    checklist.IsMachineServiceChecklist = checklistTemplate.IsMachineServiceChecklist;
-                    checklist.ChecklistHeader = checklistTemplate.ChecklistHeader;
-                    checklist.ChecklistFooter = checklistTemplate.ChecklistFooter;
                 }
                 checklists.Add(checklist);
             }
@@ -190,15 +187,7 @@ namespace Avalia.Urdal.API.Controllers
                     }
                     checklist.DrainFill = drainAndFillView;
                 }
-                /* Set template obj */
-                var checklistTemplate = checklistTemplates.FirstOrDefault(x => x.Id == item.Checklist_Template_Id);
-                if (checklistTemplate != null)
-                {
-                    checklist.PdfTemplatePath = checklistTemplate.PdfTemplatePath;
-                    checklist.IsMachineServiceChecklist = checklistTemplate.IsMachineServiceChecklist;
-                    checklist.ChecklistHeader = checklistTemplate.ChecklistHeader;
-                    checklist.ChecklistFooter = checklistTemplate.ChecklistFooter;
-                }
+
 
                 checklists.Add(checklist);
             }
@@ -283,9 +272,6 @@ namespace Avalia.Urdal.API.Controllers
                 if (checklistTemplate != null)
                 {
                     checklist.PdfTemplatePath = checklistTemplate.PdfTemplatePath;
-                    checklist.IsMachineServiceChecklist = checklistTemplate.IsMachineServiceChecklist;
-                    checklist.ChecklistHeader = checklistTemplate.ChecklistHeader;
-                    checklist.ChecklistFooter = checklistTemplate.ChecklistFooter;
                 }
                 checklists.Add(checklist);
             }
@@ -350,16 +336,7 @@ namespace Avalia.Urdal.API.Controllers
                             }
                             checklist.DrainFill = drainAndFillView;
                         }
-
-                        /* Set template obj */
-                        var checklistTemplate = checklistTemplates.FirstOrDefault(x => x.Id == item.Checklist_Template_Id);
-                        if (checklistTemplate != null)
-                        {
-                            checklist.PdfTemplatePath = checklistTemplate.PdfTemplatePath;
-                            checklist.IsMachineServiceChecklist = checklistTemplate.IsMachineServiceChecklist;
-                            checklist.ChecklistHeader = checklistTemplate.ChecklistHeader;
-                            checklist.ChecklistFooter = checklistTemplate.ChecklistFooter;
-                        }
+                        
 
                         checklists.Add(checklist);
                     }
