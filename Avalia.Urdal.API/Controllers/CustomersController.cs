@@ -93,36 +93,6 @@ namespace Avalia.Urdal.API.Controllers
             return addressString;
         }
 
-        [HttpGet]
-        [Route("get_customers_with_default_address")]
-        public ActionResult<List<Customer>> GetCustomersWithDefaultAddress()
-        {
-            var allCustomers = _dBRepository.GetMultiple(x => x.IsActive == true && (x.IsPrivateCustomer == true || x.IsCustomer == true));
-            var allCustomerAddresses = _customerAddressRepository.GetAll();
-            foreach(var customer in allCustomers)
-            {
-                if (string.IsNullOrEmpty(customer.Address))
-                {
-                    var customerAddresses = allCustomerAddresses.FindAll(x => x.Customer_Id == customer.Id);
-                    if (customerAddresses != null && customerAddresses.Count() > 0)
-                    {
-                        var defaultAddress = customerAddresses.FirstOrDefault(x => x.IsDefault != null && (bool)x.IsDefault);
-                        if (defaultAddress == null)
-                        {
-                            defaultAddress = customerAddresses.FirstOrDefault();
-                        }
-                        if (defaultAddress != null)
-                        {
-                            customer.Address = defaultAddress.Address1;
-                            customer.City = defaultAddress.City;
-                            customer.PostCode = defaultAddress.PostCode;
-                        }
-                    }
-                }
-            }
-            return allCustomers;
-        }
-
         [HttpGet("{id}")]
         public ActionResult<Customer> Get(
             [FromServices] ISharePointFolderServices sharePointFolderServices,
@@ -206,7 +176,11 @@ namespace Avalia.Urdal.API.Controllers
                     item.Customer = sharePointFolderServices.SyncCustomerFolder(item.Customer);
                     // sync to integrations
                     item.Customer = _syncForIntegrations.On_CustomerCreate(item.Customer);
+
+                    item.Customer.IsPrivateCustomer = item.Customer.IsCustomer == true ? false : item.Customer.IsPrivateCustomer;
+
                     var customerObj = _dBRepository.Add(item.Customer);
+                    contactWithAddress.Customer = customerObj;
                     contactWithAddress.CustomerAddresses = new List<CustomerAddress>();
                     if (item.CustomerAddresses != null && item.CustomerAddresses.Count > 0)
                     {
