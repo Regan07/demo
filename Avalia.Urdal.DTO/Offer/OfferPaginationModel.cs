@@ -10,8 +10,6 @@ namespace Avalia.Urdal.DTO.Offer
         public string Name { get; set; }
         public int? Number { get; set; }
         public int Customer_Id { get; set; }
-        public int OrderId { get; set; }
-        public int OrderNumber { get; set; }
         public string CustomerName { get; set; }
         public DateTime? StartDate { get; set; }
         public int? Status { get; set; }

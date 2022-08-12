@@ -116,9 +116,8 @@ namespace Avalia.Urdal.API.Controllers
                 //else
                 //{
                 // as per #8397 the homepage search should bring all orders
-                parameters.Add("@fromdate", "1950-01-01 00:00:00");//take last 20 years if date is null
-                parameters.Add("@tilldate", "9999-01-01 00:00:00");//"9999-01-01 00:00:00"
                 items = dBProcedureRepository.PaginateOrders(parameters);
+                //}
                 
                 if(items != null && items.Count > 0)
                 {

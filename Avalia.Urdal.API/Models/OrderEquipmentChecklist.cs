@@ -49,9 +49,6 @@ namespace Avalia.Urdal.API.Models
         public string PdfTemplatePath { get; set; }
         public string TemplateOriginalName { get; set; }
         public bool? NameEdited { get; set; }
-        public bool IsMachineServiceChecklist { get; set; }
-        public string ChecklistHeader { get; set; }
-        public string ChecklistFooter { get; set; }
     }
 
 }
