@@ -1811,6 +1811,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? CategoryId { get; set; }
         public virtual int? UpdatedBy { get; set; }
         public virtual bool AvailableForRental { get; set; }
+        public virtual DateTime? FollowUp { get; set; }
     }
 
     /// <summary>
@@ -2406,6 +2407,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual decimal? SumNotifyPercentage { get; set; }
         public virtual bool NotifyWhenSumReach { get; set; }
         public virtual string Internal_Comments { get; set; }
+        public virtual int? RoundTrip_Km { get; set; }
     }
 
     /// <summary>
