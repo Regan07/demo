@@ -1,0 +1,1 @@
+﻿Update WebPage Set Name_NO = 'Rabatt' where Path = '/discountgroups' AND Is_Setting_Page = 1

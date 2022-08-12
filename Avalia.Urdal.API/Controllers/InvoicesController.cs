@@ -1125,7 +1125,7 @@ namespace Avalia.Urdal.API.Controllers
             //}
 
 
-            numStarts_fromDB = numStarts_fromDB + 1;
+            numStarts_fromDB = numStarts_fromDB + 1;// always set the last number so it will take the next number if you want 1001, then set 1000 in the DB settings table
             return numStarts_fromDB;
         }
 
