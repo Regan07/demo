@@ -857,7 +857,6 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool IsMachineServiceChecklist { get; set; }
         public virtual string ChecklistHeader { get; set; }
         public virtual string ChecklistFooter { get; set; }
-
     }
 
     /// <summary>
@@ -2103,6 +2102,19 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Tripletex_Order_Url { get; set; }
         public virtual string ReferenceComment { get; set; }
         public virtual string ProjectData { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the ListConfiguration table.
+    /// </summary>
+    [Table("ListConfiguration", Schema = "dbo")]
+    public partial class ListConfiguration
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string VisibleColumns { get; set; }
+        public virtual string Module { get; set; }
     }
 
     /// <summary>
