@@ -144,7 +144,8 @@ namespace Avalia.Urdal.API.Models
                                                             "ruban@avalia.no",
                                                             "avalia@malermesterurdal.no",
                                                             "vitali@avalia.no",
-                                                            "timothy@avalia.no"
+                                                            "timothy@avalia.no",
+                                                            "sumaiya@processdrive.com"
                                                 };
 
         public static int INVALID_TOKEN_STATUS_CODE = 410;
