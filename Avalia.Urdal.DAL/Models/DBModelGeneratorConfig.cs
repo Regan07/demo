@@ -610,34 +610,6 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
-    /// A class which represents the CurrencyList table.
-    /// </summary>
-    [Table("CurrencyList", Schema = "dbo")]
-    public partial class CurrencyList
-    {
-        [Key]
-        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-        public virtual int Id { get; set; }
-        public virtual string Name { get; set; }
-        public virtual bool IsActive { get; set; }
-    }
-
-    /// <summary>
-    /// A class which represents the Currency table.
-    /// </summary>
-    [Table("Currency", Schema = "dbo")]
-    public partial class Currency
-    {
-        [Key]
-        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-        public virtual int Id { get; set; }
-        public virtual int CurrencyId { get; set; }
-        public virtual float ExchangeRate { get; set; }
-        public virtual DateTime ValidFrom { get; set; }
-        public virtual DateTime? CreatedAt { get; set; }
-    }
-
-    /// <summary>
     /// A class which represents the SchemaVersions table.
     /// </summary>
     [Table("SchemaVersions", Schema = "dbo")]
@@ -1812,6 +1784,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? UpdatedBy { get; set; }
         public virtual bool AvailableForRental { get; set; }
         public virtual DateTime? FollowUp { get; set; }
+        public virtual string HourMeter { get; set; }
     }
 
     /// <summary>
@@ -2407,7 +2380,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual decimal? SumNotifyPercentage { get; set; }
         public virtual bool NotifyWhenSumReach { get; set; }
         public virtual string Internal_Comments { get; set; }
-        public virtual int? RoundTrip_Km { get; set; }
+        public virtual float? RoundTrip_Km { get; set; }
     }
 
     /// <summary>

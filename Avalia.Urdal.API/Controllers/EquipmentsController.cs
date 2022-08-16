@@ -486,6 +486,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<Order> orderRepository,
             [FromServices] IDBRepository<OrderStatusList> orderStatusListRepository,
             [FromServices] IDBRepository<OrderEquipment> orderEquipmentsRepository,
+            [FromServices] IDBRepository<Customer> customersRepository,
             EquipmentResourceViewFilter filter)
         {
             var orderStatusList = orderStatusListRepository.GetAll();
@@ -500,6 +501,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 var userId = authServices.GetUserId();
                 var allOrderEquipmetns = orderEquipmentsRepository.GetAll();
+                var allCustomers = customersRepository.GetAll();
                 result = JsonConvert.DeserializeObject<List<OrderWithEquipments>>(JsonConvert.SerializeObject(orders));
 
                 foreach (var order in result)
@@ -513,6 +515,7 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         order.EquipmentIds = orderEquipments.Select(x => x.Equipment_Id).Distinct().ToList();
                     }
+                    order.OrderCustomerName = allCustomers.Find(x => x.Id == order.CustomerId)?.Name;
                 }
             }
 
@@ -594,7 +597,21 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
-        
+        [HttpPut("updatefollowup/{id}")]
+        public ActionResult<bool> UpdateFollowUp(int id, Equipment equipment)
+        {
+            bool isSet = false;
+            var obj = _dBRepository.GetSingle(x => x.Id == id);
+            if (obj != null && equipment.FollowUp != null)
+            {
+                obj.FollowUp = equipment.FollowUp;
+                _dBRepository.Update(obj);
+                isSet = true;
+            }
+            return isSet;
+        }
+
+
         [HttpDelete("{id}")]
         public ActionResult<bool> Delete(
             [FromServices] IDBRepository<OrderEquipment> orderEquipmentRepo,

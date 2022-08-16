@@ -66,5 +66,6 @@ namespace Avalia.Urdal.API.Models
         public bool Is_User_Included_In_Order { get; set; }
         public List<int> EquipmentIds { get; set; }
         public string OrderStatusColor { get; set; }
+        public string OrderCustomerName { get; set; }
     }
 }
