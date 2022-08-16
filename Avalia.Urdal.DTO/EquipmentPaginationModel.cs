@@ -31,6 +31,7 @@ namespace Avalia.Urdal.DTO
         public DateTime? Last_Visit { get; set; }
         public DateTime? Next_Visit { get; set; }
         public string Machine { get; set; }
+        public string Comment { get; set; }
         public string Refrigerant_Name { get; set; }
         public bool IsChecklistCreated { get; set; }
         public int Total { get; set; }
