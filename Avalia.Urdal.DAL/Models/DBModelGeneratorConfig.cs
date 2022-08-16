@@ -564,6 +564,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? Equipment_As_Machine { get; set; }
         public virtual bool Get_Hour_Cost_From_Employee { get; set; }
         public virtual bool HasEquipmentRentals { get; set; }
+        public virtual string Certification_Logo { get; set; }
+        public virtual string Membership_Logo { get; set; }
     }
 
     /// <summary>

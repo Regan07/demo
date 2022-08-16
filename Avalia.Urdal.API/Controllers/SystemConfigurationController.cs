@@ -64,39 +64,50 @@ namespace Avalia.Urdal.API.Controllers
         {
             string filePath = null;
             var files = Request.Form.Files;
+            var existingObj = _dbRepository.GetAll().FirstOrDefault();
+            if (existingObj == null) existingObj = new SystemConfiguration();
+
             if (files != null && files.Count > 0)
             {
-                var file = files[0];
-                string folderName = Constants.TENANT_LOGOS_PATH;
-                string webRootPath = _hostingEnvironment.WebRootPath;
-                string newPath = Path.Combine(webRootPath, folderName);
-                if (!Directory.Exists(newPath))
+                for (int i = 0; i < files.Count; i++)
                 {
-                    Directory.CreateDirectory(newPath);
-                }
-                if (file.Length > 0)
-                {
-                    string fileName = ContentDispositionHeaderValue.Parse(file.ContentDisposition).FileName.Trim('"');
-                    string newFileName = Guid.NewGuid() + Path.GetExtension(fileName);
-                    string fullPath = Path.Combine(newPath, newFileName);
-                    using (var stream = new FileStream(fullPath, FileMode.Create))
+                    var file = files[i];
+                    string folderName = Constants.TENANT_LOGOS_PATH;
+                    string webRootPath = _hostingEnvironment.WebRootPath;
+                    string newPath = Path.Combine(webRootPath, folderName);
+                    if (!Directory.Exists(newPath))
                     {
-                        await file.CopyToAsync(stream);
+                        Directory.CreateDirectory(newPath);
                     }
-                    filePath = $"{folderName}/{newFileName}";
+                    if (file.Length > 0)
+                    {
+                        string fileName = ContentDispositionHeaderValue.Parse(file.ContentDisposition).FileName.Trim('"');
+                        string newFileName = Guid.NewGuid() + Path.GetExtension(fileName);
+                        string fullPath = Path.Combine(newPath, newFileName);
+                        using (var stream = new FileStream(fullPath, FileMode.Create))
+                        {
+                            await file.CopyToAsync(stream);
+                        }
+                        filePath = $"{folderName}/{newFileName}";
+                        if (fileName.StartsWith("app_logo"))
+                        {
+                            existingObj.Logo = filePath;
+                        } else if (fileName.StartsWith("certification_logo"))
+                        {
+                            existingObj.Certification_Logo = filePath;
+                        } else if (fileName.StartsWith("membership_logo")) {
+                            existingObj.Membership_Logo = filePath;
+                        }
+                    }
                 }
             }
-            var existingObj = _dbRepository.GetAll().FirstOrDefault();
-            if (existingObj == null)
+            if (existingObj.Id > 0)
             {
-                existingObj = new SystemConfiguration();
-                existingObj.Logo = filePath;
-                return _dbRepository.Add(existingObj);
+                return _dbRepository.Update(existingObj);
             }
             else
             {
-                existingObj.Logo = filePath;
-                return _dbRepository.Update(existingObj);
+                return _dbRepository.Add(existingObj);
             }
         }
 
