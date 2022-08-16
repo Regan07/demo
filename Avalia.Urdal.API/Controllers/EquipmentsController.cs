@@ -594,7 +594,21 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
-        
+        [HttpPut("updatefollowup/{id}")]
+        public ActionResult<bool> UpdateFollowUp(int id, Equipment equipment)
+        {
+            bool isSet = false;
+            var obj = _dBRepository.GetSingle(x => x.Id == id);
+            if (obj != null && equipment.FollowUp != null)
+            {
+                obj.FollowUp = equipment.FollowUp;
+                _dBRepository.Update(obj);
+                isSet = true;
+            }
+            return isSet;
+        }
+
+
         [HttpDelete("{id}")]
         public ActionResult<bool> Delete(
             [FromServices] IDBRepository<OrderEquipment> orderEquipmentRepo,
