@@ -607,6 +607,36 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? Equipment_As_Machine { get; set; }
         public virtual bool Get_Hour_Cost_From_Employee { get; set; }
         public virtual bool HasEquipmentRentals { get; set; }
+        public virtual string Certification_Logo { get; set; }
+        public virtual string Membership_Logo { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the CurrencyList table.
+    /// </summary>
+    [Table("CurrencyList", Schema = "dbo")]
+    public partial class CurrencyList
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual bool IsActive { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the Currency table.
+    /// </summary>
+    [Table("Currency", Schema = "dbo")]
+    public partial class Currency
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int CurrencyId { get; set; }
+        public virtual float ExchangeRate { get; set; }
+        public virtual DateTime ValidFrom { get; set; }
+        public virtual DateTime? CreatedAt { get; set; }
     }
 
     /// <summary>
