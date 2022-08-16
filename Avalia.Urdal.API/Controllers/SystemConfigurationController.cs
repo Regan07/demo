@@ -89,13 +89,13 @@ namespace Avalia.Urdal.API.Controllers
                             await file.CopyToAsync(stream);
                         }
                         filePath = $"{folderName}/{newFileName}";
-                        if (fileName.StartsWith("app_logo"))
+                        if (file.Name.StartsWith("app_logo"))
                         {
                             existingObj.Logo = filePath;
-                        } else if (fileName.StartsWith("certification_logo"))
+                        } else if (file.Name.StartsWith("certification_logo"))
                         {
                             existingObj.Certification_Logo = filePath;
-                        } else if (fileName.StartsWith("membership_logo")) {
+                        } else if (file.Name.StartsWith("membership_logo")) {
                             existingObj.Membership_Logo = filePath;
                         }
                     }
