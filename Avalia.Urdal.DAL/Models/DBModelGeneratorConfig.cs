@@ -1875,7 +1875,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual decimal? SumNotifyPercentage { get; set; }
         public virtual bool NotifyWhenSumReach { get; set; }
         public virtual string Internal_Comments { get; set; }
-        public virtual int RoundTrip_Km { get; set; }
+        public virtual float? RoundTrip_Km { get; set; }
     }
 
     /// <summary>
