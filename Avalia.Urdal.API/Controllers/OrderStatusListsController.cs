@@ -99,7 +99,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             if (ids != null && ids.ids != null)
             {
-                return _commonManipulations.DeleteMultiple(x => ids.ids.Contains(x.Id));
+                return _commonManipulations.DeleteMultiple(x => x.IsInternal == false && ids.ids.Contains(x.Id));
             }
             else
             {
