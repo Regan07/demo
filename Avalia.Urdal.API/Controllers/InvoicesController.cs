@@ -425,9 +425,9 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("create_invoice_from_order/{order_id}")]
-        public ActionResult<Invoice> Create_Invoice(int order_id, bool include_hours_and_products, int customerid)
+        public ActionResult<Invoice> Create_Invoice(int order_id, bool include_hours_and_products)
         {
-            var invoice = _invoiceServices.CreateInvoiceFromOrderOverview(order_id, include_hours_and_products, null, customerid);
+            var invoice = _invoiceServices.CreateInvoiceFromOrderOverview(order_id, include_hours_and_products, null);
 
             takeOutWarehouseQtiesOnInvoicing(invoice.Id);
 
@@ -463,11 +463,7 @@ namespace Avalia.Urdal.API.Controllers
                 if(orderOverviews != null && orderOverviews.Count > 0)
                 {
                     var orderOverviewIds = orderOverviews.Select(x =>x.Id).ToList();
-                    var invoice = _invoiceServices.CreateInvoiceFromOrderOverview(order_id, true, orderOverviewIds, 0);
-
-                    takeOutWarehouseQtiesOnInvoicing(invoice.Id);
-
-                    return invoice;
+                    return _invoiceServices.CreateInvoiceFromOrderOverview(order_id, true, orderOverviewIds, 0);
                 }
 
             }
