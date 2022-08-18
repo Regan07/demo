@@ -93,7 +93,7 @@ namespace Avalia.Urdal.API.Services
             _syncForIntegrations = syncForIntegrations;
         }
 
-        public Invoice CreateInvoiceFromOrderOverview(int order_id, bool include_hours_and_products, List<int> specificOrderLines, int customerId)
+        public Invoice CreateInvoiceFromOrderOverview(int order_id, bool include_hours_and_products, List<int> specificOrderLines)
         {
             include_hours_and_products = true;//#8455 always consider the hours and products
 
@@ -132,13 +132,17 @@ namespace Avalia.Urdal.API.Services
                 {
                     invoice.OrderCustomerData = JsonConvert.SerializeObject(customerObj);
                     invoice.OrderCustomerName = customerObj.Name;
-                    if (order.Ask_Customer_During_Invoice != null && (bool)order.Ask_Customer_During_Invoice && customerId != 0)
+                    /*if (order.Ask_Customer_During_Invoice != null && (bool)order.Ask_Customer_During_Invoice && customerId != 0)
                     {
                         customerObj = _companyRepository.GetById(customerId);
                     }
                     else if (customerObj.Company_Id != null && customerObj.Company_Id != 0)
                     {
                         customerObj = _companyRepository.GetById(customerObj.Company_Id ?? 0);
+                    }*/
+                    if (order.InvoiceTo > 0)
+                    {
+                        customerObj = _companyRepository.GetById(order.InvoiceTo);
                     }
                     if (customerObj == null)
                     {
