@@ -518,9 +518,23 @@ namespace Avalia.Urdal.API.Services
 
                 }
             }
+
+            //get by number
+            if(newProject == null)
+            {
+                try
+                {
+                    newProject = api.Project.Get().FirstOrDefault(x => x.Code == order.Number.ToString());
+                }
+                catch(Exception ex)
+                {
+
+                }
+            }
+
             if (newProject == null)
             {
-                newProject = new GoApi.Projects.Project();
+                newProject = new GoApi.Projects.Project();  
             }
 
             if (order.Number != null)
