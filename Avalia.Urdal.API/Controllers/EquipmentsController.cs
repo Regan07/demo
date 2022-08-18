@@ -667,5 +667,36 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
+        [HttpGet]
+        [Route("get_order_equipment/{order_id}")]
+        public ActionResult<EquipmentViewModel> GetOrderEquipment(int order_id,
+            [FromServices] IDBRepository<OrderEquipment> orderEquipmentRepository,
+            [FromServices] IDBRepository<EquipmentModel> equipmentModelRepo,
+            [FromServices] IDBRepository<EquipmentFabricate> equipmentFabricateRepo)
+        {
+            var orderEquipment = orderEquipmentRepository.GetSingle(x => x.Order_Id == order_id);
+            if (orderEquipment != null)
+            {
+                var models = equipmentModelRepo.GetAll();
+                var fabricates = equipmentFabricateRepo.GetAll();
+
+                var equipment = _dBRepository.GetById(orderEquipment.Equipment_Id);
+                EquipmentViewModel model = new EquipmentViewModel();
+                model = _mapper.Map<EquipmentViewModel>(equipment);
+                var modelObj = models.FirstOrDefault(x => x.Id == equipment.Model_Id);
+                if (modelObj != null)
+                {
+                    model.Model_Name = modelObj.Name;
+                }
+                var fabObj = fabricates.FirstOrDefault(x => x.Id == equipment.Fabricate_Id);
+                if (fabObj != null)
+                {
+                    model.Fabricate_Name = fabObj.Name;
+                }
+                return model;
+            }
+            return null;
+        }
+
     }
 }
