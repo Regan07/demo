@@ -364,7 +364,7 @@ namespace Avalia.Urdal.API.Controllers
             else
             {
                 parameters.Add("@fromdate", paginationRequest.From_Date != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.From_Date) : "1950-01-01 00:00:00");//take last 20 years if date is null
-                parameters.Add("@tilldate", paginationRequest.To_Date != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.To_Date) : "9999-01-01 00:00:00");//"9999-01-01 00:00:00"//CommonHelper.GetSQLDateTime(DateTime.Now)
+                parameters.Add("@tilldate", paginationRequest.To_Date != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.To_Date) : "9999-01-01 00:00:00");//"9999-01-01 00:00:00"
                 parameters.Add("@buildingid", paginationRequest.Building_Id != null ? (int)paginationRequest.Building_Id : 0);
                 parameters.Add("@plannedfilter", paginationRequest.PlannedFilter ?? 0);
             }
@@ -405,6 +405,10 @@ namespace Avalia.Urdal.API.Controllers
 
                 bool filterServiceAgreement = (paginationRequest.ServiceAgreement != null && paginationRequest.ServiceAgreement == true);
                 parameters.Add("@serviceagreement", filterServiceAgreement); // for now it added only for paginate equipments alone
+
+                parameters.Add("@followupFrom", paginationRequest.Followup_From != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.Followup_From) : "1950-01-01 00:00:00");//take last 20 years if date is null
+                parameters.Add("@followupTo", paginationRequest.Followup_To != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.Followup_To) : "9999-01-01 00:00:00");//"9999-01-01 00:00:00"
+
                 productsPaginationResult.items = dBProcedureRepository.PaginateEquipments(parameters);
             }
             productsPaginationResult.total = productsPaginationResult.items != null && productsPaginationResult.items.Count > 0 ? (int)productsPaginationResult.items.FirstOrDefault().Total : 0;
@@ -661,6 +665,37 @@ namespace Avalia.Urdal.API.Controllers
             {
                 return NotFound();
             }
+        }
+
+        [HttpGet]
+        [Route("get_order_equipment/{order_id}")]
+        public ActionResult<EquipmentViewModel> GetOrderEquipment(int order_id,
+            [FromServices] IDBRepository<OrderEquipment> orderEquipmentRepository,
+            [FromServices] IDBRepository<EquipmentModel> equipmentModelRepo,
+            [FromServices] IDBRepository<EquipmentFabricate> equipmentFabricateRepo)
+        {
+            var orderEquipment = orderEquipmentRepository.GetSingle(x => x.Order_Id == order_id);
+            if (orderEquipment != null)
+            {
+                var models = equipmentModelRepo.GetAll();
+                var fabricates = equipmentFabricateRepo.GetAll();
+
+                var equipment = _dBRepository.GetById(orderEquipment.Equipment_Id);
+                EquipmentViewModel model = new EquipmentViewModel();
+                model = _mapper.Map<EquipmentViewModel>(equipment);
+                var modelObj = models.FirstOrDefault(x => x.Id == equipment.Model_Id);
+                if (modelObj != null)
+                {
+                    model.Model_Name = modelObj.Name;
+                }
+                var fabObj = fabricates.FirstOrDefault(x => x.Id == equipment.Fabricate_Id);
+                if (fabObj != null)
+                {
+                    model.Fabricate_Name = fabObj.Name;
+                }
+                return model;
+            }
+            return null;
         }
 
     }
