@@ -61,6 +61,8 @@ namespace Avalia.Urdal.API.Models
             public int? PlannedFilter { get; set; }//1-unplanned, 2-planned in 3 months
             public int? ZipFrom { get; set; }
             public int? ZipTo { get; set; }
+            public DateTime? Followup_From { get; set; }
+            public DateTime? Followup_To { get; set; }
         }
         public class ToDoPaginationRequest : PaginationRequest
         {
