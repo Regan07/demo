@@ -40,6 +40,7 @@ namespace Avalia.Urdal.API.Models
         public int? StockId {get;set;}
         public bool IsBatch { get; set; }
         public string SupplierCurrency { get; set; }
+        public float? SalePrice { get; set; }
     }
 
     public class WarehouseOrderItemsModelForWeb : WarehouseOrderItemsModel 
