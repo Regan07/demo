@@ -463,7 +463,7 @@ namespace Avalia.Urdal.API.Controllers
                 if(orderOverviews != null && orderOverviews.Count > 0)
                 {
                     var orderOverviewIds = orderOverviews.Select(x =>x.Id).ToList();
-                    return _invoiceServices.CreateInvoiceFromOrderOverview(order_id, true, orderOverviewIds, 0);
+                    return _invoiceServices.CreateInvoiceFromOrderOverview(order_id, true, orderOverviewIds);
                 }
 
             }
