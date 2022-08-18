@@ -2570,6 +2570,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? SetsEndDate { get; set; }
         public virtual string UserRolesAccess { get; set; }
         public virtual string Color { get; set; }
+        public virtual bool IsInternal { get; set; }
+        public virtual string Name { get; set; }
     }
 
     /// <summary>
