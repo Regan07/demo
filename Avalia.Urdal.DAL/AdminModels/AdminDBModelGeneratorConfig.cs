@@ -6,7 +6,7 @@
 // 
 //     Connection String Name: `EntityGeneration`
 //     Provider:               `System.Data.SqlClient`
-//     Connection String:      `Server=AKASH-J;initial catalog=DigitoolAdmin;integrated security=true;`
+//     Connection String:      `Server=DESKTOP-B9TCMDF\SQLEXPRESS;initial catalog=DigitoolAdmin;integrated security=true;`
 //     Include Views:          `True`
 
 namespace Avalia.Urdal.DAL.AdminModels

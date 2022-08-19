@@ -21,16 +21,86 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Hour> _hoursRepository;
         private readonly IDBRepository<HourAddition> _houradditionRepository;
         private readonly IDBRepository<Order> _orderRepository;
+        private readonly IDBRepository<OrderOverview> _orderOverviewRepository;
         public OrderDashboardServices(
             IAuthServices authServices,
             IDBRepository<Hour> hoursRepository,
             IDBRepository<HourAddition> houradditionRepository,
+            IDBRepository<OrderOverview> orderOverviewRepository,
             IDBRepository<Order> orderRepository)
         {
+            _orderOverviewRepository = orderOverviewRepository;
             _authServices = authServices;
             _hoursRepository = hoursRepository;
             _houradditionRepository = houradditionRepository;
             _orderRepository = orderRepository;
+        }
+
+        public OrderDashboardWidgetChartResult GetOrderWidgetChartResult(OrderDashboardRequest model)
+        {
+            var result = new OrderDashboardWidgetChartResult();
+            result.Sales_Report = new List<DashboardChartResult>();
+            var orderIds = new List<int>();
+            var ordersList = new List<Order>();
+            if (model.OrderId > 0)
+            {
+                orderIds.Add(model.OrderId);
+                var orderObj = _orderRepository.GetSingle(x => x.Id == model.OrderId);
+                if (orderObj != null)
+                {
+                    ordersList.Add(orderObj);
+                }
+            }
+            else if (model.ProjectId > 0)
+            {
+                ordersList = _orderRepository.GetMultiple(x => x.Project_Id == model.ProjectId);
+                if (ordersList.Count > 0)
+                {
+                    ordersList.ForEach(x => orderIds.Add(x.Id));
+                }
+            }
+            if (ordersList.Count > 0)
+            {
+                // order line logics
+                var orderOverviews = _orderOverviewRepository.GetMultiple(x => orderIds.Contains(x.Order_Id) && x.Is_Excluded != true && x.Is_Excluded_From_Invoice != true);
+                if (orderOverviews.Count > 0)
+                {
+                    result.Orderlines_Invoiced = orderOverviews.FindAll(x => x.Invoice_Id != null).Count();
+                    result.Orderlines_To_Invoice = orderOverviews.Count - result.Orderlines_Invoiced;
+                }
+                // hors caluculation logics
+                var hours = _hoursRepository.GetMultiple(x => x.Order_Id != null && orderIds.Contains(x.Order_Id ?? 0));
+                if (hours.Count > 0)
+                {
+                    result.Hours_To_Approve = hours.FindAll(x => x.Invoice_Id == null && (x.State == null || x.State == Constants.HOUR_STATE_NOT_DELIVERED || x.State == Constants.HOUR_STATE_DELIVERED)).Sum(x => x.To_Invoice) ?? 0;
+                    result.Hours_To_Invoice = hours.FindAll(x => x.Invoice_Id == null && x.State != null || x.State == Constants.HOUR_STATE_APPROVED && x.IsAddedToOverview != true).Sum(x => x.To_Invoice) ?? 0;
+                }
+
+                // orders sales data calculation
+
+                // Cost Price Calculation
+                var costPrice = orderOverviews.Sum(x => x.Cost ?? 0);
+                result.Sales_Report.Add(new DashboardChartResult()
+                {
+                    Name = "overallCost",
+                    Value = costPrice
+                });
+                // Sale Price Calculation
+                var salePrice = orderOverviews.Sum(x => x.Sum_Ex_Vat ?? 0);
+                result.Sales_Report.Add(new DashboardChartResult()
+                {
+                    Name = "overallSale",
+                    Value = orderOverviews.Sum(x => x.Sum_Ex_Vat ?? 0)
+                });
+                // Earning Price Calculation
+                var earningPrice = salePrice - costPrice;
+                result.Sales_Report.Add(new DashboardChartResult()
+                {
+                    Name = "overallEarning",
+                    Value = earningPrice
+                });
+            }
+            return result;
         }
 
         public List<OrderDashboardResult> GetOrderDashboardData(OrderDashboardRequest model)
@@ -41,7 +111,11 @@ namespace Avalia.Urdal.API.Services
             if (model.OrderId > 0)
             {
                 orderIds.Add(model.OrderId);
-                ordersList = _orderRepository.GetMultiple(x => x.Id == model.OrderId);
+                var orderObj = _orderRepository.GetSingle(x => x.Id == model.OrderId);
+                if (orderObj != null)
+                {
+                    ordersList.Add(orderObj);
+                }
             } else if (model.ProjectId > 0)
             {
                 ordersList = _orderRepository.GetMultiple(x => x.Project_Id == model.ProjectId);

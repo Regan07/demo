@@ -309,4 +309,5 @@ namespace Avalia.Urdal.API.Models
         public int Id { get; set; } // OrderId
         public int Count { get; set; }
     }
+
 }

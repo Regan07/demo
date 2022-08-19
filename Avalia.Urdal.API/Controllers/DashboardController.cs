@@ -116,8 +116,9 @@ namespace Avalia.Urdal.API.Controllers
                 //else
                 //{
                 // as per #8397 the homepage search should bring all orders
+                parameters.Add("@fromdate", "1950-01-01 00:00:00");//take last 20 years if date is null
+                parameters.Add("@tilldate", "9999-01-01 00:00:00");//"9999-01-01 00:00:00"
                 items = dBProcedureRepository.PaginateOrders(parameters);
-                //}
                 
                 if(items != null && items.Count > 0)
                 {
@@ -164,6 +165,14 @@ namespace Avalia.Urdal.API.Controllers
         {
             var result = orderDashboardServices.GetOrderDashboardData(model);
             return result;
+        }
+
+        [HttpPost]
+        [Route("get_order_dashboard_widget_chart_data")]
+        public ActionResult<OrderDashboardWidgetChartResult> GetOrderDashboardWidgetData(
+            [FromServices] IOrderDashboardServices orderDashboardServices, OrderDashboardRequest model)
+        {
+            return orderDashboardServices.GetOrderWidgetChartResult(model);
         }
     }
 }

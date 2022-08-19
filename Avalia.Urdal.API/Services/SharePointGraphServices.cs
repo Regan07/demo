@@ -1270,6 +1270,8 @@ namespace Avalia.Urdal.API.Services
                 name = name.Remove(name.Length - 1);
             }
 
+            name = name.Trim(); // if whitespaces exists on folder name end, throws error.
+
             return name;
         }
 
