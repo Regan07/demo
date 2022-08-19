@@ -1325,7 +1325,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? UpdatedBy { get; set; }
         public virtual bool AvailableForRental { get; set; }
         public virtual DateTime? FollowUp { get; set; }
-        public virtual string HourMeter { get; set; }
+        public virtual float? HourMeter { get; set; }
     }
 
     /// <summary>
