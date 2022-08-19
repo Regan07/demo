@@ -541,6 +541,9 @@ namespace Avalia.Urdal.DAL.Models
         public virtual double? SumEstimation { get; set; }
         public virtual decimal? SumNotifyPercentage { get; set; }
         public virtual bool NotifyWhenSumReach { get; set; }
+        public virtual float? ExpectedCost { get; set; }
+        public virtual float? ExpectedSale { get; set; }
+        public virtual float? ExpectedEarning { get; set; }
     }
 
     /// <summary>
@@ -1814,7 +1817,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? UpdatedBy { get; set; }
         public virtual bool AvailableForRental { get; set; }
         public virtual DateTime? FollowUp { get; set; }
-        public virtual string HourMeter { get; set; }
+        public virtual float? HourMeter { get; set; }
     }
 
     /// <summary>
@@ -2413,6 +2416,9 @@ namespace Avalia.Urdal.DAL.Models
         public virtual float? RoundTrip_Km { get; set; }
         public virtual int InvoiceTo { get; set; }
         public virtual int DeliveryAddress { get; set; }
+        public virtual float? ExpectedCost { get; set; }
+        public virtual float? ExpectedSale { get; set; }
+        public virtual float? ExpectedEarning { get; set; }
     }
 
     /// <summary>

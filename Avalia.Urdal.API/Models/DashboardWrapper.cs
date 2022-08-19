@@ -14,6 +14,7 @@ namespace Avalia.Urdal.API.Models
     {
         public string Name { get; set; }
         public decimal Value { get; set; }
+        public int Order { get; set; }
     }
 
     public class DashboardOrderFilter
