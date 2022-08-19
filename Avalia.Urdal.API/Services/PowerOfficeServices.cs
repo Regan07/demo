@@ -524,10 +524,10 @@ namespace Avalia.Urdal.API.Services
             {
                 try
                 {
-                    _logger.LogInfo("get by number section is executing..");
+                   // _logger.LogInfo("get by number section is executing..");
                     string projectCode = order.Number.ToString();
                     newProject = api.Project.Get().FirstOrDefault(x => x.Code == projectCode);
-                    _logger.LogInfo(JsonConvert.SerializeObject(newProject));
+                    //_logger.LogInfo(JsonConvert.SerializeObject(newProject));
                 }
                 catch(Exception ex)
                 {
