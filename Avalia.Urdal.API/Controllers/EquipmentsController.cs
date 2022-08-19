@@ -454,6 +454,79 @@ namespace Avalia.Urdal.API.Controllers
             return model;
         }
 
+
+        [HttpPost]
+        [Route("copy_equipments")]
+        public ActionResult<bool> CopyEquipments(
+            [FromServices] ISharePointFolderServices sharePointFolderServices,
+            [FromServices] IDBRepository<EquipmentProduct> equipmentProductRepository,
+            [FromBody] List<int> equipmentIds)
+        {
+            if (equipmentIds != null && equipmentIds.Count > 0)
+            {
+                var allEquipments = _dBRepository.GetAll();
+                var equipments = allEquipments.FindAll(x => equipmentIds.Contains(x.Id));
+                var allEquipmentProducts = equipmentProductRepository.GetAll();
+                var userId = _authServices.GetUserId();
+
+                foreach (var equipment in equipments)
+                {
+                    var newObj = CommonHelper.Clone(equipment);
+                    newObj.Id = 0;
+                    newObj.SharePoint_Id = null;
+                    newObj.SharePoint_Link = null;
+                    newObj.UpdatedBy = userId;
+                    int equipmentCloneNumber = 1;
+
+                    if (!string.IsNullOrEmpty(newObj.Machine))
+                    {
+                        newObj.Machine = $"{newObj.Machine} ({equipmentCloneNumber})";
+                        while (allEquipments.Any(x => x.Machine == newObj.Machine))
+                        {
+                            equipmentCloneNumber++;
+                            newObj.Machine = $"{newObj.Machine} ({equipmentCloneNumber})";
+                        }
+                    }
+                    else if (!string.IsNullOrEmpty(newObj.Number))
+                    {
+                        newObj.Number = $"{newObj.Number} ({equipmentCloneNumber})";
+                        while (allEquipments.Any(x => x.Number == newObj.Number))
+                        {
+                            equipmentCloneNumber++;
+                            newObj.Number = $"{newObj.Number} ({equipmentCloneNumber})";
+                        }
+                    }
+                    else if (!string.IsNullOrEmpty(newObj.Serial_Number))
+                    {
+                        newObj.Serial_Number = $"{newObj.Serial_Number} ({equipmentCloneNumber})";
+                        while(allEquipments.Any(x => x.Serial_Number == newObj.Serial_Number)) {
+                            equipmentCloneNumber++;
+                            newObj.Serial_Number = $"{newObj.Serial_Number} ({equipmentCloneNumber})";
+                        }
+                    }
+
+                    //sync to sharepoint
+                    newObj = sharePointFolderServices.SyncEquipmentFolder(newObj);
+                    newObj = _dBRepository.Add(newObj);
+
+                    allEquipments.Add(newObj);
+
+                    //copy the equipment products 
+                    var equipmentProducts = allEquipmentProducts.FindAll(x => x.Equipment_Id == equipment.Id);
+                    if (equipmentProducts.Count > 0)
+                    {
+                        foreach (var item in equipmentProducts)
+                        {
+                            item.Id = 0;
+                            item.Equipment_Id = newObj.Id;
+                        }
+                        equipmentProductRepository.AddMultiple(equipmentProducts);
+                    }
+                }
+            }
+            return true;
+        }
+
         [HttpPost]
         [Route("clean_up_sharepoint_folders")]
         public ActionResult<bool> CleanUpSharePointFolders(
