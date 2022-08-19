@@ -679,6 +679,10 @@ namespace Avalia.Urdal.API.Controllers
                     obj.SumEstimation = projectObj.SumEstimation;
                     obj.SumNotifyPercentage = projectObj.SumNotifyPercentage;
                     obj.NotifyWhenSumReach = projectObj.NotifyWhenSumReach;
+
+                    obj.ExpectedCost = projectObj.ExpectedCost;
+                    obj.ExpectedEarning = projectObj.ExpectedEarning;
+                    obj.ExpectedSale = projectObj.ExpectedSale;
                 }
             }
 

@@ -21,16 +21,19 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Hour> _hoursRepository;
         private readonly IDBRepository<HourAddition> _houradditionRepository;
         private readonly IDBRepository<Order> _orderRepository;
+        private readonly IDBRepository<Project> _projectRepository;
         private readonly IDBRepository<OrderOverview> _orderOverviewRepository;
         public OrderDashboardServices(
             IAuthServices authServices,
             IDBRepository<Hour> hoursRepository,
             IDBRepository<HourAddition> houradditionRepository,
             IDBRepository<OrderOverview> orderOverviewRepository,
+            IDBRepository<Project> projectRepository,
             IDBRepository<Order> orderRepository)
         {
             _orderOverviewRepository = orderOverviewRepository;
             _authServices = authServices;
+            _projectRepository = projectRepository;
             _hoursRepository = hoursRepository;
             _houradditionRepository = houradditionRepository;
             _orderRepository = orderRepository;
@@ -49,6 +52,24 @@ namespace Avalia.Urdal.API.Services
                 if (orderObj != null)
                 {
                     ordersList.Add(orderObj);
+                    result.Sales_Report.Add(new DashboardChartResult()
+                    {
+                        Name = "expectedCost",
+                        Value = (decimal)(orderObj.ExpectedCost ?? 0),
+                        Order = 1
+                    });
+                    result.Sales_Report.Add(new DashboardChartResult()
+                    {
+                        Name = "expectedSale",
+                        Value = (decimal)(orderObj.ExpectedSale ?? 0),
+                        Order = 3
+                    });
+                    result.Sales_Report.Add(new DashboardChartResult()
+                    {
+                        Name = "expectedEarning",
+                        Value = (decimal)(orderObj.ExpectedEarning ?? 0),
+                        Order = 5
+                    });
                 }
             }
             else if (model.ProjectId > 0)
@@ -57,6 +78,28 @@ namespace Avalia.Urdal.API.Services
                 if (ordersList.Count > 0)
                 {
                     ordersList.ForEach(x => orderIds.Add(x.Id));
+                }
+                var projectObj = _projectRepository.GetSingle(x => x.Id == model.ProjectId);
+                if (projectObj != null)
+                {
+                    result.Sales_Report.Add(new DashboardChartResult()
+                    {
+                        Name = "expectedCost",
+                        Value = (decimal)(projectObj.ExpectedCost ?? 0),
+                        Order = 1
+                    });
+                    result.Sales_Report.Add(new DashboardChartResult()
+                    {
+                        Name = "expectedSale",
+                        Value = (decimal)(projectObj.ExpectedSale ?? 0),
+                        Order = 3
+                    });
+                    result.Sales_Report.Add(new DashboardChartResult()
+                    {
+                        Name = "expectedEarning",
+                        Value = (decimal)(projectObj.ExpectedEarning ?? 0),
+                        Order = 5
+                    });
                 }
             }
             if (ordersList.Count > 0)
@@ -82,22 +125,25 @@ namespace Avalia.Urdal.API.Services
                 var costPrice = orderOverviews.Sum(x => x.Cost ?? 0);
                 result.Sales_Report.Add(new DashboardChartResult()
                 {
-                    Name = "overallCost",
-                    Value = costPrice
+                    Name = "actualCost",
+                    Value = costPrice,
+                    Order = 2
                 });
                 // Sale Price Calculation
                 var salePrice = orderOverviews.Sum(x => x.Sum_Ex_Vat ?? 0);
                 result.Sales_Report.Add(new DashboardChartResult()
                 {
-                    Name = "overallSale",
-                    Value = orderOverviews.Sum(x => x.Sum_Ex_Vat ?? 0)
+                    Name = "actualSale",
+                    Value = orderOverviews.Sum(x => x.Sum_Ex_Vat ?? 0),
+                    Order = 4
                 });
                 // Earning Price Calculation
                 var earningPrice = salePrice - costPrice;
                 result.Sales_Report.Add(new DashboardChartResult()
                 {
-                    Name = "overallEarning",
-                    Value = earningPrice
+                    Name = "actualEarning",
+                    Value = earningPrice,
+                    Order = 6
                 });
             }
             return result;
