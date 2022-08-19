@@ -2411,6 +2411,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool NotifyWhenSumReach { get; set; }
         public virtual string Internal_Comments { get; set; }
         public virtual float? RoundTrip_Km { get; set; }
+        public virtual int InvoiceTo { get; set; }
+        public virtual int DeliveryAddress { get; set; }
     }
 
     /// <summary>

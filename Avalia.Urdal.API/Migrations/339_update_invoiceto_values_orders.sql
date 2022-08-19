@@ -1,0 +1,1 @@
+﻿UPDATE [Order] SET InvoiceTo = (IIF((SELECT Company_Id From Customer Where [Order].CustomerId = Customer.Id) IS NULL, 0, (SELECT Company_Id From Customer Where [Order].CustomerId = Customer.Id)));
