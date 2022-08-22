@@ -1103,6 +1103,10 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Language { get; set; }
         public virtual int? InvoiceCurrencyId { get; set; }
         public virtual int? Priority { get; set; }
+        public virtual decimal? Products_Earning_Percentage { get; set; }
+        public virtual decimal? Hours_Earning_Percentage { get; set; }
+        public virtual decimal? Hours_Discount { get; set; }
+        public virtual decimal? Products_Discount { get; set; }
     }
 
     /// <summary>
