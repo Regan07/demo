@@ -309,10 +309,10 @@ namespace Avalia.Urdal.API.Services.UserAccess
                 userMenusResponse.main_menus = mainMenus;
 
                 //restrict project menu since warehouse is implemented now
-                if(userMenusResponse != null && userMenusResponse.main_menus != null)
+                /*if(userMenusResponse != null && userMenusResponse.main_menus != null)
                 {
                     userMenusResponse.main_menus = mainMenus.Where(x => x.ModuleId != "products" && !x.isSettings).ToList();
-                }
+                }*/
 
                 userMenusResponse.settings_menus = settingsMenus;
 
