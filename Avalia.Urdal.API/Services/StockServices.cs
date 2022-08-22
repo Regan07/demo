@@ -136,7 +136,7 @@ namespace Avalia.Urdal.API.Services
 
                     var getCustomerOrderMaterials = getAllOrderMaterials.Where(x => x.Product_Id == product.ProductId);
                     var qty = getCustomerOrderMaterials.Sum(x => x.Qty ?? 0);
-                    List<int> customerOrders = getCustomerOrderMaterials.Select(x =>x.Order_Id).ToList();
+                    List<int> customerOrders = getCustomerOrderMaterials.Select(x =>x.Order_Id).Distinct().ToList();
                     product.OnCustomerOrder = (float)qty;
                     product.ListOfCustomerOrders = customerOrders;
                     product.StocksPerLocation = new List<StockPerLocation>();
