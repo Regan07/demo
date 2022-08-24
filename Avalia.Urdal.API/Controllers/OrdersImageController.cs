@@ -8,6 +8,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
+using System.Threading.Tasks;
 using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
@@ -72,64 +73,6 @@ namespace Avalia.Urdal.API.Controllers
                 throw;
             }
 
-        }
-
-        public static void CompressImage(Stream source, string targetPath)
-        {
-            using (var image = Image.FromStream(source))
-            {
-                float maxHeight = 2300;
-                float maxWidth = 2300;
-                int newWidth;
-                int newHeight;
-                Bitmap originalBMP = new Bitmap(image);
-                int originalWidth = originalBMP.Width;
-                int originalHeight = originalBMP.Height;
-
-                if (originalWidth > maxWidth || originalHeight > maxHeight)
-                {
-                    // To preserve the aspect ratio  
-                    float ratioX = (float)maxWidth / (float)originalWidth;
-                    float ratioY = (float)maxHeight / (float)originalHeight;
-                    float ratio = Math.Min(ratioX, ratioY);
-                    newWidth = (int)(originalWidth * ratio);
-                    newHeight = (int)(originalHeight * ratio);
-                }
-                else
-                {
-                    newWidth = (int)originalWidth;
-                    newHeight = (int)originalHeight;
-
-                }
-                Bitmap bitMAP1 = new Bitmap(originalBMP, newWidth, newHeight);
-                Graphics imgGraph = Graphics.FromImage(bitMAP1);
-
-                imgGraph.SmoothingMode = SmoothingMode.AntiAlias;
-                imgGraph.CompositingQuality = CompositingQuality.HighSpeed;
-                imgGraph.InterpolationMode = InterpolationMode.HighQualityBicubic;
-
-                imgGraph.DrawImage(originalBMP, 0, 0, newWidth, newHeight);
-
-                /*if (extension == ".jpg")
-                {
-                    var codec = ImageCodecInfo.GetImageDecoders().FirstOrDefault(x => x.FormatID == ImageFormat.Jpeg.Guid);
-
-                    var qualityParamId = System.Drawing.Imaging.Encoder.Quality;
-                    var encoderParameters = new EncoderParameters(1);
-                    encoderParameters.Param[0] = new EncoderParameter(qualityParamId, 50); // 50 - quality level , level 0 - 100
-                            
-                    bitMAP1.Save(targetPath, codec, encoderParameters);
-                } else
-                {
-                    bitMAP1.Save(targetPath, image.RawFormat);
-                }*/
-
-                bitMAP1.Save(targetPath, image.RawFormat);
-
-                bitMAP1.Dispose();
-                imgGraph.Dispose();
-                originalBMP.Dispose();
-            }
         }
 
         [HttpGet("{id}")]
@@ -197,33 +140,10 @@ namespace Avalia.Urdal.API.Controllers
             }
             catch (Exception ex)
             {
-                // _errorTrackerService.LogError(ex, this.GetType().Name + " at Delete ", ErrorPriority.Severe);
                 throw;
             }
         }
-        /*
-        [HttpDelete]
-        [Route("delete_multiple")]
-        //note in use
-        private ActionResult<bool> DeleteMultiple(MultipleIntIds ids)
-        {
-            try
-            {
-                if (ids != null && ids.ids != null)
-                {
-                    return _orderImage.DeleteMultiple(x => ids.ids.Contains(x.Id));
-                }
-                else
-                {
-                    return NotFound();
-                }
-            }
-            catch (Exception ex)
-            {
-                _errorTrackerService.LogError(ex, this.GetType().Name + " at DeleteMultiple ", ErrorPriority.Severe);
-                throw;
-            }
-        }*/
+        
         [HttpPost, DisableRequestSizeLimit]
         [Route("upload")]
         public ActionResult<bool> Upload()
@@ -239,8 +159,9 @@ namespace Avalia.Urdal.API.Controllers
                     foreach (var file in files)
                     {
                         string fileExtension = Path.GetExtension(file.FileName);
+                        string fileName = DateTime.Now.ToString("yyyyMMddHHmmssfff") + fileExtension;
 
-                        string filePath = getPathAndFilename(orderId.ToString(), DateTime.Now.ToString("yyyyMMddHHmmssfff") + fileExtension);
+                        string filePath = getPathAndFilename(orderId.ToString(), fileName);
                         using (var stream = file.OpenReadStream())
                         {
                             try
@@ -268,24 +189,26 @@ namespace Avalia.Urdal.API.Controllers
                                         string enCode_dateTaken = Encoding.UTF8.GetString(propItem.Value);
                                         dateTaken = DateTime.ParseExact(enCode_dateTaken.Trim('\0'), "yyyy:MM:dd HH:mm:ss", CultureInfo.InvariantCulture);
                                     }
-                                    catch {}
+                                    catch { }
                                 }
 
-                                try
+                                scaleImage.Save(this._env.WebRootPath + filePath);
+                                long length = new FileInfo(this._env.WebRootPath + filePath).Length;
+
+
+                                if (length > 1737598 && new List<string> { ".png", ".jpg" }.Contains(fileExtension))
                                 {
-                                    if (new List<string> { ".png", ".jpg" }.Contains(fileExtension))
+                                    try
                                     {
-                                        CompressImage(stream, this._env.WebRootPath + filePath); // compress and save
+                                        string SourcePath = Path.Combine(CommonHelper.GetTempFolderPath(), fileName);
+                                        if (System.IO.File.Exists(SourcePath)) System.IO.File.Delete(SourcePath);
+                                        scaleImage.Save(SourcePath);
+                                        string DestPath = this._env.WebRootPath + filePath;
+                                        Task.Run(() => CompressImage(SourcePath, DestPath));
                                     }
-                                    else
-                                    {
-                                        scaleImage.Save(this._env.WebRootPath + filePath);
-                                    }
-                                } catch
-                                {
-                                    // Image save alone existing method
-                                    scaleImage.Save(this._env.WebRootPath + filePath);
+                                    catch { }
                                 }
+                                
 
                                 if (stream != null)
                                 {
@@ -314,7 +237,7 @@ namespace Avalia.Urdal.API.Controllers
                                 {
                                     CompressImageSizeClass.RotateFlipImage(this._env.WebRootPath + filePath, orientation);
                                 }*/
-                                
+
                                 _result = true;
                             }
                             catch (Exception ex)
@@ -323,6 +246,7 @@ namespace Avalia.Urdal.API.Controllers
                                 _result = false;
                             }
                         }
+
                     }
 
                 }
@@ -338,7 +262,27 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
-       
+        private void CompressImage(string SourcePath, string DestPath)
+        {
+            long length = new FileInfo(SourcePath).Length;
+            long compressLevel = 95;
+
+            while (length > 1737598 && compressLevel >= 10)
+            {
+                using (Bitmap bmp1 = new Bitmap(SourcePath))
+                {
+                    var jpgEncoder = ImageCodecInfo.GetImageDecoders().First(codec => codec.FormatID == ImageFormat.Jpeg.Guid);
+                    System.Drawing.Imaging.Encoder QualityEncoder = System.Drawing.Imaging.Encoder.Quality;
+                    EncoderParameters myEncoderParameters = new EncoderParameters(1);
+                    EncoderParameter myEncoderParameter = new EncoderParameter(QualityEncoder, compressLevel);
+                    myEncoderParameters.Param[0] = myEncoderParameter;
+                    bmp1.Save(DestPath, jpgEncoder, myEncoderParameters);
+                    length = new FileInfo(DestPath).Length;
+                    compressLevel = compressLevel - 2;
+                }
+            }
+        }
+
         [HttpPost, DisableRequestSizeLimit]
         [Route("rotateimage")]
         public ActionResult<bool> RotateImage(BaseModel request)
