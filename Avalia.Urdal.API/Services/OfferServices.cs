@@ -67,6 +67,8 @@ namespace Avalia.Urdal.API.Services
             order.Your_Reference = offerObj.Your_Reference;
             order.Description = offerObj.Description;
             order.OfferId = offerObj.Id;
+            order.Project_Id = offerObj.Project_Id;
+            order.Contact_Id = offerObj.Contact_Id;
 
             //sync to sharepoint
             order = _sharePointFolderServices.SyncOrderFolder(order); 
