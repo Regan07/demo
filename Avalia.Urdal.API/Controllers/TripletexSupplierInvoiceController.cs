@@ -72,7 +72,7 @@ namespace Avalia.Urdal.API.Controllers
                 if (projectObj != null)
                 {
                     var allCustomers = customerRepo.GetAll();
-                    var allProjectOrders = orderRepo.GetAll(); // orderRepo.GetMultiple(x => x.Project_Id == projectid); // for case #16062 - changed the logic
+                    var allProjectOrders = orderRepo.GetMultiple(x => x.Project_Id == projectid);
                     var supplierInvoices = _commonManipulations.GetMultiple(x => x.ProjectId == projectid && x.IsImported == false && x.IsDeleted != true);
                     if (supplierInvoices.Count > 0)
                     {
