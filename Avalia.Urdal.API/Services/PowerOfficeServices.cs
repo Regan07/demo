@@ -415,6 +415,7 @@ namespace Avalia.Urdal.API.Services
             _customer.EmailAddress = customerFromDb.Email;
             _customer.InvoiceEmailAddress = customerFromDb.Email;
             _customer.PhoneNumber = customerFromDb.Phone;
+            _customer.PaymentTerms = customerFromDb.PaymentTerm;
             if (customerFromDb.Customer_Type != null && customerFromDb.Customer_Type == Constants.CUSTOMER_TYPE_PRIVATE.ToString())
             {
                 _customer.IsPerson = true;
