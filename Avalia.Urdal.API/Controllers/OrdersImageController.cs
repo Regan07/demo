@@ -278,7 +278,7 @@ namespace Avalia.Urdal.API.Controllers
                     myEncoderParameters.Param[0] = myEncoderParameter;
                     bmp1.Save(DestPath, jpgEncoder, myEncoderParameters);
                     length = new FileInfo(DestPath).Length;
-                    compressLevel = compressLevel - 2;
+                    compressLevel = compressLevel - 3;
                 }
             }
         }
