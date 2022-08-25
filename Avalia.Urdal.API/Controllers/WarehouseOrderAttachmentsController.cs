@@ -15,6 +15,7 @@ using Microsoft.Extensions.Configuration;
 
 namespace Avalia.Urdal.API.Controllers
 {
+    [Authorize]
     [ServiceFilter(typeof(WebVersionCheckingFilter))]
     [Route("api/[controller]")]
     [ApiController]
@@ -30,7 +31,6 @@ namespace Avalia.Urdal.API.Controllers
             _configuration = configuration;
         }
 
-        [Authorize]
         [HttpGet("{id}")]
         public ActionResult<WarehouseOrderAttachment> Get(int id)
         {
@@ -46,7 +46,6 @@ namespace Avalia.Urdal.API.Controllers
         }
 
 
-        [Authorize]
         [HttpGet]
         [Route("get_attachments/{id}")]
         public ActionResult<List<WarehouseOrderAttachment>> GetByOrder(int id)//orderId
@@ -103,7 +102,6 @@ namespace Avalia.Urdal.API.Controllers
         }
 
 
-        [Authorize]
         [HttpPost, DisableRequestSizeLimit]
         [Route("upload/{id}")]
         public async Task<ActionResult<List<WarehouseOrderAttachment>>> Upload(int id)//order id
