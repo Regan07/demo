@@ -403,7 +403,7 @@ namespace Avalia.Urdal.API.Services
                     orderOverview.Supplier_InvoiceId = orderProduct.Supplier_InvoiceId;
                     orderOverview.Entry_Type = Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT;
                     var productObj = _productsRepository.GetSingle(x => x.Id == orderProduct.ProductId);
-                    decimal productTax = 0;
+                    //decimal productTax = 0;
                     if (productObj != null)
                     {
                         orderOverview.Product_Id = productObj.Id;
@@ -411,7 +411,7 @@ namespace Avalia.Urdal.API.Services
                         orderOverview.Number = productObj.Number;
                         orderOverview.Description = productObj.Name;
 
-                        productTax = productObj.Tax ?? 0;
+                       // productTax = productObj.Tax ?? 0;
 
                         var unitObj = _unitsRepository.GetSingle(x => x.Id == productObj.UnitId);
                         if (unitObj != null)
@@ -419,12 +419,9 @@ namespace Avalia.Urdal.API.Services
                             orderOverview.Unit_Id = unitObj.Id;
                         }
 
-                        var taxObj = _productTaxRepository.GetSingle(x => x.Id == productObj.ProductTax_Id);
-                        if (taxObj != null)
-                        {
-                            orderOverview.Vat = (decimal)taxObj.Percentage;
-                        }
-                        else
+                        orderOverview.Vat = productObj.VATId;
+
+                        if(orderOverview.Vat == null)
                         {
                             orderOverview.Vat = 25;
                         }
@@ -523,12 +520,14 @@ namespace Avalia.Urdal.API.Services
                         orderOverview = _orderOverviewRepository.Update(orderOverview);
                     }
                     results.Add(orderOverview);
+                    
 
-                    if (productTax > 0)
-                    {
-                        //add productTaxRow
-                        addOrUpdateProductTaxRow(orderOverview, productTax);
-                    }
+                    //25/8/22 commenting this out since no one wants this anymore
+                    //if (productTax > 0)
+                    //{
+                    //    //add productTaxRow
+                    //    addOrUpdateProductTaxRow(orderOverview, productTax);
+                    //}
 
                 }
                 //set order index
