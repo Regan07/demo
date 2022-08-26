@@ -45,6 +45,7 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
+
         [HttpGet]
         [Route("get_attachments/{id}")]
         public ActionResult<List<WarehouseOrderAttachment>> GetByOrder(int id)//orderId
@@ -62,7 +63,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("download/{id}")]
-        public async Task<IActionResult> Download(int id)//file name
+        public ActionResult<string> Download(int id)//file name
         {
             var obj = _commonManipulations.GetSingle(x => x.Id == id);
             if (obj != null)
@@ -74,6 +75,17 @@ namespace Avalia.Urdal.API.Controllers
                     return Content("File not exists!");
                 }
 
+                string tempDir = CommonHelper.GetTempFolderPath();
+                string fileName = Path.GetFileName(filePath);
+                string destPath = Path.Combine(tempDir, fileName);
+                if (System.IO.File.Exists(destPath))
+                {
+                    System.IO.File.Delete(destPath);
+                }
+                System.IO.File.Copy(filePath, destPath);
+
+                return fileName;
+/*
                 var memory = new MemoryStream();
                 using (var stream = new FileStream(filePath, FileMode.Open))
                 {
@@ -81,13 +93,14 @@ namespace Avalia.Urdal.API.Controllers
                 }
                 memory.Position = 0;
                 string mimeType = MimeTypeMap.GetMimeType(Path.GetExtension(filePath));
-                return File(memory, mimeType, obj.FileOriginalName);
+                return File(memory, mimeType, obj.FileOriginalName);*/
             }
             else
             {
                 return NotFound();
             }
         }
+
 
         [HttpPost, DisableRequestSizeLimit]
         [Route("upload/{id}")]
