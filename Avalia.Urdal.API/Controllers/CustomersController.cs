@@ -26,26 +26,26 @@ namespace Avalia.Urdal.API.Controllers
     public class CustomersController : ControllerBase
     {
         private readonly IDBRepository<Customer> _dBRepository;
+        private readonly IDBRepository<CustomerAddress> _customerAddressRepository;
         private readonly IDBRepository<Order> _ordersRepository;
         private readonly ILoggerManager _loggerManager;
         private readonly IDBRepository<CustomerBuilding> _buildingsRepository;
-        private readonly IDBRepository<CustomerAddress> _customerAddressRepository;
         private readonly IDBRepository<Equipment> _equipmentsRepository;
         private readonly ISyncForIntegrations _syncForIntegrations;
         public CustomersController(IDBRepository<Customer> dBRepository,
+            IDBRepository<CustomerAddress> customerAddressRepository,
             IDBRepository<Order> ordersRepository,
             IDBRepository<CustomerBuilding> buildingsRepository,
             IDBRepository<Equipment> equipmentsRepository,
-            IDBRepository<CustomerAddress> customerAddressRepository,
             ISyncForIntegrations syncForIntegrations,
             ILoggerManager loggerManager)
         {
+            _customerAddressRepository = customerAddressRepository;
             _loggerManager = loggerManager;
             _dBRepository = dBRepository;
             _ordersRepository = ordersRepository;
             _buildingsRepository = buildingsRepository;
             _equipmentsRepository = equipmentsRepository;
-            _customerAddressRepository = customerAddressRepository;
             _syncForIntegrations = syncForIntegrations;
         }
 
@@ -92,6 +92,37 @@ namespace Avalia.Urdal.API.Controllers
 
             return addressString;
         }
+
+        [HttpGet]
+        [Route("get_customers_with_default_address")]
+        public ActionResult<List<Customer>> GetCustomersWithDefaultAddress()
+        {
+            var allCustomers = _dBRepository.GetMultiple(x => x.IsActive == true && (x.IsPrivateCustomer == true || x.IsCustomer == true));
+            var allCustomerAddresses = _customerAddressRepository.GetAll();
+            foreach(var customer in allCustomers)
+            {
+                if (string.IsNullOrEmpty(customer.Address))
+                {
+                    var customerAddresses = allCustomerAddresses.FindAll(x => x.Customer_Id == customer.Id);
+                    if (customerAddresses != null && customerAddresses.Count() > 0)
+                    {
+                        var defaultAddress = customerAddresses.FirstOrDefault(x => x.IsDefault != null && (bool)x.IsDefault);
+                        if (defaultAddress == null)
+                        {
+                            defaultAddress = customerAddresses.FirstOrDefault();
+                        }
+                        if (defaultAddress != null)
+                        {
+                            customer.Address = defaultAddress.Address1;
+                            customer.City = defaultAddress.City;
+                            customer.PostCode = defaultAddress.PostCode;
+                        }
+                    }
+                }
+            }
+            return allCustomers;
+        }
+
 
         [HttpGet("{id}")]
         public ActionResult<Customer> Get(

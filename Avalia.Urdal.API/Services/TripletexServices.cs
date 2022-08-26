@@ -3,6 +3,7 @@ using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Customers;
 using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Microsoft.Extensions.Configuration;
@@ -39,8 +40,6 @@ namespace Avalia.Urdal.API.Services
 
         private readonly IDBRepository<InvoiceItem> _invoiceItemsRepository;
 
-        private readonly IAuthServices _authServices;
-
         private readonly ILoggerManager _logger;
         //private string _sessionToken = string.Empty;
         private readonly int _fetchTripletexRecordsCount = 10000;
@@ -50,7 +49,6 @@ namespace Avalia.Urdal.API.Services
         public TripletexServices(
             IConfiguration configuration,
             IMapper mapper,
-            IAuthServices authServices,
             IDBRepository<CustomerAddress> customerAddressRepository,
             IDBRepository<Customer> customerRepository,
             IDBRepository<Product> productsRepository,
@@ -68,7 +66,6 @@ namespace Avalia.Urdal.API.Services
         {
             _configuration = configuration;
             _mapper = mapper;
-            _authServices = authServices;
             _customerAddressRepository = customerAddressRepository;
             _customerRepository = customerRepository;
             _productsRepository = productsRepository;
@@ -83,6 +80,36 @@ namespace Avalia.Urdal.API.Services
             _usersRepository = usersRepository;
             _invoiceItemsRepository = invoiceItemsRepository;
             _logger = logger;
+
+            var tripletexConfigurations = _tripletexSettingRepository.GetAll();
+            tripletexConfiguration = tripletexConfigurations.FirstOrDefault();
+
+        }
+
+        public TripletexServices(
+            IConfiguration configuration,
+            IMapper mapper,
+            ILoggerManager logger,
+            string dbName
+            )
+        {
+            _configuration = configuration;
+            _mapper = mapper;
+            _logger = logger;
+            _customerAddressRepository = new DBRepository<CustomerAddress>(_configuration, dbName);
+            _customerRepository = new DBRepository<Customer>(_configuration, dbName);
+            _productsRepository = new DBRepository<Product>(_configuration, dbName);
+            _productUnitsRepository = new DBRepository<ProductUnit>(_configuration, dbName);
+            _contactRepository = new DBRepository<Contact>(_configuration, dbName);
+            _productGroupsRepository = new DBRepository<ProductGroup>(_configuration, dbName);
+            _tripletexSettingRepository = new DBRepository<TripletexSetting>(_configuration, dbName);
+            _orderRepository = new DBRepository<Order>(_configuration, dbName);
+            _orderMaterialRepository = new DBRepository<OrderOverview>(_configuration, dbName);
+            _invoicesRepository = new DBRepository<Invoice>(_configuration, dbName);
+            _projectsRepository = new DBRepository<Project>(_configuration, dbName);
+            _usersRepository = new DBRepository<User>(_configuration, dbName);
+            _invoiceItemsRepository = new DBRepository<InvoiceItem>(_configuration, dbName);
+            
 
             var tripletexConfigurations = _tripletexSettingRepository.GetAll();
             tripletexConfiguration = tripletexConfigurations.FirstOrDefault();
@@ -108,9 +135,8 @@ namespace Avalia.Urdal.API.Services
             return response;
         }
 
-        public bool SubscribeToEvents()
+        public bool SubscribeToEvents(string domain)
         {
-            var domain = _authServices.GetDomain();
             var eventsList = constructAllEvents(domain);
             foreach (var item in eventsList)
             {
@@ -1573,7 +1599,7 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        private TripletexOrderLine mapOrderProductToOrderLine(TripletexEntity order, TripletexEntity vatType, InvoiceItem orderProduct, Product product)
+        private TripletexOrderLine mapOrderProductToOrderLine(InvoiceItem orderProduct, Product product, List<TripletexVatIdAndPercentageMapping> tripletexVatIdAndPercentageMappings)
         {
             TripletexOrderLine line = new TripletexOrderLine();
             //if (!string.IsNullOrEmpty(orderProduct.Tripletex_Id))
@@ -1602,7 +1628,11 @@ namespace Avalia.Urdal.API.Services
             else
             {
                 line.description = orderProduct.Description ?? string.Empty;
-                line.vatType = new TripletexEntity() { id = 3 };//3 -> 25 %
+                var vatType = tripletexVatIdAndPercentageMappings.FirstOrDefault(x => x.Percentage == (float)orderProduct.Vat);
+                if (vatType != null)
+                {
+                    line.vatType = new TripletexEntity() { id = vatType.Id };//3 -> 25 %
+                }
             }
 
             line.discount = orderProduct.Discount != null ? (float)orderProduct.Discount : 0;
@@ -1850,6 +1880,10 @@ namespace Avalia.Urdal.API.Services
 
             if (invoice.Type == Constants.INVOICE_TYPE_INVOICE)
             {
+
+                var section = _configuration.GetSection("TripletexVatIdAndPercentageMapping");
+                var vatIdAndPercentageMappings = section.Get<List<TripletexVatIdAndPercentageMapping>>();
+
                 var orderObj = _orderRepository.GetById(invoice.Order_Id);
 
                 var tripletexOrder = mapOrderToTripletexOrder(orderObj, invoice);
@@ -1864,17 +1898,17 @@ namespace Avalia.Urdal.API.Services
                 var orderProducts = _invoiceItemsRepository.GetMultiple(x => x.Invoice_Id == invoice.Id);
                 var orderLines = new List<TripletexOrderLine>();
                 var allProducts = _productsRepository.GetAll();
-                var vatTypes = GetTripletexEntities<TripletexVatType>(tripletexConfiguration.Api_Url + "/ledger/vatType");
+                //var vatTypes = GetTripletexEntities<TripletexVatType>(tripletexConfiguration.Api_Url + "/ledger/vatType");
 
                 foreach (var orderProduct in orderProducts)
                 {
                     var productObj = allProducts.FirstOrDefault(x => x.Id == orderProduct.Product_Id);
-                    TripletexVatType vatType = null;
-                    if (vatTypes != null && vatTypes.Count > 0 && orderProduct.Vat != null)
-                    {
-                        vatType = vatTypes.FirstOrDefault(x => x.percentage == (float)orderProduct.Vat);
-                    }
-                    var tripletexOrderLine = mapOrderProductToOrderLine(tripletexOrder, vatType, orderProduct, productObj);
+                            /*TripletexVatType vatType = null;
+                          if (vatTypes != null && vatTypes.Count > 0 && orderProduct.Vat != null)
+                        {
+                          vatType = vatTypes.FirstOrDefault(x => x.percentage == (float)orderProduct.Vat);
+                    }*/
+                    var tripletexOrderLine = mapOrderProductToOrderLine(orderProduct, productObj, vatIdAndPercentageMappings);
                     orderLines.Add(tripletexOrderLine);
                 }
 

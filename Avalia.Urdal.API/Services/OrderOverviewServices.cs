@@ -25,6 +25,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Hour> _hoursRepository;
         private readonly IDBRepository<Invoice> _invoicesRepository;
         private readonly IDBRepository<InvoiceItem> _invoiceItemsRepository;
+        private readonly IDBRepository<SystemConfiguration> _systemConfigRepository;
         private readonly IDBRepository<Product> _productsRepository;
         private readonly IDBRepository<User> _usersRepository;
         private readonly IDBRepository<WorkType> _workTypesRepository;
@@ -38,7 +39,6 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<OrderMaterialStockPickTrack> _orderMaterialStockPickTrackRepository;
         private readonly IDBRepository<WarehouseLocation> _warehouseLocationRepository;
         private readonly ILoggerManager _logger;
-        private readonly IDBRepository<SystemConfiguration> _systemConfigRepository;
 
         public OrderOverviewServices(
             IConfiguration configuration,
@@ -63,7 +63,6 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<WarehouseLocation> warehouseLocationRepository,
             ILoggerManager logger)
         {
-            _systemConfigRepository = systemConfigRepository;
             _configuration = configuration;
             _ordersRepository = ordersRepository;
             _customersRepository = customersRepository;
@@ -71,6 +70,7 @@ namespace Avalia.Urdal.API.Services
             _hoursRepository = hoursRepository;
             _invoicesRepository = invoicesRepository;
             _invoiceItemsRepository = invoiceItemsRepository;
+            _systemConfigRepository = systemConfigRepository;
             _productsRepository = productsRepository;
             _usersRepository = usersRepository;
             _workTypesRepository = workTypesRepository;
