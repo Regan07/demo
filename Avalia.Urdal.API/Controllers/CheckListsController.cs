@@ -277,8 +277,8 @@ namespace Avalia.Urdal.API.Controllers
                 }
             }
 
-            
 
+            checklistName = checklistName.Trim();
 
             if (checklistTemplateId > 0)
             {
@@ -317,7 +317,7 @@ namespace Avalia.Urdal.API.Controllers
                             throw new Exception("File not exists!");
                         }
 
-                        string destMappedPdfPath = Path.Combine(filesLocation, checklistName + ".pdf");
+                        string destMappedPdfPath = Path.Combine(filesLocation, checklistName.Trim() + ".pdf");
 
                         if (moduleId > 0)
                         {
