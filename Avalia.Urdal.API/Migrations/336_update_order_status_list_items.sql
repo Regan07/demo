@@ -1,0 +1,1 @@
+﻿UPDATE OrderStatusList SET IsInternal = 1;

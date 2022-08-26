@@ -415,6 +415,7 @@ namespace Avalia.Urdal.API.Services
             _customer.EmailAddress = customerFromDb.Email;
             _customer.InvoiceEmailAddress = customerFromDb.Email;
             _customer.PhoneNumber = customerFromDb.Phone;
+            _customer.PaymentTerms = customerFromDb.PaymentTerm;
             if (customerFromDb.Customer_Type != null && customerFromDb.Customer_Type == Constants.CUSTOMER_TYPE_PRIVATE.ToString())
             {
                 _customer.IsPerson = true;
@@ -1370,8 +1371,8 @@ namespace Avalia.Urdal.API.Services
             _product.Name = product.Name;
             /*_product.Unit = */
             _product.Code = product.Number;
-            _product.CostPrice = product.NetPrice != null ? (decimal)product.NetPrice : 0;
-            _product.SalesPrice = product.SalePrice != null ? (decimal)product.SalePrice : 0;
+            _product.CostPrice = product.CostPrice != null ? (decimal)product.CostPrice : 0;
+            _product.SalesPrice = product.SalesPrice != null ? (decimal)product.SalesPrice : 0;
             _product.Description = product.Description;
             return _product;
         }

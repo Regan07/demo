@@ -67,7 +67,7 @@ namespace Avalia.Urdal.API.Controllers
                     var productObj = allProducts.Find(x => x.Id == equipmentProductObj.ProductId);
                     if (productObj != null)
                     {
-                        equipmentForRentalObj.ProductSalePrice = productObj.SalePrice ?? 0;
+                        equipmentForRentalObj.ProductSalePrice = productObj.SalesPrice ?? 0;
                         equipmentForRentalObj.ProductInsuranceRate = productObj.InsuranceRate ?? 0;
 
                         var priceWithInsurance = equipmentForRentalObj.ProductSalePrice + ((equipmentForRentalObj.ProductSalePrice * (float)equipmentForRentalObj.ProductInsuranceRate) / 100);
@@ -364,7 +364,7 @@ namespace Avalia.Urdal.API.Controllers
             else
             {
                 parameters.Add("@fromdate", paginationRequest.From_Date != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.From_Date) : "1950-01-01 00:00:00");//take last 20 years if date is null
-                parameters.Add("@tilldate", paginationRequest.To_Date != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.To_Date) : "9999-01-01 00:00:00");//"9999-01-01 00:00:00"//CommonHelper.GetSQLDateTime(DateTime.Now)
+                parameters.Add("@tilldate", paginationRequest.To_Date != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.To_Date) : "9999-01-01 00:00:00");//"9999-01-01 00:00:00"
                 parameters.Add("@buildingid", paginationRequest.Building_Id != null ? (int)paginationRequest.Building_Id : 0);
                 parameters.Add("@plannedfilter", paginationRequest.PlannedFilter ?? 0);
             }
@@ -405,6 +405,10 @@ namespace Avalia.Urdal.API.Controllers
 
                 bool filterServiceAgreement = (paginationRequest.ServiceAgreement != null && paginationRequest.ServiceAgreement == true);
                 parameters.Add("@serviceagreement", filterServiceAgreement); // for now it added only for paginate equipments alone
+
+                parameters.Add("@followupFrom", paginationRequest.Followup_From != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.Followup_From) : "1950-01-01 00:00:00");//take last 20 years if date is null
+                parameters.Add("@followupTo", paginationRequest.Followup_To != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.Followup_To) : "9999-01-01 00:00:00");//"9999-01-01 00:00:00"
+
                 productsPaginationResult.items = dBProcedureRepository.PaginateEquipments(parameters);
             }
             productsPaginationResult.total = productsPaginationResult.items != null && productsPaginationResult.items.Count > 0 ? (int)productsPaginationResult.items.FirstOrDefault().Total : 0;
@@ -450,6 +454,79 @@ namespace Avalia.Urdal.API.Controllers
             return model;
         }
 
+
+        [HttpPost]
+        [Route("copy_equipments")]
+        public ActionResult<bool> CopyEquipments(
+            [FromServices] ISharePointFolderServices sharePointFolderServices,
+            [FromServices] IDBRepository<EquipmentProduct> equipmentProductRepository,
+            [FromBody] List<int> equipmentIds)
+        {
+            if (equipmentIds != null && equipmentIds.Count > 0)
+            {
+                var allEquipments = _dBRepository.GetAll();
+                var equipments = allEquipments.FindAll(x => equipmentIds.Contains(x.Id));
+                var allEquipmentProducts = equipmentProductRepository.GetAll();
+                var userId = _authServices.GetUserId();
+
+                foreach (var equipment in equipments)
+                {
+                    var newObj = CommonHelper.Clone(equipment);
+                    newObj.Id = 0;
+                    newObj.SharePoint_Id = null;
+                    newObj.SharePoint_Link = null;
+                    newObj.UpdatedBy = userId;
+                    int equipmentCloneNumber = 1;
+
+                    if (!string.IsNullOrEmpty(newObj.Machine))
+                    {
+                        newObj.Machine = $"{newObj.Machine} ({equipmentCloneNumber})";
+                        while (allEquipments.Any(x => x.Machine == newObj.Machine))
+                        {
+                            equipmentCloneNumber++;
+                            newObj.Machine = $"{newObj.Machine} ({equipmentCloneNumber})";
+                        }
+                    }
+                    else if (!string.IsNullOrEmpty(newObj.Number))
+                    {
+                        newObj.Number = $"{newObj.Number} ({equipmentCloneNumber})";
+                        while (allEquipments.Any(x => x.Number == newObj.Number))
+                        {
+                            equipmentCloneNumber++;
+                            newObj.Number = $"{newObj.Number} ({equipmentCloneNumber})";
+                        }
+                    }
+                    else if (!string.IsNullOrEmpty(newObj.Serial_Number))
+                    {
+                        newObj.Serial_Number = $"{newObj.Serial_Number} ({equipmentCloneNumber})";
+                        while(allEquipments.Any(x => x.Serial_Number == newObj.Serial_Number)) {
+                            equipmentCloneNumber++;
+                            newObj.Serial_Number = $"{newObj.Serial_Number} ({equipmentCloneNumber})";
+                        }
+                    }
+
+                    //sync to sharepoint
+                    newObj = sharePointFolderServices.SyncEquipmentFolder(newObj);
+                    newObj = _dBRepository.Add(newObj);
+
+                    allEquipments.Add(newObj);
+
+                    //copy the equipment products 
+                    var equipmentProducts = allEquipmentProducts.FindAll(x => x.Equipment_Id == equipment.Id);
+                    if (equipmentProducts.Count > 0)
+                    {
+                        foreach (var item in equipmentProducts)
+                        {
+                            item.Id = 0;
+                            item.Equipment_Id = newObj.Id;
+                        }
+                        equipmentProductRepository.AddMultiple(equipmentProducts);
+                    }
+                }
+            }
+            return true;
+        }
+
         [HttpPost]
         [Route("clean_up_sharepoint_folders")]
         public ActionResult<bool> CleanUpSharePointFolders(
@@ -486,6 +563,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<Order> orderRepository,
             [FromServices] IDBRepository<OrderStatusList> orderStatusListRepository,
             [FromServices] IDBRepository<OrderEquipment> orderEquipmentsRepository,
+            [FromServices] IDBRepository<Customer> customersRepository,
             EquipmentResourceViewFilter filter)
         {
             var orderStatusList = orderStatusListRepository.GetAll();
@@ -500,6 +578,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 var userId = authServices.GetUserId();
                 var allOrderEquipmetns = orderEquipmentsRepository.GetAll();
+                var allCustomers = customersRepository.GetAll();
                 result = JsonConvert.DeserializeObject<List<OrderWithEquipments>>(JsonConvert.SerializeObject(orders));
 
                 foreach (var order in result)
@@ -513,6 +592,7 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         order.EquipmentIds = orderEquipments.Select(x => x.Equipment_Id).Distinct().ToList();
                     }
+                    order.OrderCustomerName = allCustomers.Find(x => x.Id == order.CustomerId)?.Name;
                 }
             }
 
@@ -594,7 +674,21 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
-        
+        [HttpPut("updatefollowup/{id}")]
+        public ActionResult<bool> UpdateFollowUp(int id, Equipment equipment)
+        {
+            bool isSet = false;
+            var obj = _dBRepository.GetSingle(x => x.Id == id);
+            if (obj != null && equipment.FollowUp != null)
+            {
+                obj.FollowUp = equipment.FollowUp;
+                _dBRepository.Update(obj);
+                isSet = true;
+            }
+            return isSet;
+        }
+
+
         [HttpDelete("{id}")]
         public ActionResult<bool> Delete(
             [FromServices] IDBRepository<OrderEquipment> orderEquipmentRepo,
@@ -644,6 +738,37 @@ namespace Avalia.Urdal.API.Controllers
             {
                 return NotFound();
             }
+        }
+
+        [HttpGet]
+        [Route("get_order_equipment/{order_id}")]
+        public ActionResult<EquipmentViewModel> GetOrderEquipment(int order_id,
+            [FromServices] IDBRepository<OrderEquipment> orderEquipmentRepository,
+            [FromServices] IDBRepository<EquipmentModel> equipmentModelRepo,
+            [FromServices] IDBRepository<EquipmentFabricate> equipmentFabricateRepo)
+        {
+            var orderEquipment = orderEquipmentRepository.GetSingle(x => x.Order_Id == order_id);
+            if (orderEquipment != null)
+            {
+                var models = equipmentModelRepo.GetAll();
+                var fabricates = equipmentFabricateRepo.GetAll();
+
+                var equipment = _dBRepository.GetById(orderEquipment.Equipment_Id);
+                EquipmentViewModel model = new EquipmentViewModel();
+                model = _mapper.Map<EquipmentViewModel>(equipment);
+                var modelObj = models.FirstOrDefault(x => x.Id == equipment.Model_Id);
+                if (modelObj != null)
+                {
+                    model.Model_Name = modelObj.Name;
+                }
+                var fabObj = fabricates.FirstOrDefault(x => x.Id == equipment.Fabricate_Id);
+                if (fabObj != null)
+                {
+                    model.Fabricate_Name = fabObj.Name;
+                }
+                return model;
+            }
+            return null;
         }
 
     }

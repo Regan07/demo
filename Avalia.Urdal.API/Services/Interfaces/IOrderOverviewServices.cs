@@ -20,6 +20,9 @@ namespace Avalia.Urdal.API.Services.Interfaces
         void  SetOrderIndexForNewRows(OrderOverview orderOverview);
 
         bool ImportFromEHFXml(int orderId, string filePath, int userId);
+       
+        void CalculateTotalStockOfProduct(List<OrderOverview> orders);
+        void HandleOrderMaterialDeletionAndAdjustStocks(List<OrderOverview> orderMaterials);
         void AddProductsToOrderFromEquipment(int equipmentId, int orderId, List<Product> allProducts, int userId, bool isFromEquipmentRental = false);
     }
 }

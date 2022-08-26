@@ -38,7 +38,6 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<InvoiceItem> _invoiceItemRepository;
         private readonly IDBRepository<Hour> _hoursRepository;
         private readonly IDBRepository<OrderProduct> _orderProductRepository;
-        private readonly IDBRepository<Product> _productRepository;
         private readonly IDBRepository<EquipmentChecklist> _equipmentChecklistRepository;
         private readonly IDBRepository<InvoiceChecklist> _invoiceChecklistRepository;
         private readonly IDBRepository<OrderOverview> _orderOverviewRepository;
@@ -49,6 +48,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IConfiguration _configuration;
         private readonly IAuthServices _authServices;
         private readonly ISyncForIntegrations _syncForIntegrations;
+        private readonly IOrderOverviewServices _orderOverviewServices;
 
         public InvoicesController(IDBRepository<Invoice> dBRepository,
             IInvoiceServices invoiceServices,
@@ -56,7 +56,6 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<InvoiceItem> invoiceItemRepository,
             IDBRepository<Hour> hoursRepository,
             IDBRepository<OrderProduct> orderProductRepository,
-            IDBRepository<Product> productRepository,
             IDBRepository<EquipmentChecklist> equipmentChecklistRepository,
             IDBRepository<InvoiceChecklist> invoiceChecklistRepository,
             IDBRepository<OrderOverview> orderOverviewRepository,
@@ -66,7 +65,8 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<SystemConfiguration> systemConfigurationRepository,
             IConfiguration configuration,
             IAuthServices authServices,
-            ISyncForIntegrations syncForIntegrations)
+            ISyncForIntegrations syncForIntegrations,
+            IOrderOverviewServices orderOverviewServices)
         {
             _dBRepository = dBRepository;
             _invoiceServices = invoiceServices;
@@ -74,7 +74,6 @@ namespace Avalia.Urdal.API.Controllers
             _invoiceItemRepository = invoiceItemRepository;
             _hoursRepository = hoursRepository;
             _orderProductRepository = orderProductRepository;
-            _productRepository = productRepository;
             _equipmentChecklistRepository = equipmentChecklistRepository;
             _invoiceChecklistRepository = invoiceChecklistRepository;
             _orderOverviewRepository = orderOverviewRepository;
@@ -85,6 +84,7 @@ namespace Avalia.Urdal.API.Controllers
             _authServices = authServices;
             _invoiceAttachmentFileRepository = invoiceAttachmentFileRepository;
             _syncForIntegrations = syncForIntegrations;
+            _orderOverviewServices = orderOverviewServices;
         }
 
         [HttpGet]
@@ -196,7 +196,7 @@ namespace Avalia.Urdal.API.Controllers
                 removedOverviewAkontoRowsWhenCreditNoteIsCreated((int)newObj.Invoice_Ref);
 
                 //if it is credit note, then release shopbox entries of its respective invoice
-                releaseInvoicedHours((int)obj.Invoice_Ref);
+                releaseInvoicedHoursAndOrderlines((int)obj.Invoice_Ref);
             }
 
             if (obj.Type == Constants.INVOICE_TYPE_CREDITNOTE && obj.Invoice_Ref != null)
@@ -356,7 +356,7 @@ namespace Avalia.Urdal.API.Controllers
                     removedOverviewAkontoRowsWhenCreditNoteIsCreated((int)newObj.Invoice_Ref);
 
                     //if it is credit note, then release shopbox entries of its respective invoice
-                    releaseInvoicedHours((int)newObj.Invoice_Ref);
+                    releaseInvoicedHoursAndOrderlines((int)newObj.Invoice_Ref);
                 }
 
                 // sync the journal to PowerOffice when the invoice is completed!
@@ -425,15 +425,18 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("create_invoice_from_order/{order_id}")]
-        public ActionResult<Invoice> Create_Invoice(int order_id, bool include_hours_and_products, int customerid)
+        public ActionResult<Invoice> Create_Invoice(int order_id, bool include_hours_and_products)
         {
-            return _invoiceServices.CreateInvoiceFromOrderOverview(order_id, include_hours_and_products, null, customerid);
+            var invoice = _invoiceServices.CreateInvoiceFromOrderOverview(order_id, include_hours_and_products, null);
+
+            takeOutWarehouseQtiesOnInvoicing(invoice.Id);
+
+            return invoice;
         }
 
         [HttpPost]
         [Route("save_orderlines_and_create_invoice/{order_id}")]
         public ActionResult<Invoice> BulkUpdate(
-            [FromServices] IOrderOverviewServices orderOverviewServices,
             [FromServices] IDBRepository<OrderProduct> orderProductsRepository,
             int order_id, [FromBody] List<OrderProduct> list)
         {
@@ -454,13 +457,13 @@ namespace Avalia.Urdal.API.Controllers
                         list[i] = orderProductsRepository.Add(list[i]);
                     }
                 }
-                var orderOverviews = orderOverviewServices.AddOrUpdateFromProduct(list);
+                var orderOverviews = _orderOverviewServices.AddOrUpdateFromProduct(list);
 
                 //Create invoice
                 if(orderOverviews != null && orderOverviews.Count > 0)
                 {
                     var orderOverviewIds = orderOverviews.Select(x =>x.Id).ToList();
-                    return _invoiceServices.CreateInvoiceFromOrderOverview(order_id, true, orderOverviewIds, 0);
+                    return _invoiceServices.CreateInvoiceFromOrderOverview(order_id, true, orderOverviewIds);
                 }
 
             }
@@ -677,7 +680,7 @@ namespace Avalia.Urdal.API.Controllers
                 // _powerOfficeServices.DeleteInvoice(obj);
 
                 //release invoiced entries
-                releaseInvoicedHours(obj.Id);
+                releaseInvoicedHoursAndOrderlines(obj.Id);
 
                 //if it is credit note, release invoice
                 checkIfCreditNoteAndReleaseInvoice(obj);
@@ -710,7 +713,7 @@ namespace Avalia.Urdal.API.Controllers
 
                     // _powerOfficeServices.DeleteInvoice(obj);
 
-                    releaseInvoicedHours(obj.Id);
+                    releaseInvoicedHoursAndOrderlines(obj.Id);
 
                     //if it is credit note, release invoice
                     checkIfCreditNoteAndReleaseInvoice(obj);
@@ -1118,15 +1121,31 @@ namespace Avalia.Urdal.API.Controllers
             //}
 
 
-            numStarts_fromDB = numStarts_fromDB + 1;
+            numStarts_fromDB = numStarts_fromDB + 1;// always set the last number so it will take the next number if you want 1001, then set 1000 in the DB settings table
             return numStarts_fromDB;
         }
 
-        private void releaseInvoicedHours(int invoiceId)
+        private void releaseInvoicedHoursAndOrderlines(int invoiceId)
         {
+            //put back warehouse qties
+            putBackWarehouseQtiesOnDeletionOrCreditNoteCreation(invoiceId);
+
             releaseOverviewRecords(invoiceId);
             releaseHours(invoiceId);
             releaseProducts(invoiceId);
+
+        }
+
+        private void takeOutWarehouseQtiesOnInvoicing(int invoiceId)
+        {
+            var records = _orderOverviewRepository.GetMultiple(x => x.Invoice_Id == invoiceId && x.Product_Id != null && x.Product_Id != 0);
+            _orderOverviewServices.CalculateTotalStockOfProduct(records);
+        }
+
+        private void putBackWarehouseQtiesOnDeletionOrCreditNoteCreation(int invoiceId)
+        {
+            var records = _orderOverviewRepository.GetMultiple(x => x.Invoice_Id == invoiceId && x.Product_Id != null && x.Product_Id != 0);
+            _orderOverviewServices.HandleOrderMaterialDeletionAndAdjustStocks(records);
         }
 
         private void releaseOverviewRecords(int invoiceId)

@@ -1,4 +1,6 @@
 ﻿using Avalia.Urdal.API.Models;
+using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -10,5 +12,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
     {
         string ExportOrdersAsXlsx(OrderExportFilter filter);
         void ImportOrders(string filePath);
+        ProductWrapper GetProductDetails(string barCode);
+        CustomerNetPrice GetCustomerNetPriceForSaleOrder(Order orderObj, int productid);
     }
 }

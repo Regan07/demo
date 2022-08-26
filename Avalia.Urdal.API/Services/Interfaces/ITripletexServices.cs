@@ -26,7 +26,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         void SyncOrderFromTripletex(TripletexOrderWithLines tripletexOrder);
         void DeleteOrder(Order order);
         void DeleteOrderProduct(OrderOverview orderProduct);
-        bool SubscribeToEvents();
+        bool SubscribeToEvents(string domain);
         string ListAllSubscribedEvents();
         void SyncCustomerFromTripletex(TripletexCustomer tripletexObj);
         void SyncProductFromTripletex(TripletexSupplierProduct tripletexObj, List<Customer> allCustomers);

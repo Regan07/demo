@@ -1,0 +1,474 @@
+﻿using Avalia.Urdal.API.Helpers;
+using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.Models;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.Extensions.Configuration;
+using OfficeOpenXml;
+using Shark.PdfConvert;
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+
+namespace Avalia.Urdal.API.Services
+{
+    public class WarehouseServices : IWarehouseServices
+    {
+        private readonly IDBRepository<Warehouse> _warehouseManipulations;
+        private readonly IDBRepository<WarehouseOrder> _warehouseOrderManipulations;
+        private readonly IDBRepository<WarehouseLocation> _locationManipulations;
+        private readonly IDBRepository<CommonSetting> _commonSettingManipulations;
+        private readonly IDBRepository<Customer> _customerManipulations;
+        private readonly IDBRepository<CurrencyList> _currencyListManipulations;
+        private readonly IDBRepository<ProductSupplier> _productSuppliersRepository;
+        private readonly IDBRepository<CustomerAddress> _customerAddressRepository;
+        private readonly IDBRepository<Product> _productsRepository;
+        private readonly IDBRepository<UnitMatrix> _unitMatrixManipulations;
+        private readonly IDBRepository<ProductUnit> _unitsRepository;
+        private readonly ILoggerManager _logger;
+        private readonly IConfiguration _configuration;
+        private readonly IHostingEnvironment _hostingEnvironment;
+        private readonly ISmtpConfiguration _smtpConfiguration;
+        private readonly Object _lockObject = new object();
+
+        public WarehouseServices(IDBRepository<Warehouse> warehouseManipulations,
+             IDBRepository<WarehouseLocation> locationManipulations, ILoggerManager logger,
+             IDBRepository<WarehouseOrder> warehouseOrderManipulations,
+             IDBRepository<CommonSetting> commonSettingManipulations,
+             IDBRepository<Customer> customerManipulations,
+             IDBRepository<CurrencyList> currencyListManipulations,
+             IDBRepository<ProductSupplier> productSuppliersRepository,
+             IDBRepository<CustomerAddress> customerAddressRepository,
+             IDBRepository<Product> productsRepository,
+             IDBRepository<UnitMatrix> unitMatrixManipulations,
+              IDBRepository<ProductUnit> unitsRepository,
+             IConfiguration configuration,
+             IHostingEnvironment hostingEnvironment,
+             ISmtpConfiguration smtpConfiguration)
+        {
+            _warehouseManipulations = warehouseManipulations;
+            _locationManipulations = locationManipulations;
+            _warehouseOrderManipulations = warehouseOrderManipulations;
+            _commonSettingManipulations = commonSettingManipulations;
+            _customerManipulations = customerManipulations;
+            _currencyListManipulations = currencyListManipulations;
+            _productSuppliersRepository = productSuppliersRepository;
+            _customerAddressRepository = customerAddressRepository;
+            _productsRepository = productsRepository;
+            _unitMatrixManipulations = unitMatrixManipulations;
+            _unitsRepository = unitsRepository;
+
+            _configuration = configuration;
+            _logger = logger;
+            _hostingEnvironment = hostingEnvironment;
+            _smtpConfiguration = smtpConfiguration;
+        }
+
+        public string ExportWarehouseLocations(List<WarehouseLocation> locations)
+        {
+            return ConstructLocationsXlsx(locations);
+        }
+
+        public bool ImportLocations(string filePath)
+        {
+            List<WarehouseLocation> locations = ExtractDataFromXlsxForLocation(filePath);
+            return SaveImportedLocations(locations);
+        }
+
+        private bool SaveImportedLocations(List<WarehouseLocation> locations)
+        {
+            if (locations != null && locations.Count > 0)
+            {
+                foreach (var item in locations)
+                {
+                    if (item.Id != 0)
+                    {
+                        _locationManipulations.Update(item);
+                    } else
+                    {
+                        _locationManipulations.Add(item);
+                    }
+                }
+            }
+            return true;
+        }
+
+        private List<WarehouseLocation> ExtractDataFromXlsxForLocation(string filePath)
+        {
+            List<WarehouseLocation> locations = new List<WarehouseLocation>();
+            var getAllWarehouse = _warehouseManipulations.GetAll();
+            FileInfo file = new FileInfo(filePath);
+            using (ExcelPackage package = new ExcelPackage(file))
+            {
+                _logger.LogInfo("Sheets Count =" + package.Workbook.Worksheets.Count);
+                var workSheet = package.Workbook.Worksheets[0];
+                var cells = workSheet.Cells;
+                bool read = true;
+                int row = 1;//start from the 2nd row
+                while (read)
+                {
+                    row++;
+                    var warehouseName = cells[$"C{row}"].Text;
+                    if (!string.IsNullOrEmpty(warehouseName))
+                    {
+                        WarehouseLocation model = new WarehouseLocation();
+                        string locationId = cells[$"A{row}"].Text;
+                        int paresedValue = 0;
+                        if (int.TryParse(locationId, out paresedValue))
+                        {
+                            model.Id = paresedValue;
+                        }
+                        {
+                            var value = cells[$"B{row}"].Text;
+                            model.Name = value;
+                        }
+                        {
+                            var value = cells[$"C{row}"].Text;
+                            var getWarehouseId = getAllWarehouse.FirstOrDefault(x => x.Name == value);
+                            if (getWarehouseId != null)
+                            {
+                                model.WarehouseId = getWarehouseId.Id;
+                            } else
+                            {
+                                throw new Exception("Wrong warehouse value found!, Please check the values!");
+                            }
+                        }
+                        {
+                            var value = cells[$"D{row}"].Text;
+                            model.IsActive = value == "1" ? true : false;
+                        }
+                        {
+                            var value = cells[$"E{row}"].Text;
+                            model.IsDefault = value == "1" ? true : false;
+                        }
+                        locations.Add(model);
+                    }
+                    else
+                    {
+                        read = false;
+                    }
+                }
+            }
+            return locations;
+        }
+
+        public string GetOrderNumber()
+        {
+            string number = string.Empty;
+            var prefix = _configuration["OrderNumberPrefix"];
+            int numStarts = 1000;
+            var allOrders = _warehouseOrderManipulations.GetAll();
+            if (allOrders != null && allOrders.Count > 0)
+            {
+                List<int> numbersList = new List<int>();
+                foreach (var item in allOrders)
+                {
+                    if (!string.IsNullOrEmpty(item.Number) && item.Number.Contains(prefix))
+                    {
+                        var splitted = item.Number.Split(prefix)[1];
+                        if (!string.IsNullOrEmpty(splitted))
+                        {
+                            numbersList.Add(Convert.ToInt32(splitted));
+                        }
+                    }
+                }
+                if (numbersList.Count > 0)
+                {
+                    numStarts = numbersList.Max();
+                    numStarts = numStarts + 1;
+                }
+            }
+
+            number = $"{prefix}{numStarts}";
+
+            return number;
+
+        }
+
+        private string ConstructLocationsXlsx(List<WarehouseLocation> locations)
+        {
+            var getWarehouse = _warehouseManipulations.GetAll();
+
+            string tempDir = CommonHelper.GetTempFolderPath();
+            string filePath = tempDir + "Warehouse_Locations_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
+            FileInfo file = new FileInfo(filePath);
+
+            using (ExcelPackage package = new ExcelPackage(file))
+            {
+                // add a new worksheet to the empty workbook
+                ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("WarehouseLocations");
+                int row = 0;
+                //Headers
+                row++;
+                worksheet.Cells[$"A{row}"].Value = "Id";
+                worksheet.Cells[$"A{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"B{row}"].Value = "Location Name";
+                worksheet.Cells[$"B{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"C{row}"].Value = "Warehouse Name";
+                worksheet.Cells[$"C{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"D{row}"].Value = "Is active";
+                worksheet.Cells[$"D{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"E{row}"].Value = "Is default";
+                worksheet.Cells[$"E{row}"].Style.Font.Bold = true;
+                for (int i = 0; i < locations.Count; i++)
+                {
+                    row++;
+                    var getWarehouseName = getWarehouse.Find(x => x.Id == locations[i].WarehouseId);
+                    worksheet.Cells[$"A{row}"].Value = locations[i].Id;
+                    worksheet.Cells[$"B{row}"].Value = locations[i].Name;
+                    worksheet.Cells[$"C{row}"].Value = getWarehouseName != null ? getWarehouseName.Name : string.Empty;
+                    worksheet.Cells[$"D{row}"].Value = locations[i].IsActive ? 1 : 0;
+                    worksheet.Cells[$"E{row}"].Value = locations[i].IsDefault ? 1 : 0;
+                }
+                package.Save(); //Save the workbook.
+            }
+            return filePath;
+        }
+
+        public void SendMailToSuppliersOnBulkSupplierOrderCreation(List<WarehouseOrder> orders, List<WarehouseOrderItem> warehouseOrderItems)
+        {
+            if (orders != null && orders.Count > 0)
+            {
+                var commonSettingObj = _commonSettingManipulations.GetAll().FirstOrDefault();
+                if (commonSettingObj == null)
+                {
+                    commonSettingObj = new CommonSetting();
+                }
+                var allCustomers = _customerManipulations.GetAll();
+                var allProductSuppliers = _productSuppliersRepository.GetAll();
+                var allProducts = _productsRepository.GetAll();
+                var allUnitMatrices = _unitMatrixManipulations.GetAll();
+                var allUnits = _unitsRepository.GetAll();
+                var allCurrencies = _currencyListManipulations.GetAll();
+
+                var templateFilePath = Path.Combine(_hostingEnvironment.WebRootPath, "SupplierOrderReportTemplates", "SupplierOrderReport.txt");
+                foreach (var order in orders)
+                {
+                    lock (_lockObject)
+                    {
+                        var customerObj = allCustomers.FirstOrDefault(x => x.Id == order.SupplierId);
+                        if (customerObj != null && !string.IsNullOrEmpty(customerObj.Email))
+                        {
+                            var langs = getTranslationWordsForSupplierOrderReport(customerObj.Language ?? "en");
+                            var currentOrderItems = warehouseOrderItems.Where(x => x.OrderId == order.Id).ToList();
+                            var templateContent = File.ReadAllText(templateFilePath);
+                            Dictionary<string, string> placeholdersTobeReplaced = new Dictionary<string, string>();
+
+                            placeholdersTobeReplaced.Add("{lang_orgNo}", langs["lang_orgNo"]);
+                            placeholdersTobeReplaced.Add("{lang_telephone}", langs["lang_telephone"]);
+                            placeholdersTobeReplaced.Add("{lang_number}", langs["lang_number"]);
+                            placeholdersTobeReplaced.Add("{lang_date}", langs["lang_date"]);
+                            placeholdersTobeReplaced.Add("{lang_total}", langs["lang_total"]);
+                            placeholdersTobeReplaced.Add("{lang_deliveryAddress}", langs["lang_deliveryAddress"]);
+                            placeholdersTobeReplaced.Add("{lang_supplier}", langs["lang_supplier"]);
+                            placeholdersTobeReplaced.Add("{lang_comments}", langs["lang_comments"]);
+
+                            placeholdersTobeReplaced.Add("{setting_partyname}", commonSettingObj.PartyName ?? String.Empty);
+                            placeholdersTobeReplaced.Add("{setting_organizationnumber}", commonSettingObj.OrganizationNumber ?? String.Empty);
+                            placeholdersTobeReplaced.Add("{setting_contacttelephone}", commonSettingObj.ContactTelephone ?? String.Empty);
+                            placeholdersTobeReplaced.Add("{payload_number}", order.Number ?? String.Empty);
+                            placeholdersTobeReplaced.Add("{payload_orderdate}", order.OrderDate.ToString("dd.MM.yyyy"));
+                            var currencyName = string.Empty;
+                            if (customerObj.InvoiceCurrencyId != null)
+                            {
+                                var currencyObj = allCurrencies.FirstOrDefault(x => x.Id == customerObj.InvoiceCurrencyId);
+                                if (currencyObj != null)
+                                {
+                                    currencyName = currencyObj.Name;
+                                }
+                            }
+
+                            placeholdersTobeReplaced.Add("{currency}", currencyName);
+                            placeholdersTobeReplaced.Add("{setting_post_address}", commonSettingObj.Post_Address);
+                            placeholdersTobeReplaced.Add("{payload_supplier_name}", customerObj.Name);
+
+                            var supplierAddressObj = _customerAddressRepository.GetSingle(x => x.Customer_Id == customerObj.Id && x.IsMain != null && (bool)x.IsMain);
+                            if (supplierAddressObj == null)
+                            {
+                                supplierAddressObj = new CustomerAddress();
+                            }
+                            placeholdersTobeReplaced.Add("{payload_supplier_address}", supplierAddressObj.Address1 ?? String.Empty);
+                            placeholdersTobeReplaced.Add("{payload_supplier_address2}", supplierAddressObj.Address2 ?? String.Empty);
+                            placeholdersTobeReplaced.Add("{payload_city}", supplierAddressObj.City ?? String.Empty);
+                            placeholdersTobeReplaced.Add("{payload_country}", supplierAddressObj.Country ?? String.Empty);
+                            placeholdersTobeReplaced.Add("{payload_supplier_postcode}", supplierAddressObj.PostCode ?? String.Empty);
+                            placeholdersTobeReplaced.Add("{payload_comments}", order.Comments ?? string.Empty);
+
+                            Dictionary<string, string> headers = new Dictionary<string, string>();
+                            headers.Add("lang_supplierNo", "productnumber");
+                            headers.Add("lang_product", "product");
+                            headers.Add("lang_qty", "qty");
+                            headers.Add("lang_unit", "unit");
+                            headers.Add("lang_price", "price");
+                            headers.Add("lang_total", "total");
+
+                            //prepare the headers
+                            string headerString = string.Empty;
+                            foreach (var header in headers)
+                            {
+                                if (header.Value == "qty" || header.Value == "price" || header.Value == "total")
+                                {
+                                    headerString = headerString + $"<th class='th-fontsize text-right'>{langs[header.Key]}</th>";
+                                }
+                                else
+                                {
+                                    headerString = headerString + $"<th class='th-fontsize'>{langs[header.Key]}</th>";
+                                }
+                            }
+
+                            placeholdersTobeReplaced.Add("{headers}", headerString);
+
+                            string contentString = string.Empty;
+                            float grandTotal = 0;
+
+                            foreach (var item in currentOrderItems)
+                            {
+                                var product = allProducts.FirstOrDefault(x => x.Id == item.ProductId);
+                                if (product != null)
+                                {
+                                    var productNumber = product.Number;
+                                    var productName = product.Name;
+                                    var barcode = product.Barcode;
+                                    string unitName = string.Empty;
+                                    var unitMatrixObj = allUnitMatrices.FirstOrDefault(x => x.Id == item.UnitId);
+                                    if (unitMatrixObj != null && unitMatrixObj.UnitId != null)
+                                    {
+                                        var unitObj = allUnits.FirstOrDefault(x => x.Id == unitMatrixObj.UnitId);
+                                        if (unitObj != null)
+                                        {
+                                            unitName = unitObj.Name;
+                                        }
+                                    }
+
+                                    string supplierNumber = string.Empty;
+                                    float discountedPrice = 0;
+                                    float totalQty = 0;
+                                    float totalPrice = 0;
+                                    string productCurrencyName = string.Empty;
+                                    var productSupplier = allProductSuppliers.FirstOrDefault(x => x.ProductId == product.Id && x.SupplierId == order.SupplierId);
+                                    if (productSupplier == null)
+                                    {
+                                        productSupplier = allProductSuppliers.FirstOrDefault(x => x.ProductId == product.Id);
+                                    }
+                                    if (productSupplier != null)
+                                    {
+                                        supplierNumber = productSupplier.ArticleNumber;
+
+                                        discountedPrice = productSupplier.Discounted ?? 0;
+                                        var currency = allCurrencies.FirstOrDefault(x => x.Id == productSupplier.CurrencyId);
+                                        if (currency != null)
+                                        {
+                                            productCurrencyName = currency.Name;
+                                        }
+                                        totalQty = (item.Qty * item.UnitQty) ?? 0;
+                                        totalPrice = (float)Math.Round(totalQty * discountedPrice, 2);
+                                        grandTotal = grandTotal + totalPrice;
+                                    }
+
+                                    //set the content here
+                                    contentString = contentString + "<tr>";
+                                    contentString = contentString + $"<td>{supplierNumber}</td>";
+                                    contentString = contentString + $"<td>{productNumber} {productName}</td>";
+                                    contentString = contentString + $"<td class='text-right'>{CommonHelper.FormatNumberToNorwegianFormat(totalQty)}</td>";
+                                    contentString = contentString + $"<td>{unitName}</td>";
+                                    contentString = contentString + $"<td class='text-right'>{CommonHelper.FormatNumberToNorwegianFormat(discountedPrice)}</td>";
+                                    contentString = contentString + $"<td class='text-right'>{CommonHelper.FormatNumberToNorwegianFormat(totalPrice)} {productCurrencyName}</td>";
+                                    contentString = contentString + "</tr>";
+
+                                    contentString = contentString + $"<tr><td style='border: none'><span style='margin-left:10px !important;'>{item.Comments ?? string.Empty}</span></td></tr>";
+                                }
+                            }
+                            placeholdersTobeReplaced.Add("{content}", contentString);
+
+                            placeholdersTobeReplaced.Add("{getTotalValue}", CommonHelper.FormatNumberToNorwegianFormat(grandTotal));
+
+                            foreach (var item in placeholdersTobeReplaced)
+                            {
+                                templateContent = templateContent.Replace(item.Key, item.Value);
+                            }
+
+                            string pdfFilePath = generatePdfReport(templateContent, $"Order_{order.Number}");
+                            if (File.Exists(pdfFilePath))
+                            {
+                                string subject = $"Order report {order.Number}";
+                                string body = "Vennlig hilsen / Best regards<br/>";
+                                body = body + "Ditt Kilab team<br/>";
+                                body = body + $"<img src='{_configuration["NosoImageForMailProfile"]}'/><br/>";
+                                body = body + "T: +47 411 60 930<br/>";
+                                body = body + "post@nosoas.no<br/>";
+                                body = body + "www.nosoas.no";
+                                MailSender.SendMailAsync(_smtpConfiguration, customerObj.Email, new List<string> { customerObj.Email }, null, null, subject, body, new List<AttachmentModel>() { new AttachmentModel { OriginalFileName = Path.GetFileName(pdfFilePath), PhysicalPath = pdfFilePath } });
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        private string generatePdfReport(string htmlContent, string fileName)
+        {
+            string tempDir = CommonHelper.GetTempFolderPath();
+            string filePath = Path.Combine(tempDir , fileName + ".pdf");
+
+            PdfConvert.Convert(new PdfConversionSettings
+            {
+                // Title = $"{_configuration["SystemName"]} Rapport",
+                Title = Path.GetFileNameWithoutExtension(filePath),
+                Content = htmlContent,
+                OutputPath = filePath,
+                Margins = new PdfPageMargins() { Top = 18 },
+                PdfToolPath = _configuration["WkHtmlExePath"]
+            });
+
+            return filePath;
+        }
+
+        private Dictionary<string, string> getTranslationWordsForSupplierOrderReport(string lang)
+        {
+
+            if (lang != null && lang.ToLower() == "no")
+            {
+                Dictionary<string, string> norwegian = new Dictionary<string, string>();
+                norwegian.Add("lang_orgNo", "Org. nr");
+                norwegian.Add("lang_telephone", "Hjemmenummer");
+                norwegian.Add("lang_number", "Nummer");
+                norwegian.Add("lang_date", "Dato");
+                norwegian.Add("lang_total", "Total");
+                norwegian.Add("lang_deliveryAddress", "Leveringsadresse");
+                norwegian.Add("lang_supplier", "Leverandør");
+                norwegian.Add("lang_comments", "Kommentarer");
+
+                norwegian.Add("lang_supplierNo", "Lev.nr.");
+                norwegian.Add("lang_product", "Produkt");
+                norwegian.Add("lang_qty", "Stk");
+                norwegian.Add("lang_unit", "Enhet");
+                norwegian.Add("lang_price", "Pris");
+
+                return norwegian;
+            }
+            else
+            {
+                Dictionary<string, string> english = new Dictionary<string, string>();
+                english.Add("lang_orgNo", "Org. no");
+                english.Add("lang_telephone", "Telephone");
+                english.Add("lang_number", "Number");
+                english.Add("lang_date", "Date");
+                english.Add("lang_total", "Total");
+                english.Add("lang_deliveryAddress", "Delivery address");
+                english.Add("lang_supplier", "Supplier");
+                english.Add("lang_comments", "Comments");
+
+                english.Add("lang_supplierNo", "Supplier nbr");
+                english.Add("lang_product", "Product");
+                english.Add("lang_qty", "Qty");
+                english.Add("lang_unit", "Unit");
+                english.Add("lang_price", "Price");
+
+                return english;
+            }
+        }
+    }
+}

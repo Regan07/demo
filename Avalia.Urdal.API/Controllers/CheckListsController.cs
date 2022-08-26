@@ -21,6 +21,7 @@ using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
+using Shark.PdfConvert;
 using Spire.Pdf;
 
 namespace Avalia.Urdal.API.Controllers
@@ -33,11 +34,14 @@ namespace Avalia.Urdal.API.Controllers
     {
         private readonly IChecklistApiConfiguration _checklistApiConfiguration;
         private readonly IDBRepository<CheckList> _dBRepository;
+        private readonly IConfiguration _configuration;
         public CheckListsController(IDBRepository<CheckList> dBRepository,
-            IChecklistApiConfiguration checklistApiConfiguration)
+            IChecklistApiConfiguration checklistApiConfiguration,
+            IConfiguration configuration)
         {
             _checklistApiConfiguration = checklistApiConfiguration;
             _dBRepository = dBRepository;
+            _configuration = configuration;
         }
 
         [HttpGet]
@@ -273,8 +277,8 @@ namespace Avalia.Urdal.API.Controllers
                 }
             }
 
-            
 
+            checklistName = checklistName.Trim();
 
             if (checklistTemplateId > 0)
             {
@@ -313,7 +317,7 @@ namespace Avalia.Urdal.API.Controllers
                             throw new Exception("File not exists!");
                         }
 
-                        string destMappedPdfPath = Path.Combine(filesLocation, checklistName + ".pdf");
+                        string destMappedPdfPath = Path.Combine(filesLocation, checklistName.Trim() + ".pdf");
 
                         if (moduleId > 0)
                         {
@@ -382,6 +386,62 @@ namespace Avalia.Urdal.API.Controllers
             {
                 return NotFound();
             }
+        }
+
+        // Machine service checklist pdf report
+        [HttpPost]
+        [Route("generate_pdf_for_machine_service_checklist")]
+        public ActionResult<string> GeneratePdf(HtmlContentModel htmlContent)
+        {
+            return Path.GetFileName(GeneratePdfReport(htmlContent));
+        }
+
+        private string GeneratePdfReport(HtmlContentModel htmlContent)
+        {
+            string content = htmlContent.Content;
+            if (string.IsNullOrEmpty(htmlContent.VisibleFileName))
+            {
+                htmlContent.VisibleFileName = htmlContent.FileName;
+            }
+            string fileName = htmlContent.VisibleFileName;
+
+            string header = htmlContent.Pdf_Header ?? string.Empty;
+            string footer = htmlContent.Pdf_Footer ?? string.Empty;
+            string title = htmlContent.FileName ?? String.Empty;
+
+            // string tempDir = CommonHelper.GetTempFolderPath();
+            string filesLocation = CommonHelper.GetTempFolderPath();
+            if (!Directory.Exists(filesLocation))
+            {
+                Directory.CreateDirectory(filesLocation);
+            }
+            if (string.IsNullOrEmpty(fileName))
+            {
+                fileName = "report_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm") + ".pdf";
+            }
+            string filePath = Path.Combine(filesLocation, fileName);
+            string rawhtmlContent = htmlContent.Content;
+            var pdfSettings = new PdfConversionSettings
+            {
+                Title = title,
+                Content = rawhtmlContent,
+                OutputPath = filePath,
+                PdfToolPath = _configuration["WkHtmlExePath"]
+            };
+            if (htmlContent.IsLandscape)
+            {
+                pdfSettings.Orientation = Shark.PdfConvert.PdfPageOrientation.Landscape;
+            }
+            if (!string.IsNullOrEmpty(header))
+            {
+                pdfSettings.PageHeaderHtml = header;
+            }
+            if (!string.IsNullOrEmpty(footer))
+            {
+                pdfSettings.PageFooterHtml = footer;
+            }
+            PdfConvert.Convert(pdfSettings);
+            return filePath;
         }
     }
 }

@@ -49,5 +49,34 @@ namespace Avalia.Urdal.DAL.Interfaces
         List<ProjectResourceCalendar_dbresult> ProjectResourceCalendarEvents(string startDate, string endDate);
         List<ProjectResourceCalendar_dbresult> ProjectResourceCalendarEventsByUser(string startDate, string endDate,int userId);
         List<LeaveList> GetLeaveList();
+
+
+        #region WarehouseProcedures
+
+        List<WarehouseOrderPaginationModel> PaginateWarehouseOrders(DynamicParameters parameters);
+        List<SupplierOrderModel> GetSupplierOrderWithQty(DynamicParameters parameters);
+        int GetSupplierOrderCount();
+        int GetTransferOrderCount();
+        List<AdjustmentOrderModel> GetAdjustmentOrderForPWA(DynamicParameters parameters);
+        int GetAdjustmentOrderCount();
+        List<TransferOrderModel> GetTransferOrderForPWA(DynamicParameters parameters);
+
+        List<ProductByOrder> GetProductByOrderWithQty(DynamicParameters parameters);
+
+        List<StockPaginationResult> GetStocksPagination(DynamicParameters parameters);
+
+        List<ProductSearchModel> SearchForProduct(DynamicParameters parameters);
+        List<ProductSearchModel> SearchForProductBySupplier(DynamicParameters parameters);
+        ProductWrapper GetProductInformation(DynamicParameters parameters);
+
+        List<CCSheetItemPaginationModel> PaginateCCSheetItem(DynamicParameters parameters);
+        List<CCSheetAddNewSearchResult> GetCCSheetAddNewSearchResult(DynamicParameters parameters);
+
+        int GetProductBatchHistoryPaginationCount(DynamicParameters parameters);
+        List<ProductBatchHistoryPaginationModel> PaginateProductBatchHistory(DynamicParameters parameters);
+
+        List<SupplierProductPackage> GetSupplierProductpakage(DynamicParameters parameters);
+
+        #endregion WarehouseProcedures
     }
 }

@@ -579,8 +579,8 @@ namespace Avalia.Urdal.API.Services
                     {
                         IsActive = true,
                         Name = obj.Name,
-                        NetPrice = obj.Price,
-                        SalePrice = obj.Sale_Price,
+                        CostPrice = obj.Price,
+                        SalesPrice = obj.Sale_Price,
                         Number = obj.Number
                     });
                     if (product != null)
@@ -594,8 +594,8 @@ namespace Avalia.Urdal.API.Services
                     {
                         IsActive = true,
                         Name = obj.Name,
-                        NetPrice = obj.Price,
-                        SalePrice = obj.Sale_Price,
+                        CostPrice = obj.Price,
+                        SalesPrice = obj.Sale_Price,
                         Number = obj.Number,
                         External_Id = obj.External_Id
                     });

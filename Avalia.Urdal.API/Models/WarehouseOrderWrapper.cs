@@ -1,0 +1,108 @@
+﻿using Avalia.Urdal.DAL.Models;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+
+namespace Avalia.Urdal.API.Models
+{
+    public class WarehouseOrderWrapper
+    {
+
+    }
+
+    public class WarehouseOrderItemViewModel : WarehouseOrderItem
+    {
+        public int? LocationId { get; set; }
+        public string LocationName { get; set; }
+        public string ProductNumber { get; set; }
+        public string ProductName { get; set; }
+        public string SupplierNumber { get; set; }
+        public string Barcode { get; set; }
+        public string UnitName { get; set; }
+        public float DiscountedPrice { get; set; }
+        public float TotalPrice { get; set; }
+        public string Currency { get; set; }
+    }
+
+    public class WarehouseOrderItemsModel : WarehouseOrderItem
+    {
+        public int? LocationId { get; set; }
+        public string LocationName { get; set; }
+        public string ProductNumber { get; set; }
+        public string ProductName { get; set; }
+        public string Barcode { get; set; }
+        public string UnitName { get; set; }
+        public float DiscountedPrice { get; set; }
+        public float TotalPrice { get; set; }
+        public float? Available { get; set; }
+        public float? MinStock { get; set; }
+        public int? StockId {get;set;}
+        public bool IsBatch { get; set; }
+        public string SupplierCurrency { get; set; }
+        public float? SalesPrice { get; set; }
+    }
+
+    public class WarehouseOrderItemsModelForWeb : WarehouseOrderItemsModel 
+    {
+        public List<WarehouseReceivedOrderViewModel> ReceivedOrders { get; set; }
+        public List<WarehouseAdjustOrderViewModel> PickedOrders { get; set; }
+        public WarehouseAdjustOrderViewModel AdjustOrder { get; set; }
+    }
+
+    public class WarehouseOrderItemsModelForPwa : WarehouseOrderItemsModel
+    {
+        public List<WarehouseReceivedOrder> ReceivedOrders { get; set; }
+        public List<WarehouseAdjustOrder> PickedOrders { get; set; }
+        public WarehouseAdjustOrder AdjustOrder { get; set; }
+    }
+
+    public class WarehouseReceivedOrderViewModel : WarehouseReceivedOrder
+    {
+        public string LocationName { get; set; }
+        public float? AvailableStockQty { get; set; }
+     }
+
+    public class WarehouseAdjustOrderViewModel : WarehouseAdjustOrder
+    {
+        public string LocationName { get; set; }
+        public float? AvailableStockQty { get; set; }
+        public float StockQtyPerBatchNumber { get; set; }
+    }
+
+    public class WarehouseOrderItemSaveModel : WarehouseOrderItem
+    {
+        public List<WarehouseReceivedOrder> ReceivedOrders { get; set; }
+        public List<WarehouseAdjustOrder> PickedOrders { get; set; }
+        public WarehouseAdjustOrder AdjustOrder { get; set; }
+    }
+
+    public class ReceivedOrderWrapper
+    {
+        public string BatchNumber { get; set; }
+        public float? OnStock { get; set; }
+        public float? OnCustomerOrder { get; set; }
+    }
+
+    public class Receivable_Order_Item
+    {
+        public int OrderItemId { get; set; }
+        public int ProductId { get; set; }
+        public int LocationId { get; set; }
+        public string LocationName { get; set; }
+        public float Qty { get; set; }
+    }
+
+    public class WarehouseOrderItemWithSupplier : WarehouseOrderItemSaveModel
+    {
+        public int SupplierId { get; set; }
+    }
+
+    public class WarehouseSupplierOrderBulkSaveModel
+    {
+        public WarehouseOrder WarehouseOrder { get; set; }
+        public List<WarehouseOrderItemWithSupplier> Items { get; set; }
+        public bool CreateAndSendMail { get; set; }
+    }
+
+}

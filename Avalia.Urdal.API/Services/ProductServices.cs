@@ -3,6 +3,8 @@ using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO;
+using Newtonsoft.Json;
 using OfficeOpenXml;
 using System;
 using System.Collections.Generic;
@@ -15,267 +17,159 @@ namespace Avalia.Urdal.API.Services
 {
     public class ProductServices : IProductServices
     {
-
         private readonly IDBRepository<Product> _productRepository;
-        private readonly IDBRepository<Customer> _customerRepository;
-        private readonly IDBRepository<ProductType> _productTypeRepository;
-        private readonly IDBRepository<ProductTax> _taxRepository;
-        private readonly IDBRepository<ProductGroup> _groupRepository;
-        private readonly IDBRepository<ProductUnit> _unitRepository;
-        private readonly IDBRepository<ProductDiscount> _discountsRepository;
-        private readonly IDBRepository<ProductPriceHistory> _productPriceHistoryRepository;
+        private readonly IDBRepository<ProductSupplier> _productSupplierRepository;
+        private readonly IDBRepository<ProductUnit> _productUnitRepository;
+        private readonly IDBRepository<UnitMatrix> _unitMatrixRepository;
+        private readonly IDBRepository<Currency> _currencyManipulations;
+        private readonly IDBRepository<CurrencyList> _currencyNamesRepository;
+        private readonly IDBRepository<GrossMargin> _grossMarginRepository;
         private readonly ILoggerManager _logger;
+        private readonly ISmtpConfiguration _smtpConfiguration;
+        private readonly IDBRepository<User> _usersRepository;
+        private readonly IDBRepository<Customer> _customersRepository;
+        private readonly IDBRepository<DiscountGroup> _discountGroupsRepository;
+        private readonly IDBRepository<ProductGroup> _productGroupsRepository;
+        private readonly IDBRepository<ProductPriceHistory> _productPriceHistoryRepository;
+        private readonly IDBRepository<CustomerNetPrice> _customerNetPricesRepository;
         private readonly IAuthServices _authServices;
-
-
         public ProductServices(IDBRepository<Product> productRepository,
-            IDBRepository<Customer> customerRepository,
-           IDBRepository<ProductType> productTypeRepository,
-            IDBRepository<ProductTax> taxRepository,
-            IDBRepository<ProductGroup> groupRepository,
-            IDBRepository<ProductUnit> unitRepository,
-            IDBRepository<ProductDiscount> discountsRepository,
+            IDBRepository<ProductSupplier> productSupplierRepository,
+            IDBRepository<ProductUnit> productUnitRepository,
+            IDBRepository<UnitMatrix> unitMatrixRepository,
+            IDBRepository<Currency> currencyManipulations,
+            IDBRepository<CurrencyList> currencyNamesRepository,
+            IDBRepository<GrossMargin> grossMarginRepository,
+            ILoggerManager logger,
+            ISmtpConfiguration smtpConfiguration,
+            IDBRepository<User> usersRepository,
+            IDBRepository<Customer> customersRepository,
+            IDBRepository<DiscountGroup> discountGroupsRepository,
+            IDBRepository<ProductGroup> productGroupsRepository,
             IDBRepository<ProductPriceHistory> productPriceHistoryRepository,
-            IAuthServices authServices,
-            ILoggerManager logger)
+            IDBRepository<CustomerNetPrice> customerNetPricesRepository,
+            IAuthServices authServices)
         {
             _productRepository = productRepository;
-            _customerRepository = customerRepository;
-            _productTypeRepository = productTypeRepository;
-            _taxRepository = taxRepository;
-            _groupRepository = groupRepository;
-            _unitRepository = unitRepository;
-            _discountsRepository = discountsRepository;
-            _productPriceHistoryRepository = productPriceHistoryRepository;
-            _authServices = authServices;
+            _productSupplierRepository = productSupplierRepository;
+            _productUnitRepository = productUnitRepository;
+            _unitMatrixRepository = unitMatrixRepository;
+            _currencyManipulations = currencyManipulations;
+            _currencyNamesRepository = currencyNamesRepository;
+            _grossMarginRepository = grossMarginRepository;
             _logger = logger;
+            _smtpConfiguration = smtpConfiguration;
+            _usersRepository = usersRepository;
+            _customersRepository = customersRepository;
+            _discountGroupsRepository = discountGroupsRepository;
+            _productGroupsRepository = productGroupsRepository;
+            _productPriceHistoryRepository = productPriceHistoryRepository;
+            _customerNetPricesRepository = customerNetPricesRepository;
+            _authServices = authServices;
         }
-
-        public void ImportProducts(string filePath)
+        public ProductExportResultModel ExportProductsAsXlsx(bool? isPackage, int? groupId, int? mainSupplierId)
         {
-            var products = ExtractDataFromXlsx(filePath);
-            var userId = _authServices.GetUserId();
-            Task.Run(() => importProducts(products, userId));
-        }
-
-
-        public void HandlePriceHistoryUpdateOnProductUpdate(Product oldObject, Product newObject, int userId, bool isFromImport = false)
-        {
-            bool canCreatePriceHistory = false;
-            if (oldObject == null) canCreatePriceHistory = true;
-            else if (oldObject.NetPrice != newObject.NetPrice || oldObject.SalePrice != newObject.SalePrice) canCreatePriceHistory = true;
-            
-            if (canCreatePriceHistory)
-            {
-                ProductPriceHistory productPriceHistory = new ProductPriceHistory();
-                productPriceHistory.ProductId = newObject.Id;
-                productPriceHistory.UpdatedBy = userId;
-                productPriceHistory.DateOn = DateTime.Now;
-                productPriceHistory.WayOfUpdate = isFromImport ? Constants.PRODUCT_PRICE_IMPORT_BY_IMPORT : Constants.PRODUCT_PRICE_IMPORT_BY_DIRECT_UPDATE;
-                productPriceHistory.NetPrice = newObject.NetPrice;
-                productPriceHistory.SalePrice = newObject.SalePrice;
-
-                _productPriceHistoryRepository.Add(productPriceHistory);
-            }
-        }
-
-        private void importProducts(List<Product> products, int userId)
-        {
-            var existingObjs = _productRepository.GetAll();
-            var allDiscounts = _discountsRepository.GetAll();
-            var defaultType = getDefaultType();
-            var defaultUnit = getDefaultUnit();
-            var defaultGroup = getDefaultGroup();
-            var defaultTax = getDefaultTax();
-
-            _logger.LogInfo("Products count = " + products.Count);
-            foreach (var product in products)
-            {
-
-                try
-                {
-                    var existingObj = existingObjs.FirstOrDefault(x => x.Id == product.Id);
-                    Product oldProductObj = null;
-                    if (existingObj != null) oldProductObj = CommonHelper.Clone(existingObj);
-                    if (existingObj == null)
-                    {
-                        existingObj = new Product();
-                        existingObj.IsActive = true;
-                    }
-                    
-                    if (product.TypeId != null && product.TypeId != 0)
-                    {
-                        existingObj.TypeId = product.TypeId;
-                    }
-                    else
-                    {
-                        existingObj.TypeId = defaultType;
-                    }
-
-                    if (product.ProductTax_Id != null && product.ProductTax_Id != 0)
-                    {
-                        existingObj.ProductTax_Id = product.ProductTax_Id;
-                    }
-                    else
-                    {
-                        existingObj.ProductTax_Id = defaultTax;
-                    }
-
-                    if (product.Group_Id != null && product.Group_Id != 0)
-                    {
-                        existingObj.Group_Id = product.Group_Id;
-                    }
-                    else
-                    {
-                        existingObj.Group_Id = defaultGroup;
-                    }
-
-                    if (product.UnitId != null && product.UnitId != 0)
-                    {
-                        existingObj.UnitId = product.UnitId;
-                    }
-                    else
-                    {
-                        existingObj.UnitId = defaultUnit;
-                    }
-
-                    existingObj.Name = product.Name;
-                    existingObj.Number = product.Number;
-                    existingObj.Barcode = product.Barcode;
-                    existingObj.NetPrice = product.NetPrice;
-                    existingObj.SalePrice = product.SalePrice;
-                    existingObj.Description = product.Description;
-                    existingObj.Comment = product.Comment;
-                    existingObj.Package_Qty = product.Package_Qty;
-                    existingObj.Supplier_Id = product.Supplier_Id;
-                    existingObj.Tax = product.Tax;
-                    existingObj.Is_Rate = product.Is_Rate;
-                    existingObj.IsActive = product.IsActive;
-                    existingObj.CoBuilder_GTIN = product.CoBuilder_GTIN;
-
-                    if (existingObj.Id == 0)
-                    {
-                        existingObj = _productRepository.Add(existingObj);
-                    }
-                    else
-                    {
-                        existingObj = _productRepository.Update(existingObj);
-                    }
-
-                    // price history syncing
-                    HandlePriceHistoryUpdateOnProductUpdate(oldProductObj, existingObj, userId, true);
-                }
-                catch (Exception ex)
-                {
-                    _logger.LogError($"ImportProducts - P.No:{product.Number} -{ex.ToString()}");
-                }
-            }
-        }
-
-        private int getDefaultType()
-        {
-            int id = 0;
-            var defaultObj = _productTypeRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
-            //if (defaultObj == null)
-            //{
-            //    defaultObj = _productTypeRepository.GetSingle(x => x.Id != 0);
-            //}
-            if (defaultObj != null)
-            {
-                id = defaultObj.Id;
-            }
-            return id;
-        }
-
-         private int getDefaultUnit()
-        {
-            int id = 0;
-            var defaultObj = _unitRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
-            //if (defaultObj == null)
-            //{
-            //    defaultObj = _unitRepository.GetSingle(x => x.Id != 0);
-            //}
-            if (defaultObj != null)
-            {
-                id = defaultObj.Id;
-            }
-            return id;
-        }
-
-        private int getDefaultGroup()
-        {
-            int id = 0;
-            var defaultObj = _groupRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
-            //if (defaultObj == null)
-            //{
-            //    defaultObj = _groupRepository.GetSingle(x => x.Id != 0);
-            //}
-            if (defaultObj != null)
-            {
-                id = defaultObj.Id;
-            }
-            return id;
-        }
-
-        private int getDefaultTax()
-        {
-            int id = 0;
-            var defaultObj = _taxRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
-            //if (defaultObj == null)
-            //{
-            //    defaultObj = _taxRepository.GetSingle(x => x.Id != 0);
-            //}
-            if (defaultObj != null)
-            {
-                id = defaultObj.Id;
-            }
-            return id;
-        }
-
-        public string ExportProductsAsXlsx(int? type_id, int? group_id)
-        {
+            ProductExportResultModel resultModel = new ProductExportResultModel();
             var products = _productRepository.GetAll();
-            if (type_id != null && type_id != 0)
+            var productMainSupplier = _productSupplierRepository.GetAll();
+            if (isPackage != null && (bool)isPackage)
             {
-                products = products.Where(x => x.TypeId != null && x.TypeId == type_id).ToList();
+                products = products.Where(x => x.IsPackage).ToList();
             }
-            if (group_id != null && group_id != 0)
+
+            if (groupId != null)
             {
-                products = products.Where(x => x.Group_Id != null && x.Group_Id == group_id).ToList();
+                products = products.Where(x => x.Group_Id == groupId).ToList();
             }
-            return ConstructXlsx(products);
+            if (mainSupplierId != null && mainSupplierId > 0)
+            {
+                var getAllProducts = productMainSupplier.Where(x => x.SupplierId == mainSupplierId && x.IsMain).Select(x => x.ProductId).ToList();
+                products = products.Where(x => getAllProducts.Contains(x.Id)).ToList();
+            }
+            if (products.Count > 500)
+            {
+                var userId = _authServices.GetUserId();
+                var userObj = _usersRepository.GetSingle(x => x.Id == userId);
+                if (userObj != null && !string.IsNullOrEmpty(userObj.Email))
+                {
+                    Task.Run(() => constructExportFileAndSendInMail(products, userObj.Email));
+                }
+                else
+                {
+                    throw new Exception("Vennligst sett epost for bruker. Rapport kan ikke genereres og sendes.");
+                }
+            }
+            else
+            {
+                resultModel.Action = 1;//download
+                string filePath = ConstructXlsx(products);
+                resultModel.FileName = Path.GetFileName(filePath);
+            }
+            return resultModel;
         }
 
-        //public string ExportProductsAsCsv(int? manufacturer_id, int? category_id)
-        //{
-        //    var products = _productRepository.GetAll();
-        //    if (manufacturer_id != null && manufacturer_id != 0)
-        //    {
-        //        products = products.Where(x => x.Manufacturer_Id != null && x.Manufacturer_Id == manufacturer_id).ToList();
-        //    }
-        //    if (category_id != null && category_id != 0)
-        //    {
-        //        products = products.Where(x => x.CategoryId != null && x.CategoryId == category_id).ToList();
-        //    }
-        //    return ConstructCSVWithProducts(products);
-        //}
-
-        public string ExportProductsAsXlsx(List<int> ids)
+        public ProductExportResultModel ExportProductsAsXlsx(List<int> ids)
         {
+            ProductExportResultModel resultModel = new ProductExportResultModel();
             var products = _productRepository.GetMultiple(x => ids.Contains(x.Id));
-            return ConstructXlsx(products);
+            if (products.Count > 500)
+            {
+                resultModel.Action = 2;//mail
+                var userId = _authServices.GetUserId();
+                var userObj = _usersRepository.GetSingle(x => x.Id == userId);
+                if (userObj != null && !string.IsNullOrEmpty(userObj.Email))
+                {
+                    Task.Run(() => constructExportFileAndSendInMail(products, userObj.Email));
+                }
+                else
+                {
+                    throw new Exception("Vennligst sett epost for bruker. Rapport kan ikke genereres og sendes.");
+                }
+            }
+            else
+            {
+                resultModel.Action = 1;
+                string filePath = ConstructXlsx(products);
+                resultModel.FileName = Path.GetFileName(filePath);
+            }
+            return resultModel;
         }
 
-        //public string ExportProductsAsCsv(List<int> ids)
-        //{
-        //    var products = _productRepository.GetMultiple(x => ids.Contains(x.Id));
-        //    return ConstructCSVWithProducts(products);
-        //}
-
-        private string ConstructXlsx(List<Product> products)
+        private void constructExportFileAndSendInMail(List<Product> products, string userEmailAddress)
         {
+            var filePath = ConstructXlsx(products);
+            AttachmentModel attachmentModel = new AttachmentModel();
+            attachmentModel.OriginalFileName = Path.GetFileName(filePath);
+            attachmentModel.PhysicalPath = filePath;
+            MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, new List<string> { userEmailAddress }, null, null,
+                "Generert vareliste", "", new List<AttachmentModel> { attachmentModel });
+        }
+
+        public string ExportProductSuppliersAsXlsx(int id)
+        {
+            var suppliers = _productSupplierRepository.GetMultiple(x => x.ProductId == id);
+            return ConstructSuppliersXlsx(suppliers);
+        }
+
+        public string ExportProductSupplierPricesAsXlsx(int id)
+        {
+            var suppliers = _productSupplierRepository.GetMultiple(x => x.SupplierId == id);
+            var productIds = suppliers.Select(x => x.ProductId);
+            var products = _productRepository.GetMultiple(x => productIds.Contains(x.Id));
+            return ConstructSupplierPricesXlsx(suppliers, products);
+        }
+
+        public string ExportForCustomer(int customerId)
+        {
+            var customerObj = _customersRepository.GetById(customerId);
+            var allProducts = _productRepository.GetMultiple(x => x.IsActive != null && (bool)x.IsActive).OrderBy(x => x.Number).ToList();
+            var discountGroups = _discountGroupsRepository.GetAll();
+            var allUnits = _productUnitRepository.GetAll();
+            var allProductGroups = _productGroupsRepository.GetAll();
+            var allCustomerPrices = _customerNetPricesRepository.GetAll();
+
             string tempDir = CommonHelper.GetTempFolderPath();
-            string filePath = tempDir + "Produkter_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
+            string filePath = tempDir + $"Pricelist_NOSO_{customerObj.Name}" + DateTime.Now.ToString("ddMMyyyy") + ".xlsx";
             if (File.Exists(filePath))
             {
                 File.Delete(filePath);
@@ -285,166 +179,838 @@ namespace Avalia.Urdal.API.Services
             {
                 // add a new worksheet to the empty workbook
                 ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("Products");
-
                 int row = 0;
+                //Headers
+                row++;
+                worksheet.Cells[$"A{row}"].Value = "Produktnummer";
+                worksheet.Cells[$"A{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"B{row}"].Value = "Produktnavn";
+                worksheet.Cells[$"B{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"C{row}"].Value = "Gruppe";
+                worksheet.Cells[$"C{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"D{row}"].Value = "Enhet";
+                worksheet.Cells[$"D{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"E{row}"].Value = "Pris";
+                worksheet.Cells[$"E{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"F{row}"].Value = "Nettopris";
+                worksheet.Cells[$"F{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"G{row}"].Value = "Rabatt";
+                worksheet.Cells[$"G{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"H{row}"].Value = "Pris ekskl.MVA";
+                worksheet.Cells[$"H{row}"].Style.Font.Bold = true;
 
+                // store product meta data 
+                foreach (var product in allProducts)
+                {
+                    row++;
+                    worksheet.Cells[$"A{row}"].Value = product.Number;
+                    worksheet.Cells[$"B{row}"].Value = product.Name;
+                    string groupName = string.Empty;
+                    var groupObj = allProductGroups.FirstOrDefault(x => x.Id == product.Group_Id);
+                    if (groupObj != null)
+                    {
+                        groupName = groupObj.Name;
+                    }
+                    worksheet.Cells[$"C{row}"].Value = groupName;
+                    string unitName = string.Empty;
+                    var unitObj = allUnits.FirstOrDefault(x => x.Id == product.UnitId);
+                    if (unitObj != null)
+                    {
+                        unitName = unitObj.Name;
+                    }
+                    worksheet.Cells[$"D{row}"].Value = unitName;
+                    float salePrice = (float)Math.Round(product.SalesPrice ?? 0, 2);
+
+                    var salePriceFormat = CommonHelper.FormatNumberToNorwegianFormat(Math.Round(salePrice, 2));
+                    worksheet.Cells[$"E{row}"].Value = salePriceFormat;
+
+                    bool netPriceIsSet = false;
+                    float discount = 0;
+                    var discountObj = discountGroups.FirstOrDefault(x => x.Group_Id == product.Group_Id && x.CustomerPriority_Id == customerObj.Priority);
+                    if (discountObj != null)
+                    {
+                        discount = discountObj.Discount;
+                    }
+                    float basePrice = (float)Math.Round(product.BasePrice ?? 0, 2);
+                    var customerNetPrice = getCustomerNetPrice(product.Id, customerObj.Id, allCustomerPrices);
+                    if (customerNetPrice != null && customerNetPrice.SalesPrice != 0 && customerNetPrice.SalesPrice > product.CostPrice)
+                    {
+                        basePrice = customerNetPrice.SalesPrice;
+                        discount = 0;//when net price is set, need to set discount as 0, //as requested in #12847
+                        netPriceIsSet = true;
+                    }
+
+                    var basePriceFormat = CommonHelper.FormatNumberToNorwegianFormat(Math.Round(basePrice, 2));
+                    worksheet.Cells[$"F{row}"].Value = basePriceFormat;
+
+                    var discountFormat = CommonHelper.FormatNumberToNorwegianFormat(Math.Round(discount, 2));
+                    if (netPriceIsSet)
+                    {
+                        worksheet.Cells[$"G{row}"].Value = string.Empty;
+                    }
+                    else
+                    {
+                        worksheet.Cells[$"G{row}"].Value = discountFormat;
+                    }
+
+                    if (netPriceIsSet)
+                    {
+                        worksheet.Cells[$"H{row}"].Value = basePriceFormat;//as requested in #12847
+                    }
+                    else
+                    {
+                        float salPriceExVat = salePrice * (100 - discount) / 100;
+                        var salPriceExVatFormat = CommonHelper.FormatNumberToNorwegianFormat(Math.Round(salPriceExVat, 2));
+                        worksheet.Cells[$"H{row}"].Value = salPriceExVatFormat;
+                    }
+                }
+                package.Save(); //Save the workbook.
+                for (int i = 1; i <= 8; i++)
+                {
+                    worksheet.Column(i).AutoFit();
+                }
+            }
+            return filePath;
+        }
+
+        private CustomerNetPrice getCustomerNetPrice(int productid, int customerId, List<CustomerNetPrice> customerNetPrices)
+        {
+            return customerNetPrices.Where(x => x.CustomerId == customerId && x.ProductId == productid && x.ValidUntil >= DateTime.Now.Date).OrderByDescending(x => x.ValidUntil).FirstOrDefault();
+        }
+
+        /*public List<ProductStockWrapper> GetStockByProduct(int productId)
+        {
+            List<ProductStockWrapper> productStocks = new List<ProductStockWrapper>();
+            var getAllCustomerOrders = _orderRepository.GetAll();
+            var getAllOrders = _warehouseOrderRepository.GetAll();
+            var getAllWarehouses = _warehouseRepository.GetAll();
+            var getAllLocations = _locationRepository.GetAll();
+
+            var getHistory = _productStockHistoryRepository.GetMultiple(x => x.ProductId == productId).ToList();
+            if (getHistory != null)
+            {
+                foreach (var item in getHistory)
+                {
+                    dynamic getOrderObj = null;
+                    if (item.Type == Constants.WAREHOUSE)
+                    {
+                        getOrderObj = getAllOrders.Find(x => x.Id == item.OrderId);
+                    } else if (item.Type == Constants.CUSTOMER)
+                    {
+                        getOrderObj = getAllCustomerOrders.Find(x => x.Id == item.OrderId);
+                    }
+                    var getWarehouseObj = getAllWarehouses.Find(x => x.Id == item.WarehouseId);
+                    var getLocationObj = getAllLocations.Find(x => x.Id == item.LocationId);
+                    ProductStockWrapper stock = new ProductStockWrapper();
+                    stock.OrderId = item.OrderId;
+                    stock.OrderNumber = getOrderObj != null ? getOrderObj.Number : "";
+                    stock.WarehouseId = item.WarehouseId;
+                    stock.WarehouseName = getWarehouseObj != null ? getWarehouseObj.Name : "";
+                    stock.LocationId = item.LocationId;
+                    stock.LocationName = getLocationObj != null ? getLocationObj.Name : "";
+                    stock.Qty = item.Qty;
+                    stock.BatchNumber = item.BatchNumber;
+                    stock.Date = item.Date;
+                    stock.Type = item.Type;
+                    productStocks.Add(stock);
+                }
+            }
+            return productStocks.OrderByDescending(x => x.Date).ToList();
+        }*/
+
+        private string ConstructXlsx(List<Product> products)
+        {
+            var getCurrencyList = _currencyManipulations.GetAll();
+            var currencyNames = _currencyNamesRepository.GetAll();
+            var allUnitMatrixes = _unitMatrixRepository.GetAll();
+
+            string tempDir = CommonHelper.GetTempFolderPath();
+            string filePath = tempDir + "products_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
+            if (File.Exists(filePath))
+            {
+                File.Delete(filePath);
+            }
+            FileInfo file = new FileInfo(filePath);
+            using (ExcelPackage package = new ExcelPackage(file))
+            {
+                // add a new worksheet to the empty workbook
+                ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("Products");
+                int row = 0;
                 //Headers
                 row++;
                 worksheet.Cells[$"A{row}"].Value = nameof(Product.Id);
                 worksheet.Cells[$"A{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"B{row}"].Value = "Nummer";
+                worksheet.Cells[$"B{row}"].Value = nameof(Product.Number);
                 worksheet.Cells[$"B{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"C{row}"].Value = "Navn";
+                worksheet.Cells[$"C{row}"].Value = nameof(Product.Name);
                 worksheet.Cells[$"C{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"D{row}"].Value = "Strekkode";
+                worksheet.Cells[$"D{row}"].Value = nameof(Product.ShortName);
                 worksheet.Cells[$"D{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"E{row}"].Value = "Nettopris";
+                worksheet.Cells[$"E{row}"].Value = nameof(Product.Type);
                 worksheet.Cells[$"E{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"F{row}"].Value = "Salgspris";
+                worksheet.Cells[$"F{row}"].Value = nameof(Product.Group_Id);
                 worksheet.Cells[$"F{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"G{row}"].Value = "Avgift";
+                worksheet.Cells[$"G{row}"].Value = nameof(Product.UnitId);
                 worksheet.Cells[$"G{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"H{row}"].Value = "MVA sats";
+                worksheet.Cells[$"H{row}"].Value = nameof(Product.HS);
                 worksheet.Cells[$"H{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"I{row}"].Value = "Gruppe";
+                worksheet.Cells[$"I{row}"].Value = nameof(Product.COO);
                 worksheet.Cells[$"I{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"J{row}"].Value = "Enhet";
+                worksheet.Cells[$"J{row}"].Value = nameof(Product.CostPrice);
                 worksheet.Cells[$"J{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"K{row}"].Value = "Produkttype";
+                worksheet.Cells[$"K{row}"].Value = nameof(Product.GrosMargin);
                 worksheet.Cells[$"K{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"L{row}"].Value = "Leverandør";
+                worksheet.Cells[$"L{row}"].Value = "Sales price ex vat";
                 worksheet.Cells[$"L{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"M{row}"].Value = "Antall i pakke";
+                worksheet.Cells[$"M{row}"].Value = "Sales price incl vat";
                 worksheet.Cells[$"M{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"N{row}"].Value = "Beskrivelse";
+
+                worksheet.Cells[$"N{row}"].Value = nameof(Product.BasePrice);
                 worksheet.Cells[$"N{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"O{row}"].Value = "Kommentar";
+                worksheet.Cells[$"O{row}"].Value = nameof(Product.PriceValidFrom);
                 worksheet.Cells[$"O{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"P{row}"].Value = "Er aktiv";
+                worksheet.Cells[$"P{row}"].Value = nameof(Product.VATId);
                 worksheet.Cells[$"P{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"Q{row}"].Value = "Sats";
+                worksheet.Cells[$"Q{row}"].Value = nameof(Product.SalesAccountId);
                 worksheet.Cells[$"Q{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"R{row}"].Value = "Co-Builder GTIN";
+                worksheet.Cells[$"R{row}"].Value = nameof(Product.Available);
                 worksheet.Cells[$"R{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"S{row}"].Value = nameof(Product.MinStock);
+                worksheet.Cells[$"S{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"T{row}"].Value = nameof(Product.OrderQty);
+                worksheet.Cells[$"T{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"U{row}"].Value = $"{nameof(Product.Length)} (m)";
+                worksheet.Cells[$"U{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"V{row}"].Value = $"{nameof(Product.Width)} (m)";
+                worksheet.Cells[$"V{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"W{row}"].Value = $"{nameof(Product.Thickness)} (m)";
+                worksheet.Cells[$"W{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"X{row}"].Value = $"{nameof(Product.Weight)} (kg)";
+                worksheet.Cells[$"X{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"Y{row}"].Value = $"{nameof(Product.Radius)} (mm)";
+                worksheet.Cells[$"Y{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"Z{row}"].Value = $"{nameof(Product.Area)}";
+                worksheet.Cells[$"Z{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"AA{row}"].Value = $"{nameof(Product.MinLength)} (m)";
+                worksheet.Cells[$"AA{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"AB{row}"].Value = $"{nameof(Product.MinWidth)} (m)";
+                worksheet.Cells[$"AB{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"AC{row}"].Value = $"{nameof(Product.MinThickness)} (m)";
+                worksheet.Cells[$"AC{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"AD{row}"].Value = $"{nameof(Product.MaxLength)} (m)";
+                worksheet.Cells[$"AD{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"AE{row}"].Value = $"{nameof(Product.MaxWidth)} (m)";
+                worksheet.Cells[$"AE{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"AF{row}"].Value = $"{nameof(Product.MaxThickness)} (m)";
+                worksheet.Cells[$"AF{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"AG{row}"].Value = "Supplier Id";
+                worksheet.Cells[$"AG{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"AH{row}"].Value = nameof(ProductSupplier.ArticleNumber);
+                worksheet.Cells[$"AH{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"AI{row}"].Value = nameof(ProductSupplier.ArticleName);
+                worksheet.Cells[$"AI{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"AJ{row}"].Value = nameof(ProductSupplier.SupplierPrice);
+                worksheet.Cells[$"AJ{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"AK{row}"].Value = nameof(ProductSupplier.SupplierDiscount);
+                worksheet.Cells[$"AK{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"AL{row}"].Value = nameof(ProductSupplier.Discounted);
+                worksheet.Cells[$"AL{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"AM{row}"].Value = nameof(ProductSupplier.ShipmentAddon);
+                worksheet.Cells[$"AM{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"AN{row}"].Value = nameof(ProductSupplier.Other);
+                worksheet.Cells[$"AN{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"AO{row}"].Value = nameof(ProductSupplier.CurrencyId);
+                worksheet.Cells[$"AO{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"AP{row}"].Value = nameof(ProductSupplier.RealCost);
+                worksheet.Cells[$"AP{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"AQ{row}"].Value = nameof(ProductSupplier.RealCostNOK);
+                worksheet.Cells[$"AQ{row}"].Style.Font.Bold = true;
 
-                var productTaxes = _taxRepository.GetAll();
-                var productGroups = _groupRepository.GetAll();
-                var units = _unitRepository.GetAll();
-                var types = _productTypeRepository.GetAll();
-                var suppliers = _customerRepository.GetAll();
+                worksheet.Cells[$"AR{row}"].Value = "Supplier Unit";
+                worksheet.Cells[$"AR{row}"].Style.Font.Bold = true;
 
-                //Hours
-                foreach (var product in products)
+                worksheet.Cells[$"AS{row}"].Value = nameof(Product.StockItem);
+                worksheet.Cells[$"AS{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"AT{row}"].Value = nameof(Product.InventoryItem);
+                worksheet.Cells[$"AT{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"AU{row}"].Value = nameof(Product.CertificateRequired);
+                worksheet.Cells[$"AU{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"AV{row}"].Value = nameof(Product.IsPackage);
+                worksheet.Cells[$"AV{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"AW{row}"].Value = nameof(Product.BatchRequired);
+                worksheet.Cells[$"AW{row}"].Style.Font.Bold = true;
+                // Newly added columns 
+                worksheet.Cells[$"AX{row}"].Value = nameof(Product.IsActive);
+                worksheet.Cells[$"AX{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"AY{row}"].Value = nameof(Product.Barcode);
+                worksheet.Cells[$"AY{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"AZ{row}"].Value = nameof(Product.OpenStructure);
+                worksheet.Cells[$"AZ{row}"].Style.Font.Bold = true;
+
+                // store product meta data 
+                for (int i = 0; i < products.Count; i++)
                 {
                     row++;
-                    worksheet.Cells[$"A{row}"].Value = product.Id;
-                    worksheet.Cells[$"B{row}"].Value = product.Number;
-                    worksheet.Cells[$"C{row}"].Value = product.Name;
-                    worksheet.Cells[$"D{row}"].Value = product.Barcode;
-                    {
-                        var value = Math.Round(product.NetPrice ?? 0, 2);
-                        if(value != 0)
-                        {
-                            worksheet.Cells[$"E{row}"].Value = value;
-                            worksheet.Cells[$"E{row}"].Style.Numberformat.Format = "####.00";
-                        }
-                    }
-                    {
-                        var value = Math.Round(product.SalePrice ?? 0, 2);
-                        if (value != 0)
-                        {
-                            worksheet.Cells[$"F{row}"].Value = value;
-                            worksheet.Cells[$"F{row}"].Style.Numberformat.Format = "####.00";
-                        }
-                    }
-                    {
-                        var value = Math.Round(product.Tax ?? 0, 2);
-                        if (value != 0)
-                        {
-                            worksheet.Cells[$"G{row}"].Value = value;
-                            worksheet.Cells[$"G{row}"].Style.Numberformat.Format = "####.00";
-                        }
-                    }
+                    worksheet.Cells[$"A{row}"].Value = products[i].Id;
+                    worksheet.Cells[$"B{row}"].Value = products[i].Number;
+                    worksheet.Cells[$"C{row}"].Value = products[i].Name;
+                    worksheet.Cells[$"D{row}"].Value = products[i].ShortName;
+                    worksheet.Cells[$"E{row}"].Value = products[i].Type;
+                    worksheet.Cells[$"F{row}"].Value = products[i].Group_Id;
+                    worksheet.Cells[$"G{row}"].Value = products[i].UnitId;
+                    worksheet.Cells[$"H{row}"].Value = products[i].HS;
+                    worksheet.Cells[$"I{row}"].Value = products[i].COO;
+                    worksheet.Cells[$"J{row}"].Value = Math.Round(products[i].CostPrice ?? 0, 2);
+                    worksheet.Cells[$"K{row}"].Value = Math.Round(products[i].GrosMargin ?? 0, 2);
+                    worksheet.Cells[$"L{row}"].Value = Math.Round(products[i].SalesPrice ?? 0, 2);
+                    worksheet.Cells[$"M{row}"].Value = Math.Round(products[i].SalesPriceIncVat ?? 0, 2);
 
-                    var taxObj = productTaxes.FirstOrDefault(x => x.Id == product.ProductTax_Id);
-                    if(taxObj != null)
+                    worksheet.Cells[$"N{row}"].Value = Math.Round(products[i].BasePrice ?? 0, 2);
+                    worksheet.Cells[$"O{row}"].Value = products[i].PriceValidFrom != null ? products[i].PriceValidFrom.Value.ToString("dd.MM.yyyy") : string.Empty;
+                    worksheet.Cells[$"P{row}"].Value = products[i].VATId;
+                    worksheet.Cells[$"Q{row}"].Value = products[i].SalesAccountId;
+                    worksheet.Cells[$"R{row}"].Value = Math.Round(products[i].Available ?? 0, 2);
+                    worksheet.Cells[$"S{row}"].Value = Math.Round(products[i].MinStock ?? 0, 2);
+                    worksheet.Cells[$"T{row}"].Value = Math.Round(products[i].OrderQty ?? 0, 2);
+                    worksheet.Cells[$"U{row}"].Value = Math.Round(products[i].Length ?? 0, 2);
+                    worksheet.Cells[$"V{row}"].Value = Math.Round(products[i].Width ?? 0, 2);
+                    worksheet.Cells[$"W{row}"].Value = Math.Round(products[i].Thickness ?? 0, 2);
+                    worksheet.Cells[$"X{row}"].Value = Math.Round(products[i].Weight ?? 0, 2);
+                    worksheet.Cells[$"Y{row}"].Value = Math.Round(products[i].Radius ?? 0, 2);
+                    worksheet.Cells[$"Z{row}"].Value = Math.Round(products[i].Area ?? 0, 2);
+                    worksheet.Cells[$"AA{row}"].Value = Math.Round(products[i].MinLength ?? 0, 2);
+                    worksheet.Cells[$"AB{row}"].Value = Math.Round(products[i].MinWidth ?? 0, 2);
+                    worksheet.Cells[$"AC{row}"].Value = Math.Round(products[i].MinThickness ?? 0, 2);
+                    worksheet.Cells[$"AD{row}"].Value = Math.Round(products[i].MaxLength ?? 0, 2);
+                    worksheet.Cells[$"AE{row}"].Value = Math.Round(products[i].MaxWidth ?? 0, 2);
+                    worksheet.Cells[$"AF{row}"].Value = Math.Round(products[i].MaxThickness ?? 0, 2);
+                    // Main Supplier
+                    ProductSupplier productSupplier = new ProductSupplier();
+                    productSupplier = _productSupplierRepository.GetSingle(x => x.ProductId == products[i].Id && (bool)x.IsMain);
+                    if (productSupplier != null)
                     {
-                        worksheet.Cells[$"H{row}"].Value = taxObj.Percentage;
-                    }
-                    var groupObj = productGroups.FirstOrDefault(x => x.Id == product.Group_Id);
-                    if(groupObj != null)
-                    {
-                        worksheet.Cells[$"I{row}"].Value = groupObj.Name;
-                    }
-                    var unitObj = units.FirstOrDefault(x => x.Id == product.UnitId);
-                    if(unitObj != null)
-                    {
-                        worksheet.Cells[$"J{row}"].Value = unitObj.Name;
-                    }
-                    var typeObj = types.FirstOrDefault(x => x.Id == product.TypeId);
-                    if(typeObj != null)
-                    {
-                        worksheet.Cells[$"K{row}"].Value = typeObj.Name;
-                    }
-                    var supplierObj = suppliers.FirstOrDefault(x => x.Id == product.Supplier_Id);
-                    if(supplierObj != null)
-                    {
-                        worksheet.Cells[$"L{row}"].Value = supplierObj.Name;
-                    }
-                    
-                    worksheet.Cells[$"M{row}"].Value = product.Package_Qty;
+                        worksheet.Cells[$"AG{row}"].Value = productSupplier.SupplierId;
+                        worksheet.Cells[$"AH{row}"].Value = productSupplier.ArticleNumber;
+                        worksheet.Cells[$"AI{row}"].Value = productSupplier.ArticleName;
+                        worksheet.Cells[$"AJ{row}"].Value = Math.Round(productSupplier.SupplierPrice ?? 0, 2);
+                        worksheet.Cells[$"AK{row}"].Value = Math.Round(productSupplier.SupplierDiscount ?? 0, 2);
+                        worksheet.Cells[$"AL{row}"].Value = Math.Round(productSupplier.Discounted ?? 0, 2);
+                        worksheet.Cells[$"AM{row}"].Value = Math.Round(productSupplier.ShipmentAddon ?? 0, 2);
+                        worksheet.Cells[$"AN{row}"].Value = Math.Round(productSupplier.Other ?? 0, 2);
 
-                    worksheet.Cells[$"N{row}"].Value = product.Description;
-                    worksheet.Cells[$"O{row}"].Value = product.Comment;
-                    worksheet.Cells[$"P{row}"].Value = (bool)product.IsActive ? 1 : 0;
-                    worksheet.Cells[$"Q{row}"].Value = product.Is_Rate ? 1 : 0;
-                    worksheet.Cells[$"R{row}"].Value = product.CoBuilder_GTIN ?? String.Empty;
+                        var getList = getCurrencyList.Where(x => x.CurrencyId == productSupplier.CurrencyId).OrderByDescending(x => x.ValidFrom).ToList();
+                        var getRate = getList.Find(x => x.ValidFrom <= DateTime.Today);
+                        if (getRate != null)
+                        {
+                            var currencyObj = currencyNames.FirstOrDefault(x => x.Id == getRate.CurrencyId);
+                            if (currencyObj != null)
+                            {
+                                worksheet.Cells[$"AO{row}"].Value = currencyObj.Name;
+                            }
+                        }
+
+                        worksheet.Cells[$"AP{row}"].Value = Math.Round(productSupplier.RealCost ?? 0, 2);
+                        worksheet.Cells[$"AQ{row}"].Value = Math.Round(productSupplier.RealCostNOK ?? 0, 2);
+
+                        var unitMatrixObj = allUnitMatrixes.FirstOrDefault(x => x.Id == productSupplier.UnitId);
+                        if (unitMatrixObj != null)
+                        {
+                            worksheet.Cells[$"AR{row}"].Value = unitMatrixObj.UnitId;
+                        }
+                    }
+                    worksheet.Cells[$"AS{row}"].Value = products[i].StockItem?.ToString();
+                    worksheet.Cells[$"AT{row}"].Value = products[i].InventoryItem?.ToString();
+                    worksheet.Cells[$"AU{row}"].Value = products[i].CertificateRequired?.ToString();
+                    worksheet.Cells[$"AV{row}"].Value = products[i].IsPackage.ToString();
+                    worksheet.Cells[$"AW{row}"].Value = products[i].BatchRequired.ToString();
+                    worksheet.Cells[$"AX{row}"].Value = products[i].IsActive.ToString();
+                    worksheet.Cells[$"AY{row}"].Value = products[i].Barcode?.ToString();
+                    worksheet.Cells[$"AZ{row}"].Value = products[i].OpenStructure.ToString();
                 }
-
+                for (int i = 1; i <= 52; i++)
+                {
+                    worksheet.Column(i).AutoFit();
+                }
                 package.Save(); //Save the workbook.
             }
             return filePath;
         }
 
-     /*   private string ConstructCSVWithProducts(List<Product> listOfProducts)
+        private string ConstructSuppliersXlsx(List<ProductSupplier> productSuppliers)
         {
+            var getCurrencyList = _currencyManipulations.GetAll();
+            var currencyNames = _currencyNamesRepository.GetAll();
             string tempDir = CommonHelper.GetTempFolderPath();
-            string filePath = tempDir + "products_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".csv";
-            List<ProductCSV> csvProducts = new List<ProductCSV>();
-            foreach (var productItem in listOfProducts)
+            string filePath = tempDir + "Product_suppliers_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
+            FileInfo file = new FileInfo(filePath);
+
+            using (ExcelPackage package = new ExcelPackage(file))
             {
-                ProductCSV product = MapProducts(productItem);
-                product.RetailPrice = (float)Math.Round(product.RetailPrice ?? 0, 2);
-                product.RetailPrice_Inc_Vat = (float)Math.Round(product.RetailPrice_Inc_Vat ?? 0, 2);
-                product.Weight = (float)Math.Round(product.Weight ?? 0, 2);
-                product.Length = (float)Math.Round(product.Length ?? 0, 2);
-                product.Width = (float)Math.Round(product.Width ?? 0, 2);
-                product.Height = (float)Math.Round(product.Height ?? 0, 2);
-                csvProducts.Add(product);
-            }
-            using (var writer = new StreamWriter(filePath))
-            using (var csv = new CsvWriter(writer, CultureInfo.InvariantCulture))
-            {
-                csv.Configuration.Delimiter = ",";
-                csv.Configuration.TrimOptions = TrimOptions.Trim;
-                csv.Configuration.HasHeaderRecord = true;
-                csv.WriteRecords(csvProducts);
+                // add a new worksheet to the empty workbook
+                ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("ProductSuppliers");
+                int row = 0;
+                //Headers
+                row++;
+                worksheet.Cells[$"A{row}"].Value = "Id";
+                worksheet.Cells[$"A{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"B{row}"].Value = "Product Id";
+                worksheet.Cells[$"B{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"C{row}"].Value = "Supplier Id";
+                worksheet.Cells[$"C{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"D{row}"].Value = nameof(ProductSupplier.ArticleNumber);
+                worksheet.Cells[$"D{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"E{row}"].Value = nameof(ProductSupplier.ArticleName);
+                worksheet.Cells[$"E{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"F{row}"].Value = nameof(ProductSupplier.SupplierPrice);
+                worksheet.Cells[$"F{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"G{row}"].Value = nameof(ProductSupplier.SupplierDiscount);
+                worksheet.Cells[$"G{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"H{row}"].Value = nameof(ProductSupplier.Discounted);
+                worksheet.Cells[$"H{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"I{row}"].Value = nameof(ProductSupplier.ShipmentAddon);
+                worksheet.Cells[$"I{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"J{row}"].Value = nameof(ProductSupplier.Other);
+                worksheet.Cells[$"J{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"K{row}"].Value = nameof(ProductSupplier.CurrencyId);
+                worksheet.Cells[$"K{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"L{row}"].Value = nameof(ProductSupplier.IsMain);
+                worksheet.Cells[$"L{row}"].Style.Font.Bold = true;
+                // store product meta data 
+                for (int i = 0; i < productSuppliers.Count; i++)
+                {
+                    row++;
+                    if (productSuppliers[i] != null)
+                    {
+                        worksheet.Cells[$"A{row}"].Value = productSuppliers[i].Id;
+                        worksheet.Cells[$"B{row}"].Value = productSuppliers[i].ProductId;
+                        worksheet.Cells[$"C{row}"].Value = productSuppliers[i].SupplierId;
+                        worksheet.Cells[$"D{row}"].Value = productSuppliers[i].ArticleNumber;
+                        worksheet.Cells[$"E{row}"].Value = productSuppliers[i].ArticleName;
+                        worksheet.Cells[$"F{row}"].Value = Math.Round(productSuppliers[i].SupplierPrice ?? 0, 2);
+                        worksheet.Cells[$"G{row}"].Value = Math.Round(productSuppliers[i].SupplierDiscount ?? 0, 2);
+                        worksheet.Cells[$"H{row}"].Value = Math.Round(productSuppliers[i].Discounted ?? 0, 2);
+                        worksheet.Cells[$"I{row}"].Value = Math.Round(productSuppliers[i].ShipmentAddon ?? 0, 2);
+                        worksheet.Cells[$"J{row}"].Value = Math.Round(productSuppliers[i].Other ?? 0, 2);
+                        // Get currency id from Currency Table
+                        var getList = getCurrencyList.Where(x => x.CurrencyId == productSuppliers[i].CurrencyId).OrderByDescending(x => x.ValidFrom).ToList();
+                        var getRate = getList.Find(x => x.ValidFrom <= DateTime.Today);
+                        if (getRate != null)
+                        {
+                            var currencyObj = currencyNames.FirstOrDefault(x => x.Id == getRate.CurrencyId);
+                            if (currencyObj != null)
+                            {
+                                worksheet.Cells[$"K{row}"].Value = currencyObj.Name;
+                            }
+                        }
+                        worksheet.Cells[$"L{row}"].Value = productSuppliers[i].IsMain.ToString();
+                    }
+                }
+                for (int i = 1; i <= 12; i++)
+                {
+                    worksheet.Column(i).AutoFit();
+                }
+                package.Save(); //Save the workbook.
             }
             return filePath;
-        }*/
+        }
 
-        private List<Product> ExtractDataFromXlsx(string filePath)
+        private string ConstructSupplierPricesXlsx(List<ProductSupplier> productSuppliers, List<Product> products)
         {
-            List<Product> models = new List<Product>();
+            string tempDir = CommonHelper.GetTempFolderPath();
+            string filePath = tempDir + "Product_suppliers_price_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
+            FileInfo file = new FileInfo(filePath);
+
+            using (ExcelPackage package = new ExcelPackage(file))
+            {
+                // add a new worksheet to the empty workbook
+                ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("ProductSuppliersPrices");
+                int row = 0;
+                //Headers
+                row++;
+                worksheet.Cells[$"A{row}"].Value = nameof(ProductSupplier.ArticleNumber);
+                worksheet.Cells[$"A{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"B{row}"].Value = "Description";
+                worksheet.Cells[$"B{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"C{row}"].Value = "Price";
+                worksheet.Cells[$"C{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"D{row}"].Value = "Discount";
+                worksheet.Cells[$"D{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"E{row}"].Value = "NetPrice";
+                worksheet.Cells[$"E{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"F{row}"].Value = "ShipmentAddon";
+                worksheet.Cells[$"F{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"G{row}"].Value = "Other";
+                worksheet.Cells[$"G{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"H{row}"].Value = "HS";
+                worksheet.Cells[$"H{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"I{row}"].Value = "COO";
+                worksheet.Cells[$"I{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"J{row}"].Value = "EAN";
+                worksheet.Cells[$"J{row}"].Style.Font.Bold = true;
+                // store product meta data 
+                for (int i = 0; i < productSuppliers.Count; i++)
+                {
+                    var product = products.Find(x => x.Id == productSuppliers[i].ProductId);
+                    row++;
+                    if (productSuppliers[i] != null)
+                    {
+                        worksheet.Cells[$"A{row}"].Value = productSuppliers[i].ArticleNumber;
+                        worksheet.Cells[$"B{row}"].Value = productSuppliers[i].ArticleName;
+                        worksheet.Cells[$"C{row}"].Value = Math.Round(productSuppliers[i].SupplierPrice ?? 0, 2);
+                        worksheet.Cells[$"D{row}"].Value = Math.Round(productSuppliers[i].SupplierDiscount ?? 0, 2);
+                        worksheet.Cells[$"E{row}"].Value = Math.Round(productSuppliers[i].Discounted ?? 0, 2);
+                        worksheet.Cells[$"F{row}"].Value = Math.Round(productSuppliers[i].ShipmentAddon ?? 0, 2);
+                        worksheet.Cells[$"G{row}"].Value = Math.Round(productSuppliers[i].Other ?? 0, 2);
+                        if (productSuppliers[i].IsMain && product != null)
+                        {
+                            worksheet.Cells[$"H{row}"].Value = product.HS;
+                            worksheet.Cells[$"I{row}"].Value = product.COO;
+                            worksheet.Cells[$"J{row}"].Value = product.Barcode;
+                        }
+                        else
+                        {
+                            worksheet.Cells[$"H{row}"].Value = string.Empty;
+                            worksheet.Cells[$"I{row}"].Value = string.Empty;
+                            worksheet.Cells[$"J{row}"].Value = string.Empty;
+                        }
+
+                    }
+                }
+                for (int i = 1; i <= 12; i++)
+                {
+                    worksheet.Column(i).AutoFit();
+                }
+                package.Save(); //Save the workbook.
+            }
+            return filePath;
+        }
+
+        public void ImportProducts(string filePath)
+        {
+            var products = ExtractDataFromXlsx(filePath);
+            importProducts(products);
+        }
+
+        public void ImportProductSuppliers(string filePath)
+        {
+            var suppliers = ExtractDataFromXlsxForSupplier(filePath);
+            importSuppliers(suppliers);
+        }
+
+        public void ImportSuppliersPrices(string filePath, int supplierId)
+        {
+            var currencies = _currencyManipulations.GetAll();
+            var suppliers = ExtractDataFromXlsxForProductSupplier(filePath);
+            saveWithSupplierForProduct(supplierId, suppliers, currencies);
+        }
+
+        public Product HandlePriceHistoryUpdateOnProductOrSupplierUpdate(Product oldObject, Product newObject)
+        {
+            if (newObject.PriceValidFrom != null
+                &&
+                (oldObject.PriceValidFrom != newObject.PriceValidFrom
+                || oldObject.CostPrice != newObject.CostPrice
+                || oldObject.SalesPrice != newObject.SalesPrice
+                || oldObject.GrosMargin != newObject.GrosMargin
+                )
+
+                )//first of all, the pricevalidfrom should have been edited
+            {
+                bool canDoTheUpdateNow = false;
+                if (newObject.PriceValidFrom.Value.Date <= DateTime.Now.Date)
+                { //Update prices
+                    canDoTheUpdateNow = true;
+                }
+
+                ProductPriceHistory productPriceHistory = new ProductPriceHistory();
+                productPriceHistory.ProductId = newObject.Id;
+                productPriceHistory.PriceValidFrom = newObject.PriceValidFrom.Value.Date;
+                productPriceHistory.WayOfUpdate = Constants.PRODUCT_PRICE_IMPORT_BY_DIRECT_UPDATE;
+                productPriceHistory.CostPrice = newObject.CostPrice;
+                productPriceHistory.GrosMargin = newObject.GrosMargin;
+                productPriceHistory.SalePrice = newObject.SalesPrice;
+                productPriceHistory.SalesPriceIncVat = newObject.SalesPriceIncVat;
+
+                ProductSupplier supplier = _productSupplierRepository.GetSingle(x => x.ProductId == newObject.Id && x.IsMain);
+                if (supplier != null && supplier.IsMain)
+                {
+                    productPriceHistory.SupplierId = supplier.SupplierId;
+                    productPriceHistory.SupplierPrice = supplier.SupplierPrice;
+                    productPriceHistory.Discounted = supplier.Discounted;
+                    productPriceHistory.RealCost = supplier.RealCost;
+                    productPriceHistory.RealCostNOK = supplier.RealCostNOK;
+                }
+
+                if (!canDoTheUpdateNow)
+                {
+                    newObject.PriceValidFrom = oldObject.PriceValidFrom;
+                    newObject.CostPrice = oldObject.CostPrice;
+                    newObject.GrosMargin = oldObject.GrosMargin;
+                    newObject.SalesPrice = oldObject.SalesPrice;
+                    newObject.SalesPriceIncVat = oldObject.SalesPriceIncVat;
+                    newObject = _productRepository.Update(newObject);
+                }
+
+                //add product price history
+                productPriceHistory.IsUpdated = canDoTheUpdateNow;
+                _productPriceHistoryRepository.Add(productPriceHistory);
+            }
+            return newObject;
+        }
+
+        private void importProducts(List<ProductWithSupplier> productsWithSupliers)
+        {
+            var existingObjs = _productRepository.GetAll();
+            var productSuppliers = _productSupplierRepository.GetAll();
+            var currencyHistories = _currencyManipulations.GetAll();
+            var allUnitMatrices = _unitMatrixRepository.GetAll();
+            var userId = _authServices.GetUserId();
+            foreach (var productWithSupplier in productsWithSupliers)
+            {
+                var product = productWithSupplier.product;
+                try
+                {
+                    bool canDoThePricesUpdateNow = false;
+                    if (product.PriceValidFrom != null && product.PriceValidFrom.Value.Date <= DateTime.Now.Date)
+                    { //Update prices
+                        canDoThePricesUpdateNow = true;
+                    }
+
+                    var existingObj = existingObjs.FirstOrDefault(x => x.Id == product.Id);
+                    if (existingObj == null)
+                    {
+                        existingObj = new Product();
+                        existingObj.IsActive = true;
+                    }
+                    existingObj.Number = string.IsNullOrEmpty(product.Number) ? existingObj.Number : product.Number;
+                    existingObj.Name = string.IsNullOrEmpty(product.Name) ? existingObj.Name : product.Name;
+                    existingObj.ShortName = string.IsNullOrEmpty(product.ShortName) ? existingObj.ShortName : product.ShortName;
+                    existingObj.Type = string.IsNullOrEmpty(product.Type) ? existingObj.Type : product.Type;
+                    if (product.Group_Id != null && product.Group_Id != 0)
+                    {
+                        existingObj.Group_Id = product.Group_Id;
+                    }
+                    if (product.UnitId != null && product.UnitId != 0)
+                    {
+                        existingObj.UnitId = product.UnitId;
+                    }
+                    else
+                    {
+                        existingObj.UnitId = getDefaultUnit();
+                    }
+                    existingObj.HS = string.IsNullOrEmpty(product.HS) ? existingObj.HS : product.HS;
+                    existingObj.COO = string.IsNullOrEmpty(product.COO) ? existingObj.COO : product.COO;
+                    existingObj.BasePrice = product.BasePrice != null && product.BasePrice != 0 ? product.BasePrice : existingObj.BasePrice;
+                    existingObj.VATId = product.VATId != null ? product.VATId : existingObj.VATId;
+                    if (product.SalesAccountId != null && product.SalesAccountId != 0)
+                    {
+                        existingObj.SalesAccountId = product.SalesAccountId;
+                    }
+                    //Stocks
+                    existingObj.Available = product.Available != null && product.Available != 0 ? product.Available : existingObj.Available;
+                    existingObj.MinStock = product.MinStock != null && product.MinStock != 0 ? product.MinStock : existingObj.MinStock;
+                    existingObj.OrderQty = product.OrderQty != null && product.OrderQty != 0 ? product.OrderQty : existingObj.OrderQty;
+                    // Measures
+                    existingObj.Length = product.Length != null && product.Length != 0 ? product.Length : existingObj.Length;
+                    existingObj.Width = product.Width != null && product.Width != 0 ? product.Width : existingObj.Width;
+                    existingObj.Thickness = product.Thickness != null && product.Thickness != 0 ? product.Thickness : existingObj.Thickness;
+                    existingObj.Weight = product.Weight != null && product.Weight != 0 ? product.Weight : existingObj.Weight;
+                    existingObj.Radius = product.Radius != null && product.Radius != 0 ? product.Radius : existingObj.Radius;
+                    existingObj.Area = product.Area != null && product.Area != 0 ? product.Area : existingObj.Area;
+                    existingObj.MinLength = product.MinLength != null && product.MinLength != 0 ? product.MinLength : existingObj.MinLength;
+                    existingObj.MinWidth = product.MinWidth != null && product.MinWidth != 0 ? product.MinWidth : existingObj.MinWidth;
+                    existingObj.MinThickness = product.MinThickness != null && product.MinThickness != 0 ? product.MinThickness : existingObj.MinThickness;
+                    existingObj.MaxLength = product.MaxLength != null && product.MaxLength != 0 ? product.MaxLength : existingObj.MaxLength;
+                    existingObj.MaxWidth = product.MaxWidth != null && product.MaxWidth != 0 ? product.MaxWidth : existingObj.MaxWidth;
+                    existingObj.MaxThickness = product.MaxThickness != null && product.MaxThickness != 0 ? product.MaxThickness : existingObj.MaxThickness;
+
+                    existingObj.StockItem = product.StockItem;
+                    existingObj.InventoryItem = product.InventoryItem;
+                    existingObj.CertificateRequired = product.CertificateRequired;
+                    existingObj.IsPackage = product.IsPackage;
+                    existingObj.BatchRequired = product.BatchRequired;
+                    // Newly added
+                    existingObj.IsActive = product.IsActive;
+                    existingObj.Barcode = product.Barcode;
+                    existingObj.OpenStructure = product.OpenStructure;
+
+                    // Prices
+                    if (canDoThePricesUpdateNow)
+                    {
+                        existingObj.PriceValidFrom = product.PriceValidFrom != null ? product.PriceValidFrom : existingObj.PriceValidFrom;
+                        existingObj.CostPrice = product.CostPrice != null && product.CostPrice != 0 ? product.CostPrice : existingObj.CostPrice;
+                        existingObj.GrosMargin = product.GrosMargin != null && product.GrosMargin != 0 ? product.GrosMargin : existingObj.GrosMargin;
+                        existingObj.SalesPrice = product.SalesPrice != null && product.SalesPrice != 0 ? product.SalesPrice : existingObj.SalesPrice;
+                        existingObj.SalesPriceIncVat = product.SalesPriceIncVat != null && product.SalesPriceIncVat != 0 ? product.SalesPriceIncVat : existingObj.SalesPriceIncVat;
+                    }
+
+                    // SAVE NEW OR UPDATE EXISTING
+                    if (existingObj.Id == 0)
+                    {
+                        existingObj.CreatedAt = DateTime.Now;
+                        existingObj.CreatedBy = userId;
+                        existingObj.UpdatedAt = DateTime.Now;
+                        existingObj.UpdatedBy = userId;
+                        existingObj = _productRepository.Add(existingObj);
+                    }
+                    else
+                    {
+                        existingObj.UpdatedAt = DateTime.Now;
+                        existingObj.UpdatedBy = userId;
+                        existingObj = _productRepository.Update(existingObj);
+                    }
+
+                    addOrUpdateProductUnitMatrix(existingObj, allUnitMatrices);
+                    ProductPriceHistory productPriceHistory = new ProductPriceHistory();
+                    productPriceHistory.WayOfUpdate = Constants.PRODUCT_PRICE_IMPORT_BY_IMPORT;
+                    productPriceHistory.ProductId = existingObj.Id;
+                    productPriceHistory.PriceValidFrom = product.PriceValidFrom ?? DateTime.MinValue;
+                    productPriceHistory.IsUpdated = canDoThePricesUpdateNow;
+                    productPriceHistory.CostPrice = product.CostPrice;
+                    productPriceHistory.GrosMargin = product.GrosMargin;
+                    productPriceHistory.SalePrice = product.SalesPrice;
+                    productPriceHistory.SalesPriceIncVat = product.SalesPriceIncVat;
+
+                    var supplier = productWithSupplier.supplier;
+                    if (supplier != null)
+                    {
+                        supplier.IsMain = true;
+                        supplier.ProductId = existingObj.Id;
+                        var getExistingSupplier = productSuppliers.FirstOrDefault(x => x.ProductId == existingObj.Id && x.IsMain);
+                        if ((getExistingSupplier != null && getExistingSupplier.SupplierId != 0)
+                            || supplier.SupplierId != 0)
+                        {
+                            if (getExistingSupplier == null)
+                            {
+                                getExistingSupplier = new ProductSupplier();
+                            }
+                            var productSupplier = saveWithMainSupplierForProduct(productSuppliers, supplier, getExistingSupplier, currencyHistories, canDoThePricesUpdateNow, productPriceHistory.PriceValidFrom, fromProductExcel: true);
+                            productPriceHistory.SupplierId = productSupplier.SupplierId;
+                            productPriceHistory.SupplierPrice = productSupplier.SupplierPrice;
+                            productPriceHistory.Discounted = productSupplier.Discounted;
+                            productPriceHistory.RealCost = productSupplier.RealCost;
+                            productPriceHistory.RealCostNOK = productSupplier.RealCostNOK;
+
+                            //calculate the CostPrice and SalePrice
+                            //  if(existingObj.CostPrice == null || existingObj.CostPrice == 0)
+                            // {
+                            var unitMatrixObj = allUnitMatrices.FirstOrDefault(x => x.Id == productSupplier.UnitId);
+                            if (unitMatrixObj != null && productSupplier.RealCostNOK != null && unitMatrixObj.Qty != null && unitMatrixObj.Qty != 0)
+                            {
+                                existingObj.CostPrice = (float)Math.Round((productSupplier.RealCostNOK ?? 0) / (unitMatrixObj.Qty ?? 0), 2);
+                            }
+                            else
+                            {
+                                existingObj.CostPrice = productSupplier.RealCostNOK;
+                            }
+
+
+                            float? grossMargin = existingObj.GrosMargin;
+                            if (existingObj.GrosMargin == null || existingObj.GrosMargin == 0)
+                            {
+                                var grossMarginObj = _grossMarginRepository.GetSingle(x => x.Group_Id == existingObj.Group_Id
+                                        && x.Supplier_Id == productSupplier.SupplierId);
+                                if (grossMarginObj != null)
+                                {
+                                    existingObj.GrosMargin = grossMarginObj.Gross_Margin;
+                                    grossMargin = grossMarginObj.Gross_Margin;
+                                }
+                            }
+
+                            var salesPrice = existingObj.CostPrice;
+
+                            if (existingObj.GrosMargin != null)
+                            {
+                                existingObj.SalesPrice = (existingObj.CostPrice * (existingObj.GrosMargin / 100)) + (existingObj.CostPrice ?? 0);
+                            }
+                            else existingObj.SalesPrice = salesPrice;
+                            existingObj.SalesPriceIncVat = existingObj.SalesPrice * (existingObj.VATId + 100) / 100;
+
+                            //round the values
+                            if (existingObj.SalesPrice != null)
+                            {
+                                existingObj.SalesPrice = (float)Math.Round(existingObj.SalesPrice ?? 0, 2);
+                            }
+                            if (existingObj.SalesPriceIncVat != null)
+                            {
+                                existingObj.SalesPriceIncVat = (float)Math.Round(existingObj.SalesPriceIncVat ?? 0, 2);
+                            }
+
+                            if (canDoThePricesUpdateNow)
+                            {
+                                existingObj = _productRepository.Update(existingObj);
+                            }
+                            productPriceHistory.CostPrice = existingObj.CostPrice;
+                            productPriceHistory.GrosMargin = existingObj.GrosMargin;
+                            productPriceHistory.SalePrice = existingObj.SalesPrice;
+                            productPriceHistory.SalesPriceIncVat = existingObj.SalesPriceIncVat;
+                            //   }
+                        }
+
+                    }
+
+                    //add productprice history , if only pricevalidfrom value is set
+                    if (productPriceHistory.PriceValidFrom != DateTime.MinValue)
+                    {
+                        productPriceHistory = _productPriceHistoryRepository.Add(productPriceHistory);
+                    }
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogError($"ImportProducts - P.No:{product.Number} -{ex.ToString()}");
+                }
+            }
+        }
+
+        private void addOrUpdateProductUnitMatrix(Product product, List<UnitMatrix> allUnitMatrices)
+        {
+            if (product.UnitId != null && product.UnitId != 0)
+            {
+                var unitObj = allUnitMatrices.FirstOrDefault(x => x.ProductId != null && x.ProductId == product.Id && x.IsSaleUnit != null && (bool)x.IsSaleUnit);
+                if (unitObj == null)
+                {
+                    unitObj = new UnitMatrix();
+                    unitObj.ProductId = product.Id;
+                    unitObj.UnitId = product.UnitId;
+                    unitObj.IsSaleUnit = true;
+                    _unitMatrixRepository.Add(unitObj);
+                }
+                else
+                {
+                    if (unitObj.UnitId != product.UnitId)
+                    {
+                        unitObj.UnitId = product.UnitId;
+                        _unitMatrixRepository.Update(unitObj);
+                    }
+                }
+            }
+        }
+
+        private void importSuppliers(List<ProductSupplier> productSuppliers)
+        {
+            var currencyHistories = _currencyManipulations.GetAll();
+            var existingProductSuppliers = _productSupplierRepository.GetAll();
+            foreach (var supplier in productSuppliers)
+            {
+                var existingObj = existingProductSuppliers.FirstOrDefault(x => x.Id == supplier.Id);
+                if (existingObj == null)
+                {
+                    existingObj = new ProductSupplier();
+                }
+                saveWithMainSupplierForProduct(existingProductSuppliers, supplier, existingObj, currencyHistories, true, DateTime.Now, fromProductExcel: false);
+            }
+        }
+
+        private List<ProductWithSupplier> ExtractDataFromXlsx(string filePath)
+        {
+            var allCurrencyList = _currencyManipulations.GetAll();
+            var allCurrencyNames = _currencyNamesRepository.GetAll();
+            var allUnitMatrixes = _unitMatrixRepository.GetAll();
+
+            List<ProductWithSupplier> productWithSuppliers = new List<ProductWithSupplier>();
             FileInfo file = new FileInfo(filePath);
             using (ExcelPackage package = new ExcelPackage(file))
             {
-                var productTaxes = _taxRepository.GetAll();
-                var productGroups = _groupRepository.GetAll();
-                var units = _unitRepository.GetAll();
-                var types = _productTypeRepository.GetAll();
-                var suppliers = _customerRepository.GetAll();
-
                 _logger.LogInfo("Sheets Count =" + package.Workbook.Worksheets.Count);
                 var workSheet = package.Workbook.Worksheets[0];
                 var cells = workSheet.Cells;
@@ -455,11 +1021,9 @@ namespace Avalia.Urdal.API.Services
                     row++;
                     var Id = cells[$"A{row}"].Text;
                     var number = cells[$"B{row}"].Text;
-                    var name = cells[$"C{row}"].Text;
                     if (!string.IsNullOrEmpty(number))
                     {
                         Product model = new Product();
-                        
                         {
                             //Id
                             var value = Id;
@@ -470,33 +1034,648 @@ namespace Avalia.Urdal.API.Services
                             }
                         }
                         {
-                            //number
+                            //Number
                             model.Number = number;
                         }
                         {
                             //Name
-                            model.Name = name;
+                            var value = cells[$"C{row}"].Text;
+                            model.Name = value;
                         }
                         {
-                            //BarCode
+                            //Shortname
                             var value = cells[$"D{row}"].Text;
-                            model.Barcode = value;
+                            model.ShortName = value;
                         }
                         {
-                            //NetPrice
+                            //Type
                             var value = cells[$"E{row}"].Text;
-                            if (value.Contains(","))
+                            model.Type = value;
+                        }
+                        {
+                            //ProductGroupId
+                            var value = cells[$"F{row}"].Text;
+                            int parsedValue = 0;
+                            if (int.TryParse(value, out parsedValue))
                             {
-                                value = value.Replace(",", ".");
+                                model.Group_Id = parsedValue;
                             }
+                        }
+                        {
+                            //UnitId
+                            var value = cells[$"G{row}"].Text;
+                            int parsedValue = 0;
+                            if (int.TryParse(value, out parsedValue))
+                            {
+                                model.UnitId = parsedValue;
+                            }
+                        }
+                        {
+                            //HS
+                            var value = cells[$"H{row}"].Text;
+                            model.HS = value;
+                        }
+                        {
+                            //COO
+                            var value = cells[$"I{row}"].Text;
+                            model.COO = value;
+                        }
+                        {
+                            //CostPrice
+                            var value = cells[$"J{row}"].Text;
+                            // _logger.LogInfo("Cost ori: " + value);
                             float parsedValue = 0;
                             if (float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
                             {
-                                model.NetPrice = parsedValue;
+                                model.CostPrice = parsedValue;
+                            }
+                            else if (float.TryParse(value, NumberStyles.Any, CultureInfo.GetCultureInfo("nb-NO"), out parsedValue))
+                            {
+                                model.CostPrice = parsedValue;
+                            }
+                            //_logger.LogInfo("Cost parse: " + model.CostPrice);
+                        }
+                        {
+                            // GrosMargin
+                            var value = cells[$"K{row}"].Text;
+                            float parsedValue = 0;
+                            if (float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
+                            {
+                                model.GrosMargin = parsedValue;
+                            }
+                            else if (float.TryParse(value, NumberStyles.Any, CultureInfo.GetCultureInfo("nb-NO"), out parsedValue))
+                            {
+                                model.GrosMargin = parsedValue;
                             }
                         }
                         {
-                            //SalePrice
+                            // SalesPrice   
+                            var value = cells[$"L{row}"].Text;
+                            // _logger.LogInfo("SalesPrice value ori: " + value);
+                            float parsedValue = 0;
+                            if (float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
+                            {
+                                model.SalesPrice = parsedValue;
+                            }
+                            else if (float.TryParse(value, NumberStyles.Any, CultureInfo.GetCultureInfo("nb-NO"), out parsedValue))
+                            {
+                                model.SalesPrice = parsedValue;
+                            }
+                            // _logger.LogInfo("SalesPrice parse: " + model.SalesPrice);
+                        }
+                        {
+                            // Sales Inc VAT   
+                            var value = cells[$"M{row}"].Text;
+                            // _logger.LogInfo("SalesPrice value ori: " + value);
+                            float parsedValue = 0;
+                            if (float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
+                            {
+                                model.SalesPriceIncVat = parsedValue;
+                            }
+                            else if (float.TryParse(value, NumberStyles.Any, CultureInfo.GetCultureInfo("nb-NO"), out parsedValue))
+                            {
+                                model.SalesPriceIncVat = parsedValue;
+                            }
+                            // _logger.LogInfo("SalesPrice parse: " + model.SalesPrice);
+                        }
+                        {
+                            // BasePrice   
+                            var value = cells[$"N{row}"].Text;
+                            // _logger.LogInfo("SalesPrice value ori: " + value);
+                            float parsedValue = 0;
+                            if (float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
+                            {
+                                model.BasePrice = parsedValue;
+                            }
+                            else if (float.TryParse(value, NumberStyles.Any, CultureInfo.GetCultureInfo("nb-NO"), out parsedValue))
+                            {
+                                model.BasePrice = parsedValue;
+                            }
+                            // _logger.LogInfo("SalesPrice parse: " + model.SalesPrice);
+                        }
+                        {
+                            //PriceValidFrom
+                            var value = cells[$"O{row}"].Value;
+                            if (value != null)
+                            {
+                                if (value.GetType() == typeof(DateTime))
+                                {
+                                    model.PriceValidFrom = (DateTime)value;
+                                }
+                                else
+                                {
+                                    string strVal = cells[$"O{row}"].Text;
+                                    // _logger.LogInfo("Date value ori: " + value);
+                                    if (!string.IsNullOrEmpty(strVal))
+                                    {
+                                        var priceValidFrom = DateTime.ParseExact(strVal, "dd.MM.yyyy", CultureInfo.InvariantCulture);
+                                        model.PriceValidFrom = priceValidFrom;
+                                    }
+                                }
+                            }
+
+                            // _logger.LogInfo("Date value parsed: " + model.PriceValidFrom);
+                        }
+                        {
+                            //VATId
+                            var value = cells[$"P{row}"].Text;
+                            int parsedValue = 0;
+                            if (int.TryParse(value, out parsedValue))
+                            {
+                                model.VATId = parsedValue;
+                            }
+                        }
+                        {
+                            //SalesAccountId
+                            var value = cells[$"Q{row}"].Text;
+                            int parsedValue = 0;
+                            if (int.TryParse(value, out parsedValue))
+                            {
+                                model.SalesAccountId = parsedValue;
+                            }
+                        }
+                        {
+                            // Avaliable
+                            var value = cells[$"R{row}"].Text;
+                            float parsedValue = 0;
+                            if (float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
+                            {
+                                model.Available = parsedValue;
+                            }
+                            else if (float.TryParse(value, NumberStyles.Any, CultureInfo.GetCultureInfo("nb-NO"), out parsedValue))
+                            {
+                                model.Available = parsedValue;
+                            }
+                        }
+                        {
+                            // MinStock
+                            var value = cells[$"S{row}"].Text;
+                            float parsedValue = 0;
+                            if (float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
+                            {
+                                model.MinStock = parsedValue;
+                            }
+                            else if (float.TryParse(value, NumberStyles.Any, CultureInfo.GetCultureInfo("nb-NO"), out parsedValue))
+                            {
+                                model.MinStock = parsedValue;
+                            }
+                        }
+                        {
+                            //OrderQty
+                            var value = cells[$"T{row}"].Text;
+                            float parsedValue = 0;
+                            if (float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
+                            {
+                                model.OrderQty = parsedValue;
+                            }
+                            else if (float.TryParse(value, NumberStyles.Any, CultureInfo.GetCultureInfo("nb-NO"), out parsedValue))
+                            {
+                                model.OrderQty = parsedValue;
+                            }
+                        }
+                        {
+                            //Length
+                            var value = cells[$"U{row}"].Text;
+                            float parsedValue = 0;
+                            if (float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
+                            {
+                                model.Length = parsedValue;
+                            }
+                            else if (float.TryParse(value, NumberStyles.Any, CultureInfo.GetCultureInfo("nb-NO"), out parsedValue))
+                            {
+                                model.Length = parsedValue;
+                            }
+                        }
+                        {
+                            //Width
+                            var value = cells[$"V{row}"].Text;
+                            float parsedValue = 0;
+                            if (float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
+                            {
+                                model.Width = parsedValue;
+                            }
+                            else if (float.TryParse(value, NumberStyles.Any, CultureInfo.GetCultureInfo("nb-NO"), out parsedValue))
+                            {
+                                model.Width = parsedValue;
+                            }
+                        }
+                        {
+                            //Thickness
+                            var value = cells[$"W{row}"].Text;
+                            float parsedValue = 0;
+                            if (float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
+                            {
+                                model.Thickness = parsedValue;
+                            }
+                            else if (float.TryParse(value, NumberStyles.Any, CultureInfo.GetCultureInfo("nb-NO"), out parsedValue))
+                            {
+                                model.Thickness = parsedValue;
+                            }
+                        }
+                        {
+                            // Weight
+                            var value = cells[$"X{row}"].Text;
+                            float parsedValue = 0;
+                            if (float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
+                            {
+                                model.Weight = parsedValue;
+                            }
+                            else if (float.TryParse(value, NumberStyles.Any, CultureInfo.GetCultureInfo("nb-NO"), out parsedValue))
+                            {
+                                model.Weight = parsedValue;
+                            }
+                        }
+                        {
+                            //Radius
+                            var value = cells[$"Y{row}"].Text;
+                            float parsedValue = 0;
+                            if (float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
+                            {
+                                model.Radius = parsedValue;
+                            }
+                            else if (float.TryParse(value, NumberStyles.Any, CultureInfo.GetCultureInfo("nb-NO"), out parsedValue))
+                            {
+                                model.Radius = parsedValue;
+                            }
+                        }
+                        {
+                            //Area
+                            var value = cells[$"Z{row}"].Text;
+                            float parsedValue = 0;
+                            if (float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
+                            {
+                                model.Area = parsedValue;
+                            }
+                            else if (float.TryParse(value, NumberStyles.Any, CultureInfo.GetCultureInfo("nb-NO"), out parsedValue))
+                            {
+                                model.Area = parsedValue;
+                            }
+                        }
+                        {
+                            //MinLength
+                            var value = cells[$"AA{row}"].Text;
+                            float parsedValue = 0;
+                            if (float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
+                            {
+                                model.MinLength = parsedValue;
+                            }
+                            else if (float.TryParse(value, NumberStyles.Any, CultureInfo.GetCultureInfo("nb-NO"), out parsedValue))
+                            {
+                                model.MinLength = parsedValue;
+                            }
+                        }
+                        {
+                            //MinWidth
+                            var value = cells[$"AB{row}"].Text;
+                            float parsedValue = 0;
+                            if (float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
+                            {
+                                model.MinWidth = parsedValue;
+                            }
+                            else if (float.TryParse(value, NumberStyles.Any, CultureInfo.GetCultureInfo("nb-NO"), out parsedValue))
+                            {
+                                model.MinWidth = parsedValue;
+                            }
+                        }
+                        {
+                            //MinThickness
+                            var value = cells[$"AC{row}"].Text;
+                            float parsedValue = 0;
+                            if (float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
+                            {
+                                model.MinThickness = parsedValue;
+                            }
+                            else if (float.TryParse(value, NumberStyles.Any, CultureInfo.GetCultureInfo("nb-NO"), out parsedValue))
+                            {
+                                model.MinThickness = parsedValue;
+                            }
+                        }
+                        {
+                            //MaxLength
+                            var value = cells[$"AD{row}"].Text;
+                            float parsedValue = 0;
+                            if (float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
+                            {
+                                model.MaxLength = parsedValue;
+                            }
+                            else if (float.TryParse(value, NumberStyles.Any, CultureInfo.GetCultureInfo("nb-NO"), out parsedValue))
+                            {
+                                model.MaxLength = parsedValue;
+                            }
+                        }
+                        {
+                            //MaxWidth
+                            var value = cells[$"AE{row}"].Text;
+                            float parsedValue = 0;
+                            if (float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
+                            {
+                                model.MaxWidth = parsedValue;
+                            }
+                            else if (float.TryParse(value, NumberStyles.Any, CultureInfo.GetCultureInfo("nb-NO"), out parsedValue))
+                            {
+                                model.MaxWidth = parsedValue;
+                            }
+                        }
+                        {
+                            //MaxThickness
+                            var value = cells[$"AF{row}"].Text;
+                            float parsedValue = 0;
+                            if (float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
+                            {
+                                model.MaxThickness = parsedValue;
+                            }
+                            else if (float.TryParse(value, NumberStyles.Any, CultureInfo.GetCultureInfo("nb-NO"), out parsedValue))
+                            {
+                                model.MaxThickness = parsedValue;
+                            }
+                        }
+                        // Main Supplier Import
+                        ProductSupplier supplier = new ProductSupplier();
+                        supplier.IsMain = true;
+
+                        // SupplierId
+                        var supplierId = cells[$"AG{row}"].Text;
+                        var supplierValue = supplierId;
+                        int supplierParsedValue = 0;
+                        if (int.TryParse(supplierValue, out supplierParsedValue))
+                        {
+                            supplier.SupplierId = supplierParsedValue;
+                        }
+                        {
+                            //ArticleNumber
+                            var value = cells[$"AH{row}"].Text;
+                            supplier.ArticleNumber = value;
+                        }
+                        {
+                            //ArticleName
+                            var value = cells[$"AI{row}"].Text;
+                            supplier.ArticleName = value;
+                        }
+                        {
+                            //SupplierPrice
+                            var value = cells[$"AJ{row}"].Text;
+                            float parsedValue = 0;
+                            if (float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
+                            {
+                                supplier.SupplierPrice = parsedValue;
+                            }
+                            else if (float.TryParse(value, NumberStyles.Any, CultureInfo.GetCultureInfo("nb-NO"), out parsedValue))
+                            {
+                                supplier.SupplierPrice = parsedValue;
+                            }
+                        }
+                        {
+                            //SupplierDiscount
+                            var value = cells[$"AK{row}"].Text;
+                            float parsedValue = 0;
+                            if (float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
+                            {
+                                supplier.SupplierDiscount = parsedValue;
+                            }
+                            else if (float.TryParse(value, NumberStyles.Any, CultureInfo.GetCultureInfo("nb-NO"), out parsedValue))
+                            {
+                                supplier.SupplierDiscount = parsedValue;
+                            }
+                        }
+                        {
+                            //Discounted
+                            var value = cells[$"AL{row}"].Text;
+                            float parsedValue = 0;
+                            if (float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
+                            {
+                                supplier.Discounted = parsedValue;
+                            }
+                            else if (float.TryParse(value, NumberStyles.Any, CultureInfo.GetCultureInfo("nb-NO"), out parsedValue))
+                            {
+                                supplier.Discounted = parsedValue;
+                            }
+                        }
+                        {
+                            //ShipmentAddon
+                            var value = cells[$"AM{row}"].Text;
+                            float parsedValue = 0;
+                            if (float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
+                            {
+                                supplier.ShipmentAddon = parsedValue;
+                            }
+                            else if (float.TryParse(value, NumberStyles.Any, CultureInfo.GetCultureInfo("nb-NO"), out parsedValue))
+                            {
+                                supplier.ShipmentAddon = parsedValue;
+                            }
+                        }
+                        {
+                            //Other
+                            var value = cells[$"AN{row}"].Text;
+                            float parsedValue = 0;
+                            if (float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
+                            {
+                                supplier.Other = parsedValue;
+                            }
+                            else if (float.TryParse(value, NumberStyles.Any, CultureInfo.GetCultureInfo("nb-NO"), out parsedValue))
+                            {
+                                supplier.Other = parsedValue;
+                            }
+                        }
+                        {
+                            //CurrencyId
+                            var value = cells[$"AO{row}"].Text;
+                            if (!string.IsNullOrEmpty(value))
+                            {
+                                //get the currency Id from currency name
+                                var currencyObjs = allCurrencyNames.Where(x => x.Name != null && x.Name.ToLower() == value.ToLower());
+                                if (currencyObjs != null && currencyObjs.Count() > 0)
+                                {
+                                    var currencyNameIds = currencyObjs.Select(x => x.Id);
+                                    supplier.CurrencyId = currencyNameIds.FirstOrDefault();
+                                }
+                            }
+                        }
+                        {
+                            //Supplier.RealCost
+                            var value = cells[$"AP{row}"].Text;
+                            float parsedValue = 0;
+                            if (float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
+                            {
+                                supplier.RealCost = parsedValue;
+                            }
+                            else if (float.TryParse(value, NumberStyles.Any, CultureInfo.GetCultureInfo("nb-NO"), out parsedValue))
+                            {
+                                supplier.RealCost = parsedValue;
+                            }
+                        }
+                        {
+                            //Supplier.RealCostNOK
+                            var value = cells[$"AQ{row}"].Text;
+                            float parsedValue = 0;
+                            if (float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
+                            {
+                                supplier.RealCostNOK = parsedValue;
+                            }
+                            else if (float.TryParse(value, NumberStyles.Any, CultureInfo.GetCultureInfo("nb-NO"), out parsedValue))
+                            {
+                                supplier.RealCostNOK = parsedValue;
+                            }
+                        }
+                        {
+                            //Supplier unit
+                            var value = cells[$"AR{row}"].Text;
+                            int parsedValue = 0;
+                            if (int.TryParse(value, out parsedValue))
+                            {
+                                var unitMatrixObj = allUnitMatrixes.FirstOrDefault(x => x.ProductId == model.Id && x.UnitId == parsedValue);
+                                if (unitMatrixObj != null)
+                                {
+                                    supplier.UnitId = unitMatrixObj.Id;
+                                }
+                            }
+                        }
+                        {
+                            //StockItem
+                            var value = cells[$"AS{row}"].Text;
+                            bool parsedValue = false;
+                            if (bool.TryParse(value, out parsedValue))
+                            {
+                                model.StockItem = parsedValue;
+                            }
+                        }
+                        {
+                            //InventoryItem
+                            var value = cells[$"AT{row}"].Text;
+                            bool parsedValue = false;
+                            if (bool.TryParse(value, out parsedValue))
+                            {
+                                model.InventoryItem = parsedValue;
+                            }
+                        }
+                        {
+                            //CertificateRequired
+                            var value = cells[$"AU{row}"].Text;
+                            bool parsedValue = false;
+                            if (bool.TryParse(value, out parsedValue))
+                            {
+                                model.CertificateRequired = parsedValue;
+                            }
+                        }
+                        {
+                            //IsPackage
+                            var value = cells[$"AV{row}"].Text;
+                            bool parsedValue = false;
+                            if (bool.TryParse(value, out parsedValue))
+                            {
+                                model.IsPackage = parsedValue;
+                            }
+                        }
+                        {
+                            //BatchRequired
+                            var value = cells[$"AW{row}"].Text;
+                            bool parsedValue = false;
+                            if (bool.TryParse(value, out parsedValue))
+                            {
+                                model.BatchRequired = parsedValue;
+                            }
+                        }
+                        {
+                            //IsActive
+                            var value = cells[$"AX{row}"].Text;
+                            bool parsedValue = false;
+                            if (bool.TryParse(value, out parsedValue))
+                            {
+                                model.IsActive = parsedValue;
+                            }
+                        }
+                        {
+                            //Barcode
+                            var value = cells[$"AY{row}"].Text;
+                            model.Barcode = value;
+                        }
+                        {
+                            //Open Structure
+                            var value = cells[$"AZ{row}"].Text;
+                            bool parsedValue = false;
+                            if (bool.TryParse(value, out parsedValue))
+                            {
+                                model.OpenStructure = parsedValue;
+                            }
+                        }
+
+                        // model.IsActive = true;
+                        ProductWithSupplier productWithSupplier = new ProductWithSupplier();
+                        productWithSupplier.product = model;
+                        supplier.ProductId = model.Id;
+                        productWithSupplier.supplier = supplier;
+                        productWithSuppliers.Add(productWithSupplier);
+                    }
+                    else
+                    {
+                        read = false;
+                    }
+                }
+            }
+
+            return productWithSuppliers;
+        }
+
+        private List<ProductSupplier> ExtractDataFromXlsxForSupplier(string filePath)
+        {
+            var allCurrencyNames = _currencyNamesRepository.GetAll();
+            var allCurrencyList = _currencyManipulations.GetAll();
+            List<ProductSupplier> suppliers = new List<ProductSupplier>();
+            FileInfo file = new FileInfo(filePath);
+            using (ExcelPackage package = new ExcelPackage(file))
+            {
+                _logger.LogInfo("Sheets Count =" + package.Workbook.Worksheets.Count);
+                var workSheet = package.Workbook.Worksheets[0];
+                var cells = workSheet.Cells;
+                bool read = true;
+                int row = 1;//start from the 2nd row
+                while (read)
+                {
+                    row++;
+                    var productId = cells[$"B{row}"].Text;
+                    var product = productId;
+                    int supParsedValue = 0;
+                    int supProductId = 0;
+                    if (int.TryParse(product, out supParsedValue))
+                    {
+                        supProductId = supParsedValue;
+                    }
+                    if (supProductId != 0)
+                    {
+                        ProductSupplier model = new ProductSupplier();
+                        //Id
+                        var recordId = cells[$"A{row}"].Text;
+                        var supValue = recordId;
+                        int paresedValue = 0;
+                        if (int.TryParse(supValue, out paresedValue))
+                        {
+                            model.Id = paresedValue;
+                        }
+                        {
+                            //ProductId
+                            model.ProductId = supProductId;
+                        }
+                        {
+                            //SupplierId
+                            var supplierId = cells[$"C{row}"].Text;
+                            var supplierIdValue = supplierId;
+                            int supParsedId = 0;
+                            if (int.TryParse(supplierIdValue, out supParsedId))
+                            {
+                                model.SupplierId = supParsedId;
+                            }
+                        }
+                        {
+                            //ArticleNumber
+                            var value = cells[$"D{row}"].Text;
+                            model.ArticleNumber = value;
+                        }
+                        {
+                            //ArticleName
+                            var value = cells[$"E{row}"].Text;
+                            model.ArticleName = value;
+                        }
+                        {
+                            //SupplierPrice
                             var value = cells[$"F{row}"].Text;
                             if (value.Contains(","))
                             {
@@ -505,189 +1684,89 @@ namespace Avalia.Urdal.API.Services
                             float parsedValue = 0;
                             if (float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
                             {
-                                model.SalePrice = parsedValue;
+                                model.SupplierPrice = parsedValue;
                             }
                         }
                         {
-                            //Tax
+                            //SupplierDiscount
                             var value = cells[$"G{row}"].Text;
+                            float parsedValue = 0;
                             if (value.Contains(","))
                             {
                                 value = value.Replace(",", ".");
                             }
-                            decimal parsedValue = 0;
-                            if (decimal.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
+                            if (float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
                             {
-                                model.Tax = parsedValue;
+                                model.SupplierDiscount = parsedValue;
                             }
                         }
                         {
-                            //ProductTax_Id
-                            var value = cells[$"H{row}"].Text.Trim();
+                            //Discounted
+                            var value = cells[$"H{row}"].Text;
+                            float parsedValue = 0;
+                            if (value.Contains(","))
+                            {
+                                value = value.Replace(",", ".");
+                            }
+                            if (float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
+                            {
+                                model.Discounted = parsedValue;
+                            }
+                        }
+                        {
+                            //ShipmentAddon
+                            var value = cells[$"I{row}"].Text;
+                            float parsedValue = 0;
+                            if (value.Contains(","))
+                            {
+                                value = value.Replace(",", ".");
+                            }
+                            if (float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
+                            {
+                                model.ShipmentAddon = parsedValue;
+                            }
+                        }
+                        {
+                            //Other
+                            var value = cells[$"J{row}"].Text;
+                            float parsedValue = 0;
+                            if (value.Contains(","))
+                            {
+                                value = value.Replace(",", ".");
+                            }
+                            if (float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
+                            {
+                                model.Other = parsedValue;
+                            }
+                        }
+                        {
+                            //CurrencyId
+                            var value = cells[$"K{row}"].Text;
                             if (!string.IsNullOrEmpty(value))
                             {
-                                float parsedValue = 0;
-                                if (float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
+                                //get the currency Id from currency name
+                                var currencyObjs = allCurrencyNames.Where(x => x.Name != null && x.Name.ToLower() == value.ToLower());
+                                if (currencyObjs != null && currencyObjs.Count() > 0)
                                 {
-
-                                }
-                                var obj = productTaxes.FirstOrDefault(x => x.Percentage == parsedValue);
-                                if (obj != null)
-                                {
-                                    model.ProductTax_Id = obj.Id;
-                                }
-                                else
-                                {
-                                    throw new Exception($"No such tax found: {value}");
-                                }
-                            }
-
-                        }
-                        {
-                            //Group_Id
-                            var value = cells[$"I{row}"].Text.Trim();
-                            int group_Id = 0;
-                            if (int.TryParse(value, out group_Id))
-                            {
-                                var obj = productGroups.FirstOrDefault(x => x.Id == group_Id);
-                                if (obj != null)
-                                {
-                                    model.Group_Id = obj.Id;
-                                }
-                                else
-                                {
-                                    throw new Exception($"No such group found: {value}");
+                                    var currencyNameIds = currencyObjs.Select(x => x.Id);
+                                    model.CurrencyId = currencyNameIds.FirstOrDefault();
                                 }
                             }
                         }
                         {
-                            //UnitId
-                            var value = cells[$"J{row}"].Text.Trim();
-                            int unitId = 0;
-                            if (int.TryParse(value, out unitId))
+                            var isMain = cells[$"L{row}"].Text;
+                            var mainValue = false;
+                            if (string.IsNullOrEmpty(isMain)) mainValue = false;
+                            else
                             {
-                                var obj = units.FirstOrDefault(x => x.Id == unitId);
-                                if (obj != null)
-                                {
-                                    model.UnitId = obj.Id;
-                                }
-                                else
-                                {
-                                    throw new Exception($"No such unit found: {value}");
-                                }
+                                if (isMain == "0") mainValue = false;
+                                else if (isMain == "1") mainValue = true;
+                                else if (isMain == "True") mainValue = true;
+                                else if (isMain == "False") mainValue = false;
                             }
+                            model.IsMain = mainValue;
                         }
-                        {
-                            //TypeId
-                            var value = cells[$"K{row}"].Text.Trim();
-                            int types_id = 0;
-                            if (int.TryParse(value, out types_id))
-                            {
-                                var obj = types.FirstOrDefault(x => x.Id == types_id);
-                                if (obj != null)
-                                {
-                                    model.TypeId = obj.Id;
-                                }
-                                else
-                                {
-                                    throw new Exception($"No such product type found: {value}");
-                                }
-                            }
-                        }
-
-                        {
-                            //Supplier_Id
-                            var value = cells[$"L{row}"].Text;
-                            if (!string.IsNullOrEmpty(value))
-                            {
-                                var obj = suppliers.FirstOrDefault(x => x.Name == value);// It is old one and not working properly 
-                                if (obj == null)//with trim
-                                {
-                                    obj = suppliers.FirstOrDefault(x => x.Name == value.Trim());// It is old one and not working properly 
-                                }
-                                if (obj != null)
-                                {
-                                    model.Supplier_Id = obj.Id;
-                                }
-                                else
-                                {
-                                    throw new Exception($"No such supplier found: {value}");
-                                }
-                            }
-                        }
-                        {
-                            //Package_Qty
-                            var value = cells[$"M{row}"].Text;
-                            if (!string.IsNullOrEmpty(value))
-                            {
-                                if (value.Contains(","))
-                                {
-                                    value = value.Replace(",", ".");
-                                }
-                                int parsedValue = 0;
-                                if (int.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
-                                {
-                                    model.Package_Qty = parsedValue;
-                                }
-                            }
-                        }
-                        {
-                            //Description
-                            var value = cells[$"N{row}"].Text;
-                            model.Description = value;
-                        }
-                        {
-                            //Comment
-                            var value = cells[$"O{row}"].Text;
-                            model.Comment = value;
-                        }
-                        {
-                            //Comment
-                            var value = cells[$"P{row}"].Text;
-                            if (string.IsNullOrEmpty(value))
-                            {
-                                model.IsActive = false;
-                            }
-                            else if (value == "0")
-                            {
-                                model.IsActive = false;
-                            }
-                            else if (value == "1")
-                            {
-                                model.IsActive = true;
-                            }
-                        }
-                        {
-                            //Comment
-                            var value = cells[$"Q{row}"].Text;
-                            if (string.IsNullOrEmpty(value))
-                            {
-                                model.Is_Rate = false;
-                            }
-                            else if (value == "0")
-                            {
-                                model.Is_Rate = false;
-                            }
-                            else if (value == "1")
-                            {
-                                model.Is_Rate = true;
-                            }
-                        }
-                        {
-                            //CoBuilder_GTIN
-                            var value = cells[$"R{row}"].Value;
-                            var textValue = cells[$"R{row}"].Text;
-                            if (value != null)
-                            {
-                                model.CoBuilder_GTIN = value.ToString();
-                            }
-                            else if (!string.IsNullOrEmpty(textValue))
-                            {
-                                model.CoBuilder_GTIN = textValue;
-                            }
-                        }
-
-                        models.Add(model);
+                        suppliers.Add(model);
                     }
                     else
                     {
@@ -695,36 +1774,429 @@ namespace Avalia.Urdal.API.Services
                     }
                 }
             }
-            return models;
+            return suppliers;
         }
 
-       /* private ProductCSV MapProducts(Product product)
+        private ProductSupplier saveWithMainSupplierForProduct(List<ProductSupplier> allProductSuppliers,
+            ProductSupplier supplier, ProductSupplier existingSupplier, List<Currency> currencyHistories,
+            bool canDoThePricesUpdateNow,
+            DateTime? priceValidFrom,
+            bool fromProductExcel = false)
         {
-            ProductCSV productCSV = new ProductCSV();
-            productCSV.Id = product.Id;
-            productCSV.Name = product.Name;
-            productCSV.Number = product.Number;
-            productCSV.Model = product.Model;
-            productCSV.Sku_Code = product.Sku_Code;
-            productCSV.Description = product.Description;
-            productCSV.BarCode = product.BarCode;
-            productCSV.NetPrice = product.NetPrice;
-            productCSV.RetailPrice = product.RetailPrice;
-            productCSV.RetailPrice_Inc_Vat = product.RetailPrice_Inc_Vat;
-            productCSV.CategoryId = product.CategoryId;
-            productCSV.Manufacturer_Id = product.Manufacturer_Id;
-            productCSV.Weight = product.Weight;
-            productCSV.Length = product.Length;
-            productCSV.Width = product.Width;
-            productCSV.Height = product.Height;
-            productCSV.Min_Qty = product.Min_Qty;
-            productCSV.Keyword = product.Keyword;
-            productCSV.Meta_Title = product.Meta_Title;
-            productCSV.Meta_Description = product.Meta_Description;
-            productCSV.Meta_Keyword = product.Meta_Keyword;
-            productCSV.ProductTax_Id = product.ProductTax_Id;
-            return productCSV;
-        }*/
+
+            ProductSupplier productSupplier = new ProductSupplier();
+            productSupplier.IsMain = supplier.IsMain;
+            productSupplier.ArticleNumber = !string.IsNullOrEmpty(supplier.ArticleNumber) ? supplier.ArticleNumber : existingSupplier.ArticleNumber;
+            productSupplier.ArticleName = !string.IsNullOrEmpty(supplier.ArticleName) ? supplier.ArticleName : existingSupplier.ArticleName;
+            productSupplier.SupplierDiscount = (supplier.SupplierDiscount != null && supplier.SupplierDiscount != 0) ? supplier.SupplierDiscount : existingSupplier.SupplierDiscount;
+            productSupplier.ShipmentAddon = (supplier.ShipmentAddon != null && supplier.ShipmentAddon != 0) ? supplier.ShipmentAddon : existingSupplier.ShipmentAddon;
+            productSupplier.Other = (supplier.Other != null && supplier.Other != 0) ? supplier.Other : existingSupplier.Other;
+
+            if (priceValidFrom == null)
+            {
+                priceValidFrom = DateTime.Now;
+            }
+
+            var getRealCurrency = currencyHistories.Where(x => x.CurrencyId == supplier.CurrencyId).OrderByDescending(x => x.ValidFrom).FirstOrDefault(x => x.ValidFrom.Date <= priceValidFrom.Value.Date);
+
+            productSupplier.CurrencyId = getRealCurrency != null ? getRealCurrency.CurrencyId : existingSupplier.CurrencyId;
+            // (supplier.CurrencyId != null && supplier.CurrencyId != 0) ? supplier.CurrencyId : existingSupplier.CurrencyId;
+
+            productSupplier.SupplierId = supplier.SupplierId != 0 ? supplier.SupplierId : existingSupplier.SupplierId;
+            productSupplier.ProductId = (supplier.ProductId != null && supplier.ProductId != 0) ? supplier.ProductId : existingSupplier.ProductId;
+            productSupplier.UnitId = (supplier.UnitId != null && supplier.UnitId != 0) ? supplier.UnitId : existingSupplier.UnitId;
+
+            if (fromProductExcel)
+            {
+                if (canDoThePricesUpdateNow)
+                {
+                    productSupplier.SupplierPrice = (supplier.SupplierPrice != null && supplier.SupplierPrice != 0) ? supplier.SupplierPrice : existingSupplier.SupplierPrice;
+                    productSupplier.Discounted = (supplier.Discounted != null && supplier.Discounted != 0) ? supplier.Discounted : existingSupplier.Discounted;
+
+                    if (productSupplier.Discounted == null || productSupplier.Discounted == 0)
+                    {
+                        float supplierPrice = productSupplier.SupplierPrice ?? 0;
+                        float supplierDiscount = productSupplier.SupplierDiscount ?? 0;
+                        var calculatedDiscount = supplierPrice * (100 - supplierDiscount) / 100;
+                        if (calculatedDiscount != null)
+                        {
+                            productSupplier.Discounted = (float)Math.Round((float)calculatedDiscount, 2);
+                        }
+                    }
+
+                    if (supplier.RealCost != null && supplier.RealCost != 0)
+                    {
+                        productSupplier.RealCost = supplier.RealCost;
+                    }
+                    else
+                    {
+                        float discounted = productSupplier.Discounted ?? 0;
+                        float shipmentAddon = productSupplier.ShipmentAddon ?? 0;
+                        float other = productSupplier.Other ?? 0;
+                        var total = discounted * (other + 100) / 100 * (shipmentAddon + 100) / 100;
+                        productSupplier.RealCost = total;
+                    }
+                    if (supplier.RealCostNOK != null && supplier.RealCostNOK != 0)
+                    {
+                        productSupplier.RealCostNOK = supplier.RealCostNOK;
+                    }
+                    else
+                    {
+                        float getExchangeRate = 0;
+                        //var getList = currencyHistories.Where(x => x.CurrencyId == productSupplier.CurrencyId).OrderByDescending(x => x.ValidFrom).ToList();
+                        //var getRate = getList.Find(x => x.ValidFrom <= DateTime.Today);
+                        if (getRealCurrency != null)
+                        {
+                            getExchangeRate = getRealCurrency.ExchangeRate;
+                        }
+                        float realCost = productSupplier.RealCost ?? 0;
+                        productSupplier.RealCostNOK = realCost * getExchangeRate;
+                    }
+                }
+            }
+            else
+            {
+                productSupplier.SupplierPrice = (supplier.SupplierPrice != null && supplier.SupplierPrice != 0) ? supplier.SupplierPrice : existingSupplier.SupplierPrice;
+                productSupplier.Discounted = (supplier.Discounted != null && supplier.Discounted != 0) ? supplier.Discounted : existingSupplier.Discounted;
+
+                float discounted = productSupplier.Discounted ?? 0;
+                float shipmentAddon = productSupplier.ShipmentAddon ?? 0;
+                float other = productSupplier.Other ?? 0;
+                var total = discounted * (other + 100) / 100 * (shipmentAddon + 100) / 100;
+                productSupplier.RealCost = total;
+                // calculate exchange rate
+                float getExchangeRate = 0;
+                //var getList = currencyHistories.Where(x => x.CurrencyId == productSupplier.CurrencyId).OrderByDescending(x => x.ValidFrom).ToList();
+                //var getRate = getList.Find(x => x.ValidFrom <= DateTime.Today);
+                if (getRealCurrency != null)
+                {
+                    getExchangeRate = getRealCurrency.ExchangeRate;
+                }
+                productSupplier.RealCostNOK = productSupplier.RealCost * getExchangeRate;
+            }
+            var existingObj = allProductSuppliers.FirstOrDefault(x => x.ProductId == productSupplier.ProductId && x.SupplierId == productSupplier.SupplierId);
+            if (existingObj == null)
+            {
+                productSupplier = _productSupplierRepository.Add(productSupplier);
+                allProductSuppliers.Add(productSupplier);
+
+                if (productSupplier.IsMain) updateMainSupplierItem(allProductSuppliers, productSupplier);
+
+            }
+            else
+            {
+                productSupplier.Id = existingObj.Id;
+                productSupplier = _productSupplierRepository.Update(productSupplier);
+
+                if (productSupplier.IsMain) updateMainSupplierItem(allProductSuppliers, productSupplier);
+
+            }
+
+            if (productSupplier != null && !canDoThePricesUpdateNow)//if the prices were not updated, then do the calculation and return it so it will be added in the history table
+            {
+                productSupplier.SupplierPrice = (supplier.SupplierPrice != null && supplier.SupplierPrice != 0) ? supplier.SupplierPrice : existingSupplier.SupplierPrice;
+                productSupplier.Discounted = (supplier.Discounted != null && supplier.Discounted != 0) ? supplier.Discounted : existingSupplier.Discounted;
+
+                if (productSupplier.Discounted == null || productSupplier.Discounted == 0)
+                {
+                    float supplierPrice = productSupplier.SupplierPrice ?? 0;
+                    float supplierDiscount = productSupplier.SupplierDiscount ?? 0;
+                    var calculatedDiscount = supplierPrice * (100 - supplierDiscount) / 100;
+                    if (calculatedDiscount != null)
+                    {
+                        productSupplier.Discounted = (float)Math.Round((float)calculatedDiscount, 2);
+                    }
+                }
+
+                if (supplier.RealCost != null && supplier.RealCost != 0)
+                {
+                    productSupplier.RealCost = supplier.RealCost;
+                }
+                else
+                {
+                    float discounted = productSupplier.Discounted ?? 0;
+                    float shipmentAddon = productSupplier.ShipmentAddon ?? 0;
+                    float other = productSupplier.Other ?? 0;
+                    var total = discounted * (other + 100) / 100 * (shipmentAddon + 100) / 100;
+                    productSupplier.RealCost = total;
+                }
+                if (supplier.RealCostNOK != null && supplier.RealCostNOK != 0)
+                {
+                    productSupplier.RealCostNOK = supplier.RealCostNOK;
+                }
+                else
+                {
+                    float getExchangeRate = 0;
+                    //var getList = currencyHistories.Where(x => x.CurrencyId == productSupplier.CurrencyId).OrderByDescending(x => x.ValidFrom).ToList();
+                    //var getRate = getList.Find(x => x.ValidFrom <= DateTime.Today);
+                    if (getRealCurrency != null)
+                    {
+                        getExchangeRate = getRealCurrency.ExchangeRate;
+                    }
+                    float realCost = productSupplier.RealCost ?? 0;
+                    productSupplier.RealCostNOK = realCost * getExchangeRate;
+                }
+            }
+            return productSupplier;
+        }
+
+
+        private List<ProductSupplierImport> ExtractDataFromXlsxForProductSupplier(string filePath)
+        {
+            List<ProductSupplierImport> suppliers = new List<ProductSupplierImport>();
+            FileInfo file = new FileInfo(filePath);
+            using (ExcelPackage package = new ExcelPackage(file))
+            {
+                _logger.LogInfo("Sheets Count =" + package.Workbook.Worksheets.Count);
+                var workSheet = package.Workbook.Worksheets[0];
+                var cells = workSheet.Cells;
+                bool read = true;
+                int row = 1;//start from the 2nd row
+                while (read)
+                {
+                    row++;
+                    var articleNumber = cells[$"A{row}"].Text;
+                    if (!string.IsNullOrEmpty(articleNumber))
+                    {
+                        ProductSupplierImport model = new ProductSupplierImport();
+                        {
+                            //ArticleNumber
+                            model.ArticleNumber = articleNumber;
+                        }
+                        {
+                            //ArticleName
+                            var value = cells[$"B{row}"].Text;
+                            model.ArticleName = value;
+                        }
+                        {
+                            //SupplierPrice
+                            var value = cells[$"C{row}"].Text;
+                            if (value.Contains(","))
+                            {
+                                value = value.Replace(",", ".");
+                            }
+                            float parsedValue = 0;
+                            if (float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
+                            {
+                                model.SupplierPrice = parsedValue;
+                            }
+                        }
+                        {
+                            //SupplierDiscount
+                            var value = cells[$"D{row}"].Text;
+                            if (value.Contains(","))
+                            {
+                                value = value.Replace(",", ".");
+                            }
+                            float parsedValue = 0;
+                            if (float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
+                            {
+                                model.SupplierDiscount = parsedValue;
+                            }
+                        }
+                        {
+                            //Discounted
+                            var value = cells[$"E{row}"].Text;
+                            if (value.Contains(","))
+                            {
+                                value = value.Replace(",", ".");
+                            }
+                            float parsedValue = 0;
+                            if (float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
+                            {
+                                model.Discounted = parsedValue;
+                            }
+                        }
+                        {
+                            //ShipmentAddon
+                            var value = cells[$"F{row}"].Text;
+                            if (value.Contains(","))
+                            {
+                                value = value.Replace(",", ".");
+                            }
+                            float parsedValue = 0;
+                            if (float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
+                            {
+                                model.ShipmentAddon = parsedValue;
+                            }
+                        }
+                        {
+                            //Other
+                            var value = cells[$"G{row}"].Text;
+                            if (value.Contains(","))
+                            {
+                                value = value.Replace(",", ".");
+                            }
+                            float parsedValue = 0;
+                            if (float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
+                            {
+                                model.Other = parsedValue;
+                            }
+                        }
+                        {
+                            // Product HS
+                            var value = cells[$"H{row}"].Text;
+                            model.HS = value;
+                        }
+                        {
+                            // Product COO
+                            var value = cells[$"I{row}"].Text;
+                            model.COO = value;
+                        }
+                        {
+                            // Product Barcode
+                            var value = cells[$"J{row}"].Text;
+                            model.Barcode = value;
+                        }
+                        suppliers.Add(model);
+                    }
+                    else
+                    {
+                        read = false;
+                    }
+                }
+            }
+            return suppliers;
+        }
+
+        private bool saveWithSupplierForProduct(int supplierId, List<ProductSupplierImport> allProductSuppliers, List<Currency> currencies)
+        {
+            var allSupplierProducts = _productSupplierRepository.GetMultiple(x => x.SupplierId == supplierId);
+            var getProducts = _productRepository.GetAll();
+
+            foreach (var supplier in allProductSuppliers)
+            {
+                var getSupplier = allSupplierProducts.Find(x => x.ArticleNumber == supplier.ArticleNumber);
+                if (getSupplier != null)
+                {
+                    getSupplier.SupplierId = supplierId;
+                    getSupplier.ArticleName = supplier.ArticleName;
+                    getSupplier.SupplierPrice = supplier.SupplierPrice;
+                    getSupplier.SupplierDiscount = supplier.SupplierDiscount;
+                    getSupplier.ShipmentAddon = supplier.ShipmentAddon;
+                    getSupplier.Other = supplier.Other;
+                    if (getSupplier.Discounted == null || getSupplier.Discounted == 0)
+                    {
+                        var calculatedDiscount = getSupplier.SupplierPrice * (100 - getSupplier.SupplierDiscount) / 100;
+                        if (calculatedDiscount != null)
+                        {
+                            getSupplier.Discounted = (float)Math.Round((float)calculatedDiscount, 2);
+                        }
+                    }
+                    else
+                    {
+                        getSupplier.Discounted = supplier.Discounted;
+                    }
+                    // Calculate real cost and real cost NOK
+                    getSupplier.RealCost = (getSupplier.Discounted ?? 0) * ((getSupplier.Other ?? 0) + 100) / 100 * ((getSupplier.ShipmentAddon ?? 0) + 100) / 100;
+                    float getExchangeRate = 0;
+
+                    var getList = currencies.Where(x => x.CurrencyId == getSupplier.CurrencyId).OrderByDescending(x => x.ValidFrom).ToList();
+                    var getRealCurrency = getList.Find(x => x.ValidFrom <= DateTime.Today);
+                    if (getRealCurrency != null)
+                    {
+                        getExchangeRate = getRealCurrency.ExchangeRate;
+                    }
+                    getSupplier.RealCostNOK = (getSupplier.RealCost ?? 0) * getExchangeRate;
+                    _productSupplierRepository.Update(getSupplier);
+
+                    if (getSupplier.IsMain)
+                    {
+                        var supplierProduct = getProducts.Find(x => x.Id == getSupplier.ProductId);
+                        if (supplierProduct != null)
+                        {
+                            supplierProduct.HS = supplier.HS;
+                            supplierProduct.COO = supplier.COO;
+                            supplierProduct.Barcode = supplier.Barcode;
+                            supplierProduct.CostPrice = getSupplier.RealCostNOK ?? 0;
+
+                            var salesPrice = getSupplier.RealCostNOK;
+
+                            if (supplierProduct.GrosMargin != null)
+                            {
+                                supplierProduct.SalesPrice = (getSupplier.RealCostNOK * (supplierProduct.GrosMargin / 100)) + (getSupplier.RealCostNOK ?? 0);
+                            }
+                            else
+                            {
+                                supplierProduct.SalesPrice = salesPrice;
+                            }
+
+                            _productRepository.Update(supplierProduct);
+                        }
+                    }
+                }
+            }
+            return true;
+        }
+
+        private int getDefaultUnit()
+        {
+            int id = 0;
+            var defaultObj = _productUnitRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
+            if (defaultObj == null)
+            {
+                defaultObj = _productUnitRepository.GetSingle(x => x.Id != 0);
+            }
+            if (defaultObj != null)
+            {
+                id = defaultObj.Id;
+            }
+            return id;
+        }
+
+        private void updateMainSupplierItem(List<ProductSupplier> allProductSuppliers, ProductSupplier obj)
+        {
+            if (obj.IsMain)
+            {
+                var allRecords = allProductSuppliers.Where(x => x.IsMain && x.ProductId == obj.ProductId);
+                foreach (var item in allRecords)
+                {
+                    if (item.Id != obj.Id)
+                    {
+                        var param = new Dictionary<string, object>();
+                        param.Add(nameof(item.IsMain).ToLower(), false);
+                        _productSupplierRepository.Update(item, param);
+                    }
+                }
+            }
+        }
+
+        public void RecalculateProductPrices(GrossMargin margin)
+        {
+            var products = new List<Product>();
+            if (margin != null)
+            {
+                var allProductsByGroup = _productRepository.GetMultiple(x => x.Group_Id != null && x.Group_Id == margin.Group_Id).ToList();
+                var allProductSuppliers = _productSupplierRepository.GetMultiple(x => x.IsMain && x.SupplierId == margin.Supplier_Id).Select(x => x.ProductId).ToList();
+                products = allProductsByGroup.Where(x => allProductSuppliers.Contains(x.Id)).ToList();
+                var productIds = JsonConvert.SerializeObject(products.Select(x => x.Id).ToList());
+                // _logger.LogInfo($"For the margin_id => {margin.Id}, group => {margin.Group_Id}, supplier => {margin.Supplier_Id}, Gross margin => {margin.Gross_Margin} \n Recalculating prices product list {productIds}");
+                if (products != null && products.Count > 0)
+                {
+                    foreach (var product in products)
+                    {
+                        // _logger.LogInfo($"Product {product.Id} Details => \n Old GROSS_MARGIN => {product.GrosMargin}, Old Sales Price => {product.SalesPrice}, Old Sales Price Inc Vat => {product.SalesPriceIncVat}");
+                        product.GrosMargin = margin.Gross_Margin;
+                        float salesPrice;
+                        // calculate the sales_price based on updated gross margin
+                        if (product.GrosMargin > 0)
+                        {
+                            salesPrice = ((product.CostPrice * (100 + product.GrosMargin)) / 100) ?? 0;
+                        }
+                        else
+                        {
+                            salesPrice = product.CostPrice ?? 0;
+                        }
+                        product.SalesPrice = salesPrice;
+                        // calculate the sales_price_including_vat based on updated gross margin
+                        var vatValue = product.VATId;
+                        float salesPriceIncVat = (product.SalesPrice * (vatValue + 100) / 100) ?? 0;
+                        product.SalesPriceIncVat = salesPriceIncVat;
+                        // _logger.LogInfo($"Updated Product {product.Id} Details => \n New GROSS_MARGIN => {product.GrosMargin}, New Sales Price => {product.SalesPrice}, New Sales Price Inc Vat => {product.SalesPriceIncVat} \n");
+                        _productRepository.Update(product);
+                    }
+                }
+            }
+        }
     }
 }
-

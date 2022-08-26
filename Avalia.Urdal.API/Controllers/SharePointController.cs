@@ -559,6 +559,14 @@ namespace Avalia.Urdal.API.Controllers
             return _sharePointGraphServices.GetRecentlyEditedDocuments(limit);
         }
 
+        [HttpGet]
+        [Route("get_folder/{id}")]
+        public ActionResult<SharePointFolder> GetFolder(string id)
+        {
+            return _sharePointGraphServices.GetFolder(id);
+        }
+
+
         #region PrivateMethods
 
         private Dictionary<string, object> PrepareSharePointProperties(SharePointSetting setting, Dictionary<string, string> parameters)
