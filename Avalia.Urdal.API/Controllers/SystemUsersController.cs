@@ -51,16 +51,21 @@ namespace Avalia.Urdal.API.Controllers
         {
             makeSureSuperAdmin();
 
+            if (string.IsNullOrEmpty(domain))
+            {
+                domain = _authServices.GetDomain();
+            }
+
+            var tenant = _tenantsRepository.GetSingle(x => x.Domain == domain);
+            if (tenant == null)
+            {
+                throw new Exception("No such domain found!");
+            }
+
             var existingObj = _dBRepository.GetSingle(x =>x.UserName == obj.UserName);
             if(existingObj != null)
             {
                 throw new Exception("User already exists with same username!");
-            }
-
-            var tenant = _tenantsRepository.GetSingle(x =>x.Domain == domain);
-            if(tenant == null)
-            {
-                throw new Exception("No such domain found!");
             }
 
             if (obj.AuthenticationMethod == Constants.AUTH_METHOD_SHAREPOINT_LOGIN)
@@ -89,7 +94,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("get_by_username/{username}")]
-        public ActionResult<SystemUser> GetByToken(string username)
+        public ActionResult<SystemUser> GetByUsername(string username)
         {
             var userObj = _dBRepository.GetSingle(x => x.UserName == username.Trim());
             if (userObj == null)
