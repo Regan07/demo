@@ -16,10 +16,19 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string StatusName { get; set; }
         public string StandardName { get; set; }
         public string ChecklistDefaultName { get; set; }
-        public string MainOrderNumber { get; set; }
+        public int? MainOrderNumber { get; set; }
         public string MainOrderName { get; set; }
 
-        public string ProjectNumber { get; set; }
+        public int? ProjectNumber { get; set; }
         public string ProjectName { get; set; }
+
+        public string CreatedByName { get; set; }
+        public string CreatedByInitial { get; set; }
+
+        public string CompletedByName { get; set; }
+        public string CompletedByInitial { get; set; }
+
+        public int? OfferNumber { get; set; }
+        public string OfferName { get; set; }
     }
 }
