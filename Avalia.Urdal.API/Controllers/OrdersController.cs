@@ -17,6 +17,7 @@ using Avalia.Urdal.API.Services.CommonSettings;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DAL.ViewModels;
 using Avalia.Urdal.DTO;
 using Dapper;
 using Microsoft.AspNetCore.Authorization;
@@ -149,6 +150,17 @@ namespace Avalia.Urdal.API.Controllers
             {
                 return NotFound();
             }
+        }
+
+        [HttpGet]
+        [Route("get_view/{id}")]
+        public ActionResult<OrderDetailViewModel> GetView(
+             [FromServices] IDBProcedureRepository dBProcedureRepository,
+            int id)
+        {
+            DynamicParameters parameters = new DynamicParameters();
+            parameters.Add("@id", id);
+            return dBProcedureRepository.GetOrderDetailView(parameters);
         }
 
         [HttpPost]
