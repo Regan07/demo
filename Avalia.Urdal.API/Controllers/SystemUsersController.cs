@@ -46,8 +46,8 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
-        [Route("create_new/{domain}")]
-        public ActionResult<SystemUser> CreateNew(string domain, SystemUser obj)
+        [Route("create_new")]
+        public ActionResult<SystemUser> CreateNew(SystemUser obj, string domain)
         {
             makeSureSuperAdmin();
 
