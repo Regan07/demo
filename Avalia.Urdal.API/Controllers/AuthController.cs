@@ -198,6 +198,11 @@ namespace Avalia.Urdal.API.Controllers
                         user = _commonManipulations.GetSingle(x => x.UserName != null && x.UserName.Equals(sp_user.UserPrincipalName));
                         if (user == null)
                         {
+                            if(tenant.AllowAllUserUnderOrganizationToLogin == null || !(bool)tenant.AllowAllUserUnderOrganizationToLogin)
+                            {
+                                throw new Exception("New user login is restricted by your admin!");
+                            }
+
                             user = new User();
                             user.Email = sp_user.Mail;
                             user.Name = sp_user.DisplayName;

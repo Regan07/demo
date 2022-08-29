@@ -198,5 +198,9 @@ namespace Avalia.Urdal.API.Models
         //public static string CUSTOMER_ORDER_TYPE_REST_ORDER = "rest_order";
 
         /************** Warehouse part ends ***********/
+
+        public static int AUTH_METHOD_SHAREPOINT_LOGIN = 1;
+        public static int AUTH_METHOD_PASSWORD = 2;
+        public static int AUTH_METHOD_TWO_FACTOR = 3;
     }
 }

@@ -28,7 +28,7 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             //Admin DB entities
             services.AddScoped<IAdminDBRepository<Tenant>, AdminDBRepository<Tenant>>();
-
+            services.AddScoped<IAdminDBRepository<SystemUser>, AdminDBRepository<SystemUser>>();
 
 
             services.AddScoped<IDBProcedureRepository, DBProcedureRepository>();
