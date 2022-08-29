@@ -1,5 +1,6 @@
 ﻿using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DAL.ViewModels;
 using Avalia.Urdal.DTO;
 using Avalia.Urdal.DTO.DashbaordCalender;
 using Avalia.Urdal.DTO.Project;
@@ -161,6 +162,11 @@ namespace Avalia.Urdal.DAL
         public List<OrderPaginationModel> GetOrders(DynamicParameters parameters)
         {
             return _con.Query<OrderPaginationModel>("P_GetOrders", parameters, commandType: CommandType.StoredProcedure).ToList();
+        }
+
+        public OrderDetailViewModel GetOrderDetailView(DynamicParameters parameters)
+        {
+            return _con.Query<OrderDetailViewModel>("P_GetOrderDetailView", parameters, commandType: CommandType.StoredProcedure).FirstOrDefault();
         }
 
         public List<OrderOverviewViewModel> GetOrderOverviewView(DynamicParameters parameters)
