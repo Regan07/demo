@@ -1,4 +1,5 @@
 ﻿using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DAL.ViewModels;
 using Avalia.Urdal.DTO;
 using Avalia.Urdal.DTO.DashbaordCalender;
 using Avalia.Urdal.DTO.Project;
@@ -15,6 +16,7 @@ namespace Avalia.Urdal.DAL.Interfaces
         List<HourDetailModel> GetHoursWithFilters(DynamicParameters parameters);
         List<HourDetailModel> GetHoursReport(DynamicParameters parameters);
         List<OrderPaginationModel> PaginateOrders(DynamicParameters parameters);
+        OrderDetailViewModel GetOrderDetailView(DynamicParameters parameters);
         int GetProjectsPaginationCount(DynamicParameters parameters);
         List<ProjectPaginationModel> PaginateProjects(DynamicParameters parameters);
         int GetOrdersPaginationCountForPwa(DynamicParameters parameters);
