@@ -30,6 +30,8 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<ITenantServices, TenantServices>();
             services.AddScoped<ISmtpMailboxServices, SmtpMailboxServices>();
 
+            services.AddScoped<IPasswordResetServices, PasswordResetServices>();
+
             services.AddScoped<IAllChartsProcedureRepository, AllChartsProcedureRepository>();
 
             services.AddScoped<IDashboardServices, DashboardServices>();

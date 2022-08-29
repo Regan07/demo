@@ -23,16 +23,16 @@ namespace Avalia.Urdal.API.Controllers
     {
         private readonly IAdminDBRepository<SystemUser> _dBRepository;
         private readonly IAdminDBRepository<Tenant> _tenantsRepository;
-        private readonly IConfiguration _configuration;
+        private readonly IPasswordResetServices _passwordResetServices;
         private readonly IAuthServices _authServices;
         public SystemUsersController(IAdminDBRepository<SystemUser> dBRepository,
             IAdminDBRepository<Tenant> tenantsRepository,
-            IConfiguration configuration,
+            IPasswordResetServices passwordResetServices,
             IAuthServices authServices)
         {
             _dBRepository = dBRepository;
             _tenantsRepository = tenantsRepository;
-            _configuration = configuration;
+            _passwordResetServices = passwordResetServices;
             _authServices = authServices;
         }
 
@@ -73,15 +73,55 @@ namespace Avalia.Urdal.API.Controllers
             tenants.Add(tenant.CustomerDomain);
             obj.Tenants = JsonConvert.SerializeObject(tenants);
 
-            obj = _dBRepository.Add(obj);
+            obj.UserName = obj.UserName.Trim();
+            obj.Email = obj.Email.Trim();
 
+            obj = _dBRepository.Add(obj);
 
             if(obj.AuthenticationMethod != Constants.AUTH_METHOD_SHAREPOINT_LOGIN)
             {
                 //send link to reset the password
+                _passwordResetServices.SendPasswordSetLink(obj, false);
             }
             obj.Password = "*******";
             return obj;
+        }
+
+        [HttpGet]
+        [Route("get_by_username/{username}")]
+        public ActionResult<SystemUser> GetByToken(string username)
+        {
+            var userObj = _dBRepository.GetSingle(x => x.UserName == username.Trim());
+            if (userObj == null)
+            {
+                return NotFound();
+            }
+
+            return userObj;
+        }
+
+
+        [Authorize]
+        [HttpPost]
+        [Route("send_reset_password_link/{id}")]
+        public ActionResult<bool> SendResetPasswordLink(int id)//user id
+        {
+            var userObj = _dBRepository.GetSingle(x => x.Id == id);
+            if (userObj != null)
+            {
+                var otp = CommonHelper.GenerateCode();
+                userObj.Password = otp;
+
+                _dBRepository.Update(userObj);
+
+                _passwordResetServices.SendPasswordSetLink(userObj, false);
+
+                return true;
+            }
+            else
+            {
+                return NotFound();
+            }
         }
 
     }
