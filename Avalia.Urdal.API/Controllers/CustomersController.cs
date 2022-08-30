@@ -51,23 +51,24 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
-        public ActionResult<List<Customer>> Get()
+        public async Task<IEnumerable<Customer>> Get()
         {
-            return _dBRepository.GetAll().OrderBy(x => x.Name).ToList();
+            var result = await _dBRepository.GetAll();
+            return result.OrderBy(x => x.Name).ToList();
         }
 
 
         [HttpGet]
         [Route("get_customer_default_address/{id}")]
-        public ActionResult<string> GetCustomerDefaultAddress(int id)
+        public async Task<ActionResult<string>> GetCustomerDefaultAddress(int id)
         {
             var addressString = string.Empty;
-            var customerObj = _dBRepository.GetSingle(x => x.Id == id);
+            var customerObj = await _dBRepository.GetSingle(x => x.Id == id);
             if (customerObj != null)
             {
                 if (string.IsNullOrEmpty(customerObj.Address))
                 {
-                    var customerAddresses = _customerAddressRepository.GetMultiple(x => x.Customer_Id == customerObj.Id);
+                    var customerAddresses = await _customerAddressRepository.GetMultiple(x => x.Customer_Id == customerObj.Id);
                     if (customerAddresses != null && customerAddresses.Count() > 0)
                     {
                         var defaultAddress = customerAddresses.FirstOrDefault(x => x.IsDefault != null && (bool)x.IsDefault);
@@ -96,15 +97,15 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("get_customers_with_default_address")]
-        public ActionResult<List<Customer>> GetCustomersWithDefaultAddress()
+        public async Task<IEnumerable<Customer>> GetCustomersWithDefaultAddress()
         {
-            var allCustomers = _dBRepository.GetMultiple(x => x.IsActive == true && (x.IsPrivateCustomer == true || x.IsCustomer == true));
-            var allCustomerAddresses = _customerAddressRepository.GetAll();
+            var allCustomers = await _dBRepository.GetMultiple(x => x.IsActive == true && (x.IsPrivateCustomer == true || x.IsCustomer == true));
+            var allCustomerAddresses = await _customerAddressRepository.GetAll();
             foreach(var customer in allCustomers)
             {
                 if (string.IsNullOrEmpty(customer.Address))
                 {
-                    var customerAddresses = allCustomerAddresses.FindAll(x => x.Customer_Id == customer.Id);
+                    var customerAddresses = allCustomerAddresses.Where(x => x.Customer_Id == customer.Id);
                     if (customerAddresses != null && customerAddresses.Count() > 0)
                     {
                         var defaultAddress = customerAddresses.FirstOrDefault(x => x.IsDefault != null && (bool)x.IsDefault);
@@ -126,11 +127,11 @@ namespace Avalia.Urdal.API.Controllers
 
 
         [HttpGet("{id}")]
-        public ActionResult<Customer> Get(
+        public async Task<ActionResult<Customer>> Get(
             [FromServices] ISharePointFolderServices sharePointFolderServices,
             int id)
         {
-            var obj = _dBRepository.GetSingle(x => x.Id == id);
+            var obj = await _dBRepository.GetSingle(x => x.Id == id);
             if (obj != null)
             {
                 if (string.IsNullOrEmpty(obj.SharePoint_Id))
@@ -158,13 +159,13 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("get_next_customer_number")]
-        public ActionResult<int> GetNextNumber()
+        public async Task<ActionResult<int>> GetNextNumber()
         {
-            return getNumber();
+            return await getNumber();
         }
 
         [HttpPost]
-        public ActionResult<Customer> Post(
+        public async Task<ActionResult<Customer>> Post(
             [FromServices] ISharePointFolderServices sharePointFolderServices,
             [FromServices] ICustomerService customerServices,
             Customer obj)
@@ -172,13 +173,13 @@ namespace Avalia.Urdal.API.Controllers
             //sync to sharepoint
             if (obj.Custom_Number == null || obj.Custom_Number == 0)
             {
-                obj.Custom_Number = getNumber();
+                obj.Custom_Number = await getNumber();
             }
 
             obj = sharePointFolderServices.SyncCustomerFolder(obj);
             // sync to integrations
             obj = _syncForIntegrations.On_CustomerCreate(obj);
-            var newObj = _dBRepository.Add(obj);
+            var newObj = await _dBRepository.Add(obj);
 
             customerServices.CreateMainAddressAndFacilityAddress(newObj);
 
@@ -187,7 +188,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("bulksave_for_1881lookup")]
-        public ActionResult<List<CustomerWithAddress>> BulkSaveFor1881(
+        public async Task<IEnumerable<CustomerWithAddress>> BulkSaveFor1881(
             [FromServices] ISharePointFolderServices sharePointFolderServices,
             [FromServices] ISyncForIntegrations syncForIntegrations,
             [FromServices] IDBRepository<CustomerAddress> customerAddressRepository,
@@ -202,7 +203,7 @@ namespace Avalia.Urdal.API.Controllers
                     //sync to sharepoint
                     if (item.Customer.Custom_Number == null || item.Customer.Custom_Number == 0)
                     {
-                        item.Customer.Custom_Number = getNumber();
+                        item.Customer.Custom_Number = await getNumber();
                     }
 
                     item.Customer = sharePointFolderServices.SyncCustomerFolder(item.Customer);
@@ -211,7 +212,7 @@ namespace Avalia.Urdal.API.Controllers
 
                     item.Customer.IsPrivateCustomer = item.Customer.IsCustomer == true ? false : item.Customer.IsPrivateCustomer;
 
-                    var customerObj = _dBRepository.Add(item.Customer);
+                    var customerObj = await _dBRepository.Add(item.Customer);
                     contactWithAddress.Customer = customerObj;
                     contactWithAddress.CustomerAddresses = new List<CustomerAddress>();
                     if (item.CustomerAddresses != null && item.CustomerAddresses.Count > 0)
@@ -219,7 +220,7 @@ namespace Avalia.Urdal.API.Controllers
                         foreach (var address in item.CustomerAddresses)
                         {
                             address.Customer_Id = customerObj.Id;
-                            var newAddress = customerAddressRepository.Add(address);
+                            var newAddress = await customerAddressRepository.Add(address);
                             // sync customer address to integrations
                             syncForIntegrations.On_CustomerAddressUpdate(item.Customer, newAddress);
                             contactWithAddress.CustomerAddresses.Add(newAddress);
@@ -233,22 +234,22 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPut("{id}")]
-        public ActionResult<Customer> Put(
+        public async Task<ActionResult<Customer>> Put(
             [FromServices] ISharePointFolderServices sharePointFolderServices,
             int id, [FromBody] Dictionary<string, object> parameters)
         {
-            var obj = _dBRepository.GetSingle(x => x.Id == id);
+            var obj = await _dBRepository.GetSingle(x => x.Id == id);
             if (obj != null)
             {
-                var newObj = _dBRepository.Update(obj, parameters);
+                var newObj = await _dBRepository.Update(obj, parameters);
 
                 if (newObj.Custom_Number == null || newObj.Custom_Number == 0)
                 {
-                    newObj.Custom_Number = getNumber();
+                    newObj.Custom_Number = await getNumber();
                 }
 
                 // sync customer address to customer's default address
-                var custoemrAddressObj = _customerAddressRepository.GetSingle(x => x.Customer_Id == newObj.Id && x.IsDefault == true);
+                var custoemrAddressObj = await _customerAddressRepository.GetSingle(x => x.Customer_Id == newObj.Id && x.IsDefault == true);
                 if (custoemrAddressObj != null)
                 {
                     custoemrAddressObj.Address1 = newObj.Address;
@@ -277,15 +278,15 @@ namespace Avalia.Urdal.API.Controllers
             return true;
         }
 
-        private void syncAllUnSyncedToPO()
+        private async Task syncAllUnSyncedToPO()
         {
-            var contacts = _dBRepository.GetMultiple(x => string.IsNullOrEmpty(x.External_Id));
+            var contacts = await _dBRepository.GetMultiple(x => string.IsNullOrEmpty(x.External_Id));
             foreach (var obj in contacts)
             {
                 try
                 {
                     var newObj = _syncForIntegrations.On_CustomerCreate(obj);
-                    _dBRepository.Update(newObj, new Dictionary<string, object>());
+                    await _dBRepository.Update(newObj, new Dictionary<string, object>());
                 }
                 catch (Exception ex)
                 {
@@ -295,9 +296,9 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpDelete("{id}")]
-        public ActionResult<bool> Delete(int id)
+        public async Task<ActionResult<bool>> Delete(int id)
         {
-            var obj = _dBRepository.GetSingle(x => x.Id == id);
+            var obj = await _dBRepository.GetSingle(x => x.Id == id);
             if (obj != null)
             {
                 if (!canDeleteCustomer(obj))
@@ -306,7 +307,7 @@ namespace Avalia.Urdal.API.Controllers
                 }
 
                 _syncForIntegrations.On_CustomerDelete(obj);
-                return _dBRepository.Delete(obj);
+                return await _dBRepository.Delete(obj);
             }
             else
             {
@@ -316,18 +317,18 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpDelete]
         [Route("delete_multiple")]
-        public ActionResult<bool> DeleteMultiple(MultipleIntIds ids)
+        public async Task<ActionResult<bool>> DeleteMultiple(MultipleIntIds ids)
         {
             if (ids != null && ids.ids != null)
             {
-                var customers = _dBRepository.GetMultiple(x => ids.ids.Contains(x.Id));
+                var customers = await _dBRepository.GetMultiple(x => ids.ids.Contains(x.Id));
                 foreach (var obj in customers)
                 {
                     if (!canDeleteCustomer(obj))
                     {
                         throw new Exception("Customer is in use!");
                     }
-                    _dBRepository.Delete(obj);
+                    await _dBRepository.Delete(obj);
                 }
                 _syncForIntegrations.On_CustomerDelete(customers);
                 return true;
@@ -340,7 +341,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("export")]
-        public ActionResult<string> Export([FromServices] ICustomerService customerServices, MultipleIntIds ids)
+        public async  ActionResult<string> Export([FromServices] ICustomerService customerServices, MultipleIntIds ids)
         {
             string filePath = customerServices.ExportCustomers(ids.ids);
             return Path.GetFileName(filePath);
@@ -415,12 +416,12 @@ namespace Avalia.Urdal.API.Controllers
             return true;
         }
 
-        private int getNumber()
+        private async Task<int> getNumber()
         {
             int numStarts = 200000;
             int maxNumber = 0;
-            var allRecords = _dBRepository.GetAll();
-            if (allRecords != null && allRecords.Count > 0)
+            var allRecords = await _dBRepository.GetAll();
+            if (allRecords != null && allRecords.Count() > 0)
             {
                 var lastRecord = allRecords.OrderByDescending(x => x.Custom_Number).FirstOrDefault();
                 maxNumber = lastRecord.Custom_Number ?? 0;

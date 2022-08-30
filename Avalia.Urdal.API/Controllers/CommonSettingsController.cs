@@ -35,9 +35,9 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet("{id}")]
-        public ActionResult<CommonSetting> Get(int id)
+        public async Task<ActionResult<CommonSetting>> Get(int id)
         {
-            var obj = _commonManipulations.GetSingle(x => x.Id == id);
+            var obj = await _commonManipulations.GetSingle(x => x.Id == id);
             if (obj != null)
             {
                 if (string.IsNullOrEmpty(obj.Company_Day_Start_Time))
@@ -61,9 +61,9 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
-        public ActionResult<CommonSetting> Post(CommonSetting obj)
+        public async Task<ActionResult<CommonSetting>> Post(CommonSetting obj)
         {
-            var existingObj = _commonManipulations.GetSingle(x => x.Id != 0);
+            var existingObj = await _commonManipulations.GetSingle(x => x.Id != 0);
             if(existingObj == null)
             {
                 if (string.IsNullOrEmpty(obj.Company_Day_Start_Time))
@@ -75,7 +75,7 @@ namespace Avalia.Urdal.API.Controllers
                     obj.Company_Day_End_Time = "15:00";
                 }
                 obj.HasProjectModule = false;
-                return _commonManipulations.Add(obj);
+                return await _commonManipulations.Add(obj);
             }
             else
             {
@@ -89,7 +89,7 @@ namespace Avalia.Urdal.API.Controllers
                     obj.Company_Day_End_Time = "15:00";
                 }
                 obj.HasProjectModule = existingObj.HasProjectModule;
-                return _commonManipulations.Update(obj);
+                return await _commonManipulations.Update(obj);
             }
         }
 

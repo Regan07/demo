@@ -58,9 +58,9 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet("{id}")]
-        public ActionResult<CCSheet> Get(int id)
+        public async Task<ActionResult<CCSheet>> Get(int id)
         {
-            var obj = _commonManipulations.GetSingle(x => x.Id == id);
+            var obj = await _commonManipulations.GetSingle(x => x.Id == id);
             if (obj != null)
             {
                 return obj;
@@ -73,18 +73,18 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("get_ccsheet/{id}")]
-        public ActionResult<CCSheetWrapper> GetCCSheet(int id, bool get_for_counting = false)//sheet id
+        public async Task<ActionResult<CCSheetWrapper>> GetCCSheet(int id, bool get_for_counting = false)//sheet id
         {
             var obj = _ccServices.GetSheetStocks(id);
             //if already counted once and coming to count again, change the status to recount
             if (get_for_counting && obj.EditCount == 1)
             {
                 obj.Status = Constants.CCSHEET_STATE_RECOUNT;
-                var sheetObj = _commonManipulations.GetSingle(x => x.Id == id);
+                var sheetObj = await _commonManipulations.GetSingle(x => x.Id == id);
                 if(sheetObj != null)
                 {
                     sheetObj.Status = Constants.CCSHEET_STATE_RECOUNT;
-                    _commonManipulations.Update(sheetObj);
+                    await _commonManipulations.Update(sheetObj);
                 }
             }
             return obj;
@@ -156,18 +156,18 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("save_counted/{id}")]
-        public ActionResult<CCSheetSaveCountedModel> SaveCounted([FromServices] IDBRepository<CCSheetItem> ccItemsManipulations, int id, float? count)
+        public async Task<ActionResult<CCSheetSaveCountedModel>> SaveCounted([FromServices] IDBRepository<CCSheetItem> ccItemsManipulations, int id, float? count)
         {
             
-            var obj = ccItemsManipulations.GetById(id);
+            var obj = await ccItemsManipulations.GetById(id);
             if (obj != null)
             {
                 obj.Counted = count;
-                var updatedObj = ccItemsManipulations.Update(obj, new Dictionary<string, object>());
+                var updatedObj = await ccItemsManipulations.Update(obj, new Dictionary<string, object>());
                 CCSheetSaveCountedModel result = new CCSheetSaveCountedModel();
                 result.CCSheetItem = updatedObj;
-                var anyNotCountedRecords = ccItemsManipulations.GetMultiple(x => x.CCSheetId == obj.CCSheetId && x.Counted == null);
-                if(anyNotCountedRecords != null && anyNotCountedRecords.Count > 0)
+                var anyNotCountedRecords = await ccItemsManipulations.GetMultiple(x => x.CCSheetId == obj.CCSheetId && x.Counted == null);
+                if(anyNotCountedRecords != null && anyNotCountedRecords.Count() > 0)
                 {
                     result.AllCounted = false;
                 }
@@ -186,10 +186,10 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("save_counted_pwa/{id}")]
-        public ActionResult<CCSheetItem> SaveCountedForPWA([FromServices] IDBRepository<CCSheetItem> ccItemsManipulations, 
+        public async Task<ActionResult<CCSheetItem>> SaveCountedForPWA([FromServices] IDBRepository<CCSheetItem> ccItemsManipulations, 
                 int id, float count, int isContinueCouting)
         {
-            var obj = ccItemsManipulations.GetSingle(x => x.Id == id);
+            var obj = await ccItemsManipulations.GetSingle(x => x.Id == id);
             if (obj != null)
             {
                 if (isContinueCouting == 1)
@@ -198,7 +198,7 @@ namespace Avalia.Urdal.API.Controllers
                     obj.Counted += count;
                 }
                 else obj.Counted = count;
-                var updatedObj = ccItemsManipulations.Update(obj, new Dictionary<string, object>());
+                var updatedObj = await ccItemsManipulations.Update(obj, new Dictionary<string, object>());
                 return updatedObj;
             }
             else
@@ -209,14 +209,14 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("create_adjustment_order/{id}")]
-        public ActionResult<CreateAdjustmentOrderModel> CreateAdjustmentOrder([FromServices] IDBRepository<CCSheetItem> ccItemsManipulation,
+        public async Task<ActionResult<CreateAdjustmentOrderModel>> CreateAdjustmentOrder([FromServices] IDBRepository<CCSheetItem> ccItemsManipulation,
             [FromServices] IDBRepository<Stock> stockManipulation,
             [FromServices] IDBRepository<Product> productManipulation,
             [FromServices] IDBRepository<WarehouseLocation> locationManipulation,
             int id)
         {
             CreateAdjustmentOrderModel createAdjustmentOrderModel = new CreateAdjustmentOrderModel();
-            var obj = _commonManipulations.GetSingle(x => x.Id == id);
+            var obj = await _commonManipulations.GetSingle(x => x.Id == id);
             if (obj != null)
             {
                 createAdjustmentOrderModel.CCSheetId = obj.Id;
@@ -231,10 +231,10 @@ namespace Avalia.Urdal.API.Controllers
                 createAdjustmentOrderModel.Order = order;
 
                 List<WarehouseOrderItemsModel> orderItems = new List<WarehouseOrderItemsModel>();
-                var allCcItems = ccItemsManipulation.GetMultiple(x => x.CCSheetId == obj.Id);
-                var allStocks = stockManipulation.GetAll();
-                var allProducts = productManipulation.GetAll();
-                var allLocations = locationManipulation.GetAll();
+                var allCcItems = await ccItemsManipulation.GetMultiple(x => x.CCSheetId == obj.Id);
+                var allStocks = await stockManipulation.GetAll();
+                var allProducts = await productManipulation.GetAll();
+                var allLocations = await locationManipulation.GetAll();
                 foreach (var item in allCcItems)
                 {
                     if (item.OnStock != item.Counted)
@@ -292,20 +292,20 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("save_adjustment_order")]
-        public ActionResult<WarehouseOrder> SaveAdjustmentOrder([FromServices] IStockServices stockServices, SaveAdjustmentOrderModel saveAdjustmentOrderModel)
+        public async Task<ActionResult<WarehouseOrder>> SaveAdjustmentOrder([FromServices] IStockServices stockServices, SaveAdjustmentOrderModel saveAdjustmentOrderModel)
         {
-            var obj = _commonManipulations.GetSingle(x => x.Id == saveAdjustmentOrderModel.CCSheetId);
+            var obj = await _commonManipulations.GetSingle(x => x.Id == saveAdjustmentOrderModel.CCSheetId);
             if (obj != null)
             {
-                saveAdjustmentOrderModel.Order.Number = GetOrderNumber();
-                var orderObj = _orderManipulations.Add(saveAdjustmentOrderModel.Order);
+                saveAdjustmentOrderModel.Order.Number = await GetOrderNumber();
+                var orderObj = await _orderManipulations.Add(saveAdjustmentOrderModel.Order);
                 if (orderObj != null)
                 {
                     stockServices.UpdateStockAndAddItems(orderObj.Id, saveAdjustmentOrderModel.OrderItems, false, false);
                     //increase edit count of cc sheet obj
                     obj.EditCount++;
                     obj.Status = Constants.CCSHEET_STATE_COMPLETED_AND_ADJUSTED;
-                    _commonManipulations.Update(obj, new Dictionary<string, object>());
+                    await _commonManipulations.Update(obj, new Dictionary<string, object>());
                 }
 
                 return orderObj;
@@ -318,13 +318,13 @@ namespace Avalia.Urdal.API.Controllers
 
 
         [HttpPut("{id}")]
-        public ActionResult<CCSheet> Put(int id, [FromBody] Dictionary<string, object> parameters)
+        public async Task<ActionResult<CCSheet>> Put(int id, [FromBody] Dictionary<string, object> parameters)
         {
-            var obj = _commonManipulations.GetSingle(x => x.Id == id);
+            var obj = await _commonManipulations.GetSingle(x => x.Id == id);
             if (obj != null)
             {
                 obj.ModifiedOn = DateTime.Now;
-                return _commonManipulations.Update(obj, parameters);
+                return await _commonManipulations.Update(obj, parameters);
             }
             else
             {
@@ -333,12 +333,12 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpDelete("{id}")]
-        public ActionResult<bool> Delete(int id)
+        public async Task<ActionResult<bool>> Delete(int id)
         {
-            var obj = _commonManipulations.GetSingle(x => x.Id == id);
+            var obj = await _commonManipulations.GetSingle(x => x.Id == id);
             if (obj != null)
             {
-                return _commonManipulations.Delete(obj);
+                return await _commonManipulations.Delete(obj);
             }
             else
             {
@@ -349,11 +349,11 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpDelete]
         [Route("delete_multiple")]
-        public ActionResult<bool> DeleteMultiple(MultipleIntIds ids)
+        public async Task<ActionResult<bool>> DeleteMultiple(MultipleIntIds ids)
         {
             if (ids != null && ids.ids != null)
             {
-                return _commonManipulations.DeleteMultiple(x => ids.ids.Contains(x.Id));
+                return await _commonManipulations.DeleteMultiple(x => ids.ids.Contains(x.Id));
             }
             else
             {
@@ -361,13 +361,13 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
-        private string GetOrderNumber()
+        private async Task<string> GetOrderNumber()
         {
             string number = string.Empty;
             var prefix = _configuration["OrderNumberPrefix"];
             int numStarts = 1000;
-            var allOffers = _orderManipulations.GetAll();
-            if (allOffers != null && allOffers.Count > 0)
+            var allOffers = await _orderManipulations.GetAll();
+            if (allOffers != null && allOffers.Count() > 0)
             {
                 List<int> numbersList = new List<int>();
                 foreach (var item in allOffers)

@@ -28,15 +28,15 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
-        public ActionResult<List<AirExtractAndSupply>> Get()
+        public async Task<IEnumerable<AirExtractAndSupply>> Get()
         {
-            return _dBRepository.GetAll();
+            return await _dBRepository.GetAll();
         }
 
         [HttpGet("{id}")]
-        public ActionResult<AirExtractAndSupply> Get(int id)
+        public async Task<ActionResult<AirExtractAndSupply>> Get(int id)
         {
-            var obj = _dBRepository.GetSingle(x => x.Id == id);
+            var obj = await _dBRepository.GetSingle(x => x.Id == id);
             if (obj != null)
             {
                 return obj;
@@ -59,18 +59,18 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("get_count/{equipment_Id}")]
-        public ActionResult<int> GetCount(int equipment_id)
+        public async Task<ActionResult<int>> GetCount(int equipment_id)
         {
-            var records = _dBRepository.GetMultiple(x => x.Equipment_Id == equipment_id);
-            return records.Count;
+            var records = await _dBRepository.GetMultiple(x => x.Equipment_Id == equipment_id);
+            return records.Count();
         }
 
         [HttpPost]
-        public ActionResult<AirExtractAndSupply> Post(AirExtractAndSupply obj)
+        public async Task<ActionResult<AirExtractAndSupply>> Post(AirExtractAndSupply obj)
         {
             if(obj.Qty != 0 && obj.Supplier_Id != null && obj.Supplier_Id != 0)
             {
-                var newObj = _dBRepository.Add(obj);
+                var newObj = await _dBRepository.Add(obj);
                 return newObj;
             }
             return null;
