@@ -41,71 +41,76 @@ namespace Avalia.Urdal.DAL
         }
 
 
-        public T Add(T obj)
+        public async Task<T> Add(T obj)
         {
-            _con.Insert(obj);
+            await _con.InsertAsync(obj);
             return obj;
         }
 
-        public List<T> AddMultiple(List<T> objs)
+        public async Task<List<T>> AddMultiple(List<T> objs)
         {
             List<T> result = new List<T>();
             foreach (var obj in objs)
             {
-                _con.Insert(obj);
+                await _con.InsertAsync(obj);
                 result.Add(obj);
             }
             return result;
         }
 
-        public bool Delete(T obj)
+        public async Task<bool> Delete(T obj)
         {
-            _con.Delete(obj);
+            await _con.DeleteAsync(obj);
             return true;
         }
 
-        public bool DeleteMultiple(Func<T, bool> condition)
+        public async Task<bool> DeleteMultiple(Func<T, bool> condition)
         {
-            var records = _con.Find<T>().Where(condition).ToList();
+            var records = await _con.FindAsync<T>();
+            records = records.Where(condition);
             foreach (var item in records)
             {
-                _con.Delete(item);
+                await _con.DeleteAsync(item);
             }
             return true;
         }
 
-        public T GetSingle(Func<T, bool> condition)
+        public async Task<T> GetSingle(Func<T, bool> condition)
         {
-            return _con.Find<T>().FirstOrDefault(condition);
+            var results = await _con.FindAsync<T>();
+            return results.FirstOrDefault(condition);
         }
 
-        public T GetSingle(string condition)
+        public async Task<T> GetSingle(string condition)
         {
-            return _con.Find<T>(statement => statement.Where($"{condition}")).FirstOrDefault();
+            var results = await _con.FindAsync<T>(statement => statement.Where($"{condition}"));
+            return results.FirstOrDefault();
         }
 
-        public T GetById(int id)
+        public async Task<T> GetById(int id)
         {
-            return _con.Find<T>(statement => statement.Where($"Id={id}")).FirstOrDefault();
+            var results = await _con.FindAsync<T>(statement => statement.Where($"Id={id}"));
+            return results.FirstOrDefault();
         }
 
-        public List<T> GetMultiple(Func<T, bool> condition)
+        public async Task<IEnumerable<T>> GetMultiple(Func<T, bool> condition)
         {
-            return _con.Find<T>().Where(condition).ToList();
+            var results = await _con.FindAsync<T>();
+            return results.Where(condition);
         }
 
-        public List<T> GetAll()
+        public async Task<IEnumerable<T>> GetAll()
         {
-            return _con.Find<T>().ToList();
+            return await _con.FindAsync<T>();
         }
 
-        public T Update(T obj)
+        public async Task<T> Update(T obj)
         {
-            _con.Update(obj);
+            await _con.UpdateAsync(obj);
             return obj;
         }
 
-        public T Update(T obj, Dictionary<string, object> parameters)
+        public async Task<T> Update(T obj, Dictionary<string, object> parameters)
         {
             if (parameters != null && parameters.Count > 0)
             {
@@ -139,11 +144,11 @@ namespace Avalia.Urdal.DAL
                 }
             }
 
-            _con.Update(obj);
+            await _con.UpdateAsync(obj);
             return obj;
         }
 
-        public List<T> UpdateMultiple(List<T> objs, Dictionary<string, object> parameters)
+        public async Task<List<T>> UpdateMultiple(List<T> objs, Dictionary<string, object> parameters)
         {
             List<T> result = new List<T>();
             foreach (var obj in objs)
@@ -177,7 +182,7 @@ namespace Avalia.Urdal.DAL
                         }
                     }
                 }
-                var updatedObj = _con.Update(obj);
+                var updatedObj = await _con.UpdateAsync(obj);
                 if (updatedObj)
                 {
                     result.Add(obj);

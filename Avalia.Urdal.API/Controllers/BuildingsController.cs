@@ -238,11 +238,11 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
-        public ActionResult<Building> Post(
+        public async Task<ActionResult<Building>> Post(
             [FromServices] ISharePointFolderServices sharePointFolderServices,
             Building obj)
         {
-            var newObj = _dBRepository.Add(obj);
+            var newObj = await _dBRepository.Add(obj);
             newObj = sharePointFolderServices.SyncBuildingFolder(newObj);
             return newObj;
         }

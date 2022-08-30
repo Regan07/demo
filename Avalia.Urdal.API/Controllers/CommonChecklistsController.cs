@@ -58,13 +58,13 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
-        public ActionResult<CommonChecklist> Post(
+        public async Task<ActionResult<CommonChecklist>> Post(
             [FromServices] IAuthServices authServices,
             CommonChecklist obj)
         {
             obj.Updated_On = DateTime.Now;
             obj.Updated_By = authServices.GetUserId();
-            var newObj = _dBRepository.Add(obj);
+            var newObj = await _dBRepository.Add(obj);
             return newObj;
         }
 
