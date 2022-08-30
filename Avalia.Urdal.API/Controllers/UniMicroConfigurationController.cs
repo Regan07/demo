@@ -35,7 +35,7 @@ namespace Avalia.Urdal.API.Controllers
 
 
         [HttpPost]
-        public async Task<ActionResult<UniMicroConfiguration>> Post(UniMicroConfiguration obj)
+        public async Task<ActionResult<UniMicroConfiguration>> Post(UniMicroConfiguration obj, string code)
         {
             var existingObj = await _commonManipulations.GetSingle(x => x.Id != 0);
             if (existingObj == null)

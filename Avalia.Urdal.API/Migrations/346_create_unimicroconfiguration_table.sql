@@ -3,6 +3,9 @@
 	[ClientId] [varchar](500) NULL,
 	[ClientSecret] varchar(250) NULL,
 	[APIUrl] [varchar](400) NULL,
+	[AccessToken] [varchar](400) NULL,
+	[RefreshToken] [varchar](400) NULL,
+	[ExpiresIn] int NOT NULL default 0
  CONSTRAINT [PK_UniMicroConfiguration] PRIMARY KEY CLUSTERED 
 (
 	[Id] ASC
