@@ -15,13 +15,14 @@ using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.API.Helpers;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using System.IO;
 using Avalia.Urdal.API.Services;
 using Microsoft.AspNetCore.Authorization;
 
 namespace Avalia.Urdal.API.Controllers
 {
-    [Authorize]
+    [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
     [ServiceFilter(typeof(WebVersionCheckingFilter))]
     [Route("api/[controller]")]
     [ApiController]

@@ -6,6 +6,7 @@ using Avalia.Urdal.API.Models;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Mvc;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
@@ -13,7 +14,7 @@ using ProcessDrive.Libs.PDOData.Models;
 namespace Avalia.Urdal.API.Controllers
 {
     [ServiceFilter(typeof(WebVersionCheckingFilter))]
-    [Authorize]
+    [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
     [Route("api/[controller]")]
     [ApiController]
     public class SalesAccountsController : ControllerBase

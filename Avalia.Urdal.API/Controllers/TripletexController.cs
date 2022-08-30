@@ -3,6 +3,7 @@ using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services;
 using Avalia.Urdal.API.Services.Interfaces;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.Interfaces;
@@ -42,7 +43,7 @@ namespace Avalia.Urdal.API.Controllers
             _configuration = configuration;
         }
 
-        [Authorize]
+        [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
         [HttpGet]
         [Route("print_all_events")]
         public ActionResult<bool> GetAllEvents(
@@ -54,7 +55,7 @@ namespace Avalia.Urdal.API.Controllers
             return true;
         }
 
-        [Authorize]
+        [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
         [HttpPost]
         [Route("subscribe_to_all_events")]
         public ActionResult<bool> SubscribeToAllEvents(
@@ -67,7 +68,7 @@ namespace Avalia.Urdal.API.Controllers
             return true;
         }
 
-        [Authorize]
+        [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
         [HttpDelete]
         [Route("delete_subscription/{id}")]
         public ActionResult<bool> DeleteSubscription(
@@ -78,7 +79,7 @@ namespace Avalia.Urdal.API.Controllers
             return true;
         }
 
-        [Authorize]
+        [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
         [HttpPost]
         [Route("sync_all_customers")]
         public ActionResult<bool> Sync_All_Customers(
@@ -93,7 +94,7 @@ namespace Avalia.Urdal.API.Controllers
             return true;
         }
 
-        [Authorize]
+        [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
         [HttpPost]
         [Route("sync_all_products")]
         public ActionResult<bool> Sync_All_Products([FromServices] ITripletexServices _tripletexServices)
@@ -102,7 +103,7 @@ namespace Avalia.Urdal.API.Controllers
             return true;
         }
 
-        [Authorize]
+        [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
         [HttpPost]
         [Route("sync_unsynced_productsto_tripletex")]
         public ActionResult<bool> Sync_UnSynced_Products([FromServices] ITripletexServices _tripletexServices)
@@ -111,7 +112,7 @@ namespace Avalia.Urdal.API.Controllers
             return true;
         }
 
-        [Authorize]
+        [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
         [HttpPost]
         [Route("sync_unsynced_customersto_tripletex")]
         public ActionResult<bool> Sync_UnSynced_Customers([FromServices] ITripletexServices _tripletexServices)
@@ -120,7 +121,7 @@ namespace Avalia.Urdal.API.Controllers
             return true;
         }
 
-        [Authorize]
+        [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
         [HttpPost]
         [Route("sync_all_orders")]
         public ActionResult<bool> Sync_All_Orders([FromServices] ITripletexServices _tripletexServices)
@@ -129,7 +130,7 @@ namespace Avalia.Urdal.API.Controllers
             return true;
         }
 
-        [Authorize]
+        [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
         [HttpPost]
         [Route("sync_all_units")]
         public ActionResult<bool> Sync_All_Units([FromServices] ITripletexServices _tripletexServices)
@@ -138,7 +139,7 @@ namespace Avalia.Urdal.API.Controllers
             return true;
         }
 
-        [Authorize]
+        [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
         [HttpPost]
         [Route("sync_all_projects")]
         public ActionResult<bool> SyncAllProjects([FromServices] ITripletexServices _tripletexServices)
@@ -147,7 +148,7 @@ namespace Avalia.Urdal.API.Controllers
             return true;
         }
 
-        [Authorize]
+        [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
         [HttpPost]
         [Route("sync_all_employees")]
         public ActionResult<bool> SyncAllEmployees([FromServices] ITripletexServices _tripletexServices)
@@ -411,7 +412,7 @@ namespace Avalia.Urdal.API.Controllers
         //    return true;
         //}
 
-        [Authorize]
+        [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
         [HttpGet]
         [Route("get_employees")]
         public ActionResult<List<TripletexEmployee>> GetEmployees([FromServices] ITripletexServices _tripletexServices)

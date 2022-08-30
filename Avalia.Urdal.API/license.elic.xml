@@ -17,8 +17,8 @@
         </Product>
     </Products>
     <Issuer>
-        <Name>e-iceblue</Name>
-        <Email>sales@e-iceblue.com</Email>
-        <Url>http://www.e-iceblue.com</Url>
+        <Name>[Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]-iceblue</Name>
+        <Email>sales@[Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]-iceblue.com</Email>
+        <Url>http://www.[Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]-iceblue.com</Url>
     </Issuer>
 </License>

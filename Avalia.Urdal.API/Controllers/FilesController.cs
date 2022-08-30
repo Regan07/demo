@@ -7,6 +7,7 @@ using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
 using Shark.PdfConvert;
@@ -55,7 +56,7 @@ namespace Avalia.Urdal.API.Controllers
             return Path.GetFileName(GeneratePdfReport(htmlContent));
         }
 
-        [Authorize]
+        [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
         [HttpPost]
         [Route("share")]
         public ActionResult<bool> Share([FromServices] ISmtpMailboxServices smtpMailboxServices, ShareAttachment share)

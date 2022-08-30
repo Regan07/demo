@@ -5,6 +5,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using AutoMapper;
 using Avalia.Urdal.API.Filters;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
@@ -21,7 +22,7 @@ using ProcessDrive.Libs.PDOData.Models;
 
 namespace Avalia.Urdal.API.Controllers
 {
-    [Authorize]
+    [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
     [ServiceFilter(typeof(WebVersionCheckingFilter))]
     [Route("api/[controller]")]
     [ApiController]
@@ -52,14 +53,14 @@ namespace Avalia.Urdal.API.Controllers
             _sharePointFolderServices = sharePointFolderServices;
         }
 
-        [Authorize]
+        [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
         [HttpGet]
         public ActionResult<List<User>> Get()
         {
             return _commonManipulations.GetAll().OrderBy(x => x.Name).ToList();
         }
 
-        [Authorize]
+        [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
         [HttpGet]
         [Route("get_order_employees/{order_id}")]
         public ActionResult<List<User>> GetOrderEmployees(
@@ -107,7 +108,7 @@ namespace Avalia.Urdal.API.Controllers
             return _commonManipulations.GetMultiple(x => orderUsers.Contains(x.Id));
         }
 
-        [Authorize]
+        [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
         [HttpPost]
         [Route("get_employees")]
         public ActionResult<List<EmployeeViewModel>> GetEmployees(
@@ -177,7 +178,7 @@ namespace Avalia.Urdal.API.Controllers
             return viewModels;
         }
 
-        /* [Authorize]
+        /* [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
          [HttpGet]
          [Route("get_by_department/{id}")]
          public ActionResult<List<User>> GetByDepartment(int id)//department Id
@@ -193,7 +194,7 @@ namespace Avalia.Urdal.API.Controllers
 
          }
          */
-        [Authorize]
+        [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
         [HttpGet("{id}")]
         public ActionResult<User> Get(int id)
         {
@@ -210,7 +211,7 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
-        [Authorize]
+        [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
         [HttpGet]
         [Route("get_current_user")]
         public ActionResult<User> GetCurrentUser()
@@ -281,7 +282,7 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
-        [Authorize]
+        [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
         [HttpPost]
         [Route("send_reset_password_link/{id}")]
         public ActionResult<bool> SendResetPasswordLink(int id)//user id
@@ -338,7 +339,7 @@ namespace Avalia.Urdal.API.Controllers
             return result;
         }
 
-        [Authorize]
+        [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
         [HttpPost]
         public ActionResult<User> Post(User obj)
         {
@@ -375,7 +376,7 @@ namespace Avalia.Urdal.API.Controllers
             return userObj;
         }
 
-        [Authorize]
+        [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
         [HttpPut("{id}")]
         public ActionResult<User> Put(int id, [FromBody] Dictionary<string, object> parameters)
         {
@@ -394,7 +395,7 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
-        [Authorize]
+        [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
         [HttpDelete("{id}")]
         public ActionResult<bool> Delete(int id)
         {
