@@ -6,6 +6,9 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using System.Threading.Tasks;
+using System.Net.Http;
+using System.Collections.Generic;
+using System;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -47,9 +50,32 @@ namespace Avalia.Urdal.API.Controllers
                 existingObj.APIUrl = obj.APIUrl;
                 existingObj.ClientId = obj.ClientId;
                 existingObj.ClientSecret = obj.ClientSecret;
-                await _commonManipulations.Update(existingObj);
+                existingObj = await _commonManipulations.Update(existingObj);
+            }
+            if (!string.IsNullOrEmpty(code))
+            {
+                existingObj = await GetAccessTokenFromCode(existingObj, code);
+                existingObj = await _commonManipulations.Update(existingObj);
             }
             return existingObj;
+        }
+
+        private async Task<UniMicroConfiguration> GetAccessTokenFromCode(UniMicroConfiguration model, string code)
+        {
+            var httpClient = new HttpClient();
+
+            var pairs = new List<KeyValuePair<string, string>>
+            {
+                new KeyValuePair<string, string>("client_id", model.ClientId),
+                new KeyValuePair<string, string>("code", code),
+                new KeyValuePair<string, string>("grant_type", "authorization_code"),
+                new KeyValuePair<string, string>("client_secret", model.ClientSecret),
+                new KeyValuePair<string, string>("redirect_uri", "http://localhost:8080/unimicro_login")
+            };
+
+            var content = new FormUrlEncodedContent(pairs);
+            var result = await httpClient.PostAsync(new Uri("https://test-login.softrig.com/connect/token"), content);
+            return model;
         }
 
     }
