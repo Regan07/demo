@@ -34,12 +34,15 @@ namespace Avalia.Urdal.API.Controllers
     {
         private readonly IConfiguration _configuration;
         private readonly ISecondarySharePointGraphServices _sharePointGraphServices;
+        private readonly IAdminDBRepository<SystemUser> _systemUsersRepository;
 
         public AuthController(IConfiguration configuration,
-            ISecondarySharePointGraphServices sharePointGraphServices)
+            ISecondarySharePointGraphServices sharePointGraphServices,
+            IAdminDBRepository<SystemUser> systemUsersRepository)
         {
             _configuration = configuration;
             _sharePointGraphServices = sharePointGraphServices;
+            _systemUsersRepository = systemUsersRepository;
         }
 
         [HttpGet]
@@ -87,14 +90,11 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         public ActionResult Post(
             [FromServices] IAdminDBRepository<Tenant> adminDBRepository,
-            [FromServices] IAdminDBRepository<SystemUser> systemUsersRepository,
             [FromServices] IHolidayAPIConfiguration holidayAPIConfiguration,
             [FromServices] IGraphAPIConfiguration graphAPIConfiguration,
             LoginModel login)
         {
 
-            string superAdminUsername = "superadmin";
-            string superAdminPassword = "Admin123!";
             int superAdminId = -100;
             if (ModelState.IsValid)
             {
@@ -105,6 +105,7 @@ namespace Avalia.Urdal.API.Controllers
                 string dbName = "Urdal";//default for now
                 string domain = string.Empty;
                 var sharePointConfigDone = false;
+                bool isSharePointUser = false;
 
                 if (!string.IsNullOrEmpty(login.UserName) && !string.IsNullOrEmpty(login.Password))
                 {
@@ -126,12 +127,12 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         //password login
                         string encryptedPassword = EncryptDecryptHelper.Encrypt(login.Password);
-                        var systemUser = systemUsersRepository.GetSingle(x => x.UserName != null &&  x.UserName.Trim() == login.UserName.Trim() && x.Password == encryptedPassword);
+                        var systemUser = _systemUsersRepository.GetSingle(x => x.UserName != null &&  x.UserName.Trim() == login.UserName.Trim() && x.Password == encryptedPassword);
                         if (systemUser != null && !string.IsNullOrEmpty(systemUser.Tenants))
                         {
-                            var listOfDomains = JsonConvert.DeserializeObject<List<string>>(systemUser.Tenants);
                             string customerDomain = string.Empty;
-                            if(listOfDomains != null && listOfDomains.Count > 0)
+                            var listOfDomains = JsonConvert.DeserializeObject<List<string>>(systemUser.Tenants);
+                            if (listOfDomains != null && listOfDomains.Count > 0)
                             {
                                 string ownDomain = systemUser.UserName.Split("@")[1];
 
@@ -225,6 +226,20 @@ namespace Avalia.Urdal.API.Controllers
                         throw new Exception($"Domain '{customerDomain}' is not allowed, please use your organization's domain.");
                     }
 
+                    var systemUser = _systemUsersRepository.GetSingle(x => x.UserName != null && x.UserName.Trim() == login.UserName.Trim());
+                    if(systemUser != null)
+                    {
+                        var listOfDomains = JsonConvert.DeserializeObject<List<string>>(systemUser.Tenants);
+                        if (listOfDomains != null && listOfDomains.Count > 0)
+                        {
+                            customerDomain = listOfDomains.FirstOrDefault(x => x.ToLower() == customerDomain.ToLower());
+                            if (string.IsNullOrEmpty(customerDomain))
+                            {
+                                customerDomain = listOfDomains.FirstOrDefault();
+                            }
+                        }
+                    }
+
                     var tenant = adminDBRepository.GetSingle(x => x.CustomerDomain.ToLower() == customerDomain.ToLower());
                     if(tenant == null)
                     {
@@ -288,7 +303,12 @@ namespace Avalia.Urdal.API.Controllers
                             user.Initial = CommonHelper.GetInitialFromName(user.Name);
                             user.Is_Active = true;
                             user = _commonManipulations.Add(user);
+
+                            //need to make sure systemuser
+                            makeSureSystemUserForNewSharePointUser(user, customerDomain);
                         }
+
+                        isSharePointUser = true;
                     }
                 }
 
@@ -342,6 +362,7 @@ namespace Avalia.Urdal.API.Controllers
                     new Claim(Constants.FROM_PWA, login.FromPwa.ToString()),
                     new Claim(Constants.DOMAIN, domain),
                     new Claim(Constants.DBNAME, dbName),
+                    new Claim(Constants.IS_SHAREPOINT_USER, isSharePointUser.ToString()),
                     new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
                 };
 
@@ -393,12 +414,16 @@ namespace Avalia.Urdal.API.Controllers
                     commonSetting,
                     modules,
                     isSuperAdmin,
+                    isSharePointUser,
                     sharePointConfigDone,
                     permissions
                 });
             }
             return BadRequest();
         }
+
+        [HttpPost]
+        [Route("")]
 
         private string getCustomerDomain(string accessToken, string userEmail)
         {
@@ -417,6 +442,22 @@ namespace Avalia.Urdal.API.Controllers
                 customerDomain = userEmail.Split("@")[1];
             }
             return customerDomain;
+        }
+
+        private SystemUser makeSureSystemUserForNewSharePointUser(User user, string customerDomain)
+        {
+            var systemUser = _systemUsersRepository.GetSingle(x => x.UserName == user.UserName);
+            if(systemUser == null)
+            {
+                systemUser = new SystemUser();
+                systemUser.UserName = user.UserName;
+                systemUser.Email = user.Email;
+                systemUser.AuthenticationMethod = Constants.AUTH_METHOD_SHAREPOINT_LOGIN;
+                systemUser.IsSharePointUser = true;
+                systemUser.Tenants = JsonConvert.SerializeObject(new List<string> { customerDomain });
+                systemUser = _systemUsersRepository.Add(systemUser);
+            }
+            return systemUser;
         }
 
         private void MakeSureSharePointCreds(
