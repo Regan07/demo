@@ -1,4 +1,5 @@
-﻿using AutoMapper;
+﻿using Microsoft.AspNetCore.Authentication.JwtBearer;
+using AutoMapper;
 using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
@@ -17,7 +18,7 @@ using System.Linq;
 
 namespace Avalia.Urdal.API.Controllers
 {
-    [Authorize]
+    [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
     [ServiceFilter(typeof(WebVersionCheckingFilter))]
     [Route("api/[controller]")]
     [ApiController]

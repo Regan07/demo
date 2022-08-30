@@ -10,6 +10,7 @@ using Avalia.Urdal.API.Services.DashbaordCalender;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Avalia.Urdal.DTO;
 using Avalia.Urdal.DTO.Charts;
 using Avalia.Urdal.DTO.DashbaordCalender;
@@ -20,7 +21,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Avalia.Urdal.API.Controllers
 {
-    [Authorize]
+    [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
     [ServiceFilter(typeof(WebVersionCheckingFilter))]
     [Route("api/[controller]")]
     [ApiController]

@@ -6,6 +6,7 @@ using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
 using Avalia.Urdal.DTO.UserAccess;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using System;
@@ -16,7 +17,7 @@ using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
 {
-    [Authorize]
+    [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
     [Route("api/[controller]")]
     [ApiController]
     [ServiceFilter(typeof(WebVersionCheckingFilter))]

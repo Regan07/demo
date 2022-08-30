@@ -7,6 +7,7 @@ using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Avalia.Urdal.API.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
@@ -15,7 +16,7 @@ using Avalia.Urdal.API.Filters;
 
 namespace Avalia.Urdal.API.Controllers
 {
-    [Authorize]
+    [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
     [ServiceFilter(typeof(WebVersionCheckingFilter))]
     [Route("api/[controller]")]
     [ApiController]
@@ -75,7 +76,7 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
-        [Authorize]
+        [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
         [HttpPost]
         public ActionResult<SharePointSetting> Post(SharePointSetting sharePointSetting)
         {
@@ -111,7 +112,7 @@ namespace Avalia.Urdal.API.Controllers
             }
             return obj;
         }
-        [Authorize]
+        [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
         [HttpDelete("{id}")]
         public ActionResult<bool> Delete(int id)
         {
@@ -127,7 +128,7 @@ namespace Avalia.Urdal.API.Controllers
             }
            
         }
-        [Authorize]
+        [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
         [HttpPost]
         [Route("get_lists")]
         public ActionResult<List<SharePointIdAndNameModel>> GetLists(
@@ -138,7 +139,7 @@ namespace Avalia.Urdal.API.Controllers
             return sharePointServices.GetLists(accessToken, sharePointSetting.SiteId);
         }
 
-        [Authorize]
+        [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
         [HttpPost]
         [Route("get_root_folders")]
         public ActionResult<SharePointRootFoldersAndContentTypes> GetRoot(
@@ -155,7 +156,7 @@ namespace Avalia.Urdal.API.Controllers
             return result;
         }
 
-        [Authorize]
+        [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
         [HttpPost]
         [Route("get_children_folders_and_fields")]
         public ActionResult<SharePointFoldersAndFields> GetChildren(

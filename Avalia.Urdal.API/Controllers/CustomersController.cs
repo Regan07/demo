@@ -14,12 +14,13 @@ using Microsoft.AspNetCore.Authorization;
 using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Services.Customers;
 using Avalia.Urdal.API.Helpers;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using System.IO;
 using System.Net.Http.Headers;
 
 namespace Avalia.Urdal.API.Controllers
 {
-    [Authorize]
+    [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
     [ServiceFilter(typeof(WebVersionCheckingFilter))]
     [Route("api/[controller]")]
     [ApiController]
