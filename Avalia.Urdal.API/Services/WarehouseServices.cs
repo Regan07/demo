@@ -67,18 +67,18 @@ namespace Avalia.Urdal.API.Services
             _smtpConfiguration = smtpConfiguration;
         }
 
-        public string ExportWarehouseLocations(List<WarehouseLocation> locations)
+        public async Task<string> ExportWarehouseLocations(List<WarehouseLocation> locations)
         {
-            return ConstructLocationsXlsx(locations);
+            return await ConstructLocationsXlsx(locations);
         }
 
-        public bool ImportLocations(string filePath)
+        public async Task<bool> ImportLocations(string filePath)
         {
-            List<WarehouseLocation> locations = ExtractDataFromXlsxForLocation(filePath);
-            return SaveImportedLocations(locations);
+            List<WarehouseLocation> locations = await ExtractDataFromXlsxForLocation(filePath);
+            return await SaveImportedLocations(locations);
         }
 
-        private bool SaveImportedLocations(List<WarehouseLocation> locations)
+        private async Task<bool> SaveImportedLocations(List<WarehouseLocation> locations)
         {
             if (locations != null && locations.Count > 0)
             {
@@ -86,20 +86,20 @@ namespace Avalia.Urdal.API.Services
                 {
                     if (item.Id != 0)
                     {
-                        _locationManipulations.Update(item);
+                        await _locationManipulations.Update(item);
                     } else
                     {
-                        _locationManipulations.Add(item);
+                        await _locationManipulations.Add(item);
                     }
                 }
             }
             return true;
         }
 
-        private List<WarehouseLocation> ExtractDataFromXlsxForLocation(string filePath)
+        private async Task<List<WarehouseLocation>> ExtractDataFromXlsxForLocation(string filePath)
         {
             List<WarehouseLocation> locations = new List<WarehouseLocation>();
-            var getAllWarehouse = _warehouseManipulations.GetAll();
+            var getAllWarehouse = await _warehouseManipulations.GetAll();
             FileInfo file = new FileInfo(filePath);
             using (ExcelPackage package = new ExcelPackage(file))
             {
@@ -155,13 +155,13 @@ namespace Avalia.Urdal.API.Services
             return locations;
         }
 
-        public string GetOrderNumber()
+        public async Task<string> GetOrderNumber()
         {
             string number = string.Empty;
             var prefix = _configuration["OrderNumberPrefix"];
             int numStarts = 1000;
-            var allOrders = _warehouseOrderManipulations.GetAll();
-            if (allOrders != null && allOrders.Count > 0)
+            var allOrders = await _warehouseOrderManipulations.GetAll();
+            if (allOrders != null && allOrders.Count() > 0)
             {
                 List<int> numbersList = new List<int>();
                 foreach (var item in allOrders)
@@ -188,9 +188,9 @@ namespace Avalia.Urdal.API.Services
 
         }
 
-        private string ConstructLocationsXlsx(List<WarehouseLocation> locations)
+        private async Task<string> ConstructLocationsXlsx(List<WarehouseLocation> locations)
         {
-            var getWarehouse = _warehouseManipulations.GetAll();
+            var getWarehouse = await _warehouseManipulations.GetAll();
 
             string tempDir = CommonHelper.GetTempFolderPath();
             string filePath = tempDir + "Warehouse_Locations_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
@@ -216,7 +216,7 @@ namespace Avalia.Urdal.API.Services
                 for (int i = 0; i < locations.Count; i++)
                 {
                     row++;
-                    var getWarehouseName = getWarehouse.Find(x => x.Id == locations[i].WarehouseId);
+                    var getWarehouseName = getWarehouse.ToList().Find(x => x.Id == locations[i].WarehouseId);
                     worksheet.Cells[$"A{row}"].Value = locations[i].Id;
                     worksheet.Cells[$"B{row}"].Value = locations[i].Name;
                     worksheet.Cells[$"C{row}"].Value = getWarehouseName != null ? getWarehouseName.Name : string.Empty;
@@ -228,21 +228,22 @@ namespace Avalia.Urdal.API.Services
             return filePath;
         }
 
-        public void SendMailToSuppliersOnBulkSupplierOrderCreation(List<WarehouseOrder> orders, List<WarehouseOrderItem> warehouseOrderItems)
+        public async void SendMailToSuppliersOnBulkSupplierOrderCreation(List<WarehouseOrder> orders, List<WarehouseOrderItem> warehouseOrderItems)
         {
             if (orders != null && orders.Count > 0)
             {
-                var commonSettingObj = _commonSettingManipulations.GetAll().FirstOrDefault();
+                var obj = await _commonSettingManipulations.GetAll();;
+                var commonSettingObj = obj.FirstOrDefault();
                 if (commonSettingObj == null)
                 {
                     commonSettingObj = new CommonSetting();
                 }
-                var allCustomers = _customerManipulations.GetAll();
-                var allProductSuppliers = _productSuppliersRepository.GetAll();
-                var allProducts = _productsRepository.GetAll();
-                var allUnitMatrices = _unitMatrixManipulations.GetAll();
-                var allUnits = _unitsRepository.GetAll();
-                var allCurrencies = _currencyListManipulations.GetAll();
+                var allCustomers = await _customerManipulations.GetAll();
+                var allProductSuppliers = await _productSuppliersRepository.GetAll();
+                var allProducts = await _productsRepository.GetAll();
+                var allUnitMatrices = await _unitMatrixManipulations.GetAll();
+                var allUnits = await _unitsRepository.GetAll();
+                var allCurrencies = await _currencyListManipulations.GetAll();
 
                 var templateFilePath = Path.Combine(_hostingEnvironment.WebRootPath, "SupplierOrderReportTemplates", "SupplierOrderReport.txt");
                 foreach (var order in orders)
@@ -285,7 +286,7 @@ namespace Avalia.Urdal.API.Services
                             placeholdersTobeReplaced.Add("{setting_post_address}", commonSettingObj.Post_Address);
                             placeholdersTobeReplaced.Add("{payload_supplier_name}", customerObj.Name);
 
-                            var supplierAddressObj = _customerAddressRepository.GetSingle(x => x.Customer_Id == customerObj.Id && x.IsMain != null && (bool)x.IsMain);
+                            var supplierAddressObj = await _customerAddressRepository.GetSingle(x => x.Customer_Id == customerObj.Id && x.IsMain != null && (bool)x.IsMain);
                             if (supplierAddressObj == null)
                             {
                                 supplierAddressObj = new CustomerAddress();
