@@ -8,12 +8,12 @@ namespace Avalia.Urdal.API.Services.Interfaces
 {
     public interface ISecondarySharePointGraphServices
     {
-        SharePointSiteModel GetSiteId(string accessToken, string baseUrl, string siteUrl);
-        Microsoft.Graph.User GetCurrentUser(string accessToken);
-        List<SharePointDomain> GetDomains(string accessToken);
-        void GetCurrentUserMemberOf(string accessToken);
-        List<SharePointIdAndNameModel> GetLists(string accessToken, string _siteId);
-        List<SharePointFolder> GetRootFolders(string accessToken, string _siteId, string _listId);
-        List<SharePointField> GetAllFields(string accessToken, string _siteId, string _listId);//incomplete
+        Task<SharePointSiteModel> GetSiteId(string accessToken, string baseUrl, string siteUrl);
+        Task<Microsoft.Graph.User> GetCurrentUser(string accessToken);
+        Task<List<SharePointDomain>> GetDomains(string accessToken);
+        Task GetCurrentUserMemberOf(string accessToken);
+        Task<List<SharePointIdAndNameModel>> GetLists(string accessToken, string _siteId);
+        Task<List<SharePointFolder>> GetRootFolders(string accessToken, string _siteId, string _listId);
+        Task<List<SharePointField>> GetAllFields(string accessToken, string _siteId, string _listId);//incomplete
     }
 }
