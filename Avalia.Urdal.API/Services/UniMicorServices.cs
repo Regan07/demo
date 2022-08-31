@@ -18,6 +18,7 @@ using System.Net.Http;
 using System.Runtime.Serialization.Json;
 using System.Text;
 using System.Threading;
+using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -80,7 +81,7 @@ namespace Avalia.Urdal.API.Services
             _invoiceItemsRepository = invoiceItemsRepository;
             _logger = logger;
 
-            tripletexConfiguration = await _tripletexSettingRepository.GetSingle(x => x.Id != 0);
+            tripletexConfiguration = _tripletexSettingRepository.GetSingle(x => x.Id != 0).Result;
         }
 
         public UniMicorServices(
@@ -108,7 +109,7 @@ namespace Avalia.Urdal.API.Services
             _invoiceItemsRepository = new DBRepository<InvoiceItem>(_configuration, dbName);
 
 
-            tripletexConfiguration = await _tripletexSettingRepository.GetSingle(x => x.Id != 0);
+            tripletexConfiguration = _tripletexSettingRepository.GetSingle(x => x.Id != 0).Result;
         }
 
         private string returnSessionToken()
@@ -284,10 +285,10 @@ namespace Avalia.Urdal.API.Services
 
         #region Customer
 
-        public TripletexCustomer SyncCustomer(Customer customer)
+        public async Task<TripletexCustomer> SyncCustomer(Customer customer)
         {
             string _sessionToken = returnSessionToken();
-            var tripletexCustomer = mapCustomerToUniMicroCustomer(customer);
+            var tripletexCustomer = await mapCustomerToUniMicroCustomer(customer);
             string response = string.Empty;
             string url = tripletexConfiguration.Api_Url + "/customer";
 
@@ -311,7 +312,7 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        private async TripletexCustomer mapCustomerToUniMicroCustomer(Customer customer)
+        private async Task<TripletexCustomer> mapCustomerToUniMicroCustomer(Customer customer)
         {
             TripletexCustomer tripletexCustomer = new TripletexCustomer();
             if (!string.IsNullOrEmpty(customer.Tripletex_Id))

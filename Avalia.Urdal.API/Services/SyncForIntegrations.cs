@@ -102,7 +102,7 @@ namespace Avalia.Urdal.API.Services
                 }
                 if (_enabledIntegrations.Contains(Integrations.UNIMICRO))
                 {
-                    var newContactObj = _uniMicroServices.SyncCustomer(customer);
+                    var newContactObj = await _uniMicroServices.SyncCustomer(customer);
                     if (newContactObj != null)
                     {
                         customer.Tripletex_Id = newContactObj.id.ToString();
@@ -143,12 +143,12 @@ namespace Avalia.Urdal.API.Services
 
                 if (_enabledIntegrations.Contains(Integrations.UNIMICRO))
                 {
-                    var customerObj = _uniMicroServices.SyncCustomer(customer);
+                    var customerObj = await _uniMicroServices.SyncCustomer(customer);
                     if (customerObj != null && string.IsNullOrEmpty(customer.Tripletex_Id))
                     {
                         customer.Tripletex_Id = customerObj.id.ToString();
                         customer.Tripletex_Url = customerObj.url;
-                        customer = _customersRepository.Update(customer);
+                        customer = await _customersRepository.Update(customer);
                     }
                 }
             }
