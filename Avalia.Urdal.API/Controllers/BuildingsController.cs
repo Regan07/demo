@@ -60,7 +60,7 @@ namespace Avalia.Urdal.API.Controllers
             var obj = await _dBRepository.GetSingle(x => x.Id == id);
             if (obj != null)
             {
-                obj = sharePointFolderServices.SyncBuildingFolder(obj);
+                obj = await sharePointFolderServices.SyncBuildingFolder(obj);
                 return obj;
             }
             else
@@ -164,27 +164,27 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("query")]
-        public ActionResult<dynamic> Query(
+        public async Task<ActionResult<dynamic>> Query(
             [FromServices] ITenantProvider tenantProvider,
             [FromServices] IPDOData<Building> pDOData, PDOQuery query)//, Query query
         {
-            var result = pDOData.Run(tenantProvider.GetDBName(), query);
+            var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), query));
             return result;
         }
 
         [HttpPost]
         [Route("query_history")]
-        public ActionResult<dynamic> QueryHistory(
+        public async Task<ActionResult<dynamic>> QueryHistory(
             [FromServices] ITenantProvider tenantProvider,
             [FromServices] IPDOData<BuildingHistory> pDOData, PDOQuery query)//, Query query
         {
-            var result = pDOData.Run(tenantProvider.GetDBName(), query);
+            var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), query));
             return result;
         }
 
         [HttpPost]
         [Route("paginate_filter")]
-        public ActionResult<PaginationResponse<BuildingPaginationModel>> PaginateAndFilter(
+        public async Task<ActionResult<PaginationResponse<BuildingPaginationModel>>> PaginateAndFilter(
             [FromServices] IDBProcedureRepository dBProcedureRepository,
             BuildingPaginationRequest paginationRequest)
         {
@@ -236,7 +236,8 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@zipfrom", paginationRequest.ZipFrom != null && paginationRequest.ZipFrom > 0 ? paginationRequest.ZipFrom : 0);
             parameters.Add("@zipto", paginationRequest.ZipTo != null && paginationRequest.ZipTo > 0 ? paginationRequest.ZipTo : 0);
 
-            productsPaginationResult.items = dBProcedureRepository.PaginateBuildings(parameters);
+            var items = await dBProcedureRepository.PaginateBuildings(parameters);
+            productsPaginationResult.items = items.ToList();
             productsPaginationResult.total = productsPaginationResult.items != null && productsPaginationResult.items.Count > 0 ? (int)productsPaginationResult.items.FirstOrDefault().Total : 0;
             return productsPaginationResult;
         }
@@ -247,7 +248,7 @@ namespace Avalia.Urdal.API.Controllers
             Building obj)
         {
             var newObj = await _dBRepository.Add(obj);
-            newObj = sharePointFolderServices.SyncBuildingFolder(newObj);
+            newObj = await sharePointFolderServices.SyncBuildingFolder(newObj);
             return newObj;
         }
 
@@ -273,11 +274,11 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] ISharePointFolderServices sharePointFolderServices,
             int id, [FromBody] Dictionary<string, object> parameters)
         {
-            var obj = _dBRepository.GetSingle(x => x.Id == id);
+            var obj = await _dBRepository.GetSingle(x => x.Id == id);
             if (obj != null)
             {
                 var newObj = await _dBRepository.Update(obj, parameters);
-                newObj = sharePointFolderServices.SyncBuildingFolder(newObj);
+                newObj = await sharePointFolderServices.SyncBuildingFolder(newObj);
                 return newObj;
             }
             else
