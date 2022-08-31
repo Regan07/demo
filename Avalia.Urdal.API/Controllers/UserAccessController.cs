@@ -53,12 +53,12 @@ namespace Avalia.Urdal.API.Controllers
             return _userAccessService.GetUserMenusFor_MobileWeb(language);
         }
         [HttpPost]
-        public ActionResult<ResultBase> Post(UserAccessRequest request)
+        public async Task<ActionResult<ResultBase>> Post(UserAccessRequest request)
         {
 
             try
             {
-                var _extingAllAccess = _userAccessDb.GetMultiple(x => x.RoleId==request.role_Id);
+                var _extingAllAccess = await _userAccessDb.GetMultiple(x => x.RoleId==request.role_Id);
                 foreach (var item in request.userAccess)
                 {
                     UserAccess userAccess = new UserAccess();
@@ -67,7 +67,7 @@ namespace Avalia.Urdal.API.Controllers
                     userAccess.Privilege = item.Privilege;
                     userAccess.WebPageId = item.WebPageId;
                     userAccess.RoleId = request.role_Id;
-                  var _webPage=    _extingAllAccess.Where(x => x.RoleId == request.role_Id && x.WebPageId == item.WebPageId).FirstOrDefault();
+                  var _webPage = _extingAllAccess.Where(x => x.RoleId == request.role_Id && x.WebPageId == item.WebPageId).FirstOrDefault();
                     if (_webPage == null)
                     {
                         if (item.Id == 0)//insert

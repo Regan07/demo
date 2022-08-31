@@ -65,7 +65,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("send/{id}")]
-        public ActionResult<bool> SendReport(
+        public async Task<ActionResult<bool>> SendReport(
             [FromServices] ISmtpMailboxServices smtpMailboxServices,
             [FromServices] IDBRepository<UniMicroSetting> integrationSettings,
             [FromServices] IDBRepository<UniMicroReport> externalReports,
@@ -75,7 +75,7 @@ namespace Avalia.Urdal.API.Controllers
             var records = _unimicroReportServices.GetUniMicroReport(id);
             var filePath = _unimicroReportServices.CreateXlsx(records);
             
-            var integrationSetting = integrationSettings.GetSingle(x => x.Id > 0);
+            var integrationSetting = await integrationSettings.GetSingle(x => x.Id > 0);
 
             List<AttachmentModel> attachments = new List<AttachmentModel>();
             AttachmentModel attachment = new AttachmentModel();
@@ -90,7 +90,7 @@ namespace Avalia.Urdal.API.Controllers
             MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, to, null, null, $"{_configuration["SystemName"]} Timerrapport", string.Empty, attachments);
 
             //update reportObj 
-            var reportObj = externalReports.GetSingle(x => x.Id == id);
+            var reportObj = await externalReports.GetSingle(x => x.Id == id);
             if (reportObj != null)
             {
                 reportObj.Sent_On = DateTime.Now;

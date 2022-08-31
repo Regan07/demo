@@ -190,7 +190,7 @@ namespace Avalia.Urdal.API.Controllers
             return true;
         }
 
-        private void syncProjectFromTripletex(Tenant tenant, TripletexProjectWithContact item)
+        private async void syncProjectFromTripletex(Tenant tenant, TripletexProjectWithContact item)
         {
             string connString = tenant.ConnectionString;
             string dbName = tenant.DBName;
@@ -198,7 +198,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<Customer> _customerRepository = new DBRepository<Customer>(_configuration, dbName);
             IDBRepository<Contact> _contactRepository = new DBRepository<Contact>(_configuration, dbName);
             IDBRepository<User> _usersRepository = new DBRepository<User>(_configuration, dbName);
-            var project = _projectsRepository.GetSingle(x => x.Tripletex_Id != null && x.Tripletex_Id == item.id.ToString());
+            var project = await _projectsRepository.GetSingle(x => x.Tripletex_Id != null && x.Tripletex_Id == item.id.ToString());
             if (project == null)
             {
                 project = new Project();
@@ -260,11 +260,11 @@ namespace Avalia.Urdal.API.Controllers
             if (project.Id == 0)
             {
                 project.Created_On = DateTime.Now;
-                _projectsRepository.Add(project);
+                await _projectsRepository.Add(project);
             }
             else
             {
-                _projectsRepository.Update(project);
+                await _projectsRepository.Update(project);
             }
         }
 
