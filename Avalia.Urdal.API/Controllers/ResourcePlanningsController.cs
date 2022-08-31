@@ -12,6 +12,7 @@ using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -44,14 +45,15 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("get_view")]
-        public ActionResult<List<ResourcePlanningViewModel>> GetView(
+        public async Task<ActionResult<List<ResourcePlanningViewModel>>> GetView(
             [FromServices] IDBRepository<User> usersRepository,
             ResourcePlanningFilter filter)
         {
             List<ResourcePlanningViewModel> resourcePlanningViewModels = new List<ResourcePlanningViewModel>();
-            var allOrderTypes = _orderTypesRepository.GetAll();
-            var validOrderTypeIdsForRC = allOrderTypes.FindAll(x => x.ExcludeFromResourceCalendar == false).Select(x => x.Id).ToList();
-            var allOrders = _ordersRepository.GetMultiple(x => (x.StartDate != null || x.EndDate != null) && validOrderTypeIdsForRC.Contains(x.Type_Id ?? 0));
+            var allOrderTypesEnumList = await _orderTypesRepository.GetAll();
+            var allOrderTypes = allOrderTypesEnumList.ToList();
+            var validOrderTypeIdsForRC = allOrderTypes.Where(x => x.ExcludeFromResourceCalendar == false).Select(x => x.Id).ToList();
+            var allOrders = await _ordersRepository.GetMultiple(x => (x.StartDate != null || x.EndDate != null) && validOrderTypeIdsForRC.Contains(x.Type_Id ?? 0));
             //var allCustomers = _customersRepository.GetAll();
 
             if (filter.Show_UnAssigned)
@@ -66,9 +68,11 @@ namespace Avalia.Urdal.API.Controllers
 
             allOrders = allOrders.Where(x => x.Status != Constants.CUSTOMER_ORDER_STATE_TO_BE_ASSIGNED).ToList();
 
-            var allPlans = _dBRepository.GetAll();
-            var allUsers = usersRepository.GetAll();
-            var allPlannedDates = _orderPlansRepository.GetMultiple(x => x.DateOn.Date >= filter.Start.Date && x.DateOn.Date <= filter.End.Date);
+            var allPlansEnumList = await _dBRepository.GetAll();
+            var allPlans = allPlansEnumList.ToList();
+            var allUsers = await usersRepository.GetAll();
+            var allPlannedDatesEnumList = await _orderPlansRepository.GetMultiple(x => x.DateOn.Date >= filter.Start.Date && x.DateOn.Date <= filter.End.Date);
+            var allPlannedDates = allPlannedDatesEnumList.ToList();
 
             List<Order> selectedOrders = new List<Order>();
 
@@ -147,7 +151,7 @@ namespace Avalia.Urdal.API.Controllers
                     if (order.OccurOnSpecificDays != null && (bool)order.OccurOnSpecificDays)
                     {
                         //it occurs on selected dates
-                        var viewModels = constructForSelectedDayOccurance(order, employees, allPlannedDates, allPlans, allOrderTypes);
+                        var viewModels = await constructForSelectedDayOccurance(order, employees, allPlannedDates, allPlans, allOrderTypes);
                         if (viewModels != null && viewModels.Count > 0)
                         {
                             resourcePlanningViewModels.AddRange(viewModels);
@@ -156,7 +160,7 @@ namespace Avalia.Urdal.API.Controllers
                     else
                     {
                         //it occurs on all dates
-                        var viewModels = constructForEveryDayOccurance(order, employees, allDates, allPlans, allOrderTypes);
+                        var viewModels = await constructForEveryDayOccurance(order, employees, allDates, allPlans, allOrderTypes);
                         if (viewModels != null && viewModels.Count > 0)
                         {
                             resourcePlanningViewModels.AddRange(viewModels);
@@ -171,13 +175,12 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("get_unassigned_orders")]
-        public ActionResult<List<Order>> GetUnassignedOrders(
-            ResourcePlanningFilter filter)
+        public async Task<ActionResult<List<Order>>> GetUnassignedOrders(ResourcePlanningFilter filter)
         {
 
-            var allOrderTypes = _orderTypesRepository.GetAll();
-            var validOrderTypeIdsForRC = allOrderTypes.FindAll(x => x.ExcludeFromResourceCalendar == false).Select(x => x.Id).ToList();
-            var allOrders = _ordersRepository.GetMultiple(x => (x.StartDate != null || x.EndDate != null) && validOrderTypeIdsForRC.Contains(x.Type_Id ?? 0));
+            var allOrderTypes = await _orderTypesRepository.GetAll();
+            var validOrderTypeIdsForRC = allOrderTypes.Where(x => x.ExcludeFromResourceCalendar == false).Select(x => x.Id).ToList();
+            var allOrders = await _ordersRepository.GetMultiple(x => (x.StartDate != null || x.EndDate != null) && validOrderTypeIdsForRC.Contains(x.Type_Id ?? 0));
 
             // var allOrders = _ordersRepository.GetMultiple(x => x.StartDate != null || x.EndDate != null);
             var unAssignedOrders = allOrders.Where(x => x.Status == Constants.CUSTOMER_ORDER_STATE_TO_BE_ASSIGNED).ToList();
@@ -333,7 +336,7 @@ namespace Avalia.Urdal.API.Controllers
             return resultModels;
         }
 
-        private List<ResourcePlanningViewModel> constructForEveryDayOccurance(Order order, List<User> users,
+        private async Task<List<ResourcePlanningViewModel>> constructForEveryDayOccurance(Order order, List<User> users,
             List<DateTime> allDates, List<ResourcePlanning> allResourcePlannings, List<OrderType> allOrderTyes)
         {
             List<ResourcePlanningViewModel> resourcePlanningViewModels = new List<ResourcePlanningViewModel>();
@@ -379,7 +382,7 @@ namespace Avalia.Urdal.API.Controllers
                             viewModel.EmployeeId = user.Id;
 
                             //add it in DB
-                            var newObj = _dBRepository.Add(viewModel);
+                            var newObj = await _dBRepository.Add(viewModel);
                             viewModel.Id = newObj.Id;
 
                             allResourcePlannings.Add(newObj);
@@ -417,7 +420,7 @@ namespace Avalia.Urdal.API.Controllers
             return resourcePlanningViewModels;
         }
 
-        private List<ResourcePlanningViewModel> constructForSelectedDayOccurance(Order order, List<User> users,
+        private async Task<List<ResourcePlanningViewModel>> constructForSelectedDayOccurance(Order order, List<User> users,
             List<OrderPlan> allPlannedDates, List<ResourcePlanning> allResourcePlannings, List<OrderType> allOrderTyes)
         {
             List<ResourcePlanningViewModel> resourcePlanningViewModels = new List<ResourcePlanningViewModel>();
@@ -442,7 +445,7 @@ namespace Avalia.Urdal.API.Controllers
                         viewModel.EmployeeId = userObj.Id;
 
                         //add it in DB
-                        var newObj = _dBRepository.Add(viewModel);
+                        var newObj = await _dBRepository.Add(viewModel);
                         viewModel.Id = newObj.Id;
 
                         // Add Order Responsible and Participants
@@ -488,11 +491,11 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
-        public ActionResult<ResourcePlaningSaveResult> Post(ResourcePlanningViewModel model)
+        public async Task<ActionResult<ResourcePlaningSaveResult>> Post(ResourcePlanningViewModel model)
         {
             ResourcePlaningSaveResult result = new ResourcePlaningSaveResult();
             //check if date falls between the order date
-            var orderObj = _ordersRepository.GetById(model.OrderId);
+            var orderObj = await _ordersRepository.GetById(model.OrderId);
             if (orderObj == null)
             {
                 return NotFound();
@@ -525,22 +528,22 @@ namespace Avalia.Urdal.API.Controllers
                 // update order start and end at
                 orderObj.StartAt = model.StartAt;
                 orderObj.EndAt = model.EndAt;
-                orderObj = _ordersRepository.Update(orderObj);
+                orderObj = await _ordersRepository.Update(orderObj);
             }
             ResourcePlanning obj;
             var resourcePlanning = _mapper.Map<ResourcePlanning>(model);
             if (resourcePlanning.Id == 0)
             {
-                obj = _dBRepository.Add(resourcePlanning);
+                obj = await _dBRepository.Add(resourcePlanning);
             }
             else
             {
-                obj = _dBRepository.Update(resourcePlanning);
+                obj = await _dBRepository.Update(resourcePlanning);
             }
 
             if (model.OrderPlanId != 0)
             {
-                var planObj = _orderPlansRepository.GetById(model.OrderPlanId);
+                var planObj = await _orderPlansRepository.GetById(model.OrderPlanId);
                 if (planObj != null)
                 {
                     planObj.DateOn = obj.DateOn;
@@ -556,23 +559,23 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("delete")]
-        public ActionResult<bool> Delete(ResourcePlanningViewModel model)
+        public async Task<ActionResult<bool>> Delete(ResourcePlanningViewModel model)
         {
-            var obj = _dBRepository.GetSingle(x => x.Id == model.Id);
+            var obj = await _dBRepository.GetSingle(x => x.Id == model.Id);
 
             if (obj == null)
             {
                 return NotFound();
             }
 
-            _dBRepository.Delete(obj);
+            await _dBRepository.Delete(obj);
 
             if (model.OrderPlanId != 0)
             {
-                var planObj = _orderPlansRepository.GetById(model.OrderPlanId);
+                var planObj = await _orderPlansRepository.GetById(model.OrderPlanId);
                 if (planObj != null)
                 {
-                    _orderPlansRepository.Delete(planObj);
+                    await _orderPlansRepository.Delete(planObj);
                 }
             }
 

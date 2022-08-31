@@ -40,9 +40,9 @@ namespace Avalia.Urdal.API.Controllers
         }
         
         [HttpGet]
-        public ActionResult<SharePointSetting> Get()
+        public async Task<ActionResult<SharePointSetting>> Get()
         {
-            var obj = _dBRepository.GetSingle(x => x.Id != 0);
+            var obj = await _dBRepository.GetSingle(x => x.Id != 0);
             if (obj != null)
             {
                 //obj.Password = EncryptDecryptHelper.Decrypt(obj.Password);
@@ -56,11 +56,11 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("get_for_addin")]
-        public ActionResult<SharePointSetting> GetForAddin(string authCode)
+        public async Task<ActionResult<SharePointSetting>> GetForAddin(string authCode)
         {
             if (authCode == "avalia-secret-key-**&&##%%")
             {
-                var obj = _dBRepository.GetSingle(x => x.Id != 0);
+                var obj = await _dBRepository.GetSingle(x => x.Id != 0);
                 if (obj != null)
                 {
                     return obj;
@@ -78,9 +78,9 @@ namespace Avalia.Urdal.API.Controllers
 
         [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
         [HttpPost]
-        public ActionResult<SharePointSetting> Post(SharePointSetting sharePointSetting)
+        public async Task<ActionResult<SharePointSetting>> Post(SharePointSetting sharePointSetting)
         {
-            var obj = _dBRepository.GetSingle(x => x.Id != 0);
+            var obj = await _dBRepository.GetSingle(x => x.Id != 0);
             if (obj == null)
             {
                 obj = new SharePointSetting();
@@ -94,7 +94,7 @@ namespace Avalia.Urdal.API.Controllers
                 obj.Properties = sharePointSetting.Properties;
                 obj.ContentType = sharePointSetting.ContentType;
                 obj.AccessToken = sharePointSetting.AccessToken;
-                obj = _dBRepository.Add(obj);
+                obj = await _dBRepository.Add(obj);
             }
             else
             {
@@ -108,17 +108,17 @@ namespace Avalia.Urdal.API.Controllers
                 obj.Properties = sharePointSetting.Properties;
                 obj.ContentType = sharePointSetting.ContentType;
                 obj.AccessToken = sharePointSetting.AccessToken;
-                _dBRepository.Update(obj);
+                await _dBRepository.Update(obj);
             }
             return obj;
         }
         [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
         [HttpDelete("{id}")]
-        public ActionResult<bool> Delete(int id)
+        public async Task<ActionResult<bool>> Delete(int id)
         {
             try
             {
-                _dBRepository.DeleteMultiple(x => x.Id > 0);
+                await _dBRepository.DeleteMultiple(x => x.Id > 0);
                 return true;
             }
             catch (Exception)
@@ -131,25 +131,25 @@ namespace Avalia.Urdal.API.Controllers
         [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
         [HttpPost]
         [Route("get_lists")]
-        public ActionResult<List<SharePointIdAndNameModel>> GetLists(
+        public async Task<ActionResult<List<SharePointIdAndNameModel>>> GetLists(
             [FromServices]ISecondarySharePointGraphServices sharePointServices,
             SharePointSetting sharePointSetting)
         {
-            var accessToken = getAccessToken(sharePointSetting);
-            return sharePointServices.GetLists(accessToken, sharePointSetting.SiteId);
+            var accessToken = await getAccessToken(sharePointSetting);
+            return await sharePointServices.GetLists(accessToken, sharePointSetting.SiteId);
         }
 
         [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
         [HttpPost]
         [Route("get_root_folders")]
-        public ActionResult<SharePointRootFoldersAndContentTypes> GetRoot(
+        public async Task<ActionResult<SharePointRootFoldersAndContentTypes>> GetRoot(
             [FromServices]ISecondarySharePointGraphServices sharePointServices,
             SharePointSetting sharePointSetting)
         {
             SharePointRootFoldersAndContentTypes result = new SharePointRootFoldersAndContentTypes();
 
-            var accessToken = getAccessToken(sharePointSetting);
-            var folders = sharePointServices.GetRootFolders(accessToken, sharePointSetting.SiteId, sharePointSetting.List_Name);
+            var accessToken = await getAccessToken(sharePointSetting);
+            var folders = await sharePointServices.GetRootFolders(accessToken, sharePointSetting.SiteId, sharePointSetting.List_Name);
 
             result.RootFolders = folders;
             result.ContentTypes = null;
@@ -159,23 +159,23 @@ namespace Avalia.Urdal.API.Controllers
         [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
         [HttpPost]
         [Route("get_children_folders_and_fields")]
-        public ActionResult<SharePointFoldersAndFields> GetChildren(
+        public async Task<ActionResult<SharePointFoldersAndFields>> GetChildren(
             [FromServices] ISecondarySharePointGraphServices sharePointServices,
             SharePointSetting sharePointSetting)
         {
-            var accessToken = getAccessToken(sharePointSetting);
+            var accessToken = await getAccessToken(sharePointSetting);
             var folders = new List<SharePointFolder>();// sharePointServices.GetChildrenFolders(sharePointInstance, sharePointSetting.Hse_Base_Folder_Id);
-            var fields = sharePointServices.GetAllFields(accessToken, sharePointSetting.SiteId, sharePointSetting.List_Name);
+            var fields = await sharePointServices.GetAllFields(accessToken, sharePointSetting.SiteId, sharePointSetting.List_Name);
             SharePointFoldersAndFields sharePointFoldersAndFields = new SharePointFoldersAndFields();
             sharePointFoldersAndFields.Folders = folders;
             sharePointFoldersAndFields.Fields = fields;
             return sharePointFoldersAndFields;
         }
 
-        private string getAccessToken(SharePointSetting sharePointSetting)
+        private async Task<string> getAccessToken(SharePointSetting sharePointSetting)
         {
             var userId = _authServices.GetUserId();
-            var currentUserTokenObj = _sharepointCredRepository.GetSingle(x => x.User_Id == userId);
+            var currentUserTokenObj = await _sharepointCredRepository.GetSingle(x => x.User_Id == userId);
             if (currentUserTokenObj != null && !string.IsNullOrEmpty(currentUserTokenObj.AccessToken))
             {
                 if (currentUserTokenObj.AccessTokenExpiresAt <= DateTime.Now)
@@ -194,7 +194,7 @@ namespace Avalia.Urdal.API.Controllers
                         currentUserTokenObj.AccessToken = authResult.AccessToken;
                         currentUserTokenObj.RefreshToken = authResult.RefreshToken;
                         currentUserTokenObj.AccessTokenExpiresAt = expiresIn;
-                        _sharepointCredRepository.Update(currentUserTokenObj);
+                        await _sharepointCredRepository.Update(currentUserTokenObj);
 
                         return currentUserTokenObj.AccessToken;
                     }

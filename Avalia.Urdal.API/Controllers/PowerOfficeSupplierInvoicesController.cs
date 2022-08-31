@@ -13,6 +13,8 @@ using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Threading.Tasks;
+using System.Linq;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -34,42 +36,42 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("update_as_imported/{id}")]
-        public ActionResult<bool> UpdateSupplierInvoiceAsImported(int id)
+        public async Task<ActionResult<bool>> UpdateSupplierInvoiceAsImported(int id)
         {
-            var supplierInvoiceObj = _commonManipulations.GetSingle(x => x.Id == id);
+            var supplierInvoiceObj = await _commonManipulations.GetSingle(x => x.Id == id);
             if (supplierInvoiceObj != null)
             {
                 supplierInvoiceObj.IsImported = true;
-                _commonManipulations.Update(supplierInvoiceObj);
+                await _commonManipulations.Update(supplierInvoiceObj);
             }
             return true;
         }
 
         [HttpGet]
         [Route("update_as_deleted/{id}")]
-        public ActionResult<bool> UpdateSupplierInvoiceAsDeleted(int id)
+        public async Task<ActionResult<bool>> UpdateSupplierInvoiceAsDeleted(int id)
         {
-            var supplierInvoiceObj = _commonManipulations.GetSingle(x => x.Id == id);
+            var supplierInvoiceObj = await _commonManipulations.GetSingle(x => x.Id == id);
             if (supplierInvoiceObj != null)
             {
                 supplierInvoiceObj.IsDeleted = true;
-                _commonManipulations.Update(supplierInvoiceObj);
+                await _commonManipulations.Update(supplierInvoiceObj);
             }
             return true;
         }
 
         [HttpGet]
         [Route("get_project_supplier_invoices/{orderid}")]
-        public ActionResult<List<TripletexSupplierInvoiceViewModel>> GetProjectSupplierInvoices(
+        public async Task<ActionResult<List<TripletexSupplierInvoiceViewModel>>> GetProjectSupplierInvoices(
             [FromServices] IDBRepository<Order> orderRepo,
             int orderid)
         {
             var result = new List<TripletexSupplierInvoiceViewModel>();
-            var supplierInvoices = _commonManipulations.GetMultiple(x => x.OrderId == orderid && x.IsImported == false && x.IsDeleted != true);
-            if (supplierInvoices.Count > 0)
+            var supplierInvoices = await _commonManipulations.GetMultiple(x => x.OrderId == orderid && x.IsImported == false && x.IsDeleted != true);
+            if (supplierInvoices.Count() > 0)
             {
                 result = JsonConvert.DeserializeObject<List<TripletexSupplierInvoiceViewModel>>(JsonConvert.SerializeObject(supplierInvoices));
-                var orderObj = orderRepo.GetById(orderid);
+                var orderObj = await orderRepo.GetById(orderid);
                // var allCustomers = customerRepo.GetAll();
                 foreach (var invoice in result)
                 {
@@ -82,16 +84,16 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("get_orders_supplier_invoices_count")]
-        public ActionResult<List<OrdersSupplierInvoicesCount>> GetProjectSupplierInvoices(MultipleIntIds ids)
+        public async Task<ActionResult<List<OrdersSupplierInvoicesCount>>> GetProjectSupplierInvoices(MultipleIntIds ids)
         {
             var result = new List<OrdersSupplierInvoicesCount>();
             var orderIds = ids.ids;
-            var allInvoices = _commonManipulations.GetAll();
+            var allInvoices = await _commonManipulations.GetAll();
             if (orderIds != null && orderIds.Count > 0)
             {
                 foreach (var id in orderIds)
                 {
-                    var supplierInvoices = allInvoices.FindAll(x => x.OrderId == id && x.IsImported == false && x.IsDeleted != true);
+                    var supplierInvoices = allInvoices.ToList().FindAll(x => x.OrderId == id && x.IsImported == false && x.IsDeleted != true);
                     OrdersSupplierInvoicesCount supplierInvoicesCount = new OrdersSupplierInvoicesCount();
                     if (supplierInvoices.Count > 0)
                     {
@@ -106,7 +108,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("get_supplier_invoice_preview/{po_invoice_id}")]
-        public ActionResult<InvoicePreviewModal> GetInvoicePreview(string po_invoice_id,
+        public async Task<ActionResult<InvoicePreviewModal>> GetInvoicePreview(string po_invoice_id,
             [FromServices] IAuthServices authServices,
             [FromServices] IPowerOfficeServices powerOfficeServices)
         {
@@ -120,7 +122,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 Directory.CreateDirectory(filePath);
             }
-            var invoice = _commonManipulations.GetSingle(x => x.InvoiceNumber == po_invoice_id);
+            var invoice = await _commonManipulations.GetSingle(x => x.InvoiceNumber == po_invoice_id);
             if (invoice == null)
             {
                 return NotFound();
