@@ -50,13 +50,13 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("get_view/{order_id}/{invoicedFilter}")]
-        public ActionResult<List<OrderOverviewViewModel>> GetView(
+        public async Task<IEnumerable<OrderOverviewViewModel>> GetView(
             [FromServices]IDBProcedureRepository dBProcedureRepository,
             int order_id,int invoicedFilter)
         {
             DynamicParameters parameters = new DynamicParameters();
             parameters.Add("@order_id", order_id);
-            var _list = dBProcedureRepository.GetOrderOverviewView(parameters);
+            var _list = await dBProcedureRepository.GetOrderOverviewView(parameters);
             if (_list != null)
             {
                 if (invoicedFilter == 1)//Invoiced
@@ -69,7 +69,6 @@ namespace Avalia.Urdal.API.Controllers
                 }
             }
             return _list;//ALL
-            //return _orderOverviewServices.GetOverView(order_id);
         }
 
         [HttpPost]
@@ -83,7 +82,7 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
-        public ActionResult<OrderOverview> Post(OrderOverview obj)
+        public async Task<ActionResult<OrderOverview>> Post(OrderOverview obj)
         {
             int userId = _authServices.GetUserId();
             obj.Created_By = userId;
@@ -91,7 +90,7 @@ namespace Avalia.Urdal.API.Controllers
             obj.Modified_By = userId;
             obj.Modified_On = DateTime.Now;
             obj.Order_Index = Int32.MaxValue;
-            var newObj = _dBRepository.Add(obj);
+            var newObj = await _dBRepository.Add(obj);
 
             _syncForIntegrations.SyncOrderProducts(newObj.Order_Id, new List<OrderOverview> { newObj });
 
@@ -102,14 +101,14 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("copy_overviews")]
-        public ActionResult<bool> CopyOverView([FromBody] List<int> orderOverViewIds)
+        public async Task<ActionResult<bool>> CopyOverView([FromBody] List<int> orderOverViewIds)
         {
             if (orderOverViewIds != null && orderOverViewIds.Count > 0)
             {
                 var userId = _authServices.GetUserId();
-                var orderOverViews = _dBRepository.GetMultiple(x => orderOverViewIds.Contains(x.Id));
+                var orderOverViews = await _dBRepository.GetMultiple(x => orderOverViewIds.Contains(x.Id));
 
-                if (orderOverViews != null && orderOverViews.Count > 0)
+                if (orderOverViews != null && orderOverViews.Count() > 0)
                 {
                     var newOrderOverViews = new List<OrderOverview>();
                      foreach(var orderOverview in orderOverViews)
@@ -139,12 +138,12 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("bulk_save/{order_id}")]
-        public ActionResult<List<OrderOverview>> BulkSave(int order_id,
+        public async Task<ActionResult<List<OrderOverview>>> BulkSave(int order_id,
             [FromBody] List<OrderOverview> items)
         {
             int userId = _authServices.GetUserId();
             List<OrderOverview> result = new List<OrderOverview>();
-            var existingItems = _dBRepository.GetMultiple(x => x.Order_Id == order_id);
+            var existingItems = await _dBRepository.GetMultiple(x => x.Order_Id == order_id);
             if (items != null && items.Count > 0)
             {
                 int orderIndex = 0;
@@ -160,7 +159,7 @@ namespace Avalia.Urdal.API.Controllers
                         item.Created_On = DateTime.Now;
                         item.Modified_On = DateTime.Now;
                         item.Modified_By = userId;
-                        var newObj = _dBRepository.Add(item);
+                        var newObj = await _dBRepository.Add(item);
                         result.Add(newObj);
                     }
                     else
@@ -175,23 +174,22 @@ namespace Avalia.Urdal.API.Controllers
                         }
                         item.Modified_On = DateTime.Now;
                         item.Modified_By = userId;
-                        var newObj = _dBRepository.Update(item);
+                        var newObj = await _dBRepository.Update(item);
                         result.Add(newObj);
                     }
                 }
             }
             _syncForIntegrations.SyncOrderProducts(order_id, items);
-            //_orderOverviewServices.SetOrderIndex(result);
             return result;
         }
 
         [HttpPost]
         [Route("exclude_rows")]
-        public ActionResult<bool> ExcludeRows([FromBody] List<int> ids, string property)
+        public async Task<ActionResult<bool>> ExcludeRows([FromBody] List<int> ids, string property)
         {
             if (!string.IsNullOrEmpty(property) && ids != null && ids.Count > 0)
             {
-                var records = _dBRepository.GetMultiple(x => ids.Contains(x.Id));
+                var records = await _dBRepository.GetMultiple(x => ids.Contains(x.Id));
                 foreach (var item in records)
                 {
                     if (property == "is_excluded")
@@ -210,11 +208,11 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("include_rows")]
-        public ActionResult<bool> IncludeRows([FromBody] List<int> ids, string property)
+        public async Task<ActionResult<bool>> IncludeRows([FromBody] List<int> ids, string property)
         {
             if (!string.IsNullOrEmpty(property) && ids != null && ids.Count > 0)
             {
-                var records = _dBRepository.GetMultiple(x => ids.Contains(x.Id));
+                var records = await _dBRepository.GetMultiple(x => ids.Contains(x.Id));
                 foreach (var item in records)
                 {
                     if (property == "is_excluded")
@@ -232,13 +230,13 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpDelete("{id}")]
-        public ActionResult<bool> Delete(int id)
+        public async Task<ActionResult<bool>> Delete(int id)
         {
-            var obj = _dBRepository.GetById(id);
+            var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
-                _dBRepository.Delete(obj);
-                deleteRelatedTaxRow(obj);
+                await _dBRepository.Delete(obj);
+                await deleteRelatedTaxRow(obj);
                 return true;
             }
             else
@@ -249,15 +247,15 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpDelete]
         [Route("delete_multiple")]
-        public ActionResult<bool> DeleteMultiple(MultipleIntIds ids)
+        public async Task<ActionResult<bool>> DeleteMultiple(MultipleIntIds ids)
         {
             if (ids != null && ids.ids != null)
             {
-                var objs = _dBRepository.GetMultiple(x => ids.ids.Contains(x.Id));
+                var objs = await _dBRepository.GetMultiple(x => ids.ids.Contains(x.Id));
                 foreach (var obj in objs)
                 {
-                    _dBRepository.Delete(obj);
-                    deleteRelatedTaxRow(obj);
+                    await _dBRepository.Delete(obj);
+                    await deleteRelatedTaxRow(obj);
                 }
                 return true;
             }
@@ -305,12 +303,12 @@ namespace Avalia.Urdal.API.Controllers
             return true;
         }
 
-        private void deleteRelatedTaxRow(OrderOverview obj)
+        private async void deleteRelatedTaxRow(OrderOverview obj)
         {
-            var taxObj = _dBRepository.GetSingle(x => x.RelatedTaxProductRowId == obj.Id);
+            var taxObj = await _dBRepository.GetSingle(x => x.RelatedTaxProductRowId == obj.Id);
             if (taxObj != null)
             {
-                _dBRepository.Delete(taxObj);
+               await _dBRepository.Delete(taxObj);
             }
         }
 

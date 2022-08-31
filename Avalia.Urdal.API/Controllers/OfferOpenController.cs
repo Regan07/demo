@@ -10,6 +10,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
 using System;
+using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -33,16 +34,16 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("verify_token")]
-        public ActionResult VerifyToken(OfferOpenApiModel model)
+        public async Task<ActionResult> VerifyToken(OfferOpenApiModel model)
         {
-            var tenant = getTenant(model);
+            var tenant = await getTenant(model);
             if (tenant == null)
             {
                 return StatusCode(Constants.INVALID_TOKEN_STATUS_CODE);//invalid token
             }
 
             IDBRepository<Offer> offersRepository = new DBRepository<Offer>(_configuration, tenant.DbName);
-            var offerObj = offersRepository.GetById(tenant.OfferId);
+            var offerObj = await offersRepository.GetById(tenant.OfferId);
             if (offerObj != null)
             {
                 if (offerObj.IsUserActionSubmitted != null && (bool)offerObj.IsUserActionSubmitted)
@@ -55,16 +56,16 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("set_as_accepted")]
-        public ActionResult SetAsAccepted(OfferOpenApiModel model)
+        public async Task<ActionResult> SetAsAccepted(OfferOpenApiModel model)
         {
-            var tenant = getTenant(model);
+            var tenant = await getTenant(model);
             if (tenant == null)
             {
                 return StatusCode(Constants.INVALID_TOKEN_STATUS_CODE);
             }
 
             IDBRepository<Offer> offersRepository = new DBRepository<Offer>(_configuration, tenant.DbName);
-            var offerObj = offersRepository.GetById(tenant.OfferId);
+            var offerObj = await offersRepository.GetById(tenant.OfferId);
             if (offerObj != null)
             {
                 if (offerObj.IsUserActionSubmitted != null && (bool)offerObj.IsUserActionSubmitted)
@@ -74,7 +75,7 @@ namespace Avalia.Urdal.API.Controllers
 
                 offerObj.Status = Constants.OFFER_STATE_ACCEPTED;
                 offerObj.IsUserActionSubmitted = true;
-                offersRepository.Update(offerObj);
+                await offersRepository.Update(offerObj);
 
                 //notify the offer creater on acceptance
                 if (offerObj.Created_By != null)
@@ -92,15 +93,15 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("set_as_declined")]
-        public ActionResult SetAsDeclined(OfferOpenApiModel model)
+        public async Task<ActionResult> SetAsDeclined(OfferOpenApiModel model)
         {
-            var tenant = getTenant(model);
+            var tenant = await getTenant(model);
             if (tenant == null)
             {
                 return StatusCode(Constants.INVALID_TOKEN_STATUS_CODE);
             }
             IDBRepository<Offer> offersRepository = new DBRepository<Offer>(_configuration, tenant.DbName);
-            var offerObj = offersRepository.GetById(tenant.OfferId);
+            var offerObj = await offersRepository.GetById(tenant.OfferId);
             if (offerObj != null)
             {
                 if (offerObj.IsUserActionSubmitted != null && (bool)offerObj.IsUserActionSubmitted)
@@ -111,7 +112,7 @@ namespace Avalia.Urdal.API.Controllers
                 offerObj.Status = Constants.OFFER_STATE_DECLINED;
                 offerObj.DeclinedComments = model.DeclinedComments;
                 offerObj.IsUserActionSubmitted = true;
-                offersRepository.Update(offerObj);
+                await offersRepository.Update(offerObj);
 
                 //notify the offer creater on declined
                 if (offerObj.Created_By != null)
@@ -127,10 +128,10 @@ namespace Avalia.Urdal.API.Controllers
             return Ok();
         }
 
-        private void notifyCreatorOfTheOffer(OfferOpenApiLinkWithDBName tenant, Offer offer)
+        private async void notifyCreatorOfTheOffer(OfferOpenApiLinkWithDBName tenant, Offer offer)
         {
             IDBRepository<User> usersRepository = new DBRepository<User>(_configuration, tenant.DbName);
-            var userObj = usersRepository.GetById(offer.Created_By ?? 0);
+            var userObj = await usersRepository.GetById(offer.Created_By ?? 0);
             if (userObj != null && !string.IsNullOrEmpty(userObj.Email))
             {
                 string status = string.Empty;
@@ -154,7 +155,7 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
-        private OfferOpenApiLinkWithDBName getTenant(OfferOpenApiModel model)
+        private async Task<OfferOpenApiLinkWithDBName> getTenant(OfferOpenApiModel model)
         {
             if (!string.IsNullOrEmpty(model.AuthToken))
             {
@@ -163,7 +164,7 @@ namespace Avalia.Urdal.API.Controllers
                 var offerOpenApiLinkWithDBName = JsonConvert.DeserializeObject<OfferOpenApiLinkWithDBName>(linkAsBase64Str);
                 if (offerOpenApiLinkWithDBName != null)
                 {
-                    var tenant = _adminDBRepository.GetById(offerOpenApiLinkWithDBName.TenantId);
+                    var tenant = await _adminDBRepository.GetById(offerOpenApiLinkWithDBName.TenantId);
                     if (tenant == null)
                     {
                         return null;
