@@ -13,6 +13,7 @@ using Microsoft.Extensions.Configuration;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -44,13 +45,13 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet("{tenant_id}")]
-        public ActionResult<List<WebPage>> Get(int tenant_id)
+        public async Task<ActionResult<List<WebPage>>> Get(int tenant_id)
         {
             makeSureSuperAdmin();
 
             var tenantObj = getTenant(tenant_id);
             IDBRepository<WebPage> dBRepository = new DBRepository<WebPage>(_configuration, tenantObj.DBName);
-            var allRecords = dBRepository.GetAll();
+            var allRecords = await dBRepository.GetAll();
             return allRecords.OrderBy(x =>x.Is_Setting_Page ?? false).OrderBy(x =>x.Order_No ?? 0).ToList();
         }
 
