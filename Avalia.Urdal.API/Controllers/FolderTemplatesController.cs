@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using System;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -24,14 +25,14 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("get_templates")]
-        public ActionResult<List<SharePointFolder>> Get()
+        public async Task<IEnumerable<SharePointFolder>> Get()
         {
-            var sPFolder = _sharePointServices.FindOrCreateFolder(null, "Templates");
+            var sPFolder = await _sharePointServices.FindOrCreateFolder(null, "Templates");
             if (sPFolder == null || string.IsNullOrEmpty(sPFolder.Id))
             {
                 throw new Exception("Unable to find/create template folder");
             }
-            return _sharePointServices.GetChildrenFolders(sPFolder.Id);
+            return await _sharePointServices.GetChildrenFolders(sPFolder.Id);
         }
 
     }

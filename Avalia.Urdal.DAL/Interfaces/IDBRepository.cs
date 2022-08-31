@@ -7,7 +7,6 @@ namespace Avalia.Urdal.DAL.Interfaces
 {
     public interface IDBRepository<T>
     {
-        //T Add(T obj);
         Task<T> Add(T obj);
         Task<List<T>> AddMultiple(List<T> objs);
         Task<bool> Delete(T obj);

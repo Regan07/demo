@@ -60,53 +60,53 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("preview_per_project")]
-        public ActionResult<List<HourReportsByProject>> PreviewPerProject(OrderHourReportFilter filter)
+        public async Task<ActionResult<List<HourReportsByProject>>> PreviewPerProject(OrderHourReportFilter filter)
         {
-            return GetStandardReportResultPerProject(filter);
+            return await GetStandardReportResultPerProject(filter);
         }
 
         [HttpPost]
         [Route("preview_per_order")]
-        public ActionResult<List<HourReportsByWorkType>> PreviewPerOrder(OrderHourReportFilter filter)
+        public async Task<ActionResult<List<HourReportsByWorkType>>> PreviewPerOrder(OrderHourReportFilter filter)
         {
-            return GetStandardReportResultPerOrder(filter);
+            return await GetStandardReportResultPerOrder(filter);
         }
 
         [HttpPost]
         [Route("preview_per_employee")]
-        public ActionResult<List<HourReportsByEmployee>> PreviewPerEmployee(OrderHourReportFilter filter)
+        public async Task<ActionResult<List<HourReportsByEmployee>>> PreviewPerEmployee(OrderHourReportFilter filter)
         {
-            return GetStandardReportResultPerEmployee(filter);
+            return await GetStandardReportResultPerEmployee(filter);
         }
 
         [HttpPost]
         [Route("preview_per_customer")]
-        public ActionResult<List<HourReportsByCustomer>> PreviewPerCustomer(OrderHourReportFilter filter)
+        public async Task<ActionResult<List<HourReportsByCustomer>>> PreviewPerCustomer(OrderHourReportFilter filter)
         {
-            return GetStandardReportResultPerCustomer(filter);
+            return await GetStandardReportResultPerCustomer(filter);
         }
 
         [HttpPost]
         [Route("generate_xlsx")]
-        public ActionResult<string> GenerateXlsxReport(OrderHourReportFilter filter)
+        public async Task<ActionResult<string>> GenerateXlsxReport(OrderHourReportFilter filter)
         {
-            var hourAdditionsList = _hourAdditionsRepository.GetAll();
-            var systemConfigObj = _systemConfigRepo.GetSingle(x => x.Id > 0);
+            var hourAdditionsList = await _hourAdditionsRepository.GetAll();
+            var systemConfigObj = await _systemConfigRepo.GetSingle(x => x.Id > 0);
             var havingProjectModule = systemConfigObj != null && systemConfigObj.HasProjectModule != null && (bool)systemConfigObj.HasProjectModule ? true : false;
 
-            return Path.GetFileName(GenerateXlsxStandardReport(filter, hourAdditionsList, havingProjectModule));
+            return Path.GetFileName(await GenerateXlsxStandardReport(filter, hourAdditionsList.ToList(), havingProjectModule));
         }
 
         [HttpPost]
         [Route("share")]
-        public ActionResult<bool> ShareReport(
+        public async Task<ActionResult<bool>> ShareReport(
             [FromServices] ISmtpMailboxServices smtpMailboxServices,
             ShareReportModel shareReportModel)
         {
-            var systemConfigObj = _systemConfigRepo.GetSingle(x => x.Id > 0);
+            var systemConfigObj = await _systemConfigRepo.GetSingle(x => x.Id > 0);
             var havingProjectModule = systemConfigObj != null && systemConfigObj.HasProjectModule != null && (bool)systemConfigObj.HasProjectModule ? true : false;
 
-            var hourAdditionsList = _hourAdditionsRepository.GetAll();
+            var hourAdditionsList = await _hourAdditionsRepository.GetAll();
             List<AttachmentModel> attachments = new List<AttachmentModel>();
             if (shareReportModel.FileSendType == 1)//pdf only
             {
@@ -118,7 +118,7 @@ namespace Avalia.Urdal.API.Controllers
             }
             else if (shareReportModel.FileSendType == 2)//only xlsx
             {
-                string xlsxFile = GenerateXlsxStandardReport(shareReportModel, hourAdditionsList, havingProjectModule);
+                string xlsxFile = await GenerateXlsxStandardReport(shareReportModel, hourAdditionsList.ToList(), havingProjectModule);
                 AttachmentModel attachment = new AttachmentModel();
                 attachment.OriginalFileName = Path.GetFileName(xlsxFile);
                 attachment.PhysicalPath = xlsxFile;
@@ -131,7 +131,7 @@ namespace Avalia.Urdal.API.Controllers
                 attachment.OriginalFileName = Path.GetFileName(pdfFile);
                 attachment.PhysicalPath = pdfFile;
                 attachments.Add(attachment);
-                string xlsxFile = GenerateXlsxStandardReport(shareReportModel, hourAdditionsList, havingProjectModule);
+                string xlsxFile = await GenerateXlsxStandardReport(shareReportModel, hourAdditionsList.ToList(), havingProjectModule);
                 AttachmentModel attachment2 = new AttachmentModel();
                 attachment2.OriginalFileName = Path.GetFileName(xlsxFile);
                 attachment2.PhysicalPath = xlsxFile;
@@ -142,17 +142,17 @@ namespace Avalia.Urdal.API.Controllers
             return true;
         }
 
-        private List<HourReportsByWorkType> GetStandardReportResultPerOrder(OrderHourReportFilter filter)
+        private async Task<List<HourReportsByWorkType>> GetStandardReportResultPerOrder(OrderHourReportFilter filter)
         {
             List<HourReportsByWorkType> report = new List<HourReportsByWorkType>();
 
-            var orders = _dBRepository.GetAll();
+            var orders = await _dBRepository.GetAll();
 
             if (filter.Orders == null || filter.Orders.Count == 0)
             {
                 filter.Orders = orders.Select(x => x.Id).ToList();
             }
-            var hours = FilterHours(filter);
+            var hours = await FilterHours(filter);
             var groupedByOrders = hours.GroupBy(x => x.Order_Id);
             foreach (var item in groupedByOrders)
             {
@@ -180,11 +180,11 @@ namespace Avalia.Urdal.API.Controllers
         }
 
 
-        private List<HourReportsByEmployee> GetStandardReportResultPerEmployee(OrderHourReportFilter filter)
+        private async Task<List<HourReportsByEmployee>> GetStandardReportResultPerEmployee(OrderHourReportFilter filter)
         {
             List<HourReportsByEmployee> report = new List<HourReportsByEmployee>();
 
-            var orders = _dBRepository.GetAll();
+            var orders = await _dBRepository.GetAll();
             var includeNonWorking = true;
             if (filter.Orders == null || filter.Orders.Count == 0)
             {
@@ -194,8 +194,8 @@ namespace Avalia.Urdal.API.Controllers
             {
                 includeNonWorking = false;
             }
-            var hours = FilterHours(filter, includeNonWorking);
-            var users = _userRepository.GetAll();
+            var hours = await FilterHours(filter, includeNonWorking);
+            var users = await _userRepository.GetAll();
             var groupedByEmployeeList = hours.GroupBy(x => x.User_Id);
             foreach (var groupedByEmployee in groupedByEmployeeList)
             {
@@ -287,12 +287,12 @@ namespace Avalia.Urdal.API.Controllers
         }
 
 
-        private List<HourReportsByProject> GetStandardReportResultPerProject(OrderHourReportFilter filter)
+        private async Task<List<HourReportsByProject>> GetStandardReportResultPerProject(OrderHourReportFilter filter)
         {
             List<HourReportsByProject> report = new List<HourReportsByProject>();
 
-            var orders = _dBRepository.GetAll();
-            var projects = _projectRepository.GetAll();
+            var orders = await _dBRepository.GetAll();
+            var projects = await _projectRepository.GetAll();
 
             if (filter.Projects != null && filter.Projects.Count > 0)
             {
@@ -311,7 +311,7 @@ namespace Avalia.Urdal.API.Controllers
             }
 
 
-            var hours = FilterHours(filter);
+            var hours = await FilterHours(filter);
 
             foreach (var project in projects)
             {
@@ -357,17 +357,17 @@ namespace Avalia.Urdal.API.Controllers
             return report;
         }
 
-        private List<HourReportsByCustomer> GetStandardReportResultPerCustomer(OrderHourReportFilter filter)
+        private async Task<List<HourReportsByCustomer>> GetStandardReportResultPerCustomer(OrderHourReportFilter filter)
         {
             List<HourReportsByCustomer> report = new List<HourReportsByCustomer>();
 
-            var orders = _dBRepository.GetAll();
+            var orders = await _dBRepository.GetAll();
 
             if (filter.Orders == null || filter.Orders.Count == 0)
             {
                 filter.Orders = orders.Select(x => x.Id).ToList();
             }
-            var hours = FilterHours(filter);
+            var hours = await FilterHours(filter);
 
             var groupedByOrder = hours.GroupBy(x => x.Work_Id);
             foreach (var item in groupedByOrder)
@@ -423,32 +423,32 @@ namespace Avalia.Urdal.API.Controllers
             }
             return report;
         }
-        private string GenerateXlsxStandardReport(OrderHourReportFilter filter, List<HourAddition> hourAdditions, bool havingProjectModule)
+        private async Task<string> GenerateXlsxStandardReport(OrderHourReportFilter filter, List<HourAddition> hourAdditions, bool havingProjectModule)
         {
             string file = string.Empty;
             if (filter.Type == 0)// Per Project
             {
-                file = GenerateReportPerProject(filter, hourAdditions);
+                file = await GenerateReportPerProject(filter, hourAdditions);
             }
             else if (filter.Type == 1)// Per Order
             {
-                file = GenerateReportPerOrder(filter, hourAdditions, havingProjectModule);
+                file = await GenerateReportPerOrder(filter, hourAdditions, havingProjectModule);
             }
             else if (filter.Type == 2)// Per Employee
             {
-                file = GenerateReportPerEmployee(filter);
+                file = await GenerateReportPerEmployee(filter);
             }
             else if (filter.Type == 3)// Per Customer
             {
-                file = GenerateReportPerCustomer(filter);
+                file = await GenerateReportPerCustomer(filter);
             }
             return file;
 
         }
-        private string GenerateReportPerOrder(OrderHourReportFilter filter, List<HourAddition> hourAdditions, bool havingProjectModule)
+        private async Task<string> GenerateReportPerOrder(OrderHourReportFilter filter, List<HourAddition> hourAdditions, bool havingProjectModule)
         {
             GenerateStandardReportPerOrder generator = new GenerateStandardReportPerOrder();
-            var records = GetStandardReportResultPerOrder(filter);
+            var records = await GetStandardReportResultPerOrder(filter);
             string reportFile = string.Empty;
             if (filter.ShowOnlySum)
             {
@@ -460,10 +460,10 @@ namespace Avalia.Urdal.API.Controllers
             }
             return reportFile;
         }
-        private string GenerateReportPerEmployee(OrderHourReportFilter filter)
+        private async Task<string> GenerateReportPerEmployee(OrderHourReportFilter filter)
         {
             GenerateStandardReportPerEmployee generator = new GenerateStandardReportPerEmployee();
-            var records = GetStandardReportResultPerEmployee(filter);
+            var records = await GetStandardReportResultPerEmployee(filter);
             string reportFile = string.Empty;
             if (filter.ShowOnlySum)
             {
@@ -475,10 +475,10 @@ namespace Avalia.Urdal.API.Controllers
             }
             return reportFile;
         }
-        private string GenerateReportPerCustomer(OrderHourReportFilter filter)
+        private async Task<string> GenerateReportPerCustomer(OrderHourReportFilter filter)
         {
             GenerateStandardReportPerCustomer generator = new GenerateStandardReportPerCustomer();
-            var records = GetStandardReportResultPerCustomer(filter);
+            var records = await GetStandardReportResultPerCustomer(filter);
             string reportFile = string.Empty;
             if (filter.ShowOnlySum)
             {
@@ -491,10 +491,10 @@ namespace Avalia.Urdal.API.Controllers
             return reportFile;
         }
 
-        private string GenerateReportPerProject(OrderHourReportFilter filter, List<HourAddition> hourAdditions)
+        private async Task<string> GenerateReportPerProject(OrderHourReportFilter filter, List<HourAddition> hourAdditions)
         {
             GenerateStandardReportPerProject generator = new GenerateStandardReportPerProject();
-            var records = GetStandardReportResultPerProject(filter);
+            var records = await GetStandardReportResultPerProject(filter);
             string reportFile = string.Empty;
             if (filter.ShowOnlySum)
             {
@@ -506,9 +506,9 @@ namespace Avalia.Urdal.API.Controllers
             }
             return reportFile;
         }
-        private List<HoursInDetail> FilterHours(OrderHourReportFilter filter, bool includeNonWorking = false)
+        private async Task<IEnumerable<HoursInDetail>> FilterHours(OrderHourReportFilter filter, bool includeNonWorking = false)
         {
-            List<HoursInDetail> hours = new List<HoursInDetail>();
+            IEnumerable<HoursInDetail> hours = new List<HoursInDetail>();
             var paramStart = filter.From != null ? CommonHelper.GetSQLDateTime((DateTime)filter.From) : CommonHelper.GetSQLDateTime(DateTime.Now.AddYears(-20));//take last 20 years if date is null
             var paramEnd = filter.Till != null ? CommonHelper.GetSQLDateTime((DateTime)filter.Till) : CommonHelper.GetSQLDateTime(DateTime.Now.AddYears(1));//add 1 year if date is null
             string orders = string.Empty;
@@ -543,7 +543,7 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@employees", employees);
             parameters.Add("@customers", customers);
 
-            hours = _dBProcedureRepository.GetHoursWithFiltersForReport(parameters);
+            hours = await _dBProcedureRepository.GetHoursWithFiltersForReport(parameters);
 
             if (filter.Status != null && filter.Status.Count > 0)
             {

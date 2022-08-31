@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -28,9 +29,9 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("get_by_token/{token}")]
-        public ActionResult<SystemUser> GetByToken(string token)
+        public async Task<ActionResult<SystemUser>> GetByToken(string token)
         {
-            var userObj = _dBRepository.GetSingle(x => x.Password == token);
+            var userObj = await _dBRepository.GetSingle(x => x.Password == token);
             if(userObj == null)
             {
                 return NotFound();
@@ -41,13 +42,13 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("reset_password")]
-        public ActionResult<bool> ResetPassword(ResetPassword resetPassword)
+        public async Task<ActionResult<bool>> ResetPassword(ResetPassword resetPassword)
         {
-            var obj = _dBRepository.GetSingle(x => x.Password != null && x.Password.Equals(resetPassword.Token) && x.UserName != null && x.UserName.Equals(resetPassword.Username));
+            var obj = await _dBRepository.GetSingle(x => x.Password != null && x.Password.Equals(resetPassword.Token) && x.UserName != null && x.UserName.Equals(resetPassword.Username));
             if (obj != null)
             {
                 obj.Password = EncryptDecryptHelper.Encrypt(resetPassword.Password);
-                _dBRepository.Update(obj);
+                await _dBRepository.Update(obj);
                 return true;
             }
             else
@@ -58,11 +59,11 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("forgot_password")]
-        public ActionResult<bool> ForgotPassword(
+        public async Task<ActionResult<bool>> ForgotPassword(
             [FromServices] IPasswordResetServices passwordResetServices,
             string email, bool fromPwa)//user id
         {
-            var userObj = _dBRepository.GetSingle(x => x.Email != null && x.Email.Equals(email));
+            var userObj = await _dBRepository.GetSingle(x => x.Email != null && x.Email.Equals(email));
             if (userObj != null)
             {
                 if(userObj.IsSharePointUser != null && (bool)userObj.IsSharePointUser)
@@ -73,7 +74,7 @@ namespace Avalia.Urdal.API.Controllers
                 var otp = CommonHelper.GenerateCode();
                 userObj.Password = otp;
 
-                _dBRepository.Update(userObj);
+                await _dBRepository.Update(userObj);
 
                 passwordResetServices.SendPasswordSetLink(userObj, fromPwa);
 

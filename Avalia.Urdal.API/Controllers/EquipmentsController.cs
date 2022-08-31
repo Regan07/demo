@@ -266,7 +266,7 @@ namespace Avalia.Urdal.API.Controllers
 
             parameters.Add("@sortcolumn", "number");
             parameters.Add("@order", sortOrder);
-            var equipments = dBProcedureRepository.PaginateOrderEquipments(parameters);
+            var equipments = await dBProcedureRepository.PaginateOrderEquipments(parameters);
 
             foreach (var item in equipments)
             {
@@ -332,7 +332,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("paginate_filter")]
-        public ActionResult<PaginationResponse<EquipmentPaginationModel>> PaginateAndFilter(
+        public async Task<ActionResult<PaginationResponse<EquipmentPaginationModel>>> PaginateAndFilter(
             [FromServices] IDBProcedureRepository dBProcedureRepository,
             EquipmentPaginationRequest paginationRequest)
         {

@@ -25,9 +25,9 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
-        public ActionResult<InvoiceSetting> Get()
+        public async Task<ActionResult<InvoiceSetting>> Get()
         {
-            var obj = _dBRepository.GetSingle(x => x.Id != 0);
+            var obj = await _dBRepository.GetSingle(x => x.Id != 0);
             if (obj == null)
             {
                 obj = new InvoiceSetting();
@@ -36,17 +36,17 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
-        public ActionResult<InvoiceSetting> Post(InvoiceSetting obj)
+        public async Task<ActionResult<InvoiceSetting>> Post(InvoiceSetting obj)
         {
-            var existingObj = _dBRepository.GetSingle(x => x.Id != 0);
+            var existingObj = await _dBRepository.GetSingle(x => x.Id != 0);
             if (existingObj == null)
             {
-                return _dBRepository.Add(obj);
+                return await _dBRepository.Add(obj);
             }
             else
             {
                 obj.Id = existingObj.Id;
-                return _dBRepository.Update(obj);
+                return await _dBRepository.Update(obj);
             }
         }
     }
