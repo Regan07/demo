@@ -46,12 +46,12 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("get_attachments/{productid}")]
-        public async Task<IEnumerable<ProductAttachment>> GetByOrder(int productid)
+        public async Task<ActionResult<List<ProductAttachment>>> GetByOrder(int productid)
         {
             var obj = await _commonManipulations.GetMultiple(x => x.ProductId == productid);
             if (obj != null)
             {
-                return obj;
+                return obj.ToList();
             }
             else
             {
