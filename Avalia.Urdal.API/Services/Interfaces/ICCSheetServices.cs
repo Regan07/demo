@@ -9,11 +9,11 @@ namespace Avalia.Urdal.API.Services.Interfaces
 {
     public interface ICCSheetServices
     {
-        async List<CCSheetListModel> GetCCSheetsList();
-        CCSheet CreateCCSheet(CCSheet sheet);
-        CCSheetWrapper GetSheetStocks(int sheetId);
-        bool SaveCCSheet(CCSheetSaveModel model, string status, bool increaseEditCount);
-        CCSheetItem AddNew(CCSheetItem item);
-        List<CCSheetListModel> GetAvailableSheetForPWA();
+        Task<List<CCSheetListModel>> GetCCSheetsList();
+        Task<CCSheet> CreateCCSheet(CCSheet sheet);
+        Task<CCSheetWrapper> GetSheetStocks(int sheetId);
+        Task<bool> SaveCCSheet(CCSheetSaveModel model, string status, bool increaseEditCount);
+        Task<CCSheetItem> AddNew(CCSheetItem item);
+        Task<List<CCSheetListModel>> GetAvailableSheetForPWA();
     }
 }
