@@ -113,7 +113,7 @@ namespace Avalia.Urdal.API.Controllers
         private async Task<List<AbsenceReportResult>> GetReportResultPerEmployee(OrderHourReportFilter filter)
         {
             List<AbsenceReportResult> report = new List<AbsenceReportResult>();
-            var hours = FilterHours(filter);
+            var hours = await FilterHours(filter);
             var users = await _userManipulations.GetAll();
             var groupedByProject = hours.GroupBy(x => x.User_Id);
             foreach (var item in groupedByProject)
@@ -130,9 +130,9 @@ namespace Avalia.Urdal.API.Controllers
             }
             return report;
         }
-        private List<HoursInDetail> FilterHours(OrderHourReportFilter filter)
+        private async Task<List<HoursInDetail>> FilterHours(OrderHourReportFilter filter)
         {
-            List<HoursInDetail> hours = new List<HoursInDetail>();
+            IEnumerable<HoursInDetail> hours = new List<HoursInDetail>();
             var paramStart = filter.From != null ? CommonHelper.GetSQLDateTime((DateTime)filter.From) : CommonHelper.GetSQLDateTime(DateTime.Now.AddYears(-20));//take last 20 years if date is null
             var paramEnd = filter.Till != null ? CommonHelper.GetSQLDateTime((DateTime)filter.Till) : CommonHelper.GetSQLDateTime(DateTime.Now.AddYears(1));//add 1 year if date is null
             string orders = string.Empty;
@@ -154,7 +154,7 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@orders", orders);
             parameters.Add("@employees", employees);
 
-            hours = _dBProcedureRepository.GetHoursWithFiltersInDetails(parameters);
+            hours = await _dBProcedureRepository.GetHoursWithFiltersInDetails(parameters);
 
             if (filter.Status != null && filter.Status.Count > 0)
             {
@@ -167,7 +167,7 @@ namespace Avalia.Urdal.API.Controllers
             }
             hours = hours.OrderByDescending(x => x.Start_Date).ToList();
 
-            return hours;
+            return hours.ToList();
         }
         private string GeneratePdfReport(string content)
         {

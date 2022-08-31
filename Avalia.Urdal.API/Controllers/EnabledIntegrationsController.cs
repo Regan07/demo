@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Newtonsoft.Json;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -26,10 +27,10 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
-        public ActionResult<List<string>> Get()
+        public async Task<IEnumerable<string>> Get()
         {
             List<string> integrations = new List<string>();
-            var record = _dbRepository.GetSingle(x => x.Id != 0);
+            var record = await _dbRepository.GetSingle(x => x.Id != 0);
             if(record != null && !string.IsNullOrEmpty(record.Integrations))
             {
                 integrations = JsonConvert.DeserializeObject<List<string>>(record.Integrations);

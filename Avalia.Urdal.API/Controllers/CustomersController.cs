@@ -330,7 +330,7 @@ namespace Avalia.Urdal.API.Controllers
                     }
                     await _dBRepository.Delete(obj);
                 }
-                _syncForIntegrations.On_CustomerDelete(customers);
+                _syncForIntegrations.On_CustomerDelete(customers.ToList());
                 return true;
             }
             else

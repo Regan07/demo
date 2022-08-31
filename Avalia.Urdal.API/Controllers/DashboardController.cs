@@ -61,7 +61,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("homepage_search")]
-        public ActionResult<HomePageSearchResult> SearchOnHomePage(
+        public async Task<ActionResult<HomePageSearchResult>> SearchOnHomePage(
             [FromServices] IDBProcedureRepository dBProcedureRepository,
             [FromServices] IDBRepository<Equipment> equipmentRepository,
             [FromServices]IDBRepository<User> _usersRepository,
@@ -132,11 +132,11 @@ namespace Avalia.Urdal.API.Controllers
             //get equipments
             {
                 search_term = search_term.ToLower();
-                var equipments = equipmentRepository.GetMultiple(x => (x.Barcode !=  null && x.Barcode.ToLower().Contains(search_term)) 
+                var equipments = await equipmentRepository.GetMultiple(x => (x.Barcode !=  null && x.Barcode.ToLower().Contains(search_term)) 
                                                                     || (x.Number != null && x.Number.ToLower().Contains(search_term)) 
                                                                     || (x.Serial_Number != null && x.Serial_Number.ToLower().Contains(search_term)) 
                                                                 );
-                if(equipments != null && equipments.Count > 0)
+                if(equipments != null && equipments.Count() > 0)
                 {
                     searchResult.Module = 2;//Equipment
                     searchResult.Id = equipments.FirstOrDefault().Id;
