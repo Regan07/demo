@@ -80,9 +80,7 @@ namespace Avalia.Urdal.API.Services
             _invoiceItemsRepository = invoiceItemsRepository;
             _logger = logger;
 
-            var tripletexConfigurations = _tripletexSettingRepository.GetAll();
-            tripletexConfiguration = tripletexConfigurations.FirstOrDefault();
-
+            tripletexConfiguration = await _tripletexSettingRepository.GetSingle(x => x.Id != 0);
         }
 
         public UniMicorServices(
@@ -108,11 +106,9 @@ namespace Avalia.Urdal.API.Services
             _projectsRepository = new DBRepository<Project>(_configuration, dbName);
             _usersRepository = new DBRepository<User>(_configuration, dbName);
             _invoiceItemsRepository = new DBRepository<InvoiceItem>(_configuration, dbName);
-            
 
-            var tripletexConfigurations = _tripletexSettingRepository.GetAll();
-            tripletexConfiguration = tripletexConfigurations.FirstOrDefault();
 
+            tripletexConfiguration = await _tripletexSettingRepository.GetSingle(x => x.Id != 0);
         }
 
         private string returnSessionToken()
@@ -140,7 +136,7 @@ namespace Avalia.Urdal.API.Services
             foreach (var item in eventsList)
             {
                 string url = tripletexConfiguration.Api_Url + "/event/subscription";
-                var response = MakePOSTORPUTRequest(url, returnSessionToken(), item);
+                // var response = MakePOSTORPUTRequest(url, returnSessionToken(), item);
                 Thread.Sleep(5000);//wait for 5 secs
             }
             return true;
@@ -314,8 +310,8 @@ namespace Avalia.Urdal.API.Services
                 throw new Exception("Something went wrong during tripletex syncing!");
             }
         }
-/*
-        private TripletexCustomer mapCustomerToUniMicroCustomer(Customer customer)
+
+        private async TripletexCustomer mapCustomerToUniMicroCustomer(Customer customer)
         {
             TripletexCustomer tripletexCustomer = new TripletexCustomer();
             if (!string.IsNullOrEmpty(customer.Tripletex_Id))
@@ -347,8 +343,8 @@ namespace Avalia.Urdal.API.Services
                                                                            //   }
 
             tripletexCustomer.phoneNumber = customer.Phone;
-            var contactAddresses = _customerAddressRepository.GetMultiple(x => x.Customer_Id == customer.Id);
-            if (contactAddresses != null && contactAddresses.Count > 0)
+            var contactAddresses = await _customerAddressRepository.GetMultiple(x => x.Customer_Id == customer.Id);
+            if (contactAddresses != null && contactAddresses.Count() > 0)
             {
                 {
                     var addressObj = contactAddresses.FirstOrDefault(x => x.Type == Constants.CUSTOMER_VISITING_ADDRESS);
@@ -396,7 +392,7 @@ namespace Avalia.Urdal.API.Services
             return tripletexCustomer;
         }
 
-        public void DeleteCustomer(Customer contact)
+        /* public void DeleteCustomer(Customer contact)
         {
             if (!string.IsNullOrEmpty(contact.Tripletex_Id))
             {
@@ -2094,7 +2090,7 @@ namespace Avalia.Urdal.API.Services
                 }
             }
             return records;
-        }
+        } */
 
         private string GetSessionToken(int userId)
         {
@@ -2305,7 +2301,7 @@ namespace Avalia.Urdal.API.Services
                 }
                 throw new Exception("Tripletex error: " + errorMsg);
             }
-        }*/
+        }
 
        
     }
