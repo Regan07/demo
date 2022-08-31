@@ -16,6 +16,7 @@ using System.IO;
 using System.Linq;
 using System.Net;
 using System.Text;
+using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -43,7 +44,7 @@ namespace Avalia.Urdal.API.Services
             _systemConfigurationRepository = systemConfigurationRepository;
         }
 
-        public List<Api1881Contact> GetContacts(string phoneNumber, string ipAddress)
+        public async Task<List<Api1881Contact>> GetContacts(string phoneNumber, string ipAddress)
         {
             List<Api1881Contact> contacts = new List<Api1881Contact>();
             if (string.IsNullOrEmpty(phoneNumber))
@@ -63,7 +64,7 @@ namespace Avalia.Urdal.API.Services
                 response = MakeGETRequest(url, _api1881Configuration.AccessToken);
 
                 //update count in config
-                var systemConfig = _systemConfigurationRepository.GetSingle(x => x.Id != 0);
+                var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
                 if(systemConfig != null)
                 {
                     if(systemConfig.TotalRequestMadeFor1881 == null)
@@ -71,7 +72,7 @@ namespace Avalia.Urdal.API.Services
                         systemConfig.TotalRequestMadeFor1881 = 0;
                     }
                     systemConfig.TotalRequestMadeFor1881 = systemConfig.TotalRequestMadeFor1881 + 1;
-                    _systemConfigurationRepository.Update(systemConfig);
+                    await _systemConfigurationRepository.Update(systemConfig);
                 }
 
                 //log it on webhook
