@@ -538,7 +538,7 @@ namespace Avalia.Urdal.API.Controllers
             if (allProductIds.Count > 0)
             {
                 var productUnitMaticesEnumList = await unitmatricesRepository.GetMultiple(x => allProductIds.Contains((int)x.ProductId));
-                productUnitMatices = productUnitMaticesEnumList.ToList()
+                productUnitMatices = productUnitMaticesEnumList.ToList();
             }
 
             var getAllSupplierProducts = new List<Product>();

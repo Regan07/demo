@@ -29,15 +29,15 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
-        public ActionResult<List<OrderEquipment>> Get()
+        public async Task<IEnumerable<OrderEquipment>> Get()
         {
-            return _dBRepository.GetAll();
+            return await _dBRepository.GetAll();
         }
 
         [HttpGet("{id}")]
-        public ActionResult<OrderEquipment> Get(int id)
+        public async Task<ActionResult<OrderEquipment>> Get(int id)
         {
-            var obj = _dBRepository.GetSingle(x => x.Id == id);
+            var obj = await _dBRepository.GetSingle(x => x.Id == id);
             if (obj != null)
             {
                 return obj;
@@ -59,7 +59,7 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
-        public ActionResult<OrderEquipment> Post(
+        public async Task<ActionResult<OrderEquipment>> Post(
             [FromServices] IOrderOverviewServices orderOverviewServices,
             [FromServices] IDBRepository<Equipment> equipmentsRepository,
             [FromServices] IDBRepository<Product> productsRepository,
@@ -67,22 +67,22 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<OrderBuilding> orderBuildingRepository,
             OrderEquipment obj)
         {
-            var newObj = _dBRepository.Add(obj);
+            var newObj = await _dBRepository.Add(obj);
             //add equipment building to order building if not already exists
-            var equipment = equipmentsRepository.GetSingle(x => x.Id == newObj.Equipment_Id);
+            var equipment = await equipmentsRepository.GetSingle(x => x.Id == newObj.Equipment_Id);
             if(equipment.Building_Id != null)
             {
-                var orderBuildingObj = orderBuildingRepository.GetSingle(x => x.Order_Id == newObj.Order_Id && x.Building_Id == equipment.Building_Id);
+                var orderBuildingObj = await orderBuildingRepository.GetSingle(x => x.Order_Id == newObj.Order_Id && x.Building_Id == equipment.Building_Id);
                 if(orderBuildingObj == null)
                 {
                     orderBuildingObj = new OrderBuilding();
                     orderBuildingObj.Building_Id = (int)equipment.Building_Id;
                     orderBuildingObj.Order_Id = newObj.Order_Id;
-                    orderBuildingRepository.Add(orderBuildingObj);
+                    await orderBuildingRepository.Add(orderBuildingObj);
                 }
             }
             //include the equipment products to orderoverview
-            var allProducts = productsRepository.GetAll();
+            var allProducts = await productsRepository.GetAll();
             var userId = authServices.GetUserId();
             orderOverviewServices.AddProductsToOrderFromEquipment(newObj.Equipment_Id, newObj.Order_Id, allProducts, userId);
             
@@ -90,27 +90,27 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPut("{id}")]
-        public ActionResult<OrderEquipment> Put(
+        public async Task<ActionResult<OrderEquipment>> Put(
             [FromServices]IDBRepository<Equipment> equipmentsRepository,
             [FromServices]IDBRepository<OrderBuilding> orderBuildingRepository,
             int id, [FromBody] Dictionary<string, object> parameters)
         {
-            var obj = _dBRepository.GetSingle(x => x.Id == id);
+            var obj = await _dBRepository.GetSingle(x => x.Id == id);
             if (obj != null)
             {
-                var newObj = _dBRepository.Update(obj, parameters);
+                var newObj = await _dBRepository.Update(obj, parameters);
 
                 //add equipment building to order building if not already exists
-                var equipment = equipmentsRepository.GetSingle(x => x.Id == newObj.Equipment_Id);
+                var equipment = await equipmentsRepository.GetSingle(x => x.Id == newObj.Equipment_Id);
                 if (equipment.Building_Id != null)
                 {
-                    var orderBuildingObj = orderBuildingRepository.GetSingle(x => x.Order_Id == newObj.Order_Id && x.Building_Id == equipment.Building_Id);
+                    var orderBuildingObj = await orderBuildingRepository.GetSingle(x => x.Order_Id == newObj.Order_Id && x.Building_Id == equipment.Building_Id);
                     if (orderBuildingObj == null)
                     {
                         orderBuildingObj = new OrderBuilding();
                         orderBuildingObj.Building_Id = (int)equipment.Building_Id;
                         orderBuildingObj.Order_Id = newObj.Order_Id;
-                        orderBuildingRepository.Add(orderBuildingObj);
+                        await orderBuildingRepository.Add(orderBuildingObj);
                     }
                 }
 
@@ -123,12 +123,12 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpDelete("{id}")]
-        public ActionResult<bool> Delete(int id, int order_id)
+        public async Task<ActionResult<bool>> Delete(int id, int order_id)
         {
-            var obj = _dBRepository.GetSingle(x => x.Equipment_Id == id && x.Order_Id == order_id);
+            var obj = await _dBRepository.GetSingle(x => x.Equipment_Id == id && x.Order_Id == order_id);
             if (obj != null)
             {
-                return _dBRepository.Delete(obj);
+                return await _dBRepository.Delete(obj);
             }
             else
             {
@@ -138,11 +138,11 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpDelete]
         [Route("delete_multiple/{order_id}")]
-        public ActionResult<bool> DeleteMultiple(int order_id, MultipleIntIds ids)
+        public async Task<ActionResult<bool>> DeleteMultiple(int order_id, MultipleIntIds ids)
         {
             if (ids != null && ids.ids != null)
             {
-                return _dBRepository.DeleteMultiple(x => x.Order_Id == order_id && ids.ids.Contains(x.Equipment_Id));
+                return await _dBRepository.DeleteMultiple(x => x.Order_Id == order_id && ids.ids.Contains(x.Equipment_Id));
             }
             else
             {
