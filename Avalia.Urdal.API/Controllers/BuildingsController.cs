@@ -331,7 +331,7 @@ namespace Avalia.Urdal.API.Controllers
                             await file.CopyToAsync(stream);
                         }
 
-                        importExportServices.ImportBuildingFromExcel(fullPath);
+                        await importExportServices.ImportBuildingFromExcel(fullPath);
                     }
                 }
             }
@@ -393,22 +393,6 @@ namespace Avalia.Urdal.API.Controllers
         }
 
 
-        /*private void addBuildingHistory(Building building)
-        {
-            BuildingHistory history = new BuildingHistory();
-            history.Building_Id = building.Id;
-            history.Customer_Id = building.Customer_Id;
-            history.Date_Changed_On = DateTime.Now;
-            _buildingHistoriesRepository.Add(history);
-
-            //change the customer in all equipments
-            var equipments = _equipmentRepository.GetMultiple(x => x.Building_Id != null && x.Building_Id == building.Id);
-            foreach (var item in equipments)
-            {
-                item.Customer_Id = building.Customer_Id;
-                _equipmentRepository.Update(item);
-            }
-        }*/
         #endregion
     }
 }

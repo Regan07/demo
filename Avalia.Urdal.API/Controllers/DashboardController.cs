@@ -40,23 +40,23 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("get_widgets_data")]
-        public ActionResult<DashboardWidetResult> GetDashboardWidgets(bool fromPwa = false)
+        public async Task<ActionResult<DashboardWidetResult>> GetDashboardWidgets(bool fromPwa = false)
         {
-            return _dashboardServices.GetDashboardData(fromPwa);
+            return await _dashboardServices.GetDashboardData(fromPwa);
         }
 
         [HttpGet]
         [Route("get_dashboard_resultsets")]
-        public ActionResult<DashboardWrapper> GetDashboard()
+        public async Task<ActionResult<DashboardWrapper>> GetDashboard()
         {
-            return _dashboardServices.GetDashboard();
+            return await _dashboardServices.GetDashboard();
         }
 
         [HttpPost]
         [Route("get_orders")]
-        public ActionResult<BarChart> GetOrders(DashboardOrderFilter filter)
+        public async Task<ActionResult<BarChart>> GetOrders(DashboardOrderFilter filter)
         {
-            return _dashboardServices.GetOrderData(filter);
+            return await _dashboardServices.GetOrderData(filter);
         }
 
         [HttpGet]
@@ -119,7 +119,8 @@ namespace Avalia.Urdal.API.Controllers
                 // as per #8397 the homepage search should bring all orders
                 parameters.Add("@fromdate", "1950-01-01 00:00:00");//take last 20 years if date is null
                 parameters.Add("@tilldate", "9999-01-01 00:00:00");//"9999-01-01 00:00:00"
-                items = dBProcedureRepository.PaginateOrders(parameters);
+                var itemsEnumList = await dBProcedureRepository.PaginateOrders(parameters);
+                items = itemsEnumList.ToList();
                 
                 if(items != null && items.Count > 0)
                 {

@@ -61,7 +61,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("paginate_filter")]
-        public ActionResult<PaginationResponse<CCSheetItemPaginationModel>> PaginateAndFilter(
+        public async Task<ActionResult<PaginationResponse<CCSheetItemPaginationModel>>> PaginateAndFilter(
             [FromServices] IDBProcedureRepository dBProcedureRepository,
             CCSheetPaginationRequest paginationRequest)
         {
@@ -118,7 +118,8 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@sortcolumn", paginationRequest.sortBy);
             parameters.Add("@order", sortOrder);
 
-            paginationResult.items = dBProcedureRepository.PaginateCCSheetItem(parameters);
+            var items = await dBProcedureRepository.PaginateCCSheetItem(parameters);
+            paginationResult.items = items.ToList();
             paginationResult.total = paginationResult.items == null || paginationResult.items.Count == 0 ? 0 : paginationResult.items.FirstOrDefault().Total;
             return paginationResult;
         }

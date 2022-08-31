@@ -143,7 +143,7 @@ namespace Avalia.Urdal.API.Controllers
                 DynamicParameters parameters = new DynamicParameters();
                 parameters.Add("@search", search);
                 parameters.Add("@customer_id", customer_id);
-                return dBProcedureRepository.GetCustomerRelateBuildings(parameters);
+                return await dBProcedureRepository.GetCustomerRelateBuildings(parameters);
             }
             else
             {
@@ -305,7 +305,8 @@ namespace Avalia.Urdal.API.Controllers
         }
         private async Task addBuildingHistory(int buildingId, IEnumerable<CustomerBuilding> buildings)
         {
-            var existingObjs = await _buildingHistoryRepository.GetMultiple(x => x.Building_Id == buildingId);
+            var existingObjsEnumList = await _buildingHistoryRepository.GetMultiple(x => x.Building_Id == buildingId);
+            var existingObjs = existingObjsEnumList.ToList();
             foreach (var item in buildings)
             {
                 if(!existingObjs.Any(x =>x.Building_Id == item.Building_Id && x.Customer_Id == item.Customer_Id))
@@ -318,15 +319,6 @@ namespace Avalia.Urdal.API.Controllers
                     existingObjs.Add(newObj);
                 }
             }
-            
-
-           /* //change the customer in all equipments
-            var equipments = _equipmentRepository.GetMultiple(x => x.Building_Id != null && x.Building_Id == building.Id);
-            foreach (var item in equipments)
-            {
-                item.Customer_Id = building.Customer_Id;
-                _equipmentRepository.Update(item);
-            }*/
         }
         private async Task setMainCustomerAuto(CustomerBuilding customerBuilding)
         {
