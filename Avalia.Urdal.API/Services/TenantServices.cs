@@ -70,7 +70,7 @@ namespace Avalia.Urdal.API.Services
 
             tenant.IsActive = true;
 
-            var newObj = _tenantsRepository.Add(tenant);
+            var newObj = await _tenantsRepository.Add(tenant);
 
             //create the DB
             await Task.Run(() => createTheTenantDB(tenant.DBName));
