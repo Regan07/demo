@@ -1,14 +1,11 @@
-﻿using System;
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Models;
-using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Mvc;
 using ProcessDrive.Libs.PDOData;
@@ -51,11 +48,11 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("query")]
-        public ActionResult<dynamic> Query(
+        public async Task<ActionResult<dynamic>> Query(
             [FromServices] ITenantProvider tenantProvider,
             [FromServices] IPDOData<HourAddition> pDOData, PDOQuery query)//, Query query
         {
-            var result = pDOData.Run(tenantProvider.GetDBName(), query);
+            var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), query));
             return result;
         }
 

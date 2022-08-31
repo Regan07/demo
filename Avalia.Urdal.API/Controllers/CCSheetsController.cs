@@ -45,16 +45,16 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
-        public ActionResult<List<CCSheetListModel>> Get()
+        public async Task<ActionResult<List<CCSheetListModel>>> Get()
         {
-            return _ccServices.GetCCSheetsList();
+            return await _ccServices.GetCCSheetsList();
         }
 
         [HttpGet]
         [Route("get_ccsheets_for_pwa")]
-        public ActionResult<List<CCSheetListModel>> GetForPWA()
+        public async Task<ActionResult<List<CCSheetListModel>>> GetForPWA()
         {
-            return _ccServices.GetAvailableSheetForPWA();
+            return await _ccServices.GetAvailableSheetForPWA();
         }
 
         [HttpGet("{id}")]
@@ -75,7 +75,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("get_ccsheet/{id}")]
         public async Task<ActionResult<CCSheetWrapper>> GetCCSheet(int id, bool get_for_counting = false)//sheet id
         {
-            var obj = _ccServices.GetSheetStocks(id);
+            var obj = await _ccServices.GetSheetStocks(id);
             //if already counted once and coming to count again, change the status to recount
             if (get_for_counting && obj.EditCount == 1)
             {
@@ -118,40 +118,40 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("query")]
-        public ActionResult<dynamic> Query(
+        public async Task<ActionResult<dynamic>> Query(
             [FromServices] ITenantProvider tenantProvider,
             [FromServices] IPDOData<CCSheet> pDOData, PDOQuery query)//, Query query
         {
-            var result = pDOData.Run(tenantProvider.GetDBName(), query);
+            var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), query));
             return result;
         }
 
 
         [HttpPost]
-        public ActionResult<CCSheet> Post(CCSheet obj)
+        public async Task<ActionResult<CCSheet>> Post(CCSheet obj)
         {
-            return _ccServices.CreateCCSheet(obj);
+            return await _ccServices.CreateCCSheet(obj);
         }
 
         [HttpPost]
         [Route("add_new")]
-        public ActionResult<CCSheetItem> AddNew(CCSheetItem items)
+        public async Task<ActionResult<CCSheetItem>> AddNew(CCSheetItem items)
         {
-            return _ccServices.AddNew(items);
+            return await _ccServices.AddNew(items);
         }
 
         [HttpPost]
         [Route("save_ccsheet")]
-        public ActionResult<bool> SaveCCSheet(CCSheetSaveModel model)
+        public async Task<ActionResult<bool>> SaveCCSheet(CCSheetSaveModel model)
         {
-            return _ccServices.SaveCCSheet(model, Constants.CCSHEET_STATE_ON_GOING, false);
+            return await _ccServices.SaveCCSheet(model, Constants.CCSHEET_STATE_ON_GOING, false);
         }
 
         [HttpPost]
         [Route("complete_ccsheet")]
-        public ActionResult<bool> CompleteCCSheet(CCSheetSaveModel model)
+        public async Task<ActionResult<bool>> CompleteCCSheet(CCSheetSaveModel model)
         {
-            return _ccServices.SaveCCSheet(model, Constants.CCSHEET_STATE_COMPLETED, true);
+            return await _ccServices.SaveCCSheet(model, Constants.CCSHEET_STATE_COMPLETED, true);
         }
 
         [HttpPost]

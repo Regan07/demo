@@ -170,7 +170,8 @@ namespace Avalia.Urdal.API.Controllers
             int equipment_id, int order_id)
         {
             List<EquipmentChecklistViewModel> checklists = new List<EquipmentChecklistViewModel>();
-            var orderChecklists = await _dBRepository.GetMultiple(x => x.Equipment_Id == equipment_id && x.Order_Id != order_id).OrderByDescending(x =>x.Updated_On).ToList();
+            var orderChecklistsEnumList = await _dBRepository.GetMultiple(x => x.Equipment_Id == equipment_id && x.Order_Id != order_id);
+            var orderChecklists = orderChecklistsEnumList.OrderByDescending(x =>x.Updated_On).ToList();
             var models = await equipmentModelRepo.GetAll();
             var fabricates = await equipmentFabricateRepo.GetAll();
             var equipments = await equipmentsRepo.GetAll();
@@ -250,11 +251,11 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("query")]
-        public ActionResult<dynamic> Query(
+        public async Task<ActionResult<dynamic>> Query(
             [FromServices] ITenantProvider tenantProvider,
             [FromServices] IPDOData<EquipmentChecklist> pDOData, PDOQuery query)//, Query query
         {
-            var result = pDOData.Run(tenantProvider.GetDBName(), query);
+            var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), query));
             return result;
         }
 
@@ -353,27 +354,27 @@ namespace Avalia.Urdal.API.Controllers
                             filename = filename + "-" + obj.Name;
                             if (!string.IsNullOrEmpty(newObj.SharePoint_Id))
                             {
-                                string filePath = sharePointServices.GetFilePath(newObj.SharePoint_Id);
+                                string filePath = await sharePointServices.GetFilePath(newObj.SharePoint_Id);
                                 filename = System.IO.Path.GetFileNameWithoutExtension(filePath);
                             }
                             filename = CommonHelper.getSafeNameForSharepoint(filename);
                             filename = filename + ".pdf";
                             string pdfFile = System.IO.Path.Combine(CommonHelper.GetTempFolderPath(), filename);
 
-                            pdfFile = checklistApiServices.DownloadFile(checklistSaveModel.ReportFileName, pdfFile);
+                            pdfFile = await checklistApiServices.DownloadFile(checklistSaveModel.ReportFileName, pdfFile);
 
                             if (System.IO.File.Exists(pdfFile))
                             {
-                                equipmentObj = sharePointFolderServices.SyncEquipmentFolder(equipmentObj);
+                                equipmentObj = await sharePointFolderServices.SyncEquipmentFolder(equipmentObj);
                                 string subFolderName = "Checklists";
-                                var checklistFolder = sharePointServices.FindOrCreateFolder(equipmentObj.SharePoint_Id, subFolderName);
+                                var checklistFolder = await sharePointServices.FindOrCreateFolder(equipmentObj.SharePoint_Id, subFolderName);
                                 if (!string.IsNullOrEmpty(newObj.SharePoint_Id))
                                 {
-                                    sharePointServices.UploadFile(checklistFolder.Id, new List<string> { pdfFile }, new Dictionary<string, object>());
+                                    await sharePointServices.UploadFile(checklistFolder.Id, new List<string> { pdfFile }, new Dictionary<string, object>());
                                 }
                                 else
                                 {
-                                    var uploadedFile = sharePointServices.UploadFile(checklistFolder.Id, new List<string> { pdfFile }, new Dictionary<string, object>());
+                                    var uploadedFile = await sharePointServices.UploadFile(checklistFolder.Id, new List<string> { pdfFile }, new Dictionary<string, object>());
                                     if (uploadedFile != null && uploadedFile.Count > 0)
                                     {
                                         newObj.SharePoint_Id = uploadedFile[0].Id;

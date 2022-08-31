@@ -148,6 +148,7 @@ namespace Avalia.Urdal.API
             services.AddSingleton<IGraphAPIConfiguration>(Configuration.GetSection("GraphAPIConfig").Get<GraphAPIConfiguration>());
             services.AddSingleton<IChecklistApiConfiguration>(Configuration.GetSection("ChecklistApiConfiguration").Get<ChecklistApiConfiguration>());
             services.AddSingleton<IClickSendConfiguration>(Configuration.GetSection("ClickSendConfiguration").Get<ClickSendConfiguration>());
+            services.AddSingleton<IUniMicroAPIConfiguration>(Configuration.GetSection("UniMicroAPIConfiguration").Get<UniMicroAPIConfiguration>());
 
             services.AddScoped<WebVersionCheckingFilter>();
 

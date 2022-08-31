@@ -322,11 +322,11 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("query")]
-        public ActionResult<dynamic> Query(
+        public async Task<ActionResult<dynamic>> Query(
             [FromServices] ITenantProvider tenantProvider,
             [FromServices] IPDOData<Equipment> pDOData, PDOQuery query)//, Query query
         {
-            var result = pDOData.Run(tenantProvider.GetDBName(), query);
+            var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), query));
             return result;
         }
 
@@ -394,11 +394,13 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@order", sortOrder);
             if (paginationRequest.Order_Id != null && paginationRequest.Order_Id != 0)
             {
-                productsPaginationResult.items = dBProcedureRepository.PaginateOrderEquipments(parameters);
+                var items = await dBProcedureRepository.PaginateOrderEquipments(parameters);
+                productsPaginationResult.items = items.ToList();
             }
             else if (paginationRequest.Customer_Id != null && paginationRequest.Customer_Id != 0)
             {
-                productsPaginationResult.items = dBProcedureRepository.PaginateCustomerEquipments(parameters);
+                var items = await dBProcedureRepository.PaginateCustomerEquipments(parameters);
+                productsPaginationResult.items = items.ToList();
             }
             else
             {
@@ -411,7 +413,9 @@ namespace Avalia.Urdal.API.Controllers
                 parameters.Add("@followupFrom", paginationRequest.Followup_From != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.Followup_From) : "1950-01-01 00:00:00");//take last 20 years if date is null
                 parameters.Add("@followupTo", paginationRequest.Followup_To != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.Followup_To) : "9999-01-01 00:00:00");//"9999-01-01 00:00:00"
 
-                productsPaginationResult.items = dBProcedureRepository.PaginateEquipments(parameters);
+                var items = await dBProcedureRepository.PaginateEquipments(parameters);
+                productsPaginationResult.items = items.ToList();
+
             }
             productsPaginationResult.total = productsPaginationResult.items != null && productsPaginationResult.items.Count > 0 ? (int)productsPaginationResult.items.FirstOrDefault().Total : 0;
             return productsPaginationResult;
@@ -466,7 +470,8 @@ namespace Avalia.Urdal.API.Controllers
         {
             if (equipmentIds != null && equipmentIds.Count > 0)
             {
-                var allEquipments = await _dBRepository.GetAll();
+                var allEquipmentsEnumList = await _dBRepository.GetAll();
+                var allEquipments = allEquipmentsEnumList.ToList();
                 var equipments = allEquipments.Where(x => equipmentIds.Contains(x.Id));
                 var allEquipmentProducts = await equipmentProductRepository.GetAll();
                 var userId = _authServices.GetUserId();

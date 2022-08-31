@@ -67,11 +67,11 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("query")]
-        public ActionResult<dynamic> Query(
+        public async Task<ActionResult<dynamic>> Query(
             [FromServices] ITenantProvider tenantProvider,
             [FromServices] IPDOData<CheckList> pDOData, PDOQuery query)//, Query query
         {
-            var result = pDOData.Run(tenantProvider.GetDBName(), query);
+            var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), query));
             return result;
         }
 
@@ -322,7 +322,7 @@ namespace Avalia.Urdal.API.Controllers
 
                         if (moduleId > 0)
                         {
-                            var moduleFieldValues = sharePointFolderServices.GetSharepointModuleFieldValues(moduleId, recordId, new Dictionary<string, string>());
+                            var moduleFieldValues = await sharePointFolderServices.GetSharepointModuleFieldValues(moduleId, recordId, new Dictionary<string, string>());
                             foreach (var item in moduleFieldValues)
                             {
                                 
@@ -334,7 +334,7 @@ namespace Avalia.Urdal.API.Controllers
                                 // spireDocServices.ReplacePdfPlaceholdersWithValues(destMappedPdfPath, moduleFieldValues);
                             }
                         }
-                        destMappedPdfPath = checklistPdfMappingServices.MapChecklistToPdf(filePath, destMappedPdfPath, model.Fields);
+                        destMappedPdfPath = await checklistPdfMappingServices.MapChecklistToPdf(filePath, destMappedPdfPath, model.Fields);
 
 
                         // merge two pdfs

@@ -50,9 +50,9 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("query")]
-        public ActionResult<dynamic> Query([FromServices] ITenantProvider tenantProvider, [FromServices] IPDOData<EquipmentCategory> pDOData, PDOQuery query)
+        public async Task<ActionResult<dynamic>> Query([FromServices] ITenantProvider tenantProvider, [FromServices] IPDOData<EquipmentCategory> pDOData, PDOQuery query)
         {
-            var result = pDOData.Run(tenantProvider.GetDBName(), query);
+            var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), query));
             return result;
         }
 
@@ -60,7 +60,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<EquipmentCategory>> Post(EquipmentCategory obj)
         {
             var newObj = await _commonManipulations.Add(obj);
-            UpdateDefaultListItem(newObj);
+            await UpdateDefaultListItem(newObj);
             return newObj;
         }
 
@@ -71,7 +71,7 @@ namespace Avalia.Urdal.API.Controllers
             if (obj != null)
             {
                 var newObj = await _commonManipulations.Update(obj, parameters);
-                UpdateDefaultListItem(newObj);
+                await UpdateDefaultListItem(newObj);
                 return newObj;
             }
             else

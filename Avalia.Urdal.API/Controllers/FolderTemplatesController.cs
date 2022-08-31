@@ -17,8 +17,7 @@ namespace Avalia.Urdal.API.Controllers
     {
         private readonly ISharePointGraphServices _sharePointServices;
 
-        public FolderTemplatesController(
-            ISharePointGraphServices sharePointServices)
+        public FolderTemplatesController(ISharePointGraphServices sharePointServices)
         {
             _sharePointServices = sharePointServices;
         }

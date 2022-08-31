@@ -190,14 +190,7 @@ namespace Avalia.Urdal.API.Controllers
             var parameters = new DynamicParameters();
             parameters.Add("@type", filter.Type ?? string.Empty);
             parameters.Add("@state", filter.State ?? string.Empty);
-            /*if (filter.IsTimerCall)
-            {
-                parameters.Add("@fromdate",  CommonHelper.GetSQLDateTime(DateTime.Now.AddDays(-180)));//take last 20 years if date is null
-                parameters.Add("@tilldate", CommonHelper.GetSQLDateTime(DateTime.Now.AddDays(180)));//add 1 year if date is null
-            }
-            else
-            {
-            }*/
+            
             parameters.Add("@fromdate", filter.Start != null ? CommonHelper.GetSQLDateTime((DateTime)filter.Start) : CommonHelper.GetSQLDateTime(DateTime.Now.AddYears(-20)));//take last 20 years if date is null
             parameters.Add("@tilldate", filter.End != null ? CommonHelper.GetSQLDateTime((DateTime)filter.End) : CommonHelper.GetSQLDateTime(DateTime.Now.AddYears(1)));//add 1 year if date is null
 
@@ -313,14 +306,7 @@ namespace Avalia.Urdal.API.Controllers
             var parameters = new DynamicParameters();
             parameters.Add("@type", filter.Type ?? string.Empty);
             parameters.Add("@state", filter.State ?? string.Empty);
-            /*if (filter.IsTimerCall)
-            {
-                parameters.Add("@fromdate", CommonHelper.GetSQLDateTime(DateTime.Now.AddDays(-180)));//take last 20 years if date is null
-                parameters.Add("@tilldate", CommonHelper.GetSQLDateTime(DateTime.Now.AddDays(180)));//add 1 year if date is null
-            }
-            else
-            {
-            }*/
+           
             parameters.Add("@fromdate", filter.Start != null ? CommonHelper.GetSQLDateTime((DateTime)filter.Start) : CommonHelper.GetSQLDateTime(DateTime.Now.AddYears(-20)));//take last 20 years if date is null
             parameters.Add("@tilldate", filter.End != null ? CommonHelper.GetSQLDateTime((DateTime)filter.End) : CommonHelper.GetSQLDateTime(DateTime.Now.AddYears(1)));//add 1 year if date is null
             
@@ -346,9 +332,8 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             return hours;
-
-            // return CheckHoursList(hours);
         }
+
         [HttpPost]
         [Route("export")]
         public ActionResult<string> Export([FromServices] IHoursService hoursService, HoursFilter filter)
@@ -380,11 +365,11 @@ namespace Avalia.Urdal.API.Controllers
         }
         [HttpPost]
         [Route("query")]
-        public ActionResult<dynamic> Query(
+        public async Task<ActionResult<dynamic>> Query(
             [FromServices] ITenantProvider tenantProvider,
             [FromServices] IPDOData<Hour> pDOData, PDOQuery query)//, Query query
         {
-            var result = pDOData.Run(tenantProvider.GetDBName(), query);
+            var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), query));
             return result;
         }
 

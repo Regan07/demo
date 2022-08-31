@@ -72,11 +72,11 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("query")]
-        public ActionResult<dynamic> Query(
+        public async Task<ActionResult<dynamic>> Query(
             [FromServices] ITenantProvider tenantProvider,
             [FromServices] IPDOData<DocumentTemplate> pDOData, PDOQuery query)//, Query query
         {
-            var result = pDOData.Run(tenantProvider.GetDBName(), query);
+            var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), query));
             return result;
         }
 
@@ -114,8 +114,8 @@ namespace Avalia.Urdal.API.Controllers
                         await file.CopyToAsync(stream);
                     }
                     int userId = autheServices.GetUserId();
-                    string sharePointId = getSharePointId(userId);
-                    var spDoc = _sharePointGraphServices.UploadFile(sharePointId, new List<string> { fullPath }, new Dictionary<string, object>());
+                    string sharePointId = await getSharePointId(userId);
+                    var spDoc = await _sharePointGraphServices.UploadFile(sharePointId, new List<string> { fullPath }, new Dictionary<string, object>());
                     if (spDoc != null && spDoc.Count > 0)
                     {
                         obj.SharePoint_Id = spDoc[0].Id;
@@ -180,14 +180,14 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("get_template_variables")]
-        public ActionResult<TemplateVariablesView> GetTemplateVariables(
+        public async Task<ActionResult<TemplateVariablesView>> GetTemplateVariables(
             [FromServices]IAuthServices authServices,
-            [FromServices]IHostingEnvironment hostingEnvironment,
+            [FromServices]IWebHostEnvironment hostingEnvironment,
             int module)
         {
             TemplateVariablesView templateVariablesView = new TemplateVariablesView();
             int userId = authServices.GetUserId();
-            templateVariablesView.SharePointFields = _sharePointGraphServices.GetAllFields();
+            templateVariablesView.SharePointFields = await _sharePointGraphServices.GetAllFields();
 
             var placeHoldersPath = Path.Combine(hostingEnvironment.WebRootPath, "DocumentTemplatePlaceholders");
             string moduleName = string.Empty;
@@ -262,27 +262,27 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("get_module_field_values")]
-        public ActionResult<Dictionary<string, object>> GetModuleFieldValues(
+        public async Task<Dictionary<string, object>> GetModuleFieldValues(
             [FromServices] ISharePointFolderServices sharePointFolderServices,
             int module, int record_id)
         {
-            return sharePointFolderServices.GetSharepointModuleFieldValues(module, record_id, new Dictionary<string, string>());
+            return await sharePointFolderServices.GetSharepointModuleFieldValues(module, record_id, new Dictionary<string, string>());
         }
 
-        private string getSharePointId(int userId)
+        private async Task<string> getSharePointId(int userId)
         {
             string sharepointId = null;
-            var sharePointSetting = _sharePointSettingRepo.GetSingle(x => x.Id != 0);
+            var sharePointSetting = await _sharePointSettingRepo.GetSingle(x => x.Id != 0);
             
             if (sharePointSetting != null)
             {
                 if (string.IsNullOrEmpty(sharePointSetting.Document_Template_Folder_Id))
                 {
-                    var sPFolder = _sharePointGraphServices.FindOrCreateFolder(null, "DocumentTemplates");
+                    var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(null, "DocumentTemplates");
                     if (sPFolder != null)
                     {
                         sharePointSetting.Document_Template_Folder_Id = sPFolder.Id;
-                        _sharePointSettingRepo.Update(sharePointSetting);
+                        await _sharePointSettingRepo.Update(sharePointSetting);
                     }
                 }
 

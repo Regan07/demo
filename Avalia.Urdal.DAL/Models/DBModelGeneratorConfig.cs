@@ -481,6 +481,24 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the UniMicroConfiguration table.
+    /// </summary>
+    [Table("UniMicroConfiguration", Schema = "dbo")]
+    public partial class UniMicroConfiguration
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string ClientId { get; set; }
+        public virtual string ClientSecret { get; set; }
+        public virtual string APIUrl { get; set; }
+        public virtual string IdToken { get; set; }
+        public virtual string AccessToken { get; set; }
+        public virtual string RefreshToken { get; set; }
+        public virtual DateTime? ExpiresIn { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the WorkType table.
     /// </summary>
     [Table("WorkType", Schema = "dbo")]

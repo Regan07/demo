@@ -24,11 +24,11 @@ namespace Avalia.Urdal.API.Controllers
     public class InvoiceAttachmentsController : ControllerBase
     {
         private readonly IDBRepository<InvoiceAttachment> _commonManipulations;
-        private readonly IHostingEnvironment _hostingEnvironment;
+        private readonly IWebHostEnvironment _hostingEnvironment;
         private string _attachmentsFolder = "invoice_attachments";
 
         public InvoiceAttachmentsController(IDBRepository<InvoiceAttachment> commonManipulations,
-            IHostingEnvironment hostingEnvironment)
+            IWebHostEnvironment hostingEnvironment)
         {
             _commonManipulations = commonManipulations;
             _hostingEnvironment = hostingEnvironment;

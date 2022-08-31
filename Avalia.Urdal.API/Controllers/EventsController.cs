@@ -90,11 +90,11 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("query")]
-        public ActionResult<dynamic> Query(
+        public async Task<ActionResult<dynamic>> Query(
             [FromServices] ITenantProvider tenantProvider,
             [FromServices] IPDOData<Event> pDOData, PDOQuery query)//, Query query
         {
-            var result = pDOData.Run(tenantProvider.GetDBName(), query);
+            var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), query));
             return result;
         }
 
@@ -227,18 +227,19 @@ namespace Avalia.Urdal.API.Controllers
                 }
 
             }
-            allEvents = allEvents.OrderBy(x => x.Sort_Order).ToList();
-            if (allEvents.Count() > 0)
+            allEvents = allEvents.OrderBy(x => x.Sort_Order);
+            var allEventsList = allEvents.ToList();
+            if (allEventsList.Count() > 0)
             {
                 var orders = await _orderRepository.GetAll();
                 var eventLocations = await _eventLocationRepository.GetAll();
                 var eventCategories = await _eventCategoryRepository.GetAll();
-                allEvents.ForEach()(x =>
+                allEventsList.ForEach(x =>
                 {
                     EventViewModel eventView = mapper.Map<EventViewModel>(x);
-                    eventView.Order_Number = orders.Find(y => y.Id == x.ProjectId)?.Number.ToString();
-                    eventView.EventCategory_Name = eventCategories.Find(y => y.Id == x.CategoryId)?.Name;
-                    eventView.Eventlocation_Name = eventLocations.Find(y => y.Id == x.LocationId)?.Name;
+                    eventView.Order_Number = orders.FirstOrDefault(y => y.Id == x.ProjectId)?.Number.ToString();
+                    eventView.EventCategory_Name = eventCategories.FirstOrDefault(y => y.Id == x.CategoryId)?.Name;
+                    eventView.Eventlocation_Name = eventLocations.FirstOrDefault(y => y.Id == x.LocationId)?.Name;
                     result.Add(eventView);
                 });
             }
