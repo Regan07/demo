@@ -44,35 +44,36 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
-        public ActionResult<List<Equipment>> Get()
+        public async Task<IEnumerable<Equipment>> Get()
         {
-            return _dBRepository.GetAll().OrderBy(x => x.Number).ToList();
+            var result = await _dBRepository.GetAll();
+            return result.OrderBy(x => x.Number).ToList();
         }
 
         [HttpGet]
         [Route("get_equipments_for_rental")]
-        public ActionResult<List<EquipmentViewForRental>> GetEquipmentsForRental(
+        public async Task<IEnumerable<EquipmentViewForRental>> GetEquipmentsForRental(
             [FromServices] IDBRepository<Product> productRepository,
             [FromServices] IDBRepository<EquipmentProduct> equipmentProductRepository)
         {
-            var allRentalEquipments = _dBRepository.GetMultiple(x => x.AvailableForRental == true);
-            var allEquipmentProducts = equipmentProductRepository.GetAll();
-            var allProducts = productRepository.GetAll();
+            var allRentalEquipments = await _dBRepository.GetMultiple(x => x.AvailableForRental == true);
+            var allEquipmentProducts = await equipmentProductRepository.GetAll();
+            var allProducts = await productRepository.GetAll();
             var result = new List<EquipmentViewForRental>();
             foreach(var equipment in allRentalEquipments)
             {
                 var equipmentForRentalObj = JsonConvert.DeserializeObject<EquipmentViewForRental>(JsonConvert.SerializeObject(equipment));
-                var equipmentProductObj = allEquipmentProducts.Find(x => x.Equipment_Id == equipment.Id);
+                var equipmentProductObj = allEquipmentProducts.Where(x => x.Equipment_Id == equipment.Id);
                 if (equipmentProductObj != null)
                 {
-                    var productObj = allProducts.Find(x => x.Id == equipmentProductObj.ProductId);
+                    var productObj = allProducts.Where(x => x.Id == equipmentProductObj.ProductId);
                     if (productObj != null)
                     {
                         equipmentForRentalObj.ProductSalePrice = productObj.SalesPrice ?? 0;
                         equipmentForRentalObj.ProductInsuranceRate = productObj.InsuranceRate ?? 0;
 
                         var priceWithInsurance = equipmentForRentalObj.ProductSalePrice + ((equipmentForRentalObj.ProductSalePrice * (float)equipmentForRentalObj.ProductInsuranceRate) / 100);
-                        var taxObj = _productTaxRepository.GetSingle(x => x.Id == productObj.ProductTax_Id);
+                        var taxObj = await _productTaxRepository.GetSingle(x => x.Id == productObj.ProductTax_Id);
                         float Vat = 25;
                         if (taxObj != null)
                         {
@@ -88,9 +89,9 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet("{id}")]
-        public ActionResult<Equipment> Get(int id)
+        public async Task<ActionResult<Equipment>> Get(int id)
         {
-            var obj = _dBRepository.GetSingle(x => x.Id == id);
+            var obj = await _dBRepository.GetSingle(x => x.Id == id);
             if (obj != null)
             {
                 return obj;

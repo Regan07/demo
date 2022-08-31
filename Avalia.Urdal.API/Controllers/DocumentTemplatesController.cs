@@ -42,23 +42,24 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
-        public ActionResult<List<DocumentTemplate>> Get()
+        public async Task<IEnumerable<DocumentTemplate>> Get()
         {
-            return _dBRepository.GetAll().OrderBy(x =>x.Name).ToList();
+            var result = await _dBRepository.GetAll();
+            return result.OrderBy(x =>x.Name).ToList();
         }
 
         [HttpGet]
         [Route("get_by_module/{module_id}")]
-        public ActionResult<List<DocumentTemplate>> GetByModule(int module_id)
+        public async Task<IEnumerable<DocumentTemplate>> GetByModule(int module_id)
         {
-            return _dBRepository.GetMultiple(x => x.Module == module_id);
+            return await _dBRepository.GetMultiple(x => x.Module == module_id);
         }
 
 
         [HttpGet("{id}")]
-        public ActionResult<DocumentTemplate> Get(int id)
+        public async Task<ActionResult<DocumentTemplate>> Get(int id)
         {
-            var obj = _dBRepository.GetSingle(x => x.Id == id);
+            var obj = await _dBRepository.GetSingle(x => x.Id == id);
             if (obj != null)
             {
                 return obj;
@@ -121,7 +122,7 @@ namespace Avalia.Urdal.API.Controllers
                         obj.Module = module_id;
                         obj.Name = name;
                         obj.SharePoint_Link = spDoc[0].WebUrl;
-                        var newObj = _dBRepository.Add(obj);
+                        var newObj = await _dBRepository.Add(obj);
                         return newObj;
                     }
                     else
@@ -134,13 +135,13 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPut("{id}")]
-        public ActionResult<DocumentTemplate> Put(int id, DocumentTemplate obj)
+        public async Task<ActionResult<DocumentTemplate>> Put(int id, DocumentTemplate obj)
         {
-            var existingObj = _dBRepository.GetSingle(x => x.Id == id);
+            var existingObj = await _dBRepository.GetSingle(x => x.Id == id);
             if (existingObj != null)
             {
                 obj.Id = id;
-                var newObj = _dBRepository.Update(obj);
+                var newObj = await _dBRepository.Update(obj);
                 return newObj;
             }
             else
@@ -150,12 +151,12 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpDelete("{id}")]
-        public ActionResult<bool> Delete(int id)
+        public async Task<ActionResult<bool>> Delete(int id)
         {
-            var existingObj = _dBRepository.GetSingle(x => x.Id == id);
+            var existingObj = await _dBRepository.GetSingle(x => x.Id == id);
             if (existingObj != null)
             {
-                return _dBRepository.Delete(existingObj);
+                return await _dBRepository.Delete(existingObj);
             }
             else
             {
@@ -165,11 +166,11 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpDelete]
         [Route("delete_multiple")]
-        public ActionResult<bool> DeleteMultiple(MultipleIntIds ids)
+        public async Task<ActionResult<bool>> DeleteMultiple(MultipleIntIds ids)
         {
             if (ids != null && ids.ids != null)
             {
-                return _dBRepository.DeleteMultiple(x => ids.ids.Contains(x.Id));
+                return await _dBRepository.DeleteMultiple(x => ids.ids.Contains(x.Id));
             }
             else
             {
