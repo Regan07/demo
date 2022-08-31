@@ -45,26 +45,26 @@ namespace Avalia.Urdal.API.Services
             _authServices = authServices;
         }
 
-        public CCSheet CreateCCSheet(CCSheet sheet)
+        public async Task<CCSheet> CreateCCSheet(CCSheet sheet)
         {
             sheet.CreatedOn = DateTime.Now;
             sheet.ModifiedOn = DateTime.Now;
             sheet.ModifiedBy = _authServices.GetUserId();
             sheet.Status = Constants.CCSHEET_STATE_ON_GOING;
 
-            var newObj = _cCSheetManipulations.Add(sheet);
+            var newObj = await _cCSheetManipulations.Add(sheet);
             //copy all stock items
-            CreateAllCCItems(newObj);
+            await CreateAllCCItems(newObj);
             return newObj;
         }
 
-        public List<CCSheetListModel> GetCCSheetsList()
+        public async Task<List<CCSheetListModel>> GetCCSheetsList()
         {
             List<CCSheetListModel> result = new List<CCSheetListModel>();
 
-            var allSheets = _cCSheetManipulations.GetAll();
-            var allSheetItems = _cCSheetItemManipulations.GetAll();
-            var warehouses = _warehouseManipulations.GetAll();
+            var allSheets = await _cCSheetManipulations.GetAll();
+            var allSheetItems = await _cCSheetItemManipulations.GetAll();
+            var warehouses = await _warehouseManipulations.GetAll();
             foreach (var item in allSheets)
             {
                 CCSheetListModel listModel = new CCSheetListModel();
@@ -97,10 +97,10 @@ namespace Avalia.Urdal.API.Services
             return result;
         }
 
-        public CCSheetWrapper GetSheetStocks(int sheetId)
+        public async Task<CCSheetWrapper> GetSheetStocks(int sheetId)
         {
             CCSheetWrapper wrapper = new CCSheetWrapper();
-            var sheetObj = _cCSheetManipulations.GetSingle(x => x.Id == sheetId);
+            var sheetObj = await _cCSheetManipulations.GetSingle(x => x.Id == sheetId);
             if (sheetObj != null)
             {
                 wrapper.Id = sheetObj.Id;
@@ -113,10 +113,10 @@ namespace Avalia.Urdal.API.Services
 
                 if (sheetObj.ModifiedBy != null)
                 {
-                    wrapper.ModifiedBy = _userManipulations.GetSingle(x => x.Id == sheetObj.ModifiedBy);
+                    wrapper.ModifiedBy = await _userManipulations.GetSingle(x => x.Id == sheetObj.ModifiedBy);
                 }
 
-                var warehouseObj = _warehouseManipulations.GetSingle(x => x.Id == sheetObj.WarehouseId);
+                var warehouseObj = await _warehouseManipulations.GetSingle(x => x.Id == sheetObj.WarehouseId);
                 if (warehouseObj != null)
                 {
                     wrapper.WarehouseName = warehouseObj.Name;
@@ -124,11 +124,11 @@ namespace Avalia.Urdal.API.Services
 
                 wrapper.Stocks = new List<CCSheetItemModel>();
 
-                var allLocations = _warehouseLocationManipulations.GetAll();
+                var allLocations = await _warehouseLocationManipulations.GetAll();
 
-                var allStocks = _cCSheetItemManipulations.GetMultiple(x => x.CCSheetId == sheetObj.Id);
-                var allProducts = _productManipulations.GetAll();
-                var allProductUnits = _productUnitManipulations.GetAll();
+                var allStocks = await _cCSheetItemManipulations.GetMultiple(x => x.CCSheetId == sheetObj.Id);
+                var allProducts = await _productManipulations.GetAll();
+                var allProductUnits = await _productUnitManipulations.GetAll();
 
                 bool havingConflict = false;
                 foreach (var item in allStocks)
@@ -177,7 +177,7 @@ namespace Avalia.Urdal.API.Services
                 if (havingConflict && !wrapper.HavingConflict)
                 {
                     sheetObj.HavingConflict = true;
-                    _cCSheetManipulations.Update(sheetObj);
+                    await _cCSheetManipulations.Update(sheetObj);
 
                     wrapper.HavingConflict = true;
                 }
@@ -186,14 +186,14 @@ namespace Avalia.Urdal.API.Services
             return wrapper;
         }
 
-        public bool SaveCCSheet(CCSheetSaveModel model, string status, bool increaseEditCount)
+        public async Task<bool> SaveCCSheet(CCSheetSaveModel model, string status, bool increaseEditCount)
         {
-            var sheetObj = _cCSheetManipulations.GetSingle(x => x.Id == model.SheetId);
+            var sheetObj = await _cCSheetManipulations.GetSingle(x => x.Id == model.SheetId);
             if (sheetObj != null && model != null && model.Stocks != null)
             {
                 sheetObj.Status = status;
                 sheetObj.HavingConflict = false;
-                var allProducts = _productManipulations.GetAll();
+                var allProducts = await _productManipulations.GetAll();
                 foreach (var item in model.Stocks)
                 {
                     if (item.OnStock.Equals(null)) item.OnStock = 0;
@@ -212,11 +212,11 @@ namespace Avalia.Urdal.API.Services
                                 item.SalesPrice = productObj.CostPrice;
                             }
 
-                            _cCSheetItemManipulations.Add(item);
+                            await _cCSheetItemManipulations.Add(item);
                         }
                         else
                         {
-                            _cCSheetItemManipulations.Update(item, new Dictionary<string, object>());
+                            await _cCSheetItemManipulations.Update(item, new Dictionary<string, object>());
                         }
                     }
                 }
@@ -234,46 +234,47 @@ namespace Avalia.Urdal.API.Services
                     sheetObj.Status = Constants.CCSHEET_STATE_COMPLETED;
                 }
                 sheetObj.ModifiedOn = DateTime.Now;
-                _cCSheetManipulations.Update(sheetObj, new Dictionary<string, object>());
+                await _cCSheetManipulations.Update(sheetObj, new Dictionary<string, object>());
             }
             return true;
         }
 
-        public CCSheetItem AddNew(CCSheetItem item)
+        public async Task<CCSheetItem> AddNew(CCSheetItem item)
         {
-            var sheetObj = _cCSheetManipulations.GetSingle(x => x.Id == item.CCSheetId);
+            var sheetObj = await _cCSheetManipulations.GetSingle(x => x.Id == item.CCSheetId);
             if (sheetObj != null && item.ProductId != 0 && item.LocationId != 0)
             {
-                var productObj = _productManipulations.GetSingle(x => x.Id == item.ProductId);
+                var productObj = await _productManipulations.GetSingle(x => x.Id == item.ProductId);
                 if (productObj != null)
                 {
                     item.SalesPrice = productObj.CostPrice;
                 }
-                var newItem = _cCSheetItemManipulations.Add(item);
+                var newItem = await _cCSheetItemManipulations.Add(item);
                 return newItem;
             }
 
             return null;
         }
-        public List<CCSheetListModel> GetAvailableSheetForPWA()
+        public async Task<List<CCSheetListModel>> GetAvailableSheetForPWA()
         {
             List<CCSheetListModel> result = new List<CCSheetListModel>();
-            var getCCSheets = _cCSheetManipulations.GetAll().ToList();
-            var getAllSheetItems = _cCSheetItemManipulations.GetAll();
-            var getWarehouses = _warehouseManipulations.GetAll();
-            if (getCCSheets != null)
+            var getCCSheetsResult = await _cCSheetManipulations.GetAll();
+            var getAllSheetItems = await _cCSheetItemManipulations.GetAll();
+            var getWarehouses = await _warehouseManipulations.GetAll();
+            if (getCCSheetsResult != null)
             {
-                for (int i = 0; i < getCCSheets.Count; i++)
+                var getCCSheets = getCCSheetsResult.ToList();
+                for (int i = 0; i < getCCSheets.Count(); i++)
                 {
                     decimal getAllCountedCount = 0;
                     decimal getAllCountOnWarehouse = 0;
                     CCSheetListModel listModel = new CCSheetListModel();
-                    var sheetItems = getAllSheetItems.FindAll(x => x.CCSheetId == getCCSheets[i].Id);
-                    getAllCountedCount = sheetItems.FindAll(x => x.Counted != null).Count();
+                    var sheetItems = getAllSheetItems.Where(x => x.CCSheetId == getCCSheets[i].Id);
+                    getAllCountedCount = sheetItems.Where(x => x.Counted != null).Count();
 
                     if (sheetItems != null)
                     {
-                        getAllCountOnWarehouse = sheetItems.FindAll(x => x.OnStock > 0).Count();
+                        getAllCountOnWarehouse = sheetItems.Where(x => x.OnStock > 0).Count();
                     }
 
                     // get warehouse name
@@ -307,11 +308,12 @@ namespace Avalia.Urdal.API.Services
 
         #region Private_Methods
 
-        private void CreateAllCCItems(CCSheet sheet)
+        private async Task CreateAllCCItems(CCSheet sheet)
         {
-            var allStocks = _receivedOrdersManipulations.GetMultiple(x => x.WarehouseId == sheet.WarehouseId && (x.ReceivedQty + x.AdjustedQty ?? 0) > 0);
-            var allProducts = _productManipulations.GetAll();
-            var allCCSheetItems = _cCSheetItemManipulations.GetMultiple(x => x.CCSheetId == sheet.Id);
+            var allStocks = await _receivedOrdersManipulations.GetMultiple(x => x.WarehouseId == sheet.WarehouseId && (x.ReceivedQty + x.AdjustedQty ?? 0) > 0);
+            var allProducts = await _productManipulations.GetAll();
+            var allCCSheetItemsResult = await _cCSheetItemManipulations.GetMultiple(x => x.CCSheetId == sheet.Id);
+            var allCCSheetItems = allCCSheetItemsResult.ToList();
 
             if (allStocks != null && allStocks.Any(x => x.BatchNumber == string.Empty))
             {
@@ -351,7 +353,7 @@ namespace Avalia.Urdal.API.Services
 
                     sheetItem.SalesPrice = (float)Math.Round(costValue / (productStock == 0 ? 1 : productStock), 2);
 
-                    var newItem = _cCSheetItemManipulations.Add(sheetItem);
+                    var newItem = await _cCSheetItemManipulations.Add(sheetItem);
                     allCCSheetItems.Add(newItem);
                 }
             }

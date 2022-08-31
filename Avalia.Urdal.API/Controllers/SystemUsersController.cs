@@ -12,6 +12,7 @@ using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -48,7 +49,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("create_new")]
-        public ActionResult<SystemUser> CreateNew(SystemUser obj, string domain)
+        public async Task<ActionResult<SystemUser>> CreateNew(SystemUser obj, string domain)
         {
             makeSureSuperAdmin();
 
@@ -57,13 +58,13 @@ namespace Avalia.Urdal.API.Controllers
                 domain = _authServices.GetDomain();
             }
 
-            var tenant = _tenantsRepository.GetSingle(x => x.Domain == domain);
+            var tenant = await _tenantsRepository.GetSingle(x => x.Domain == domain);
             if (tenant == null)
             {
                 throw new Exception("No such domain found!");
             }
 
-            var existingObj = _dBRepository.GetSingle(x =>x.UserName == obj.UserName);
+            var existingObj = await _dBRepository.GetSingle(x =>x.UserName == obj.UserName);
             if(existingObj != null)
             {
                 throw new Exception("User already exists with same username!");
@@ -82,7 +83,7 @@ namespace Avalia.Urdal.API.Controllers
             obj.UserName = obj.UserName.Trim();
             obj.Email = obj.Email.Trim();
 
-            obj = _dBRepository.Add(obj);
+            obj = await _dBRepository.Add(obj);
 
             if(obj.AuthenticationMethod != Constants.AUTH_METHOD_SHAREPOINT_LOGIN)
             {
@@ -95,9 +96,9 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("get_by_username/{username}")]
-        public ActionResult<SystemUser> GetByUsername(string username)
+        public async Task<ActionResult<SystemUser>> GetByUsername(string username)
         {
-            var userObj = _dBRepository.GetSingle(x => x.UserName == username.Trim());
+            var userObj = await _dBRepository.GetSingle(x => x.UserName == username.Trim());
             if (userObj == null)
             {
                 return NotFound();
@@ -110,15 +111,15 @@ namespace Avalia.Urdal.API.Controllers
         [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
         [HttpPost]
         [Route("send_reset_password_link/{id}")]
-        public ActionResult<bool> SendResetPasswordLink(int id)//user id
+        public async Task<ActionResult<bool>> SendResetPasswordLink(int id)//user id
         {
-            var userObj = _dBRepository.GetSingle(x => x.Id == id);
+            var userObj = await _dBRepository.GetSingle(x => x.Id == id);
             if (userObj != null)
             {
                 var otp = CommonHelper.GenerateCode();
                 userObj.Password = otp;
 
-                _dBRepository.Update(userObj);
+                await _dBRepository.Update(userObj);
 
                 _passwordResetServices.SendPasswordSetLink(userObj, false);
 

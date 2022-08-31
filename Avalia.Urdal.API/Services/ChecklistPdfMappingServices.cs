@@ -36,7 +36,16 @@ namespace Avalia.Urdal.API.Services
             _mapper = mapper;
         }
 
-        public string MapChecklistToPdf(string pdfTemplatePath,
+        public async Task<string> MapChecklistToPdf(string pdfTemplatePath,
+            string destMappedPdfPath,
+            List<ChecklistPdfTemplateFieldDataSet> fields
+            )
+        {
+            return await Task.Run(() => mapChecklistToPdf(pdfTemplatePath, destMappedPdfPath, fields));
+        }
+
+
+        private string mapChecklistToPdf(string pdfTemplatePath,
             string destMappedPdfPath,
             List<ChecklistPdfTemplateFieldDataSet> fields
             )

@@ -68,9 +68,9 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("get_all_fields")]
-        public ActionResult<List<SharePointField>> GetFields()
+        public async Task<List<SharePointField>> GetFields()
         {
-            return _sharePointGraphServices.GetAllFields();
+            return await _sharePointGraphServices.GetAllFields();
         }
 
         /* [HttpGet]
@@ -82,51 +82,50 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("get_base_folder_and_fields")]
-        public ActionResult<SharePointBaseFolderAndFields> GetBaseFolder()
+        public async Task<ActionResult<SharePointBaseFolderAndFields>> GetBaseFolder()
         {
             SharePointBaseFolderAndFields result = new SharePointBaseFolderAndFields();
-            result.BaseFolder = _sharePointGraphServices.GetBaseFolder();
-            result.Fields = _sharePointGraphServices.GetSelectedFields();
+            result.BaseFolder = await _sharePointGraphServices.GetBaseFolder();
+            result.Fields = await _sharePointGraphServices.GetSelectedFields();
             return result;
         }
 
         [HttpGet]
         [Route("get_root_folders")]
-        public ActionResult<List<SharePointFolder>> GetRootFolders()
+        public async Task<ActionResult<List<SharePointFolder>>> GetRootFolders()
         {
-            return _sharePointGraphServices.GetRootFolders();
+            return await _sharePointGraphServices.GetRootFolders();
         }
 
         [HttpGet]
         [Route("get_sites")]
-        public ActionResult<List<SharePointSite>> GetSites()
+        public async Task<ActionResult<List<SharePointSite>>> GetSites()
         {
-            return _sharePointGraphServices.GetSites();
+            return await _sharePointGraphServices.GetSites();
         }
 
         [HttpGet]
         [Route("get_children_folders/{id}")]
-        public ActionResult<List<SharePointFolder>> GetFolders(string id)
+        public async Task<ActionResult<List<SharePointFolder>>> GetFolders(string id)
         {
-            return _sharePointGraphServices.GetChildrenFolders(id);
+            return await _sharePointGraphServices.GetChildrenFolders(id);
         }
 
         [HttpGet]
         [Route("get_users")]
-        public ActionResult<List<SharePointUser>> GetUsers()
+        public async Task<List<SharePointUser>> GetUsers()
         {
-            return _sharePointGraphServices.GetUsers(); ;
+            return await _sharePointGraphServices.GetUsers();
         }
 
         [HttpGet]
         [Route("get_not_registered_users")]
-        public ActionResult<List<SharePointUser>> GetAvailableUsers(
-            [FromServices] IDBRepository<User> userRepository
-            )
+        public async Task<ActionResult<List<SharePointUser>>> GetAvailableUsers(
+            [FromServices] IDBRepository<User> userRepository)
         {
-            var allUsers = userRepository.GetMultiple(x => x.Is_Employee != null && (bool)x.Is_Employee);
+            var allUsers = await userRepository.GetMultiple(x => x.Is_Employee != null && (bool)x.Is_Employee);
             var usernames = allUsers.Select(x => x.UserName);
-            var spUsers = _sharePointGraphServices.GetUsers();
+            var spUsers = await _sharePointGraphServices.GetUsers();
             if (usernames != null && usernames.Count() > 0)
             {
                 spUsers = spUsers.Where(x => !usernames.Contains(x.Email)).ToList();
@@ -136,139 +135,139 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("get_children_documents/{id}")]
-        public ActionResult<List<SharePointDocument>> GetDocuments(
+        public async Task<ActionResult<List<SharePointDocument>>> GetDocuments(
             string id)
         {
             if (string.IsNullOrEmpty(id) || id == "null")
             {
                 return new List<SharePointDocument>();
             }
-            return _sharePointGraphServices.GetChildrenDocuments(id);
+            return await _sharePointGraphServices.GetChildrenDocuments(id);
         }
 
         [HttpGet]
         [Route("get_all_folder_items/{id}")]
-        public ActionResult<List<SharePointItem>> GetAllFolderItems(string id)
+        public async Task<ActionResult<List<SharePointItem>>> GetAllFolderItems(string id)
         {
-            return _sharePointGraphServices.GetFolderItems(id);
+            return await _sharePointGraphServices.GetFolderItems(id);
         }
 
         [HttpGet]
         [Route("get_all_folder_items_and_fields/{id}")]
-        public ActionResult<SharePointItemsAndFields> GetAllFolderItemsAndFields(string id)
+        public async Task<ActionResult<SharePointItemsAndFields>> GetAllFolderItemsAndFields(string id)
         {
             SharePointItemsAndFields result = new SharePointItemsAndFields();
-            result.Items = _sharePointGraphServices.GetFolderItems(id);
-            result.Fields = _sharePointGraphServices.GetSelectedFields();
+            result.Items = await _sharePointGraphServices.GetFolderItems(id);
+            result.Fields = await _sharePointGraphServices.GetSelectedFields();
             return result;
         }
 
         [HttpGet]
         [Route("get_subfolder_items/{id}")]
-        public ActionResult<List<SharePointItem>> GetSubfolderFolderItems(string id)
+        public async Task<ActionResult<List<SharePointItem>>> GetSubfolderFolderItems(string id)
         {
-            return _sharePointGraphServices.GetFolderItems(id);
+            return await _sharePointGraphServices.GetFolderItems(id);
         }
 
         [HttpGet]
         [Route("get_documents_and_fields/{id}")]
-        public ActionResult<SharePointDocumentsAndFields> GetDocumentsAndFields(string id)
+        public async Task<ActionResult<SharePointDocumentsAndFields>> GetDocumentsAndFields(string id)
         {
             SharePointDocumentsAndFields result = new SharePointDocumentsAndFields();
-            result.Documents = _sharePointGraphServices.GetChildrenDocuments(id);
-            result.Fields = _sharePointGraphServices.GetSelectedFields();
+            result.Documents = await _sharePointGraphServices.GetChildrenDocuments(id);
+            result.Fields = await _sharePointGraphServices.GetSelectedFields();
             return result;
         }
 
         [HttpGet]
         [Route("get_order_documents_and_fields/{id}")]
-        public ActionResult<SharePointMultiItemsAndFields> GetOrderDocumentsAndFields(
+        public async Task<ActionResult<SharePointMultiItemsAndFields>> GetOrderDocumentsAndFields(
             [FromServices] IDBRepository<Order> orderRepository,
             [FromServices] IDBRepository<OrderEquipment> orderEquipmentRepository,
             [FromServices] IDBRepository<Equipment> eqiupmentRepository,
             int id)
         {
             SharePointMultiItemsAndFields result = new SharePointMultiItemsAndFields();
-            var orderObj = orderRepository.GetSingle(x => x.Id == id);
+            var orderObj = await orderRepository.GetSingle(x => x.Id == id);
             if (orderObj != null && !string.IsNullOrEmpty(orderObj.SharePoint_Id))
             {
                 List<string> equipmentdSpIds = new List<string>();
-                var relatedEquipments = orderEquipmentRepository.GetMultiple(x => x.Order_Id == orderObj.Id);
-                if (relatedEquipments != null && relatedEquipments.Count > 0)
+                var relatedEquipments = await orderEquipmentRepository.GetMultiple(x => x.Order_Id == orderObj.Id);
+                if (relatedEquipments != null && relatedEquipments.Count() > 0)
                 {
                     var equipmentIds = relatedEquipments.Select(x => x.Equipment_Id).ToList();
-                    var equipments = eqiupmentRepository.GetMultiple(x => !string.IsNullOrEmpty(x.SharePoint_Id) && equipmentIds.Contains(x.Id));
-                    if (equipments != null && equipments.Count > 0)
+                    var equipments = await eqiupmentRepository.GetMultiple(x => !string.IsNullOrEmpty(x.SharePoint_Id) && equipmentIds.Contains(x.Id));
+                    if (equipments != null && equipments.Count() > 0)
                     {
                         equipmentdSpIds = equipments.Select(x => x.SharePoint_Id).ToList();
                     }
                 }
-                result.SharePointMultiFolderItems = _sharePointGraphServices.GetMultiFoldersItems(orderObj.SharePoint_Id, equipmentdSpIds);
+                result.SharePointMultiFolderItems = await _sharePointGraphServices.GetMultiFoldersItems(orderObj.SharePoint_Id, equipmentdSpIds);
             }
 
-            result.Fields = _sharePointGraphServices.GetSelectedFields();
+            result.Fields = await _sharePointGraphServices.GetSelectedFields();
             return result;
         }
 
         [HttpGet]
         [Route("get_customer_documents_and_fields/{id}")]
-        public ActionResult<SharePointMultiItemsAndFields> GetCustomerDocumentsAndFields(
+        public async Task<ActionResult<SharePointMultiItemsAndFields>> GetCustomerDocumentsAndFields(
             [FromServices] IDBRepository<Customer> customerRepository,
             [FromServices] IDBRepository<Equipment> eqiupmentRepository,
             int id)
         {
             SharePointMultiItemsAndFields result = new SharePointMultiItemsAndFields();
-            var customerObj = customerRepository.GetSingle(x => x.Id == id);
+            var customerObj = await customerRepository.GetSingle(x => x.Id == id);
             if (customerObj != null && !string.IsNullOrEmpty(customerObj.SharePoint_Id))
             {
                 List<string> equipmentdSpIds = new List<string>();
-                var equipments = eqiupmentRepository.GetMultiple(x => !string.IsNullOrEmpty(x.SharePoint_Id) && x.Customer_Id != null && x.Customer_Id == customerObj.Id);
-                if (equipments != null && equipments.Count > 0)
+                var equipments = await eqiupmentRepository.GetMultiple(x => !string.IsNullOrEmpty(x.SharePoint_Id) && x.Customer_Id != null && x.Customer_Id == customerObj.Id);
+                if (equipments != null && equipments.Count() > 0)
                 {
                     equipmentdSpIds = equipments.Select(x => x.SharePoint_Id).ToList();
                 }
-                result.SharePointMultiFolderItems = _sharePointGraphServices.GetMultiFoldersItems(customerObj.SharePoint_Id, equipmentdSpIds);
+                result.SharePointMultiFolderItems = await _sharePointGraphServices.GetMultiFoldersItems(customerObj.SharePoint_Id, equipmentdSpIds);
             }
-            result.Fields = _sharePointGraphServices.GetSelectedFields();
+            result.Fields = await _sharePointGraphServices.GetSelectedFields();
             return result;
         }
 
         [HttpGet]
         [Route("get_hse_base_folder_sharepointid")]
-        public string GetHSeDocumentsAndFields()
+        public async Task<string> GetHSeDocumentsAndFields()
         {
             List<SharePointItem> result = new List<SharePointItem>();
-            var baseFolderId = _sharePointFolderServices.findHseBaseFolderId();
+            var baseFolderId = await _sharePointFolderServices.findHseBaseFolderId();
             return baseFolderId;
         }
 
         [HttpGet]
         [Route("get_document_versions/{id}")]
-        public ActionResult<List<SharePointDocumentVersion>> GetDocumentVersions(string id)
+        public async Task<ActionResult<List<SharePointDocumentVersion>>> GetDocumentVersions(string id)
         {
-            return _sharePointGraphServices.GetDocumentVersions(id);
+            return await _sharePointGraphServices.GetDocumentVersions(id);
         }
 
         [HttpPost]
         [Route("make_sure_record_sharepoint_folder")]
-        public ActionResult<string> MakeSureRecordSharePointFolder(SharePointCreateFolder model)
+        public async Task<ActionResult<string>> MakeSureRecordSharePointFolder(SharePointCreateFolder model)
         {
-            return _sharePointFolderServices.GetRecordsSharePoinFoldertId(model.module, model.record_id);
+            return await _sharePointFolderServices.GetRecordsSharePoinFoldertId(model.module, model.record_id);
         }
 
         [HttpPost]
         [Route("create_folder")]
-        public ActionResult<SharePointFolder> CreateFolder(
+        public async Task<ActionResult<SharePointFolder>> CreateFolder(
             SharePointCreateFolder model)
         {
             string parentId = model.Parent_Id;
             if (string.IsNullOrEmpty(parentId))
             {
-                parentId = _sharePointFolderServices.GetRecordsSharePoinFoldertId(model.module, model.record_id);
+                parentId = await _sharePointFolderServices.GetRecordsSharePoinFoldertId(model.module, model.record_id);
 
                 if (string.IsNullOrEmpty(parentId))
                 {
-                    var setting = _sharepointSettingRepository.GetSingle(x => x.Id != 0);
+                    var setting = await _sharepointSettingRepository.GetSingle(x => x.Id != 0);
                     if (setting != null)
                     {
                         parentId = setting.Crm_Base_Folder_Id;
@@ -276,7 +275,7 @@ namespace Avalia.Urdal.API.Controllers
                 }
             }
 
-            return _sharePointGraphServices.CreateFolder(parentId, model.Name);
+            return await _sharePointGraphServices.CreateFolder(parentId, model.Name);
         }
 
         [HttpPost]
@@ -289,9 +288,9 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPut]
         [Route("rename")]
-        public ActionResult<bool> Rename(SharePointFolder model)
+        public async Task<ActionResult<bool>> Rename(SharePointFolder model)
         {
-            return _sharePointGraphServices.RenameFolder(model.Id, model.Name);
+            return await _sharePointGraphServices.RenameFolder(model.Id, model.Name);
         }
 
         [HttpPost, DisableRequestSizeLimit]
@@ -299,7 +298,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<List<SharePointDocument>>> Upload()
         {
             string parentId = string.Empty;
-            var setting = _sharepointSettingRepository.GetSingle(x => x.Id != 0);
+            var setting = await _sharepointSettingRepository.GetSingle(x => x.Id != 0);
             if (Request.Form.ContainsKey("parent_id"))
             {
                 string value = Request.Form["parent_id"];
@@ -313,7 +312,7 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         int module = Convert.ToInt32(Request.Form["module"]);
                         int recordId = Convert.ToInt32(Request.Form["record_id"]);
-                        parentId = _sharePointFolderServices.GetRecordsSharePoinFoldertId(module, recordId);
+                        parentId = await _sharePointFolderServices.GetRecordsSharePoinFoldertId(module, recordId);
                     }
                 }
             }
@@ -353,7 +352,7 @@ namespace Avalia.Urdal.API.Controllers
                 }
             }
 
-            return _sharePointGraphServices.UploadFile(parentId, uploadedFiles, properties);
+            return await _sharePointGraphServices.UploadFile(parentId, uploadedFiles, properties);
         }
 
         [HttpPost, DisableRequestSizeLimit]
@@ -364,7 +363,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             string parentId = string.Empty;
             string documentId = string.Empty;
-            var setting = sharePointSettingRepo.GetSingle(x => x.Id != 0);
+            var setting = await sharePointSettingRepo.GetSingle(x => x.Id != 0);
             if (Request.Form.ContainsKey("parent_id"))
             {
                 string value = Request.Form["parent_id"];
@@ -408,13 +407,13 @@ namespace Avalia.Urdal.API.Controllers
                 }
                 if (file.Length > 0)
                 {
-                    string filePath = _sharePointGraphServices.GetFilePath(documentId);
+                    string filePath = await _sharePointGraphServices.GetFilePath(documentId);
                     using (var stream = new FileStream(filePath, FileMode.Create))
                     {
                         await file.CopyToAsync(stream);
                     }
 
-                    var result = _sharePointGraphServices.UploadFile(parentId, new List<string> { filePath }, properties);
+                    var result = await _sharePointGraphServices.UploadFile(parentId, new List<string> { filePath }, properties);
                     if (result != null && result.Count > 0)
                     {
                         return result[0];
@@ -430,38 +429,38 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("create_document_template")]
-        public ActionResult<SharePointDocument> CreateDocumentTemplate(SharePointCreateDocumentTemplate model)
+        public async Task<ActionResult<SharePointDocument>> CreateDocumentTemplate(SharePointCreateDocumentTemplate model)
         {
             if (model.Parent_Id == "undefined") model.Parent_Id = string.Empty;
             string sharepointId = model.Parent_Id;
             if (string.IsNullOrEmpty(model.Parent_Id) && model.module > 0 && model.record_id > 0)
             {
-                sharepointId = _sharePointFolderServices.GetRecordsSharePoinFoldertId(model.module, model.record_id);
+                sharepointId = await _sharePointFolderServices.GetRecordsSharePoinFoldertId(model.module, model.record_id);
             }
 
             if (!string.IsNullOrEmpty(sharepointId))
             {
-                var moduleFieldValues = _sharePointFolderServices.GetSharepointModuleFieldValues(model.module, model.record_id, model.properties);
-                return createFileFromTemplate(model.template_id, sharepointId, model.properties, moduleFieldValues);
+                var moduleFieldValues = await _sharePointFolderServices.GetSharepointModuleFieldValues(model.module, model.record_id, model.properties);
+                return await createFileFromTemplate(model.template_id, sharepointId, model.properties, moduleFieldValues);
             }
 
             return null;
         }
 
-        private SharePointDocument createFileFromTemplate(int template_id, string parentFolderId, Dictionary<string, string> properties, Dictionary<string, object> moduleFieldValues)
+        private async Task<SharePointDocument> createFileFromTemplate(int template_id, string parentFolderId, Dictionary<string, string> properties, Dictionary<string, object> moduleFieldValues)
         {
-            var templateObj = _documentTemplateRepository.GetSingle(x => x.Id == template_id);
+            var templateObj = await _documentTemplateRepository.GetSingle(x => x.Id == template_id);
             if (templateObj != null && !string.IsNullOrEmpty(templateObj.SharePoint_Id))
             {
-                var filePath = _sharePointGraphServices.DownloadFile(templateObj.SharePoint_Id);
+                var filePath = await _sharePointGraphServices.DownloadFile(templateObj.SharePoint_Id);
 
                 //do the template filling action here
                 _spireDocServices.ReplaceDocPlaceholdersWithValues(filePath, moduleFieldValues);
 
                 //upload the file now
-                var setting = _sharepointSettingRepository.GetSingle(x => x.Id != 0);
+                var setting = await _sharepointSettingRepository.GetSingle(x => x.Id != 0);
                 Dictionary<string, object> sp_properties = PrepareSharePointProperties(setting, properties);
-                var uploadedFiles = _sharePointGraphServices.UploadFile(parentFolderId, new List<string> { filePath }, sp_properties);
+                var uploadedFiles = await _sharePointGraphServices.UploadFile(parentFolderId, new List<string> { filePath }, sp_properties);
                 if (uploadedFiles != null && uploadedFiles.Count > 0)
                 {
                     return uploadedFiles[0];
@@ -479,11 +478,11 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPut]
         [Route("update_doc_meta_data/{id}")]
-        public ActionResult<SharePointDocument> UpdateDocument(
+        public async Task<ActionResult<SharePointDocument>> UpdateDocument(
             [FromServices] IDBRepository<SharePointSetting> sharePointSettingRepo,
             string id, SharePointUpdateMetaDataModel model)
         {
-            var setting = sharePointSettingRepo.GetSingle(x => x.Id != 0);
+            var setting = await sharePointSettingRepo.GetSingle(x => x.Id != 0);
             //prepare sharepoint properties
 
             string parent_id = model.parent_id;
@@ -495,17 +494,17 @@ namespace Avalia.Urdal.API.Controllers
             //prepare sharepoint properties
             Dictionary<string, object> properties = prepareSharePointProperties(setting, parameters);
 
-            SharePointDocument sharePointDoc = _sharePointGraphServices.UpdateDocumentMetaData(id, properties);
+            SharePointDocument sharePointDoc = await _sharePointGraphServices.UpdateDocumentMetaData(id, properties);
 
             return sharePointDoc;
         }
 
         [HttpGet]
         [Route("get_file_directory/{file_sharepoint_id}")]
-        public ActionResult<string> GetFilePath(string file_sharepoint_id)//file id
+        public async Task<ActionResult<string>> GetFilePath(string file_sharepoint_id)//file id
         {
             var result = string.Empty;
-            var baseFolder = _sharePointGraphServices.GetBaseFolder();
+            var baseFolder = await _sharePointGraphServices.GetBaseFolder();
             if (baseFolder != null)
             {
                 var baseFolderUrl = baseFolder.WebUrl;
@@ -519,7 +518,7 @@ namespace Avalia.Urdal.API.Controllers
                 }
 
                 noLastSegment = noLastSegment.Trim("/".ToCharArray()); // remove trailing `/`
-                var fileObj = _sharePointGraphServices.GetParentFolderOfDocument(file_sharepoint_id);
+                var fileObj = await _sharePointGraphServices.GetParentFolderOfDocument(file_sharepoint_id);
                 if (fileObj != null)
                 {
                     result = noLastSegment + fileObj.ParentPath;
@@ -532,39 +531,39 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("download/{id}")]
-        public ActionResult<string> Download(string id)//file id
+        public async Task<ActionResult<string>> Download(string id)//file id
         {
-            string filePath = _sharePointGraphServices.DownloadFile(id);
+            string filePath = await _sharePointGraphServices.DownloadFile(id);
             return Path.GetFileName(filePath);
         }
 
         [HttpDelete]
         [Route("delete/{id}")]
-        public ActionResult<bool> Delete(string id)
+        public async Task<ActionResult<bool>> Delete(string id)
         {
-            return _sharePointGraphServices.Delete(id);
+            return await _sharePointGraphServices.Delete(id);
         }
 
         [HttpPost]
         [Route("search")]
-        public ActionResult<List<SharePointSearchResult>> Search(SharePointSearchModel searchModel)
+        public async Task<ActionResult<List<SharePointSearchResult>>> Search(SharePointSearchModel searchModel)
         {
-            return _sharePointGraphServices.Search(searchModel.term, searchModel.path, searchModel.onlyDocument);
+            return await _sharePointGraphServices.Search(searchModel.term, searchModel.path, searchModel.onlyDocument);
         }
 
         [HttpGet]
         [Route("get_recent_modified_documents")]
-        public ActionResult<List<SharePointSearchResult>> GetRecentlyModifiedDocuments()
+        public async Task<ActionResult<List<SharePointSearchResult>>> GetRecentlyModifiedDocuments()
         {
             int limit = 10;
-            return _sharePointGraphServices.GetRecentlyEditedDocuments(limit);
+            return await _sharePointGraphServices.GetRecentlyEditedDocuments(limit);
         }
 
         [HttpGet]
         [Route("get_folder/{id}")]
-        public ActionResult<SharePointFolder> GetFolder(string id)
+        public async Task<ActionResult<SharePointFolder>> GetFolder(string id)
         {
-            return _sharePointGraphServices.GetFolder(id);
+            return await _sharePointGraphServices.GetFolder(id);
         }
 
 

@@ -28,22 +28,24 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
-        public ActionResult<List<ProductBatchNumber>> Get()
+        public async Task<IEnumerable<ProductBatchNumber>> Get()
         {
-            return _commonManipulations.GetAll().OrderBy(x => x.Batch_Number).ToList();
+            var list = await _commonManipulations.GetAll();
+            return list.ToList().OrderBy(x => x.Batch_Number).ToList();
         }
 
         [HttpGet]
         [Route("get_by_product/{id}")]
-        public ActionResult<List<ProductBatchNumber>> GetByProduct(int id)
+        public async Task<IEnumerable<ProductBatchNumber>> GetByProduct(int id)
         {
-            return _commonManipulations.GetMultiple(x => x.Product_Id == id).OrderBy(x => x.Batch_Number).ToList();
+            var list = await _commonManipulations.GetMultiple(x => x.Product_Id == id);
+            return list.ToList().OrderBy(x => x.Batch_Number).ToList();
         }
 
         [HttpGet("{id}")]
-        public ActionResult<ProductBatchNumber> Get(int id)
+        public async Task<ActionResult<ProductBatchNumber>> Get(int id)
         {
-            var obj = _commonManipulations.GetSingle(x => x.Id == id);
+            var obj = await _commonManipulations.GetSingle(x => x.Id == id);
             if (obj != null)
             {
                 return obj;
@@ -65,19 +67,19 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
-        public ActionResult<ProductBatchNumber> Post(ProductBatchNumber obj)
+        public async Task<ActionResult<ProductBatchNumber>> Post(ProductBatchNumber obj)
         {
-            var newObj = _commonManipulations.Add(obj);
+            var newObj = await _commonManipulations.Add(obj);
             return newObj;
         }
 
         [HttpPut("{id}")]
-        public ActionResult<ProductBatchNumber> Put(int id, [FromBody] Dictionary<string, object> parameters)
+        public async Task<ActionResult<ProductBatchNumber>> Put(int id, [FromBody] Dictionary<string, object> parameters)
         {
-            var obj = _commonManipulations.GetSingle(x => x.Id == id);
+            var obj = await _commonManipulations.GetSingle(x => x.Id == id);
             if (obj != null)
             {
-                var newObj = _commonManipulations.Update(obj, parameters);
+                var newObj = await _commonManipulations.Update(obj, parameters);
                 return newObj;
             }
             else
@@ -87,12 +89,12 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpDelete("{id}")]
-        public ActionResult<bool> Delete(int id)
+        public async Task<ActionResult<bool>> Delete(int id)
         {
-            var obj = _commonManipulations.GetSingle(x => x.Id == id);
+            var obj = await _commonManipulations.GetSingle(x => x.Id == id);
             if (obj != null)
             {
-                return _commonManipulations.Delete(obj);
+                return await _commonManipulations.Delete(obj);
             }
             else
             {
@@ -102,11 +104,11 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpDelete]
         [Route("delete_multiple")]
-        public ActionResult<bool> DeleteMultiple(MultipleIntIds ids)
+        public async Task<ActionResult<bool>> DeleteMultiple(MultipleIntIds ids)
         {
             if (ids != null && ids.ids != null)
             {
-                return _commonManipulations.DeleteMultiple(x => ids.ids.Contains(x.Id));
+                return await _commonManipulations.DeleteMultiple(x => ids.ids.Contains(x.Id));
             }
             else
             {

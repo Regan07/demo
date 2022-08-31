@@ -25,23 +25,23 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
-        public ActionResult<List<ProductPriceHistory>> Get()
+        public async Task<IEnumerable<ProductPriceHistory>> Get()
         {
-            return _productPriceHistoriesRepository.GetAll();
+            return await _productPriceHistoriesRepository.GetAll();
         }
 
         [HttpGet]
         [Route("get_by_product/{id}")]
-        public ActionResult<List<ProductPriceHistory>> GetByProduct(int id)
+        public async Task<IEnumerable<ProductPriceHistory>> GetByProduct(int id)
         {
-            return _productPriceHistoriesRepository.GetMultiple(x =>x.ProductId == id);
+            return await _productPriceHistoriesRepository.GetMultiple(x =>x.ProductId == id);
         }
 
         [HttpGet]
         [Route("get_by_supplier/{id}")]
-        public ActionResult<List<ProductPriceHistory>> GetBySupplier(int id)
+        public async Task<IEnumerable<ProductPriceHistory>> GetBySupplier(int id)
         {
-            return _productPriceHistoriesRepository.GetMultiple(x => x.SupplierId == id);
+            return await _productPriceHistoriesRepository.GetMultiple(x => x.SupplierId == id);
         }
 
         [HttpPost]

@@ -35,15 +35,15 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
-        public ActionResult<List<WarehouseLocation>> Get()
+        public async Task<IEnumerable<WarehouseLocation>> Get()
         {
-            return _commonManipulations.GetAll().ToList();
+            return await _commonManipulations.GetAll();
         }
 
         [HttpGet("{id}")]
-        public ActionResult<WarehouseLocation> Get(int id)
+        public async Task<ActionResult<WarehouseLocation>> Get(int id)
         {
-            var obj = _commonManipulations.GetSingle(x => x.Id == id);
+            var obj = await _commonManipulations.GetSingle(x => x.Id == id);
             if (obj != null)
             {
                 return obj;
@@ -63,20 +63,20 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
-        public ActionResult<WarehouseLocation> Post(WarehouseLocation obj)
+        public async Task<ActionResult<WarehouseLocation>> Post(WarehouseLocation obj)
         {
-            var newObj = _commonManipulations.Add(obj);
+            var newObj = await _commonManipulations.Add(obj);
             UpdateDefaultListItem(newObj);
             return newObj;
         }
 
         [HttpPut("{id}")]
-        public ActionResult<WarehouseLocation> Put(int id, [FromBody] Dictionary<string, object> parameters)
+        public async Task<ActionResult<WarehouseLocation>> Put(int id, [FromBody] Dictionary<string, object> parameters)
         {
-            var obj = _commonManipulations.GetSingle(x => x.Id == id);
+            var obj = await _commonManipulations.GetSingle(x => x.Id == id);
             if (obj != null)
             {
-                var newObj = _commonManipulations.Update(obj, parameters);
+                var newObj = await _commonManipulations.Update(obj, parameters);
                 UpdateDefaultListItem(newObj);
                 return newObj;
             }
@@ -88,9 +88,10 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("export")]
-        public ActionResult<string> ExportWarehouseLocations()
+        public async Task<ActionResult<string>> ExportWarehouseLocations()
         {
-            var getWarehouseLocations = _commonManipulations.GetAll();
+            var getWarehouseLocationsEnumList = await _commonManipulations.GetAll();
+            var getWarehouseLocations = getWarehouseLocationsEnumList.ToList();
             string filePath = _warehouseServices.ExportWarehouseLocations(getWarehouseLocations);
             return Path.GetFileName(filePath);
         }
@@ -127,12 +128,12 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpDelete("{id}")]
-        public ActionResult<bool> Delete(int id)
+        public async Task<ActionResult<bool>> Delete(int id)
         {
-            var obj = _commonManipulations.GetSingle(x => x.Id == id);
+            var obj = await _commonManipulations.GetSingle(x => x.Id == id);
             if (obj != null)
             {
-                return _commonManipulations.Delete(obj);
+                return await _commonManipulations.Delete(obj);
             }
             else
             {
@@ -142,11 +143,11 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpDelete]
         [Route("delete_multiple")]
-        public ActionResult<bool> DeleteMultiple(MultipleIntIds ids)
+        public async Task<ActionResult<bool>> DeleteMultiple(MultipleIntIds ids)
         {
             if (ids != null && ids.ids != null)
             {
-                return _commonManipulations.DeleteMultiple(x => ids.ids.Contains(x.Id));
+                return await _commonManipulations.DeleteMultiple(x => ids.ids.Contains(x.Id));
             }
             else
             {
@@ -154,18 +155,18 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
-        private void UpdateDefaultListItem(WarehouseLocation obj)
+        private async void UpdateDefaultListItem(WarehouseLocation obj)
         {
             if ((bool)obj.IsDefault)
             {
-                var allRecords = _commonManipulations.GetMultiple(x => (bool)x.IsDefault);
+                var allRecords = await _commonManipulations.GetMultiple(x => (bool)x.IsDefault);
                 foreach (var item in allRecords)
                 {
                     if (item.Id != obj.Id)
                     {
                         var param = new Dictionary<string, object>();
                         param.Add(nameof(item.IsDefault).ToLower(), false);
-                        _commonManipulations.Update(item, param);
+                        await _commonManipulations.Update(item, param);
                     }
                 }
             }

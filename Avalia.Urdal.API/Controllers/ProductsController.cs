@@ -52,15 +52,16 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
-        public ActionResult<List<Product>> Get()
+        public async Task<IEnumerable<Product>> Get()
         {
-            return _dBRepository.GetAll().OrderBy(x => x.Name).ToList();
+            var list = await _dBRepository.GetAll();
+            return list.OrderBy(x => x.Name);
         }
 
         [HttpGet("{id}")]
-        public ActionResult<Product> Get(int id)
+        public async Task<ActionResult<Product>> Get(int id)
         {
-            var obj = _dBRepository.GetById(id);
+            var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
                 return obj;
@@ -91,13 +92,13 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("get_gastype_products")]
-        public ActionResult<List<Product>> GetGasTypeProducts(
+        public async Task<IEnumerable<Product>> GetGasTypeProducts(
             [FromServices]IDBRepository<ProductType> productTypesRepository
             )
         {
-            var productTypes = productTypesRepository.GetMultiple(x => x.GasType != null && (bool)x.GasType);
+            var productTypes = await productTypesRepository.GetMultiple(x => x.GasType != null && (bool)x.GasType);
             var typeIds = productTypes.Select(x => x.Id).ToList();
-            var products = _dBRepository.GetMultiple(x => x.TypeId != null && typeIds.Contains((int)x.TypeId)).ToList();
+            var products = await _dBRepository.GetMultiple(x => x.TypeId != null && typeIds.Contains((int)x.TypeId));
             return products;
         }
 
@@ -186,7 +187,7 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
-        public ActionResult<Product> Post([FromServices] IAuthServices authServices, 
+        public async Task<ActionResult<Product>> Post([FromServices] IAuthServices authServices, 
                                         Product obj)
         {
             if (obj != null)
@@ -198,23 +199,23 @@ namespace Avalia.Urdal.API.Controllers
             }
             // sync to integrations
             obj = _syncForIntegrations.On_ProductCreate(obj);
-            var newObj = _dBRepository.Add(obj);
+            var newObj = await _dBRepository.Add(obj);
             return newObj;
         }
 
         [HttpPut("{id}")]
-        public ActionResult<Product> Put([FromServices] IProductServices productServices,
+        public async Task<ActionResult<Product>> Put([FromServices] IProductServices productServices,
             [FromServices] IAuthServices authServices,
             int id, [FromBody] Dictionary<string, object> parameters)
         {
-            var obj = _dBRepository.GetById(id);
+            var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
                 var oldObj = CommonHelper.Clone(obj);
                 string oldName = obj.Name;
                 obj.UpdatedAt = DateTime.Now;
                 obj.UpdatedBy = authServices.GetUserId();
-                var newObj = _dBRepository.Update(obj, parameters);
+                var newObj = await _dBRepository.Update(obj, parameters);
                 // updating price history
                 productServices.HandlePriceHistoryUpdateOnProductOrSupplierUpdate(oldObj, newObj);
                 //sync for integrations
@@ -229,15 +230,15 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("mass_adjust_prices")]
-        public ActionResult<bool> MassAdjustPrices(
+        public async Task<ActionResult<bool>> MassAdjustPrices(
             [FromServices] IDBRepository<ProductSupplier> productSuppliersRepository,
             [FromServices] IDBRepository<Currency> currencyRepository,
             [FromServices] IDBRepository<GrossMargin> _grossMarginRepository,
             [FromServices] IDBRepository<ProductPriceHistory> productsPriceHistoryRepository,
             ProductPriceMassUpdate model)
         {
-            var suppliers = productSuppliersRepository.GetMultiple(x => x.SupplierId == model.SupplierId);
-            if (suppliers != null && suppliers.Count > 0)
+            var suppliers = await productSuppliersRepository.GetMultiple(x => x.SupplierId == model.SupplierId);
+            if (suppliers != null && suppliers.Count() > 0)
             {
                 bool canDoTheUpdateNow = false;
                 if (model.Date.Date <= DateTime.Now.Date)
@@ -245,9 +246,9 @@ namespace Avalia.Urdal.API.Controllers
                     canDoTheUpdateNow = true;
                 }
 
-                var allCurrencies = currencyRepository.GetAll();
-                var allProducts = _dBRepository.GetAll();
-                var allGrossMargins = _grossMarginRepository.GetAll();
+                var allCurrencies = await currencyRepository.GetAll();
+                var allProducts = await _dBRepository.GetAll();
+                var allGrossMargins = await _grossMarginRepository.GetAll();
                 foreach (var supplier in suppliers)
                 {
                     var product = allProducts.FirstOrDefault(x => x.Id == supplier.ProductId && x.Group_Id != null && model.ProductGroups.Contains(x.Group_Id ?? 0));
@@ -280,7 +281,7 @@ namespace Avalia.Urdal.API.Controllers
 
                         if (canDoTheUpdateNow)
                         {
-                            productSuppliersRepository.Update(supplier);
+                            await productSuppliersRepository.Update(supplier);
                         }
 
                         productPriceHistory.SupplierPrice = supplier.SupplierPrice;
@@ -323,7 +324,7 @@ namespace Avalia.Urdal.API.Controllers
                             if (canDoTheUpdateNow)
                             {
                                 //Update prices
-                                _dBRepository.Update(product);
+                                await _dBRepository.Update(product);
                             }
 
                             productPriceHistory.CostPrice = product.CostPrice;
@@ -332,7 +333,7 @@ namespace Avalia.Urdal.API.Controllers
                         }
                         //add product price history
                         productPriceHistory.IsUpdated = canDoTheUpdateNow;
-                        productsPriceHistoryRepository.Add(productPriceHistory);
+                        await productsPriceHistoryRepository.Add(productPriceHistory);
                     }
                 }
             }
@@ -340,13 +341,13 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpDelete("{id}")]
-        public ActionResult<bool> Delete(int id)
+        public async Task<ActionResult<bool>> Delete(int id)
         {
-            var obj = _dBRepository.GetById(id);
+            var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
                 _syncForIntegrations.On_ProductDelete(obj);
-                return _dBRepository.Delete(obj);
+                return await _dBRepository.Delete(obj);
             }
             else
             {
@@ -356,17 +357,17 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpDelete]
         [Route("delete_multiple")]
-        public ActionResult<bool> DeleteMultiple(MultipleIntIds ids)
+        public async Task<ActionResult<bool>> DeleteMultiple(MultipleIntIds ids)
         {
             if (ids != null && ids.ids != null)
             {
-                var products = _dBRepository.GetMultiple(x => ids.ids.Contains(x.Id));
-                if (products != null && products.Count > 0)
+                var products = await _dBRepository.GetMultiple(x => ids.ids.Contains(x.Id));
+                if (products != null && products.Count() > 0)
                 {
-                    _syncForIntegrations.On_ProductDelete(products);
+                    _syncForIntegrations.On_ProductDelete(products.ToList());
 
-                    _productAttachmentRepository.GetMultiple(x => ids.ids.Contains(x.ProductId));
-                    _dBRepository.DeleteMultiple(x => ids.ids.Contains(x.Id));
+                    await _productAttachmentRepository.GetMultiple(x => ids.ids.Contains(x.ProductId));
+                    await _dBRepository.DeleteMultiple(x => ids.ids.Contains(x.Id));
                     return true;
                 }
                 else
@@ -516,12 +517,12 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("get_product/{barcode}")]
-        public ActionResult<Product> GetProduct(string barcode)
+        public async Task<ActionResult<Product>> GetProduct(string barcode)
         {
-            var allProducts = _dBRepository.GetAll();
+            var allProducts = await _dBRepository.GetAll();
             if (!string.IsNullOrEmpty(barcode))
             {
-                var getProduct = allProducts.Find(x => x.Barcode == barcode || x.Number == barcode);
+                var getProduct = allProducts.ToList().Find(x => x.Barcode == barcode || x.Number == barcode);
                 return getProduct;
             }
             else return null;
@@ -529,13 +530,13 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("generate_label_pdf")]
-        public ActionResult<string> GenerateLabelPdf(
+        public async Task<ActionResult<string>> GenerateLabelPdf(
             [FromServices] IHostingEnvironment hostingEnvironment,
             ProductPrintLabelModel model)
         {
             if (model != null && model.ids != null && model.ids.Count > 0)
             {
-                var products = _dBRepository.GetMultiple(x => model.ids.Contains(x.Id));
+                var products = await _dBRepository.GetMultiple(x => model.ids.Contains(x.Id));
                 string cmds = "^XA";
                 cmds += "^CI28^CF0,25";
                 cmds += "^FO25,30,2^TBN,450,85^LS12^BCN,80,N,N^FD{barcode}^FS";

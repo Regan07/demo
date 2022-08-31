@@ -33,9 +33,9 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet("{id}")]
-        public ActionResult<WarehouseOrderAttachment> Get(int id)
+        public async Task<ActionResult<WarehouseOrderAttachment>> Get(int id)
         {
-            var obj = _commonManipulations.GetSingle(x => x.Id == id);
+            var obj = await _commonManipulations.GetSingle(x => x.Id == id);
             if (obj != null)
             {
                 return obj;
@@ -49,12 +49,12 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("get_attachments/{id}")]
-        public ActionResult<List<WarehouseOrderAttachment>> GetByOrder(int id)//orderId
+        public async Task<ActionResult<List<WarehouseOrderAttachment>>> GetByOrder(int id)//orderId
         {
-            var obj = _commonManipulations.GetMultiple(x => x.OrderId == id);
+            var obj = await _commonManipulations.GetMultiple(x => x.OrderId == id);
             if (obj != null)
             {
-                return obj;
+                return obj.ToList();
             }
             else
             {
@@ -64,9 +64,9 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("download/{id}")]
-        public ActionResult<string> Download(int id)//file name
+        public async Task<ActionResult<string>> Download(int id)//file name
         {
-            var obj = _commonManipulations.GetSingle(x => x.Id == id);
+            var obj = await _commonManipulations.GetSingle(x => x.Id == id);
             if (obj != null)
             {
                 string storagePath = _configuration["FilesStorageLocation"];
@@ -132,7 +132,7 @@ namespace Avalia.Urdal.API.Controllers
                         orderAttachment.OrderId = id;
                         orderAttachment.FileGuid = newFileName;
                         orderAttachment.FileOriginalName = fileName;
-                        addedAttachments.Add(_commonManipulations.Add(orderAttachment));
+                        addedAttachments.Add(await _commonManipulations.Add(orderAttachment));
                     }
                 }
             }
@@ -140,9 +140,9 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpDelete("{id}")]
-        public ActionResult<bool> Delete(int id)
+        public async Task<ActionResult<bool>> Delete(int id)
         {
-            var obj = _commonManipulations.GetSingle(x => x.Id == id);
+            var obj = await _commonManipulations.GetSingle(x => x.Id == id);
             if (obj != null)
             {
                 string storagePath = _configuration["FilesStorageLocation"];
@@ -151,7 +151,7 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     System.IO.File.Delete(fullPath);
                 }
-                return _commonManipulations.Delete(obj);
+                return await _commonManipulations.Delete(obj);
             }
             else
             {

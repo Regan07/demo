@@ -15,6 +15,7 @@ using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -50,22 +51,23 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
-        public ActionResult<List<Tenant>> Get()
+        public async Task<IEnumerable<Tenant>> Get()
         {
             makeSureSuperAdmin();
-            return _dBRepository.GetAll().OrderBy(x => x.Name).ToList(); 
+            var result = await _dBRepository.GetAll();
+            return result.OrderBy(x => x.Name); 
         }
 
         [HttpGet("{id}")]
-        public ActionResult<TenantViewModel> Get(int id)
+        public async Task<ActionResult<TenantViewModel>> Get(int id)
         {
             makeSureSuperAdmin();
-            var obj = _dBRepository.GetSingle(x => x.Id == id);
+            var obj = await _dBRepository.GetSingle(x => x.Id == id);
             if (obj != null)
             {
                 IDBRepository<EnabledIntegration> enabledIntegrationRepo = new DBRepository<EnabledIntegration>(_configuration, obj.DBName);
                 List<string> integrations = new List<string>();
-                var record = enabledIntegrationRepo.GetSingle(x => x.Id != 0);
+                var record = await enabledIntegrationRepo.GetSingle(x => x.Id != 0);
                 if (record != null && !string.IsNullOrEmpty(record.Integrations))
                 {
                     integrations = JsonConvert.DeserializeObject<List<string>>(record.Integrations);
@@ -74,7 +76,7 @@ namespace Avalia.Urdal.API.Controllers
                 result.EnabledIntegrations = integrations;
 
                 IDBRepository<SystemConfiguration> systemConfigRepo = new DBRepository<SystemConfiguration>(_configuration, obj.DBName);
-                var systemConfig = systemConfigRepo.GetSingle(x => x.Id != 0);
+                var systemConfig = await systemConfigRepo.GetSingle(x => x.Id != 0);
                 if(systemConfig == null)
                 {
                     systemConfig = new SystemConfiguration();
@@ -102,17 +104,17 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPut("{id}")]
-        public ActionResult<Tenant> Put(int id, TenantViewModel model)
+        public async Task<ActionResult<Tenant>> Put(int id, TenantViewModel model)
         {
             makeSureSuperAdmin();
             var tenant = _mapper.Map<Tenant>(model);
-            var obj = _dBRepository.GetSingle(x => x.Id == id);
+            var obj = await _dBRepository.GetSingle(x => x.Id == id);
             if (obj != null)
             {
                 obj.Name = tenant.Name;
                 obj.CustomerDomain = tenant.CustomerDomain;
                 obj.IsActive = tenant.IsActive;
-                var newObj = _dBRepository.Update(obj);
+                var newObj = await _dBRepository.Update(obj);
 
                 updateSystemConfigurationAndIntegrations(model, newObj.DBName);
 
@@ -155,12 +157,12 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
-        private void updateSystemConfigurationAndIntegrations(TenantViewModel model, string dbName)
+        private async void updateSystemConfigurationAndIntegrations(TenantViewModel model, string dbName)
         {
             //enable integrations
             if (model.EnabledIntegrations == null) model.EnabledIntegrations = new List<string>();
             IDBRepository<EnabledIntegration> enabledIntegrationRepo = new DBRepository<EnabledIntegration>(_configuration, dbName);
-            var record = enabledIntegrationRepo.GetSingle(x => x.Id != 0);
+            var record = await enabledIntegrationRepo.GetSingle(x => x.Id != 0);
             if (record == null)
             {
                 record = new EnabledIntegration();
@@ -190,13 +192,13 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpDelete("{id}")]
-        public ActionResult<bool> Delete(int id)
+        public async Task<ActionResult<bool>> Delete(int id)
         {
             makeSureSuperAdmin();
-            var obj = _dBRepository.GetSingle(x => x.Id == id);
+            var obj = await _dBRepository.GetSingle(x => x.Id == id);
             if (obj != null)
             {
-                return _dBRepository.Delete(obj);
+                return await _dBRepository.Delete(obj);
             }
             else
             {
@@ -206,12 +208,12 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpDelete]
         [Route("delete_multiple")]
-        public ActionResult<bool> DeleteMultiple(MultipleIntIds ids)
+        public async Task<ActionResult<bool>> DeleteMultiple(MultipleIntIds ids)
         {
             makeSureSuperAdmin();
             if (ids != null && ids.ids != null)
             {
-                return _dBRepository.DeleteMultiple(x => ids.ids.Contains(x.Id));
+                return await _dBRepository.DeleteMultiple(x => ids.ids.Contains(x.Id));
             }
             else
             {

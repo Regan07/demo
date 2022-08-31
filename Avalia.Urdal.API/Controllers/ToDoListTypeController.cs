@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using System.Linq;
 
 namespace Avalia.Urdal.API.Controllers
@@ -25,15 +26,16 @@ namespace Avalia.Urdal.API.Controllers
             _toDoList = toDoList;
         }
         [HttpGet]
-        public ActionResult<List<ToDoList>> Get()
+        public async Task<IEnumerable<ToDoList>> Get()
         {
-            return _toDoList.GetAll().OrderBy(x => x.Title).ToList();
+            var result = await _toDoList.GetAll();
+            return result.OrderBy(x => x.Title);
         }
 
         [HttpGet("{id}")]
-        public ActionResult<ToDoList> Get(int id)
+        public async Task<ActionResult<ToDoList>> Get(int id)
         {
-            var obj = _toDoList.GetSingle(x => x.Id == id);
+            var obj = await _toDoList.GetSingle(x => x.Id == id);
             if (obj != null)
             {
                 return obj;
@@ -55,20 +57,20 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
-        public ActionResult<ToDoList> Post(ToDoList obj)
+        public async Task<ActionResult<ToDoList>> Post(ToDoList obj)
         {
-            var newObj = _toDoList.Add(obj);
+            var newObj = await _toDoList.Add(obj);
             UpdateDefaultListItem(newObj);
             return newObj;
         }
 
         [HttpPut("{id}")]
-        public ActionResult<ToDoList> Put(int id, [FromBody] Dictionary<string, object> parameters)
+        public async Task<ActionResult<ToDoList>> Put(int id, [FromBody] Dictionary<string, object> parameters)
         {
-            var obj = _toDoList.GetSingle(x => x.Id == id);
+            var obj = await _toDoList.GetSingle(x => x.Id == id);
             if (obj != null)
             {
-                var newObj = _toDoList.Update(obj, parameters);
+                var newObj = await _toDoList.Update(obj, parameters);
                 UpdateDefaultListItem(newObj);
                 return newObj;
             }
@@ -79,12 +81,12 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpDelete("{id}")]
-        public ActionResult<bool> Delete(int id)
+        public async Task<ActionResult<bool>> Delete(int id)
         {
-            var obj = _toDoList.GetSingle(x => x.Id == id);
+            var obj = await _toDoList.GetSingle(x => x.Id == id);
             if (obj != null)
             {
-                return _toDoList.Delete(obj);
+                return await _toDoList.Delete(obj);
             }
             else
             {
@@ -94,11 +96,11 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpDelete]
         [Route("delete_multiple")]
-        public ActionResult<bool> DeleteMultiple(MultipleIntIds ids)
+        public async Task<ActionResult<bool>> DeleteMultiple(MultipleIntIds ids)
         {
             if (ids != null && ids.ids != null)
             {
-                return _toDoList.DeleteMultiple(x => ids.ids.Contains(x.Id));
+                return await _toDoList.DeleteMultiple(x => ids.ids.Contains(x.Id));
             }
             else
             {
@@ -106,18 +108,18 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
-        private void UpdateDefaultListItem(ToDoList obj)
+        private async void UpdateDefaultListItem(ToDoList obj)
         {
             if (obj.IsDefault != null && (bool)obj.IsDefault)
             {
-                var allRecords = _toDoList.GetMultiple(x => x.IsDefault != null && (bool)x.IsDefault);
+                var allRecords = await _toDoList.GetMultiple(x => x.IsDefault != null && (bool)x.IsDefault);
                 foreach (var item in allRecords)
                 {
                     if (item.Id != obj.Id)
                     {
                         var param = new Dictionary<string, object>();
                         param.Add(nameof(item.IsDefault).ToLower(), false);
-                        _toDoList.Update(item, param);
+                        await _toDoList.Update(item, param);
                     }
                 }
             }

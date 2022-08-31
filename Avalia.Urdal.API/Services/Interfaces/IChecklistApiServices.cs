@@ -7,6 +7,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
 {
     public interface IChecklistApiServices
     {
-        string DownloadFile(string fileName, string filePath);
+        Task<string> DownloadFile(string fileName, string filePath);
     }
 }

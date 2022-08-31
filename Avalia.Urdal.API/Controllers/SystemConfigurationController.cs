@@ -22,19 +22,19 @@ namespace Avalia.Urdal.API.Controllers
     public class SystemConfigurationController : ControllerBase
     {
         private readonly IDBRepository<SystemConfiguration> _dbRepository;
-        private readonly IHostingEnvironment _hostingEnvironment;
+        private readonly IWebHostEnvironment _hostingEnvironment;
 
         public SystemConfigurationController(IDBRepository<SystemConfiguration> dbRepository,
-            IHostingEnvironment hostingEnvironment)
+            IWebHostEnvironment hostingEnvironment)
         {
             _dbRepository = dbRepository;
             _hostingEnvironment = hostingEnvironment;
         }
 
         [HttpGet]
-        public ActionResult<SystemConfiguration> Get()
+        public async Task<ActionResult<SystemConfiguration>> Get()
         {
-            var record = _dbRepository.GetSingle(x => x.Id != 0);
+            var record = await _dbRepository.GetSingle(x => x.Id != 0);
             if (record == null)
             {
                 record = new SystemConfiguration();
@@ -43,19 +43,19 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
-        public ActionResult<SystemConfiguration> Post(SystemConfiguration model)
+        public async Task<ActionResult<SystemConfiguration>> Post(SystemConfiguration model)
         {
-            var record = _dbRepository.GetSingle(x => x.Id != 0);
+            var record = await _dbRepository.GetSingle(x => x.Id != 0);
 
             if (record == null)
             {
                 record = model;
-                return _dbRepository.Add(record);
+                return await _dbRepository.Add(record);
             }
             else
             {
                 model.Id = record.Id;
-                return _dbRepository.Update(model);
+                return await _dbRepository.Update(model);
             }
         }
 
@@ -65,7 +65,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             string filePath = null;
             var files = Request.Form.Files;
-            var existingObj = _dbRepository.GetAll().FirstOrDefault();
+            var existingObj = await _dbRepository.GetSingle(x => x.Id != 0);
             if (existingObj == null) existingObj = new SystemConfiguration();
 
             if (files != null && files.Count > 0)
@@ -104,11 +104,11 @@ namespace Avalia.Urdal.API.Controllers
             }
             if (existingObj.Id > 0)
             {
-                return _dbRepository.Update(existingObj);
+                return await _dbRepository.Update(existingObj);
             }
             else
             {
-                return _dbRepository.Add(existingObj);
+                return await _dbRepository.Add(existingObj);
             }
         }
 

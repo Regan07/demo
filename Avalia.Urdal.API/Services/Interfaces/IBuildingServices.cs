@@ -9,7 +9,7 @@ namespace Avalia.Urdal.API.Services.Interface
 {
     public interface IBuildingServices
     {
-        void ImportBuildingFromExcel(string filePath);
+        Task ImportBuildingFromExcel(string filePath);
         string GenerateBuildingsAsXlsx(IEnumerable<Building> records);
     }
 }

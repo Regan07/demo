@@ -13,6 +13,7 @@ using Newtonsoft.Json;
 using System;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -34,7 +35,7 @@ namespace Avalia.Urdal.API.Services
             _mapper = mapper;
         }
 
-        public Tenant CreateNew(TenantViewModel model)
+        public async Task<Tenant> CreateNew(TenantViewModel model)
         {
             var tenant = _mapper.Map<Tenant>(model);
             //construct the dbname
@@ -50,7 +51,7 @@ namespace Avalia.Urdal.API.Services
             tenant.Domain = domain;
             tenant.DBName = dbName;
 
-            var existingTenants = _tenantsRepository.GetAll();
+            var existingTenants = await _tenantsRepository.GetAll();
 
             if (existingTenants.Any(x => x.CustomerDomain.ToLower() == tenant.CustomerDomain.ToLower()))
             {
@@ -72,24 +73,24 @@ namespace Avalia.Urdal.API.Services
             var newObj = _tenantsRepository.Add(tenant);
 
             //create the DB
-            createTheTenantDB(tenant.DBName);
+            await Task.Run(() => createTheTenantDB(tenant.DBName));
 
             //enable integrations
             if(model.EnabledIntegrations != null && model.EnabledIntegrations.Count > 0)
             {
                 IDBRepository<EnabledIntegration> enabledIntegrationRepo = new DBRepository<EnabledIntegration>(_configuration, tenant.DBName);
-                var record = enabledIntegrationRepo.GetSingle(x => x.Id != 0);
+                var record = await enabledIntegrationRepo.GetSingle(x => x.Id != 0);
 
                 if (record == null)
                 {
                     record = new EnabledIntegration();
                     record.Integrations = JsonConvert.SerializeObject(model.EnabledIntegrations);
-                    enabledIntegrationRepo.Add(record);
+                    await enabledIntegrationRepo.Add(record);
                 }
                 else
                 {
                     record.Integrations = JsonConvert.SerializeObject(model.EnabledIntegrations);
-                    enabledIntegrationRepo.Update(record);
+                    await enabledIntegrationRepo.Update(record);
                 }
             }
 

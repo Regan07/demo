@@ -137,7 +137,7 @@ namespace Avalia.Urdal.API.Controllers
                 if (string.IsNullOrEmpty(obj.SharePoint_Id))
                 {
                     // sync to sharepoint
-                    obj = sharePointFolderServices.SyncCustomerFolder(obj);
+                    obj = await sharePointFolderServices.SyncCustomerFolder(obj);
                 }
                 return obj;
             }
@@ -176,7 +176,7 @@ namespace Avalia.Urdal.API.Controllers
                 obj.Custom_Number = await getNumber();
             }
 
-            obj = sharePointFolderServices.SyncCustomerFolder(obj);
+            obj = await sharePointFolderServices.SyncCustomerFolder(obj);
             // sync to integrations
             obj = _syncForIntegrations.On_CustomerCreate(obj);
             var newObj = await _dBRepository.Add(obj);
@@ -206,7 +206,7 @@ namespace Avalia.Urdal.API.Controllers
                         item.Customer.Custom_Number = await getNumber();
                     }
 
-                    item.Customer = sharePointFolderServices.SyncCustomerFolder(item.Customer);
+                    item.Customer = await sharePointFolderServices.SyncCustomerFolder(item.Customer);
                     // sync to integrations
                     item.Customer = _syncForIntegrations.On_CustomerCreate(item.Customer);
 
@@ -259,7 +259,7 @@ namespace Avalia.Urdal.API.Controllers
 
 
                 //sync to sharepoint
-                newObj = sharePointFolderServices.SyncCustomerFolder(newObj);
+                newObj = await sharePointFolderServices.SyncCustomerFolder(newObj);
 
                 //sync to integrations
                 newObj = _syncForIntegrations.On_CustomerUpdate(newObj);
@@ -341,11 +341,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("export")]
-<<<<<<< HEAD
         public ActionResult<string> Export([FromServices] ICustomerService customerServices, MultipleIntIds ids)
-=======
-        public async ActionResult<string> Export([FromServices] ICustomerService customerServices, MultipleIntIds ids)
->>>>>>> a178884614305b1f902f7e4b6c04f77b8068d473
         {
             string filePath = customerServices.ExportCustomers(ids.ids);
             return Path.GetFileName(filePath);
