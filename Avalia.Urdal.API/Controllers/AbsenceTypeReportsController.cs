@@ -41,21 +41,21 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("preview_per_employee")]
-        public ActionResult<List<AbsenceReportResult>> PreviewPerProject(OrderHourReportFilter filter)
+        public async Task<ActionResult<List<AbsenceReportResult>>> PreviewPerProject(OrderHourReportFilter filter)
         {
-            return GetReportResultPerEmployee(filter);
+            return await GetReportResultPerEmployee(filter);
         }
 
         [HttpPost]
         [Route("generate_xlsx")]
-        public ActionResult<string> GenerateXlsxReport(OrderHourReportFilter filter)
+        public async Task<ActionResult<string>> GenerateXlsxReport(OrderHourReportFilter filter)
         {
-            return Path.GetFileName(GenerateXlsxReportPerEmployee(filter));
+            return Path.GetFileName(await GenerateXlsxReportPerEmployee(filter));
         }
 
         [HttpPost]
         [Route("share")]
-        public ActionResult<bool> ShareReport(
+        public async Task<ActionResult<bool>> ShareReport(
             [FromServices] ISmtpMailboxServices smtpMailboxServices,
             ShareReportModel shareReportModel)
         {
@@ -70,7 +70,7 @@ namespace Avalia.Urdal.API.Controllers
             }
             else if (shareReportModel.FileSendType == 2)//only xlsx
             {
-                string xlsxFile = GenerateXlsxReportPerEmployee(shareReportModel);
+                string xlsxFile = await GenerateXlsxReportPerEmployee(shareReportModel);
                 AttachmentModel attachment = new AttachmentModel();
                 attachment.OriginalFileName = Path.GetFileName(xlsxFile);
                 attachment.PhysicalPath = xlsxFile;
@@ -83,7 +83,7 @@ namespace Avalia.Urdal.API.Controllers
                 attachment.OriginalFileName = Path.GetFileName(pdfFile);
                 attachment.PhysicalPath = pdfFile;
                 attachments.Add(attachment);
-                string xlsxFile = GenerateXlsxReportPerEmployee(shareReportModel);
+                string xlsxFile = await GenerateXlsxReportPerEmployee(shareReportModel);
                 AttachmentModel attachment2 = new AttachmentModel();
                 attachment2.OriginalFileName = Path.GetFileName(xlsxFile);
                 attachment2.PhysicalPath = xlsxFile;
@@ -94,10 +94,10 @@ namespace Avalia.Urdal.API.Controllers
             return true;
         }
 
-        private string GenerateXlsxReportPerEmployee(OrderHourReportFilter filter)
+        private async Task<string> GenerateXlsxReportPerEmployee(OrderHourReportFilter filter)
         {
             GenerateAbsenceReportPerEmployee generator = new GenerateAbsenceReportPerEmployee();
-            var records = GetReportResultPerEmployee(filter);
+            var records = await GetReportResultPerEmployee(filter);
             string reportFile = string.Empty;
             if (filter.ShowOnlySum)
             {
@@ -110,7 +110,7 @@ namespace Avalia.Urdal.API.Controllers
 
             return reportFile;
         }
-        private async Task<IEnumerable<AbsenceReportResult>> GetReportResultPerEmployee(OrderHourReportFilter filter)
+        private async Task<List<AbsenceReportResult>> GetReportResultPerEmployee(OrderHourReportFilter filter)
         {
             List<AbsenceReportResult> report = new List<AbsenceReportResult>();
             var hours = FilterHours(filter);

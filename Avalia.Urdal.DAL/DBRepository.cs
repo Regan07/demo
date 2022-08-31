@@ -40,7 +40,6 @@ namespace Avalia.Urdal.DAL
             _con = new SqlConnection(connString);
         }
 
-
         public async Task<T> Add(T obj)
         {
             await _con.InsertAsync(obj);

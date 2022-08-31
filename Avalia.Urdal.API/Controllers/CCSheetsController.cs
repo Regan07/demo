@@ -92,13 +92,13 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("search_product_for_new_add")]
-        public ActionResult<List<CCSheetAddNewSearchResult>> SearchProductForNewAdd(int ccsheet_id)
+        public async Task<IEnumerable<CCSheetAddNewSearchResult>> SearchProductForNewAdd(int ccsheet_id)
         {
             DynamicParameters parameters = new DynamicParameters();
 
             parameters.Add("@ccsheet_id", ccsheet_id);
             parameters.Add("@term", string.Empty);
-            return _dBProcedureManipulations.GetCCSheetAddNewSearchResult(parameters);
+            return await _dBProcedureManipulations.GetCCSheetAddNewSearchResult(parameters);
         }
 
         [HttpGet]
