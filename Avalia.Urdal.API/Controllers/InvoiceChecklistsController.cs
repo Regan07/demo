@@ -36,7 +36,8 @@ namespace Avalia.Urdal.API.Controllers
         [Route("bulk_save/{id}")]
         public async Task<IEnumerable<InvoiceChecklist>> BulkSave(int id, BulkSaveInvoiceChecklist model)//Building id
         {
-            var existingRecords = await _dbRepository.GetMultiple(x => x.Invoice_Id == id);
+            var existingRecordsEnumList = await _dbRepository.GetMultiple(x => x.Invoice_Id == id);
+            var existingRecords = existingRecordsEnumList.ToList();
             var items = new List<InvoiceChecklist>();
             if (model != null && model.Items != null)
             {

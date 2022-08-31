@@ -194,12 +194,12 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpDelete("{id}")]
-        public ActionResult<bool> Delete(int id)
+        public async Task<ActionResult<bool>> Delete(int id)
         {
-            var obj = _dBRepository.GetById(id);
+            var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
-                return _dBRepository.Delete(obj);
+                return await _dBRepository.Delete(obj);
             }
             else
             {
@@ -221,11 +221,11 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
-        private void addHistory(DrainFill obj)
+        private async void addHistory(DrainFill obj)
         {
             DrainFillHistory drainFillHistory = _mapper.Map<DrainFillHistory>(obj);
             drainFillHistory.DrainFillId = obj.Id;
-            _drainFillHistoryRepository.Add(drainFillHistory);
+            await _drainFillHistoryRepository.Add(drainFillHistory);
         }
     }
 }
