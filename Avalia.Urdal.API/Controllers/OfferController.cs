@@ -195,7 +195,7 @@ namespace Avalia.Urdal.API.Controllers
                 obj.Number = await getNumber();
 
                 var newObj = await _offerRepository.Add(obj);
-                SyncProjectFolder(newObj);
+                await SyncProjectFolder(newObj);
                 return newObj;
             }
             catch (Exception ex)
@@ -245,7 +245,7 @@ namespace Avalia.Urdal.API.Controllers
                     obj.Updated_By = _authServices.GetUserId();
                     obj.Updated_On = DateTime.Now;
                     var newObj = await _offerRepository.Update(obj);
-                    SyncProjectFolder(obj);
+                    await SyncProjectFolder(obj);
                     return newObj;
                 }
                 else

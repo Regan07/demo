@@ -172,22 +172,6 @@ namespace Avalia.Urdal.API.Controllers
                         productIds.Add(productObj.Number);
                     }
 
-                   
-                    //if (productObj != null && productObj.IsDatasheetIncluded != null
-                    //    && (bool)productObj.IsDatasheetIncluded)
-                    //{
-                    //    var productAttachmentsObj = _productAttachmentRepository.GetMultiple(x => x.ProductId == list[i].ProductId);
-                    //    for (int j = 0; j < productAttachmentsObj.Count; j++)
-                    //    {
-                    //        string sourcefullPath = Path.Combine(storagePath, productAttachmentsObj[j].FileGuid);
-                    //        string tempFilePath = System.IO.Path.Combine(tempStoragePath, productAttachmentsObj[j].FileOriginalName);
-                    //        if (System.IO.File.Exists(sourcefullPath))
-                    //        {
-                    //            System.IO.File.Copy(sourcefullPath, tempFilePath, true);
-
-                    //        }
-                    //    }
-                    //}
                     if (list[i].Id != 0)
                     {
                         list[i] = await _dBRepository.Update(list[i]);

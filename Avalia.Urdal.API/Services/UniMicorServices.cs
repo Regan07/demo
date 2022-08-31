@@ -314,7 +314,7 @@ namespace Avalia.Urdal.API.Services
                 throw new Exception("Something went wrong during tripletex syncing!");
             }
         }
-
+/*
         private TripletexCustomer mapCustomerToUniMicroCustomer(Customer customer)
         {
             TripletexCustomer tripletexCustomer = new TripletexCustomer();
@@ -584,10 +584,10 @@ namespace Avalia.Urdal.API.Services
                 return type;
             }
             else return 0;
-        }
+        }*/
         #endregion Customer
 
-        #region Project
+        /*#region Project
 
         public TripletexProject SyncProject(Project project)
         {
@@ -1902,11 +1902,11 @@ namespace Avalia.Urdal.API.Services
                 foreach (var orderProduct in orderProducts)
                 {
                     var productObj = allProducts.FirstOrDefault(x => x.Id == orderProduct.Product_Id);
-                            /*TripletexVatType vatType = null;
+                            *//*TripletexVatType vatType = null;
                           if (vatTypes != null && vatTypes.Count > 0 && orderProduct.Vat != null)
                         {
                           vatType = vatTypes.FirstOrDefault(x => x.percentage == (float)orderProduct.Vat);
-                    }*/
+                    }*//*
                     var tripletexOrderLine = mapOrderProductToOrderLine(orderProduct, productObj, vatIdAndPercentageMappings);
                     orderLines.Add(tripletexOrderLine);
                 }
@@ -2305,7 +2305,7 @@ namespace Avalia.Urdal.API.Services
                 }
                 throw new Exception("Tripletex error: " + errorMsg);
             }
-        }
+        }*/
 
        
     }
