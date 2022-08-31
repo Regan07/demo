@@ -28,10 +28,10 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
-        public async Task<ActionResult<List<UserRole>>> Get()
+        public async Task<IEnumerable<UserRole>> Get()
         {
             var result = await _commonManipulations.GetAll();
-            return result.OrderBy(x => x.Name).ToList();
+            return result.OrderBy(x => x.Name);
         }
 
         [HttpGet("{id}")]
