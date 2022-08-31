@@ -6,7 +6,7 @@
 	[IdToken] [varchar](max) NULL,
 	[AccessToken] [varchar](max) NULL,
 	[RefreshToken] [varchar](max) NULL,
-	[ExpiresIn] int NOT NULL default 0
+	[ExpiresIn] datetime NULL
  CONSTRAINT [PK_UniMicroConfiguration] PRIMARY KEY CLUSTERED 
 (
 	[Id] ASC

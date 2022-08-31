@@ -22,9 +22,30 @@ namespace Avalia.Urdal.API.Controllers
     {
 
         private readonly IDBRepository<UniMicroConfiguration> _commonManipulations;
-        public UniMicroConfigurationController(IDBRepository<UniMicroConfiguration> commonManipulations)
+        private readonly IUniMicroAPIConfiguration _uniMicroAPIConfiguration;
+        public UniMicroConfigurationController(IDBRepository<UniMicroConfiguration> commonManipulations,
+            IUniMicroAPIConfiguration uniMicroAPIConfiguration)
         {
+            _uniMicroAPIConfiguration = uniMicroAPIConfiguration;
             _commonManipulations = commonManipulations;
+        }
+
+
+        [HttpGet]
+        [Route("get_oauth_url")]
+        public ActionResult<string> GetOAuthUrl()
+        {
+            string url = string.Empty;
+            var obj = _commonManipulations.GetSingle(x => x.Id != 0);
+            if (obj != null)
+            {
+                var clientId = obj.ClientId;
+                var redirectUri = _uniMicroAPIConfiguration.RedirectUrl;
+                var scope = _uniMicroAPIConfiguration.Scope;
+                var state = "0000000000000000000000000";
+                url = $"{_uniMicroAPIConfiguration.LoginUrl}?client_id={clientId}&redirect_uri={redirectUri}&response_type=code&prompt=login&scope={scope}&state={state}";
+            }
+            return url;
         }
 
         [HttpGet]
@@ -83,7 +104,7 @@ namespace Avalia.Urdal.API.Controllers
                 model.AccessToken = tokenObj.access_token;
                 model.IdToken = tokenObj.id_token;
                 model.RefreshToken = tokenObj.refresh_token;
-                model.ExpiresIn = tokenObj.expires_in;
+                model.ExpiresIn = DateTime.Now.AddMilliseconds(tokenObj.expires_in);
                 model = _commonManipulations.Update(model);
             }
             return model;
