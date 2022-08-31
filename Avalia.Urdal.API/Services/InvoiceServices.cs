@@ -93,7 +93,7 @@ namespace Avalia.Urdal.API.Services
             _syncForIntegrations = syncForIntegrations;
         }
 
-        public Invoice CreateInvoiceFromOrderOverview(int order_id, bool include_hours_and_products, List<int> specificOrderLines)
+        public async Task<Invoice> CreateInvoiceFromOrderOverview(int order_id, bool include_hours_and_products, List<int> specificOrderLines)
         {
             include_hours_and_products = true;//#8455 always consider the hours and products
 
@@ -112,7 +112,7 @@ namespace Avalia.Urdal.API.Services
             Invoice invoice = new Invoice();
             try
             {
-                var order = _orderRepository.GetSingle(x => x.Id == order_id);
+                var order = await _orderRepository.GetSingle(x => x.Id == order_id);
                 if (order == null)
                 {
                     return invoice;
@@ -127,7 +127,7 @@ namespace Avalia.Urdal.API.Services
                 invoice.Tasks_Performed = order.Tasks_Performed;
                 var orderPaymentTerm = order.Payment_Term ?? 0;
 
-                var customerObj = _companyRepository.GetById(order.CustomerId);
+                var customerObj = await _companyRepository.GetById(order.CustomerId);
                 if (customerObj != null)
                 {
                     invoice.OrderCustomerData = JsonConvert.SerializeObject(customerObj);
@@ -142,7 +142,7 @@ namespace Avalia.Urdal.API.Services
                     }*/
                     if (order.InvoiceTo > 0)
                     {
-                        customerObj = _companyRepository.GetById(order.InvoiceTo);
+                        customerObj = await _companyRepository.GetById(order.InvoiceTo);
                     }
                     if (customerObj == null)
                     {
@@ -161,7 +161,7 @@ namespace Avalia.Urdal.API.Services
 
                 if (order.Project_Id != null)
                 {
-                    var projectObj = _projectsRepository.GetById(order.Project_Id ?? 0);
+                    var projectObj = await _projectsRepository.GetById(order.Project_Id ?? 0);
                     if (projectObj != null)
                     {
                         var projectSimplifiedObj = _mapper.Map<ProjectSimplifiedModel>(projectObj);
@@ -170,11 +170,11 @@ namespace Avalia.Urdal.API.Services
                 }
 
                 //take and set the address
-                var customerAddress = _customerAddressRepository.GetSingle(x => x.Customer_Id == invoice.Customer_Id &&
+                var customerAddress = await _customerAddressRepository.GetSingle(x => x.Customer_Id == invoice.Customer_Id &&
                                             x.IsDefault != null && (bool)x.IsDefault);
                 if (customerAddress == null)
                 {
-                    customerAddress = _customerAddressRepository.GetSingle(x => x.Customer_Id == invoice.Customer_Id);
+                    customerAddress = await _customerAddressRepository.GetSingle(x => x.Customer_Id == invoice.Customer_Id);
                 }
                 if (customerAddress == null)
                 {
@@ -193,14 +193,14 @@ namespace Avalia.Urdal.API.Services
 
                 if (order.Contact_Id != null)
                 {
-                    var contactObj = _contactsRepository.GetSingle(x => x.Id == order.Contact_Id);
+                    var contactObj = await _contactsRepository.GetSingle(x => x.Id == order.Contact_Id);
                     if (contactObj != null)
                     {
                         invoice.Your_Contact = $"{contactObj.FirstName} {contactObj.LastName}";
                     }
                 }
                 var userId = _authServices.GetUserId();
-                var userObj = _usersRepository.GetSingle(x => x.Id == userId);
+                var userObj = await _usersRepository.GetSingle(x => x.Id == userId);
                 if (userObj != null)
                 {
                     invoice.CreatedBy = userId;
@@ -214,36 +214,36 @@ namespace Avalia.Urdal.API.Services
                 invoice.CreatedOn = DateTime.Now;
 
                 //set commonsetting data
-                var commonSetting = _commonSettingsRepository.GetSingle(x => x.Id != 0);
+                var commonSetting = await _commonSettingsRepository.GetSingle(x => x.Id != 0);
                 if (commonSetting == null)
                 {
                     commonSetting = new CommonSetting();
                 }
                 invoice.CommonSettingData = JsonConvert.SerializeObject(commonSetting);
 
-                invoice = _invoiceRepository.Add(invoice);
+                invoice = await _invoiceRepository.Add(invoice);
                 decimal totalSum = 0;
                 decimal mva = 0;
 
                 List<InvoiceItem> invoiceItems = new List<InvoiceItem>();
-                var allUnits = _unitsRepository.GetAll();
-                var allProducts = _productRepository.GetAll();
+                var allUnits = await _unitsRepository.GetAll();
+                var allProducts = await _productRepository.GetAll();
                 //add akonto rows
 
                 //check if a normal invoice is created already, if yes dont consider the akonto rows, because those rows must
                 //have been used already
-                var normalInvoices = _invoiceRepository.GetMultiple(x => x.Id != invoice.Id && x.Order_Id == order_id
+                var normalInvoices = await _invoiceRepository.GetMultiple(x => x.Id != invoice.Id && x.Order_Id == order_id
                 && x.Type == Constants.INVOICE_TYPE_INVOICE
                 && (x.Has_CreditNote == null || (x.Has_CreditNote != null && !(bool)x.Has_CreditNote))
                 && (x.Is_Akonto == null || (x.Is_Akonto != null && !(bool)x.Is_Akonto)));
 
-                if (normalInvoices == null || normalInvoices.Count == 0)
+                if (normalInvoices == null || normalInvoices.Count() == 0)
                 {
-                    var akontoInvoices = _invoiceRepository.GetMultiple(x => x.Order_Id == order_id
+                    var akontoInvoices = await _invoiceRepository.GetMultiple(x => x.Order_Id == order_id
                 && x.Type == Constants.INVOICE_TYPE_INVOICE
                 && (x.Has_CreditNote == null || (x.Has_CreditNote != null && !(bool)x.Has_CreditNote))
                 && x.Is_Akonto != null && (bool)x.Is_Akonto);
-                    var allInvoiceItems = _invoiceItemRepository.GetMultiple(x => x.Is_Akonto != null && (bool)x.Is_Akonto);
+                    var allInvoiceItems = await _invoiceItemRepository.GetMultiple(x => x.Is_Akonto != null && (bool)x.Is_Akonto);
                     foreach (var akontoInvoice in akontoInvoices)
                     {
                         var akontoRows = allInvoiceItems.Where(x => x.Invoice_Id == akontoInvoice.Id && x.Is_Akonto != null && (bool)x.Is_Akonto);
@@ -292,7 +292,7 @@ namespace Avalia.Urdal.API.Services
                             invoiceItem.DB = item.DB;//keeping it positive on request by Vitali #8298
                             invoiceItem.DG = 0;//keeping it 0 on request by Vitali #8298
 
-                            invoiceItem = _invoiceItemRepository.Add(invoiceItem);
+                            invoiceItem = await _invoiceItemRepository.Add(invoiceItem);
                             invoiceItems.Add(invoiceItem);
                             var sumExtVatVal = invoiceItem.Sum_Ex_Vat ?? 0;
                             var vatVal = invoiceItem.Vat ?? 0;
@@ -306,15 +306,16 @@ namespace Avalia.Urdal.API.Services
                 //add from orderOverview
                 if (include_hours_and_products)
                 {
-                    var orderHours = _hoursRepository.GetMultiple(x => x.Order_Id == order_id);
-                    var orderProducts = _orderProductRepository.GetMultiple(x => x.OrderId == order_id);
+                    var orderHours = await _hoursRepository.GetMultiple(x => x.Order_Id == order_id);
+                    var orderProducts = await _orderProductRepository.GetMultiple(x => x.OrderId == order_id);
 
-                    var orderOverviews = _orderOverviewRepository.GetMultiple(x => x.Order_Id == order_id
+                    var orderOverviewsResult = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == order_id
                                                     && (x.Invoice_Id == null || x.Invoice_Id == 0)
                                                     // && (x.Is_Excluded == null || (x.Is_Excluded != null && !(bool)x.Is_Excluded))
                                                     && (x.Is_Excluded != true)
                                                     && (x.Is_Excluded_From_Invoice != true)
-                                                    ).OrderBy(x => x.Order_Index).ToList();
+                                                    );
+                    var orderOverviews = orderOverviewsResult.ToList().OrderBy(x => x.Order_Index).ToList();
 
                     if (specificOrderLines != null && specificOrderLines.Count > 0)
                     {
@@ -354,7 +355,7 @@ namespace Avalia.Urdal.API.Services
                                 invoiceItem.Hour_Ref_Id = hourObj.Id;
 
                                 hourObj.Invoice_Id = invoice.Id;
-                                _hoursRepository.Update(hourObj);
+                                await _hoursRepository.Update(hourObj);
                             }
                         }
 
@@ -366,7 +367,7 @@ namespace Avalia.Urdal.API.Services
                             }
                         }
 
-                        invoiceItem = _invoiceItemRepository.Add(invoiceItem);
+                        invoiceItem = await _invoiceItemRepository.Add(invoiceItem);
                         if (item.Is_Parent_Row != null && (bool)item.Is_Parent_Row)
                         {
                             parentRows.Add(item.Id, invoiceItem.Id);
@@ -380,14 +381,14 @@ namespace Avalia.Urdal.API.Services
                             {
                                 orderProductObj.Invoice_Id = invoice.Id;
                                 orderProductObj.Invoice_Item_Id = invoiceItem.Id;
-                                _orderProductRepository.Update(orderProductObj);
+                                await _orderProductRepository.Update(orderProductObj);
                             }
                         }
 
                         //update overview entry as invoiced
                         item.Invoice_Id = invoice.Id;
                         item.Invoice_Item_Id = invoiceItem.Id;
-                        _orderOverviewRepository.Update(item);
+                        await _orderOverviewRepository.Update(item);
 
                         invoiceItems.Add(invoiceItem);
 
@@ -399,7 +400,7 @@ namespace Avalia.Urdal.API.Services
                 }
                 decimal grandTotal = CommonHelper.Truncate(totalSum + mva, 0);
                 invoice.Grand_Total = grandTotal;
-                invoice = _invoiceRepository.Update(invoice);
+                invoice = await _invoiceRepository.Update(invoice);
 
                 //add history
                 AddInvoiceHistory(invoice, invoiceItems);
@@ -414,25 +415,25 @@ namespace Avalia.Urdal.API.Services
             return invoice;
         }
 
-        public void ReleaseEntriesFromInvoiceOnCreationFailed(Invoice invoice)
+        public async Task ReleaseEntriesFromInvoiceOnCreationFailed(Invoice invoice)
         {
             if (invoice != null && invoice.Id != 0)
             {
-                _invoiceRepository.Delete(invoice);
+                await _invoiceRepository.Delete(invoice);
 
-                _invoiceItemRepository.DeleteMultiple(x => x.Invoice_Id == invoice.Id);
+                await _invoiceItemRepository.DeleteMultiple(x => x.Invoice_Id == invoice.Id);
 
-                var invoiceHistoryObj = _invoiceHistoryRepository.GetSingle(x => x.Invoice_Id == invoice.Id);
+                var invoiceHistoryObj = await _invoiceHistoryRepository.GetSingle(x => x.Invoice_Id == invoice.Id);
                 if (invoiceHistoryObj != null)
                 {
-                    _invoiceHistoryRepository.Delete(invoiceHistoryObj);
-                    _invoiceItemHistoryRepository.DeleteMultiple(x => x.InvoiceHistory_Id == invoiceHistoryObj.Id);
+                    await _invoiceHistoryRepository.Delete(invoiceHistoryObj);
+                    await _invoiceItemHistoryRepository.DeleteMultiple(x => x.InvoiceHistory_Id == invoiceHistoryObj.Id);
                 }
 
                 int order_id = invoice.Order_Id;
-                var orderHours = _hoursRepository.GetMultiple(x => x.Order_Id == order_id);
-                var orderProducts = _orderProductRepository.GetMultiple(x => x.OrderId == order_id);
-                var orderOverviews = _orderOverviewRepository.GetMultiple(x => x.Invoice_Id == invoice.Id);
+                var orderHours = await _hoursRepository.GetMultiple(x => x.Order_Id == order_id);
+                var orderProducts = await _orderProductRepository.GetMultiple(x => x.OrderId == order_id);
+                var orderOverviews = await _orderOverviewRepository.GetMultiple(x => x.Invoice_Id == invoice.Id);
 
                 foreach (var item in orderOverviews)
                 {
@@ -443,7 +444,7 @@ namespace Avalia.Urdal.API.Services
                         if (hourObj != null)
                         {
                             hourObj.Invoice_Id = null;
-                            _hoursRepository.Update(hourObj);
+                            await _hoursRepository.Update(hourObj);
                         }
                     }
 
@@ -455,26 +456,27 @@ namespace Avalia.Urdal.API.Services
                         {
                             orderProductObj.Invoice_Id = null;
                             orderProductObj.Invoice_Item_Id = null;
-                            _orderProductRepository.Update(orderProductObj);
+                            await _orderProductRepository.Update(orderProductObj);
                         }
                     }
 
                     //update overview entry as invoiced
                     item.Invoice_Id = null;
                     item.Invoice_Item_Id = null;
-                    _orderOverviewRepository.Update(item);
+                    await _orderOverviewRepository.Update(item);
                 }
             }
         }
 
-        public bool CanCreateInvoice(int order_id)
+        public async Task<bool> CanCreateInvoice(int order_id)
         {
-            var orderOverviews = _orderOverviewRepository.GetMultiple(x => x.Order_Id == order_id
+            var orderOverviewsResult = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == order_id
                                                 && (x.Invoice_Id == null || x.Invoice_Id == 0)
                                                 && (x.Is_Excluded_From_Invoice != true)
                                                 && (x.Is_Excluded != true)
                                                 // && (x.Is_Excluded == null || (x.Is_Excluded != null && !(bool)x.Is_Excluded))
-                                                ).OrderBy(x => x.Order_Index).ToList();
+                                                );
+            var orderOverviews = orderOverviewsResult.OrderBy(x => x.Order_Index).ToList();
             if (orderOverviews != null && orderOverviews.Count > 0)
             {
                 return true;
@@ -482,18 +484,18 @@ namespace Avalia.Urdal.API.Services
 
             //check if a normal invoice is created already, if yes dont consider the akonto rows, because those rows must
             //have been used already
-            var normalInvoices = _invoiceRepository.GetMultiple(x => x.Order_Id == order_id
+            var normalInvoices = await _invoiceRepository.GetMultiple(x => x.Order_Id == order_id
             && x.Type == Constants.INVOICE_TYPE_INVOICE
             && (x.Has_CreditNote == null || (x.Has_CreditNote != null && !(bool)x.Has_CreditNote))
             && (x.Is_Akonto == null || (x.Is_Akonto != null && !(bool)x.Is_Akonto)));
 
-            if (normalInvoices == null || normalInvoices.Count == 0)
+            if (normalInvoices == null || normalInvoices.Count() == 0)
             {
-                var akontoInvoices = _invoiceRepository.GetMultiple(x => x.Order_Id == order_id
+                var akontoInvoices = await _invoiceRepository.GetMultiple(x => x.Order_Id == order_id
             && x.Type == Constants.INVOICE_TYPE_INVOICE
             && (x.Has_CreditNote == null || (x.Has_CreditNote != null && !(bool)x.Has_CreditNote))
             && x.Is_Akonto != null && (bool)x.Is_Akonto);
-                var allInvoiceItems = _invoiceItemRepository.GetMultiple(x => x.Is_Akonto != null && (bool)x.Is_Akonto);
+                var allInvoiceItems = await _invoiceItemRepository.GetMultiple(x => x.Is_Akonto != null && (bool)x.Is_Akonto);
                 foreach (var akontoInvoice in akontoInvoices)
                 {
                     var akontoRows = allInvoiceItems.Where(x => x.Invoice_Id == akontoInvoice.Id && x.Is_Akonto != null && (bool)x.Is_Akonto);
@@ -507,10 +509,10 @@ namespace Avalia.Urdal.API.Services
             return false;
         }
 
-        public Invoice CreateAkontoInvoice(int order_id)
+        public async Task<Invoice> CreateAkontoInvoice(int order_id)
         {
             Invoice invoice = new Invoice();
-            var order = _orderRepository.GetSingle(x => x.Id == order_id);
+            var order = await _orderRepository.GetSingle(x => x.Id == order_id);
             if (order == null)
             {
                 return invoice;
@@ -524,7 +526,7 @@ namespace Avalia.Urdal.API.Services
             invoice.Status = Constants.INVOICE_STATUS_DRAFT;
             invoice.Comments = order.Description;
             invoice.Tasks_Performed = order.Tasks_Performed;
-            var customerObj = _companyRepository.GetSingle(x => x.Id == order.CustomerId);
+            var customerObj = await _companyRepository.GetSingle(x => x.Id == order.CustomerId);
             if (customerObj != null)
             {
                 invoice.OrderCustomerData = JsonConvert.SerializeObject(customerObj);
@@ -532,7 +534,7 @@ namespace Avalia.Urdal.API.Services
 
                 if (customerObj.Company_Id != null && customerObj.Company_Id != 0)
                 {
-                    customerObj = _companyRepository.GetSingle(x => x.Id == customerObj.Company_Id);
+                    customerObj = await _companyRepository.GetSingle(x => x.Id == customerObj.Company_Id);
                 }
                 if (customerObj == null)
                 {
@@ -545,11 +547,11 @@ namespace Avalia.Urdal.API.Services
             }
 
             //take and set the address
-            var customerAddress = _customerAddressRepository.GetSingle(x => x.Customer_Id == invoice.Customer_Id &&
+            var customerAddress = await _customerAddressRepository.GetSingle(x => x.Customer_Id == invoice.Customer_Id &&
                                         x.IsDefault != null && (bool)x.IsDefault);
             if (customerAddress == null)
             {
-                customerAddress = _customerAddressRepository.GetSingle(x => x.Customer_Id == invoice.Customer_Id);
+                customerAddress = await _customerAddressRepository.GetSingle(x => x.Customer_Id == invoice.Customer_Id);
             }
             if (customerAddress == null)
             {
@@ -564,7 +566,7 @@ namespace Avalia.Urdal.API.Services
 
             if (order.Contact_Id != null)
             {
-                var contactObj = _contactsRepository.GetSingle(x => x.Id == order.Contact_Id);
+                var contactObj = await _contactsRepository.GetSingle(x => x.Id == order.Contact_Id);
                 if (contactObj != null)
                 {
                     invoice.Your_Contact = $"{contactObj.FirstName} {contactObj.LastName}";
@@ -577,7 +579,7 @@ namespace Avalia.Urdal.API.Services
             }
 
             var userId = _authServices.GetUserId();
-            var userObj = _usersRepository.GetSingle(x => x.Id == userId);
+            var userObj = await _usersRepository.GetSingle(x => x.Id == userId);
             if (userObj != null)
             {
                 invoice.CreatedBy = userId;
@@ -591,7 +593,7 @@ namespace Avalia.Urdal.API.Services
             invoice.CreatedOn = DateTime.Now;
 
             //set commonsetting data
-            var commonSetting = _commonSettingsRepository.GetSingle(x => x.Id != 0);
+            var commonSetting = await _commonSettingsRepository.GetSingle(x => x.Id != 0);
             if (commonSetting == null)
             {
                 commonSetting = new CommonSetting();

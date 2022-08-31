@@ -18,21 +18,21 @@ namespace Avalia.Urdal.API.Services
             _configuration = configuration;
         }
 
-        public string GeneratePdfReport(HtmlContentModel contentModel, string fileName)
+        //public string GeneratePdfReport(HtmlContentModel contentModel, string fileName)
+        //{
+        //    string tempDir = CommonHelper.GetTempFolderPath();
+        //    string filePath = tempDir + fileName + ".pdf";
+
+        //    string htmlContent = CommonHelper.Base64Decode(contentModel.Content);
+        //    return generatePdf(filePath, htmlContent, contentModel.IsLandscape);
+        //}
+
+        public async Task<string> GeneratePdfReport(string content, bool isLandscape, string fileName)
         {
             string tempDir = CommonHelper.GetTempFolderPath();
             string filePath = tempDir + fileName + ".pdf";
-
-            string htmlContent = CommonHelper.Base64Decode(contentModel.Content);
-            return generatePdf(filePath, htmlContent, contentModel.IsLandscape);
-        }
-
-        public string GeneratePdfReport(string content, bool isLandscape, string fileName)
-        {
-            string tempDir = CommonHelper.GetTempFolderPath();
-            string filePath = tempDir + fileName + ".pdf";
-            string htmlContent = CommonHelper.Base64Decode(content);
-            return generatePdf(filePath, htmlContent, isLandscape);
+            string htmlContent = await Task.Run(() => CommonHelper.Base64Decode(content));
+            return await Task.Run(() => generatePdf(filePath, htmlContent, isLandscape));
         }
 
         private string generatePdf(string filePath, string htmlContent, bool isLandscape)

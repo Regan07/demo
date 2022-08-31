@@ -43,11 +43,11 @@ namespace Avalia.Urdal.API.Services
             // _attachmentsManipulations = attachmentsManipulations;
             _configuration = configuration;
         }
-        public List<EventChartResultPerCategory> GetDeviationChartResultPerCategories(EventChartFilter filter)
+        public async Task<List<EventChartResultPerCategory>> GetDeviationChartResultPerCategories(EventChartFilter filter)
         {
             List<EventChartResultPerCategory> deviationChartResultPerCategories = new List<EventChartResultPerCategory>();
-            var allEvents = GetEvents(filter);
-            var allCategories = _categoriesManipulations.GetAll();
+            var allEvents = await GetEvents(filter);
+            var allCategories = await _categoriesManipulations.GetAll();
             var allStatus = new List<int>() { 1, 2, 3 }; // _statusManipulations.GetAll();
 
             var groupedByCategories = allEvents.GroupBy(x => x.CategoryId);
@@ -86,11 +86,11 @@ namespace Avalia.Urdal.API.Services
             return deviationChartResultPerCategories;
         }
 
-        public List<EventChartResultPerLocation> GetDeviationChartResultPerLocations(EventChartFilter filter)
+        public async Task<List<EventChartResultPerLocation>> GetDeviationChartResultPerLocations(EventChartFilter filter)
         {
             List<EventChartResultPerLocation> deviationChartResultPerLocations = new List<EventChartResultPerLocation>();
-            var allEvents = GetEvents(filter);
-            var allLocations = _locationManipulations.GetAll();
+            var allEvents = await GetEvents(filter);
+            var allLocations = await _locationManipulations.GetAll();
             var allStatus = new List<int>() { 1, 2, 3 }; //  _statusManipulations.GetAll();
 
             var groupedByLocations = allEvents.GroupBy(x => x.LocationId);
@@ -190,7 +190,7 @@ namespace Avalia.Urdal.API.Services
             return filePath;
         }
 
-        public string CreateReport(Event eventObj, string firstFilePath)//deviation id
+        public async Task<string> CreateReport(Event eventObj, string firstFilePath)//deviation id
         {
             var tempPath = CommonHelper.GetTempFolderPath();
             string filesLocation = tempPath + $"deviation_{eventObj.Id}/";
@@ -201,7 +201,7 @@ namespace Avalia.Urdal.API.Services
             }
             if (!string.IsNullOrEmpty(eventObj.SharePoint_Id))
             {
-                var folderItems = _sharePointGraphServices.GetFolderItems(eventObj.SharePoint_Id);
+                var folderItems = await _sharePointGraphServices.GetFolderItems(eventObj.SharePoint_Id);
                 folderItems = folderItems.Where(x => x.Is_Document == true).ToList();
                 foreach (var item in folderItems)
                 {
@@ -209,7 +209,7 @@ namespace Avalia.Urdal.API.Services
 
                     if (!string.IsNullOrEmpty(docSharePointId))
                     {
-                        var filePath = _sharePointGraphServices.DownloadFile(docSharePointId);
+                        var filePath = await _sharePointGraphServices.DownloadFile(docSharePointId);
                         if (System.IO.File.Exists(filePath))
                         {
                             string destFilePath = Path.Combine(filesLocation, Path.GetFileName(filePath));
@@ -261,9 +261,9 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        private List<Event> GetEvents(EventChartFilter filter)
+        private async Task<IEnumerable<Event>> GetEvents(EventChartFilter filter)
         {
-            var allEvents = _deviationManipulations.GetAll();
+            var allEvents = await _deviationManipulations.GetAll();
 
             if(filter.Year != null && filter.Year != 0)
             {
