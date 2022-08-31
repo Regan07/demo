@@ -27,9 +27,9 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("get_by_post/{id}")]
-        public ActionResult<City> Get(string id)
+        public async Task<ActionResult<City>> Get(string id)
         {
-            var obj = _dBRepository.GetSingle(x => x.Post_Number == id);
+            var obj = await _dBRepository.GetSingle(x => x.Post_Number == id);
             if (obj != null)
             {
                 return obj;

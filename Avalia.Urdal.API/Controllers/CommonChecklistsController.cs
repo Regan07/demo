@@ -29,15 +29,15 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
-        public ActionResult<List<CommonChecklist>> Get()
+        public async Task<IEnumerable<CommonChecklist>> Get()
         {
-            return _dBRepository.GetAll();
+            return await _dBRepository.GetAll();
         }
 
         [HttpGet("{id}")]
-        public ActionResult<CommonChecklist> Get(int id)
+        public async Task<ActionResult<CommonChecklist>> Get(int id)
         {
-            var obj = _dBRepository.GetSingle(x => x.Id == id);
+            var obj = await _dBRepository.GetSingle(x => x.Id == id);
             if (obj != null)
             {
                 return obj;
@@ -70,11 +70,11 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPut("{id}")]
-        public ActionResult<CommonChecklist> Put(
+        public async Task<ActionResult<CommonChecklist>> Put(
              [FromServices] IAuthServices authServices,
             int id, [FromBody] Dictionary<string, object> parameters)
         {
-            var obj = _dBRepository.GetSingle(x => x.Id == id);
+            var obj = await _dBRepository.GetSingle(x => x.Id == id);
             if (obj != null)
             {
                 var updatedOnVar = nameof(EquipmentChecklist.Updated_On).ToLower();
@@ -93,7 +93,7 @@ namespace Avalia.Urdal.API.Controllers
                 }
                 obj.Updated_On = DateTime.Now;
                 obj.Updated_By = authServices.GetUserId();
-                var newObj = _dBRepository.Update(obj, parameters);
+                var newObj = await _dBRepository.Update(obj, parameters);
                 return newObj;
             }
             else
@@ -103,12 +103,12 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpDelete("{id}")]
-        public ActionResult<bool> Delete(int id)
+        public async Task<ActionResult<bool>> Delete(int id)
         {
-            var obj = _dBRepository.GetSingle(x => x.Id == id);
+            var obj = await _dBRepository.GetSingle(x => x.Id == id);
             if (obj != null)
             {
-                return _dBRepository.Delete(obj);
+                return await _dBRepository.Delete(obj);
             }
             else
             {
@@ -118,11 +118,11 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpDelete]
         [Route("delete_multiple")]
-        public ActionResult<bool> DeleteMultiple(MultipleIntIds ids)
+        public async Task<ActionResult<bool>> DeleteMultiple(MultipleIntIds ids)
         {
             if (ids != null && ids.ids != null)
             {
-                return _dBRepository.DeleteMultiple(x => ids.ids.Contains(x.Id));
+                return await _dBRepository.DeleteMultiple(x => ids.ids.Contains(x.Id));
             }
             else
             {

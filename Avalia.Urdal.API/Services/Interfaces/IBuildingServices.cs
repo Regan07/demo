@@ -10,6 +10,6 @@ namespace Avalia.Urdal.API.Services.Interface
     public interface IBuildingServices
     {
         void ImportBuildingFromExcel(string filePath);
-        string GenerateBuildingsAsXlsx(List<Building> records);
+        string GenerateBuildingsAsXlsx(IEnumerable<Building> records);
     }
 }

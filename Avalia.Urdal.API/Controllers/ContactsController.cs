@@ -32,15 +32,16 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
-        public ActionResult<List<Contact>> Get()
+        public async Task<IEnumerable<Contact>> Get()
         {
-            return _dBRepository.GetAll().OrderBy(x =>x.FirstName).ToList();
+            var result = await _dBRepository.GetAll();
+            return result.OrderBy(x =>x.FirstName).ToList();
         }
 
         [HttpGet("{id}")]
-        public ActionResult<Contact> Get(int id)
+        public async Task<ActionResult<Contact>> Get(int id)
         {
-            var obj = _dBRepository.GetSingle(x => x.Id == id);
+            var obj = await _dBRepository.GetSingle(x => x.Id == id);
             if (obj != null)
             {
                 return obj;
@@ -53,10 +54,11 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("get_by_customers")]
-        public ActionResult<List<Contact>> GetByCustomers(
+        public async Task<IEnumerable<Contact>> GetByCustomers(
             [FromBody] List<int> customer_ids)
         {
-            return _dBRepository.GetMultiple(x => customer_ids.Contains(x.Customer_Id)).OrderBy(x => x.FirstName).ToList();
+            var result = await _dBRepository.GetMultiple(x => customer_ids.Contains(x.Customer_Id));
+            return result.OrderBy(x => x.FirstName).ToList();
         }
 
         [HttpPost]
@@ -70,24 +72,24 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
-        public ActionResult<Contact> Post(Contact obj)
+        public async Task<ActionResult<Contact>> Post(Contact obj)
         {
             /*var newContactObj = _powerOfficeServices.CreateCustomer(obj);
             obj.External_Id = newContactObj.Id.ToString();*/
             // sync to tripletex
             obj = _syncForIntegrations.On_ContactCreate(obj);
 
-            var newObj = _dBRepository.Add(obj);
+            var newObj = await _dBRepository.Add(obj);
             return newObj;
         }
 
         [HttpPut("{id}")]
-        public ActionResult<Contact> Put(int id, [FromBody] Dictionary<string, object> parameters)
+        public async Task<ActionResult<Contact>> Put(int id, [FromBody] Dictionary<string, object> parameters)
         {
-            var obj = _dBRepository.GetSingle(x => x.Id == id);
+            var obj = await _dBRepository.GetSingle(x => x.Id == id);
             if (obj != null)
             {
-                var newObj = _dBRepository.Update(obj, parameters);
+                var newObj = await _dBRepository.Update(obj, parameters);
 
                 //sync to tripletex
                 newObj = _syncForIntegrations.On_ContactUpdate(newObj);
@@ -103,12 +105,12 @@ namespace Avalia.Urdal.API.Controllers
         
 
         [HttpDelete("{id}")]
-        public ActionResult<bool> Delete(int id)
+        public async Task<ActionResult<bool>> Delete(int id)
         {
-            var obj = _dBRepository.GetSingle(x => x.Id == id);
+            var obj = await _dBRepository.GetSingle(x => x.Id == id);
             if (obj != null)
             {
-                _dBRepository.Delete(obj);
+                await _dBRepository.Delete(obj);
 
                 _syncForIntegrations.On_ContactDelete(obj);
 
@@ -122,16 +124,16 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpDelete]
         [Route("delete_multiple")]
-        public ActionResult<bool> DeleteMultiple(MultipleIntIds ids)
+        public async Task<ActionResult<bool>> DeleteMultiple(MultipleIntIds ids)
         {
             if (ids != null && ids.ids != null)
             {
-                var contacts = _dBRepository.GetMultiple(x => ids.ids.Contains(x.Id));
-                if (contacts != null && contacts.Count > 0)
+                var contacts = await _dBRepository.GetMultiple(x => ids.ids.Contains(x.Id));
+                if (contacts != null && contacts.Count() > 0)
                 {
                     foreach (var contact in contacts)
                     {
-                        _dBRepository.Delete(contact);
+                        await _dBRepository.Delete(contact);
                         _syncForIntegrations.On_ContactDelete(contact);
                     }
                    

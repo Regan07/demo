@@ -110,11 +110,11 @@ namespace Avalia.Urdal.API.Controllers
 
             return reportFile;
         }
-        private List<AbsenceReportResult> GetReportResultPerEmployee(OrderHourReportFilter filter)
+        private async Task<IEnumerable<AbsenceReportResult>> GetReportResultPerEmployee(OrderHourReportFilter filter)
         {
             List<AbsenceReportResult> report = new List<AbsenceReportResult>();
             var hours = FilterHours(filter);
-            var users = _userManipulations.GetAll();
+            var users = await _userManipulations.GetAll();
             var groupedByProject = hours.GroupBy(x => x.User_Id);
             foreach (var item in groupedByProject)
             {
