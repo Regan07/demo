@@ -10,6 +10,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Mvc;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
+using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -26,15 +27,15 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
-        public ActionResult<List<SalesAccount>> Get()
+        public async Task<IEnumerable<SalesAccount>> Get()
         {
-            return _commonManipulations.GetAll().ToList();
+            return await _commonManipulations.GetAll();
         }
 
         [HttpGet("{id}")]
-        public ActionResult<SalesAccount> Get(int id)
+        public async Task<ActionResult<SalesAccount>> Get(int id)
         {
-            var obj = _commonManipulations.GetSingle(x => x.Id == id);
+            var obj = await _commonManipulations.GetSingle(x => x.Id == id);
             if (obj != null)
             {
                 return obj;
@@ -56,13 +57,12 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
-        public ActionResult<SalesAccount> Post(SalesAccount obj)
+        public async Task<ActionResult<SalesAccount>> Post(SalesAccount obj)
         {
-            List<SalesAccount> allAccounts = new List<SalesAccount>();
-            allAccounts = _commonManipulations.GetAll();
-            if (allAccounts.FindAll(x => x.AccountNumber == obj.AccountNumber).Count <= 0)
+            var allAccounts = await _commonManipulations.GetAll();
+            if (allAccounts.Where(x => x.AccountNumber == obj.AccountNumber).Count() <= 0)
             {
-                return _commonManipulations.Add(obj);
+                return await _commonManipulations.Add(obj);
             } else
             {
                 throw new Exception("Account number already exists!");
@@ -70,21 +70,21 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPut("{id}")]
-        public ActionResult<SalesAccount> Put(int id, [FromBody] Dictionary<string, object> parameters)
+        public async Task<ActionResult<SalesAccount>> Put(int id, [FromBody] Dictionary<string, object> parameters)
         {
-            var obj = _commonManipulations.GetSingle(x => x.Id == id);
+            var obj = await _commonManipulations.GetSingle(x => x.Id == id);
             if (obj != null)
             {
                 var accountNumber = parameters.ContainsKey("accountnumber") ? Convert.ToInt32(parameters["accountnumber"].ToString()) : 0;
-                var allAccounts = _commonManipulations.GetMultiple(x => x.Id != obj.Id);
-                var getAccounts = allAccounts.FindAll(x => x.AccountNumber == accountNumber);
-                if (getAccounts.Count > 0)
+                var allAccounts = await _commonManipulations.GetMultiple(x => x.Id != obj.Id);
+                var getAccounts = allAccounts.Where(x => x.AccountNumber == accountNumber);
+                if (getAccounts.Count() > 0)
                 {
                     throw new Exception("Account number already exists!");
                 }
                 else
                 {
-                    return _commonManipulations.Update(obj, parameters);
+                    return await _commonManipulations.Update(obj, parameters);
                 }
             }
             else
@@ -94,12 +94,12 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpDelete("{id}")]
-        public ActionResult<bool> Delete(int id)
+        public async Task<ActionResult<bool>> Delete(int id)
         {
-            var obj = _commonManipulations.GetSingle(x => x.Id == id);
+            var obj = await _commonManipulations.GetSingle(x => x.Id == id);
             if (obj != null)
             {
-                return _commonManipulations.Delete(obj);
+                return await _commonManipulations.Delete(obj);
             }
             else
             {
@@ -109,11 +109,11 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpDelete]
         [Route("delete_multiple")]
-        public ActionResult<bool> DeleteMultiple(MultipleIntIds ids)
+        public async Task<ActionResult<bool>> DeleteMultiple(MultipleIntIds ids)
         {
             if (ids != null && ids.ids != null)
             {
-                return _commonManipulations.DeleteMultiple(x => ids.ids.Contains(x.Id));
+                return await _commonManipulations.DeleteMultiple(x => ids.ids.Contains(x.Id));
             }
             else
             {
