@@ -428,12 +428,10 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("create_invoice_from_order/{order_id}")]
-        public ActionResult<Invoice> Create_Invoice(int order_id, bool include_hours_and_products)
+        public async Task<ActionResult<Invoice>> Create_Invoice(int order_id, bool include_hours_and_products)
         {
             var invoice = _invoiceServices.CreateInvoiceFromOrderOverview(order_id, include_hours_and_products, null);
-
-            takeOutWarehouseQtiesOnInvoicing(invoice.Id);
-
+            await takeOutWarehouseQtiesOnInvoicing(invoice.Id);
             return invoice;
         }
 
@@ -562,7 +560,7 @@ namespace Avalia.Urdal.API.Controllers
                 if (recordsCount.InvoiceEHF != null)
                 {
                     string subject = $"FakturaNr.:{recordsCount.InvoiceEHF.Number}";
-                    addInvoiceSendActivity(invoiceParams.Id, Constants.INVOICE_COMPLETION_TYPE_SAVE_AND_EHF, subject, null);
+                    await addInvoiceSendActivity(invoiceParams.Id, Constants.INVOICE_COMPLETION_TYPE_SAVE_AND_EHF, subject, null);
                 }
                 //update ehf count in invoice
                 var invoiceObj = await _dBRepository.GetById(invoiceParams.Id);
@@ -686,7 +684,7 @@ namespace Avalia.Urdal.API.Controllers
                 releaseInvoicedHoursAndOrderlines(obj.Id);
 
                 //if it is credit note, release invoice
-                checkIfCreditNoteAndReleaseInvoice(obj);
+                await checkIfCreditNoteAndReleaseInvoice(obj);
 
                 return deleted;
             }
@@ -719,7 +717,7 @@ namespace Avalia.Urdal.API.Controllers
                     releaseInvoicedHoursAndOrderlines(obj.Id);
 
                     //if it is credit note, release invoice
-                    checkIfCreditNoteAndReleaseInvoice(obj);
+                    await checkIfCreditNoteAndReleaseInvoice(obj);
                 }
                 return true;
             }

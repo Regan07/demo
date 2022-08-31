@@ -34,7 +34,8 @@ namespace Avalia.Urdal.API.Controllers
             {
                 return false;
             }
-            string sharePointId = _orderRepository.GetSingle(x => x.Id == Convert.ToInt32(request.orderId)).CoBuilder_Folder_SharePoint_Id ?? "";
+            var orderObj = await _orderRepository.GetSingle(x => x.Id == Convert.ToInt32(request.orderId));
+            string sharePointId = orderObj != null ? orderObj.CoBuilder_Folder_SharePoint_Id : "";
             if (!string.IsNullOrEmpty(sharePointId))
             {
                 foreach (var productNumber in request.productNumbers)
