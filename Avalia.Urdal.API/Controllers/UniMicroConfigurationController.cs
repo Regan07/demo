@@ -43,7 +43,7 @@ namespace Avalia.Urdal.API.Controllers
                 var redirectUri = _uniMicroAPIConfiguration.RedirectUrl;
                 var scope = _uniMicroAPIConfiguration.Scope;
                 var state = "0000000000000000000000000";
-                url = $"{_uniMicroAPIConfiguration.LoginUrl}?client_id={clientId}&redirect_uri={redirectUri}&response_type=code&prompt=login&scope={scope}&state={state}";
+                url = $"{_uniMicroAPIConfiguration.AuthUrl}authorize?client_id={clientId}&redirect_uri={redirectUri}&response_type=code&prompt=login&scope={scope}&state={state}";
             }
             return url;
         }
@@ -92,11 +92,11 @@ namespace Avalia.Urdal.API.Controllers
                 new KeyValuePair<string, string>("code", code),
                 new KeyValuePair<string, string>("grant_type", "authorization_code"),
                 new KeyValuePair<string, string>("client_secret", model.ClientSecret),
-                new KeyValuePair<string, string>("redirect_uri", "http://localhost:8080/unimicro_login")
+                new KeyValuePair<string, string>("redirect_uri", _uniMicroAPIConfiguration.RedirectUrl)
             };
 
             var content = new FormUrlEncodedContent(pairs);
-            var result = await httpClient.PostAsync(new Uri("https://test-login.softrig.com/connect/token"), content);
+            var result = await httpClient.PostAsync(new Uri($"{_uniMicroAPIConfiguration.AuthUrl}token"), content);
             var resposnseText = await result.Content.ReadAsStringAsync();
             var tokenObj = JsonConvert.DeserializeObject<UniMicroAccessTokenFromCodeModel>(resposnseText);
             if (tokenObj != null)

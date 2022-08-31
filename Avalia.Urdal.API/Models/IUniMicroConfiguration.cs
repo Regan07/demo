@@ -7,14 +7,14 @@ namespace Avalia.Urdal.API.Models
 {
     public interface IUniMicroAPIConfiguration
     {
-        string LoginUrl { get; set; }
+        string AuthUrl { get; set; }
         string Scope { get; set; }
         string RedirectUrl { get; set; }
     }
 
     public class UniMicroAPIConfiguration : IUniMicroAPIConfiguration
     {
-        public string LoginUrl { get; set; }
+        public string AuthUrl { get; set; }
         public string Scope { get; set; }
         public string RedirectUrl { get; set; }
     }
