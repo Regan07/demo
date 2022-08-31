@@ -17,6 +17,7 @@ namespace Avalia.Urdal.API.Services
         private readonly List<string> _enabledIntegrations;
         private readonly ITripletexServices _tripletexServices;
         private readonly IPowerOfficeServices _powerOfficeServices;
+        private readonly IUniMicorServices _uniMicroServices;
 
         private readonly IDBRepository<EnabledIntegration> _enabledIntegrationsRepository;
         private readonly IDBRepository<Customer> _customersRepository;
@@ -32,6 +33,7 @@ namespace Avalia.Urdal.API.Services
         public SyncForIntegrations(IConfiguration configuration,
             ITripletexServices tripletexServices,
             IPowerOfficeServices powerOfficeServices,
+            IUniMicorServices uniMicroServices,
             IDBRepository<EnabledIntegration> enabledIntegrationsRepository,
             IDBRepository<Customer> customersRepository,
             IDBRepository<Product> productsRepository,
@@ -61,6 +63,7 @@ namespace Avalia.Urdal.API.Services
             }
             _tripletexServices = tripletexServices;
             _powerOfficeServices = powerOfficeServices;
+            _uniMicroServices = uniMicroServices;
 
             _customersRepository = customersRepository;
             _productsRepository = productsRepository;
@@ -97,6 +100,16 @@ namespace Avalia.Urdal.API.Services
                         customer.External_Id = newContactId;
                     }
                 }
+                if (_enabledIntegrations.Contains(Integrations.UNIMICRO))
+                {
+                    var newContactObj = await _uniMicroServices.SyncCustomer(customer);
+                    if (newContactObj != null)
+                    {
+                        customer.Tripletex_Id = newContactObj.id.ToString();
+                        customer.Tripletex_Url = newContactObj.url;
+                    }
+                }
+
             }
 
             return customer;
@@ -124,6 +137,17 @@ namespace Avalia.Urdal.API.Services
                     if (customerId != null && string.IsNullOrEmpty(customerId) && string.IsNullOrEmpty(customer.External_Id))
                     {
                         customer.External_Id = customerId;
+                        customer = await _customersRepository.Update(customer);
+                    }
+                }
+
+                if (_enabledIntegrations.Contains(Integrations.UNIMICRO))
+                {
+                    var customerObj = await _uniMicroServices.SyncCustomer(customer);
+                    if (customerObj != null && string.IsNullOrEmpty(customer.Tripletex_Id))
+                    {
+                        customer.Tripletex_Id = customerObj.id.ToString();
+                        customer.Tripletex_Url = customerObj.url;
                         customer = await _customersRepository.Update(customer);
                     }
                 }
