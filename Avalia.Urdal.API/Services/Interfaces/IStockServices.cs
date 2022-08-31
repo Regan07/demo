@@ -10,12 +10,12 @@ namespace Avalia.Urdal.API.Services.Interfaces
 {
     public interface IStockServices
     {
-        List<StockWrapper> GetStockIndex(StockListFilter filter, List<StockPaginationResult> procedureStocks);
-        List<OpenOrder> GetOpenOrders(int productId);
-        InventoryResponseModel InventoryReportData(InventoryRequestModel requestModel);
-        List<ProductUsageResponse> GetProductUsageData(List<int> ProductGroupIds);
-        string ExportTurnoverData(InventoryRequestModel model);
-        List<WarehouseOrderItem> UpdateStockAndAddItems(int orderId, List<WarehouseOrderItemSaveModel> orderItems, bool isFromPWA, bool isNewProduct);
-        string ExportMonthUsageData(List<int> productGroupIds);
+        Task<List<StockWrapper>> GetStockIndex(StockListFilter filter, List<StockPaginationResult> procedureStocks);
+        Task<List<OpenOrder>> GetOpenOrders(int productId);
+        Task<InventoryResponseModel> InventoryReportData(InventoryRequestModel requestModel);
+        Task<List<ProductUsageResponse>> GetProductUsageData(List<int> ProductGroupIds);
+        Task<string> ExportTurnoverData(InventoryRequestModel model);
+        Task<List<WarehouseOrderItem>> UpdateStockAndAddItems(int orderId, List<WarehouseOrderItemSaveModel> orderItems, bool isFromPWA, bool isNewProduct);
+        Task<string> ExportMonthUsageData(List<int> productGroupIds);
     }
 }
