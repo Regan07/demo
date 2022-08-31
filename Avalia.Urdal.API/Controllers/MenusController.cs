@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Mvc;
 using System;
 using System.Net;
+using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -26,13 +27,13 @@ namespace Avalia.Urdal.API.Controllers
             _webPageDb = webPageDb;
         }
         [HttpPost]
-        public ActionResult<ResultBase> Post(WebPageModel request)
+        public async Task<ActionResult<ResultBase>> Post(WebPageModel request)
         {
             try
             {
                 if (request.WebPageId != 0)
                 {
-                    var _existingRecord = _webPageDb.GetById(request.WebPageId);
+                    var _existingRecord = await _webPageDb.GetById(request.WebPageId);
                    
                     if (!string.IsNullOrEmpty(request.Name_EN))
                     {
@@ -50,7 +51,7 @@ namespace Avalia.Urdal.API.Controllers
                     //{
                     //    _existingRecord.Icon = request.Icon;
                     //}
-                    _webPageDb.Update(_existingRecord);
+                    await _webPageDb.Update(_existingRecord);
                 }
                 
                 return new ResultBase { status = true, errorCode = (int)HttpStatusCode.OK };
