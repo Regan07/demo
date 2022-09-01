@@ -384,7 +384,7 @@ namespace Avalia.Urdal.API.Controllers
                 attachment2.PhysicalPath = xlsxFile;
                 attachments.Add(attachment2);
             }
-            var _smtpConfiguration = smtpMailboxServices.GetSmtpConfiguration();
+            var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
             MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, $"{_configuration["SystemName"]} Ordrerapport", string.Empty, attachments);
             return true;
         }
@@ -427,7 +427,7 @@ namespace Avalia.Urdal.API.Controllers
                 attachment2.PhysicalPath = xlsxFile;
                 attachments.Add(attachment2);
             }
-            var _smtpConfiguration = smtpMailboxServices.GetSmtpConfiguration();
+            var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
             MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, $"{_configuration["SystemName"]} Ordrerapport", string.Empty, attachments);
             return true;
         }

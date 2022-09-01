@@ -42,13 +42,13 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("get_view/{order_id}/{invoicedFilter}")]
-        public ActionResult<List<OfferOrderOverview>> GetView(
+        public async Task<IEnumerable<OfferOrderOverview>> GetView(
             [FromServices] IOfferOrderOverviewService dBProcedureRepository,
             int order_id, int invoicedFilter)
         {
             //DynamicParameters parameters = new DynamicParameters();
             //parameters.Add("@order_id", order_id);
-            var _list = dBProcedureRepository.GetOverView(order_id);
+            var _list = await dBProcedureRepository.GetOverView(order_id);
           
             return _list;//ALL
             //return _orderOverviewServices.GetOverView(order_id);
