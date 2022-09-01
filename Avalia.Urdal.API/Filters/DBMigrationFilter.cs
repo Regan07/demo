@@ -62,7 +62,7 @@ namespace Avalia.Urdal.API.Filters
             {
                 IAdminDBRepository<Tenant> tenantsRepository = new AdminDBRepository<Tenant>(_configuration); 
 
-                var tenants = tenantsRepository.GetAll();
+                var tenants = tenantsRepository.GetAll().Result;
 
                 string scriptsPath = Path.Combine(Directory.GetParent(_hostingEnvironment.WebRootPath).FullName, "Migrations");
 
