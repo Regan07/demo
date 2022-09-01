@@ -39,7 +39,7 @@ namespace Avalia.Urdal.API.Services.CoBuilder
             _productRepository = productRepository;
             _configurationRepository = configurationRepository;
 
-            _cobuilderAPIConfiguration = _configurationRepository.GetSingle(x => x.Id != 0);
+            _cobuilderAPIConfiguration = _configurationRepository.GetSingle(x => x.Id != 0).Result;
             if(_cobuilderAPIConfiguration == null)
             {
                 _cobuilderAPIConfiguration = new CoBuilderConfiguration();
@@ -52,7 +52,7 @@ namespace Avalia.Urdal.API.Services.CoBuilder
             try
             {
             string coBuilder_ProductNumber = string.Empty;
-            string CoBuilder_GTIN = _productRepository.GetSingle(x => x.Number == productNumber).CoBuilder_GTIN ?? "";
+            string CoBuilder_GTIN = _productRepository.GetSingle(x => x.Number == productNumber).Result.CoBuilder_GTIN ?? "";
             if (!string.IsNullOrEmpty(CoBuilder_GTIN))
             {
                token = await _coBuilderTokenService.GetTokenAsync(_cobuilderAPIConfiguration);
@@ -151,15 +151,15 @@ namespace Avalia.Urdal.API.Services.CoBuilder
                 {
                     if (result.Documents.Count > 0)
                     {
-                        SharePointFolder _folder = _sharePointGraphServices.FindFolder(parentId, productNo);
+                        SharePointFolder _folder = await _sharePointGraphServices.FindFolder(parentId, productNo);
 
                         if (_folder == null)
                         {
-                            _folder = _sharePointGraphServices.CreateFolder(parentId, productNo);
+                            _folder = await _sharePointGraphServices.CreateFolder(parentId, productNo);
                         }
                         else
                         {
-                            sharePointItems = _sharePointGraphServices.GetFolderItems(_folder.Id);
+                            sharePointItems = await _sharePointGraphServices.GetFolderItems(_folder.Id);
 
                             //Delete existing files
                             List<string> fileIds = new List<string>();
@@ -169,7 +169,7 @@ namespace Avalia.Urdal.API.Services.CoBuilder
                             }
                             if (fileIds.Count > 0)
                             {
-                                _sharePointGraphServices.DeleteMultiple(fileIds);
+                                await _sharePointGraphServices.DeleteMultiple(fileIds);
                             }
                         }
 
@@ -187,7 +187,7 @@ namespace Avalia.Urdal.API.Services.CoBuilder
                                 }
                                 else
                                 {
-                                    var docTypeFolder = _sharePointGraphServices.FindOrCreateFolder(_folder.Id, doc.TypeName);
+                                    var docTypeFolder = await _sharePointGraphServices.FindOrCreateFolder(_folder.Id, doc.TypeName);
                                     docTypeFolderId = docTypeFolder.Id;
                                     documentTypeFolderIds.Add(doc.TypeName, docTypeFolderId);
                                 }
@@ -213,7 +213,7 @@ namespace Avalia.Urdal.API.Services.CoBuilder
 
                                 using (MemoryStream mem = new MemoryStream(data))
                                 {
-                                    _sharePointGraphServices.UploadFile_FromStream(docTypeFolderId, mem, _fileName);
+                                    await _sharePointGraphServices.UploadFile_FromStream(docTypeFolderId, mem, _fileName);
                                 }
 
                             }

@@ -38,9 +38,9 @@ namespace Avalia.Urdal.API.Services.CronJobs
             _timer = new Timer(DoJob, null,0, (int)TimeSpanUtil.ConvertMinutesToMilliseconds(30));//the job will be called again after 30 mins
             return Task.CompletedTask;
         }
-        void DoJob(object state)
+        async void DoJob(object state)
         {
-            var allTenants = _tenantsRepository.GetMultiple(x =>x.IsActive != null && (bool)x.IsActive);
+            var allTenants = await _tenantsRepository.GetMultiple(x =>x.IsActive != null && (bool)x.IsActive);
 
             foreach (var tenant in allTenants)
             {
