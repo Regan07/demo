@@ -547,7 +547,7 @@ namespace Avalia.Urdal.API.Controllers
 
             if (recordsCount != null)
             {
-                var ehfResult = iEHFServices.GenerateEHFInvoiceReport(webRootPath, recordsCount, invoiceParams);
+                var ehfResult = await iEHFServices.GenerateEHFInvoiceReport(webRootPath, recordsCount, invoiceParams);
                 if (ehfResult)
                 {
                     result.Status = 200;

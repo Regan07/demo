@@ -29,7 +29,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<IEnumerable<ChecklistDefault>> Get()
         {
             var result = await _commonManipulations.GetAll();
-               return result.OrderBy(x => x.Name).ToList();
+            return result.OrderBy(x => x.Name);
         }
 
         [HttpGet("{id}")]

@@ -45,7 +45,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<string>> GenerateOverallReportExcel(EquipmentOverAllReportFilter filter)
         {
             var records = await _equipmentReportServices.GetEquipmentOverAllReports(filter);
-            var filePath = _equipmentReportServices.GenerateOverallReportExcel(records);
+            var filePath = await _equipmentReportServices.GenerateOverallReportExcel(records);
             return Path.GetFileName(filePath);
         }
 
@@ -67,7 +67,7 @@ namespace Avalia.Urdal.API.Controllers
             else if (shareReportModel.FileSendType == 2)//only xlsx
             {
                 var records = await _equipmentReportServices.GetEquipmentOverAllReports(shareReportModel);
-                string xlsxFile = _equipmentReportServices.GenerateOverallReportExcel(records);
+                string xlsxFile = await _equipmentReportServices.GenerateOverallReportExcel(records);
                 AttachmentModel attachment = new AttachmentModel();
                 attachment.OriginalFileName = Path.GetFileName(xlsxFile);
                 attachment.PhysicalPath = xlsxFile;
@@ -81,7 +81,7 @@ namespace Avalia.Urdal.API.Controllers
                 attachment.PhysicalPath = pdfFile;
                 attachments.Add(attachment);
                 var records = await _equipmentReportServices.GetEquipmentOverAllReports(shareReportModel);
-                string xlsxFile = _equipmentReportServices.GenerateOverallReportExcel(records);
+                string xlsxFile = await _equipmentReportServices.GenerateOverallReportExcel(records);
                 AttachmentModel attachment2 = new AttachmentModel();
                 attachment2.OriginalFileName = Path.GetFileName(xlsxFile);
                 attachment2.PhysicalPath = xlsxFile;
