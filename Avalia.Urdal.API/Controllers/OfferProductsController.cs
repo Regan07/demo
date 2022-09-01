@@ -121,7 +121,7 @@ namespace Avalia.Urdal.API.Controllers
             obj.UserId = _authServices.GetUserId();
             var newObj = await _dBRepository.Add(obj);
 
-            offerOrderOverviewServices.AddOrUpdateFromProduct(new List<OfferProduct> { newObj });
+            await offerOrderOverviewServices.AddOrUpdateFromProduct(new List<OfferProduct> { newObj });
 
             return newObj;
         }
@@ -138,7 +138,7 @@ namespace Avalia.Urdal.API.Controllers
                 orderProduct.UserId = _authServices.GetUserId();
                 var newObj = await _dBRepository.Update(orderProduct);
 
-                orderOverviewServices.AddOrUpdateFromProduct(new List<OfferProduct> { newObj });
+                await orderOverviewServices.AddOrUpdateFromProduct(new List<OfferProduct> { newObj });
 
                 return newObj;
             }
@@ -181,7 +181,7 @@ namespace Avalia.Urdal.API.Controllers
                         list[i] = await _dBRepository.Add(list[i]);
                     }
                 }
-                orderOverviewServices.AddOrUpdateFromProduct(list);
+                await orderOverviewServices.AddOrUpdateFromProduct(list);
 
                 //Sync Documents from Co Builder 
 

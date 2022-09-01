@@ -153,7 +153,7 @@ namespace Avalia.Urdal.API.Services
                 }
             }
             //sync to sharepoint
-            Task.Run(()=> _sharePointFolderServices.BulkSyncBuildingFolders(resultSet));
+            await Task.Run(()=> _sharePointFolderServices.BulkSyncBuildingFolders(resultSet));
         }
 
         public string GenerateBuildingsAsXlsx(IEnumerable<Building> records)

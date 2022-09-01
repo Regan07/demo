@@ -531,7 +531,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         [Route("generate_label_pdf")]
         public async Task<ActionResult<string>> GenerateLabelPdf(
-            [FromServices] IHostingEnvironment hostingEnvironment,
+            [FromServices] IWebHostEnvironment hostingEnvironment,
             ProductPrintLabelModel model)
         {
             if (model != null && model.ids != null && model.ids.Count > 0)

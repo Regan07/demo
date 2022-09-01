@@ -549,7 +549,7 @@ namespace Avalia.Urdal.API.Controllers
                     planObj.DateOn = obj.DateOn;
                     planObj.StartAt = obj.StartAt;
                     planObj.EndAt = obj.EndAt;
-                    _orderPlansRepository.Update(planObj);
+                    await _orderPlansRepository.Update(planObj);
                 }
             }
             result.ResourcePlanning = obj;

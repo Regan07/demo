@@ -92,7 +92,7 @@ namespace Avalia.Urdal.API.Services
                 var userObj = await _usersRepository.GetSingle(x => x.Id == userId);
                 if (userObj != null && !string.IsNullOrEmpty(userObj.Email))
                 {
-                    Task.Run(() => constructExportFileAndSendInMail(products.ToList(), userObj.Email));
+                    await Task.Run(() => constructExportFileAndSendInMail(products.ToList(), userObj.Email));
                 }
                 else
                 {
@@ -119,7 +119,7 @@ namespace Avalia.Urdal.API.Services
                 var userObj = await _usersRepository.GetSingle(x => x.Id == userId);
                 if (userObj != null && !string.IsNullOrEmpty(userObj.Email))
                 {
-                    Task.Run(() => constructExportFileAndSendInMail(products.ToList(), userObj.Email));
+                    await Task.Run(() => constructExportFileAndSendInMail(products.ToList(), userObj.Email));
                 }
                 else
                 {

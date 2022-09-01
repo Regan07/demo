@@ -98,7 +98,7 @@ namespace Avalia.Urdal.API.Controllers
                 reportObj.Updated_On = DateTime.Now;
                 reportObj.Updated_By = authServices.GetUserId();
 
-                externalReports.Update(reportObj, new Dictionary<string, object>());
+                await externalReports.Update(reportObj, new Dictionary<string, object>());
             }
 
             return false;

@@ -1417,7 +1417,7 @@ namespace Avalia.Urdal.API.Controllers
                     var orderEquipmentFirstRecord = await _orderEquipmentsRepository.GetSingle(x => x.Order_Id == order.Id);
                     if (orderEquipmentFirstRecord != null)
                     {
-                        _orderOverviewServices.UpdateOverViewItems(order.Id, orderEquipmentFirstRecord.Equipment_Id, isfromequipmentrental);
+                        await _orderOverviewServices.UpdateOverViewItems(order.Id, orderEquipmentFirstRecord.Equipment_Id, isfromequipmentrental);
                     }
                 }
                 return newObj;

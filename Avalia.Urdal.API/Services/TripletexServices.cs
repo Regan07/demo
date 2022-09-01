@@ -1344,7 +1344,7 @@ namespace Avalia.Urdal.API.Services
                     material.Description = product.Name;
                 }
 
-                _orderMaterialRepository.Update(material);
+                await _orderMaterialRepository.Update(material);
             }
         }
         #endregion Product
