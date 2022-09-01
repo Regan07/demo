@@ -65,7 +65,7 @@ namespace Avalia.Urdal.API.Services
             _errorTrackerService = errorTrackerService;
             _logger = logger;
 
-            _powerOfficeConfiguration = _powerOfficeConfigRepository.GetSingle(x => x.Id != 0);
+            _powerOfficeConfiguration = _powerOfficeConfigRepository.GetSingle(x => x.Id != 0).Result;
 
             if(_powerOfficeConfiguration == null)
             {
@@ -262,13 +262,13 @@ namespace Avalia.Urdal.API.Services
                 //for the first time, check for customer or supplier and create the respective
                 if (customer.IsSupplier != null && (bool)customer.IsSupplier)
                 {
-                    Supplier _supplier = mapSupplier(customer, null);
+                    Supplier _supplier = await mapSupplier(customer, null);
                     return api.Supplier.Save(_supplier).Id.ToString();
                 }
                 else
                 {
 
-                    GoApi.Party.Customer _customer = mapCustomer(customer, null);
+                    GoApi.Party.Customer _customer = await mapCustomer(customer, null);
                     return api.Customer.Save(_customer).Id.ToString();
                 }
             }
@@ -286,7 +286,7 @@ namespace Avalia.Urdal.API.Services
                         {
                             //then this customer
                             isCustomer = true;
-                            customerObj = mapCustomer(customer, customerObj);
+                            customerObj = await mapCustomer(customer, customerObj);
                             return api.Customer.Save(customerObj).Id.ToString();
                         }
                     }
@@ -301,7 +301,7 @@ namespace Avalia.Urdal.API.Services
                         var supplierObj = api.Supplier.Get(poId);
                         if (supplierObj != null)
                         {
-                            supplierObj = mapSupplier(customer, supplierObj);
+                            supplierObj = await mapSupplier(customer, supplierObj);
                             return api.Supplier.Save(supplierObj).Id.ToString();
                         }
                     }
@@ -368,15 +368,15 @@ namespace Avalia.Urdal.API.Services
             return true;
         }
 
-        private GoApi.Party.Customer mapCustomer(DAL.Models.Customer customerFromDb, GoApi.Party.Customer _customer)
+        private async Task<GoApi.Party.Customer> mapCustomer(DAL.Models.Customer customerFromDb, GoApi.Party.Customer _customer)
         {
             if (_customer == null)
             {
                 _customer = new GoApi.Party.Customer();
             }
             _customer.Name = (customerFromDb.Name ?? "");
-            var contactAddresses = _customerAddressManipulations.GetMultiple(x => x.Customer_Id == customerFromDb.Id);
-            if (contactAddresses != null && contactAddresses.Count > 0)
+            var contactAddresses = await _customerAddressManipulations.GetMultiple(x => x.Customer_Id == customerFromDb.Id);
+            if (contactAddresses != null && contactAddresses.Count() > 0)
             {
                 var defaultAddress = contactAddresses.FirstOrDefault(x => x.Type != null && x.Type == Constants.CUSTOMER_POSTAL_ADDRESS);
                 if (defaultAddress != null)
@@ -436,12 +436,12 @@ namespace Avalia.Urdal.API.Services
         }
 
 
-        private Supplier mapSupplier(DAL.Models.Customer supplierFromDb, Supplier supplier)
+        private async Task<Supplier> mapSupplier(DAL.Models.Customer supplierFromDb, Supplier supplier)
         {
             Supplier _supplier = supplier != null ? supplier : new Supplier();
             _supplier.Name = (supplierFromDb.Name ?? "");
-            var contactAddresses = _customerAddressManipulations.GetMultiple(x => x.Customer_Id == supplierFromDb.Id);
-            if (contactAddresses != null && contactAddresses.Count > 0)
+            var contactAddresses = await _customerAddressManipulations.GetMultiple(x => x.Customer_Id == supplierFromDb.Id);
+            if (contactAddresses != null && contactAddresses.Count() > 0)
             {
                 var defaultAddress = contactAddresses.FirstOrDefault(x => x.Type != null && x.Type == Constants.CUSTOMER_POSTAL_ADDRESS);
                 if (defaultAddress != null)
@@ -533,7 +533,7 @@ namespace Avalia.Urdal.API.Services
             newProject.EndDate = order.EndDate;
             if(order.CustomerId != 0)
             {
-                var customerObj = _customerManipulations.GetById(order.CustomerId);
+                var customerObj = await _customerManipulations.GetById(order.CustomerId);
                 
                 if (customerObj != null)
                 {
@@ -557,7 +557,7 @@ namespace Avalia.Urdal.API.Services
 
         private async Task<ContactPerson> createOrUpdateContactPerson(Contact contact)
         {
-            var customerObj = _customerManipulations.GetById(contact.Customer_Id);
+            var customerObj = await _customerManipulations.GetById(contact.Customer_Id);
             if (customerObj != null)
             {
                 var api = await Authenticate();
@@ -610,7 +610,7 @@ namespace Avalia.Urdal.API.Services
 
         private async Task<bool> deleteContactPerson(Contact contact)
         {
-            var customerObj = _customerManipulations.GetById(contact.Customer_Id);
+            var customerObj = await _customerManipulations.GetById(contact.Customer_Id);
             if (customerObj != null)
             {
                 var api = await Authenticate();
@@ -683,7 +683,7 @@ namespace Avalia.Urdal.API.Services
             var customerList = api.Customer.Get().ToList();
             OutgoingInvoice outgoingInvoice = new OutgoingInvoice();
             outgoingInvoice.Status = GetOutgoingInvoiceStatus(invoice.Status);
-            var contactObj = _customerManipulations.GetSingle(x => x.Id == invoice.Customer_Id); // contactId changed into customerId
+            var contactObj = await _customerManipulations.GetSingle(x => x.Id == invoice.Customer_Id); // contactId changed into customerId
             if (contactObj != null)
             {
                 var customerObj = customerList.FirstOrDefault(x => x.Id.ToString() == contactObj.External_Id);
@@ -707,7 +707,7 @@ namespace Avalia.Urdal.API.Services
             var getInvoice = api.OutgoingInvoice.Get(new Guid(invoice.External_Id));
             getInvoice.Status = GetOutgoingInvoiceStatus(invoice.Status);
             getInvoice.PaymentTerms = invoice.Payment_Term != null ? invoice.Payment_Term : getInvoice.PaymentTerms;
-            var contactObj = _customerManipulations.GetSingle(x => x.Id == invoice.Customer_Id);  // contactId changed into customerId
+            var contactObj = await _customerManipulations.GetSingle(x => x.Id == invoice.Customer_Id);  // contactId changed into customerId
             if (contactObj != null)
             {
                 var customerList = api.Customer.Get().ToList();
@@ -758,7 +758,7 @@ namespace Avalia.Urdal.API.Services
 
             if (items != null && items.Count > 0 && outgoingInvoice != null)
             {
-                var products = _productManipulations.GetAll();
+                var products = await _productManipulations.GetAll();
                 var powerOfficeProducts = api.Product.Get().ToList();
                 int itemIndex = 0;
                 if (outgoingInvoice.OutgoingInvoiceLines != null)
@@ -888,7 +888,7 @@ namespace Avalia.Urdal.API.Services
             if(invoiceObj.Type == Constants.INVOICE_TYPE_INVOICE)
             {
                 OutgoingInvoiceVoucher outgoingInvoice = new OutgoingInvoiceVoucher();
-                var contactObj = _customerManipulations.GetSingle(x => x.Id == invoiceObj.Customer_Id); // contactId changed into customerId
+                var contactObj = await _customerManipulations.GetSingle(x => x.Id == invoiceObj.Customer_Id); // contactId changed into customerId
                 if (contactObj != null)
                 {
                     long customerCode = 0;
@@ -946,7 +946,7 @@ namespace Avalia.Urdal.API.Services
                 outgoingInvoice.VoucherDate = DateTime.Today;
                 if (invoiceObj.Order_Id != 0)
                 {
-                    var orderObj = _ordersRepository.GetById(invoiceObj.Order_Id);
+                    var orderObj = await _ordersRepository.GetById(invoiceObj.Order_Id);
                     if (orderObj != null && !string.IsNullOrEmpty(orderObj.PowerOfficeId))
                     {
                         var poId = CommonHelper.ParseStringToLong(orderObj.PowerOfficeId);
@@ -968,7 +968,7 @@ namespace Avalia.Urdal.API.Services
                 var lines = new List<OutgoingInvoiceVoucherLine>();
                 if (invoiceItems != null && invoiceItems.Count > 0 && outgoingInvoice != null)
                 {
-                    // var products = _productManipulations.GetAll();
+                    // var products = await _productManipulations.GetAll();
                     var powerOfficeProducts = api.Product.Get().ToList();
                     int itemIndex = 0;
                     if (outgoingInvoice.Lines != null)
@@ -983,7 +983,7 @@ namespace Avalia.Urdal.API.Services
                         {
                             OutgoingInvoiceVoucherLine invoiceItem = new OutgoingInvoiceVoucherLine();
 
-                            string External_Id = getInvoiceItemExternal_IdFromProductOrWorkType(item.Product_Id);
+                            string External_Id = await getInvoiceItemExternal_IdFromProductOrWorkType(item.Product_Id);
                             if (!string.IsNullOrEmpty(External_Id))
                             {
                                 var powerOfficeProductObj = powerOfficeProducts.FirstOrDefault(x => x.Id.ToString() == External_Id);
@@ -1034,7 +1034,7 @@ namespace Avalia.Urdal.API.Services
                             OutgoingInvoiceVoucherLine invoiceItem = outgoingInvoice.Lines.FirstOrDefault(x => x.Id.ToString() == item.External_Id); // ToString Method
                             if (invoiceItem != null)
                             {
-                                string External_Id = getInvoiceItemExternal_IdFromProductOrWorkType(item.Product_Id);
+                                string External_Id = await getInvoiceItemExternal_IdFromProductOrWorkType(item.Product_Id);
                                 if (!string.IsNullOrEmpty(External_Id))
                                 {
                                     var powerOfficeProductObj = powerOfficeProducts.FirstOrDefault(x => x.Id.ToString() == External_Id);
@@ -1078,7 +1078,7 @@ namespace Avalia.Urdal.API.Services
                             {
                                 invoiceItem = new OutgoingInvoiceVoucherLine();
 
-                                string External_Id = getInvoiceItemExternal_IdFromProductOrWorkType(item.Product_Id);
+                                string External_Id = await getInvoiceItemExternal_IdFromProductOrWorkType(item.Product_Id);
                                 if (!string.IsNullOrEmpty(External_Id))
                                 {
                                     var powerOfficeProductObj = powerOfficeProducts.FirstOrDefault(x => x.Id.ToString() == External_Id);
@@ -1139,7 +1139,7 @@ namespace Avalia.Urdal.API.Services
             }
             else if(invoiceObj.Type == Constants.INVOICE_TYPE_CREDITNOTE)
             {
-                var  parentInvoice = _invoicesRepository.GetSingle(x =>x.Id == invoiceObj.Invoice_Ref);
+                var  parentInvoice = await _invoicesRepository.GetSingle(x =>x.Id == invoiceObj.Invoice_Ref);
                 if(parentInvoice != null && !string.IsNullOrEmpty(parentInvoice.External_Id))
                 {
                     var outGoingInvoice = api.Voucher.OutgoingInvoice.Get(Guid.Parse(invoiceObj.External_Id));
@@ -1154,7 +1154,7 @@ namespace Avalia.Urdal.API.Services
 
         }
 
-        private string getInvoiceItemExternal_IdFromProductOrWorkType(int? Id)
+        private async Task<string> getInvoiceItemExternal_IdFromProductOrWorkType(int? Id)
         {
 
             string External_Id = string.Empty;
@@ -1164,7 +1164,7 @@ namespace Avalia.Urdal.API.Services
                 {
                     return null;
                 }
-                var productObj = _productManipulations.GetById((int)Id);
+                var productObj = await _productManipulations.GetById((int)Id);
                 if (productObj != null)
                 {
                     External_Id = productObj.External_Id;
@@ -1177,13 +1177,13 @@ namespace Avalia.Urdal.API.Services
                         {
                             External_Id = poProduct.Id.ToString();
                             productObj.External_Id = External_Id;
-                            productObj = _productManipulations.Update(productObj);
+                            productObj = await _productManipulations.Update(productObj);
                         }
                     }
                 }
                 if (string.IsNullOrEmpty(External_Id))
                 {
-                    var workItem = _workTypeManipulations.GetById((int)Id);
+                    var workItem = await _workTypeManipulations.GetById((int)Id);
                     if (workItem != null)
                     {
                         External_Id = workItem.External_Id;
@@ -1222,7 +1222,7 @@ namespace Avalia.Urdal.API.Services
             }
             journalEntry.CurrencyCode = "NOK";
             journalEntry.DueDate = invoice.Due_Date;
-            var contactObj = _customerManipulations.GetSingle(x => x.Id == invoice.Customer_Id); // contactId changed into customerId
+            var contactObj = await _customerManipulations.GetSingle(x => x.Id == invoice.Customer_Id); // contactId changed into customerId
             if (contactObj != null)
             {
                 var supplierObj = supplierList.FirstOrDefault(x => x.Id.ToString() == contactObj.External_Id);

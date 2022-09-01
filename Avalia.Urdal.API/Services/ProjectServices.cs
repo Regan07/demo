@@ -50,13 +50,13 @@ namespace Avalia.Urdal.API.Services
 
         }
 
-        public void ImportProjectFromExcel(string filePath)
+        public async void ImportProjectFromExcel(string filePath)
         {
-            var projects = ExtractProjectsFromExcel(filePath);
+            var projects = await ExtractProjectsFromExcel(filePath);
             importProjects(projects);
         }
 
-        private List<Project> ExtractProjectsFromExcel(string filePath)
+        private async Task<List<Project>> ExtractProjectsFromExcel(string filePath)
         {
             List<Project> models = new List<Project>();
             FileInfo file = new FileInfo(filePath);
@@ -67,10 +67,10 @@ namespace Avalia.Urdal.API.Services
                 bool read = true;
                 int row = 1;//start from the 2nd row
 
-                var allCustomers = _customerRepo.GetAll();
-                var allContacts = _contactRepo.GetAll();
-                var allUsers = _userRepo.GetAll();
-                var allOderCategories = _orderCategoryRepo.GetAll();
+                var allCustomers = await _customerRepo.GetAll();
+                var allContacts = await _contactRepo.GetAll();
+                var allUsers = await _userRepo.GetAll();
+                var allOderCategories = await _orderCategoryRepo.GetAll();
 
                 while (read)
                 {
@@ -90,19 +90,19 @@ namespace Avalia.Urdal.API.Services
                         
                         // Customer
                         var customerName = cells[$"C{row}"].Text;
-                        model.Customer_Id = allCustomers.Count > 0 ? allCustomers.Find(x => x.Name == customerName)?.Id : 0;
+                        model.Customer_Id = allCustomers.Count() > 0 ? allCustomers.FirstOrDefault(x => x.Name == customerName)?.Id : 0;
 
                         // Contact
                         var contactName = cells[$"D{row}"].Text;
-                        model.Contact_Id = allContacts.Count > 0 ? allContacts.Find(x => $"{x.FirstName} {x.LastName}" == contactName)?.Id : 0;
+                        model.Contact_Id = allContacts.Count() > 0 ? allContacts.FirstOrDefault(x => $"{x.FirstName} {x.LastName}" == contactName)?.Id : 0;
 
                         // Project Lead
                         var leadName = cells[$"E{row}"].Text;
-                        model.ProjectLead_Id = allUsers.Count > 0 ? allUsers.Find(x => x.Name == leadName)?.Id : 0;
+                        model.ProjectLead_Id = allUsers.Count() > 0 ? allUsers.FirstOrDefault(x => x.Name == leadName)?.Id : 0;
 
                         //Project Category / Contract
                         var categoryName = cells[$"F{row}"].Text;
-                        model.Category_Id = allOderCategories.Count > 0 ? allOderCategories.Find(x => x.Name == categoryName)?.Id : 0;
+                        model.Category_Id = allOderCategories.Count() > 0 ? allOderCategories.FirstOrDefault(x => x.Name == categoryName)?.Id : 0;
 
                         // Start Date
                         {
@@ -178,7 +178,7 @@ namespace Avalia.Urdal.API.Services
 
                         // Project Lead
                         var responsibleName = cells[$"K{row}"].Text;
-                        model.Responsible_Id = allUsers.Count > 0 ? allUsers.Find(x => x.Name == responsibleName)?.Id : 0;
+                        model.Responsible_Id = allUsers.Count()> 0 ? allUsers.FirstOrDefault(x => x.Name == responsibleName)?.Id : 0;
 
                         //Responsible Status
                         model.Responsible_Status = cells[$"L{row}"].Text;
@@ -196,9 +196,9 @@ namespace Avalia.Urdal.API.Services
 
         }
 
-        private void importProjects(List<Project> projects)
+        private async void importProjects(List<Project> projects)
         {
-            var existingObjs = _projectManipulations.GetAll();
+            var existingObjs = await _projectManipulations.GetAll();
             List<Project> resultSet = new List<Project>();
             foreach (var item in projects)
             {
@@ -221,11 +221,11 @@ namespace Avalia.Urdal.API.Services
 
                     if (existingObj.Id == 0)
                     {
-                        existingObj = _projectManipulations.Add(existingObj);
+                        existingObj = await _projectManipulations.Add(existingObj);
                     }
                     else
                     {
-                        existingObj = _projectManipulations.Update(existingObj);
+                        existingObj = await _projectManipulations.Update(existingObj);
                     }
                     resultSet.Add(existingObj);
                 }
@@ -252,7 +252,7 @@ namespace Avalia.Urdal.API.Services
             //});
         }
 
-        public string ExportProjectsAsXlsx(List<Project> records)
+        public async Task<string> ExportProjectsAsXlsx(List<Project> records)
         {
             string tempDir = CommonHelper.GetTempFolderPath();
             string filePath = tempDir + "Prosjekter_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
@@ -287,26 +287,26 @@ namespace Avalia.Urdal.API.Services
                 worksheet.Cells[$"K{row}"].Value = "Responsible";
                 worksheet.Cells[$"K{row}"].Style.Font.Bold = true;
 
-                var allCustomers = _customerRepo.GetAll();
-                var allContacts = _contactRepo.GetAll();
-                var allUsers = _userRepo.GetAll();
-                var allOderCategories = _orderCategoryRepo.GetAll();
+                var allCustomers = await _customerRepo.GetAll();
+                var allContacts = await _contactRepo.GetAll();
+                var allUsers = await _userRepo.GetAll();
+                var allOderCategories = await _orderCategoryRepo.GetAll();
 
                 foreach (var item in records)
                 {
                     row++;
                     worksheet.Cells[$"A{row}"].Value = item.Number;
                     worksheet.Cells[$"B{row}"].Value = item.Name;
-                    worksheet.Cells[$"C{row}"].Value = item.Customer_Id != null && item.Customer_Id > 0 ? allCustomers.Find(x => x.Id == item.Customer_Id)?.Name : string.Empty;
-                    var contact = item.Contact_Id != null && item.Contact_Id > 0 ? allContacts.Find(x => x.Id == item.Contact_Id) : null;
+                    worksheet.Cells[$"C{row}"].Value = item.Customer_Id != null && item.Customer_Id > 0 ? allCustomers.FirstOrDefault(x => x.Id == item.Customer_Id)?.Name : string.Empty;
+                    var contact = item.Contact_Id != null && item.Contact_Id > 0 ? allContacts.FirstOrDefault(x => x.Id == item.Contact_Id) : null;
                     string contactFullName = string.Empty;
                     if (contact != null)
                     {
                         contactFullName = contact.FirstName + " " + contact.LastName;
                     }
                     worksheet.Cells[$"D{row}"].Value = contactFullName;
-                    worksheet.Cells[$"E{row}"].Value = item.ProjectLead_Id != null && item.ProjectLead_Id > 0 ? allUsers.Find(x => x.Id == item.ProjectLead_Id)?.Name : string.Empty;
-                    worksheet.Cells[$"F{row}"].Value = item.Category_Id != null && item.Category_Id > 0 ? allOderCategories.Find(x => x.Id == item.Category_Id)?.Name : string.Empty;
+                    worksheet.Cells[$"E{row}"].Value = item.ProjectLead_Id != null && item.ProjectLead_Id > 0 ? allUsers.FirstOrDefault(x => x.Id == item.ProjectLead_Id)?.Name : string.Empty;
+                    worksheet.Cells[$"F{row}"].Value = item.Category_Id != null && item.Category_Id > 0 ? allOderCategories.FirstOrDefault(x => x.Id == item.Category_Id)?.Name : string.Empty;
                     worksheet.Cells[$"G{row}"].Value = item.StartDate == null ? string.Empty : item.StartDate.Value.ToString("dd.MM.yyyy");
                     worksheet.Cells[$"H{row}"].Value = item.EndDate == null ? string.Empty : item.EndDate.Value.ToString("dd.MM.yyyy");
 
@@ -334,7 +334,7 @@ namespace Avalia.Urdal.API.Services
                     }
                     worksheet.Cells[$"I{row}"].Value = status;
                     worksheet.Cells[$"J{row}"].Value = item.Description;
-                    worksheet.Cells[$"K{row}"].Value = item.Responsible_Id != null && item.Responsible_Id > 0 ? allUsers.Find(x => x.Id == item.Responsible_Id)?.Name : string.Empty;
+                    worksheet.Cells[$"K{row}"].Value = item.Responsible_Id != null && item.Responsible_Id > 0 ? allUsers.FirstOrDefault(x => x.Id == item.Responsible_Id)?.Name : string.Empty;
                 }
 
                 for (int i = 1; i <= 12; i++)
