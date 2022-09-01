@@ -158,7 +158,7 @@ namespace Avalia.Urdal.API.Controllers
             var customerObj = await _customersRepository.GetById(customerAddress.Customer_Id);
             if (customerObj != null)
             {
-                customerAddress = _syncForIntegrations.On_CustomerAddressUpdate(customerObj, customerAddress);
+                customerAddress = await _syncForIntegrations.On_CustomerAddressUpdate(customerObj, customerAddress);
             }
             return customerAddress;
         }

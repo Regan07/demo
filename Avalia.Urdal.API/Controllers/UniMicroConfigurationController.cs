@@ -33,10 +33,10 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("get_oauth_url")]
-        public ActionResult<string> GetOAuthUrl()
+        public async Task<ActionResult<string>> GetOAuthUrl()
         {
             string url = string.Empty;
-            var obj = _commonManipulations.GetSingle(x => x.Id != 0);
+            var obj = await _commonManipulations.GetSingle(x => x.Id != 0);
             if (obj != null)
             {
                 var clientId = obj.ClientId;
@@ -49,9 +49,9 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
-        public ActionResult<UniMicroConfiguration> Get()
+        public async Task<ActionResult<UniMicroConfiguration>> Get()
         {
-            var obj = _commonManipulations.GetSingle(x => x.Id != 0);
+            var obj = await _commonManipulations.GetSingle(x => x.Id != 0);
             if (obj == null)
             {
                 obj = new UniMicroConfiguration();
@@ -63,17 +63,17 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         public async Task<ActionResult<UniMicroConfiguration>> Post(UniMicroConfiguration obj, string code)
         {
-            var existingObj = _commonManipulations.GetSingle(x => x.Id != 0);
+            var existingObj = await _commonManipulations.GetSingle(x => x.Id != 0);
             if (existingObj == null)
             {
-                existingObj = _commonManipulations.Add(obj);
+                existingObj = await _commonManipulations.Add(obj);
             }
             else
             {
                 existingObj.APIUrl = obj.APIUrl;
                 existingObj.ClientId = obj.ClientId;
                 existingObj.ClientSecret = obj.ClientSecret;
-                existingObj = _commonManipulations.Update(existingObj);
+                existingObj = await _commonManipulations.Update(existingObj);
             }
             if (!string.IsNullOrEmpty(code))
             {
@@ -105,7 +105,7 @@ namespace Avalia.Urdal.API.Controllers
                 model.IdToken = tokenObj.id_token;
                 model.RefreshToken = tokenObj.refresh_token;
                 model.ExpiresIn = DateTime.Now.AddMilliseconds(tokenObj.expires_in);
-                model = _commonManipulations.Update(model);
+                model = await _commonManipulations.Update(model);
             }
             return model;
         }

@@ -22,21 +22,10 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("get_contacts/{phonenumber}")]
-        public async Task<ActionResult<List<Api1881Contact>>> GetContacts(
-            // [FromServices] IDBRepository<Compan> contactsRepository,
-            string phonenumber)
+        public async Task<ActionResult<List<Api1881Contact>>> GetContacts(string phonenumber)
         {
-            // var existingContacts = contactsRepository.GetAll();
             string ipAddress = Request.HttpContext.Connection.RemoteIpAddress.ToString();
             var contacts = await _api1881Services.GetContacts(phonenumber, ipAddress);
-            /*foreach (var contact in contacts)
-            {
-                var existingObj = existingContacts.FirstOrDefault(x => x.Name == contact.name);
-                if (existingObj != null)
-                {
-                    contact.namealreadyexists = true;
-                }
-            }*/
             return contacts;
         }
     }

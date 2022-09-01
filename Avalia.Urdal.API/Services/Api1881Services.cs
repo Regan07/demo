@@ -25,14 +25,14 @@ namespace Avalia.Urdal.API.Services
         private readonly IConfiguration _configuration;
         private readonly ILoggerManager _logger;
         private readonly IApi1881Configuration _api1881Configuration;
-        private readonly IHostingEnvironment _hostingEnvironment;
+        private readonly IWebHostEnvironment _hostingEnvironment;
         private readonly IAuthServices _authServices;
         private readonly IDBRepository<SystemConfiguration> _systemConfigurationRepository;
         public Api1881Services(
             IConfiguration configuration,
             ILoggerManager logger,
             IApi1881Configuration api1881Configuration,
-            IHostingEnvironment hostingEnvironment,
+            IWebHostEnvironment hostingEnvironment,
             IAuthServices authServices,
             IDBRepository<SystemConfiguration> systemConfigurationRepository)
         {

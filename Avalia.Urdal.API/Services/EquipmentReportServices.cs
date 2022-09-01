@@ -45,15 +45,15 @@ namespace Avalia.Urdal.API.Services
             _equipmentFabricateRepository = equipmentFabricateRepository;
         }
 
-        public List<EquipmentOverAllReportResult> GetEquipmentOverAllReports(EquipmentOverAllReportFilter filter)
+        public async Task<List<EquipmentOverAllReportResult>> GetEquipmentOverAllReports(EquipmentOverAllReportFilter filter)
         {
             List<EquipmentOverAllReportResult> equipmentOverAllReportResults = new List<EquipmentOverAllReportResult>();
-            var allEquipments = _equipmentRepository.GetAll();
-            var allOrders = _orderRepository.GetAll();
-            var allBuildings = _buildingRepository.GetAll();
-            var allCustomers = _customerRepository.GetAll();
-            var allOrderEquipments = _orderEquipmentRepository.GetAll();
-            var allUsers = _userRepository.GetAll();
+            var allEquipments = await _equipmentRepository.GetAll();
+            var allOrders = await _orderRepository.GetAll();
+            var allBuildings = await _buildingRepository.GetAll();
+            var allCustomers = await _customerRepository.GetAll();
+            var allOrderEquipments = await _orderEquipmentRepository.GetAll();
+            var allUsers = await _userRepository.GetAll();
             if (filter != null)
             {
                 if (filter.Customer_Id != 0)
@@ -239,13 +239,13 @@ namespace Avalia.Urdal.API.Services
             return filePath;
         }
 
-        public List<EquipmentSerialReportResult> GetSerialNumberReportData(EquipmentSerialReportFilter filter)
+        public async Task<List<EquipmentSerialReportResult>> GetSerialNumberReportData(EquipmentSerialReportFilter filter)
         {
             List<EquipmentSerialReportResult> results = new List<EquipmentSerialReportResult>();
-            var equipments = _equipmentRepository.GetAll();
-            var allEquipmentParts = _equipmentPartsRepository.GetAll();
-            var allCustomers = _customerRepository.GetAll();
-            var allFabricates = _equipmentFabricateRepository.GetAll();
+            var equipments = await _equipmentRepository.GetAll();
+            var allEquipmentParts = await _equipmentPartsRepository.GetAll();
+            var allCustomers = await _customerRepository.GetAll();
+            var allFabricates = await _equipmentFabricateRepository.GetAll();
 
             if (filter != null)
             {
@@ -310,9 +310,9 @@ namespace Avalia.Urdal.API.Services
             return results;
         }
 
-        public string CreateSerialNumberReport(EquipmentSerialReportFilter filter)
+        public async Task<string> CreateSerialNumberReport(EquipmentSerialReportFilter filter)
         {
-            var records = GetSerialNumberReportData(filter);
+            var records = await GetSerialNumberReportData(filter);
             string tempDir = CommonHelper.GetTempFolderPath();
             string filePath = tempDir + "Rapport_Anlegg_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
             FileInfo file = new FileInfo(filePath);
