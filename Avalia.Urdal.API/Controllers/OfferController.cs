@@ -415,7 +415,7 @@ namespace Avalia.Urdal.API.Controllers
                 AttachmentModel attachmentModel = new AttachmentModel() { OriginalFileName = Path.GetFileName(pdfPath), PhysicalPath = pdfPath };
                 attachments.Add(attachmentModel);
 
-                var smtpConfiguration = smtpMailboxServices.GetSmtpConfiguration();
+                var smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
 
                 //include the attachments from sharepoint
                 if (!string.IsNullOrEmpty(obj.SharePoint_Id))

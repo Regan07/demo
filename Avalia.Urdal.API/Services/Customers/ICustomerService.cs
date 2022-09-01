@@ -8,7 +8,7 @@ namespace Avalia.Urdal.API.Services.Customers
 {
     public interface ICustomerService
     {
-        string ExportCustomers(List<int> customerIds);
+        Task<string> ExportCustomers(List<int> customerIds);
         void ImportCustomers(string filePath);
         void CreateMainAddressAndFacilityAddress(Customer customer);
     }

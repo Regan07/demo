@@ -1,9 +1,10 @@
 ﻿using Avalia.Urdal.DTO;
+using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Services.CronJobs.Services.SendNotifications
 {
     public interface ISendNotificationsService
     {
-        void SetEmailNotification(NotificationsQueueEmailModel request);
+        Task SetEmailNotification(NotificationsQueueEmailModel request);
     }
 }

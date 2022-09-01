@@ -84,7 +84,7 @@ namespace Avalia.Urdal.API.Controllers
             //include the equipment products to orderoverview
             var allProducts = await productsRepository.GetAll();
             var userId = authServices.GetUserId();
-            orderOverviewServices.AddProductsToOrderFromEquipment(newObj.Equipment_Id, newObj.Order_Id, allProducts, userId);
+            orderOverviewServices.AddProductsToOrderFromEquipment(newObj.Equipment_Id, newObj.Order_Id, allProducts.ToList(), userId);
             
             return newObj;
         }

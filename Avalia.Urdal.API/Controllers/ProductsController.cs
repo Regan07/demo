@@ -114,7 +114,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("paginate_filter")]
-        public ActionResult<PaginationResponse<ProductPaginationModel>> PaginateAndFilter(
+        public async Task<ActionResult<PaginationResponse<ProductPaginationModel>>> PaginateAndFilter(
             [FromServices] IDBProcedureRepository dBProcedureRepository,
             ProductPaginationRequest paginationRequest)
         {
@@ -181,8 +181,9 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@sortcolumn", paginationRequest.sortBy);
             parameters.Add("@order", sortOrder);
 
-            paginationResult.items = dBProcedureRepository.PaginateProducts(parameters);
-            paginationResult.total = paginationResult.items == null || paginationResult.items.Count == 0 ? 0 : paginationResult.items.FirstOrDefault().Total;
+            var resultList = await dBProcedureRepository.PaginateProducts(parameters);
+            paginationResult.items = resultList.ToList();
+            paginationResult.total = paginationResult.items == null || paginationResult.items.Count() == 0 ? 0 : paginationResult.items.FirstOrDefault().Total;
             return paginationResult;
         }
 
@@ -198,7 +199,7 @@ namespace Avalia.Urdal.API.Controllers
                 obj.UpdatedBy = authServices.GetUserId();
             }
             // sync to integrations
-            obj = _syncForIntegrations.On_ProductCreate(obj);
+            obj = await _syncForIntegrations.On_ProductCreate(obj);
             var newObj = await _dBRepository.Add(obj);
             return newObj;
         }
@@ -217,9 +218,9 @@ namespace Avalia.Urdal.API.Controllers
                 obj.UpdatedBy = authServices.GetUserId();
                 var newObj = await _dBRepository.Update(obj, parameters);
                 // updating price history
-                productServices.HandlePriceHistoryUpdateOnProductOrSupplierUpdate(oldObj, newObj);
+                await productServices.HandlePriceHistoryUpdateOnProductOrSupplierUpdate(oldObj, newObj);
                 //sync for integrations
-                newObj = _syncForIntegrations.On_ProductUpdate(newObj);
+                newObj = await _syncForIntegrations.On_ProductUpdate(newObj);
                 return newObj;
             }
             else
@@ -383,7 +384,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("search_for_products")]
-        public ActionResult<List<ProductSearchModel>> SearchForProduct(
+        public async Task<IEnumerable<ProductSearchModel>> SearchForProduct(
             [FromServices] IDBProcedureRepository dBProcedureRepository,
             int productId,
             string term, bool excludeopenstructure = false)
@@ -391,8 +392,8 @@ namespace Avalia.Urdal.API.Controllers
             DynamicParameters parameters = new DynamicParameters();
             parameters.Add("@id", productId);
             parameters.Add("@term", term);
-            List<ProductSearchModel> productSearchModels = new List<ProductSearchModel>();
-            productSearchModels = dBProcedureRepository.SearchForProduct(parameters);
+            IEnumerable<ProductSearchModel> productSearchModels = new List<ProductSearchModel>();
+            productSearchModels = await dBProcedureRepository.SearchForProduct(parameters);
             if (excludeopenstructure)
             {
                 productSearchModels = productSearchModels.Where(x => x.OpenStructure == null || !(bool)x.OpenStructure).ToList();
@@ -402,7 +403,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("search_for_products_by_supplier")]
-        public ActionResult<List<ProductSearchModel>> SearchForProductBySupplier(
+        public async Task<IEnumerable<ProductSearchModel>> SearchForProductBySupplier(
            [FromServices] IDBProcedureRepository dBProcedureRepository,
            int supplierId,
            string term, bool excludeopenstructure = false)
@@ -410,8 +411,8 @@ namespace Avalia.Urdal.API.Controllers
             DynamicParameters parameters = new DynamicParameters();
             parameters.Add("@supplierId", supplierId);
             parameters.Add("@term", term);
-            List<ProductSearchModel> productSearchModels = new List<ProductSearchModel>();
-            productSearchModels = dBProcedureRepository.SearchForProductBySupplier(parameters);
+            IEnumerable<ProductSearchModel> productSearchModels = new List<ProductSearchModel>();
+            productSearchModels = await dBProcedureRepository.SearchForProductBySupplier(parameters);
             if (excludeopenstructure)
             {
                 productSearchModels = productSearchModels.Where(x => x.OpenStructure == null || !(bool)x.OpenStructure).ToList();
@@ -421,45 +422,45 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("export")]
-        public ActionResult<ProductExportResultModel> ExportProducts([FromServices] IProductServices productServices,
+        public async Task<ProductExportResultModel> ExportProducts([FromServices] IProductServices productServices,
             bool? is_package, int? group_id, int? main_supplier)
         {
-            return productServices.ExportProductsAsXlsx(is_package, group_id, main_supplier);
+            return await productServices.ExportProductsAsXlsx(is_package, group_id, main_supplier);
         }
 
         [HttpPost]
         [Route("export_selected")]
-        public ActionResult<ProductExportResultModel> Export([FromServices] IProductServices productServices,
+        public async Task<ProductExportResultModel> Export([FromServices] IProductServices productServices,
             [FromBody] List<int> ids)
         {
-            return productServices.ExportProductsAsXlsx(ids);
+            return await productServices.ExportProductsAsXlsx(ids);
         }
 
         [HttpPost]
         [Route("export_suppliers")]
-        public ActionResult<string> ExportSuppliers([FromServices] IProductServices productServices,
+        public async Task<string> ExportSuppliers([FromServices] IProductServices productServices,
             int productId)
         {
-            var filePath = productServices.ExportProductSuppliersAsXlsx(productId);
+            var filePath = await productServices.ExportProductSuppliersAsXlsx(productId);
             return Path.GetFileName(filePath);
         }
 
         [HttpPost]
         [Route("export_for_customer/{customer_id}")]
-        public ActionResult<string> ExportForCustomer(
+        public async Task<string> ExportForCustomer(
             [FromServices] IProductServices productServices,
             int customer_id)
         {
-            var filePath = productServices.ExportForCustomer(customer_id);
+            var filePath = await productServices.ExportForCustomer(customer_id);
             return Path.GetFileName(filePath);
         }
 
         [HttpPost]
         [Route("export_selected_supplier_prices/{supplierId}")]
-        public ActionResult<string> ExportSuppliersPrices([FromServices] IProductServices productServices,
+        public async Task<string> ExportSuppliersPrices([FromServices] IProductServices productServices,
             int supplierId)
         {
-            var filePath = productServices.ExportProductSupplierPricesAsXlsx(supplierId);
+            var filePath = await productServices.ExportProductSupplierPricesAsXlsx(supplierId);
             return Path.GetFileName(filePath);
         }
 
@@ -507,12 +508,12 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("get_product_info/{barcode}")]
-        public ActionResult<ProductWrapper> GetProductInformation([FromServices] IOrderServices orderServices,
+        public async Task<ProductWrapper> GetProductInformation([FromServices] IOrderServices orderServices,
             string barcode)
         {
             var result = orderServices.GetProductDetails(barcode);
             if (result == null) return new ProductWrapper();
-            else return result;
+            else return await result;
         }
 
         [HttpGet]

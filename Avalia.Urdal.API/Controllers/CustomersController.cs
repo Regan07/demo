@@ -341,9 +341,9 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("export")]
-        public ActionResult<string> Export([FromServices] ICustomerService customerServices, MultipleIntIds ids)
+        public async Task<ActionResult<string>> Export([FromServices] ICustomerService customerServices, MultipleIntIds ids)
         {
-            string filePath = customerServices.ExportCustomers(ids.ids);
+            string filePath = await customerServices.ExportCustomers(ids.ids);
             return Path.GetFileName(filePath);
         }
 

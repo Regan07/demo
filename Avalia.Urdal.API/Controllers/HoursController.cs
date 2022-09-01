@@ -335,10 +335,10 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
-        [Route("export")]
-        public ActionResult<string> Export([FromServices] IHoursService hoursService, HoursFilter filter)
+        [Route("export")] 
+        public async Task<ActionResult<string>> Export([FromServices] IHoursService hoursService, HoursFilter filter)
         {
-            return Path.GetFileName(hoursService.ExportHoursReportAsXlsx(filter));
+            return Path.GetFileName(await hoursService.ExportHoursReportAsXlsx(filter));
         }
 
         [HttpGet]

@@ -144,7 +144,7 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@status", status);
 
             PaginationResponse<ProjectPaginationModel> orderPaginationResult = new PaginationResponse<ProjectPaginationModel>();
-            orderPaginationResult.total = dBProcedureRepository.GetProjectsPaginationCount(parameters);
+            orderPaginationResult.total = await dBProcedureRepository.GetProjectsPaginationCount(parameters);
 
             if (length <= 0)
             {
@@ -168,7 +168,8 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@sortcolumn", paginationRequest.sortBy);
             parameters.Add("@order", sortOrder);
 
-            orderPaginationResult.items = dBProcedureRepository.PaginateProjects(parameters);
+            var resultList = await dBProcedureRepository.PaginateProjects(parameters);
+            orderPaginationResult.items = resultList.ToList();
             return orderPaginationResult;
         }
         [HttpPost]
@@ -188,7 +189,7 @@ namespace Avalia.Urdal.API.Controllers
                 obj.Number = await getNumber();
 
                 //sync for integrations
-                obj = _syncForIntegrations.On_ProjectCreate(obj);
+                obj = await _syncForIntegrations.On_ProjectCreate(obj);
 
                 var newObj = await _dBRepository.Add(obj);
                 //SharePoint Folder
@@ -237,7 +238,7 @@ namespace Avalia.Urdal.API.Controllers
                     await SyncProjectFolder(newObj);
 
                     //sync for integrations
-                    newObj = _syncForIntegrations.On_ProjectUpdate(newObj);
+                    newObj = await _syncForIntegrations.On_ProjectUpdate(newObj);
 
                     return newObj;
                 }
@@ -279,7 +280,7 @@ namespace Avalia.Urdal.API.Controllers
                 projects = allProjects.ToList();
             }
 
-            var filePath = importExportServices.ExportProjectsAsXlsx(projects);
+            var filePath = await importExportServices.ExportProjectsAsXlsx(projects);
             return Path.GetFileName(filePath);
         }
 
@@ -353,14 +354,14 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("get_user_active_projects/{user_id}")]
-        public ActionResult<List<OrderPaginationModel>> GetUserActiveOrders(
+        public async Task<IEnumerable<OrderPaginationModel>> GetUserActiveOrders(
             [FromServices] IDBProcedureRepository dBProcedureRepository,
             int user_id
             )
         {
             DynamicParameters parameters = new DynamicParameters();
             parameters.Add("@user_id", user_id);
-            return dBProcedureRepository.GetMyProjectsWithGlobalState(parameters);
+            return await dBProcedureRepository.GetMyProjectsWithGlobalState(parameters);
         }
     }
 }

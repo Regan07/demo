@@ -286,7 +286,7 @@ namespace Avalia.Urdal.API.Services
                             placeholdersTobeReplaced.Add("{setting_post_address}", commonSettingObj.Post_Address);
                             placeholdersTobeReplaced.Add("{payload_supplier_name}", customerObj.Name);
 
-                            var supplierAddressObj = await _customerAddressRepository.GetSingle(x => x.Customer_Id == customerObj.Id && x.IsMain != null && (bool)x.IsMain);
+                            var supplierAddressObj = _customerAddressRepository.GetSingle(x => x.Customer_Id == customerObj.Id && x.IsMain != null && (bool)x.IsMain).Result;
                             if (supplierAddressObj == null)
                             {
                                 supplierAddressObj = new CustomerAddress();

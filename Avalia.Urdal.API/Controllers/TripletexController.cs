@@ -167,7 +167,7 @@ namespace Avalia.Urdal.API.Controllers
             lock (_locker)
             {
                 _loggerManager.LogInfo("project event is called: " + domain);
-                var tenant = adminRepository.GetSingle(x => x.Domain.ToLower() == domain.ToLower());
+                var tenant = adminRepository.GetSingle(x => x.Domain.ToLower() == domain.ToLower()).Result;
                 if (tenant != null)
                 {
                     _loggerManager.LogInfo("Response :" + JsonConvert.SerializeObject(model));
@@ -282,7 +282,7 @@ namespace Avalia.Urdal.API.Controllers
                 lock (_locker)
                 {
                     _loggerManager.LogInfo("customer event is called: " + domain);
-                    var tenant = adminRepository.GetSingle(x => x.Domain.ToLower() == domain.ToLower());
+                    var tenant = adminRepository.GetSingle(x => x.Domain.ToLower() == domain.ToLower()).Result;
                     if (tenant != null)
                     {
                         var strVal = model.value.ToString();
@@ -311,7 +311,7 @@ namespace Avalia.Urdal.API.Controllers
                 lock (_locker)
                 {
                     _loggerManager.LogInfo("supplier event is called: " + domain);
-                    var tenant = adminRepository.GetSingle(x => x.Domain.ToLower() == domain.ToLower());
+                    var tenant = adminRepository.GetSingle(x => x.Domain.ToLower() == domain.ToLower()).Result;
                     if (tenant != null)
                     {
                         var strVal = model.value.ToString();

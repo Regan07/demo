@@ -154,7 +154,7 @@ namespace Avalia.Urdal.API.Controllers
             var newObj = await _toDoList.Add(obj);
 
             // send mail to assigned user
-            var _smtpConfiguration = _smtpMailboxServices.GetSmtpConfiguration();
+            var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
             var users = await _userRepo.GetMultiple(x => x.Id == obj.AssignedTo || x.Id == obj.CreatedBy);
             var assignedUser = users.FirstOrDefault(x => x.Id == obj.AssignedTo);
             if (assignedUser != null && !string.IsNullOrEmpty(assignedUser.Email))
@@ -201,7 +201,7 @@ namespace Avalia.Urdal.API.Controllers
                             obj.CompleteDate = DateTime.Now;
 
                             // send mail to task author
-                            var _smtpConfiguration = _smtpMailboxServices.GetSmtpConfiguration();
+                            var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
                             var users = await _userRepo.GetMultiple(x => x.Id == obj.CreatedBy || x.Id == obj.UpdatedBy);
                             var createdByUser = users.FirstOrDefault(x => x.Id == obj.CreatedBy);
                             if (createdByUser != null && !string.IsNullOrEmpty(createdByUser.Email))

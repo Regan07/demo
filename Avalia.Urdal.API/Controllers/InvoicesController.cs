@@ -195,7 +195,7 @@ namespace Avalia.Urdal.API.Controllers
             if (obj.Type == Constants.INVOICE_TYPE_CREDITNOTE && obj.Status == Constants.INVOICE_STATUS_COMPLETED && obj.Invoice_Ref != null)
             {
                 //when credit note is created, delete the respective akonto rows from overview
-                removedOverviewAkontoRowsWhenCreditNoteIsCreated((int)newObj.Invoice_Ref);
+                await removedOverviewAkontoRowsWhenCreditNoteIsCreated((int)newObj.Invoice_Ref);
 
                 //if it is credit note, then release shopbox entries of its respective invoice
                 releaseInvoicedHoursAndOrderlines((int)obj.Invoice_Ref);
@@ -212,7 +212,7 @@ namespace Avalia.Urdal.API.Controllers
                 }
             }
 
-            newObj = _syncForIntegrations.SyncInvoice(newObj);
+            newObj = await _syncForIntegrations.SyncInvoice(newObj);
 
             return newObj;
         }
@@ -356,7 +356,7 @@ namespace Avalia.Urdal.API.Controllers
                 if (newObj.Type == Constants.INVOICE_TYPE_CREDITNOTE && newObj.Status == Constants.INVOICE_STATUS_COMPLETED && newObj.Invoice_Ref != null)
                 {
                     //when credit note is created, delete the respective akonto rows from overview
-                    removedOverviewAkontoRowsWhenCreditNoteIsCreated((int)newObj.Invoice_Ref);
+                    await removedOverviewAkontoRowsWhenCreditNoteIsCreated((int)newObj.Invoice_Ref);
 
                     //if it is credit note, then release shopbox entries of its respective invoice
                     releaseInvoicedHoursAndOrderlines((int)newObj.Invoice_Ref);
@@ -376,7 +376,7 @@ namespace Avalia.Urdal.API.Controllers
                     // powerOfficeServices.AddJournal(newObj, base64Content);
                 }
 
-                newObj = _syncForIntegrations.SyncInvoice(newObj);
+                newObj = await _syncForIntegrations.SyncInvoice(newObj);
                 return newObj;
             }
             else
@@ -397,7 +397,7 @@ namespace Avalia.Urdal.API.Controllers
                     throw new Exception("The invoice is already synced to Tripletex");
                 }
 
-                invoiceObj = _syncForIntegrations.SyncInvoice(invoiceObj);
+                invoiceObj = await _syncForIntegrations.SyncInvoice(invoiceObj);
                 return invoiceObj;
             }
             else
@@ -430,7 +430,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("create_invoice_from_order/{order_id}")]
         public async Task<ActionResult<Invoice>> Create_Invoice(int order_id, bool include_hours_and_products)
         {
-            var invoice = _invoiceServices.CreateInvoiceFromOrderOverview(order_id, include_hours_and_products, null);
+            var invoice = await _invoiceServices.CreateInvoiceFromOrderOverview(order_id, include_hours_and_products, null);
             await takeOutWarehouseQtiesOnInvoicing(invoice.Id);
             return invoice;
         }
@@ -458,13 +458,13 @@ namespace Avalia.Urdal.API.Controllers
                         list[i] = await orderProductsRepository.Add(list[i]);
                     }
                 }
-                var orderOverviews = _orderOverviewServices.AddOrUpdateFromProduct(list);
+                var orderOverviews = await _orderOverviewServices.AddOrUpdateFromProduct(list);
 
                 //Create invoice
                 if(orderOverviews != null && orderOverviews.Count > 0)
                 {
                     var orderOverviewIds = orderOverviews.Select(x =>x.Id).ToList();
-                    return _invoiceServices.CreateInvoiceFromOrderOverview(order_id, true, orderOverviewIds);
+                    return await _invoiceServices.CreateInvoiceFromOrderOverview(order_id, true, orderOverviewIds);
                 }
 
             }
@@ -488,37 +488,37 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("can_create_invoice/{order_id}")]
-        public ActionResult<bool> CanCreateInvoice(int order_id)
+        public async Task<ActionResult<bool>> CanCreateInvoice(int order_id)
         {
-            return _invoiceServices.CanCreateInvoice(order_id);
+            return await _invoiceServices.CanCreateInvoice(order_id);
         }
 
 
         [HttpPost]
         [Route("create_akonto_invoice/{order_id}")]
-        public ActionResult<Invoice> CreateAkontoInvoice(int order_id)
+        public async Task<ActionResult<Invoice>> CreateAkontoInvoice(int order_id)
         {
-            return _invoiceServices.CreateAkontoInvoice(order_id);
+            return await _invoiceServices.CreateAkontoInvoice(order_id);
         }
 
         [HttpPost]
         [Route("export_for_uni")]
-        public ActionResult<string> ExportForVisma(MultipleIntIds ids)
+        public async Task<ActionResult<string>> ExportForVisma(MultipleIntIds ids)
         {
             if (ids != null && ids.ids != null && ids.ids.Count > 0)
             {
-                return System.IO.Path.GetFileName(_invoiceServices.ExportToUni(ids.ids));
+                return System.IO.Path.GetFileName(await _invoiceServices.ExportToUni(ids.ids));
             }
             return NotFound();
         }
 
         [HttpPost]
         [Route("export_as_excel")]
-        public ActionResult<string> ExportAsExcel(MultipleIntIds ids)
+        public async Task<ActionResult<string>> ExportAsExcel(MultipleIntIds ids)
         {
             if (ids != null && ids.ids != null && ids.ids.Count > 0)
             {
-                return Path.GetFileName(_invoiceServices.ExportInvoicesAsExcel(ids));
+                return Path.GetFileName(await _invoiceServices.ExportInvoicesAsExcel(ids));
             }
             return NotFound();
         }

@@ -12,6 +12,7 @@ using Microsoft.Extensions.Configuration;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Services.CronJobs.Services.SendNotifications
 {
@@ -37,9 +38,9 @@ namespace Avalia.Urdal.API.Services.CronJobs.Services.SendNotifications
             _reminderProcedure = new ReminderProcedureRepository(_configuration, dbName);
             _notificationTemplateService = new NotificationTypesService(_configuration, dbName);
         }
-        public void SetEmailNotification(NotificationsQueueEmailModel request)
+        public async Task SetEmailNotification(NotificationsQueueEmailModel request)
         {
-            var _data = _notificationsQueueEmail.GetById(request.Id);
+            var _data = await _notificationsQueueEmail.GetById(request.Id);
             //Bank_Guarantee
             if (request.notification_type.Trim() == Enum_NotificationCode.Bank_Guarantee.ToString())
             {

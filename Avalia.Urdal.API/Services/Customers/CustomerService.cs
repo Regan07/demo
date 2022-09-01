@@ -36,17 +36,17 @@ namespace Avalia.Urdal.API.Services.Customers
             _contactRepository = contactRepository;
         }
 
-        public string ExportCustomers(List<int> customerIds)
+        public async Task<string> ExportCustomers(List<int> customerIds)
         {
-            var allCustomers = _customerRepository.GetAll();
+            var allCustomers = await _customerRepository.GetAll();
             List<Customer> customers = new List<Customer>();
-            if(customerIds != null && customerIds.Count > 0)
+            if(customerIds != null && customerIds.Count() > 0)
             {
                 customers = allCustomers.Where(x => customerIds.Contains(x.Id)).ToList();
             }
             else
             {
-                customers = allCustomers;
+                customers = allCustomers.ToList();
             }
 
             string tempDir = CommonHelper.GetTempFolderPath();
@@ -148,10 +148,10 @@ namespace Avalia.Urdal.API.Services.Customers
         public void ImportCustomers(string filePath)
         {
             var customers = ExtractDataFromXlsx(filePath);
-            Task.Run(() => importCustomers(customers));
+            Task.Run(async () => importCustomers(await customers));
         }
 
-        private List<Customer> ExtractDataFromXlsx(string filePath)
+        private async Task<List<Customer>> ExtractDataFromXlsx(string filePath)
         {
             List<Customer> models = new List<Customer>();
             FileInfo file = new FileInfo(filePath);
@@ -162,7 +162,7 @@ namespace Avalia.Urdal.API.Services.Customers
                 bool read = true;
                 int row = 1;//start from the 2nd row
 
-                var allCustomers = _customerRepository.GetAll();
+                var allCustomers = await _customerRepository.GetAll();
 
                 while (read)
                 {
@@ -220,7 +220,7 @@ namespace Avalia.Urdal.API.Services.Customers
                         {
                             // Customer
                             var companyName = cells[$"J{row}"].Text;
-                            model.Company_Id = allCustomers.Count > 0 ? allCustomers.FirstOrDefault(x => x.Name == companyName)?.Id : 0;
+                            model.Company_Id = allCustomers.Count() > 0 ? allCustomers.FirstOrDefault(x => x.Name == companyName)?.Id : 0;
                         }
                         {
                             //Invoice Email
@@ -318,21 +318,21 @@ namespace Avalia.Urdal.API.Services.Customers
             return models;
         }
 
-        private void importCustomers(List<Customer> customers)
+        private async void importCustomers(List<Customer> customers)
         {
-            var existingObjs = _customerRepository.GetAll();
+            var existingObjs = await _customerRepository.GetAll();
             foreach (var item in customers)
             {
 
                 try
                 {
-                    var existingObj = existingObjs.Find(x => x.Id == item.Id);
+                    var existingObj = existingObjs.FirstOrDefault(x => x.Id == item.Id);
                     
                     if (existingObj == null) existingObj = new Customer();
                     
                     existingObj.Name = item.Name;
                     existingObj.OrganizationNumber = item.OrganizationNumber;
-                    existingObj.Custom_Number = item.Custom_Number == null || item.Custom_Number == 0 ? getNumber() : item.Custom_Number;
+                    existingObj.Custom_Number = item.Custom_Number == null || item.Custom_Number == 0 ? await getNumber() : item.Custom_Number;
                     existingObj.Agreement_Number = item.Agreement_Number;
                     existingObj.Industry = item.Industry;
                     existingObj.Phone = item.Phone;
@@ -353,23 +353,23 @@ namespace Avalia.Urdal.API.Services.Customers
 
                     if (existingObj.Id == 0)
                     {
-                        existingObj = _customerRepository.Add(existingObj);
+                        existingObj = await _customerRepository.Add(existingObj);
 
                         CreateMainAddressAndFacilityAddress(existingObj);
                     }
                     else
                     {
-                        existingObj = _customerRepository.Update(existingObj);
+                        existingObj = await _customerRepository.Update(existingObj);
                     }
                     //sync to integrations
                     try
                     {
-                        _syncForIntegrations.On_CustomerUpdate(existingObj);
+                        await _syncForIntegrations.On_CustomerUpdate(existingObj);
                     }
                     catch { }
 
                     
-                    var _address= _customerAddressRepository.GetMultiple(x => x.Address1 == item.Address && x.PostCode == item.PostCode && x.Customer_Id == existingObj.Id).FirstOrDefault() ;
+                    var _address= _customerAddressRepository.GetMultiple(x => x.Address1 == item.Address && x.PostCode == item.PostCode && x.Customer_Id == existingObj.Id).Result.FirstOrDefault() ;
 
                    
                      
@@ -384,16 +384,16 @@ namespace Avalia.Urdal.API.Services.Customers
                     if (_address.Id == 0)
                     {
                         _address.Type = 1;
-                        _address = _customerAddressRepository.Add(_address);
+                        _address = await _customerAddressRepository.Add(_address);
 
                     } else
                     {
-                        _customerAddressRepository.Update(_address);
+                        await _customerAddressRepository.Update(_address);
                     }
                     //sync to integrations
                     try
                     {
-                        _syncForIntegrations.On_CustomerAddressUpdate(existingObj, _address);
+                        await _syncForIntegrations.On_CustomerAddressUpdate(existingObj, _address);
                     }
                     catch { }
                     
@@ -433,12 +433,12 @@ namespace Avalia.Urdal.API.Services.Customers
             }
         }
        
-        private int getNumber()
+        private async Task<int> getNumber()
         {
             int numStarts = 200000;
             int maxNumber = 0;
-            var allRecords = _customerRepository.GetAll();
-            if (allRecords != null && allRecords.Count > 0)
+            var allRecords = await _customerRepository.GetAll();
+            if (allRecords != null && allRecords.Count() > 0)
             {
                 var lastRecord = allRecords.OrderByDescending(x => x.Custom_Number).FirstOrDefault();
                 maxNumber = lastRecord.Custom_Number ?? 0;
@@ -455,7 +455,7 @@ namespace Avalia.Urdal.API.Services.Customers
             return maxNumber;
         }
 
-        public void CreateMainAddressAndFacilityAddress(Customer customer)
+        public async void CreateMainAddressAndFacilityAddress(Customer customer)
         {
             if (!string.IsNullOrEmpty(customer.Address))
             {
@@ -468,11 +468,11 @@ namespace Avalia.Urdal.API.Services.Customers
                 customerAddress.IsDefault = true;
                 customerAddress.Customer_Id = customer.Id;
                 customerAddress.Type = Constants.CUSTOMER_POSTAL_ADDRESS;
-                customerAddress = _customerAddressRepository.Add(customerAddress);
+                customerAddress = await _customerAddressRepository.Add(customerAddress);
 
 
                 //sync to po
-                _syncForIntegrations.On_CustomerAddressUpdate(customer, customerAddress);
+                await _syncForIntegrations.On_CustomerAddressUpdate(customer, customerAddress);
 
                 //need to add main address as facility address   // this is not needed anymore
                 //Building building = new Building();

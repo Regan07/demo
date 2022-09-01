@@ -274,7 +274,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("get_supplierproducts_packages")]
-        public ActionResult<List<SupplierProductPackage>> GetSupplierProductsAndPackages(int supplierid,
+        public async Task<IEnumerable<SupplierProductPackage>> GetSupplierProductsAndPackages(int supplierid,
             string search_term,
             [FromServices] IDBProcedureRepository dBProcedureRepository
             //[FromServices] IDBRepository<ProductSupplier> productSuppliersRepository,
@@ -323,7 +323,7 @@ namespace Avalia.Urdal.API.Controllers
             DynamicParameters parameters = new DynamicParameters();
             parameters.Add("@supplierid", supplierid);
             parameters.Add("@search_term", search_term);
-            var supplierProductPackages = dBProcedureRepository.GetSupplierProductpakage(parameters);
+            var supplierProductPackages = await dBProcedureRepository.GetSupplierProductpakage(parameters);
             return supplierProductPackages;
         }
 

@@ -29,9 +29,9 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
-        public ActionResult<CommonSetting> Get()
+        public async Task<ActionResult<CommonSetting>> Get()
         {
-            return _commonSettingService.Get();
+            return await _commonSettingService.Get();
         }
 
         [HttpGet("{id}")]

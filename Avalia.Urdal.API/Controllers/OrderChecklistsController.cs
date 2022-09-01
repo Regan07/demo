@@ -473,7 +473,7 @@ namespace Avalia.Urdal.API.Controllers
                         filename = filename + ".pdf";
                         string pdfFile = System.IO.Path.Combine(CommonHelper.GetTempFolderPath(), filename);
 
-                        pdfFile = checklistApiServices.DownloadFile(checklistSaveModel.ReportFileName, pdfFile);
+                        pdfFile = await checklistApiServices.DownloadFile(checklistSaveModel.ReportFileName, pdfFile);
 
                         if (System.IO.File.Exists(pdfFile))
                         {
