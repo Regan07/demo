@@ -149,32 +149,32 @@ namespace Avalia.Urdal.API.Controllers
         }
         [HttpGet]
         [Route("get_project_resources_events")]
-        public ActionResult<ProjectResourceCalendar> ProjectResourceCalendarEvents(string startDate, string endDate)
+        public async Task<ActionResult<ProjectResourceCalendar>> ProjectResourceCalendarEvents(string startDate, string endDate)
         {
-            return _dashbaordCalenderService.ProjectResourceCalendarEvents(startDate,endDate);
+            return await _dashbaordCalenderService.ProjectResourceCalendarEvents(startDate,endDate);
         }
         [HttpGet]
         [Route("get_project_resources_events_by_user")]
-        public ActionResult<ProjectResourceCalendar> ProjectResourceCalendarEventsByUser(string startDate, string endDate)
+        public async Task<ActionResult<ProjectResourceCalendar>> ProjectResourceCalendarEventsByUser(string startDate, string endDate)
         {
-            return _dashbaordCalenderService.ProjectResourceCalendarEventsByUser(startDate, endDate);
+            return await _dashbaordCalenderService.ProjectResourceCalendarEventsByUser(startDate, endDate);
         }
 
         [HttpPost]
         [Route("get_order_dashboard_result")]
-        public ActionResult<List<OrderDashboardResult>> GetOrderDashboardResult(
+        public async Task<IEnumerable<OrderDashboardResult>> GetOrderDashboardResult(
             [FromServices] IOrderDashboardServices orderDashboardServices, OrderDashboardRequest model)
         {
-            var result = orderDashboardServices.GetOrderDashboardData(model);
+            var result = await orderDashboardServices.GetOrderDashboardData(model);
             return result;
         }
 
         [HttpPost]
         [Route("get_order_dashboard_widget_chart_data")]
-        public ActionResult<OrderDashboardWidgetChartResult> GetOrderDashboardWidgetData(
+        public async Task<ActionResult<OrderDashboardWidgetChartResult>> GetOrderDashboardWidgetData(
             [FromServices] IOrderDashboardServices orderDashboardServices, OrderDashboardRequest model)
         {
-            return orderDashboardServices.GetOrderWidgetChartResult(model);
+            return await orderDashboardServices.GetOrderWidgetChartResult(model);
         }
     }
 }
