@@ -168,8 +168,7 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@sortcolumn", paginationRequest.sortBy);
             parameters.Add("@order", sortOrder);
 
-            var resultList = await dBProcedureRepository.PaginateProjects(parameters);
-            orderPaginationResult.items = resultList.ToList();
+            orderPaginationResult.items = await dBProcedureRepository.PaginateProjects(parameters);
             return orderPaginationResult;
         }
         [HttpPost]

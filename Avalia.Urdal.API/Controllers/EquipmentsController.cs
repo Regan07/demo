@@ -394,13 +394,11 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@order", sortOrder);
             if (paginationRequest.Order_Id != null && paginationRequest.Order_Id != 0)
             {
-                var items = await dBProcedureRepository.PaginateOrderEquipments(parameters);
-                productsPaginationResult.items = items.ToList();
+                productsPaginationResult.items = await dBProcedureRepository.PaginateOrderEquipments(parameters);
             }
             else if (paginationRequest.Customer_Id != null && paginationRequest.Customer_Id != 0)
             {
-                var items = await dBProcedureRepository.PaginateCustomerEquipments(parameters);
-                productsPaginationResult.items = items.ToList();
+                productsPaginationResult.items = await dBProcedureRepository.PaginateCustomerEquipments(parameters);
             }
             else
             {
@@ -413,11 +411,10 @@ namespace Avalia.Urdal.API.Controllers
                 parameters.Add("@followupFrom", paginationRequest.Followup_From != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.Followup_From) : "1950-01-01 00:00:00");//take last 20 years if date is null
                 parameters.Add("@followupTo", paginationRequest.Followup_To != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.Followup_To) : "9999-01-01 00:00:00");//"9999-01-01 00:00:00"
 
-                var items = await dBProcedureRepository.PaginateEquipments(parameters);
-                productsPaginationResult.items = items.ToList();
+                productsPaginationResult.items = await dBProcedureRepository.PaginateEquipments(parameters);
 
             }
-            productsPaginationResult.total = productsPaginationResult.items != null && productsPaginationResult.items.Count > 0 ? (int)productsPaginationResult.items.FirstOrDefault().Total : 0;
+            productsPaginationResult.total = productsPaginationResult.items != null && productsPaginationResult.items.Count() > 0 ? (int)productsPaginationResult.items.FirstOrDefault().Total : 0;
             return productsPaginationResult;
         }
 
