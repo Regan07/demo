@@ -9,14 +9,14 @@ namespace Avalia.Urdal.API.Services.Interfaces
 {
     public interface IProductServices
     {
-        ProductExportResultModel ExportProductsAsXlsx(bool? isPackage, int? groupId, int? mainSupplierId);
-        ProductExportResultModel ExportProductsAsXlsx(List<int> ids);
-        string ExportProductSupplierPricesAsXlsx(int id);
-        string ExportProductSuppliersAsXlsx(int id);
-        Product HandlePriceHistoryUpdateOnProductOrSupplierUpdate(Product oldObject, Product newObject);
+        Task<ProductExportResultModel> ExportProductsAsXlsx(bool? isPackage, int? groupId, int? mainSupplierId);
+        Task<ProductExportResultModel> ExportProductsAsXlsx(List<int> ids);
+        Task<string> ExportProductSupplierPricesAsXlsx(int id);
+        Task<string> ExportProductSuppliersAsXlsx(int id);
+        Task<Product> HandlePriceHistoryUpdateOnProductOrSupplierUpdate(Product oldObject, Product newObject);
         void ImportProducts(string filePath);
         void ImportProductSuppliers(string filePath);
-        string ExportForCustomer(int customerId);
+        Task<string> ExportForCustomer(int customerId);
         void ImportSuppliersPrices(string filePath, int supplierId);
         void RecalculateProductPrices(GrossMargin margin);
     }

@@ -51,10 +51,10 @@ namespace Avalia.Urdal.API.Services
             //_sharePointFolderServices = sharePointFolderServices;
         }
 
-        public string ExportOrdersAsXlsx(OrderExportFilter filter)
+        public async Task<string> ExportOrdersAsXlsx(OrderExportFilter filter)
         {
             var orderIds = filter.OrderIds;
-            var orders = _ordersRepository.GetAll();
+            var orders = await _ordersRepository.GetAll();
             if(filter.CustomerId != 0)
             {
                 orders = orders.Where(x => x.CustomerId == filter.CustomerId).ToList();
@@ -84,7 +84,7 @@ namespace Avalia.Urdal.API.Services
             {
                 orders = orders.Where(x => orderIds.Contains(x.Id)).ToList();
             }
-            var _allUsers = _contactRepository.GetAll();
+            var _allUsers = await _contactRepository.GetAll();
 
             //defered Query Execution  
             var _allOrders1 = from order in orders
@@ -196,10 +196,11 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        public void importOrders(List<Order> orders)
+        public async void importOrders(List<Order> orders)
         {
-            var allOrders = _ordersRepository.GetAll();
-            var defaultCategory = _orderCategoriesRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
+            var orderList = await _ordersRepository.GetAll();
+            var allOrders = orderList.ToList();
+            var defaultCategory = await _orderCategoriesRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
             var defaultType = _orderTypesRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
 
             var userId = _authServices.GetUserId();
@@ -223,7 +224,7 @@ namespace Avalia.Urdal.API.Services
                 {
                     if (order.Number == 0)
                     {
-                        order.Number = getOrderNumber(allOrders);
+                        order.Number = getOrderNumber(allOrders.ToList());
                     }
                 }
                 else
@@ -286,7 +287,7 @@ namespace Avalia.Urdal.API.Services
                     order.Created_On = DateTime.Now;
                     order.Updated_By = userId;
                     order.Updated_On = DateTime.Now;
-                    var newOrder = _ordersRepository.Add(order);
+                    var newOrder = await _ordersRepository.Add(order);
 
                     //must add it to allorders list
                     allOrders.Add(newOrder);
@@ -295,7 +296,7 @@ namespace Avalia.Urdal.API.Services
                 {
                     order.Updated_By = userId;
                     order.Updated_On = DateTime.Now;
-                    _ordersRepository.Update(order);
+                    await _ordersRepository.Update(order);
                 }
             }
         }
@@ -474,25 +475,26 @@ namespace Avalia.Urdal.API.Services
         }
 
 
-        public ProductWrapper GetProductDetails(string barCode)
+        public async Task<ProductWrapper> GetProductDetails(string barCode)
         {
-            var allProducts = _productsRepository.GetAll();
+            var allProducts = await _productsRepository.GetAll();
             if (!string.IsNullOrEmpty(barCode))
             {
-                var getProduct = allProducts.Find(x => x.Barcode == barCode || x.Number == barCode);
+                var getProduct = allProducts.FirstOrDefault(x => x.Barcode == barCode || x.Number == barCode);
                 if (getProduct != null)
                 {
                     DynamicParameters parameters = new DynamicParameters();
                     parameters.Add("@product_id", getProduct.Id);
-                    return _dBProcedureRepository.GetProductInformation(parameters);
+                    return await _dBProcedureRepository.GetProductInformation(parameters);
                 }
             }
             return null;
         }
 
-        public CustomerNetPrice GetCustomerNetPriceForSaleOrder(Order orderObj, int productid)
+        public async Task<CustomerNetPrice> GetCustomerNetPriceForSaleOrder(Order orderObj, int productid)
         {
-            return _customerNetpricessRepository.GetMultiple(x => x.CustomerId == orderObj.CustomerId && x.ProductId == productid && x.ValidUntil >= DateTime.Now.Date).OrderByDescending(x => x.ValidUntil).FirstOrDefault();
+            var list = await _customerNetpricessRepository.GetMultiple(x => x.CustomerId == orderObj.CustomerId && x.ProductId == productid && x.ValidUntil >= DateTime.Now.Date);
+            return list.OrderByDescending(x => x.ValidUntil).FirstOrDefault();
         }
 
     }
