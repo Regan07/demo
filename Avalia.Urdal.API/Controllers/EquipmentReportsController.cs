@@ -10,6 +10,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
 using Shark.PdfConvert;
+using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -34,23 +35,23 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("get_overall_report")]
-        public ActionResult<List<EquipmentOverAllReportResult>> GetOverAllReport(EquipmentOverAllReportFilter filter)
+        public async Task<IEnumerable<EquipmentOverAllReportResult>> GetOverAllReport(EquipmentOverAllReportFilter filter)
         {
-            return _equipmentReportServices.GetEquipmentOverAllReports(filter);
+            return await _equipmentReportServices.GetEquipmentOverAllReports(filter);
         }
 
         [HttpPost]
         [Route("generate_overall_report_excel")]
-        public ActionResult<string> GenerateOverallReportExcel(EquipmentOverAllReportFilter filter)
+        public async Task<ActionResult<string>> GenerateOverallReportExcel(EquipmentOverAllReportFilter filter)
         {
-            var records = _equipmentReportServices.GetEquipmentOverAllReports(filter);
+            var records = await _equipmentReportServices.GetEquipmentOverAllReports(filter);
             var filePath = _equipmentReportServices.GenerateOverallReportExcel(records);
             return Path.GetFileName(filePath);
         }
 
         [HttpPost]
         [Route("share_overall_report")]
-        public ActionResult<bool> ShareReport(
+        public async Task<ActionResult<bool>> ShareReport(
             [FromServices] ISmtpMailboxServices smtpMailboxServices,
             EquipmentOverAllReportShareModel shareReportModel)
         {
@@ -65,7 +66,7 @@ namespace Avalia.Urdal.API.Controllers
             }
             else if (shareReportModel.FileSendType == 2)//only xlsx
             {
-                var records = _equipmentReportServices.GetEquipmentOverAllReports(shareReportModel);
+                var records = await _equipmentReportServices.GetEquipmentOverAllReports(shareReportModel);
                 string xlsxFile = _equipmentReportServices.GenerateOverallReportExcel(records);
                 AttachmentModel attachment = new AttachmentModel();
                 attachment.OriginalFileName = Path.GetFileName(xlsxFile);
@@ -79,37 +80,37 @@ namespace Avalia.Urdal.API.Controllers
                 attachment.OriginalFileName = Path.GetFileName(pdfFile);
                 attachment.PhysicalPath = pdfFile;
                 attachments.Add(attachment);
-                var records = _equipmentReportServices.GetEquipmentOverAllReports(shareReportModel);
+                var records = await _equipmentReportServices.GetEquipmentOverAllReports(shareReportModel);
                 string xlsxFile = _equipmentReportServices.GenerateOverallReportExcel(records);
                 AttachmentModel attachment2 = new AttachmentModel();
                 attachment2.OriginalFileName = Path.GetFileName(xlsxFile);
                 attachment2.PhysicalPath = xlsxFile;
                 attachments.Add(attachment2);
             }
-            var _smtpConfiguration = smtpMailboxServices.GetSmtpConfiguration();
+            var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
             MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, $"{_configuration["SystemName"]} Timerrapport", string.Empty, attachments);
             return true;
         }
 
         [HttpPost]
         [Route("get_serialnumber_report")]
-        public ActionResult<List<EquipmentSerialReportResult>> GetSerialNumberReport(
+        public async Task<IEnumerable<EquipmentSerialReportResult>> GetSerialNumberReport(
             EquipmentSerialReportFilter filter)
         {
-            return _equipmentReportServices.GetSerialNumberReportData(filter);
+            return await _equipmentReportServices.GetSerialNumberReportData(filter);
         }
 
         [HttpPost]
         [Route("generate_serialnumber_report_excel")]
-        public ActionResult<string> GetSerialNumberReportExcel(EquipmentSerialReportFilter filter)
+        public async Task<ActionResult<string>> GetSerialNumberReportExcel(EquipmentSerialReportFilter filter)
         {
-            var filePath = _equipmentReportServices.CreateSerialNumberReport(filter);
+            var filePath = await _equipmentReportServices.CreateSerialNumberReport(filter);
             return Path.GetFileName(filePath);
         }
 
         [HttpPost]
         [Route("share_serialnumber_report")]
-        public ActionResult<bool> ShareSerialNumberReport(
+        public async Task<ActionResult<bool>> ShareSerialNumberReport(
             [FromServices] ISmtpMailboxServices smtpMailboxServices,
             EquipmentSerialNumberReportShareModel shareReportModel)
         {
@@ -124,7 +125,7 @@ namespace Avalia.Urdal.API.Controllers
             }
             else if (shareReportModel.FileSendType == 2)//only xlsx
             {
-                string xlsxFile = _equipmentReportServices.CreateSerialNumberReport(shareReportModel);
+                string xlsxFile = await _equipmentReportServices.CreateSerialNumberReport(shareReportModel);
                 AttachmentModel attachment = new AttachmentModel();
                 attachment.OriginalFileName = Path.GetFileName(xlsxFile);
                 attachment.PhysicalPath = xlsxFile;
@@ -137,13 +138,13 @@ namespace Avalia.Urdal.API.Controllers
                 attachment.OriginalFileName = Path.GetFileName(pdfFile);
                 attachment.PhysicalPath = pdfFile;
                 attachments.Add(attachment);
-                string xlsxFile = _equipmentReportServices.CreateSerialNumberReport(shareReportModel);
+                string xlsxFile = await _equipmentReportServices.CreateSerialNumberReport(shareReportModel);
                 AttachmentModel attachment2 = new AttachmentModel();
                 attachment2.OriginalFileName = Path.GetFileName(xlsxFile);
                 attachment2.PhysicalPath = xlsxFile;
                 attachments.Add(attachment2);
             }
-            var _smtpConfiguration = smtpMailboxServices.GetSmtpConfiguration();
+            var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
             MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, $"{_configuration["SystemName"]} Timerrapport", string.Empty, attachments);
             return true;
         }

@@ -100,10 +100,10 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("get_chart_data")]
-        public ActionResult<EventChartResult> GetChartData([FromServices] IEventServices deviationServices, EventChartFilter filter)
+        public async Task<ActionResult<EventChartResult>> GetChartData([FromServices] IEventServices deviationServices, EventChartFilter filter)
         {
-            var dataPerCategory = deviationServices.GetDeviationChartResultPerCategories(filter);
-            var dataPerLocation = deviationServices.GetDeviationChartResultPerLocations(filter);
+            var dataPerCategory = await deviationServices.GetDeviationChartResultPerCategories(filter);
+            var dataPerLocation = await deviationServices.GetDeviationChartResultPerLocations(filter);
             EventChartResult deviationChartResult = new EventChartResult();
             deviationChartResult.DeviationChartResultPerCategories = dataPerCategory;
             deviationChartResult.DeviationChartResultPerLocations = dataPerLocation;
@@ -112,17 +112,17 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("get_chart_data_per_category")]
-        public ActionResult<List<EventChartResultPerCategory>> GetChartDataPerCategory([FromServices] IEventServices deviationServices, EventChartFilter filter)
+        public async Task<IEnumerable<EventChartResultPerCategory>> GetChartDataPerCategory([FromServices] IEventServices deviationServices, EventChartFilter filter)
         {
-            var dataPerCategory = deviationServices.GetDeviationChartResultPerCategories(filter);
+            var dataPerCategory = await deviationServices.GetDeviationChartResultPerCategories(filter);
             return dataPerCategory;
         }
 
         [HttpPost]
         [Route("get_chart_data_per_location")]
-        public ActionResult<List<EventChartResultPerLocation>> GetChartDataPerLocation([FromServices] IEventServices deviationServices, EventChartFilter filter)
+        public async Task<IEnumerable<EventChartResultPerLocation>> GetChartDataPerLocation([FromServices] IEventServices deviationServices, EventChartFilter filter)
         {
-            var dataPerLocation = deviationServices.GetDeviationChartResultPerLocations(filter);
+            var dataPerLocation = await deviationServices.GetDeviationChartResultPerLocations(filter);
             return dataPerLocation;
         }
 
@@ -151,7 +151,7 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     string firstFilePath = GeneratePdfReport(requestModel.PdfContent.Content);
                     var eventObj = await _dBRepository.GetSingle(x => x.Id == requestModel.Ids[0]);
-                    var outputPath = deviationServices.CreateReport(eventObj, firstFilePath);
+                    var outputPath = await deviationServices.CreateReport(eventObj, firstFilePath);
                     return Path.GetFileName(outputPath);
                 }
                 return null;
@@ -253,7 +253,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             try
             {
-                var _smtpConfiguration = smtpMailboxServices.GetSmtpConfiguration();
+                var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
                 //sync to sharepoint
                 obj = await sharePointFolderServices.SyncEventsFolder(obj);
                 obj.ModifiedAt = DateTime.Now;
@@ -381,7 +381,7 @@ namespace Avalia.Urdal.API.Controllers
                         //img.SaveAs(this._env.WebRootPath + ordImage.File_Path);
                         string fileNewName = _event.Id.ToString() + ".png";
                           filePath = this.GetPathAndFilename(_event.Id.ToString(), fileNewName);
-                        img.Save(this._env.WebRootPath + filePath);
+                         img.Save(this._env.WebRootPath + filePath);
                         _event.customer_signature = _configuration["WebAPIUrl"] + filePath;
                         await _dBRepository.Update(_event);
                        // _result = true;

@@ -103,7 +103,7 @@ namespace Avalia.Urdal.API.Controllers
             var orderObj = await ordersRepository.GetById(orderid);
             if(orderObj != null)
             {
-                return orderServices.GetCustomerNetPriceForSaleOrder(orderObj, productid);
+                return await orderServices.GetCustomerNetPriceForSaleOrder(orderObj, productid);
             }
             return null;
         }
