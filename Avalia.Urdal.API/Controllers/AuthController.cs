@@ -305,7 +305,7 @@ namespace Avalia.Urdal.API.Controllers
                             user = await _commonManipulations.Add(user);
 
                             //need to make sure systemuser
-                            makeSureSystemUserForNewSharePointUser(user, customerDomain);
+                            await makeSureSystemUserForNewSharePointUser(user, customerDomain);
                         }
 
                         isSharePointUser = true;
@@ -337,7 +337,7 @@ namespace Avalia.Urdal.API.Controllers
                 if (user.Id != superAdminId && authResult != null)
                 {
                     var expiresIn = DateTime.Now.AddSeconds(authResult.ExpiresIn).AddMinutes(-5);//adding -5 mins for safety
-                    MakeSureSharePointCreds(_sharePointCredential, user, authResult.AccessToken, authResult.RefreshToken, expiresIn, login.FromPwa);
+                    await MakeSureSharePointCreds(_sharePointCredential, user, authResult.AccessToken, authResult.RefreshToken, expiresIn, login.FromPwa);
                 }
                 string roleid = string.Empty;
                 if (user.Role_Id != null)

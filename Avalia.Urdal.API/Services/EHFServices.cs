@@ -324,7 +324,7 @@ namespace Avalia.Urdal.API.Services
                         getInvoice.InvoiceEHF.Rounding_Value != null ? new XElement(cbcXmlns + "PayableRoundingAmount", new XAttribute("currencyID", "NOK"), "-0." + getTotalAmount.ToString("0.00", CultureInfo.InvariantCulture).Split('.')[1]) : null,
                         getInvoice.GetInvoiceSumExVat + getInvoice.GetInvoiceMVA != null ? new XElement(cbcXmlns + "PayableAmount", new XAttribute("currencyID", "NOK"), Math.Floor(getTotalAmount).ToString("0.00", CultureInfo.InvariantCulture)) : null
                     ),
-                    GetInvoiceLines(getInvoice.ListOfInvoiceItemEHF, invoiceParams.Type)
+                    GetInvoiceLines(getInvoice.ListOfInvoiceItemEHF.ToList(), invoiceParams.Type)
                 );
                 doc.LoadXml(root.ToString());
                 XmlElement xmlContent = doc.DocumentElement;

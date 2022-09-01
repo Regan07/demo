@@ -213,11 +213,11 @@ namespace Avalia.Urdal.API.Services
                         if (System.IO.File.Exists(filePath))
                         {
                             string destFilePath = Path.Combine(filesLocation, Path.GetFileName(filePath));
-                            if (System.IO.File.Exists(destFilePath))
+                            if (File.Exists(destFilePath))
                             {
-                                System.IO.File.Delete(destFilePath);
+                                File.Delete(destFilePath);
                             }
-                            System.IO.File.Copy(filePath, destFilePath);
+                            File.Copy(filePath, destFilePath);
                         }
                     }
                 }
@@ -280,7 +280,7 @@ namespace Avalia.Urdal.API.Services
                 allEvents = allEvents.Where(x => x.Date != null && x.Date.Value.Day == filter.Date).ToList();
             }
 
-            return allEvents;
+            return allEvents.ToList();
         }
 
     }

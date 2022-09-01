@@ -2,6 +2,7 @@
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -19,9 +20,9 @@ namespace Avalia.Urdal.API.Services
             _systemConfigurationRepository = systemConfigurationRepository;
         }
 
-        public ISmtpConfiguration GetSmtpConfiguration()
+        public async Task<ISmtpConfiguration> GetSmtpConfiguration()
         {
-            var systemConfig = _systemConfigurationRepository.GetSingle(x => x.Id != 0);
+            var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
             if(systemConfig != null && !string.IsNullOrEmpty(systemConfig.FromEmailAddress))
             {
                 _smtpConfiguration.From = systemConfig.FromEmailAddress;

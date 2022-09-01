@@ -114,7 +114,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpDelete]
         [Route("delete_pdf_template/{checklist_template_id}")]
         public async Task<ActionResult<bool>> RemoveTemplate(
-             [FromServices] IHostingEnvironment hostingEnvironment,
+             [FromServices] IWebHostEnvironment hostingEnvironment,
              [FromServices] IAuthServices authServices,
              int checklist_template_id)
         {

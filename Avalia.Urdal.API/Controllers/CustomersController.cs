@@ -178,7 +178,7 @@ namespace Avalia.Urdal.API.Controllers
 
             obj = await sharePointFolderServices.SyncCustomerFolder(obj);
             // sync to integrations
-            obj = _syncForIntegrations.On_CustomerCreate(obj);
+            obj = await _syncForIntegrations.On_CustomerCreate(obj);
             var newObj = await _dBRepository.Add(obj);
 
             customerServices.CreateMainAddressAndFacilityAddress(newObj);
@@ -208,7 +208,7 @@ namespace Avalia.Urdal.API.Controllers
 
                     item.Customer = await sharePointFolderServices.SyncCustomerFolder(item.Customer);
                     // sync to integrations
-                    item.Customer = _syncForIntegrations.On_CustomerCreate(item.Customer);
+                    item.Customer = await _syncForIntegrations.On_CustomerCreate(item.Customer);
 
                     item.Customer.IsPrivateCustomer = item.Customer.IsCustomer == true ? false : item.Customer.IsPrivateCustomer;
 
@@ -222,7 +222,7 @@ namespace Avalia.Urdal.API.Controllers
                             address.Customer_Id = customerObj.Id;
                             var newAddress = await customerAddressRepository.Add(address);
                             // sync customer address to integrations
-                            syncForIntegrations.On_CustomerAddressUpdate(item.Customer, newAddress);
+                            await syncForIntegrations.On_CustomerAddressUpdate(item.Customer, newAddress);
                             contactWithAddress.CustomerAddresses.Add(newAddress);
                         }
                     }
@@ -262,7 +262,7 @@ namespace Avalia.Urdal.API.Controllers
                 newObj = await sharePointFolderServices.SyncCustomerFolder(newObj);
 
                 //sync to integrations
-                newObj = _syncForIntegrations.On_CustomerUpdate(newObj);
+                newObj = await _syncForIntegrations.On_CustomerUpdate(newObj);
                 return newObj;
             }
             else
@@ -285,7 +285,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 try
                 {
-                    var newObj = _syncForIntegrations.On_CustomerCreate(obj);
+                    var newObj = await _syncForIntegrations.On_CustomerCreate(obj);
                     await _dBRepository.Update(newObj, new Dictionary<string, object>());
                 }
                 catch (Exception ex)
