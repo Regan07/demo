@@ -284,7 +284,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             obj.UpdatedBy = _authServices.GetUserId();
             obj.UpdatedOn = DateTime.Now;
-            obj.Number = warehouseServices.GetOrderNumber();
+            obj.Number = await warehouseServices.GetOrderNumber();
             var newObj = await _commonManipulations.Add(obj);
             return newObj;
         }
@@ -310,7 +310,7 @@ namespace Avalia.Urdal.API.Controllers
                     obj.SupplierId = groupedBySupplier.Key;
                     obj.UpdatedBy = _authServices.GetUserId();
                     obj.UpdatedOn = DateTime.Now;
-                    obj.Number = warehouseServices.GetOrderNumber();
+                    obj.Number = await warehouseServices.GetOrderNumber();
                     obj.Status = Constants.ORDER_STATE_ORDERED;//must be in ordered state as explained by Vitali
                     var newObj = await _commonManipulations.Add(obj);
 
@@ -325,7 +325,7 @@ namespace Avalia.Urdal.API.Controllers
                         warehouseOrderItems.Add(itemObj);
                     }
 
-                    var orderItems = stockServices.UpdateStockAndAddItems(newObj.Id, warehouseOrderItems, false, false);
+                    var orderItems = await stockServices.UpdateStockAndAddItems(newObj.Id, warehouseOrderItems, false, false);
                     orderItemsResult.AddRange(orderItems);
                 }
 

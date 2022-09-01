@@ -28,7 +28,7 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
-        public async Task<ActionResult<List<TransportationCost>>> Get()
+        public async Task<IEnumerable<TransportationCost>> Get()
         {
             return await _commonManipulations.GetAll();
         }

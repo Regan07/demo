@@ -39,17 +39,17 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
-        public ActionResult<List<UniMicroReportViewModel>> Get([FromServices]IDBProcedureRepository dBProcedureManipulations)
+        public async Task<IEnumerable<UniMicroReportViewModel>> Get([FromServices]IDBProcedureRepository dBProcedureManipulations)
         {
-            return dBProcedureManipulations.GetExternalReportViewModels();
+            return await dBProcedureManipulations.GetExternalReportViewModels();
         }
 
         [HttpPost]
         [Route("create_report")]
-        public ActionResult<UniMicroReport> CreateReport(UniMicroReportFilter filter)
+        public async Task<UniMicroReport> CreateReport(UniMicroReportFilter filter)
         {
-            var report = _unimicroReportServices.CreateReport(filter);
-            var records = _unimicroReportServices.GetUniMicroReport(report.Id);
+            var report = await _unimicroReportServices.CreateReport(filter);
+            var records = await _unimicroReportServices.GetUniMicroReport(report.Id);
             var filePath = _unimicroReportServices.CreateXlsx(records);
             // Upload to FTP
             _unimicroReportServices.UploadViaFTP(filePath);
@@ -58,9 +58,9 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("edit_report/{id}")]
-        public ActionResult<UniMicroReport> EditReport(int id, UniMicroReportFilter filter)
+        public async Task<UniMicroReport> EditReport(int id, UniMicroReportFilter filter)
         {
-            return _unimicroReportServices.EditReport(id, filter);
+            return await _unimicroReportServices.EditReport(id, filter);
         }
 
         [HttpPost]
@@ -72,7 +72,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IAuthServices authServices,
             int id)
         {
-            var records = _unimicroReportServices.GetUniMicroReport(id);
+            var records = await _unimicroReportServices.GetUniMicroReport(id);
             var filePath = _unimicroReportServices.CreateXlsx(records);
             
             var integrationSetting = await integrationSettings.GetSingle(x => x.Id > 0);
@@ -86,7 +86,7 @@ namespace Avalia.Urdal.API.Controllers
             List<string> to = new List<string>();
             if (integrationSetting != null) to.Add(integrationSetting.SystemEmailAddress);
 
-            var _smtpConfiguration = smtpMailboxServices.GetSmtpConfiguration();
+            var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
             MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, to, null, null, $"{_configuration["SystemName"]} Timerrapport", string.Empty, attachments);
 
             //update reportObj 
@@ -106,27 +106,27 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("preview")]
-        public ActionResult<List<UniMicroReportResult>> GetPreview(UniMicroReportFilter filter)
+        public async Task<List<UniMicroReportResult>> GetPreview(UniMicroReportFilter filter)
         {
-            return _unimicroReportServices.GetUniMicroReport(filter, null);
+            return await _unimicroReportServices.GetUniMicroReport(filter, null);
         }
 
         [HttpGet]
         [Route("preview_report/{id}")]
-        public ActionResult<List<UniMicroReportResult>> GetPreviewReport(int id)
+        public async Task<List<UniMicroReportResult>> GetPreviewReport(int id)
         {
-            return _unimicroReportServices.GetUniMicroReport(id);
+            return await _unimicroReportServices.GetUniMicroReport(id);
         }
 
         [HttpPost]
         [Route("generate_report")]
-        public ActionResult<string> GenerateReport(int report_id, string xlsx_or_csv)
+        public async Task<string> GenerateReport(int report_id, string xlsx_or_csv)
         {
-            var records = _unimicroReportServices.GetUniMicroReport(report_id);
+            var records = await _unimicroReportServices.GetUniMicroReport(report_id);
             string filePath = string.Empty;
             if (xlsx_or_csv.Equals("csv"))
             {
-                filePath = Path.GetFileName(_unimicroReportServices.CreateCSV(records));
+                filePath = Path.GetFileName(await _unimicroReportServices.CreateCSV(records));
             }
             else
             {
@@ -136,26 +136,26 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpDelete("{id}")]
-        public ActionResult<bool> Delete(int id)
+        public async Task<bool> Delete(int id)
         {
-            return _unimicroReportServices.DeleteReport(id);
+            return await _unimicroReportServices.DeleteReport(id);
         }
 
         [HttpPost]
         [Route("share/{id}")]
-        public ActionResult<bool> ShareReport(
+        public async Task<bool> ShareReport(
             [FromServices] ISmtpMailboxServices smtpMailboxServices,
             int id, IntegrationReportShareModel model)
         {
             List<AttachmentModel> attachments = new List<AttachmentModel>();
-            var records = _unimicroReportServices.GetUniMicroReport(id);
+            var records = await _unimicroReportServices.GetUniMicroReport(id);
             var filePath = _unimicroReportServices.CreateXlsx(records);
             AttachmentModel attachment = new AttachmentModel();
             attachment.OriginalFileName = Path.GetFileName(filePath);
             attachment.PhysicalPath = filePath;
             attachments.Add(attachment);
 
-            var _smtpConfiguration = smtpMailboxServices.GetSmtpConfiguration();
+            var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
             MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, model.To, null, null, $"{_configuration["SystemName"]} Timerrapport", string.Empty, attachments);
             return true;
         }

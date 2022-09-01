@@ -646,7 +646,7 @@ namespace Avalia.Urdal.API.Controllers
             List<WarehouseOrderItem> result = new List<WarehouseOrderItem>();
             if (objs != null && objs.Items != null)
             {
-                result = _stockServices.UpdateStockAndAddItems(id, objs.Items, false, false);
+                result = await _stockServices.UpdateStockAndAddItems(id, objs.Items, false, false);
             }
 
             return result;
@@ -725,7 +725,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 if (supplier.Key != null && supplier.Key.Value > 0)
                 {
-                    var getSupplierOrderNumber = warehouseServices.GetOrderNumber();
+                    var getSupplierOrderNumber = await warehouseServices.GetOrderNumber();
                     var order = await createSupplierOrder(supplier.Key.Value, getSupplierOrderNumber);
                     foreach (var product in supplier)
                     {

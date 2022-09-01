@@ -93,12 +93,12 @@ namespace Avalia.Urdal.API.Controllers
 
 
         [HttpPost]
-        public ActionResult<Tenant> Post(
+        public async Task<Tenant> Post(
             [FromServices]ITenantServices tenantServices,
             TenantViewModel obj)
         {
             makeSureSuperAdmin();
-            var newObj = tenantServices.CreateNew(obj);
+            var newObj = await tenantServices.CreateNew(obj);
             updateSystemConfigurationAndIntegrations(obj, newObj.DBName);
             return newObj;
         }
