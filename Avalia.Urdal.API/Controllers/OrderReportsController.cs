@@ -43,7 +43,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<OrderChecklist> _orderChecklistsRepository;
         private readonly IDBRepository<EquipmentChecklist> _equipmentChecklistsRepository;
         private readonly IDBProcedureRepository _dBProcedureRepository;
-        private readonly IHostingEnvironment _hostingEnvironment;
+        private readonly IWebHostEnvironment _hostingEnvironment;
         private readonly IConfiguration _configuration;
         private readonly IAuthServices _authServices;
         public OrderReportsController(IDBRepository<Order> ordersRepository,
@@ -62,7 +62,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<OrderChecklist> orderChecklistsRepository,
             IDBRepository<EquipmentChecklist> equipmentChecklistsRepository,
             IDBProcedureRepository dBProcedureRepository,
-            IHostingEnvironment hostingEnvironment,
+            IWebHostEnvironment hostingEnvironment,
             IConfiguration configuration,
             IAuthServices authServices)
         {
