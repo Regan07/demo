@@ -36,7 +36,7 @@ namespace Avalia.Urdal.API.Services
             _holidayAPIConfiguration = holidayAPIConfiguration;
         }
 
-        public void SyncHolidays(string countryCode)
+        public async void SyncHolidays(string countryCode)
         {
 
             string allCountries = _holidayAPIConfiguration.EligibleCountriesForSync;
@@ -44,8 +44,8 @@ namespace Avalia.Urdal.API.Services
             if (countries.Contains(countryCode))
             {
                 int year = DateTime.Now.Year;
-                var existingRecords = _holidaysRepository.GetMultiple(x => x.Year == year);
-                if (existingRecords == null || existingRecords.Count == 0)
+                var existingRecords = await _holidaysRepository.GetMultiple(x => x.Year == year);
+                if (existingRecords == null || existingRecords.Count() == 0)
                 {
                     var holidays = getHolidaysOfTheYear(year, countryCode);
                     if (holidays != null)
@@ -57,7 +57,7 @@ namespace Avalia.Urdal.API.Services
                             entity.En_Name = item.englishName;
                             entity.No_Name = item.localName;
                             entity.Date = new DateTime(item.date.year, item.date.month, item.date.day);
-                            _holidaysRepository.Add(entity);
+                            await _holidaysRepository.Add(entity);
                         }
                     }
                 }
