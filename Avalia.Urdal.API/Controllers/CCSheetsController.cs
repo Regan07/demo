@@ -301,7 +301,7 @@ namespace Avalia.Urdal.API.Controllers
                 var orderObj = await _orderManipulations.Add(saveAdjustmentOrderModel.Order);
                 if (orderObj != null)
                 {
-                    stockServices.UpdateStockAndAddItems(orderObj.Id, saveAdjustmentOrderModel.OrderItems, false, false);
+                    await stockServices.UpdateStockAndAddItems(orderObj.Id, saveAdjustmentOrderModel.OrderItems, false, false);
                     //increase edit count of cc sheet obj
                     obj.EditCount++;
                     obj.Status = Constants.CCSHEET_STATE_COMPLETED_AND_ADJUSTED;

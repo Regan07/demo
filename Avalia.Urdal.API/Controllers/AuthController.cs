@@ -386,7 +386,7 @@ namespace Avalia.Urdal.API.Controllers
                 }
 
                 //sync norwegian holidays 
-                Task.Run(() => holidaysServices.SyncHolidays("nor"));
+                await Task.Run(() => holidaysServices.SyncHolidays("nor"));
 
                 bool isSuperAdmin = false;
 
