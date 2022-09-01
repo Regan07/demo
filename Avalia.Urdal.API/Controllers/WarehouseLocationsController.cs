@@ -92,7 +92,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             var getWarehouseLocationsEnumList = await _commonManipulations.GetAll();
             var getWarehouseLocations = getWarehouseLocationsEnumList.ToList();
-            string filePath = _warehouseServices.ExportWarehouseLocations(getWarehouseLocations);
+            string filePath = await _warehouseServices.ExportWarehouseLocations(getWarehouseLocations);
             return Path.GetFileName(filePath);
         }
 

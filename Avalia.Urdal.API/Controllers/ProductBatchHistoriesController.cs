@@ -51,7 +51,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("paginate_filter")]
-        public ActionResult<PaginationResponse<ProductBatchHistoryPaginationModel>> PaginateAndFilter(
+        public async Task<PaginationResponse<ProductBatchHistoryPaginationModel>> PaginateAndFilter(
             [FromServices] IDBProcedureRepository dBProcedureRepository,
             ProductBatchHistoryPaginationRequest paginationRequest)
         {
@@ -101,7 +101,8 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@sortcolumn", paginationRequest.sortBy);
             parameters.Add("@order", sortOrder);
 
-            paginationResult.items = dBProcedureRepository.PaginateProductBatchHistory(parameters);
+            var resultList = await dBProcedureRepository.PaginateProductBatchHistory(parameters);
+            paginationResult.items = resultList.ToList();
             paginationResult.total = paginationResult.items == null || paginationResult.items.Count == 0 ? 0 : paginationResult.items.FirstOrDefault().Total;
             return paginationResult;
         }

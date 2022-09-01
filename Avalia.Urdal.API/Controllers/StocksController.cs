@@ -59,7 +59,7 @@ namespace Avalia.Urdal.API.Controllers
         //[HttpGet]
         //public ActionResult<List<StockWrapper>> Get()
         //{
-        //    return _stockServices.GetStockIndex(new StockListFilter());
+        //    return await _stockServices.GetStockIndex(new StockListFilter());
         //}
 
         [HttpPost]
@@ -68,7 +68,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices]ITenantProvider tenantProvider,
             [FromServices] IPDOData<Stock> pDOData, PDOQuery query)//, Query query
         {
-            var result = await Task.Run(() => await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), query)));
+            var result = await Task.Run(async () => await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), query)));
             return result;
         }
 
@@ -127,11 +127,11 @@ namespace Avalia.Urdal.API.Controllers
             // _logger.LogInfo("Before" + DateTime.Now.ToString());
             var stocksEnList = await dBProcedureRepository.GetStocksPagination(parameters);
             var stocks = stocksEnList.ToList();
-            results = _stockServices.GetStockIndex(paginationRequest, stocks);
+            results = await _stockServices.GetStockIndex(paginationRequest, stocks);
             // _logger.LogInfo("After get results" + DateTime.Now.ToString());
             //if(paginationRequest.ProductId != null && paginationRequest.ProductId != 0)
             //{
-            //    results = _stockServices.GetStockIndex(paginationRequest, stocks);
+            //    results = await _stockServices.GetStockIndex(paginationRequest, stocks);
             //}
             //else
             //{
@@ -150,39 +150,39 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("get_inventory_report")]
-        public ActionResult<InventoryResponseModel> GetInventoryReport(InventoryRequestModel filter)
+        public async Task<InventoryResponseModel> GetInventoryReport(InventoryRequestModel filter)
         {
-            return _stockServices.InventoryReportData(filter);
+            return await _stockServices.InventoryReportData(filter);
         }
 
         [HttpPost]
         [Route("get_product_usage_report")]
-        public ActionResult<List<ProductUsageResponse>> GetProductUsageReport([FromBody] List<int> productGroupIds)
+        public async Task<List<ProductUsageResponse>> GetProductUsageReport([FromBody] List<int> productGroupIds)
         {
-            return _stockServices.GetProductUsageData(productGroupIds);
+            return await _stockServices.GetProductUsageData(productGroupIds);
         }
 
         [HttpPost]
         [Route("generate_excel_inventory")]
-        public ActionResult<string> GenerateExcelTurnover(InventoryRequestModel model)
+        public async Task<string> GenerateExcelTurnover(InventoryRequestModel model)
         {
-            var filePath = _stockServices.ExportTurnoverData(model);
+            var filePath = await _stockServices.ExportTurnoverData(model);
             return Path.GetFileName(filePath);
         }
 
         [HttpPost]
         [Route("generate_excel_monthusage")]
-        public ActionResult<string> GenerateMonthUsageReport([FromBody] List<int> productGroupIds)
+        public async Task<string> GenerateMonthUsageReport([FromBody] List<int> productGroupIds)
         {
-            var filePath = _stockServices.ExportMonthUsageData(productGroupIds);
+            var filePath = await _stockServices.ExportMonthUsageData(productGroupIds);
             return Path.GetFileName(filePath);
         }
 
         [HttpGet]
         [Route("get_open_orders/{productId}")]
-        public ActionResult<List<OpenOrder>> OpenOrders(int productId)
+        public async Task<List<OpenOrder>> OpenOrders(int productId)
         {
-            return _stockServices.GetOpenOrders(productId);
+            return await _stockServices.GetOpenOrders(productId);
         }
 
         [HttpGet("{id}")]
@@ -379,7 +379,7 @@ namespace Avalia.Urdal.API.Controllers
 
             var stocksEnumList = await dBProcedureRepository.GetStocksPagination(parameters);
             var stocks = stocksEnumList.ToList();
-            var stockRecords = _stockServices.GetStockIndex(filter, stocks);
+            var stockRecords = await _stockServices.GetStockIndex(filter, stocks);
             var filePath = generateStockReport.GenerateReport(stockRecords);
             return Path.GetFileName(filePath);
         }

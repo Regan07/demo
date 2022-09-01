@@ -1044,7 +1044,7 @@ namespace Avalia.Urdal.API.Controllers
                     }
                     if (_mainCustomer != null)
                     {
-                        obj.CustomerId = _mainCustomerObj.Customer_Id;
+                        obj.CustomerId = _mainCustomer.Customer_Id;
                     }
 
                     if (defaultType != null)
@@ -1644,7 +1644,7 @@ namespace Avalia.Urdal.API.Controllers
             int offer_id)
         {
             var nextOrderNumber = await getNumber();
-            return offerServices.CreateOrderFromOffer(offer_id, nextOrderNumber);
+            return await offerServices.CreateOrderFromOffer(offer_id, nextOrderNumber);
         }
 
         [HttpDelete("{id}")]
@@ -1697,10 +1697,10 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("export")]
-        public ActionResult<string> Export([FromServices] IOrderServices orderServices,
+        public async Task<string> Export([FromServices] IOrderServices orderServices,
             OrderExportFilter model)
         {
-            var filePath = orderServices.ExportOrdersAsXlsx(model);
+            var filePath = await orderServices.ExportOrdersAsXlsx(model);
             return Path.GetFileName(filePath);
         }
 
@@ -1837,7 +1837,7 @@ namespace Avalia.Urdal.API.Controllers
                 attachment2.PhysicalPath = xlsxFile;
                 attachments.Add(attachment2);
             }
-            var _smtpConfiguration = smtpMailboxServices.GetSmtpConfiguration();
+            var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
             MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, $"{_configuration["SystemName"]} Ordrerapport", string.Empty, attachments);
             return true;
         }
@@ -1973,7 +1973,7 @@ namespace Avalia.Urdal.API.Controllers
                     if (orderStatusObj != null && orderStatusObj.CanSendNotification == true && !string.IsNullOrEmpty(orderStatusObj.NotificationTemplate))
                     {
                         // send mail to project leader
-                        var _smtpConfiguration = _smtpMailboxServices.GetSmtpConfiguration();
+                        var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
                         var projectLeader = await _usersRepository.GetSingle(x => x.Id == newOrderObj.ProjectLead_Id);
                         if (projectLeader != null && !string.IsNullOrEmpty(projectLeader.Email))
                         {
