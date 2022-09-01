@@ -77,7 +77,7 @@ namespace Avalia.Urdal.API.Controllers
             /*var newContactObj = _powerOfficeServices.CreateCustomer(obj);
             obj.External_Id = newContactObj.Id.ToString();*/
             // sync to tripletex
-            obj = _syncForIntegrations.On_ContactCreate(obj);
+            obj = await _syncForIntegrations.On_ContactCreate(obj);
 
             var newObj = await _dBRepository.Add(obj);
             return newObj;
@@ -92,7 +92,7 @@ namespace Avalia.Urdal.API.Controllers
                 var newObj = await _dBRepository.Update(obj, parameters);
 
                 //sync to tripletex
-                newObj = _syncForIntegrations.On_ContactUpdate(newObj);
+                newObj = await _syncForIntegrations.On_ContactUpdate(newObj);
                 
                 return newObj;
             }
