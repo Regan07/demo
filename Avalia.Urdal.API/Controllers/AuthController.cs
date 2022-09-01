@@ -114,7 +114,7 @@ namespace Avalia.Urdal.API.Controllers
                     if(user != null)
                     {
                         //he is a superadmin
-                        var tenant = adminDBRepository.GetSingle(x => x.CustomerDomain == login.CustomerDomain);
+                        var tenant = await adminDBRepository.GetSingle(x => x.CustomerDomain == login.CustomerDomain);
                         if (tenant == null)
                         {
                             throw new Exception("No tenant found!");
@@ -127,7 +127,7 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         //password login
                         string encryptedPassword = EncryptDecryptHelper.Encrypt(login.Password);
-                        var systemUser = _systemUsersRepository.GetSingle(x => x.UserName != null &&  x.UserName.Trim() == login.UserName.Trim() && x.Password == encryptedPassword);
+                        var systemUser = await _systemUsersRepository.GetSingle(x => x.UserName != null &&  x.UserName.Trim() == login.UserName.Trim() && x.Password == encryptedPassword);
                         if (systemUser != null && !string.IsNullOrEmpty(systemUser.Tenants))
                         {
                             string customerDomain = string.Empty;
@@ -142,7 +142,7 @@ namespace Avalia.Urdal.API.Controllers
                                     customerDomain = listOfDomains.FirstOrDefault();
                                 }
                             }
-                            var tenant = adminDBRepository.GetSingle(x => x.CustomerDomain.ToLower() == customerDomain.ToLower());
+                            var tenant = await adminDBRepository.GetSingle(x => x.CustomerDomain.ToLower() == customerDomain.ToLower());
                             if (tenant == null)
                             {
                                 throw new Exception("No tenant found!");
@@ -226,7 +226,7 @@ namespace Avalia.Urdal.API.Controllers
                         throw new Exception($"Domain '{customerDomain}' is not allowed, please use your organization's domain.");
                     }
 
-                    var systemUser = _systemUsersRepository.GetSingle(x => x.UserName != null && x.UserName.Trim() == login.UserName.Trim());
+                    var systemUser = await _systemUsersRepository.GetSingle(x => x.UserName != null && x.UserName.Trim() == login.UserName.Trim());
                     if(systemUser != null)
                     {
                         var listOfDomains = JsonConvert.DeserializeObject<List<string>>(systemUser.Tenants);
@@ -240,7 +240,7 @@ namespace Avalia.Urdal.API.Controllers
                         }
                     }
 
-                    var tenant = adminDBRepository.GetSingle(x => x.CustomerDomain.ToLower() == customerDomain.ToLower());
+                    var tenant = await adminDBRepository.GetSingle(x => x.CustomerDomain.ToLower() == customerDomain.ToLower());
                     if(tenant == null)
                     {
                         throw new Exception("No tenant found!");
@@ -444,9 +444,9 @@ namespace Avalia.Urdal.API.Controllers
             return customerDomain;
         }
 
-        private SystemUser makeSureSystemUserForNewSharePointUser(User user, string customerDomain)
+        private async Task<SystemUser> makeSureSystemUserForNewSharePointUser(User user, string customerDomain)
         {
-            var systemUser = _systemUsersRepository.GetSingle(x => x.UserName == user.UserName);
+            var systemUser = await _systemUsersRepository.GetSingle(x => x.UserName == user.UserName);
             if(systemUser == null)
             {
                 systemUser = new SystemUser();
@@ -455,7 +455,7 @@ namespace Avalia.Urdal.API.Controllers
                 systemUser.AuthenticationMethod = Constants.AUTH_METHOD_SHAREPOINT_LOGIN;
                 systemUser.IsSharePointUser = true;
                 systemUser.Tenants = JsonConvert.SerializeObject(new List<string> { customerDomain });
-                systemUser = _systemUsersRepository.Add(systemUser);
+                systemUser = await _systemUsersRepository.Add(systemUser);
             }
             return systemUser;
         }

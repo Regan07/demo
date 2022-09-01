@@ -49,27 +49,27 @@ namespace Avalia.Urdal.API.Controllers
         {
             makeSureSuperAdmin();
 
-            var tenantObj = getTenant(tenant_id);
+            var tenantObj = await getTenant(tenant_id);
             IDBRepository<WebPage> dBRepository = new DBRepository<WebPage>(_configuration, tenantObj.DBName);
             var allRecords = await dBRepository.GetAll();
             return allRecords.OrderBy(x =>x.Is_Setting_Page ?? false).OrderBy(x =>x.Order_No ?? 0).ToList();
         }
 
         [HttpPost("{tenant_id}")]
-        public ActionResult<bool> Post(
+        public async Task<ActionResult<bool>> Post(
             int tenant_id,
             [FromBody] List<WebPage> models)
         {
             makeSureSuperAdmin();
 
-            var tenantObj = getTenant(tenant_id);
+            var tenantObj = await getTenant(tenant_id);
             IDBRepository<WebPage> dBRepository = new DBRepository<WebPage>(_configuration, tenantObj.DBName);
 
             foreach (var item in models)
             {
                 if(item.Id != 0)
                 {
-                    dBRepository.Update(item);
+                    await dBRepository.Update(item);
                 }
             }
 
@@ -77,9 +77,9 @@ namespace Avalia.Urdal.API.Controllers
         }
 
 
-        private Tenant getTenant(int tenantId)
+        private async Task<Tenant> getTenant(int tenantId)
         {
-            var tenantObj = _tenantsRepository.GetById(tenantId);
+            var tenantObj = await _tenantsRepository.GetById(tenantId);
             if(tenantObj == null)
             {
                 throw new Exception("No tenant is found");

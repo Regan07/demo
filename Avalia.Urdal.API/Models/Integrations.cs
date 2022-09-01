@@ -5,5 +5,6 @@
         public const string TRIPLETEX = "tripletex";
         public const string POWEROFFICE = "poweroffice";
         public const string COBUILDER = "cobuilder";
+        public const string UNIMICRO = "unimicro";
     }
 }

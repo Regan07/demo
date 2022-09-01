@@ -27,7 +27,7 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
-        public async Task<ActionResult<List<UniMicroSetting>>> Get()
+        public async Task<IEnumerable<UniMicroSetting>> Get()
         {
             return await _commonManipulations.GetAll();
         }

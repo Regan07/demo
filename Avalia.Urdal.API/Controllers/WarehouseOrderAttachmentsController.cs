@@ -54,7 +54,7 @@ namespace Avalia.Urdal.API.Controllers
             var obj = await _commonManipulations.GetMultiple(x => x.OrderId == id);
             if (obj != null)
             {
-                return obj;
+                return obj.ToList();
             }
             else
             {

@@ -98,13 +98,14 @@ namespace Avalia.Urdal.API.Services
             include_hours_and_products = true;//#8455 always consider the hours and products
 
             //check if any invoice exists without in sync with integrations
-            var invoicesWithoutSyncAvailable = _syncForIntegrations.NotSyncedInvoiceExists();
+            var invoicesWithoutSyncAvailable = await _syncForIntegrations.NotSyncedInvoiceExists();
             if (invoicesWithoutSyncAvailable)
             {
                 throw new Exception("Action not allowed! Invoices found that are not in sync with Tripletex.");
             }
 
-            if (!CanCreateInvoice(order_id))
+            var canCreateInvoice = await CanCreateInvoice(order_id);
+            if (!canCreateInvoice)
             {
                 throw new Exception("No items found to create invoice.");
             }
@@ -600,7 +601,7 @@ namespace Avalia.Urdal.API.Services
             }
             invoice.CommonSettingData = JsonConvert.SerializeObject(commonSetting);
 
-            invoice = _invoiceRepository.Add(invoice);
+            invoice = await _invoiceRepository.Add(invoice);
 
             //add default akonto invoice row
             InvoiceItem invoiceItem = new InvoiceItem();
@@ -615,13 +616,13 @@ namespace Avalia.Urdal.API.Services
             invoiceItem.Vat = 25;
             var stkUnitId = _configuration.GetValue<int>("Stk_Unit_Id");
             invoiceItem.Unit_Id = stkUnitId;
-            var unitObj = _unitsRepository.GetSingle(x => x.Id == invoiceItem.Unit_Id);
+            var unitObj = await _unitsRepository.GetSingle(x => x.Id == invoiceItem.Unit_Id);
             if (unitObj != null)
             {
                 invoiceItem.ProductUnitName = unitObj.Name;
             }
 
-            _invoiceItemRepository.Add(invoiceItem);
+            await _invoiceItemRepository.Add(invoiceItem);
 
             //add history
             AddInvoiceHistory(invoice, new List<InvoiceItem> { invoiceItem });
@@ -629,17 +630,17 @@ namespace Avalia.Urdal.API.Services
             return invoice;
         }
 
-        public string ExportToUni(List<int> invoiceIds)
+        public async Task<string> ExportToUni(List<int> invoiceIds)
         {
             string filePath = string.Empty;
             List<InvoiceUniCustomerInfo> invoiceUniCustomerInfos = new List<InvoiceUniCustomerInfo>();
             List<InvoiceUniInvoiceInfo> invoiceUniInvoiceInfos = new List<InvoiceUniInvoiceInfo>();
             List<InvoiceUniLine> invoiceUniLines = new List<InvoiceUniLine>();
-            var productTaxes = _productTaxRepository.GetAll();
-            var products = _productRepository.GetAll();
+            var productTaxes = await _productTaxRepository.GetAll();
+            var products = await _productRepository.GetAll();
             foreach (var invoice_id in invoiceIds)
             {
-                var invoiceObj = _invoiceRepository.GetSingle(x => x.Id == invoice_id);
+                var invoiceObj = await _invoiceRepository.GetSingle(x => x.Id == invoice_id);
                 if (invoiceObj != null)
                 {
                     var customer = JsonConvert.DeserializeObject<Customer>(invoiceObj.CustomerData);
@@ -681,7 +682,7 @@ namespace Avalia.Urdal.API.Services
                     invoiceInfo.Forfalls_dato = invoiceObj.Due_Date != null ? invoiceObj.Due_Date.Value.ToString("dd.MM.yyyy") : string.Empty;
                     invoiceUniInvoiceInfos.Add(invoiceInfo);
 
-                    var invoiceItems = _invoiceItemRepository.GetMultiple(x => x.Invoice_Id == invoiceObj.Id);
+                    var invoiceItems = await _invoiceItemRepository.GetMultiple(x => x.Invoice_Id == invoiceObj.Id);
 
                     foreach (var item in invoiceItems)
                     {
@@ -714,14 +715,13 @@ namespace Avalia.Urdal.API.Services
             filePath = prepareUniCsv(invoiceUniCustomerInfos, invoiceUniInvoiceInfos, invoiceUniLines);
             foreach (var id in invoiceIds)
             {
-                var invoiceObj = _invoiceRepository.GetSingle(x => x.Id == id);
+                var invoiceObj = await _invoiceRepository.GetSingle(x => x.Id == id);
                 if (invoiceObj != null)
                 {
                     invoiceObj.Exported_For_Uni = true;
-                    _invoiceRepository.Update(invoiceObj);
+                    await _invoiceRepository.Update(invoiceObj);
                 }
             }
-
 
             return filePath;
         }
@@ -805,34 +805,34 @@ namespace Avalia.Urdal.API.Services
         }
 
 
-        public void AddInvoiceHistory(Invoice invoice, List<InvoiceItem> invoiceItems)
+        public async Task AddInvoiceHistory(Invoice invoice, List<InvoiceItem> invoiceItems)
         {
             InvoiceHistory invoiceHistory = _mapper.Map<InvoiceHistory>(invoice);
             invoiceHistory.Id = 0;
             invoiceHistory.Invoice_Id = invoice.Id;
             invoiceHistory.Modified_On = DateTime.Now;
 
-            invoiceHistory = _invoiceHistoryRepository.Add(invoiceHistory);
+            invoiceHistory = await _invoiceHistoryRepository.Add(invoiceHistory);
 
             foreach (var item in invoiceItems)
             {
                 var invoiceItemHistory = _mapper.Map<InvoiceItemHistory>(item);
                 invoiceItemHistory.Id = 0;
                 invoiceItemHistory.InvoiceHistory_Id = invoiceHistory.Id;
-                _invoiceItemHistoryRepository.Add(invoiceItemHistory);
+                await _invoiceItemHistoryRepository.Add(invoiceItemHistory);
             }
         }
 
-        public string ExportInvoicesAsExcel(MultipleIntIds ids)
+        public async Task<string> ExportInvoicesAsExcel(MultipleIntIds ids)
         {
             string tempDir = CommonHelper.GetTempFolderPath();
             string filePath = tempDir + "Fakturaer_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
             if (ids != null)
             {
-                var invoices = _invoiceRepository.GetMultiple(x => ids.ids.Contains(x.Id));
-                if (invoices != null && invoices.Count > 0)
+                var invoices = await _invoiceRepository.GetMultiple(x => ids.ids.Contains(x.Id));
+                if (invoices != null && invoices.Count() > 0)
                 {
-                    var allOrders = _orderRepository.GetAll();
+                    var allOrders = await _orderRepository.GetAll();
                     if (File.Exists(filePath))
                     {
                         File.Delete(filePath);
@@ -876,7 +876,7 @@ namespace Avalia.Urdal.API.Services
                             worksheet.Cells[$"C{row}"].Value = invoice.OrderCustomerName;
                             worksheet.Cells[$"D{row}"].Value =  invoice.Type == 1 ? "Faktura" : invoice.Type == 2 ? "Kreditnota" : string.Empty; // invoice.P;
                             string orderNumber = string.Empty;
-                            var orderObj = allOrders.Find(x => x.Id == invoice.Order_Id);
+                            var orderObj = allOrders.FirstOrDefault(x => x.Id == invoice.Order_Id);
                             if (orderObj != null)
                             {
                                 orderNumber = orderObj.Number != null && orderObj.Number > 0 ? orderObj.Number.ToString() : String.Empty;

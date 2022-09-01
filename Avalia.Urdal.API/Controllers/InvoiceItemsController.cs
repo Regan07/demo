@@ -38,22 +38,22 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
-        public ActionResult<List<InvoiceItem>> Get()
+        public async Task<IEnumerable<InvoiceItem>> Get()
         {
-            return _dBRepository.GetAll();
+            return await _dBRepository.GetAll();
         }
 
         [HttpGet]
         [Route("get_by_invoice/{invoice_id}")]
-        public ActionResult<List<InvoiceItem>> GetByInvoice(int invoice_id)
+        public async Task<IEnumerable<InvoiceItem>> GetByInvoice(int invoice_id)
         {
-            return _dBRepository.GetMultiple(x => x.Invoice_Id == invoice_id);
+            return await _dBRepository.GetMultiple(x => x.Invoice_Id == invoice_id);
         }
 
         [HttpGet("{id}")]
-        public ActionResult<InvoiceItem> Get(int id)
+        public async Task<ActionResult<InvoiceItem>> Get(int id)
         {
-            var obj = _dBRepository.GetSingle(x => x.Id == id);
+            var obj = await _dBRepository.GetSingle(x => x.Id == id);
             if (obj != null)
             {
                 return obj;
@@ -66,24 +66,24 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("query")]
-        public ActionResult<dynamic> Query(
+        public async Task<ActionResult<dynamic>> Query(
             [FromServices] ITenantProvider tenantProvider,
             [FromServices] IPDOData<InvoiceItem> pDOData, PDOQuery query)//, Query query
         {
-            var result = pDOData.Run(tenantProvider.GetDBName(), query);
+            var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), query));
             return result;
         }
 
         [HttpPost]
-        public ActionResult<InvoiceItem> Post(InvoiceItem obj)
+        public async Task<ActionResult<InvoiceItem>> Post(InvoiceItem obj)
         {
-            var newObj = _dBRepository.Add(obj);
+            var newObj = await _dBRepository.Add(obj);
             return newObj;
         }
 
         [HttpPost]
         [Route("bulk_save/{id}")]
-        public ActionResult<List<InvoiceItem>> BulkSave(
+        public async Task<IEnumerable<InvoiceItem>> BulkSave(
             [FromServices]IOrderOverviewServices orderOverviewServices,
             int id, InvoiceItemBulkSave items)
         {
@@ -98,26 +98,26 @@ namespace Avalia.Urdal.API.Controllers
                     item.Invoice_Id = id;
                     if(item.Id == 0)
                     {
-                        var newObj = _dBRepository.Add(item);
+                        var newObj = await _dBRepository.Add(item);
                         result.Add(newObj);
                     }
                     else
                     {
-                        var newObj = _dBRepository.Update(item);
+                        var newObj = await _dBRepository.Update(item);
                         result.Add(newObj);
                     }
                 }
             }
 
             //sync to orderoverview
-            Task.Run(() => orderOverviewServices.AddFromInvoiceItems(result));
+            await Task.Run(() => orderOverviewServices.AddFromInvoiceItems(result));
 
             return result;
         }
 
         [HttpPost]
         [Route("bulk_save_for_creditnote/{id}")]
-        public ActionResult<List<InvoiceItem>> BulkSaveForCredit(int id, InvoiceItemBulkSave items)
+        public async Task<IEnumerable<InvoiceItem>> BulkSaveForCredit(int id, InvoiceItemBulkSave items)
         {
             List<InvoiceItem> result = new List<InvoiceItem>();
             if (items != null && items.Items != null)
@@ -130,7 +130,7 @@ namespace Avalia.Urdal.API.Controllers
                     var newInvoiceItem = item;
                     newInvoiceItem.Invoice_Id = id;
                     newInvoiceItem.Id = 0;
-                    newInvoiceItem = _dBRepository.Add(newInvoiceItem);
+                    newInvoiceItem = await _dBRepository.Add(newInvoiceItem);
                     if (newInvoiceItem != null)
                     {
                         var childRecords = allInvoiceItems.Where(x => x.Parent_Row != null && x.Parent_Row == itemId);
@@ -142,7 +142,7 @@ namespace Avalia.Urdal.API.Controllers
                                 newChildInvoiceItem.Invoice_Id = id;
                                 newChildInvoiceItem.Id = 0;
                                 newChildInvoiceItem.Parent_Row = newInvoiceItem.Id;
-                                newChildInvoiceItem = _dBRepository.Add(newChildInvoiceItem);
+                                newChildInvoiceItem = await _dBRepository.Add(newChildInvoiceItem);
                             }
                         }
                     }
@@ -156,7 +156,7 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         item.Invoice_Id = id;
                         item.Id = 0;
-                        var newInvoiceItemObj = _dBRepository.Add(item);
+                        var newInvoiceItemObj = await _dBRepository.Add(item);
                     }
                 }
             }
@@ -165,12 +165,12 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPut("{id}")]
-        public ActionResult<InvoiceItem> Put(int id, [FromBody] Dictionary<string, object> parameters)
+        public async Task<ActionResult<InvoiceItem>> Put(int id, [FromBody] Dictionary<string, object> parameters)
         {
-            var obj = _dBRepository.GetSingle(x => x.Id == id);
+            var obj = await _dBRepository.GetSingle(x => x.Id == id);
             if (obj != null)
             {
-                var newObj = _dBRepository.Update(obj, parameters);
+                var newObj = await _dBRepository.Update(obj, parameters);
                 return newObj;
             }
             else
@@ -180,20 +180,20 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpDelete("{id}")]
-        public ActionResult<bool> Delete(int id)
+        public async Task<ActionResult<bool>> Delete(int id)
         {
-            var obj = _dBRepository.GetSingle(x => x.Id == id);
+            var obj = await _dBRepository.GetSingle(x => x.Id == id);
             if (obj != null)
             {
-                _dBRepository.Delete(obj);
+                await _dBRepository.Delete(obj);
                 if(obj.Is_Parent_Row != null && (bool)obj.Is_Parent_Row)
                 {
-                    var childItems = _dBRepository.GetMultiple(x => x.Parent_Row == obj.Id);
-                    if(childItems != null && childItems.Count > 0)
+                    var childItems = await _dBRepository.GetMultiple(x => x.Parent_Row == obj.Id);
+                    if(childItems != null && childItems.Count() > 0)
                     {
                         foreach (var item in childItems)
                         {
-                            _dBRepository.Delete(item);
+                            await _dBRepository.Delete(item);
                         }
                     }
                 }
@@ -207,14 +207,14 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpDelete]
         [Route("delete_multiple")]
-        public ActionResult<bool> DeleteMultiple(InvoiceItemDeleteModel model)
+        public async Task<ActionResult<bool>> DeleteMultiple(InvoiceItemDeleteModel model)
         {
             var ids = model.ids;
             int invoice_id = 0;
             var keep_for_further_invoicing = model.keep_for_further_invoicing;
             if (ids != null && ids != null)
             {
-                var objs = _dBRepository.GetMultiple(x => ids.Contains(x.Id));
+                var objs = await _dBRepository.GetMultiple(x => ids.Contains(x.Id));
                 if(ids != null && ids.Count > 0)
                 {
                     List<InvoiceItem> invoiceItems = new List<InvoiceItem>();
@@ -224,8 +224,8 @@ namespace Avalia.Urdal.API.Controllers
                         invoice_id = obj.Invoice_Id;
                         if (obj.Is_Parent_Row != null && (bool)obj.Is_Parent_Row)
                         {
-                            var childItems = _dBRepository.GetMultiple(x => x.Parent_Row != null && x.Parent_Row == obj.Id);
-                            if (childItems != null && childItems.Count > 0)
+                            var childItems = await _dBRepository.GetMultiple(x => x.Parent_Row != null && x.Parent_Row == obj.Id);
+                            if (childItems != null && childItems.Count() > 0)
                             {
                                 foreach (var item in childItems)
                                 {
@@ -234,7 +234,7 @@ namespace Avalia.Urdal.API.Controllers
                                         if (model.delete_only_parent_row)
                                         {
                                             item.Parent_Row = null;
-                                            _dBRepository.Update(item);
+                                            await _dBRepository.Update(item);
                                         }
                                         else
                                         {
@@ -250,31 +250,31 @@ namespace Avalia.Urdal.API.Controllers
                     var hourRefIds = invoiceItems.Where(x => x.Hour_Ref_Id != null).Select(x => x.Hour_Ref_Id).ToList();
 
                     //dont delete just release them
-                    var productObjs = _orderProductRepository.GetMultiple(x => x.Invoice_Item_Id != null && ids.Contains(x.Invoice_Item_Id ?? 0));
+                    var productObjs = await _orderProductRepository.GetMultiple(x => x.Invoice_Item_Id != null && ids.Contains(x.Invoice_Item_Id ?? 0));
                     foreach (var item in productObjs)
                     {
                         item.Invoice_Id = null;
                         item.Invoice_Item_Id = null;
-                        _orderProductRepository.Update(item);
+                        await _orderProductRepository.Update(item);
                     }
 
-                    var hoursObjs = _hoursRepository.GetMultiple(x => hourRefIds.Contains(x.Id));
+                    var hoursObjs = await _hoursRepository.GetMultiple(x => hourRefIds.Contains(x.Id));
                     foreach (var item in hoursObjs)
                     {
                         item.Invoice_Id = null;
-                        _hoursRepository.Update(item);
+                        await _hoursRepository.Update(item);
                     }
 
-                    var overviewRecords = _orderOverviewRepository.GetMultiple(x => x.Invoice_Id == invoice_id);
+                    var overviewRecords = await _orderOverviewRepository.GetMultiple(x => x.Invoice_Id == invoice_id);
                     foreach (var item in overviewRecords)
                     {
                         item.Invoice_Id = null;
-                        _orderOverviewRepository.Update(item);
+                        await _orderOverviewRepository.Update(item);
                     }
 
                     foreach (var obj in invoiceItems)
                     {
-                        _dBRepository.Delete(obj);
+                        await _dBRepository.Delete(obj);
                     }
                 }
                 

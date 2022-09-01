@@ -91,11 +91,11 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("query")]
-        public ActionResult<dynamic> Query(
+        public async Task<ActionResult<dynamic>> Query(
             [FromServices] ITenantProvider tenantProvider,
             [FromServices] IPDOData<Offer> pDOData, PDOQuery query)//, Query query
         {
-            var result = pDOData.Run(tenantProvider.GetDBName(), query);
+            var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), query));
             return result;
         }
 
@@ -195,7 +195,7 @@ namespace Avalia.Urdal.API.Controllers
                 obj.Number = await getNumber();
 
                 var newObj = await _offerRepository.Add(obj);
-                SyncProjectFolder(newObj);
+                await SyncProjectFolder(newObj);
                 return newObj;
             }
             catch (Exception ex)
@@ -245,7 +245,7 @@ namespace Avalia.Urdal.API.Controllers
                     obj.Updated_By = _authServices.GetUserId();
                     obj.Updated_On = DateTime.Now;
                     var newObj = await _offerRepository.Update(obj);
-                    SyncProjectFolder(obj);
+                    await SyncProjectFolder(obj);
                     return newObj;
                 }
                 else

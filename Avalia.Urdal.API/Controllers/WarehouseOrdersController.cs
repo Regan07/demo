@@ -65,15 +65,15 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("query")]
-        public ActionResult<dynamic> Query([FromServices] ITenantProvider tenantProvider, [FromServices] IPDOData<WarehouseOrder> pDOData, PDOQuery query)
+        public async Task<ActionResult<dynamic>> Query([FromServices] ITenantProvider tenantProvider, [FromServices] IPDOData<WarehouseOrder> pDOData, PDOQuery query)
         {
-            var result = pDOData.Run(tenantProvider.GetDBName(), query);
+            var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), query));
             return result;
         }
 
         [HttpPost]
         [Route("paginate_filter")]
-        public ActionResult<WarehouseOrderPaginationResponse> PaginateAndFilter([FromServices]IDBProcedureRepository procedureRepo,
+        public async Task<ActionResult<WarehouseOrderPaginationResponse>> PaginateAndFilter([FromServices]IDBProcedureRepository procedureRepo,
             WarehouseOrderPaginationRequest paginationRequest)
         {
             int start = 0;
@@ -132,18 +132,18 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@sortcolumn", paginationRequest.sortBy);
             parameters.Add("@order", sortOrder);
 
-            var results = procedureRepo.PaginateWarehouseOrders(parameters);
+            var results = await procedureRepo.PaginateWarehouseOrders(parameters);
             var finalResult = new WarehouseOrderPaginationResponse
             {
-                Total = results == null || results.Count == 0 ? 0 : results.FirstOrDefault().Total, 
-                Items = results
+                Total = results == null || results.Count() == 0 ? 0 : results.FirstOrDefault().Total, 
+                Items = results.ToList()
             };
             return finalResult;
         }
 
         [HttpPost]
         [Route("get_supplierorder_with_qty")]
-        public ActionResult<PaginationResponse<SupplierOrderModel>> GetSupplierWithQty([FromServices] IDBProcedureRepository dBProcedureRepository,
+        public async Task<ActionResult<PaginationResponse<SupplierOrderModel>>> GetSupplierWithQty([FromServices] IDBProcedureRepository dBProcedureRepository,
             PaginationRequest pagination)//, Query query
         {
             PaginationResponse<SupplierOrderModel> paginationResponse = new PaginationResponse<SupplierOrderModel>();
@@ -153,7 +153,7 @@ namespace Avalia.Urdal.API.Controllers
             start = pagination.page;
             length = pagination.rowsPerPage;
 
-            var recordsCount = dBProcedureRepository.GetSupplierOrderCount();
+            var recordsCount = await dBProcedureRepository.GetSupplierOrderCount();
 
             if (length < 0)
             {
@@ -175,14 +175,15 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@offset", offset);
             parameters.Add("@limit", length);
 
-            paginationResponse.items = dBProcedureRepository.GetSupplierOrderWithQty(parameters);
+            var items = await dBProcedureRepository.GetSupplierOrderWithQty(parameters);
+            paginationResponse.items = items.ToList();
             paginationResponse.total = recordsCount;
             return paginationResponse;
         }
 
         [HttpPost]
         [Route("get_transfer_orders")]
-        public ActionResult<PaginationResponse<TransferOrderModel>> GetTransferOrder([FromServices] IDBProcedureRepository dBProcedureRepository,
+        public async Task<ActionResult<PaginationResponse<TransferOrderModel>>> GetTransferOrder([FromServices] IDBProcedureRepository dBProcedureRepository,
             PaginationRequest pagination)
         {
             PaginationResponse<TransferOrderModel> paginationResponse = new PaginationResponse<TransferOrderModel>();
@@ -192,7 +193,7 @@ namespace Avalia.Urdal.API.Controllers
             start = pagination.page;
             length = pagination.rowsPerPage;
 
-            var recordsCount = dBProcedureRepository.GetTransferOrderCount();
+            var recordsCount = await dBProcedureRepository.GetTransferOrderCount();
 
             if (length < 0)
             {
@@ -214,14 +215,15 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@offset", offset);
             parameters.Add("@limit", length);
 
-            paginationResponse.items = dBProcedureRepository.GetTransferOrderForPWA(parameters);
+            var items = await dBProcedureRepository.GetTransferOrderForPWA(parameters);
+            paginationResponse.items = items.ToList();
             paginationResponse.total = recordsCount;
             return paginationResponse;
         }
 
         [HttpPost]
         [Route("get_adjustment_orders")]
-        public ActionResult<PaginationResponse<AdjustmentOrderModel>> GetAdjustmentOrder([FromServices] IDBProcedureRepository dBProcedureRepository,
+        public async Task<ActionResult<PaginationResponse<AdjustmentOrderModel>>> GetAdjustmentOrder([FromServices] IDBProcedureRepository dBProcedureRepository,
             PaginationRequest pagination)
         {
             PaginationResponse<AdjustmentOrderModel> paginationResponse = new PaginationResponse<AdjustmentOrderModel>();
@@ -231,7 +233,7 @@ namespace Avalia.Urdal.API.Controllers
             start = pagination.page;
             length = pagination.rowsPerPage;
 
-            var recordsCount = dBProcedureRepository.GetAdjustmentOrderCount();
+            var recordsCount = await dBProcedureRepository.GetAdjustmentOrderCount();
 
             if (length < 0)
             {
@@ -253,22 +255,23 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@offset", offset);
             parameters.Add("@limit", length);
 
-            paginationResponse.items = dBProcedureRepository.GetAdjustmentOrderForPWA(parameters);
+            var items = await dBProcedureRepository.GetAdjustmentOrderForPWA(parameters);
+            paginationResponse.items = items.ToList();
             paginationResponse.total = recordsCount;
             return paginationResponse;
         }
 
         [HttpGet]
         [Route("get_products_by_order/{order_id}")]
-        public ActionResult<List<ProductByOrder>> GetProductByOrder([FromServices] IDBProcedureRepository dBProcedureRepository,
+        public async Task<ActionResult<List<ProductByOrder>>> GetProductByOrder([FromServices] IDBProcedureRepository dBProcedureRepository,
             int order_id)
         {
             if (order_id > 0)
             {
                 var parameters = new DynamicParameters();
                 parameters.Add("@order_id", order_id);
-                var result = dBProcedureRepository.GetProductByOrderWithQty(parameters);
-                return result;
+                var result = await dBProcedureRepository.GetProductByOrderWithQty(parameters);
+                return result.ToList();
             } else
             {
                 return new List<ProductByOrder>();

@@ -61,11 +61,11 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("query")]
-        public ActionResult<dynamic> Query(
+        public async Task<ActionResult<dynamic>> Query(
             [FromServices] ITenantProvider tenantProvider,
             [FromServices] IPDOData<ChemicalList> pDOData, PDOQuery query)//, Query query
         {
-            var result = pDOData.Run(tenantProvider.GetDBName(), query);
+            var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), query));
             return result;
         }
 
@@ -74,7 +74,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<ChemicalList>> Post([FromServices] ISharePointFolderServices sharePointFolderServices, ChemicalList obj)
         {
             //sync to sharepoint
-            obj = sharePointFolderServices.SyncChemicalListFolder(obj);
+            obj = await sharePointFolderServices.SyncChemicalListFolder(obj);
 
             var newObj = await _dBRepository.Add(obj);
             return newObj;
@@ -90,13 +90,13 @@ namespace Avalia.Urdal.API.Controllers
                 var newObj = await _dBRepository.Update(obj, parameters);
                 if (string.IsNullOrEmpty(newObj.SharePoint_Id))
                 {
-                    newObj = _sharePointFolderServices.SyncChemicalListFolder(newObj);
+                    newObj = await _sharePointFolderServices.SyncChemicalListFolder(newObj);
                     newObj = await _dBRepository.Update(newObj);
                 }
                 else if (oldTitle != newObj.Name && !string.IsNullOrEmpty(newObj.SharePoint_Id))
                 {
                     var userId = authServices.GetUserId();
-                    _sharePointGraphServices.RenameFolder(newObj.SharePoint_Id, newObj.Name);
+                    await _sharePointGraphServices.RenameFolder(newObj.SharePoint_Id, newObj.Name);
                 }
 
 
