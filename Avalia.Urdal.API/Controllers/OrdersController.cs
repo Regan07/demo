@@ -225,7 +225,7 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@fromdate", paginationRequest.DateFrom != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.DateFrom) : "1950-01-01 00:00:00");//take last 20 years if date is null
             parameters.Add("@tilldate", paginationRequest.DateTo != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.DateTo) : "9999-01-01 00:00:00");//"9999-01-01 00:00:00"//CommonHelper.GetSQLDateTime(DateTime.Now)
 
-            PaginationResponse<OrderPaginationModel> orderPaginationResult = new PaginationResponse<OrderPaginationModel>();
+             PaginationResponse<OrderPaginationModel> orderPaginationResult = new PaginationResponse<OrderPaginationModel>();
 
             if (length <= 0)
             {
@@ -1044,7 +1044,7 @@ namespace Avalia.Urdal.API.Controllers
                     }
                     if (_mainCustomer != null)
                     {
-                        obj.CustomerId = _mainCustomer.Customer_Id;
+                        obj.CustomerId = _mainCustomerObj.Customer_Id;
                     }
 
                     if (defaultType != null)

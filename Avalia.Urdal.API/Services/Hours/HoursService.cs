@@ -11,6 +11,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Services.Hours
 {
@@ -34,11 +35,11 @@ namespace Avalia.Urdal.API.Services.Hours
             _dBProcedureManipulations = dBProcedureManipulations;
             _authServices = authServices;
         }
-        public string ExportHoursReportAsXlsx(HoursFilter filter)
+        public async Task<string> ExportHoursReportAsXlsx(HoursFilter filter)
         {
-            var allAdditions = _hourAdditionRepo.GetAll();
+            var allAdditions = await _hourAdditionRepo.GetAll();
             bool havingProjectModule = false;
-            var systemConfigObj = _systemConfigRepo.GetSingle(x => x.Id > 0);
+            var systemConfigObj = await _systemConfigRepo.GetSingle(x => x.Id > 0);
             if (systemConfigObj != null && systemConfigObj.HasProjectModule != null && (bool)systemConfigObj.HasProjectModule)
             {
                 havingProjectModule = true;
@@ -72,7 +73,7 @@ namespace Avalia.Urdal.API.Services.Hours
             parameters.Add("@employees", employees);
 
             //_authServices.GetUserId();
-            hours = _dBProcedureManipulations.GetHoursReport(parameters);
+            hours = _dBProcedureManipulations.GetHoursReport(parameters).Result.ToList();
             if (filter.State == "invoiced")
             {
                 hours = hours.Where(x => x.Invoice_Id > 0 && x.State =="approved").ToList();
@@ -87,7 +88,7 @@ namespace Avalia.Urdal.API.Services.Hours
             string fileName = "Hours_Report_";
             if (filter.Orders != null && filter.Orders.Count > 0)
             {
-                var orderObj = _orderRepo.GetSingle(x => x.Id == filter.Orders[0]);
+                var orderObj = await _orderRepo.GetSingle(x => x.Id == filter.Orders[0]);
                 if (orderObj != null)
                 {
                     fileName = $"{orderObj.Number}_";
@@ -224,7 +225,7 @@ namespace Avalia.Urdal.API.Services.Hours
                                 var firstHourAddition = hourAdditionsList[0];
                                 if (firstHourAddition.Addition_Hours > 0 && firstHourAddition.Addition_Id > 0)
                                 {
-                                    var hourAdditionObj = allAdditions.Find(x => x.Id == firstHourAddition.Addition_Id);
+                                    var hourAdditionObj = allAdditions.FirstOrDefault(x => x.Id == firstHourAddition.Addition_Id);
                                     if (hourAdditionObj != null)
                                     {
                                         hourAdditionString = $"{hourAdditionObj.Name} - {CommonHelper.FormatNumberToNorwegianFormat(firstHourAddition.Addition_Hours)}";

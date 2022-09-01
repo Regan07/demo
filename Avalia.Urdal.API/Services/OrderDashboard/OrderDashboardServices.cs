@@ -39,7 +39,7 @@ namespace Avalia.Urdal.API.Services
             _orderRepository = orderRepository;
         }
 
-        public OrderDashboardWidgetChartResult GetOrderWidgetChartResult(OrderDashboardRequest model)
+        public async Task<OrderDashboardWidgetChartResult> GetOrderWidgetChartResult(OrderDashboardRequest model)
         {
             var result = new OrderDashboardWidgetChartResult();
             result.Sales_Report = new List<DashboardChartResult>();
@@ -48,7 +48,7 @@ namespace Avalia.Urdal.API.Services
             if (model.OrderId > 0)
             {
                 orderIds.Add(model.OrderId);
-                var orderObj = _orderRepository.GetSingle(x => x.Id == model.OrderId);
+                var orderObj = await _orderRepository.GetSingle(x => x.Id == model.OrderId);
                 if (orderObj != null)
                 {
                     ordersList.Add(orderObj);
@@ -74,12 +74,12 @@ namespace Avalia.Urdal.API.Services
             }
             else if (model.ProjectId > 0)
             {
-                ordersList = _orderRepository.GetMultiple(x => x.Project_Id == model.ProjectId);
+                ordersList = _orderRepository.GetMultiple(x => x.Project_Id == model.ProjectId).Result.ToList();
                 if (ordersList.Count > 0)
                 {
                     ordersList.ForEach(x => orderIds.Add(x.Id));
                 }
-                var projectObj = _projectRepository.GetSingle(x => x.Id == model.ProjectId);
+                var projectObj = await _projectRepository.GetSingle(x => x.Id == model.ProjectId);
                 if (projectObj != null)
                 {
                     result.Sales_Report.Add(new DashboardChartResult()
@@ -105,18 +105,18 @@ namespace Avalia.Urdal.API.Services
             if (ordersList.Count > 0)
             {
                 // order line logics
-                var orderOverviews = _orderOverviewRepository.GetMultiple(x => orderIds.Contains(x.Order_Id) && x.Is_Excluded != true && x.Is_Excluded_From_Invoice != true);
-                if (orderOverviews.Count > 0)
+                var orderOverviews = await _orderOverviewRepository.GetMultiple(x => orderIds.Contains(x.Order_Id) && x.Is_Excluded != true && x.Is_Excluded_From_Invoice != true);
+                if (orderOverviews.Count() > 0)
                 {
-                    result.Orderlines_Invoiced = orderOverviews.FindAll(x => x.Invoice_Id != null).Count();
-                    result.Orderlines_To_Invoice = orderOverviews.Count - result.Orderlines_Invoiced;
+                    result.Orderlines_Invoiced = orderOverviews.Where(x => x.Invoice_Id != null).Count();
+                    result.Orderlines_To_Invoice = orderOverviews.Count() - result.Orderlines_Invoiced;
                 }
                 // hors caluculation logics
-                var hours = _hoursRepository.GetMultiple(x => x.Order_Id != null && orderIds.Contains(x.Order_Id ?? 0));
-                if (hours.Count > 0)
+                var hours = await _hoursRepository.GetMultiple(x => x.Order_Id != null && orderIds.Contains(x.Order_Id ?? 0));
+                if (hours.Count() > 0)
                 {
-                    result.Hours_To_Approve = hours.FindAll(x => x.Invoice_Id == null && (x.State == null || x.State == Constants.HOUR_STATE_NOT_DELIVERED || x.State == Constants.HOUR_STATE_DELIVERED)).Sum(x => x.To_Invoice) ?? 0;
-                    result.Hours_To_Invoice = hours.FindAll(x => x.Invoice_Id == null && x.State != null || x.State == Constants.HOUR_STATE_APPROVED && x.IsAddedToOverview != true).Sum(x => x.To_Invoice) ?? 0;
+                    result.Hours_To_Approve = hours.Where(x => x.Invoice_Id == null && (x.State == null || x.State == Constants.HOUR_STATE_NOT_DELIVERED || x.State == Constants.HOUR_STATE_DELIVERED)).Sum(x => x.To_Invoice) ?? 0;
+                    result.Hours_To_Invoice = hours.Where(x => x.Invoice_Id == null && x.State != null || x.State == Constants.HOUR_STATE_APPROVED && x.IsAddedToOverview != true).Sum(x => x.To_Invoice) ?? 0;
                 }
 
                 // orders sales data calculation
@@ -149,7 +149,7 @@ namespace Avalia.Urdal.API.Services
             return result;
         }
 
-        public List<OrderDashboardResult> GetOrderDashboardData(OrderDashboardRequest model)
+        public async Task<List<OrderDashboardResult>> GetOrderDashboardData(OrderDashboardRequest model)
         {
             var result = new List<OrderDashboardResult>();
             var orderIds = new List<int>();
@@ -157,14 +157,14 @@ namespace Avalia.Urdal.API.Services
             if (model.OrderId > 0)
             {
                 orderIds.Add(model.OrderId);
-                var orderObj = _orderRepository.GetSingle(x => x.Id == model.OrderId);
+                var orderObj = await _orderRepository.GetSingle(x => x.Id == model.OrderId);
                 if (orderObj != null)
                 {
                     ordersList.Add(orderObj);
                 }
             } else if (model.ProjectId > 0)
             {
-                ordersList = _orderRepository.GetMultiple(x => x.Project_Id == model.ProjectId);
+                ordersList = _orderRepository.GetMultiple(x => x.Project_Id == model.ProjectId).Result.ToList();
                 if (ordersList.Count > 0)
                 {
                     ordersList.ForEach(x => orderIds.Add(x.Id));
@@ -172,7 +172,7 @@ namespace Avalia.Urdal.API.Services
             }
             if (orderIds.Count > 0)
             {
-                var hours = _hoursRepository.GetMultiple(x => x.Order_Id != null && orderIds.Contains(x.Order_Id ?? 0));
+                var hours = await _hoursRepository.GetMultiple(x => x.Order_Id != null && orderIds.Contains(x.Order_Id ?? 0));
 
                 if (model.Users != null && model.Users.Count > 0)
                 {
@@ -196,7 +196,7 @@ namespace Avalia.Urdal.API.Services
                     hours = hours.Where(x => x.Start_Date <= model.EndDate || x.End_Date <= model.EndDate).ToList();
                 }
                 
-                var allHourAdditions = _houradditionRepository.GetAll();
+                var allHourAdditions = await _houradditionRepository.GetAll();
                 foreach (var order in ordersList)
                 {
                     var isUserInvolved = true;
@@ -235,9 +235,9 @@ namespace Avalia.Urdal.API.Services
                         orderDashboardResult.HoursData = new OrderDashboardHoursResult();
 
                         orderDashboardResult.HoursData.Total_Hours = 0;
-                        var orderHours = hours.FindAll(x => x.Order_Id == order.Id);
+                        var orderHours = hours.Where(x => x.Order_Id == order.Id);
                         orderDashboardResult.HoursData.HourAdditionsResult = new List<OrderDashboardHourAdditionsResult>();
-                        if (orderHours.Count > 0)
+                        if (orderHours.Count() > 0)
                         {
                             foreach(var orderHour in orderHours)
                             {
@@ -261,7 +261,7 @@ namespace Avalia.Urdal.API.Services
                                                 {
                                                     Addition_Id = orderHourAdditon.Addition_Id,
                                                     Addition_Hours = orderHourAdditon.Addition_Hours,
-                                                    Addition_Name = allHourAdditions.Find(x => x.Id == orderHourAdditon.Addition_Id)?.Name
+                                                    Addition_Name = allHourAdditions.FirstOrDefault(x => x.Id == orderHourAdditon.Addition_Id)?.Name
                                                 }); 
                                             }
                                         }

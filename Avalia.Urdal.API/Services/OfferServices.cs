@@ -7,6 +7,7 @@ using Avalia.Urdal.DAL.Models;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -48,9 +49,9 @@ namespace Avalia.Urdal.API.Services
             _authServices = authServices;
         }
 
-        public Order CreateOrderFromOffer(int offerId, int nextOrderNumber)
+        public async Task<Order> CreateOrderFromOffer(int offerId, int nextOrderNumber)
         {
-            var offerObj = _offersRepository.GetById(offerId);
+            var offerObj = await _offersRepository.GetById(offerId);
             if(offerObj == null)
             {
                 return null;
@@ -71,15 +72,15 @@ namespace Avalia.Urdal.API.Services
             order.Contact_Id = offerObj.Contact_Id;
 
             //sync to sharepoint
-            order = _sharePointFolderServices.SyncOrderFolder(order); 
+            order = await _sharePointFolderServices.SyncOrderFolder(order); 
 
-            order = _ordersRepository.Add(order);
+            order = await _ordersRepository.Add(order);
 
 
 
             //need to copy the orderproducts && orderoverviews
-            var offerProducts = _offerProductsRepository.GetMultiple(x => x.OrderId == offerId);
-            var offerOverviews = _offerOverviewRepository.GetMultiple(x => x.Offer_Id == offerId);
+            var offerProducts = await _offerProductsRepository.GetMultiple(x => x.OrderId == offerId);
+            var offerOverviews = await _offerOverviewRepository.GetMultiple(x => x.Offer_Id == offerId);
             foreach (var item in offerProducts)
             {
                 var offerOverviewObj = offerOverviews.FirstOrDefault(x => x.Entry_Id == item.Id && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT);
@@ -88,7 +89,7 @@ namespace Avalia.Urdal.API.Services
                     var orderProduct = _mapper.Map<OrderProduct>(item);
                     orderProduct.Id = 0;
                     orderProduct.OrderId = order.Id;
-                    orderProduct = _orderProductsRepository.Add(orderProduct);
+                    orderProduct = await _orderProductsRepository.Add(orderProduct);
 
                     //add overview
                     var orderOverview = _mapper.Map<OrderOverview>(offerOverviewObj);
@@ -102,24 +103,24 @@ namespace Avalia.Urdal.API.Services
                     orderOverview.Created_By = userId;
                     orderOverview.Modified_By = userId;
                     orderOverview.Modified_On = DateTime.Now;
-                    orderOverview = _orderOverviewRepository.Add(orderOverview);
+                    orderOverview = await _orderOverviewRepository.Add(orderOverview);
                 }
             }
 
             //update orderid in offer
             offerObj.OrderId = order.Id;
-            _offersRepository.Update(offerObj);
+            await _offersRepository.Update(offerObj);
 
             return order;
         }
 
-        public void CopyOffers(List<int> offerIds, int nextOfferNumber)
+        public async void CopyOffers(List<int> offerIds, int nextOfferNumber)
         {
             if(offerIds != null && offerIds.Count > 0)
             {
-                var offers = _offersRepository.GetMultiple(x => offerIds.Contains(x.Id));
-                var allOfferProducts = _offerProductsRepository.GetAll();
-                var allOfferOverviews = _offerOverviewRepository.GetAll();
+                var offers = await _offersRepository.GetMultiple(x => offerIds.Contains(x.Id));
+                var allOfferProducts = await _offerProductsRepository.GetAll();
+                var allOfferOverviews = await _offerOverviewRepository.GetAll();
 
                 foreach (var offer in offers)
                 {
@@ -139,9 +140,9 @@ namespace Avalia.Urdal.API.Services
                     newObj.IsUserActionSubmitted = false;
 
                     //sync to sharepoint
-                    newObj = _sharePointFolderServices.SyncOfferFolder(newObj);
+                    newObj = await _sharePointFolderServices.SyncOfferFolder(newObj);
 
-                    newObj = _offersRepository.Add(newObj);
+                    newObj = await _offersRepository.Add(newObj);
 
                     //copy the offer products 
                     var offerProducts = allOfferProducts.Where(x => x.OrderId == offer.Id);
@@ -154,7 +155,7 @@ namespace Avalia.Urdal.API.Services
                             var orderProduct = CommonHelper.Clone(item);
                             orderProduct.Id = 0;
                             orderProduct.OrderId = newObj.Id;
-                            orderProduct = _offerProductsRepository.Add(orderProduct);
+                            orderProduct = await _offerProductsRepository.Add(orderProduct);
 
                             //add overview
                             var orderOverview = CommonHelper.Clone(offerOverviewObj);
@@ -167,7 +168,7 @@ namespace Avalia.Urdal.API.Services
                             orderOverview.Created_By = userId;
                             orderOverview.Modified_By = userId;
                             orderOverview.Modified_On = DateTime.Now;
-                            orderOverview = _offerOverviewRepository.Add(orderOverview);
+                            orderOverview = await _offerOverviewRepository.Add(orderOverview);
                         }
                     }
 
