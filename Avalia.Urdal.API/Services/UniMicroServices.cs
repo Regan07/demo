@@ -22,7 +22,7 @@ using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Services
 {
-    public class UniMicorServices : IUniMicorServices
+    public class UniMicroServices : IUniMicroServices
     {
         private readonly IConfiguration _configuration;
         private readonly IMapper _mapper;
@@ -46,7 +46,7 @@ namespace Avalia.Urdal.API.Services
         private TripletexSetting tripletexConfiguration;
         private readonly string _tripletexDateFormat = "yyyy-MM-dd";
 
-        public UniMicorServices(
+        public UniMicroServices(
             IConfiguration configuration,
             IMapper mapper,
             IDBRepository<CustomerAddress> customerAddressRepository,
@@ -84,7 +84,7 @@ namespace Avalia.Urdal.API.Services
             tripletexConfiguration = _tripletexSettingRepository.GetSingle(x => x.Id != 0).Result;
         }
 
-        public UniMicorServices(
+        public UniMicroServices(
             IConfiguration configuration,
             IMapper mapper,
             ILoggerManager logger,

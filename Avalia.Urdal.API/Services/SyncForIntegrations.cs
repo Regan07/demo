@@ -17,7 +17,7 @@ namespace Avalia.Urdal.API.Services
         private readonly List<string> _enabledIntegrations;
         private readonly ITripletexServices _tripletexServices;
         private readonly IPowerOfficeServices _powerOfficeServices;
-        private readonly IUniMicorServices _uniMicroServices;
+        private readonly IUniMicroServices _uniMicroServices;
 
         private readonly IDBRepository<EnabledIntegration> _enabledIntegrationsRepository;
         private readonly IDBRepository<Customer> _customersRepository;
@@ -33,7 +33,7 @@ namespace Avalia.Urdal.API.Services
         public SyncForIntegrations(IConfiguration configuration,
             ITripletexServices tripletexServices,
             IPowerOfficeServices powerOfficeServices,
-            IUniMicorServices uniMicroServices,
+            IUniMicroServices uniMicroServices,
             IDBRepository<EnabledIntegration> enabledIntegrationsRepository,
             IDBRepository<Customer> customersRepository,
             IDBRepository<Product> productsRepository,

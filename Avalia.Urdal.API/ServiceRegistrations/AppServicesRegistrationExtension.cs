@@ -72,6 +72,8 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IApi1881Services, Api1881Services>();
             services.AddScoped<ISmsServices, SmsServices>();
 
+            services.AddScoped<IUniMicroServices, UniMicroServices>();
+
             //NotificationsQueueEmail & HostedService services
             //services.AddSingleton<IReminderProcedureRepository, ReminderProcedureRepository>();
             //services.AddSingleton<IManageNotificationsService, ManageNotificationsService>();

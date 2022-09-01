@@ -5,7 +5,7 @@ using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Services.Interfaces
 {
-    public interface IUniMicorServices
+    public interface IUniMicroServices
     {
         Task<TripletexCustomer> SyncCustomer(Customer customer);
 
