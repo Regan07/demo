@@ -175,8 +175,7 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@offset", offset);
             parameters.Add("@limit", length);
 
-            var items = await dBProcedureRepository.GetSupplierOrderWithQty(parameters);
-            paginationResponse.items = items.ToList();
+            paginationResponse.items = await dBProcedureRepository.GetSupplierOrderWithQty(parameters);
             paginationResponse.total = recordsCount;
             return paginationResponse;
         }
@@ -215,8 +214,7 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@offset", offset);
             parameters.Add("@limit", length);
 
-            var items = await dBProcedureRepository.GetTransferOrderForPWA(parameters);
-            paginationResponse.items = items.ToList();
+            paginationResponse.items = await dBProcedureRepository.GetTransferOrderForPWA(parameters);
             paginationResponse.total = recordsCount;
             return paginationResponse;
         }
@@ -255,8 +253,7 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@offset", offset);
             parameters.Add("@limit", length);
 
-            var items = await dBProcedureRepository.GetAdjustmentOrderForPWA(parameters);
-            paginationResponse.items = items.ToList();
+            paginationResponse.items = await dBProcedureRepository.GetAdjustmentOrderForPWA(parameters);
             paginationResponse.total = recordsCount;
             return paginationResponse;
         }

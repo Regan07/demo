@@ -101,9 +101,8 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@sortcolumn", paginationRequest.sortBy);
             parameters.Add("@order", sortOrder);
 
-            var resultList = await dBProcedureRepository.PaginateProductBatchHistory(parameters);
-            paginationResult.items = resultList.ToList();
-            paginationResult.total = paginationResult.items == null || paginationResult.items.Count == 0 ? 0 : paginationResult.items.FirstOrDefault().Total;
+            paginationResult.items = await dBProcedureRepository.PaginateProductBatchHistory(parameters);
+            paginationResult.total = paginationResult.items == null || paginationResult.items.Count() == 0 ? 0 : paginationResult.items.FirstOrDefault().Total;
             return paginationResult;
         }
 

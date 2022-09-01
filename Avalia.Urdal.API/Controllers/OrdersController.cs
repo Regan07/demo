@@ -259,9 +259,8 @@ namespace Avalia.Urdal.API.Controllers
             }
             parameters.Add("@ids", ids);
 
-            var items = await dBProcedureRepository.PaginateOrders(parameters);
-            orderPaginationResult.items = items.ToList();
-            orderPaginationResult.total = orderPaginationResult.items != null && orderPaginationResult.items.Count > 0 ? (int)orderPaginationResult.items.FirstOrDefault().Total : 0;
+            orderPaginationResult.items = await dBProcedureRepository.PaginateOrders(parameters);
+            orderPaginationResult.total = orderPaginationResult.items != null && orderPaginationResult.items.Count() > 0 ? (int)orderPaginationResult.items.FirstOrDefault().Total : 0;
             return orderPaginationResult;
         }
 
@@ -348,8 +347,7 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@sortcolumn", paginationRequest.sortBy);
             parameters.Add("@order", sortOrder);
 
-            var items = await dBProcedureRepository.PaginateOrdersForPwa(parameters);
-            orderPaginationResult.items = items.ToList();
+            orderPaginationResult.items = await dBProcedureRepository.PaginateOrdersForPwa(parameters);
             return orderPaginationResult;
         }
 

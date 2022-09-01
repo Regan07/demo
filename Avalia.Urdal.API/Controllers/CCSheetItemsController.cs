@@ -118,9 +118,8 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@sortcolumn", paginationRequest.sortBy);
             parameters.Add("@order", sortOrder);
 
-            var items = await dBProcedureRepository.PaginateCCSheetItem(parameters);
-            paginationResult.items = items.ToList();
-            paginationResult.total = paginationResult.items == null || paginationResult.items.Count == 0 ? 0 : paginationResult.items.FirstOrDefault().Total;
+            paginationResult.items = await dBProcedureRepository.PaginateCCSheetItem(parameters);
+            paginationResult.total = paginationResult.items == null || paginationResult.items.Count() == 0 ? 0 : paginationResult.items.FirstOrDefault().Total;
             return paginationResult;
         }
 
