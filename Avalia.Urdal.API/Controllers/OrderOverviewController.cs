@@ -236,7 +236,7 @@ namespace Avalia.Urdal.API.Controllers
             if (obj != null)
             {
                 await _dBRepository.Delete(obj);
-                await deleteRelatedTaxRow(obj);
+                deleteRelatedTaxRow(obj);
                 return true;
             }
             else
@@ -255,7 +255,7 @@ namespace Avalia.Urdal.API.Controllers
                 foreach (var obj in objs)
                 {
                     await _dBRepository.Delete(obj);
-                    await deleteRelatedTaxRow(obj);
+                    deleteRelatedTaxRow(obj);
                 }
                 return true;
             }

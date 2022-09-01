@@ -32,18 +32,18 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("get_employee_status_report")]
-        public ActionResult<List<EmployeeStatusReportResult>> GetEmployeeStatusReport(
+        public async Task<IEnumerable<EmployeeStatusReportResult>> GetEmployeeStatusReport(
             EmployeeStatusReportFilter filter)
         {
-            return _userStatusReportServices.GetReport(filter);
+            return await _userStatusReportServices.GetReport(filter);
         }
 
         [HttpPost]
         [Route("generate_xlsx_employee_status_report")]
-        public ActionResult<string> GetEmployeeStatusReportExcel(
+        public async Task<ActionResult<string>> GetEmployeeStatusReportExcel(
             EmployeeStatusReportFilter filter)
         {
-            return Path.GetFileName(_userStatusReportServices.GenerateExcel(filter));
+            return Path.GetFileName(await _userStatusReportServices.GenerateExcel(filter));
         }
 
         [HttpPost]
@@ -66,7 +66,7 @@ namespace Avalia.Urdal.API.Controllers
             }
             else if (shareReportModel.FileSendType == 2)//only xlsx
             {
-                string xlsxFile = _userStatusReportServices.GenerateExcel(shareReportModel);
+                string xlsxFile = await _userStatusReportServices.GenerateExcel(shareReportModel);
                 AttachmentModel attachment = new AttachmentModel();
                 attachment.OriginalFileName = Path.GetFileName(xlsxFile);
                 attachment.PhysicalPath = xlsxFile;
@@ -79,7 +79,7 @@ namespace Avalia.Urdal.API.Controllers
                 attachment.OriginalFileName = Path.GetFileName(pdfFile);
                 attachment.PhysicalPath = pdfFile;
                 attachments.Add(attachment);
-                string xlsxFile = _userStatusReportServices.GenerateExcel(shareReportModel);
+                string xlsxFile = await _userStatusReportServices.GenerateExcel(shareReportModel);
                 AttachmentModel attachment2 = new AttachmentModel();
                 attachment2.OriginalFileName = Path.GetFileName(xlsxFile);
                 attachment2.PhysicalPath = xlsxFile;
