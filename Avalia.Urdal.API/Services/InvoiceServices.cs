@@ -104,7 +104,8 @@ namespace Avalia.Urdal.API.Services
                 throw new Exception("Action not allowed! Invoices found that are not in sync with Tripletex.");
             }
 
-            if (!await CanCreateInvoice(order_id))
+            var canCreateInvoice = await CanCreateInvoice(order_id);
+            if (!canCreateInvoice)
             {
                 throw new Exception("No items found to create invoice.");
             }
@@ -309,13 +310,13 @@ namespace Avalia.Urdal.API.Services
                     var orderHours = await _hoursRepository.GetMultiple(x => x.Order_Id == order_id);
                     var orderProducts = await _orderProductRepository.GetMultiple(x => x.OrderId == order_id);
 
-                    var orderOverviewsEnumList = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == order_id
+                    var orderOverviewsResult = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == order_id
                                                     && (x.Invoice_Id == null || x.Invoice_Id == 0)
                                                     // && (x.Is_Excluded == null || (x.Is_Excluded != null && !(bool)x.Is_Excluded))
                                                     && (x.Is_Excluded != true)
                                                     && (x.Is_Excluded_From_Invoice != true)
                                                     );
-                    var orderOverviews = orderOverviewsEnumList.OrderBy(x => x.Order_Index).ToList();
+                    var orderOverviews = orderOverviewsResult.ToList().OrderBy(x => x.Order_Index).ToList();
 
                     if (specificOrderLines != null && specificOrderLines.Count > 0)
                     {
@@ -355,7 +356,7 @@ namespace Avalia.Urdal.API.Services
                                 invoiceItem.Hour_Ref_Id = hourObj.Id;
 
                                 hourObj.Invoice_Id = invoice.Id;
-                                _hoursRepository.Update(hourObj);
+                                await _hoursRepository.Update(hourObj);
                             }
                         }
 
@@ -381,14 +382,14 @@ namespace Avalia.Urdal.API.Services
                             {
                                 orderProductObj.Invoice_Id = invoice.Id;
                                 orderProductObj.Invoice_Item_Id = invoiceItem.Id;
-                                _orderProductRepository.Update(orderProductObj);
+                                await _orderProductRepository.Update(orderProductObj);
                             }
                         }
 
                         //update overview entry as invoiced
                         item.Invoice_Id = invoice.Id;
                         item.Invoice_Item_Id = invoiceItem.Id;
-                        _orderOverviewRepository.Update(item);
+                        await _orderOverviewRepository.Update(item);
 
                         invoiceItems.Add(invoiceItem);
 
@@ -415,7 +416,7 @@ namespace Avalia.Urdal.API.Services
             return invoice;
         }
 
-        public async void ReleaseEntriesFromInvoiceOnCreationFailed(Invoice invoice)
+        public async Task ReleaseEntriesFromInvoiceOnCreationFailed(Invoice invoice)
         {
             if (invoice != null && invoice.Id != 0)
             {
@@ -444,7 +445,7 @@ namespace Avalia.Urdal.API.Services
                         if (hourObj != null)
                         {
                             hourObj.Invoice_Id = null;
-                            _hoursRepository.Update(hourObj);
+                            await _hoursRepository.Update(hourObj);
                         }
                     }
 
@@ -456,26 +457,27 @@ namespace Avalia.Urdal.API.Services
                         {
                             orderProductObj.Invoice_Id = null;
                             orderProductObj.Invoice_Item_Id = null;
-                            _orderProductRepository.Update(orderProductObj);
+                            await _orderProductRepository.Update(orderProductObj);
                         }
                     }
 
                     //update overview entry as invoiced
                     item.Invoice_Id = null;
                     item.Invoice_Item_Id = null;
-                    _orderOverviewRepository.Update(item);
+                    await _orderOverviewRepository.Update(item);
                 }
             }
         }
 
         public async Task<bool> CanCreateInvoice(int order_id)
         {
-            var orderOverviewsEnumList = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == order_id
+            var orderOverviewsResult = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == order_id
                                                 && (x.Invoice_Id == null || x.Invoice_Id == 0)
                                                 && (x.Is_Excluded_From_Invoice != true)
                                                 && (x.Is_Excluded != true)
+                                                // && (x.Is_Excluded == null || (x.Is_Excluded != null && !(bool)x.Is_Excluded))
                                                 );
-            var orderOverviews = orderOverviewsEnumList.OrderBy(x => x.Order_Index).ToList();
+            var orderOverviews = orderOverviewsResult.OrderBy(x => x.Order_Index).ToList();
             if (orderOverviews != null && orderOverviews.Count > 0)
             {
                 return true;
@@ -721,7 +723,6 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
-
             return filePath;
         }
 
@@ -804,7 +805,7 @@ namespace Avalia.Urdal.API.Services
         }
 
 
-        public async void AddInvoiceHistory(Invoice invoice, List<InvoiceItem> invoiceItems)
+        public async Task AddInvoiceHistory(Invoice invoice, List<InvoiceItem> invoiceItems)
         {
             InvoiceHistory invoiceHistory = _mapper.Map<InvoiceHistory>(invoice);
             invoiceHistory.Id = 0;

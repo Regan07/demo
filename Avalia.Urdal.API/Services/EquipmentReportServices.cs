@@ -60,7 +60,6 @@ namespace Avalia.Urdal.API.Services
                 {
                     allOrders = allOrders.Where(x => x.CustomerId == filter.Customer_Id).ToList();
                     allEquipments = allEquipments.Where(x => x.Customer_Id != null && x.Customer_Id == filter.Customer_Id).ToList();
-
                 }
 
                 if (filter.Building_Id != 0)
@@ -172,71 +171,75 @@ namespace Avalia.Urdal.API.Services
             return equipmentOverAllReportResults;
         }
 
-        public string GenerateOverallReportExcel(List<EquipmentOverAllReportResult> records)
+        public async Task<string> GenerateOverallReportExcel(List<EquipmentOverAllReportResult> records)
         {
-            string tempDir = CommonHelper.GetTempFolderPath();
-            string filePath = tempDir + "Rapport_Anleggsoversikt_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
-            FileInfo file = new FileInfo(filePath);
-            using (ExcelPackage package = new ExcelPackage(file))
+            return await Task.Run(() =>
             {
-                // add a new worksheet to the empty workbook
-                ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("Rapport");
-
-                int row = 0;
-
-                //Headers
-                row++;
-                worksheet.Cells[$"A{row}"].Value = "Anleggsnr";
-                worksheet.Cells[$"A{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"B{row}"].Value = "Serienummer";
-                worksheet.Cells[$"B{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"C{row}"].Value = "Strekkode";
-                worksheet.Cells[$"C{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"D{row}"].Value = "Utstyrsmaskin";
-                worksheet.Cells[$"D{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"E{row}"].Value = "Kundenavn";
-                worksheet.Cells[$"E{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"F{row}"].Value = "Bygning";
-                worksheet.Cells[$"F{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"G{row}"].Value = "Ordre Nr.";
-                worksheet.Cells[$"G{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"H{row}"].Value = "Siste servicedato";
-                worksheet.Cells[$"H{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"I{row}"].Value = "Teknikere";
-                worksheet.Cells[$"I{row}"].Style.Font.Bold = true;
-
-                foreach (var item in records)
+                string tempDir = CommonHelper.GetTempFolderPath();
+                string filePath = tempDir + "Rapport_Anleggsoversikt_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
+                FileInfo file = new FileInfo(filePath);
+                using (ExcelPackage package = new ExcelPackage(file))
                 {
+                    // add a new worksheet to the empty workbook
+                    ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("Rapport");
 
+                    int row = 0;
+
+                    //Headers
                     row++;
-                    worksheet.Cells[$"A{row}"].Value = item.Equipment.Number;
-                    worksheet.Cells[$"A{row}"].AutoFitColumns();
-                    worksheet.Cells[$"B{row}"].Value = item.Equipment.Serial_Number;
-                    worksheet.Cells[$"B{row}"].AutoFitColumns();
-                    worksheet.Cells[$"C{row}"].Value = item.Equipment.Barcode;
-                    worksheet.Cells[$"C{row}"].AutoFitColumns();
+                    worksheet.Cells[$"A{row}"].Value = "Anleggsnr";
+                    worksheet.Cells[$"A{row}"].Style.Font.Bold = true;
+                    worksheet.Cells[$"B{row}"].Value = "Serienummer";
+                    worksheet.Cells[$"B{row}"].Style.Font.Bold = true;
+                    worksheet.Cells[$"C{row}"].Value = "Strekkode";
+                    worksheet.Cells[$"C{row}"].Style.Font.Bold = true;
+                    worksheet.Cells[$"D{row}"].Value = "Utstyrsmaskin";
+                    worksheet.Cells[$"D{row}"].Style.Font.Bold = true;
+                    worksheet.Cells[$"E{row}"].Value = "Kundenavn";
+                    worksheet.Cells[$"E{row}"].Style.Font.Bold = true;
+                    worksheet.Cells[$"F{row}"].Value = "Bygning";
+                    worksheet.Cells[$"F{row}"].Style.Font.Bold = true;
+                    worksheet.Cells[$"G{row}"].Value = "Ordre Nr.";
+                    worksheet.Cells[$"G{row}"].Style.Font.Bold = true;
+                    worksheet.Cells[$"H{row}"].Value = "Siste servicedato";
+                    worksheet.Cells[$"H{row}"].Style.Font.Bold = true;
+                    worksheet.Cells[$"I{row}"].Value = "Teknikere";
+                    worksheet.Cells[$"I{row}"].Style.Font.Bold = true;
 
-                    worksheet.Cells[$"D{row}"].Value = item.Equipment.Machine;
-                    worksheet.Cells[$"D{row}"].AutoFitColumns();
-                    //Date
-                    worksheet.Cells[$"E{row}"].Value = item.Customer_Name;
-                    worksheet.Cells[$"E{row}"].AutoFitColumns();
-                    //Amount 
-                    worksheet.Cells[$"F{row}"].Value = item.Building_Name;
-                    worksheet.Cells[$"F{row}"].AutoFitColumns();
-                    //Faktura 
-                    worksheet.Cells[$"G{row}"].Value = item.Order_Name;
-                    worksheet.Cells[$"G{row}"].AutoFitColumns();
-                    //Break
-                    worksheet.Cells[$"H{row}"].Value = item.Last_Service_Date != null ? item.Last_Service_Date.Value.ToString("dd.MM.yyyy") : string.Empty;
-                    worksheet.Cells[$"H{row}"].AutoFitColumns();
+                    foreach (var item in records)
+                    {
 
-                    worksheet.Cells[$"I{row}"].Value = item.Technicians;
-                    worksheet.Cells[$"I{row}"].AutoFitColumns();
+                        row++;
+                        worksheet.Cells[$"A{row}"].Value = item.Equipment.Number;
+                        worksheet.Cells[$"A{row}"].AutoFitColumns();
+                        worksheet.Cells[$"B{row}"].Value = item.Equipment.Serial_Number;
+                        worksheet.Cells[$"B{row}"].AutoFitColumns();
+                        worksheet.Cells[$"C{row}"].Value = item.Equipment.Barcode;
+                        worksheet.Cells[$"C{row}"].AutoFitColumns();
+
+                        worksheet.Cells[$"D{row}"].Value = item.Equipment.Machine;
+                        worksheet.Cells[$"D{row}"].AutoFitColumns();
+                        //Date
+                        worksheet.Cells[$"E{row}"].Value = item.Customer_Name;
+                        worksheet.Cells[$"E{row}"].AutoFitColumns();
+                        //Amount 
+                        worksheet.Cells[$"F{row}"].Value = item.Building_Name;
+                        worksheet.Cells[$"F{row}"].AutoFitColumns();
+                        //Faktura 
+                        worksheet.Cells[$"G{row}"].Value = item.Order_Name;
+                        worksheet.Cells[$"G{row}"].AutoFitColumns();
+                        //Break
+                        worksheet.Cells[$"H{row}"].Value = item.Last_Service_Date != null ? item.Last_Service_Date.Value.ToString("dd.MM.yyyy") : string.Empty;
+                        worksheet.Cells[$"H{row}"].AutoFitColumns();
+
+                        worksheet.Cells[$"I{row}"].Value = item.Technicians;
+                        worksheet.Cells[$"I{row}"].AutoFitColumns();
+                    }
+                    package.Save(); //Save the workbook.
                 }
-                package.Save(); //Save the workbook.
+                return filePath;
             }
-            return filePath;
+            );
         }
 
         public async Task<List<EquipmentSerialReportResult>> GetSerialNumberReportData(EquipmentSerialReportFilter filter)
@@ -313,69 +316,74 @@ namespace Avalia.Urdal.API.Services
         public async Task<string> CreateSerialNumberReport(EquipmentSerialReportFilter filter)
         {
             var records = await GetSerialNumberReportData(filter);
-            string tempDir = CommonHelper.GetTempFolderPath();
-            string filePath = tempDir + "Rapport_Anlegg_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
-            FileInfo file = new FileInfo(filePath);
-            using (ExcelPackage package = new ExcelPackage(file))
+            return await Task.Run(() =>
+
             {
-                // add a new worksheet to the empty workbook
-                ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("Rapport");
-
-                int row = 0;
-
-                //Headers
-                row++;
-                worksheet.Cells[$"A{row}"].Value = "Type";
-                worksheet.Cells[$"A{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"B{row}"].Value = "Modell";
-                worksheet.Cells[$"B{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"C{row}"].Value = "Modell Detalj";
-                worksheet.Cells[$"C{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"D{row}"].Value = "Serienummer";
-                worksheet.Cells[$"D{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"E{row}"].Value = " År";
-                worksheet.Cells[$"E{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"F{row}"].Value = "Anleggsnr";
-                worksheet.Cells[$"F{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"G{row}"].Value = "Anleggsnavn";
-                worksheet.Cells[$"G{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"H{row}"].Value = "Kunde";
-                worksheet.Cells[$"H{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"I{row}"].Value = "Produsent";
-                worksheet.Cells[$"I{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"J{row}"].Value = "Installert";
-                worksheet.Cells[$"J{row}"].Style.Font.Bold = true;
-
-                foreach (var item in records)
+                string tempDir = CommonHelper.GetTempFolderPath();
+                string filePath = tempDir + "Rapport_Anlegg_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
+                FileInfo file = new FileInfo(filePath);
+                using (ExcelPackage package = new ExcelPackage(file))
                 {
+                    // add a new worksheet to the empty workbook
+                    ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("Rapport");
+
+                    int row = 0;
+
+                    //Headers
                     row++;
-                    worksheet.Cells[$"A{row}"].Value = item.Type;
-                    worksheet.Cells[$"B{row}"].Value = item.Model;
-                    worksheet.Cells[$"C{row}"].Value = item.Description;
-                    worksheet.Cells[$"D{row}"].Value = item.SerialNumber;
-                    worksheet.Cells[$"E{row}"].Value = item.Year;
-                    worksheet.Cells[$"F{row}"].Value = item.Number;
-                    worksheet.Cells[$"G{row}"].Value = item.Machine;
+                    worksheet.Cells[$"A{row}"].Value = "Type";
+                    worksheet.Cells[$"A{row}"].Style.Font.Bold = true;
+                    worksheet.Cells[$"B{row}"].Value = "Modell";
+                    worksheet.Cells[$"B{row}"].Style.Font.Bold = true;
+                    worksheet.Cells[$"C{row}"].Value = "Modell Detalj";
+                    worksheet.Cells[$"C{row}"].Style.Font.Bold = true;
+                    worksheet.Cells[$"D{row}"].Value = "Serienummer";
+                    worksheet.Cells[$"D{row}"].Style.Font.Bold = true;
+                    worksheet.Cells[$"E{row}"].Value = " År";
+                    worksheet.Cells[$"E{row}"].Style.Font.Bold = true;
+                    worksheet.Cells[$"F{row}"].Value = "Anleggsnr";
+                    worksheet.Cells[$"F{row}"].Style.Font.Bold = true;
+                    worksheet.Cells[$"G{row}"].Value = "Anleggsnavn";
+                    worksheet.Cells[$"G{row}"].Style.Font.Bold = true;
+                    worksheet.Cells[$"H{row}"].Value = "Kunde";
+                    worksheet.Cells[$"H{row}"].Style.Font.Bold = true;
+                    worksheet.Cells[$"I{row}"].Value = "Produsent";
+                    worksheet.Cells[$"I{row}"].Style.Font.Bold = true;
+                    worksheet.Cells[$"J{row}"].Value = "Installert";
+                    worksheet.Cells[$"J{row}"].Style.Font.Bold = true;
 
-                    if (item.CustomerName != null)
+                    foreach (var item in records)
                     {
-                        worksheet.Cells[$"H{row}"].Value = item.CustomerName;
+                        row++;
+                        worksheet.Cells[$"A{row}"].Value = item.Type;
+                        worksheet.Cells[$"B{row}"].Value = item.Model;
+                        worksheet.Cells[$"C{row}"].Value = item.Description;
+                        worksheet.Cells[$"D{row}"].Value = item.SerialNumber;
+                        worksheet.Cells[$"E{row}"].Value = item.Year;
+                        worksheet.Cells[$"F{row}"].Value = item.Number;
+                        worksheet.Cells[$"G{row}"].Value = item.Machine;
+
+                        if (item.CustomerName != null)
+                        {
+                            worksheet.Cells[$"H{row}"].Value = item.CustomerName;
+                        }
+
+                        if (item.FabricateName != null)
+                        {
+                            worksheet.Cells[$"I{row}"].Value = item.FabricateName;
+                        }
+
+                        if (item.Install_Date != null)
+                        {
+                            worksheet.Cells[$"J{row}"].Value = item.Install_Date.Value.ToString("dd.MM.yyyy");
+                        }
                     }
 
-                    if (item.FabricateName != null)
-                    {
-                        worksheet.Cells[$"I{row}"].Value = item.FabricateName;
-                    }
-
-                    if (item.Install_Date != null)
-                    {
-                        worksheet.Cells[$"J{row}"].Value = item.Install_Date.Value.ToString("dd.MM.yyyy");
-                    }
+                    package.Save(); //Save the workbook.
                 }
-
-                package.Save(); //Save the workbook.
+                return filePath;
             }
-            return filePath;
+            );
         }
     }
 }

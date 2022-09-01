@@ -13,6 +13,7 @@ using System.IO;
 using System.Linq;
 using System.Net;
 using System.Text;
+using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -36,7 +37,7 @@ namespace Avalia.Urdal.API.Services
             _holidayAPIConfiguration = holidayAPIConfiguration;
         }
 
-        public async void SyncHolidays(string countryCode)
+        public async Task SyncHolidays(string countryCode)
         {
 
             string allCountries = _holidayAPIConfiguration.EligibleCountriesForSync;

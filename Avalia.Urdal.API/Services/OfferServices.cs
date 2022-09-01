@@ -114,7 +114,7 @@ namespace Avalia.Urdal.API.Services
             return order;
         }
 
-        public async void CopyOffers(List<int> offerIds, int nextOfferNumber)
+        public async Task CopyOffers(List<int> offerIds, int nextOfferNumber)
         {
             if(offerIds != null && offerIds.Count > 0)
             {

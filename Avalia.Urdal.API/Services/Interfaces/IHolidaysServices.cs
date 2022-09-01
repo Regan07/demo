@@ -8,6 +8,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
 {
     public interface IHolidaysServices
     {
-        void SyncHolidays(string countryCode);
+        Task SyncHolidays(string countryCode);
     }
 }

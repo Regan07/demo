@@ -210,7 +210,7 @@ namespace Avalia.Urdal.API.Services
                     if (!string.IsNullOrEmpty(docSharePointId))
                     {
                         var filePath = await _sharePointGraphServices.DownloadFile(docSharePointId);
-                        if (File.Exists(filePath))
+                        if (System.IO.File.Exists(filePath))
                         {
                             string destFilePath = Path.Combine(filesLocation, Path.GetFileName(filePath));
                             if (File.Exists(destFilePath))
@@ -261,7 +261,7 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        private async Task<List<Event>> GetEvents(EventChartFilter filter)
+        private async Task<IEnumerable<Event>> GetEvents(EventChartFilter filter)
         {
             var allEvents = await _deviationManipulations.GetAll();
 

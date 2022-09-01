@@ -7,6 +7,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
     public interface IOfferServices
     {
         Task<Order> CreateOrderFromOffer(int offerId, int nextOrderNumber);
-        void CopyOffers(List<int> offerIds, int nextOfferNumber);
+        Task CopyOffers(List<int> offerIds, int nextOfferNumber);
     }
 }

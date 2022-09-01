@@ -9,7 +9,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
     public interface IEquipmentReportServices
     {
         Task<List<EquipmentOverAllReportResult>> GetEquipmentOverAllReports(EquipmentOverAllReportFilter filter);
-        string GenerateOverallReportExcel(List<EquipmentOverAllReportResult> records);
+        Task<string> GenerateOverallReportExcel(List<EquipmentOverAllReportResult> records);
 
         Task<List<EquipmentSerialReportResult>> GetSerialNumberReportData(EquipmentSerialReportFilter filter);
         Task<string> CreateSerialNumberReport(EquipmentSerialReportFilter filter);
