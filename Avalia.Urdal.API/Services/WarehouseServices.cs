@@ -30,7 +30,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<ProductUnit> _unitsRepository;
         private readonly ILoggerManager _logger;
         private readonly IConfiguration _configuration;
-        private readonly IHostingEnvironment _hostingEnvironment;
+        private readonly IWebHostEnvironment _hostingEnvironment;
         private readonly ISmtpConfiguration _smtpConfiguration;
         private readonly Object _lockObject = new object();
 
@@ -46,7 +46,7 @@ namespace Avalia.Urdal.API.Services
              IDBRepository<UnitMatrix> unitMatrixManipulations,
               IDBRepository<ProductUnit> unitsRepository,
              IConfiguration configuration,
-             IHostingEnvironment hostingEnvironment,
+             IWebHostEnvironment hostingEnvironment,
              ISmtpConfiguration smtpConfiguration)
         {
             _warehouseManipulations = warehouseManipulations;

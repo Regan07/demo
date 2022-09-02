@@ -266,7 +266,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IOfferServices offerServices,
             [FromBody] List<int> offerIds)
         {
-            offerServices.CopyOffers(offerIds, await getNumber());
+            await offerServices.CopyOffers(offerIds, await getNumber());
             return true;
         }
 

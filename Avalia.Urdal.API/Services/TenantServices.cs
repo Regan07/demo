@@ -19,12 +19,12 @@ namespace Avalia.Urdal.API.Services
 {
     public class TenantServices : ITenantServices
     {
-        private readonly IHostingEnvironment _hostingEnvironment;
+        private readonly IWebHostEnvironment _hostingEnvironment;
         private readonly IAdminDBRepository<Tenant> _tenantsRepository;
         private readonly IConfiguration _configuration;
         private readonly IMapper _mapper;
         public TenantServices(
-            IHostingEnvironment hostingEnvironment,
+            IWebHostEnvironment hostingEnvironment,
             IAdminDBRepository<Tenant> tenantsRepository,
             IConfiguration configuration,
             IMapper mapper)

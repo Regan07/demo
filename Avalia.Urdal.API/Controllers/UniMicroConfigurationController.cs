@@ -11,10 +11,15 @@ using System.Collections.Generic;
 using System;
 using Newtonsoft.Json;
 using Avalia.Urdal.API.Models;
+using System.Net.Http.Headers;
+using System.IdentityModel.Tokens.Jwt;
+using System.Net;
+using System.IO;
+using Avalia.Urdal.API.Services.Interfaces;
 
 namespace Avalia.Urdal.API.Controllers
 {
-    [Authorize]
+    [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
     [ServiceFilter(typeof(WebVersionCheckingFilter))]
     [Route("api/[controller]")]
     [ApiController]
@@ -23,10 +28,14 @@ namespace Avalia.Urdal.API.Controllers
 
         private readonly IDBRepository<UniMicroConfiguration> _commonManipulations;
         private readonly IUniMicroAPIConfiguration _uniMicroAPIConfiguration;
-        public UniMicroConfigurationController(IDBRepository<UniMicroConfiguration> commonManipulations,
+        private readonly IUniMicroServices _uniMicroServices;
+        public UniMicroConfigurationController(
+            IDBRepository<UniMicroConfiguration> commonManipulations,
+            IUniMicroServices uniMicroServices,
             IUniMicroAPIConfiguration uniMicroAPIConfiguration)
         {
             _uniMicroAPIConfiguration = uniMicroAPIConfiguration;
+            _uniMicroServices = uniMicroServices;
             _commonManipulations = commonManipulations;
         }
 
@@ -77,37 +86,10 @@ namespace Avalia.Urdal.API.Controllers
             }
             if (!string.IsNullOrEmpty(code))
             {
-                existingObj = await GetAccessTokenFromCode(existingObj, code);
+                existingObj = await _uniMicroServices.GetAccessTokenFromCode(existingObj, code);
             }
             return existingObj;
         }
-
-        private async Task<UniMicroConfiguration> GetAccessTokenFromCode(UniMicroConfiguration model, string code)
-        {
-            var httpClient = new HttpClient();
-
-            var pairs = new List<KeyValuePair<string, string>>
-            {
-                new KeyValuePair<string, string>("client_id", model.ClientId),
-                new KeyValuePair<string, string>("code", code),
-                new KeyValuePair<string, string>("grant_type", "authorization_code"),
-                new KeyValuePair<string, string>("client_secret", model.ClientSecret),
-                new KeyValuePair<string, string>("redirect_uri", _uniMicroAPIConfiguration.RedirectUrl)
-            };
-
-            var content = new FormUrlEncodedContent(pairs);
-            var result = await httpClient.PostAsync(new Uri($"{_uniMicroAPIConfiguration.AuthUrl}token"), content);
-            var resposnseText = await result.Content.ReadAsStringAsync();
-            var tokenObj = JsonConvert.DeserializeObject<UniMicroAccessTokenFromCodeModel>(resposnseText);
-            if (tokenObj != null)
-            {
-                model.AccessToken = tokenObj.access_token;
-                model.IdToken = tokenObj.id_token;
-                model.RefreshToken = tokenObj.refresh_token;
-                model.ExpiresIn = DateTime.Now.AddMilliseconds(tokenObj.expires_in);
-                model = await _commonManipulations.Update(model);
-            }
-            return model;
-        }
+        
     }
 }

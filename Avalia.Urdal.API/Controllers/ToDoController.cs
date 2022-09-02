@@ -230,7 +230,7 @@ namespace Avalia.Urdal.API.Controllers
                 }
                 else if (oldTitle != newObj.Title && !string.IsNullOrEmpty(newObj.SharePoint_Id))
                 {
-                    _sharePointGraphServices.RenameFolder(newObj.SharePoint_Id, newObj.Title);
+                    await _sharePointGraphServices.RenameFolder(newObj.SharePoint_Id, newObj.Title);
                 }
 
 

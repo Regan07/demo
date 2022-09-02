@@ -147,7 +147,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost, DisableRequestSizeLimit]
         [Route("upload_pdf_template/{checklist_template_id}")]
         public async Task<ActionResult<bool>> Upload(
-             [FromServices] IHostingEnvironment hostingEnvironment,
+             [FromServices] IWebHostEnvironment hostingEnvironment,
              [FromServices] IAuthServices authServices,
              int checklist_template_id)
         {
@@ -198,7 +198,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet]
         [Route("download_pdf_template/{checklist_template_id}")]
         public async Task<ActionResult<string>> Download(
-            [FromServices] IHostingEnvironment hostingEnvironment,
+            [FromServices] IWebHostEnvironment hostingEnvironment,
              [FromServices] IAuthServices authServices,
             int checklist_template_id)//file name
         {
@@ -239,7 +239,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         [Route("generate_pdf/{id}")]
         public async Task<ActionResult<string>> GeneratePdf(
-            [FromServices] IHostingEnvironment hostingEnvironment,
+            [FromServices] IWebHostEnvironment hostingEnvironment,
             [FromServices] IAuthServices authServices,
             [FromServices] IPdfMergerServices pdfMergerServices,
             [FromServices] ISpireDocServices spireDocServices,

@@ -128,7 +128,7 @@ namespace Avalia.Urdal.API.Controllers
 
                      }
 
-                    _dBRepository.AddMultiple(newOrderOverViews);
+                    await _dBRepository.AddMultiple(newOrderOverViews);
                 }
 
 
@@ -200,7 +200,7 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         item.Is_Excluded_From_Invoice = true;
                     }
-                    _dBRepository.Update(item);
+                    await _dBRepository.Update(item);
                 }
             }
             return true;
@@ -223,7 +223,7 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         item.Is_Excluded_From_Invoice = false;
                     }
-                    _dBRepository.Update(item);
+                    await _dBRepository.Update(item);
                 }
             }
             return true;
@@ -294,7 +294,7 @@ namespace Avalia.Urdal.API.Controllers
             if (Request.Form.ContainsKey("order_id"))
             {
                 int orderId = Convert.ToInt32(Request.Form["order_id"]);
-                _orderOverviewServices.ImportFromEHFXml(orderId, fullPath, _authServices.GetUserId());
+                await _orderOverviewServices.ImportFromEHFXml(orderId, fullPath, _authServices.GetUserId());
             }
             else
             {

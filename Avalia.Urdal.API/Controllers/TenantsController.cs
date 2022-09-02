@@ -167,12 +167,12 @@ namespace Avalia.Urdal.API.Controllers
             {
                 record = new EnabledIntegration();
                 record.Integrations = JsonConvert.SerializeObject(model.EnabledIntegrations);
-                enabledIntegrationRepo.Add(record);
+                await enabledIntegrationRepo.Add(record);
             }
             else
             {
                 record.Integrations = JsonConvert.SerializeObject(model.EnabledIntegrations);
-                enabledIntegrationRepo.Update(record);
+                await enabledIntegrationRepo.Update(record);
             }
 
             if (model.SystemConfiguration != null)
@@ -181,12 +181,12 @@ namespace Avalia.Urdal.API.Controllers
                 var existingObj = systemConfigRepo.GetSingle(x => x.Id != 0);
                 if (existingObj == null)
                 {
-                    systemConfigRepo.Add(model.SystemConfiguration);
+                    await systemConfigRepo.Add(model.SystemConfiguration);
                 }
                 else
                 {
                     model.SystemConfiguration.Id = existingObj.Id;
-                    systemConfigRepo.Update(model.SystemConfiguration);
+                    await systemConfigRepo.Update(model.SystemConfiguration);
                 }
             }
         }

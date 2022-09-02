@@ -35,7 +35,7 @@ namespace Avalia.Urdal.API.Controllers
     {
         private readonly IDBRepository<Invoice> _dBRepository;
         private readonly IInvoiceServices _invoiceServices;
-        private readonly IHostingEnvironment _hostingEnvironment;
+        private readonly IWebHostEnvironment _hostingEnvironment;
         private readonly IDBRepository<InvoiceItem> _invoiceItemRepository;
         private readonly IDBRepository<Hour> _hoursRepository;
         private readonly IDBRepository<OrderProduct> _orderProductRepository;
@@ -53,7 +53,7 @@ namespace Avalia.Urdal.API.Controllers
 
         public InvoicesController(IDBRepository<Invoice> dBRepository,
             IInvoiceServices invoiceServices,
-            IHostingEnvironment hostingEnvironment,
+            IWebHostEnvironment hostingEnvironment,
             IDBRepository<InvoiceItem> invoiceItemRepository,
             IDBRepository<Hour> hoursRepository,
             IDBRepository<OrderProduct> orderProductRepository,
@@ -198,7 +198,7 @@ namespace Avalia.Urdal.API.Controllers
                 await removedOverviewAkontoRowsWhenCreditNoteIsCreated((int)newObj.Invoice_Ref);
 
                 //if it is credit note, then release shopbox entries of its respective invoice
-                releaseInvoicedHoursAndOrderlines((int)obj.Invoice_Ref);
+                await releaseInvoicedHoursAndOrderlines((int)obj.Invoice_Ref);
             }
 
             if (obj.Type == Constants.INVOICE_TYPE_CREDITNOTE && obj.Invoice_Ref != null)
@@ -359,7 +359,7 @@ namespace Avalia.Urdal.API.Controllers
                     await removedOverviewAkontoRowsWhenCreditNoteIsCreated((int)newObj.Invoice_Ref);
 
                     //if it is credit note, then release shopbox entries of its respective invoice
-                    releaseInvoicedHoursAndOrderlines((int)newObj.Invoice_Ref);
+                    await releaseInvoicedHoursAndOrderlines((int)newObj.Invoice_Ref);
                 }
 
                 // sync the journal to PowerOffice when the invoice is completed!
@@ -649,7 +649,7 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     actionType = Constants.INVOICE_COMPLETION_TYPE_REMINDER_SENT;
                 }
-                addInvoiceSendActivity(invoice_id, actionType, share.Subject, share.To);
+                await addInvoiceSendActivity(invoice_id, actionType, share.Subject, share.To);
 
                 actionResult.Status = 200;
             }
@@ -681,7 +681,7 @@ namespace Avalia.Urdal.API.Controllers
                 // _powerOfficeServices.DeleteInvoice(obj);
 
                 //release invoiced entries
-                releaseInvoicedHoursAndOrderlines(obj.Id);
+                await releaseInvoicedHoursAndOrderlines(obj.Id);
 
                 //if it is credit note, release invoice
                 await checkIfCreditNoteAndReleaseInvoice(obj);
@@ -714,7 +714,7 @@ namespace Avalia.Urdal.API.Controllers
 
                     // _powerOfficeServices.DeleteInvoice(obj);
 
-                    releaseInvoicedHoursAndOrderlines(obj.Id);
+                    await releaseInvoicedHoursAndOrderlines(obj.Id);
 
                     //if it is credit note, release invoice
                     await checkIfCreditNoteAndReleaseInvoice(obj);
@@ -1126,13 +1126,13 @@ namespace Avalia.Urdal.API.Controllers
             return numStarts_fromDB;
         }
 
-        private void releaseInvoicedHoursAndOrderlines(int invoiceId)
+        private async Task releaseInvoicedHoursAndOrderlines(int invoiceId)
         {
             //put back warehouse qties
-            putBackWarehouseQtiesOnDeletionOrCreditNoteCreation(invoiceId);
+            await putBackWarehouseQtiesOnDeletionOrCreditNoteCreation(invoiceId);
 
-            releaseOverviewRecords(invoiceId);
-            releaseHours(invoiceId);
+            await releaseOverviewRecords(invoiceId);
+            await releaseHours(invoiceId);
             releaseProducts(invoiceId);
 
         }

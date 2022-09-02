@@ -102,7 +102,7 @@ namespace Avalia.Urdal.API
             //Swagger API DOC
             services.AddSwaggerGen(option =>
             {
-                option.SwaggerDoc("v1", new OpenApiInfo { Title = "Syfol API", Version = "v1" });
+                option.SwaggerDoc("v1", new OpenApiInfo { Title = "Digitool API", Version = "v1" });
 
                 option.DocumentFilter<LowercaseDocumentFilter>();
                 option.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme

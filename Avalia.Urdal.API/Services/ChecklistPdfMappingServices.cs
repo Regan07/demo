@@ -20,14 +20,14 @@ namespace Avalia.Urdal.API.Services
 {
     public class ChecklistPdfMappingServices : IChecklistPdfMappingServices
     {
-        private readonly IHostingEnvironment _hostingEnvironment;
+        private readonly IWebHostEnvironment _hostingEnvironment;
         private readonly ILoggerManager _logger;
         private readonly IMapper _mapper;
         string[]  SurveyComponentValueKeys = new string[]{ "question", "answer", "date", "signature", "comments" };
 
         //NO DB REFERENCE SHOULD BE ADDED HERE
         public ChecklistPdfMappingServices(
-                                        IHostingEnvironment hostingEnvironment,
+                                        IWebHostEnvironment hostingEnvironment,
                                         ILoggerManager logger,
                                         IMapper mapper)
         {

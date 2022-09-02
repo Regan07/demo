@@ -11,10 +11,10 @@ namespace Avalia.Urdal.API.Services
 {
     public class PasswordResetServices : IPasswordResetServices
     {
-        private readonly IHostingEnvironment _hostingEnvironment;
+        private readonly IWebHostEnvironment _hostingEnvironment;
         private readonly ISmtpConfiguration _smtpConfiguration;
         private readonly IConfiguration _configuration;
-        public PasswordResetServices(IHostingEnvironment hostingEnvironment, //NO DB Reference should be called here
+        public PasswordResetServices(IWebHostEnvironment hostingEnvironment, //NO DB Reference should be called here
             ISmtpConfiguration smtpConfiguration,
             IConfiguration configuration)
         {

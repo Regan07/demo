@@ -26,9 +26,9 @@ namespace Avalia.Urdal.API.Controllers
     {
 
         private readonly IDBRepository<TripletexSupplierInvoice> _commonManipulations;
-        private readonly IHostingEnvironment _hostingEnvironment;
+        private readonly IWebHostEnvironment _hostingEnvironment;
         public PowerOfficeSupplierInvoicesController(IDBRepository<TripletexSupplierInvoice> commonManipulations,
-            IHostingEnvironment hostingEnvironment)
+            IWebHostEnvironment hostingEnvironment)
         {
             _hostingEnvironment = hostingEnvironment;
             _commonManipulations = commonManipulations;

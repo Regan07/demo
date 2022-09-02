@@ -43,7 +43,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly ISharePointFolderServices _sharePointFolderServices;
         private readonly IConfiguration _configuration;
         private readonly IErrorTrackerService _errorTrackerService;
-        private readonly IHostingEnvironment _env;
+        private readonly IWebHostEnvironment _env;
         public EventsController(IDBRepository<Event> dBRepository,
             IDBRepository<EventNotificationSetting> notificationSettingRepository,
             IDBRepository<Order> orderRepository,
@@ -53,7 +53,7 @@ namespace Avalia.Urdal.API.Controllers
             ISharePointGraphServices sharePointGraphServices,
             ISharePointFolderServices sharePointFolderServices,
             IErrorTrackerService errorTrackerService,
-            IHostingEnvironment env)
+            IWebHostEnvironment env)
         {
             _configuration = configuration;
             _eventLocationRepository = eventLocationRepository;

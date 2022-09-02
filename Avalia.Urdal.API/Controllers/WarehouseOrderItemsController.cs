@@ -687,7 +687,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             if (objs != null && objs.Items != null)
             {
-                _stockServices.UpdateStockAndAddItems(id, objs.Items, true, isNewProduct);
+                await _stockServices.UpdateStockAndAddItems(id, objs.Items, true, isNewProduct);
             }
             var getOrder = await _orderManipulations.GetSingle(x => x.Id == id);
             if (getOrder != null) return getOrder;

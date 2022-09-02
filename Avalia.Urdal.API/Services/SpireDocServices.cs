@@ -24,8 +24,8 @@ namespace Avalia.Urdal.API.Services
         string txt = ".txt";
         string[] excels = new string[] { ".xls", ".xlsx" };
 
-        private readonly IHostingEnvironment _hostingEnvironment;
-        public SpireDocServices(IHostingEnvironment hostingEnvironment)
+        private readonly IWebHostEnvironment _hostingEnvironment;
+        public SpireDocServices(IWebHostEnvironment hostingEnvironment)
         {
             _hostingEnvironment = hostingEnvironment;
         }

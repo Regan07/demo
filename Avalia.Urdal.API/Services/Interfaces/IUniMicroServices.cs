@@ -7,6 +7,8 @@ namespace Avalia.Urdal.API.Services.Interfaces
 {
     public interface IUniMicroServices
     {
+        Task<UniMicroConfiguration> GetAccessTokenFromCode(UniMicroConfiguration model, string code);
+        Task<UniMicroConfiguration> GetAccessTokenFromRefreshToken(UniMicroConfiguration model);
         Task<TripletexCustomer> SyncCustomer(Customer customer);
 
         /*

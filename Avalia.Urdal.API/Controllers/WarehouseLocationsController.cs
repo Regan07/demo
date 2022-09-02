@@ -120,7 +120,7 @@ namespace Avalia.Urdal.API.Controllers
                         {
                             await file.CopyToAsync(stream);
                         }
-                        _warehouseServices.ImportLocations(fullPath);
+                        await _warehouseServices.ImportLocations(fullPath);
                     }
                 }
             }

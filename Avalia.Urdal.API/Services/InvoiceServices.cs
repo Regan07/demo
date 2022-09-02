@@ -404,12 +404,12 @@ namespace Avalia.Urdal.API.Services
                 invoice = await _invoiceRepository.Update(invoice);
 
                 //add history
-                AddInvoiceHistory(invoice, invoiceItems);
+                await AddInvoiceHistory(invoice, invoiceItems);
 
             }
             catch (Exception ex)
             {
-                ReleaseEntriesFromInvoiceOnCreationFailed(invoice);
+                await ReleaseEntriesFromInvoiceOnCreationFailed(invoice);
                 throw new Exception("Invoice creation failed due to following error :" + ex.Message);
             }
 
@@ -625,7 +625,7 @@ namespace Avalia.Urdal.API.Services
             await _invoiceItemRepository.Add(invoiceItem);
 
             //add history
-            AddInvoiceHistory(invoice, new List<InvoiceItem> { invoiceItem });
+            await AddInvoiceHistory(invoice, new List<InvoiceItem> { invoiceItem });
 
             return invoice;
         }
