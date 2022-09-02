@@ -114,6 +114,8 @@ namespace Avalia.Urdal.API.Controllers
                 obj.Name = tenant.Name;
                 obj.CustomerDomain = tenant.CustomerDomain;
                 obj.IsActive = tenant.IsActive;
+                obj.AllowAllUserUnderOrganizationToLogin = tenant.AllowAllUserUnderOrganizationToLogin;
+                obj.NotUsingSharePoint = tenant.NotUsingSharePoint;
                 var newObj = await _dBRepository.Update(obj);
 
                 updateSystemConfigurationAndIntegrations(model, newObj.DBName);
