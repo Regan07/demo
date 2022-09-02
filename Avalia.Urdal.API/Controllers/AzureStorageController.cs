@@ -78,6 +78,22 @@ namespace Avalia.Urdal.API.Controllers
             return folderItems.OrderBy(x => x.Name);
         }
 
+        [HttpPut]
+        [Route("rename_folder/{folder_id}")]
+        public async Task<ActionResult<AzureFolderItem>> RenameFolder(int folder_id, AzureRenameFolder azureRenameFolder)
+        {
+            var obj = await _dBRepository.GetById(folder_id);
+            if (obj != null)
+            {
+                obj.Name = azureRenameFolder.Name;
+                return await _dBRepository.Update(obj);
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
         [HttpPost, DisableRequestSizeLimit]
         [Route("upload_document/{id}/{module_id}/{current_folder_id}")]
         public async Task<ActionResult<List<AzureFolderItem>>> Upload(int id, int module_id, int current_folder_id)
@@ -145,6 +161,21 @@ namespace Avalia.Urdal.API.Controllers
 
                 string filePath = await _azureStorageServices.DownloadFile(obj.BlobName, obj.Name);
                 return Path.GetFileName(filePath);
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpGet]
+        [Route("delete/{item_id}")]
+        public async Task<ActionResult<bool>> Delete(int item_id)//file id
+        {
+            var obj = await _dBRepository.GetById(item_id);
+            if (obj != null)
+            {
+                return await _dBRepository.Delete(obj);
             }
             else
             {

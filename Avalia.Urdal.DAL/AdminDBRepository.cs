@@ -29,205 +29,281 @@ namespace Avalia.Urdal.DAL
             _con = new SqlConnection(connString);
         }
 
-
         public async Task<T> Add(T obj)
         {
-            if (_con.State == ConnectionState.Closed)
+            try
             {
-                _con.Open();
+                if (_con.State == ConnectionState.Closed)
+                {
+                    _con.Open();
+                }
+                await _con.InsertAsync(obj);
+                return obj;
             }
-            await _con.InsertAsync(obj);
-            return obj;
+            finally
+            {
+                _con.Close();
+            }
         }
 
         public async Task<List<T>> AddMultiple(List<T> objs)
         {
-            if (_con.State == ConnectionState.Closed)
+            try
             {
-                _con.Open();
+                if (_con.State == ConnectionState.Closed)
+                {
+                    _con.Open();
+                }
+                List<T> result = new List<T>();
+                foreach (var obj in objs)
+                {
+                    await _con.InsertAsync(obj);
+                    result.Add(obj);
+                }
+                return result;
             }
-            List<T> result = new List<T>();
-            foreach (var obj in objs)
+            finally
             {
-                await _con.InsertAsync(obj);
-                result.Add(obj);
+                _con.Close();
             }
-            return result;
         }
 
         public async Task<bool> Delete(T obj)
         {
-            if (_con.State == ConnectionState.Closed)
+            try
             {
-                _con.Open();
+                if (_con.State == ConnectionState.Closed)
+                {
+                    _con.Open();
+                }
+                await _con.DeleteAsync(obj);
+                return true;
             }
-            await _con.DeleteAsync(obj);
-            return true;
+            finally
+            {
+                _con.Close();
+            }
         }
 
         public async Task<bool> DeleteMultiple(Func<T, bool> condition)
         {
-            if (_con.State == ConnectionState.Closed)
+            try
             {
-                _con.Open();
+                if (_con.State == ConnectionState.Closed)
+                {
+                    _con.Open();
+                }
+                var records = await _con.FindAsync<T>();
+                records = records.Where(condition);
+                foreach (var item in records)
+                {
+                    await _con.DeleteAsync(item);
+                }
+                return true;
             }
-            var records = await _con.FindAsync<T>();
-            records = records.Where(condition);
-            foreach (var item in records)
+            finally
             {
-                await _con.DeleteAsync(item);
+                _con.Close();
             }
-            return true;
         }
 
         public async Task<T> GetSingle(Func<T, bool> condition)
         {
-            if (_con.State == ConnectionState.Closed)
+            try
             {
-                _con.Open();
+                if (_con.State == ConnectionState.Closed)
+                {
+                    _con.Open();
+                }
+                var results = await _con.FindAsync<T>();
+                return results.FirstOrDefault(condition);
             }
-            var results = await _con.FindAsync<T>();
-            return results.FirstOrDefault(condition);
+            finally
+            {
+                _con.Close();
+            }
         }
 
         public async Task<T> GetSingle(string condition)
         {
-            if (_con.State == ConnectionState.Closed)
+            try
             {
-                _con.Open();
+                if (_con.State == ConnectionState.Closed)
+                {
+                    _con.Open();
+                }
+                var results = await _con.FindAsync<T>(statement => statement.Where($"{condition}"));
+                return results.FirstOrDefault();
             }
-            var results = await _con.FindAsync<T>(statement => statement.Where($"{condition}"));
-            return results.FirstOrDefault();
+            finally { _con.Close(); }
         }
 
         public async Task<T> GetById(int id)
         {
-            if (_con.State == ConnectionState.Closed)
+            try
             {
-                _con.Open();
+                if (_con.State == ConnectionState.Closed)
+                {
+                    _con.Open();
+                }
+                var results = await _con.FindAsync<T>(statement => statement.Where($"Id={id}"));
+                return results.FirstOrDefault();
             }
-            var results = await _con.FindAsync<T>(statement => statement.Where($"Id={id}"));
-            return results.FirstOrDefault();
+            finally { _con.Close(); }
         }
 
         public async Task<IEnumerable<T>> GetMultiple(Func<T, bool> condition)
         {
-            if (_con.State == ConnectionState.Closed)
+            try
             {
-                _con.Open();
+                if (_con.State == ConnectionState.Closed)
+                {
+                    _con.Open();
+                }
+                var results = await _con.FindAsync<T>();
+                return results.Where(condition);
             }
-            var results = await _con.FindAsync<T>();
-            return results.Where(condition);
+            finally
+            {
+                _con.Close();
+            }
         }
 
         public async Task<IEnumerable<T>> GetAll()
         {
-            if (_con.State == ConnectionState.Closed)
+            try
             {
-                _con.Open();
+                if (_con.State == ConnectionState.Closed)
+                {
+                    _con.Open();
+                }
+                return await _con.FindAsync<T>();
             }
-            return await _con.FindAsync<T>();
+            finally
+            {
+                _con.Close();
+            }
         }
 
         public async Task<T> Update(T obj)
         {
-            if (_con.State == ConnectionState.Closed)
+            try
             {
-                _con.Open();
+                if (_con.State == ConnectionState.Closed)
+                {
+                    _con.Open();
+                }
+                await _con.UpdateAsync(obj);
+                return obj;
             }
-            await _con.UpdateAsync(obj);
-            return obj;
+            finally
+            {
+                _con.Close();
+            }
         }
 
         public async Task<T> Update(T obj, Dictionary<string, object> parameters)
         {
-            if (_con.State == ConnectionState.Closed)
+            try
             {
-                _con.Open();
-            }
-            if (parameters != null && parameters.Count > 0)
-            {
-                Type type = obj.GetType();
-                var variables = GetVariables(type);
-                foreach (var item in parameters)
+                if (_con.State == ConnectionState.Closed)
                 {
-                    var variableObj = variables.FirstOrDefault(x => x.LowerCaseName.Equals(item.Key));
-                    if (variableObj != null)
+                    _con.Open();
+                }
+                if (parameters != null && parameters.Count > 0)
+                {
+                    Type type = obj.GetType();
+                    var variables = GetVariables(type);
+                    foreach (var item in parameters)
                     {
-                        string variableName = variableObj.OriginalName;
-                        PropertyInfo propertyInfo = type.GetProperty(variableName);
-                        if (propertyInfo != null)
+                        var variableObj = variables.FirstOrDefault(x => x.LowerCaseName.Equals(item.Key));
+                        if (variableObj != null)
                         {
-                            Type propertyType = propertyInfo.PropertyType;
-                            if (IsNullableType(propertyType) && item.Value == null)
+                            string variableName = variableObj.OriginalName;
+                            PropertyInfo propertyInfo = type.GetProperty(variableName);
+                            if (propertyInfo != null)
                             {
-                                propertyInfo.SetValue(obj, item.Value, null);
-                            }
-                            else
-                            {
-                                if (item.Value != null)
+                                Type propertyType = propertyInfo.PropertyType;
+                                if (IsNullableType(propertyType) && item.Value == null)
                                 {
-                                    var targetType = IsNullableType(propertyType) ? Nullable.GetUnderlyingType(propertyType) : propertyType;
-                                    var value = Convert.ChangeType(item.Value, targetType, CultureInfo.InvariantCulture);
-                                    propertyInfo.SetValue(obj, value, null);
+                                    propertyInfo.SetValue(obj, item.Value, null);
+                                }
+                                else
+                                {
+                                    if (item.Value != null)
+                                    {
+                                        var targetType = IsNullableType(propertyType) ? Nullable.GetUnderlyingType(propertyType) : propertyType;
+                                        var value = Convert.ChangeType(item.Value, targetType, CultureInfo.InvariantCulture);
+                                        propertyInfo.SetValue(obj, value, null);
+                                    }
                                 }
                             }
                         }
                     }
                 }
-            }
 
-            await _con.UpdateAsync(obj);
-            return obj;
+                await _con.UpdateAsync(obj);
+                return obj;
+            }
+            finally
+            {
+                _con.Close();
+            }
         }
 
         public async Task<List<T>> UpdateMultiple(List<T> objs, Dictionary<string, object> parameters)
         {
-            if (_con.State == ConnectionState.Closed)
+            try
             {
-                _con.Open();
-            }
-            List<T> result = new List<T>();
-            foreach (var obj in objs)
-            {
-                Type type = obj.GetType();
-                var variables = GetVariables(type);
-                foreach (var item in parameters)
+                if (_con.State == ConnectionState.Closed)
                 {
-                    var variableObj = variables.FirstOrDefault(x => x.LowerCaseName.Equals(item.Key));
-                    if (variableObj != null)
+                    _con.Open();
+                }
+                List<T> result = new List<T>();
+                foreach (var obj in objs)
+                {
+                    Type type = obj.GetType();
+                    var variables = GetVariables(type);
+                    foreach (var item in parameters)
                     {
-                        string variableName = variableObj.OriginalName;
-                        PropertyInfo propertyInfo = type.GetProperty(variableName);
-                        if (propertyInfo != null)
+                        var variableObj = variables.FirstOrDefault(x => x.LowerCaseName.Equals(item.Key));
+                        if (variableObj != null)
                         {
-                            Type propertyType = propertyInfo.PropertyType;
-                            if (IsNullableType(propertyType) && item.Value == null)
+                            string variableName = variableObj.OriginalName;
+                            PropertyInfo propertyInfo = type.GetProperty(variableName);
+                            if (propertyInfo != null)
                             {
-                                propertyInfo.SetValue(obj, item.Value, null);
-                            }
-                            else
-                            {
-                                if (item.Value != null)
+                                Type propertyType = propertyInfo.PropertyType;
+                                if (IsNullableType(propertyType) && item.Value == null)
                                 {
-                                    var targetType = IsNullableType(propertyType) ? Nullable.GetUnderlyingType(propertyType) : propertyType;
-                                    var value = Convert.ChangeType(item.Value, targetType, CultureInfo.InvariantCulture);
-                                    propertyInfo.SetValue(obj, value, null);
+                                    propertyInfo.SetValue(obj, item.Value, null);
                                 }
-                            }
+                                else
+                                {
+                                    if (item.Value != null)
+                                    {
+                                        var targetType = IsNullableType(propertyType) ? Nullable.GetUnderlyingType(propertyType) : propertyType;
+                                        var value = Convert.ChangeType(item.Value, targetType, CultureInfo.InvariantCulture);
+                                        propertyInfo.SetValue(obj, value, null);
+                                    }
+                                }
 
+                            }
                         }
                     }
+                    var updatedObj = await _con.UpdateAsync(obj);
+                    if (updatedObj)
+                    {
+                        result.Add(obj);
+                    }
                 }
-                var updatedObj = await _con.UpdateAsync(obj);
-                if (updatedObj)
-                {
-                    result.Add(obj);
-                }
+                return result;
             }
-            return result;
+            finally
+            {
+                _con.Close();
+            }
         }
-
 
         private static Variable[] GetVariables(Type type)
         {

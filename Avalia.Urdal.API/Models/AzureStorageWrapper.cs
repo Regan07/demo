@@ -11,4 +11,9 @@
         public int current_folder_id { get; set; }
         public string Name { get; set; }
     }
+
+    public class AzureRenameFolder
+    {
+        public string Name { get; set; }
+    }
 }
