@@ -168,7 +168,7 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
-        [HttpGet]
+        [HttpDelete]
         [Route("delete/{item_id}")]
         public async Task<ActionResult<bool>> Delete(int item_id)//file id
         {
