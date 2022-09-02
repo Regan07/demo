@@ -55,9 +55,67 @@ namespace Avalia.Urdal.API.Controllers
             return BadRequest();
         }
 
-        //[HttpPost]
-        //[Route("upload_document/{id}/{module_id}")]
-        //public 
+        //[HttpPost, DisableRequestSizeLimit]
+        //[Route("upload_document/{id}/{module_id}/{current_folder_id}")]
+        //public async Task<ActionResult<List<SharePointDocument>>> Upload()
+        //{
+        //    string parentId = string.Empty;
+        //    var setting = await _sharepointSettingRepository.GetSingle(x => x.Id != 0);
+        //    if (Request.Form.ContainsKey("parent_id"))
+        //    {
+        //        string value = Request.Form["parent_id"];
+        //        if (!string.IsNullOrEmpty(value) && !value.Equals("null"))
+        //        {
+        //            parentId = Request.Form["parent_id"];
+        //        }
+        //        else
+        //        {
+        //            if (Request.Form.ContainsKey("module") && Request.Form.ContainsKey("record_id"))
+        //            {
+        //                int module = Convert.ToInt32(Request.Form["module"]);
+        //                int recordId = Convert.ToInt32(Request.Form["record_id"]);
+        //                parentId = await _sharePointFolderServices.GetRecordsSharePoinFoldertId(module, recordId);
+        //            }
+        //        }
+        //    }
+        //    if (string.IsNullOrEmpty(parentId) && setting != null)
+        //    {
+        //        parentId = setting.Crm_Base_Folder_Id;
+        //    }
+        //    var formProperties = parsePropertiesFromForm(Request);
+
+        //    //prepare sharepoint properties
+        //    Dictionary<string, object> properties = prepareSharePointProperties(setting, formProperties);
+
+        //    List<string> uploadedFiles = new List<string>();
+        //    var files = Request.Form.Files;
+
+        //    if (files != null && files.Count > 0)
+        //    {
+        //        for (int i = 0; i < files.Count; i++)
+        //        {
+        //            var file = files[i];
+        //            string storagePath = CommonHelper.GetTempFolderPath();
+        //            if (!Directory.Exists(storagePath))
+        //            {
+        //                Directory.CreateDirectory(storagePath);
+        //            }
+        //            if (file.Length > 0)
+        //            {
+        //                string fileName = ContentDispositionHeaderValue.Parse(file.ContentDisposition).FileName.Trim('"');
+        //                string fullPath = Path.Combine(storagePath, fileName);
+        //                using (var stream = new FileStream(fullPath, FileMode.Create))
+        //                {
+        //                    await file.CopyToAsync(stream);
+        //                }
+
+        //                uploadedFiles.Add(fullPath);
+        //            }
+        //        }
+        //    }
+
+        //    return await _sharePointGraphServices.UploadFile(parentId, uploadedFiles, properties);
+        //}
 
         [HttpGet]
         [Route("get_folder_items/{id}/{module_id}/{current_folder_id}")]
@@ -84,9 +142,9 @@ namespace Avalia.Urdal.API.Controllers
             {
                 obj = new AzureFolderItem();
                 obj.Name = string.Empty;
-                obj.Id = id;
                 obj.ModuleId = module_id;
                 obj.IsFolder = true;
+                obj.RecordId = id;
                 obj = await _dBRepository.Add(obj);
                 return obj;
             }
