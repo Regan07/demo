@@ -24,9 +24,13 @@ namespace Avalia.Urdal.API.Controllers
     public class AzureStorageController : ControllerBase
     {
         private readonly IDBRepository<AzureFolderItem> _dBRepository;
-        public AzureStorageController(IDBRepository<AzureFolderItem> dBRepository)
+        private readonly IAzureStorageServices _azureStorageServices;
+
+        public AzureStorageController(IDBRepository<AzureFolderItem> dBRepository,
+            IAzureStorageServices azureStorageServices)
         {
             _dBRepository = dBRepository;
+            _azureStorageServices = azureStorageServices;
         }
 
         [HttpPost]
@@ -60,11 +64,23 @@ namespace Avalia.Urdal.API.Controllers
             return BadRequest();
         }
 
+        [HttpGet]
+        [Route("get_folder_items/{id}/{module_id}/{current_folder_id}")]
+        public async Task<IEnumerable<AzureFolderItem>> GetFolderItems(int id, int module_id, int current_folder_id)
+        {
+            if (current_folder_id == 0)
+            {
+                var currentObjFolder = await getCurrentRecordFolder(id, module_id);
+                current_folder_id = currentObjFolder.Id;
+            }
+
+            var folderItems = await _dBRepository.GetMultiple(x => x.ParentId != null && x.ParentId == current_folder_id);
+            return folderItems.OrderBy(x => x.Name);
+        }
+
         [HttpPost, DisableRequestSizeLimit]
         [Route("upload_document/{id}/{module_id}/{current_folder_id}")]
-        public async Task<ActionResult<List<AzureFolderItem>>> Upload(
-            [FromServices]IAzureStorageServices azureStorageServices, 
-            int id, int module_id, int current_folder_id)
+        public async Task<ActionResult<List<AzureFolderItem>>> Upload(int id, int module_id, int current_folder_id)
         {
             if (current_folder_id == 0)
             {
@@ -103,7 +119,7 @@ namespace Avalia.Urdal.API.Controllers
                             await file.CopyToAsync(stream);
                         }
 
-                        var blobFileName = await azureStorageServices.UploadFile(fullPath);
+                        var blobFileName = await _azureStorageServices.UploadFile(fullPath);
                         AzureFolderItem azureFolderItem = new AzureFolderItem();
                         azureFolderItem.ParentId = current_folder_id;
                         azureFolderItem.BlobName = blobFileName;
@@ -120,17 +136,20 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
-        [Route("get_folder_items/{id}/{module_id}/{current_folder_id}")]
-        public async Task<IEnumerable<AzureFolderItem>> GetFolderItems(int id, int module_id, int current_folder_id)
+        [Route("download/{file_id}")]
+        public async Task<ActionResult<string>> Download(int file_id)//file id
         {
-            if (current_folder_id == 0)
+            var obj = await _dBRepository.GetById(file_id);
+            if(obj != null)
             {
-                var currentObjFolder = await getCurrentRecordFolder(id, module_id);
-                current_folder_id = currentObjFolder.Id;
-            }
 
-            var folderItems = await _dBRepository.GetMultiple(x => x.ParentId != null && x.ParentId == current_folder_id);
-            return folderItems.OrderBy(x => x.Name);
+                string filePath = await _azureStorageServices.DownloadFile(obj.BlobName, obj.Name);
+                return Path.GetFileName(filePath);
+            }
+            else
+            {
+                return NotFound();
+            }
         }
 
         private async Task<AzureFolderItem> getCurrentRecordFolder(int id, int module_id)

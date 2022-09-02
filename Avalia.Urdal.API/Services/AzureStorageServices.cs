@@ -1,11 +1,13 @@
-﻿using Azure.Storage.Blobs;
+﻿using Avalia.Urdal.API.Helpers;
+using Avalia.Urdal.API.Services.Interfaces;
+using Azure.Storage.Blobs;
 using System;
 using System.IO;
 using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Services
 {
-    public class AzureStorageServices
+    public class AzureStorageServices : IAzureStorageServices
     {
 
         public async Task<string> UploadFile(string filePath)
@@ -13,14 +15,27 @@ namespace Avalia.Urdal.API.Services
             string connectionString = "UseDevelopmentStorage=true";
 
             BlobServiceClient blobServiceClient = new BlobServiceClient(connectionString);
-            string containerName = "container-1";
-            // BlobContainerClient containerClient = blobServiceClient.CreateBlobContainerAsync(containerName).Result;
+            string containerName = "digitool-container";
             var container = blobServiceClient.GetBlobContainerClient(containerName);
-            // string filePath = @"C:\Users\Ruban\Desktop\new 76.txt";
+            await container.CreateIfNotExistsAsync();
             
             string fileName = Guid.NewGuid().ToString() + "_" + Path.GetFileName(filePath);
             var fileUpload = await container.UploadBlobAsync(fileName, File.OpenRead(filePath));
             return fileName;
+        }
+
+        public async Task<string> DownloadFile(string fileBlobName, string originalFileName)
+        {
+            string connectionString = "UseDevelopmentStorage=true";
+
+            BlobServiceClient blobServiceClient = new BlobServiceClient(connectionString);
+            string containerName = "digitool-container";
+            var container = blobServiceClient.GetBlobContainerClient(containerName);
+            await container.CreateIfNotExistsAsync();
+            var blobClient = container.GetBlobClient(fileBlobName);
+            var tempPath = Path.Combine(CommonHelper.GetTempFolderPath(), originalFileName);
+            await blobClient.DownloadToAsync(tempPath);
+            return tempPath;
         }
     }
 }
