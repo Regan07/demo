@@ -61,4 +61,17 @@ namespace Avalia.Urdal.API.Models
         public string scope { get; set; }
         public int expires_in { get; set; }
     }
+
+    public class UniMicroActiveUserModel 
+    {
+        public int ID { get; set; }
+        public string DisplayName { get; set; }
+        public string Email { get; set; }
+        public string GlobalIdentity { get; set; }
+        public string PhoneNumber { get; set; }
+        public string UserName { get; set; }
+        public string AuthPhoneNumber { get; set; }
+        public List<string> Permissions { get; set; }
+    }
+
 }

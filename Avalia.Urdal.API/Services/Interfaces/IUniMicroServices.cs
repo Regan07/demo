@@ -9,6 +9,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
     {
         Task<UniMicroConfiguration> GetAccessTokenFromCode(UniMicroConfiguration model, string code);
         Task<UniMicroConfiguration> GetAccessTokenFromRefreshToken(UniMicroConfiguration model);
+        Task<UniMicroActiveUserModel> GetActiveUser();
         Task<TripletexCustomer> SyncCustomer(Customer customer);
 
         /*

@@ -117,9 +117,10 @@ namespace Avalia.Urdal.API.Services
         }
 
 
-        private async void getActiveUser()
+        public async Task<UniMicroActiveUserModel> GetActiveUser()
         {
             var response = await MakeGETRequest("api/biz/users?action=current-session");
+            return JsonConvert.DeserializeObject<UniMicroActiveUserModel>(response);
         }
 
         #region Customer
