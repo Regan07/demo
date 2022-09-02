@@ -11,10 +11,12 @@ using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.IdentityModel.Tokens.Jwt;
 using System.IO;
 using System.Linq;
 using System.Net;
 using System.Net.Http;
+using System.Net.Http.Headers;
 using System.Runtime.Serialization.Json;
 using System.Text;
 using System.Threading;
@@ -24,15 +26,18 @@ namespace Avalia.Urdal.API.Services
 {
     public class UniMicroServices : IUniMicroServices
     {
+        private readonly IUniMicroAPIConfiguration _uniMicroAPIConfiguration;
         private readonly IConfiguration _configuration;
         private readonly IMapper _mapper;
+        private readonly IDBRepository<UniMicroConfiguration> _uniMicroConfigRepository;
+
+        private readonly IDBRepository<TripletexSetting> _tripletexSettingRepository;
         private readonly IDBRepository<CustomerAddress> _customerAddressRepository;
         private readonly IDBRepository<Customer> _customerRepository;
         private readonly IDBRepository<Contact> _contactRepository;
         private readonly IDBRepository<Product> _productsRepository;
         private readonly IDBRepository<ProductUnit> _productUnitsRepository;
         private readonly IDBRepository<ProductGroup> _productGroupsRepository;
-        private readonly IDBRepository<TripletexSetting> _tripletexSettingRepository;
         private readonly IDBRepository<OrderOverview> _orderMaterialRepository;
         private readonly IDBRepository<Order> _orderRepository;
         private readonly IDBRepository<Invoice> _invoicesRepository;
@@ -48,7 +53,11 @@ namespace Avalia.Urdal.API.Services
 
         public UniMicroServices(
             IConfiguration configuration,
+            IUniMicroAPIConfiguration uniMicroAPIConfiguration,
             IMapper mapper,
+            IDBRepository<UniMicroConfiguration> uniMicroConfigRepository,
+
+            IDBRepository<TripletexSetting> tripletexSettingRepository,
             IDBRepository<CustomerAddress> customerAddressRepository,
             IDBRepository<Customer> customerRepository,
             IDBRepository<Product> productsRepository,
@@ -57,7 +66,6 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<ProductGroup> productGroupsRepository,
             IDBRepository<Order> orderRepository,
             IDBRepository<OrderOverview> orderMaterialRepository,
-            IDBRepository<TripletexSetting> tripletexSettingRepository,
             IDBRepository<Invoice> invoicesRepository,
             IDBRepository<Project> projectsRepository,
             IDBRepository<User> usersRepository,
@@ -65,7 +73,10 @@ namespace Avalia.Urdal.API.Services
             ILoggerManager logger)
         {
             _configuration = configuration;
+            _uniMicroAPIConfiguration = uniMicroAPIConfiguration;
             _mapper = mapper;
+            _uniMicroConfigRepository = uniMicroConfigRepository;
+
             _customerAddressRepository = customerAddressRepository;
             _customerRepository = customerRepository;
             _productsRepository = productsRepository;
@@ -86,14 +97,18 @@ namespace Avalia.Urdal.API.Services
 
         public UniMicroServices(
             IConfiguration configuration,
+            IUniMicroAPIConfiguration uniMicroAPIConfiguration,
             IMapper mapper,
             ILoggerManager logger,
             string dbName
             )
         {
             _configuration = configuration;
+            _uniMicroAPIConfiguration = uniMicroAPIConfiguration;
             _mapper = mapper;
             _logger = logger;
+            _uniMicroConfigRepository =  new DBRepository<UniMicroConfiguration>(_configuration, dbName);
+
             _customerAddressRepository = new DBRepository<CustomerAddress>(_configuration, dbName);
             _customerRepository = new DBRepository<Customer>(_configuration, dbName);
             _productsRepository = new DBRepository<Product>(_configuration, dbName);
@@ -110,6 +125,77 @@ namespace Avalia.Urdal.API.Services
 
 
             tripletexConfiguration = _tripletexSettingRepository.GetSingle(x => x.Id != 0).Result;
+        }
+
+        public async Task<UniMicroConfiguration> GetAccessTokenFromCode(UniMicroConfiguration model, string code)
+        {
+            var httpClient = new HttpClient();
+
+            var pairs = new List<KeyValuePair<string, string>>
+            {
+                new KeyValuePair<string, string>("client_id", model.ClientId),
+                new KeyValuePair<string, string>("code", code),
+                new KeyValuePair<string, string>("grant_type", "authorization_code"),
+                new KeyValuePair<string, string>("client_secret", model.ClientSecret),
+                new KeyValuePair<string, string>("redirect_uri", _uniMicroAPIConfiguration.RedirectUrl)
+            };
+
+            var content = new FormUrlEncodedContent(pairs);
+            var result = await httpClient.PostAsync(new Uri($"{_uniMicroAPIConfiguration.AuthUrl}token"), content);
+            var resposnseText = await result.Content.ReadAsStringAsync();
+            var tokenObj = JsonConvert.DeserializeObject<UniMicroAccessTokenFromCodeModel>(resposnseText);
+            return await updateTokenValues(model, tokenObj);
+        }
+
+        public async Task<UniMicroConfiguration> GetAccessTokenFromRefreshToken(UniMicroConfiguration model)
+        {
+            var httpClient = new HttpClient();
+            var pairs = new List<KeyValuePair<string, string>>
+            {
+                new KeyValuePair<string, string>("client_id", model.ClientId),
+                new KeyValuePair<string, string>("refresh_token", model.RefreshToken),
+                new KeyValuePair<string, string>("grant_type", "refresh_token"),
+                new KeyValuePair<string, string>("client_secret", model.ClientSecret),
+                new KeyValuePair<string, string>("redirect_uri", _uniMicroAPIConfiguration.RedirectUrl)
+            };
+
+            var content = new FormUrlEncodedContent(pairs);
+            var result = await httpClient.PostAsync(new Uri($"{_uniMicroAPIConfiguration.AuthUrl}token"), content);
+            var resposnseText = await result.Content.ReadAsStringAsync();
+            var tokenObj = JsonConvert.DeserializeObject<UniMicroAccessTokenFromCodeModel>(resposnseText);
+            return await updateTokenValues(model, tokenObj);
+        }
+
+        private async Task<UniMicroConfiguration> updateTokenValues(UniMicroConfiguration model, UniMicroAccessTokenFromCodeModel tokenObj)
+        {
+            model.AccessToken = tokenObj.access_token;
+            model.IdToken = tokenObj.id_token;
+            model.RefreshToken = tokenObj.refresh_token;
+            model.ExpiresIn = DateTime.Now.AddSeconds(tokenObj.expires_in);
+            return await _uniMicroConfigRepository.Update(model);
+        }
+
+
+        private async void getCustomer(string accessToken)
+        {
+            try
+            {
+                var jwtSecurityToken = new JwtSecurityToken(accessToken);
+                jwtSecurityToken.Payload.TryGetValue("AppFramework", out var baseUrl);
+                jwtSecurityToken.Payload.TryGetValue("companyKey", out var companyKey);
+
+                HttpClient httpClient = new HttpClient();
+
+                httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", $"{accessToken}");
+                httpClient.DefaultRequestHeaders.Add("companykey", $"{companyKey}");
+                var url = new Uri(baseUrl + "api/biz/users?action=current-session");
+                HttpResponseMessage response = await httpClient.GetAsync(url);
+                string responseBody = await response.Content.ReadAsStringAsync();
+            }
+            catch
+            {
+
+            }
         }
 
         private string returnSessionToken()
