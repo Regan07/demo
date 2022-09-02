@@ -1,0 +1,2 @@
+﻿INSERT [dbo].[WebPage] ([Name_EN], [Name_NO], [IsEnabled], [Path], [ModuleId], [Url], [Icon], [Order_No], [Is_Mobile_Page], [Parent_Id], [Is_Setting_Page],[TranslationKey]) 
+				VALUES ('DMS Settings', 'DMS Settings', 1, '/dmssettings', 'dmssettings', NULL, 'mdi-folder-cog', 54, 0, 0, 1,'layout.dmsSettings');

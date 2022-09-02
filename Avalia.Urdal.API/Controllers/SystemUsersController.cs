@@ -99,10 +99,6 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<SystemUser>> GetByUsername(string username)
         {
             var userObj = await _dBRepository.GetSingle(x => x.UserName == username.Trim());
-            if (userObj == null)
-            {
-                return NotFound();
-            }
 
             return userObj;
         }

@@ -481,24 +481,6 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
-    /// A class which represents the UniMicroConfiguration table.
-    /// </summary>
-    [Table("UniMicroConfiguration", Schema = "dbo")]
-    public partial class UniMicroConfiguration
-    {
-        [Key]
-        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-        public virtual int Id { get; set; }
-        public virtual string ClientId { get; set; }
-        public virtual string ClientSecret { get; set; }
-        public virtual string APIUrl { get; set; }
-        public virtual string IdToken { get; set; }
-        public virtual string AccessToken { get; set; }
-        public virtual string RefreshToken { get; set; }
-        public virtual DateTime? ExpiresIn { get; set; }
-    }
-
-    /// <summary>
     /// A class which represents the WorkType table.
     /// </summary>
     [Table("WorkType", Schema = "dbo")]
@@ -658,6 +640,24 @@ namespace Avalia.Urdal.DAL.Models
         public virtual float ExchangeRate { get; set; }
         public virtual DateTime ValidFrom { get; set; }
         public virtual DateTime? CreatedAt { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the UniMicroConfiguration table.
+    /// </summary>
+    [Table("UniMicroConfiguration", Schema = "dbo")]
+    public partial class UniMicroConfiguration
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string ClientId { get; set; }
+        public virtual string ClientSecret { get; set; }
+        public virtual string APIUrl { get; set; }
+        public virtual string IdToken { get; set; }
+        public virtual string AccessToken { get; set; }
+        public virtual string RefreshToken { get; set; }
+        public virtual DateTime? ExpiresIn { get; set; }
     }
 
     /// <summary>
@@ -1049,6 +1049,21 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Tripletex_Id { get; set; }
         public virtual string Tripletex_Url { get; set; }
         public virtual string PowerOffice_Id { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the AzureFolderItem table.
+    /// </summary>
+    [Table("AzureFolderItem", Schema = "dbo")]
+    public partial class AzureFolderItem
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int? ParentId { get; set; }
+        public virtual string Name { get; set; }
+        public virtual string BlobName { get; set; }
+        public virtual string Properties { get; set; }
     }
 
     /// <summary>
@@ -2600,8 +2615,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? SetsEndDate { get; set; }
         public virtual string UserRolesAccess { get; set; }
         public virtual string Color { get; set; }
-        public virtual bool IsInternal { get; set; }
         public virtual string Name { get; set; }
+        public virtual bool IsInternal { get; set; }
     }
 
     /// <summary>
