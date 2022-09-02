@@ -1064,6 +1064,9 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Name { get; set; }
         public virtual string BlobName { get; set; }
         public virtual string Properties { get; set; }
+        public virtual bool? IsFolder { get; set; }
+        public virtual int? ModuleId { get; set; }
+        public virtual int? RecordId { get; set; }
     }
 
     /// <summary>
