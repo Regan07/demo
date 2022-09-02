@@ -88,6 +88,8 @@ namespace Avalia.Urdal.API.Controllers
             {
                 existingObj = await _uniMicroServices.GetAccessTokenFromCode(existingObj, code);
             }
+
+            // var userObj = await _uniMicroServices.GetActiveUser();
             return existingObj;
         }
         
