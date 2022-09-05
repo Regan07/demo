@@ -74,4 +74,53 @@ namespace Avalia.Urdal.API.Models
         public List<string> Permissions { get; set; }
     }
 
+    public class UniMicroCustomerModel
+    {
+        public int CustomerNumber { get; set; }
+        public string OrgNumber { get; set; }
+        public bool IsPrivate { get; set; }
+        public UniMicroCustomerInfoModel Info { get; set; }
+        public string ReminderEmailAddress { get; set; }
+    }
+
+    public class UniMicroCustomerInfoModel 
+    {
+        public int ID { get; set; }
+        public string Name { get; set; }
+        public UniMicroAddressModel InvoiceAddress { get; set; }
+        public UniMicroAddressModel ShippingAddress { get; set; }
+        public UniMicroPhoneModel DefaultPhone { get; set; }
+        public UniMicroPhoneModel DefaultEmail { get; set; }
+    }
+
+    public class UniMicroAddressModel
+    {
+        public int ID { get; set; }
+        public string AddressLine1 { get; set; }
+        public string AddressLine2 { get; set; }
+        public string AddressLine3 { get; set; }
+        public string PostalCode { get; set; }
+        public string City { get; set; }
+        public string Country { get; set; }
+        public string CountryCode { get; set; }
+    }
+
+    public class UniMicroPhoneModel
+    {
+        public int ID { get; set; }
+        public int Type { get; set; }
+        public string Number { get; set; }
+        public string CountryCode { get; set; }
+        public string Description { get; set; }
+        
+    }
+
+    public class UniMicroEmailModel
+    {
+        public int ID { get; set; }
+        public string EmailAddress { get; set; }
+        public string Description { get; set; }
+
+    }
+
 }

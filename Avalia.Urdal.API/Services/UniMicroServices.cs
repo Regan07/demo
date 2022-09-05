@@ -125,7 +125,7 @@ namespace Avalia.Urdal.API.Services
 
         #region Customer
 
-        public async Task<TripletexCustomer> SyncCustomer(Customer customer)
+        public async Task<UniMicroCustomerModel> SyncCustomer(Customer customer)
         {
             return null;
             /*string _sessionToken = returnSessionToken();
