@@ -12,6 +12,9 @@ using System.IO;
 using System.Linq;
 using System.Net.Http.Headers;
 using System.Threading.Tasks;
+using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.DAL.AdminModels;
+using AutoMapper;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -32,14 +35,28 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
-        public async Task<ActionResult<SystemConfiguration>> Get()
+        public async Task<ActionResult<SystemConfigViewModel>> Get(
+            [FromServices]IAdminDBRepository<Tenant> adminDBRepository,
+            [FromServices]IAuthServices authServices,
+            [FromServices]IMapper mapper
+            )
         {
             var record = await _dbRepository.GetSingle(x => x.Id != 0);
             if (record == null)
             {
                 record = new SystemConfiguration();
             }
-            return record;
+
+            var viewModel = mapper.Map<SystemConfigViewModel>(record);
+
+            var domain = authServices.GetDomain();
+            var tenantObj = await adminDBRepository.GetSingle(x => x.Domain == domain);
+            if(tenantObj != null)
+            {
+                viewModel.NotUsingSharePoint = tenantObj.NotUsingSharePoint;
+            }
+
+            return viewModel;
         }
 
         [HttpPost]

@@ -422,8 +422,8 @@ namespace Avalia.Urdal.API.Controllers
             return BadRequest();
         }
 
-        [HttpPost]
-        [Route("")]
+        //[HttpPost]
+        //[Route("")]
 
         private async Task<string> getCustomerDomain(string accessToken, string userEmail)
         {
