@@ -112,7 +112,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices]IDBRepository<User> userRepository,
             int id)
         {
-            var obj = _dBRepository.GetSingle(x => x.Id == id);
+            var obj = await _dBRepository.GetSingle(x => x.Id == id);
             if (obj != null)
             {
                 var validOrdersForLastVisit = new List<Order>();
