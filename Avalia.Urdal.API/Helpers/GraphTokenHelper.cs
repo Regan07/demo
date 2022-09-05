@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Collections.Specialized;
 using System.Linq;
 using System.Net;
+using System.Net.Http;
 using System.Text;
 using System.Threading.Tasks;
 
@@ -11,41 +12,41 @@ namespace Avalia.Urdal.API.Helpers
 {
     public static class GraphTokenHelper
     {
-        public static OAuthTokenResponse GetAccessTokenWithAuthorizationCode(string uri, string clientId,
+        public async static Task<OAuthTokenResponse> GetAccessTokenWithAuthorizationCode(string uri, string clientId,
             string ClientSecret, string authorizationCode, string redirectUri, string scope)
         {
-            WebClient client = new WebClient();
-            NameValueCollection values = new NameValueCollection
-            {
-                { "grant_type", "authorization_code" },
-                { "client_id", clientId },
-                { "client_secret", ClientSecret },
-                { "code", authorizationCode },
-                { "redirect_uri", redirectUri },
-                { "scope", scope }
-            };
-
-            byte[] response = client.UploadValues(uri, "POST", values);
-            return new OAuthTokenResponse(response);
+            HttpClient client = new HttpClient();
+            List<KeyValuePair<string, string>> values = new List<KeyValuePair<string, string>>();
+            values.Add(new KeyValuePair<string, string>("grant_type", "authorization_code"));
+            values.Add(new KeyValuePair<string, string>("client_id", clientId));
+            values.Add(new KeyValuePair<string, string>("client_secret", ClientSecret));
+            values.Add(new KeyValuePair<string, string>("code", authorizationCode));
+            values.Add(new KeyValuePair<string, string>("redirect_uri", redirectUri));
+            values.Add(new KeyValuePair<string, string>("scope", scope));
+            var content = new FormUrlEncodedContent(values);
+            var response = await client.PostAsync(uri, content);
+            var contents = await response.Content.ReadAsStringAsync();
+            return new OAuthTokenResponse(contents);
         }
 
-        public static OAuthTokenResponse GetAccessTokenWithRefreshToken(string uri, string clientId,
+        public async static Task<OAuthTokenResponse> GetAccessTokenWithRefreshToken(string uri, string clientId,
             string ClientSecret, string refreshToken, string redirectUri, string scope)
         {
-            WebClient client = new WebClient();
-            NameValueCollection values = new NameValueCollection
-            {
-                { "grant_type", "refresh_token" },
-                { "client_id", clientId },
-                { "client_secret", ClientSecret },
-                { "refresh_token", refreshToken },
-                { "redirect_uri", redirectUri },
-                { "scope", scope }
-            };
+            HttpClient client = new HttpClient();
 
-            byte[] response = client.UploadValues(uri, "POST", values);
+            List<KeyValuePair<string, string>> values = new List<KeyValuePair<string, string>>();
 
-            return new OAuthTokenResponse(response);
+            values.Add(new KeyValuePair<string, string>("grant_type", "refresh_token"));
+            values.Add(new KeyValuePair<string, string>("client_id", clientId));
+            values.Add(new KeyValuePair<string, string>("client_secret", ClientSecret));
+            values.Add(new KeyValuePair<string, string>("refresh_token", refreshToken));
+            values.Add(new KeyValuePair<string, string>("redirect_uri", redirectUri));
+            values.Add(new KeyValuePair<string, string>("scope", scope));
+
+            var content = new FormUrlEncodedContent(values);
+            var response = await client.PostAsync(uri, content);
+            var contents = await response.Content.ReadAsStringAsync();
+            return new OAuthTokenResponse(contents);
         }
     }
 
@@ -60,9 +61,9 @@ namespace Avalia.Urdal.API.Helpers
         /// Constructs an OAuthTokenResponse object from a byte array returned from ACS server.
         /// </summary>
         /// <param name="response">The raw byte array obtained from ACS.</param>
-        public OAuthTokenResponse(byte[] response)
+        public OAuthTokenResponse(string response)
         {
-            this.Data = JsonConvert.DeserializeObject<Dictionary<string, object>>(Encoding.UTF8.GetString(response));
+            this.Data = JsonConvert.DeserializeObject<Dictionary<string, object>>(response);
 
             this.AccessToken = this.GetValue("access_token");
             this.RefreshToken = this.GetValue("refresh_token");

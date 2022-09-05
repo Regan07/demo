@@ -64,19 +64,21 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<IEnumerable<EquipmentProduct>> Post(int id, [FromBody] List<EquipmentProduct> equipmentProducts)
         {
             var result = new List<EquipmentProduct>();
-            equipmentProducts.ForEach(async x =>
+
+            foreach (var x in equipmentProducts)
             {
                 x.Equipment_Id = id;
                 if (x.Id > 0)
                 {
                     var obj = await _commonManipulations.Update(x);
                     result.Add(obj);
-                } else
+                }
+                else
                 {
                     var obj = await _commonManipulations.Add(x);
                     result.Add(obj);
                 }
-            });
+            }
             return result;
         }
 

@@ -50,7 +50,7 @@ namespace Avalia.Urdal.API.Controllers
             string callBackUrl = graphAPIConfiguration.CallbackSharePointConfig;
             string scopes = graphAPIConfiguration.Scopes;
             string url = graphAPIConfiguration.MSTokenCreationUrl;
-            var authResult = GraphTokenHelper.GetAccessTokenWithAuthorizationCode(url, clientId, secretKey, model.Code, callBackUrl, scopes);
+            var authResult = await GraphTokenHelper.GetAccessTokenWithAuthorizationCode(url, clientId, secretKey, model.Code, callBackUrl, scopes);
             if (authResult != null && !string.IsNullOrEmpty(authResult.AccessToken))
             {
                 siteWithAccessToken.AccessToken = authResult.AccessToken;

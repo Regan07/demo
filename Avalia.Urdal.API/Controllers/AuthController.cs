@@ -206,7 +206,7 @@ namespace Avalia.Urdal.API.Controllers
                     string scopes = graphAPIConfiguration.Scopes;
                     string url = graphAPIConfiguration.MSTokenCreationUrl;
 
-                    authResult = GraphTokenHelper.GetAccessTokenWithAuthorizationCode(url, clientId, secretKey, login.Code, callBackUrl, scopes);
+                    authResult = await GraphTokenHelper.GetAccessTokenWithAuthorizationCode(url, clientId, secretKey, login.Code, callBackUrl, scopes);
 
                     var sp_user = await _sharePointGraphServices.GetCurrentUser(authResult.AccessToken);
                     if(sp_user == null)

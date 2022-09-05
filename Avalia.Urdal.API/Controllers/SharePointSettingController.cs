@@ -186,7 +186,7 @@ namespace Avalia.Urdal.API.Controllers
                     string scopes = _graphAPIConfiguration.Scopes;
                     string url = _graphAPIConfiguration.MSTokenCreationUrl;
 
-                    var authResult = GraphTokenHelper.GetAccessTokenWithRefreshToken(url, clientId, secretKey, currentUserTokenObj.RefreshToken, callBackUrl, scopes);
+                    var authResult = await GraphTokenHelper.GetAccessTokenWithRefreshToken(url, clientId, secretKey, currentUserTokenObj.RefreshToken, callBackUrl, scopes);
                     if (authResult != null && !string.IsNullOrEmpty(authResult.AccessToken))
                     {
 

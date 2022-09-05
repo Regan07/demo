@@ -360,8 +360,8 @@ namespace Avalia.Urdal.API.Services
         private async Task<IEnumerable<HoursInDetail>> FilterHours(UniMicroReportFilter filter)
         {
             IEnumerable<HoursInDetail> hours = Enumerable.Empty<HoursInDetail>();
-            var paramStart = filter.Start != null ? CommonHelper.GetSQLDateTime((DateTime)filter.Start) : CommonHelper.GetSQLDateTime(DateTime.Now.AddYears(-20));//take last 20 years if date is null
-            var paramEnd = filter.End != null ? CommonHelper.GetSQLDateTime((DateTime)filter.End) : CommonHelper.GetSQLDateTime(DateTime.Now.AddYears(1));//add 1 year if date is null
+            var paramStart = filter.Start != DateTime.MinValue ? CommonHelper.GetSQLDateTime((DateTime)filter.Start) : CommonHelper.GetSQLDateTime(DateTime.Now.AddYears(-20));//take last 20 years if date is null
+            var paramEnd = filter.End != DateTime.MinValue ? CommonHelper.GetSQLDateTime((DateTime)filter.End) : CommonHelper.GetSQLDateTime(DateTime.Now.AddYears(1));//add 1 year if date is null
 
             DynamicParameters parameters = new DynamicParameters();
             parameters.Add("@type", Constants.HOUR_TYPE_WORKING);

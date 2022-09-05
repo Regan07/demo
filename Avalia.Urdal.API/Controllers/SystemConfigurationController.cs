@@ -55,7 +55,6 @@ namespace Avalia.Urdal.API.Controllers
             {
                 viewModel.NotUsingSharePoint = tenantObj.NotUsingSharePoint;
             }
-
             return viewModel;
         }
 
