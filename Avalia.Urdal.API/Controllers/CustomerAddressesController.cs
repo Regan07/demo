@@ -103,7 +103,8 @@ namespace Avalia.Urdal.API.Controllers
 
                 if (isDefaultOnExist != true && newObj.IsDefault == true)
                 {
-                    var customerObj = await _customersRepository.GetSingle(x => x.Id == newObj.Customer_Id);
+                    var customerObj = await _customersRepository.GetById(newObj.Customer_Id);
+
                     if (customerObj != null)
                     {
                         customerObj.Address = newObj.Address1;

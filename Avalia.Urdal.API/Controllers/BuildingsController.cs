@@ -258,7 +258,7 @@ namespace Avalia.Urdal.API.Controllers
             string address = obj.Address != null ? obj.Address.ToLower() : string.Empty;
             string zip = obj.Zip != null ? obj.Zip.ToLower() : string.Empty;
             string city = obj.City != null ? obj.City.ToLower() : string.Empty;
-            var buildingObj = _dBRepository.GetSingle(x => x.Id != obj.Id && x.Address != null &&
+            var buildingObj =  _dBRepository.GetSingle(x => x.Id != obj.Id && x.Address != null &&
                                     x.Zip != null && x.City != null && x.Address.ToLower() == address
                                     && x.Zip.ToLower() == zip && x.City.ToLower() == city);
             if(buildingObj != null)
