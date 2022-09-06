@@ -127,47 +127,5 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-
-        private async Task<string> MakePOSTORPUTRequest(string url, string authToken, object formData, bool isPut = false)
-        {
-            try
-            {
-                HttpClient httpClient = new HttpClient();
-                if (!string.IsNullOrEmpty(authToken))
-                {
-                    httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", $"{authToken}");
-                }
-
-                HttpResponseMessage response = new HttpResponseMessage();
-
-                var jsonData = JsonConvert.SerializeObject(formData);
-                StringContent content = new StringContent(jsonData, Encoding.UTF8, "application/json");
-
-                if (isPut)
-                {
-                    response = await httpClient.PutAsync(url, content);
-                } else
-                {
-                    response = await httpClient.PostAsync(url, content);
-                }
-                
-                return await response.Content.ReadAsStringAsync();
-            }
-            catch (WebException ex)
-            {
-                string errorMsg = ex.Message;
-                if (ex.Response != null)
-                {
-                    var resp = new StreamReader(ex.Response.GetResponseStream()).ReadToEnd();
-                    if (!string.IsNullOrEmpty(resp))
-                    {
-                        errorMsg = resp;
-                    }
-                }
-                throw new Exception("Api error: " + errorMsg);
-            }
-
-
-        }
     }
 }
