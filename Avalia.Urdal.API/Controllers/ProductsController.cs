@@ -74,14 +74,14 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("check_is_product_number_available")]
-        public bool checkProductNumberIsUsed(
+        public async Task<bool> checkProductNumberIsUsed(
             [FromServices] IPowerOfficeServices powerOfficeServices,
             string productnumber)
         {
             var _enabledIntegrations = _configuration.GetSection("EnabledIntegrations").Get<List<string>>();
             if(_enabledIntegrations != null && _enabledIntegrations.Contains(Integrations.POWEROFFICE))
             {
-                var result = powerOfficeServices.checkProductNumberExist(productnumber);
+                var result = await powerOfficeServices.checkProductNumberExist(productnumber);
                 return result;
             }
             else

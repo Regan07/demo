@@ -96,7 +96,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("get_supplier_invoice_preview/{tripletex_id}")]
-        public ActionResult<InvoicePreviewModal> GetInvoicePreview(int tripletex_id,
+        public async Task<ActionResult<InvoicePreviewModal>> GetInvoicePreview(int tripletex_id,
             [FromServices] IAuthServices authServices,
             [FromServices] ITripletexServices tripletexServices)
         {
@@ -112,7 +112,7 @@ namespace Avalia.Urdal.API.Controllers
             }
             filePath = filePath + $"supplierInvoice_{tripletex_id}.pdf";
 
-            var outputfile = tripletexServices.DownloadSupplierInoicePdf(filePath, tripletex_id);
+            var outputfile = await tripletexServices.DownloadSupplierInoicePdf(filePath, tripletex_id);
 
             InvoicePreviewModal invoicePreviewModal = new InvoicePreviewModal();
             invoicePreviewModal.Domain = domain;
