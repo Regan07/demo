@@ -31,17 +31,20 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("get_message/{phonenumber}")]
-        public ActionResult<List<SmsViewModel>> GetMessage(string phonenumber)
+        public async Task<List<SmsViewModel>> GetMessage(string phonenumber)
         {
             // Return all messages from twilio depends on given number
-            return _smsServices.GetMessages(phonenumber);
+            return await _smsServices.GetMessages(phonenumber);
         }
 
         [HttpPost]
         [Route("send_sms")]
-        public ActionResult SendSms(SmsSendModel model)
+        public async Task<ActionResult> SendSms(SmsSendModel model)
         {
-            return Ok(_smsServices.SendMessage(model));
+            var result = await _smsServices.SendMessage(model);
+            if (string.IsNullOrEmpty(result.Status)) return StatusCode(500, "Failed");
+            return Ok(result);
+
         }
     }
 }

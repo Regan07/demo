@@ -6,7 +6,10 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Net;
+using System.Net.Http;
+using System.Net.Http.Headers;
 using System.Text;
+using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -18,12 +21,12 @@ namespace Avalia.Urdal.API.Services
             _clickSendConfiguration = clickSendConfiguration;
         }
 
-        public List<SmsViewModel> GetMessages(string phonenumber)
+        public async Task<List<SmsViewModel>> GetMessages(string phonenumber)
         {
             List<SmsViewModel> messages = new List<SmsViewModel>();
             var authToken = getAuthToken();
             string url = "https://rest.clicksend.com/v3/sms/history?date_from=&date_to=";
-            var messagesResponse = MakeGETRequest(url, authToken);
+            var messagesResponse = await MakeAPIRequest("GET", url, authToken, null);
             var messageResult = JsonConvert.DeserializeObject<ClickSendMessageListResponse>(messagesResponse);
             if (messageResult != null && messageResult.data != null && messageResult.data.data != null)
             {
@@ -59,7 +62,7 @@ namespace Avalia.Urdal.API.Services
             return smsView;
         }
 
-        public SmsViewModel SendMessage(SmsSendModel model)
+        public async Task<SmsViewModel> SendMessage(SmsSendModel model)
         {
             SmsViewModel smsView = new SmsViewModel();
             string url = "https://rest.clicksend.com/v3/sms/send";
@@ -71,7 +74,7 @@ namespace Avalia.Urdal.API.Services
             composeSms.from = "Digitool";
             var messages = new ClickSendComposeSmsArray();
             messages.messages = new List<ClickSendComposeSms> { composeSms };
-            var response = MakePOSTORPUTRequest(url, authToken, messages);
+            var response = await MakeAPIRequest("POST", url, authToken, messages);
             var result = JsonConvert.DeserializeObject<ClickSendMessageSentResponse>(response);
             if (result != null && result.data != null && result.data.messages != null && result.data.messages.Count > 0)
             {
@@ -90,68 +93,65 @@ namespace Avalia.Urdal.API.Services
             return CommonHelper.Base64Encode($"{_clickSendConfiguration.UserName}:{_clickSendConfiguration.Password}");
         }
 
-        private string MakeGETRequest(string url, string authToken)
+        private async Task<string> MakeAPIRequest(string method, string url, string accessToken, object formData)
         {
             try
             {
-                HttpWebRequest request = (HttpWebRequest)WebRequest.Create(url);
-                if (!string.IsNullOrEmpty(authToken))
+                HttpClient httpClient = new HttpClient();
+                httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", $"{accessToken}");
+
+                HttpResponseMessage response = new HttpResponseMessage();
+                var jsonData = JsonConvert.SerializeObject(formData);
+                StringContent content = new StringContent(jsonData, Encoding.UTF8, "application/json");
+
+                switch (method)
                 {
-                    request.Headers.Add("Authorization", $"Basic {authToken}");
+                    case "GET":
+                        response = await httpClient.GetAsync(url);
+                        break;
+                    case "POST":
+                        response = await httpClient.PostAsync(url, content);
+                        break;
+                    case "PUT":
+                        response = await httpClient.PutAsync(url, content);
+                        break;
+                    case "DELETE":
+                        await httpClient.DeleteAsync(url);
+                        break;
                 }
-                using (HttpWebResponse response = (HttpWebResponse)request.GetResponse())
-                using (Stream stream = response.GetResponseStream())
-                using (StreamReader reader = new StreamReader(stream))
-                {
-                    return reader.ReadToEnd();
-                }
+                return await response.Content.ReadAsStringAsync();
             }
             catch (WebException ex)
             {
-                string errorMsg = ex.Message;
-                if (ex.Response != null)
-                {
-                    var resp = new StreamReader(ex.Response.GetResponseStream()).ReadToEnd();
-                    if (!string.IsNullOrEmpty(resp))
-                    {
-                        errorMsg = resp;
-                    }
-                }
-
-                throw new Exception("Api error: " + errorMsg);
+                throw new Exception("Api error: " + ex.ToString() + "  Error Message: " + ex.Message);
             }
         }
 
-        private string MakePOSTORPUTRequest(string url, string authToken, object formData, bool isPut = false)
+
+        private async Task<string> MakePOSTORPUTRequest(string url, string authToken, object formData, bool isPut = false)
         {
             try
             {
-                var request = (HttpWebRequest)WebRequest.Create(url);
-
-                string formDataStr = JsonConvert.SerializeObject(formData);
-                var data = Encoding.ASCII.GetBytes(formDataStr);
-
-                request.Method = "POST";
-                if (isPut)
-                {
-                    request.Method = "PUT";
-                }
-                request.ContentType = "application/json";
-                request.ContentLength = data.Length;
+                HttpClient httpClient = new HttpClient();
                 if (!string.IsNullOrEmpty(authToken))
                 {
-                    request.Headers.Add("Authorization", $"Basic {authToken}");
+                    httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", $"{authToken}");
                 }
 
-                using (var stream = request.GetRequestStream())
+                HttpResponseMessage response = new HttpResponseMessage();
+
+                var jsonData = JsonConvert.SerializeObject(formData);
+                StringContent content = new StringContent(jsonData, Encoding.UTF8, "application/json");
+
+                if (isPut)
                 {
-                    stream.Write(data, 0, data.Length);
+                    response = await httpClient.PutAsync(url, content);
+                } else
+                {
+                    response = await httpClient.PostAsync(url, content);
                 }
-
-                var response = (HttpWebResponse)request.GetResponse();
-
-                var responseString = new StreamReader(response.GetResponseStream()).ReadToEnd();
-                return responseString;
+                
+                return await response.Content.ReadAsStringAsync();
             }
             catch (WebException ex)
             {
