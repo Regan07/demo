@@ -306,7 +306,7 @@ namespace Avalia.Urdal.API.Controllers
                     throw new Exception("Customer is in use!");
                 }
 
-                _syncForIntegrations.On_CustomerDelete(obj);
+                await _syncForIntegrations.On_CustomerDelete(obj);
                 return await _dBRepository.Delete(obj);
             }
             else
@@ -330,7 +330,7 @@ namespace Avalia.Urdal.API.Controllers
                     }
                     await _dBRepository.Delete(obj);
                 }
-                _syncForIntegrations.On_CustomerDelete(customers.ToList());
+                await _syncForIntegrations.On_CustomerDelete(customers.ToList());
                 return true;
             }
             else

@@ -200,7 +200,7 @@ namespace Avalia.Urdal.API.Services
 
                 if (_enabledIntegrations.Contains(Integrations.POWEROFFICE))
                 {
-                    _powerOfficeServices.UpdateCustomer(customer);
+                    await _powerOfficeServices.UpdateCustomer(customer);
                 }
             }
 
@@ -304,7 +304,7 @@ namespace Avalia.Urdal.API.Services
             var _enabledIntegrations = await getEnabledIntegrations();
             if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
             {
-                _tripletexServices.DeleteProject(project);
+                await _tripletexServices.DeleteProject(project);
             }
 
             if (_enabledIntegrations.Contains(Integrations.POWEROFFICE))
@@ -379,7 +379,7 @@ namespace Avalia.Urdal.API.Services
 
             if (_enabledIntegrations.Contains(Integrations.POWEROFFICE))
             {
-                _powerOfficeServices.DeleteContactPerson(contact);
+                await _powerOfficeServices.DeleteContactPerson(contact);
             }
             return contact;
         }
@@ -486,7 +486,7 @@ namespace Avalia.Urdal.API.Services
 
             if (_enabledIntegrations.Contains(Integrations.POWEROFFICE))
             {
-                _powerOfficeServices.DeleteProduct(product);
+                await _powerOfficeServices.DeleteProduct(product);
             }
 
             if (_enabledIntegrations.Contains(Integrations.POWEROFFICE))
@@ -510,7 +510,7 @@ namespace Avalia.Urdal.API.Services
 
             if (_enabledIntegrations.Contains(Integrations.POWEROFFICE))
             {
-                _powerOfficeServices.DeleteProducts(products);
+                await _powerOfficeServices.DeleteProducts(products);
             }
 
             if (_enabledIntegrations.Contains(Integrations.POWEROFFICE))
