@@ -76,6 +76,7 @@ namespace Avalia.Urdal.API.Models
 
     public class UniMicroCustomerModel
     {
+        public int ID { get; set; }
         public int CustomerNumber { get; set; }
         public string OrgNumber { get; set; }
         public bool IsPrivate { get; set; }
