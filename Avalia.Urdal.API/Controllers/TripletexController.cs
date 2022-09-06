@@ -415,9 +415,9 @@ namespace Avalia.Urdal.API.Controllers
         [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
         [HttpGet]
         [Route("get_employees")]
-        public ActionResult<List<TripletexEmployee>> GetEmployees([FromServices] ITripletexServices _tripletexServices)
+        public async Task<ActionResult<List<TripletexEmployee>>> GetEmployees([FromServices] ITripletexServices _tripletexServices)
         {
-            return _tripletexServices.GetTripletexEmployees();
+            return await _tripletexServices.GetTripletexEmployees();
         }
 
     }
