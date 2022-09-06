@@ -112,7 +112,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 await _dBRepository.Delete(obj);
 
-                _syncForIntegrations.On_ContactDelete(obj);
+                await _syncForIntegrations.On_ContactDelete(obj);
 
                 return true;
             }
@@ -134,7 +134,7 @@ namespace Avalia.Urdal.API.Controllers
                     foreach (var contact in contacts)
                     {
                         await _dBRepository.Delete(contact);
-                        _syncForIntegrations.On_ContactDelete(contact);
+                        await _syncForIntegrations.On_ContactDelete(contact);
                     }
                    
                     return true;

@@ -1655,7 +1655,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 await _dBRepository.Delete(obj);
 
-                _syncForIntegrations.On_OrderDelete(obj);
+                await _syncForIntegrations.On_OrderDelete(obj);
 
                 //delete relation
                 await orderEquipmentRepo.DeleteMultiple(x => x.Order_Id == obj.Id);
@@ -1681,7 +1681,7 @@ namespace Avalia.Urdal.API.Controllers
                     //delete relation
                     await orderEquipmentRepo.DeleteMultiple(x => x.Order_Id == obj.Id);
 
-                    _syncForIntegrations.On_OrderDelete(obj);
+                    await _syncForIntegrations.On_OrderDelete(obj);
 
                     await _dBRepository.Delete(obj);
                 }

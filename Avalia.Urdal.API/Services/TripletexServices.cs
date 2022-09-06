@@ -438,7 +438,7 @@ namespace Avalia.Urdal.API.Services
             {
                 foreach (var item in customer)
                 {
-                    SyncCustomerFromTripletex(item);
+                    await SyncCustomerFromTripletex(item);
                     //Thread.Sleep(2000);
                 }
             }
@@ -458,7 +458,7 @@ namespace Avalia.Urdal.API.Services
             {
                 foreach (var item in customer)
                 {
-                    SyncCustomerFromTripletex(item);
+                    await SyncCustomerFromTripletex(item);
                     //Thread.Sleep(2000);
                 }
             }
@@ -527,7 +527,7 @@ namespace Avalia.Urdal.API.Services
             {
                 customerObj = await _customerRepository.Add(customerObj);
 
-                CreateMainAddressAndFacilityAddress(customerObj);
+                await CreateMainAddressAndFacilityAddress(customerObj);
 
                 //sync the addresses
                 if (tripletexObj.physicalAddress != null)
@@ -998,7 +998,7 @@ namespace Avalia.Urdal.API.Services
             {
                 foreach (var item in products)
                 {
-                    SyncProductFromTripletex(item, allCustomers.ToList());
+                    await SyncProductFromTripletex(item, allCustomers.ToList());
                 }
             }
         }
@@ -1012,7 +1012,7 @@ namespace Avalia.Urdal.API.Services
             {
                 foreach (var item in values)
                 {
-                    SyncUnitsFromTripletex(item);
+                    await SyncUnitsFromTripletex(item);
                 }
             }
         }
@@ -1339,7 +1339,7 @@ namespace Avalia.Urdal.API.Services
                 // if product number or name different then update the order materials
                 if (productNumber != productObj.Number || productName != productObj.Name)
                 {
-                    updateOrderMaterialsProducts(productObj, productNumber, productName);
+                    await updateOrderMaterialsProducts(productObj, productNumber, productName);
                 }
             }
         }
@@ -1681,7 +1681,7 @@ namespace Avalia.Urdal.API.Services
                     {
                         if (!item.isClosed)
                         {
-                            SyncOrderFromTripletex(item);
+                            await SyncOrderFromTripletex(item);
                         }
                     }
                     catch (Exception ex)

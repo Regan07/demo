@@ -92,7 +92,7 @@ namespace Avalia.Urdal.API.Controllers
             obj.Order_Index = Int32.MaxValue;
             var newObj = await _dBRepository.Add(obj);
 
-            _syncForIntegrations.SyncOrderProducts(newObj.Order_Id, new List<OrderOverview> { newObj });
+            await _syncForIntegrations.SyncOrderProducts(newObj.Order_Id, new List<OrderOverview> { newObj });
 
             _orderOverviewServices.SetOrderIndexForNewRows(newObj);
 
@@ -179,7 +179,7 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
             }
-            _syncForIntegrations.SyncOrderProducts(order_id, items);
+            await _syncForIntegrations.SyncOrderProducts(order_id, items);
             return result;
         }
 
