@@ -109,7 +109,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("send_reset_password_link/{id}")]
         public async Task<ActionResult<bool>> SendResetPasswordLink(int id)//user id
         {
-            var userObj = await _dBRepository.GetSingle(x => x.Id == id);
+            var userObj = await _dBRepository.GetById(id);
             if (userObj != null)
             {
                 var otp = CommonHelper.GenerateCode();

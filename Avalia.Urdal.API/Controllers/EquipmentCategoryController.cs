@@ -37,7 +37,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet("{id}")]
         public async Task<ActionResult<EquipmentCategory>> Get(int id)
         {
-            var obj = await _commonManipulations.GetSingle(x => x.Id == id);
+            var obj = await _commonManipulations.GetById(id);
             if (obj != null)
             {
                 return obj;
@@ -67,7 +67,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPut("{id}")]
         public async Task<ActionResult<EquipmentCategory>> Put(int id, [FromBody] Dictionary<string, object> parameters)
         {
-            var obj = await _commonManipulations.GetSingle(x => x.Id == id);
+            var obj = await _commonManipulations.GetById(id);
             if (obj != null)
             {
                 var newObj = await _commonManipulations.Update(obj, parameters);
@@ -83,7 +83,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpDelete("{id}")]
         public async Task<ActionResult<bool>> Delete(int id)
         {
-            var obj = await _commonManipulations.GetSingle(x => x.Id == id);
+            var obj = await _commonManipulations.GetById(id);
             if (obj != null)
             {
                 return await _commonManipulations.Delete(obj);

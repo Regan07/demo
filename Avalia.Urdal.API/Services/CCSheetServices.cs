@@ -100,7 +100,7 @@ namespace Avalia.Urdal.API.Services
         public async Task<CCSheetWrapper> GetSheetStocks(int sheetId)
         {
             CCSheetWrapper wrapper = new CCSheetWrapper();
-            var sheetObj = await _cCSheetManipulations.GetSingle(x => x.Id == sheetId);
+            var sheetObj = await _cCSheetManipulations.GetById(sheetId);
             if (sheetObj != null)
             {
                 wrapper.Id = sheetObj.Id;
@@ -113,10 +113,10 @@ namespace Avalia.Urdal.API.Services
 
                 if (sheetObj.ModifiedBy != null)
                 {
-                    wrapper.ModifiedBy = await _userManipulations.GetSingle(x => x.Id == sheetObj.ModifiedBy);
+                    wrapper.ModifiedBy = await _userManipulations.GetById((int)sheetObj.ModifiedBy);
                 }
 
-                var warehouseObj = await _warehouseManipulations.GetSingle(x => x.Id == sheetObj.WarehouseId);
+                var warehouseObj = await _warehouseManipulations.GetById(sheetObj.WarehouseId);
                 if (warehouseObj != null)
                 {
                     wrapper.WarehouseName = warehouseObj.Name;
@@ -188,7 +188,7 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<bool> SaveCCSheet(CCSheetSaveModel model, string status, bool increaseEditCount)
         {
-            var sheetObj = await _cCSheetManipulations.GetSingle(x => x.Id == model.SheetId);
+            var sheetObj = await _cCSheetManipulations.GetById(model.SheetId);
             if (sheetObj != null && model != null && model.Stocks != null)
             {
                 sheetObj.Status = status;
@@ -241,10 +241,10 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<CCSheetItem> AddNew(CCSheetItem item)
         {
-            var sheetObj = await _cCSheetManipulations.GetSingle(x => x.Id == item.CCSheetId);
+            var sheetObj = await _cCSheetManipulations.GetById(item.CCSheetId);
             if (sheetObj != null && item.ProductId != 0 && item.LocationId != 0)
             {
-                var productObj = await _productManipulations.GetSingle(x => x.Id == item.ProductId);
+                var productObj = await _productManipulations.GetById(item.ProductId);
                 if (productObj != null)
                 {
                     item.SalesPrice = productObj.CostPrice;

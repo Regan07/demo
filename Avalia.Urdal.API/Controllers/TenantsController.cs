@@ -62,7 +62,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<TenantViewModel>> Get(int id)
         {
             makeSureSuperAdmin();
-            var obj = await _dBRepository.GetSingle(x => x.Id == id);
+            var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
                 IDBRepository<EnabledIntegration> enabledIntegrationRepo = new DBRepository<EnabledIntegration>(_configuration, obj.DBName);
@@ -108,7 +108,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             makeSureSuperAdmin();
             var tenant = _mapper.Map<Tenant>(model);
-            var obj = await _dBRepository.GetSingle(x => x.Id == id);
+            var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
                 obj.Name = tenant.Name;
@@ -180,7 +180,7 @@ namespace Avalia.Urdal.API.Controllers
             if (model.SystemConfiguration != null)
             {
                 IDBRepository<SystemConfiguration> systemConfigRepo = new DBRepository<SystemConfiguration>(_configuration, dbName);
-                var existingObj = systemConfigRepo.GetSingle(x => x.Id != 0);
+                var existingObj = await systemConfigRepo.GetSingle(x => x.Id != 0);
                 if (existingObj == null)
                 {
                     await systemConfigRepo.Add(model.SystemConfiguration);
@@ -197,7 +197,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<bool>> Delete(int id)
         {
             makeSureSuperAdmin();
-            var obj = await _dBRepository.GetSingle(x => x.Id == id);
+            var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
                 return await _dBRepository.Delete(obj);

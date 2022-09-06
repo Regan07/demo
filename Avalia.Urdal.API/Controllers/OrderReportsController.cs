@@ -92,11 +92,11 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<OrderConfirmationReportInfo>> GetConfirmationReportInfo(int order_id)
         {
             OrderConfirmationReportInfo reportInfo = new OrderConfirmationReportInfo();
-            var orderObj = await _ordersRepository.GetSingle(x => x.Id == order_id);
+            var orderObj = await _ordersRepository.GetById(order_id);
             if(orderObj != null)
             {
                 reportInfo.Order = orderObj;
-                var customerObj = await _customersRepository.GetSingle(x => x.Id == orderObj.CustomerId);
+                var customerObj = await _customersRepository.GetById(orderObj.CustomerId);
                 if(customerObj != null)
                 {
                     reportInfo.Customer = customerObj;
@@ -117,11 +117,11 @@ namespace Avalia.Urdal.API.Controllers
                     Customer invoiceTo = null;
                     if(customerObj.Company_Id != null && customerObj.Company_Id != 0)
                     {
-                        invoiceTo = await _customersRepository.GetSingle(x => x.Id == customerObj.Company_Id);
+                        invoiceTo = await _customersRepository.GetById((int)customerObj.Company_Id);
                     }
                     else
                     {
-                        invoiceTo = await _customersRepository.GetSingle(x => x.Id == orderObj.CustomerId);
+                        invoiceTo = await _customersRepository.GetById(orderObj.CustomerId);
                     }
                     if(invoiceTo != null)
                     {
@@ -144,7 +144,7 @@ namespace Avalia.Urdal.API.Controllers
 
                 if(orderObj.ProjectLead_Id != null)
                 {
-                    var projectlead = await _usersRepository.GetSingle(x => x.Id == orderObj.ProjectLead_Id);
+                    var projectlead = await _usersRepository.GetById((int)orderObj.ProjectLead_Id);
                     if(projectlead != null)
                     {
                         reportInfo.ProjectLeader = projectlead;
@@ -153,14 +153,13 @@ namespace Avalia.Urdal.API.Controllers
 
                 if (orderObj.UserWhoChangedToControlled != null)
                 {
-                    var UserWhoChangedToControlled = await _usersRepository.GetSingle(x => x.Id == orderObj.UserWhoChangedToControlled);
+                    var UserWhoChangedToControlled = await _usersRepository.GetById((int)orderObj.UserWhoChangedToControlled);
                     if (UserWhoChangedToControlled != null)
                     {
                         reportInfo.UserWhoChangedToControlled = UserWhoChangedToControlled;
                     }
                 }
-
-                var contactObj = await _contactsRepository.GetSingle(x => x.Id == orderObj.Contact_Id);
+                var contactObj = await _contactsRepository.GetById((int)orderObj.Contact_Id);
                 if(contactObj != null)
                 {
                     reportInfo.Contact = contactObj;
@@ -175,7 +174,7 @@ namespace Avalia.Urdal.API.Controllers
                     reportInfo.Order_Buildings = orderBuildings.ToList();
                 }
 
-                var orderType = await _orderTypesRepository.GetSingle(x => x.Id == orderObj.Type_Id);
+                var orderType = await _orderTypesRepository.GetById((int)orderObj.Type_Id);
                 if(orderType != null)
                 {
                     reportInfo.Order_Type = orderType;

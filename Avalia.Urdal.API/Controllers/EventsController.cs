@@ -77,7 +77,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet("{id}")]
         public async Task<ActionResult<Event>> Get(int id)
         {
-            var obj = await _dBRepository.GetSingle(x => x.Id == id);
+            var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
                 return obj;
@@ -150,7 +150,7 @@ namespace Avalia.Urdal.API.Controllers
                 if (requestModel.FileType == "pdf_with_attachment")
                 {
                     string firstFilePath = GeneratePdfReport(requestModel.PdfContent.Content);
-                    var eventObj = await _dBRepository.GetSingle(x => x.Id == requestModel.Ids[0]);
+                    var eventObj = await _dBRepository.GetById(requestModel.Ids[0]);
                     var outputPath = await deviationServices.CreateReport(eventObj, firstFilePath);
                     return Path.GetFileName(outputPath);
                 }
@@ -264,7 +264,7 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     if (notificationObj.SendReminderToResponsible != null && (bool)notificationObj.SendReminderToResponsible && (newObj.Responsible != null || newObj.Responsible != 0))
                     {
-                        var userObj = await userRepository.GetSingle(x => x.Id == newObj.Responsible);
+                        var userObj = await userRepository.GetById((int)newObj.Responsible);
                         if (userObj != null && !string.IsNullOrEmpty(userObj.Email))
                         {
                             var subject = "New Event Registered";
@@ -305,7 +305,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             try
             {
-                var obj = await _dBRepository.GetSingle(x => x.Id == id);
+                var obj = await _dBRepository.GetById(id);
                 if (obj != null)
                 {
 
@@ -345,7 +345,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpDelete("{id}")]
         public async Task<ActionResult<bool>> Delete(int id)
         {
-            var obj = await _dBRepository.GetSingle(x => x.Id == id);
+            var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
                 return await _dBRepository.Delete(obj);
@@ -364,7 +364,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             //bool _result = false;
                 string filePath = string.Empty;
-            var _event = await _dBRepository.GetSingle(x => x.Id == request.id);
+            var _event = await _dBRepository.GetById(request.id);
             if (_event != null)
             {
                     

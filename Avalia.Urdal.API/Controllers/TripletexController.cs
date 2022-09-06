@@ -224,7 +224,7 @@ namespace Avalia.Urdal.API.Controllers
 
             if (item.customer != null)
             {
-                var customerObj = _customerRepository.GetSingle(x => x.Tripletex_Id != null && x.Tripletex_Id == item.customer.id.ToString());
+                var customerObj = await _customerRepository.GetSingle(x => x.Tripletex_Id != null && x.Tripletex_Id == item.customer.id.ToString());
                 if (customerObj != null)
                 {
                     project.Customer_Id = customerObj.Id;
@@ -239,7 +239,7 @@ namespace Avalia.Urdal.API.Controllers
 
             if (item.contact != null)
             {
-                var contactObj = _contactRepository.GetSingle(x => x.Tripletex_Id != null && x.Tripletex_Id == item.contact.id.ToString());
+                var contactObj = await _contactRepository.GetSingle(x => x.Tripletex_Id != null && x.Tripletex_Id == item.contact.id.ToString());
                 if (contactObj != null)
                 {
                     project.Contact_Id = contactObj.Id;
@@ -248,7 +248,7 @@ namespace Avalia.Urdal.API.Controllers
 
             if (item.projectManager != null)
             {
-                var userObj = _usersRepository.GetSingle(x => x.Tripletex_Id != null && x.Tripletex_Id == item.projectManager.id.ToString());
+                var userObj = await _usersRepository.GetSingle(x => x.Tripletex_Id != null && x.Tripletex_Id == item.projectManager.id.ToString());
                 if (userObj != null)
                 {
                     project.ProjectLead_Id = userObj.Id;

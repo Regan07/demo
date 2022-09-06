@@ -69,7 +69,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<Hour> hoursRepository,
             int order_id)
         {
-            var orderObj = await ordersRepository.GetSingle(x => x.Id == order_id);
+            var orderObj = await ordersRepository.GetById(order_id);
             
             List<int> orderUsers = new List<int>();
             if (!_authServices.IsAdmin() && orderObj != null && orderObj.ProjectLead_Id != _authServices.GetUserId())
@@ -200,7 +200,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet("{id}")]
         public async Task<ActionResult<User>> Get(int id)
         {
-            var obj = await _commonManipulations.GetSingle(x => x.Id == id);
+            var obj = await _commonManipulations.GetById(id);
             if (obj != null)
             {
                 //Create folder if not created 
@@ -219,7 +219,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<User>> GetCurrentUser()
         {
             var id = _authServices.GetUserId();
-            var obj =  await _commonManipulations.GetSingle(x => x.Id == id);
+            var obj =  await _commonManipulations.GetById(id);
             if (obj != null)
             {
                 return obj;
@@ -289,7 +289,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("send_reset_password_link/{id}")]
         public async Task<ActionResult<bool>> SendResetPasswordLink(int id)//user id
         {
-            var userObj = await _commonManipulations.GetSingle(x => x.Id == id);
+            var userObj = await _commonManipulations.GetById(id);
             if(userObj != null)
             {
                 var otp = CommonHelper.GenerateCode();
@@ -382,7 +382,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPut("{id}")]
         public async Task<ActionResult<User>> Put(int id, [FromBody] Dictionary<string, object> parameters)
         {
-            var obj = await _commonManipulations.GetSingle(x => x.Id == id);
+            var obj = await _commonManipulations.GetById(id);
             if (obj != null)
             {
                  await _commonManipulations.Update(obj, parameters);
@@ -401,7 +401,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpDelete("{id}")]
         public async Task<ActionResult<bool>> Delete(int id)
         {
-            var obj = await _commonManipulations.GetSingle(x => x.Id == id);
+            var obj = await _commonManipulations.GetById(id);
             if (obj != null)
             {
                 return await _commonManipulations.Delete(obj);

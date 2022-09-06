@@ -55,7 +55,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet("{id}")]
         public async Task<ActionResult<Expertise>> Get(int id)
         {
-            var obj = await _dBRepository.GetSingle(x => x.Id == id);
+            var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
                 return obj;
@@ -91,7 +91,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<Expertise>> Put(int id, [FromServices] IAuthServices authServices,
                  [FromBody] Dictionary<string, object> parameters)
         {
-            var obj = await _dBRepository.GetSingle(x => x.Id == id);
+            var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
                 string oldTitle = obj.Title;
@@ -117,7 +117,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpDelete("{id}")]
         public async Task<ActionResult<bool>> Delete(int id)
         {
-            var obj = await _dBRepository.GetSingle(x => x.Id == id);
+            var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
                 return await _dBRepository.Delete(obj);

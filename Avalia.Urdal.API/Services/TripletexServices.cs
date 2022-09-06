@@ -951,7 +951,7 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
-            var customerObj = await _customerRepository.GetSingle(x => x.Id == contact.Customer_Id);
+            var customerObj = await _customerRepository.GetById(contact.Customer_Id);
             if (customerObj != null && !string.IsNullOrEmpty(customerObj.Tripletex_Id) && !string.IsNullOrEmpty(customerObj.Tripletex_Url))
             {
                 int customerId = 0;
@@ -1176,7 +1176,7 @@ namespace Avalia.Urdal.API.Services
             tripletexProduct.ean = product.Barcode;
             //tripletexProduct.isStockItem = product.StockItem ?? false;
             string unit = string.Empty;
-            var unitObj = await _productUnitsRepository.GetSingle(x => x.Id == product.UnitId);
+            var unitObj = await _productUnitsRepository.GetById((int)product.UnitId);
             if (unitObj != null)
             {
                 unit = unitObj.Name;
@@ -1230,7 +1230,7 @@ namespace Avalia.Urdal.API.Services
 
             if (product.Supplier_Id != null)
             {
-                var supplierObj = await _customerRepository.GetSingle(x => x.Id == product.Supplier_Id);
+                var supplierObj = await _customerRepository.GetById((int)product.Supplier_Id);
                 int supplierTripletexId = 0;
                 if (supplierObj != null && !string.IsNullOrEmpty(supplierObj.Tripletex_Id) && int.TryParse(supplierObj.Tripletex_Id, out supplierTripletexId))
                 {
@@ -1953,7 +1953,7 @@ namespace Avalia.Urdal.API.Services
             }
             else if (invoice.Type == Constants.INVOICE_TYPE_CREDITNOTE)
             {
-                var respectiveInvoiceObj = await _invoicesRepository.GetSingle(x => x.Id == invoice.Invoice_Ref);
+                var respectiveInvoiceObj = await _invoicesRepository.GetById((int)invoice.Invoice_Ref);
                 if (respectiveInvoiceObj != null)
                 {
                     string date = invoice.Invoice_Date.Value.ToString(_tripletexDateFormat);

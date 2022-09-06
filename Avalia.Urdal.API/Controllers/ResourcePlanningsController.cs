@@ -561,7 +561,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("delete")]
         public async Task<ActionResult<bool>> Delete(ResourcePlanningViewModel model)
         {
-            var obj = await _dBRepository.GetSingle(x => x.Id == model.Id);
+            var obj = await _dBRepository.GetById(model.Id);
 
             if (obj == null)
             {

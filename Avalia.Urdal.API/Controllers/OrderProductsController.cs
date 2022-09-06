@@ -73,7 +73,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet("{id}")]
         public async Task<ActionResult<OrderProduct>> Get(int id)
         {
-            var obj = await _dBRepository.GetSingle(x => x.Id == id);
+            var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
                 return obj;
@@ -128,7 +128,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices]IOrderOverviewServices orderOverviewServices,
             int id, OrderProduct orderProduct)
         {
-            var obj = await _dBRepository.GetSingle(x => x.Id == id);
+            var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
                 orderProduct.Id = obj.Id;
@@ -163,12 +163,12 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     list[i].OrderId = id;
                     list[i].UserId = _authServices.GetUserId();
-                    var productObj = await _productRepository.GetSingle(x => x.Id == list[i].ProductId);
+                    var productObj = await _productRepository.GetById((int)list[i].ProductId);
                     if (productObj != null)
                     {
                         productIds.Add(productObj.Number);
                     }
-                    var orderObj = await _orderRepository.GetSingle(x => x.Id == list[i].OrderId);
+                    var orderObj = await _orderRepository.GetById(list[i].OrderId);
                     string sharePointId = orderObj?.SharePoint_Id ?? "";
                     shareCoBuilderIdPointId = orderObj?.CoBuilder_Folder_SharePoint_Id ?? "";
                     if (productObj != null && productObj.IsDatasheetIncluded != null
@@ -227,14 +227,14 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     /*list[i].OrderId = id;
                     list[i].UserId = _authServices.GetUserId();
-                    var productObj = _productRepository.GetSingle(x => x.Id == list[i].ProductId);
+                    var productObj = _productRepository.GetById(list[i].ProductId);
                     if (productObj != null)
                     {
                         productIds.Add(productObj.Number);
                     }
 
-                    string sharePointId = _orderRepository.GetSingle(x => x.Id == list[i].OrderId).SharePoint_Id ?? "";
-                    shareCoBuilderIdPointId = _orderRepository.GetSingle(x => x.Id == list[i].OrderId).CoBuilder_Folder_SharePoint_Id ?? "";
+                    string sharePointId = _orderRepository.GetById(list[i].OrderId).SharePoint_Id ?? "";
+                    shareCoBuilderIdPointId = _orderRepository.GetById(list[i].OrderId).CoBuilder_Folder_SharePoint_Id ?? "";
                     if (productObj != null && productObj.IsDatasheetIncluded != null
                         && (bool)productObj.IsDatasheetIncluded)
                     {
@@ -272,7 +272,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpDelete("{id}")]
         public async Task<ActionResult<bool>> Delete(int id)
         {
-            var obj = await _dBRepository.GetSingle(x => x.Id == id);
+            var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
                 await _dBRepository.Delete(obj);

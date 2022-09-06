@@ -120,7 +120,7 @@ namespace Avalia.Urdal.API.Services
             var invoices = await _invoicesRepository.GetMultiple(x => x.Order_Id == order_id);
             var orderProducts = await _orderProductsRepository.GetMultiple(x => x.OrderId == order_id);
             var units = await _unitsRepository.GetAll();
-            var order = await _ordersRepository.GetSingle(x => x.Id == order_id);
+            var order = await _ordersRepository.GetById(order_id);
             var systemConfig = await _systemConfigRepository.GetSingle(x => x.Id > 0);
             bool getHourCostFromEmployee = systemConfig != null ? systemConfig.Get_Hour_Cost_From_Employee : false;
 
@@ -128,12 +128,12 @@ namespace Avalia.Urdal.API.Services
             {
                 order = new Order();
             }
-            var customerObj = await _customersRepository.GetSingle(x => x.Id == order.CustomerId);
+            var customerObj = await _customersRepository.GetById((int)order.CustomerId);
             if (customerObj != null)
             {
                 if (customerObj.Company_Id != null)
                 {
-                    customerObj = await _customersRepository.GetSingle(x => x.Id == customerObj.Company_Id);
+                    customerObj = await _customersRepository.GetById((int)customerObj.Company_Id);
                 }
             }
             foreach (var item in orderProducts)
@@ -404,7 +404,7 @@ namespace Avalia.Urdal.API.Services
                     orderOverview.Supplier_InvoiceNumber = orderProduct.Supplier_InvoiceNumber;
                     orderOverview.Supplier_InvoiceId = orderProduct.Supplier_InvoiceId;
                     orderOverview.Entry_Type = Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT;
-                    var productObj = await _productsRepository.GetSingle(x => x.Id == orderProduct.ProductId);
+                    var productObj = await _productsRepository.GetById((int)orderProduct.ProductId);
                     //decimal productTax = 0;
                     if (productObj != null)
                     {
@@ -415,7 +415,7 @@ namespace Avalia.Urdal.API.Services
 
                        // productTax = productObj.Tax ?? 0;
 
-                        var unitObj = await _unitsRepository.GetSingle(x => x.Id == productObj.UnitId);
+                        var unitObj = await _unitsRepository.GetById((int)productObj.UnitId);
                         if (unitObj != null)
                         {
                             orderOverview.Unit_Id = unitObj.Id;
@@ -552,7 +552,7 @@ namespace Avalia.Urdal.API.Services
             {
                 foreach (var orderOverview in orderOverviews)
                 {
-                    var productObj = await _productsRepository.GetSingle(x => x.Id == orderOverview.Product_Id);
+                    var productObj = await _productsRepository.GetById((int)orderOverview.Product_Id);
                     decimal productTax = 0;
                     if (productObj != null) productTax = productObj.Tax ?? 0;
 
@@ -641,7 +641,7 @@ namespace Avalia.Urdal.API.Services
                 orderOverview.Order_Id = orderId;
                 orderOverview.Entry_Id = orderProduct.Id;
                 orderOverview.Entry_Type = entryType;
-                var productObj = await _productsRepository.GetSingle(x => x.Id == orderProduct.FillProductId);
+                var productObj = await _productsRepository.GetById((int)orderProduct.FillProductId);
                 decimal productTax = 0;
                 if (productObj != null)
                 {
@@ -652,13 +652,13 @@ namespace Avalia.Urdal.API.Services
                     orderOverview.Net_Price = productObj.CostPrice != null ? (decimal)productObj.CostPrice : 0;
                     productTax = productObj.Tax ?? 0;
 
-                    var unitObj = await _unitsRepository.GetSingle(x => x.Id == productObj.UnitId);
+                    var unitObj = await _unitsRepository.GetById((int)productObj.UnitId);
                     if (unitObj != null)
                     {
                         orderOverview.Unit_Id = unitObj.Id;
                     }
 
-                    var taxObj = await _productTaxRepository.GetSingle(x => x.Id == productObj.ProductTax_Id);
+                    var taxObj = await _productTaxRepository.GetById((int)productObj.ProductTax_Id);
                     if (taxObj != null)
                     {
                         orderOverview.Vat = (decimal)taxObj.Percentage;
@@ -854,7 +854,7 @@ namespace Avalia.Urdal.API.Services
                             orderOverview.Entry_Id = hour.Id;
                             orderOverview.Product_Id = hour.Work_Id;
                             orderOverview.Entry_Type = Constants.ORDER_OVERVIEW_ENTRY_TYPE_HOUR;
-                            var workTypeObj = await _workTypesRepository.GetSingle(x => x.Id == hour.Work_Id);
+                            var workTypeObj = await _workTypesRepository.GetById((int)hour.Work_Id);
                             if (workTypeObj == null)
                             {
                                 workTypeObj = new WorkType();
@@ -864,7 +864,7 @@ namespace Avalia.Urdal.API.Services
                             orderOverview.Description = workTypeObj.Name;
                             string comments = string.Empty;
                             string initial = string.Empty;
-                            var userObj = await _usersRepository.GetSingle(x => x.Id == hour.User_Id);
+                            var userObj = await _usersRepository.GetById((int)hour.User_Id);
                             if (userObj != null)
                             {
                                 initial = userObj.Initial;// CommonHelper.GetInitialFromName(userObj.Name);
@@ -981,7 +981,7 @@ namespace Avalia.Urdal.API.Services
         {
             if (invoiceItems != null && invoiceItems.Count > 0)
             {
-                var invoiceObj = await _invoicesRepository.GetSingle(x => x.Id == invoiceItems.FirstOrDefault().Invoice_Id);
+                var invoiceObj = await _invoicesRepository.GetById((int)invoiceItems.FirstOrDefault().Invoice_Id);
                 if (invoiceObj != null && invoiceObj.Type == Constants.INVOICE_TYPE_INVOICE
                     && invoiceObj.Is_Akonto != null && (bool)invoiceObj.Is_Akonto)
                 {
@@ -1053,17 +1053,17 @@ namespace Avalia.Urdal.API.Services
 
         private async Task<Customer> getInvoiceCustomer(int order_id)
         {
-            var order = await _ordersRepository.GetSingle(x => x.Id == order_id);
+            var order = await _ordersRepository.GetById(order_id);
             if (order == null)
             {
                 order = new Order();
             }
-            var customerObj = await _customersRepository.GetSingle(x => x.Id == order.CustomerId);
+            var customerObj = await _customersRepository.GetById((int)order.CustomerId);
             if (customerObj != null)
             {
                 if (customerObj.Company_Id != null)
                 {
-                    customerObj = await _customersRepository.GetSingle(x => x.Id == customerObj.Company_Id);
+                    customerObj = await _customersRepository.GetById((int)customerObj.Company_Id);
                 }
             }
             if (customerObj == null)
@@ -1388,7 +1388,7 @@ namespace Avalia.Urdal.API.Services
         public async void AddProductsToOrderFromEquipment(int equipmentId, int orderId, List<Product> allProducts, int userId, bool isFromEquipmentRental)
         {
             var equipmentProducts = await _equipmentProductsRepository.GetMultiple(x => x.Equipment_Id == equipmentId);
-            var orderObj = await _ordersRepository.GetSingle(x => x.Id == orderId);
+            var orderObj = await _ordersRepository.GetById(orderId);
             if (equipmentProducts != null && equipmentProducts.Count() > 0)
             {
                 List<OrderProduct> orderProducts = new List<OrderProduct>();
@@ -1417,7 +1417,7 @@ namespace Avalia.Urdal.API.Services
                             if (productObj.InsuranceRate != null && productObj.InsuranceRate > 0)
                             {
                                 // Check if customer isprivatecustomer
-                                var customerObj = await _customersRepository.GetSingle(x => x.Id == orderObj.CustomerId);
+                                var customerObj = await _customersRepository.GetById(orderObj.CustomerId);
                                 if (customerObj != null && customerObj.IsPrivateCustomer == true) {
                                     orderProduct.Price = productObj.SalesPrice + ((productObj.SalesPrice * (float)productObj.InsuranceRate) / 100);
                                 }

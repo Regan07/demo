@@ -80,7 +80,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet("{id}")]
         public async Task<ActionResult<OrderImage>> Get(int id)
         {
-            var obj = await _orderImage.GetSingle(x => x.Id == id);
+            var obj = await _orderImage.GetById(id);
             if (obj != null)
             {
                 return obj;
@@ -96,7 +96,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             try
             {
-                var obj = await _orderImage.GetSingle(x => x.Id == id);
+                var obj = await _orderImage.GetById(id);
                 if (obj != null)
                 {
                     obj.File_Name = ordImages.File_Name;
@@ -122,7 +122,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             try
             {
-                var obj = await _orderImage.GetSingle(x => x.Id == id);
+                var obj = await _orderImage.GetById(id);
                 if (obj != null)
                 {
                     if (await _orderImage.Delete(obj))
@@ -292,7 +292,7 @@ namespace Avalia.Urdal.API.Controllers
             try
             {
                 bool _result = false;
-                var ordImage = await _orderImage.GetSingle(x => x.Id == request.id);
+                var ordImage = await _orderImage.GetById(request.id);
                 if (ordImage != null)
                 {
 

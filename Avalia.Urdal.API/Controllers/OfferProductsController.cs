@@ -76,7 +76,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet("{id}")]
         public async Task<ActionResult<OfferProduct>> Get(int id)
         {
-            var obj = await _dBRepository.GetSingle(x => x.Id == id);
+            var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
                 return obj;
@@ -131,7 +131,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IOfferOrderOverviewService orderOverviewServices,
             int id, OfferProduct orderProduct)
         {
-            var obj = _dBRepository.GetSingle(x => x.Id == id);
+            var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
                 orderProduct.Id = obj.Id;
@@ -166,7 +166,7 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     list[i].OrderId = id;
                     list[i].UserId = _authServices.GetUserId();
-                    var productObj = await _productRepository.GetSingle(x => x.Id == list[i].ProductId);
+                    var productObj = await _productRepository.GetById((int)list[i].ProductId);
                     if (productObj != null)
                     {
                         productIds.Add(productObj.Number);
@@ -193,7 +193,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpDelete("{id}")]
         public async Task<ActionResult<bool>> Delete(int id)
         {
-            var obj = await _dBRepository.GetSingle(x => x.Id == id);
+            var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
                 await _dBRepository.Delete(obj);

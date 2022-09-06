@@ -73,7 +73,7 @@ namespace Avalia.Urdal.API.Controllers
                         equipmentForRentalObj.ProductInsuranceRate = productObj.InsuranceRate ?? 0;
 
                         var priceWithInsurance = equipmentForRentalObj.ProductSalePrice + ((equipmentForRentalObj.ProductSalePrice * (float)equipmentForRentalObj.ProductInsuranceRate) / 100);
-                        var taxObj = await _productTaxRepository.GetSingle(x => x.Id == productObj.ProductTax_Id);
+                        var taxObj = await _productTaxRepository.GetById((int)productObj.ProductTax_Id);
                         float Vat = 25;
                         if (taxObj != null)
                         {
@@ -91,7 +91,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet("{id}")]
         public async Task<ActionResult<Equipment>> Get(int id)
         {
-            var obj = await _dBRepository.GetSingle(x => x.Id == id);
+            var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
                 return obj;
@@ -112,7 +112,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices]IDBRepository<User> userRepository,
             int id)
         {
-            var obj = await _dBRepository.GetSingle(x => x.Id == id);
+            var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
                 var validOrdersForLastVisit = new List<Order>();
@@ -157,7 +157,7 @@ namespace Avalia.Urdal.API.Controllers
 
                 EquipmentViewWithBuilding model = new EquipmentViewWithBuilding();
                 model = _mapper.Map<EquipmentViewWithBuilding>(obj);
-                var building = await _buildingRepository.GetSingle(x => x.Id == model.Building_Id);
+                var building = await _buildingRepository.GetById((int)model.Building_Id);
                 model.Building = building;
 
                
@@ -178,7 +178,7 @@ namespace Avalia.Urdal.API.Controllers
 
                 if (model.UpdatedBy != null && model.UpdatedBy > 0)
                 {
-                    model.UpdatedByUser = await userRepository.GetSingle(x => x.Id == model.UpdatedBy);
+                    model.UpdatedByUser = await userRepository.GetById((int)model.UpdatedBy);
                 }
 
                 return model;
@@ -199,7 +199,7 @@ namespace Avalia.Urdal.API.Controllers
             int order_id)
         {
             List<EquipmentViewModel> equipmentsResult = new List<EquipmentViewModel>();
-            var orderObj = await _orderRepository.GetSingle(x => x.Id == order_id);
+            var orderObj = await _orderRepository.GetById(order_id);
             if (orderObj != null)
             {
                 var models = await equipmentModelRepo.GetAll();
@@ -451,7 +451,7 @@ namespace Avalia.Urdal.API.Controllers
 
             if (model.UpdatedBy != null && model.UpdatedBy > 0)
             {
-                model.UpdatedByUser = await userRepository.GetSingle(x => x.Id == model.UpdatedBy);
+                model.UpdatedByUser = await userRepository.GetById((int)model.UpdatedBy);
             }
 
             return model;
@@ -639,7 +639,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices]IDBRepository<CustomerBuilding> customerBuildingRepository,
             int id, [FromBody] Dictionary<string, object> parameters)
         {
-            var obj = await _dBRepository.GetSingle(x => x.Id == id);
+            var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
                 var newObj = await _dBRepository.Update(obj, parameters);
@@ -667,7 +667,7 @@ namespace Avalia.Urdal.API.Controllers
 
                 if (model.UpdatedBy != null && model.UpdatedBy > 0)
                 {
-                    model.UpdatedByUser = await userRepository.GetSingle(x => x.Id == model.UpdatedBy);
+                    model.UpdatedByUser = await userRepository.GetById((int)model.UpdatedBy);
                 }
 
                 return model;
@@ -682,7 +682,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<bool>> UpdateFollowUp(int id, Equipment equipment)
         {
             bool isSet = false;
-            var obj = await _dBRepository.GetSingle(x => x.Id == id);
+            var obj = await _dBRepository.GetById(id);
             if (obj != null && equipment.FollowUp != null)
             {
                 obj.FollowUp = equipment.FollowUp;
@@ -698,13 +698,13 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<OrderEquipment> orderEquipmentRepo,
             int id)
         {
-            var orderEquipment = orderEquipmentRepo.GetSingle(x => x.Equipment_Id == id);
+            var orderEquipment = await orderEquipmentRepo.GetSingle(x => x.Equipment_Id == id);
             if (orderEquipment != null)
             {
                 throw new Exception("Cannot delete! Equipment is used in Orders.");
             }
 
-            var obj = await _dBRepository.GetSingle(x => x.Id == id);
+            var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
                 return await _dBRepository.Delete(obj);

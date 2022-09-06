@@ -47,7 +47,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet("{id}")]
         public async Task<ActionResult<EquipmentChecklist>> Get(int id)
         {
-            var obj = await _dBRepository.GetSingle(x => x.Id == id);
+            var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
                 return obj;
@@ -278,7 +278,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             if (!string.IsNullOrEmpty(model.Name))
             {
-                var checklistObj = await _dBRepository.GetSingle(x => x.Id == model.Id);
+                var checklistObj = await _dBRepository.GetById(model.Id);
                 if (checklistObj != null)
                 {
                     checklistObj.Updated_On = DateTime.Now;
@@ -310,7 +310,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IChecklistApiServices checklistApiServices,
             int id, ChecklistSaveModel<EquipmentChecklist> checklistSaveModel)
         {
-            var obj = await _dBRepository.GetSingle(x => x.Id == id);
+            var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
                 var checklistObj = checklistSaveModel.Checklist;
@@ -326,13 +326,13 @@ namespace Avalia.Urdal.API.Controllers
                 if (newObj.Status == Constants.CHECKLIST_STATUS_COMPLETED)
                 {
                     //upload to sharepoint
-                    var equipmentObj = await equipmentRepository.GetSingle(x => x.Id == obj.Equipment_Id);
-                    var orderObj = await orderRepository.GetSingle(x => x.Id == obj.Order_Id);
+                    var equipmentObj = await equipmentRepository.GetById(obj.Equipment_Id);
+                    var orderObj = await orderRepository.GetById((int)obj.Order_Id);
 
                     if (equipmentObj != null && orderObj != null)
                     {
                         string filename = $"{orderObj.Number}-{DateTime.Now.ToString("dd.MM.yyyy HH:mm")}";
-                        var userObj = await userRepository.GetSingle(x => x.Id == obj.Updated_By);
+                        var userObj = await userRepository.GetById((int)obj.Updated_By);
 
                         //add to orderoverview
                         var drainFillObj = await _drainFillRepository.GetSingle(x => x.ChecklistId == newObj.Id);
@@ -403,7 +403,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpDelete("{id}")]
         public async Task<ActionResult<bool>> Delete(int id)
         {
-            var obj = await _dBRepository.GetSingle(x => x.Id == id);
+            var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
                 return await _dBRepository.Delete(obj);

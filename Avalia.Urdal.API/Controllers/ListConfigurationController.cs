@@ -44,7 +44,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPut]
         public async Task<ActionResult<ListConfiguration>> Put(ListConfiguration obj)
         {
-            var listObj = await _dbRepository.GetSingle(x => x.Id == obj.Id);
+            var listObj = await _dbRepository.GetById(obj.Id);
             if (listObj != null)
             {
                 var newObj = await _dbRepository.Update(obj);

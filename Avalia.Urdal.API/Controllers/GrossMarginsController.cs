@@ -38,7 +38,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet("{id}")]
         public async Task<ActionResult<GrossMargin>> Get(int id)
         {
-            var obj = await _commonManipulations.GetSingle(x => x.Id == id);
+            var obj = await _commonManipulations.GetById(id);
             if (obj != null)
             {
                 return obj;
@@ -86,7 +86,7 @@ namespace Avalia.Urdal.API.Controllers
             // Recalculate all the product prices
             productsRepository.RecalculateProductPrices(obj);
 
-            var existingObj = await _commonManipulations.GetSingle(x => x.Id == id);
+            var existingObj = await _commonManipulations.GetById(id);
             if (existingObj != null)
             {
                 existingObj = obj;
@@ -103,7 +103,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpDelete("{id}")]
         public async Task<ActionResult<bool>> Delete(int id)
         {
-            var obj = await _commonManipulations.GetSingle(x => x.Id == id);
+            var obj = await _commonManipulations.GetById(id);
             if (obj != null)
             {
                 return await _commonManipulations.Delete(obj);

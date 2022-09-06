@@ -36,7 +36,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet("{id}")]
         public async Task<ActionResult<UserImage>> Get(int id)
         {
-            var obj = await _commonManipulations.GetSingle(x => x.Id == id);
+            var obj = await _commonManipulations.GetById(id);
             if (obj != null)
             {
                 return obj;
@@ -50,7 +50,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("get_by_User/{id}")]
         public async Task<ActionResult<UserImage>> GetByUser(int id)
         {
-            var obj = await _commonManipulations.GetSingle(x => x.UserId == id);
+            var obj = await _commonManipulations.GetById(id);
             if (obj != null)
             {
                 return obj;
@@ -65,7 +65,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("download/{id}")]
         public async Task<IActionResult> Download(int id)//file name
         {
-            var obj = await _commonManipulations.GetSingle(x => x.Id == id);
+            var obj = await _commonManipulations.GetById(id);
             if (obj != null)
             {
                 string webRootPath = _hostingEnvironment.WebRootPath;
@@ -118,7 +118,7 @@ namespace Avalia.Urdal.API.Controllers
                     filePath = $"{folderName}/{newFileName}";
                 }
             }
-            var existingObj = await _commonManipulations.GetSingle(x => x.UserId == id);
+            var existingObj = await _commonManipulations.GetById(id);
             if(existingObj == null)
             {
                 UserImage partImage = new UserImage();
@@ -136,7 +136,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpDelete("{id}")]
         public async Task<ActionResult<bool>> Delete(int id)
         {
-            var obj = await _commonManipulations.GetSingle(x => x.Id == id);
+            var obj = await _commonManipulations.GetById(id);
             if (obj != null)
             {
                 string webRootPath = _hostingEnvironment.WebRootPath;
@@ -160,7 +160,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 foreach (var id in ids.ids)
                 {
-                    var obj = await _commonManipulations.GetSingle(x => x.Id == id);
+                    var obj = await _commonManipulations.GetById(id);
                     if (obj != null)
                     {
                         string webRootPath = _hostingEnvironment.WebRootPath;

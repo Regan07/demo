@@ -60,7 +60,7 @@ namespace Avalia.Urdal.API.Services
                 throw new Exception("No SharePoint Setting is found!");
             }
 
-            var currentUserTokenObj = _sharePointCredentialsRepository.GetSingle(x => x.User_Id == userId).Result;
+            var currentUserTokenObj = _sharePointCredentialsRepository.GetById(userId).Result;
             if (currentUserTokenObj != null)
             {
                 var fromPwaStr = _authServices.GetFromPwa();

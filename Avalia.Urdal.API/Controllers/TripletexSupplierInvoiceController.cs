@@ -38,7 +38,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("update_as_imported/{id}")]
         public async Task<ActionResult<bool>> UpdateSupplierInvoiceAsImported(int id)
         {
-            var supplierInvoiceObj = await _commonManipulations.GetSingle(x => x.Id == id);
+            var supplierInvoiceObj = await _commonManipulations.GetById(id);
             if (supplierInvoiceObj != null)
             {
                 supplierInvoiceObj.IsImported = true;
@@ -51,7 +51,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("update_as_deleted/{id}")]
         public async Task<ActionResult<bool>> UpdateSupplierInvoiceAsDeleted(int id)
         {
-            var supplierInvoiceObj = await _commonManipulations.GetSingle(x => x.Id == id);
+            var supplierInvoiceObj = await _commonManipulations.GetById(id);
             if (supplierInvoiceObj != null)
             {
                 supplierInvoiceObj.IsDeleted = true;
@@ -71,7 +71,7 @@ namespace Avalia.Urdal.API.Controllers
             var result = new List<TripletexSupplierInvoiceViewModel>();
             if (projectid > 0)
             {
-                var projectObj = await projectRepo.GetSingle(x => x.Id == projectid);
+                var projectObj = await projectRepo.GetById(projectid);
                 if (projectObj != null)
                 {
                     var allCustomers = await customerRepo.GetAll();

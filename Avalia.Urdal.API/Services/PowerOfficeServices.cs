@@ -683,7 +683,7 @@ namespace Avalia.Urdal.API.Services
             var customerList = api.Customer.Get().ToList();
             OutgoingInvoice outgoingInvoice = new OutgoingInvoice();
             outgoingInvoice.Status = GetOutgoingInvoiceStatus(invoice.Status);
-            var contactObj = await _customerManipulations.GetSingle(x => x.Id == invoice.Customer_Id); // contactId changed into customerId
+            var contactObj = await _customerManipulations.GetById((int)invoice.Customer_Id); // contactId changed into customerId
             if (contactObj != null)
             {
                 var customerObj = customerList.FirstOrDefault(x => x.Id.ToString() == contactObj.External_Id);
@@ -707,7 +707,7 @@ namespace Avalia.Urdal.API.Services
             var getInvoice = api.OutgoingInvoice.Get(new Guid(invoice.External_Id));
             getInvoice.Status = GetOutgoingInvoiceStatus(invoice.Status);
             getInvoice.PaymentTerms = invoice.Payment_Term != null ? invoice.Payment_Term : getInvoice.PaymentTerms;
-            var contactObj = await _customerManipulations.GetSingle(x => x.Id == invoice.Customer_Id);  // contactId changed into customerId
+            var contactObj = await _customerManipulations.GetById((int)invoice.Customer_Id);  // contactId changed into customerId
             if (contactObj != null)
             {
                 var customerList = api.Customer.Get().ToList();
@@ -888,7 +888,7 @@ namespace Avalia.Urdal.API.Services
             if(invoiceObj.Type == Constants.INVOICE_TYPE_INVOICE)
             {
                 OutgoingInvoiceVoucher outgoingInvoice = new OutgoingInvoiceVoucher();
-                var contactObj = await _customerManipulations.GetSingle(x => x.Id == invoiceObj.Customer_Id); // contactId changed into customerId
+                var contactObj = await _customerManipulations.GetById((int)invoiceObj.Customer_Id); // contactId changed into customerId
                 if (contactObj != null)
                 {
                     long customerCode = 0;
@@ -1139,7 +1139,7 @@ namespace Avalia.Urdal.API.Services
             }
             else if(invoiceObj.Type == Constants.INVOICE_TYPE_CREDITNOTE)
             {
-                var  parentInvoice = await _invoicesRepository.GetSingle(x =>x.Id == invoiceObj.Invoice_Ref);
+                var  parentInvoice = await _invoicesRepository.GetById((int)invoiceObj.Invoice_Ref);
                 if(parentInvoice != null && !string.IsNullOrEmpty(parentInvoice.External_Id))
                 {
                     var outGoingInvoice = api.Voucher.OutgoingInvoice.Get(Guid.Parse(invoiceObj.External_Id));
@@ -1222,7 +1222,7 @@ namespace Avalia.Urdal.API.Services
             }
             journalEntry.CurrencyCode = "NOK";
             journalEntry.DueDate = invoice.Due_Date;
-            var contactObj = await _customerManipulations.GetSingle(x => x.Id == invoice.Customer_Id); // contactId changed into customerId
+            var contactObj = await _customerManipulations.GetById((int)invoice.Customer_Id); // contactId changed into customerId
             if (contactObj != null)
             {
                 var supplierObj = supplierList.FirstOrDefault(x => x.Id.ToString() == contactObj.External_Id);

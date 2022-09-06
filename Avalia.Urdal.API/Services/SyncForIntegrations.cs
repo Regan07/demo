@@ -526,7 +526,7 @@ namespace Avalia.Urdal.API.Services
         {
             if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
             {
-                //var orderObj = await _ordersRepository.GetSingle(x => x.Id == orderId);
+                //var orderObj = await _ordersRepository.GetById(orderId);
                 //if (orderObj != null && !string.IsNullOrEmpty(orderObj.Tripletex_Id))
                 //{
                 //    TripletexEntity tripletexEntity = new TripletexEntity();

@@ -188,7 +188,7 @@ namespace Avalia.Urdal.API.Controllers
             int id)
         {
             SharePointMultiItemsAndFields result = new SharePointMultiItemsAndFields();
-            var orderObj = await orderRepository.GetSingle(x => x.Id == id);
+            var orderObj = await orderRepository.GetById(id);
             if (orderObj != null && !string.IsNullOrEmpty(orderObj.SharePoint_Id))
             {
                 List<string> equipmentdSpIds = new List<string>();
@@ -217,7 +217,7 @@ namespace Avalia.Urdal.API.Controllers
             int id)
         {
             SharePointMultiItemsAndFields result = new SharePointMultiItemsAndFields();
-            var customerObj = await customerRepository.GetSingle(x => x.Id == id);
+            var customerObj = await customerRepository.GetById(id);
             if (customerObj != null && !string.IsNullOrEmpty(customerObj.SharePoint_Id))
             {
                 List<string> equipmentdSpIds = new List<string>();
@@ -449,7 +449,7 @@ namespace Avalia.Urdal.API.Controllers
 
         private async Task<SharePointDocument> createFileFromTemplate(int template_id, string parentFolderId, Dictionary<string, string> properties, Dictionary<string, object> moduleFieldValues)
         {
-            var templateObj = await _documentTemplateRepository.GetSingle(x => x.Id == template_id);
+            var templateObj = await _documentTemplateRepository.GetById(template_id);
             if (templateObj != null && !string.IsNullOrEmpty(templateObj.SharePoint_Id))
             {
                 var filePath = await _sharePointGraphServices.DownloadFile(templateObj.SharePoint_Id);

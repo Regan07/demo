@@ -88,7 +88,7 @@ namespace Avalia.Urdal.API.Services.Hours
             string fileName = "Hours_Report_";
             if (filter.Orders != null && filter.Orders.Count > 0)
             {
-                var orderObj = await _orderRepo.GetSingle(x => x.Id == filter.Orders[0]);
+                var orderObj = await _orderRepo.GetById(filter.Orders[0]);
                 if (orderObj != null)
                 {
                     fileName = $"{orderObj.Number}_";

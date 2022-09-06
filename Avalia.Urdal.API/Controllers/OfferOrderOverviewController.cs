@@ -27,7 +27,6 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IOrderOverviewServices _orderOverviewServices;
         private readonly IDBRepository<OfferOrderOverview> _offerOrderRepository;
         private readonly IDBRepository<Offer> _offersRepository;
-        private readonly ISyncForIntegrations _syncForIntegrations;
         private readonly IAuthServices _authServices;
         public OfferOrderOverviewController(IOrderOverviewServices orderOverviewServices,
             IDBRepository<OfferOrderOverview> offerOrderRepository,

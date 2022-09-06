@@ -57,7 +57,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] ISharePointFolderServices sharePointFolderServices,
             int id)
         {
-            var obj = await _dBRepository.GetSingle(x => x.Id == id);
+            var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
                 obj = await sharePointFolderServices.SyncBuildingFolder(obj);
@@ -102,7 +102,7 @@ namespace Avalia.Urdal.API.Controllers
             int order_id)
         {
             IEnumerable<Building> buildings = new List<Building>();
-            var orderObj = await ordersRepo.GetSingle(x => x.Id == order_id);
+            var orderObj = await ordersRepo.GetById(order_id);
             if (orderObj != null && orderObj.CustomerId != 0)
             {
                 var customerBuildings = await customerBuildingRepo.GetMultiple(x => x.Customer_Id == orderObj.CustomerId);
@@ -132,7 +132,7 @@ namespace Avalia.Urdal.API.Controllers
             int order_id)
         {
             IEnumerable<Building> buildings = new List<Building>();
-            var orderObj = await ordersRepo.GetSingle(x => x.Id == order_id);
+            var orderObj = await ordersRepo.GetById(order_id);
             if (orderObj != null && orderObj.CustomerId != 0)
             {
                 var customerBuildings = await customerBuildingRepo.GetMultiple(x => x.Customer_Id == orderObj.CustomerId);
@@ -273,7 +273,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] ISharePointFolderServices sharePointFolderServices,
             int id, [FromBody] Dictionary<string, object> parameters)
         {
-            var obj = await _dBRepository.GetSingle(x => x.Id == id);
+            var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
                 var newObj = await _dBRepository.Update(obj, parameters);
@@ -340,7 +340,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpDelete("{id}")]
         public async Task<ActionResult<bool>> Delete(int id)
         {
-            var obj = await _dBRepository.GetSingle(x => x.Id == id);
+            var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
                 await canDeleteBuilding(obj);

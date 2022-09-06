@@ -98,7 +98,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet("{id}")]
         public async Task<ActionResult<Invoice>> Get(int id)
         {
-            var obj = await _dBRepository.GetSingle(x => x.Id == id);
+            var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
                 return obj;
@@ -126,7 +126,7 @@ namespace Avalia.Urdal.API.Controllers
             string invoice_number, int customer_id)
         {
             string customerAccNumber = string.Empty;
-            var customerObj = await customerRepository.GetSingle(x => x.Id == customer_id);
+            var customerObj = await customerRepository.GetById(customer_id);
             if (customerObj != null && customerObj.Custom_Number != null)
             {
                 customerAccNumber = customerObj.Custom_Number.ToString();
@@ -141,7 +141,7 @@ namespace Avalia.Urdal.API.Controllers
             Invoice obj)
         {
             var userId = _authServices.GetUserId();
-            var userObj = await _usersRepository.GetSingle(x => x.Id == userId);
+            var userObj = await _usersRepository.GetById(userId);
             if (userObj != null)
             {
                 obj.CreatedBy = userId;
@@ -204,7 +204,7 @@ namespace Avalia.Urdal.API.Controllers
             if (obj.Type == Constants.INVOICE_TYPE_CREDITNOTE && obj.Invoice_Ref != null)
             {
                 //set invoice as has_creditnote
-                var refInvoiceObj = await _dBRepository.GetSingle(x => x.Id == obj.Invoice_Ref);
+                var refInvoiceObj = await _dBRepository.GetById((int)obj.Invoice_Ref);
                 if (refInvoiceObj != null)
                 {
                     refInvoiceObj.Has_CreditNote = true;
@@ -280,7 +280,7 @@ namespace Avalia.Urdal.API.Controllers
             int id, [FromBody] Dictionary<string, object> parameters,
             string fileName)
         {
-            var obj = await _dBRepository.GetSingle(x => x.Id == id);
+            var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
                 bool isCompletionType = obj.Completion_Type != null ? true : false;
@@ -303,7 +303,7 @@ namespace Avalia.Urdal.API.Controllers
                     // saveInvoiceItemsInPowerOffice(newObj.Id, invoice.Order_Id, newObj);
                 }
                 var userId = _authServices.GetUserId();
-                var userObj = await _usersRepository.GetSingle(x => x.Id == userId);
+                var userObj = await _usersRepository.GetById(userId);
                 if (userObj != null)
                 {
                     newObj.Modified_By = userId;
@@ -665,7 +665,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<bool>> Delete(
             int id)
         {
-            var obj = await _dBRepository.GetSingle(x => x.Id == id);
+            var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
                 if (obj.Status == Constants.INVOICE_STATUS_COMPLETED)
@@ -1057,7 +1057,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             if (obj.Type == Constants.INVOICE_TYPE_CREDITNOTE && obj.Invoice_Ref != null)
             {
-                var refObj = await _dBRepository.GetSingle(x => x.Id == obj.Invoice_Ref);
+                var refObj = await _dBRepository.GetById((int)obj.Invoice_Ref);
                 if (refObj != null)
                 {
                     refObj.Has_CreditNote = false;
@@ -1162,7 +1162,7 @@ namespace Avalia.Urdal.API.Controllers
 
         private async Task removedOverviewAkontoRowsWhenCreditNoteIsCreated(int invoiceId)
         {
-            var invoiceObj = await _dBRepository.GetSingle(x => x.Id == invoiceId);
+            var invoiceObj = await _dBRepository.GetById(invoiceId);
             if (invoiceObj != null && invoiceObj.Is_Akonto != null && (bool)invoiceObj.Is_Akonto)
             {
                 var records = await _orderOverviewRepository.GetMultiple(x => x.Invoice_Id == invoiceId && x.Is_Akonto != null && (bool)x.Is_Akonto);

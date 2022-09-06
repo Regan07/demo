@@ -54,7 +54,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet("{id}")]
         public async Task<ActionResult<CheckList>> Get(int id)
         {
-            var obj = await _dBRepository.GetSingle(x => x.Id == id);
+            var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
                 return obj;
@@ -85,7 +85,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPut("{id}")]
         public async Task<ActionResult<CheckList>> Put(int id, [FromBody] Dictionary<string, object> parameters)
         {
-            var obj = await _dBRepository.GetSingle(x => x.Id == id);
+            var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
                 var newObj = await _dBRepository.Update(obj, parameters);
@@ -100,7 +100,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpDelete("{id}")]
         public async Task<ActionResult<bool>> Delete(int id)
         {
-            var obj = await _dBRepository.GetSingle(x => x.Id == id);
+            var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
                 return await _dBRepository.Delete(obj);
@@ -118,7 +118,7 @@ namespace Avalia.Urdal.API.Controllers
              [FromServices] IAuthServices authServices,
              int checklist_template_id)
         {
-            var checklistObj = await _dBRepository.GetSingle(x => x.Id == checklist_template_id);
+            var checklistObj = await _dBRepository.GetById(checklist_template_id);
             if (checklistObj != null)
             {
                 string pdfTemplatePath = checklistObj.PdfTemplatePath;
@@ -151,7 +151,7 @@ namespace Avalia.Urdal.API.Controllers
              [FromServices] IAuthServices authServices,
              int checklist_template_id)
         {
-            var checklistObj = await _dBRepository.GetSingle(x => x.Id == checklist_template_id);
+            var checklistObj = await _dBRepository.GetById(checklist_template_id);
             if (checklistObj != null)
             {
                 var files = Request.Form.Files;
@@ -202,7 +202,7 @@ namespace Avalia.Urdal.API.Controllers
              [FromServices] IAuthServices authServices,
             int checklist_template_id)//file name
         {
-            var checklistObj = await _dBRepository.GetSingle(x => x.Id == checklist_template_id);
+            var checklistObj = await _dBRepository.GetById(checklist_template_id);
             if (checklistObj != null)
             {
                 var domain = authServices.GetDomain();
@@ -258,7 +258,7 @@ namespace Avalia.Urdal.API.Controllers
             int recordId = 0;
             if (module == "order")
             {
-                var obj = await orderChecklistRepository.GetSingle(x => x.Id == id);
+                var obj = await orderChecklistRepository.GetById(id);
                 if (obj != null)
                 {
                     checklistName = obj.Name;
@@ -268,7 +268,7 @@ namespace Avalia.Urdal.API.Controllers
                 }
             } else if (module == "equipment")
             {
-                var obj = await equipmentChecklistRepository.GetSingle(x => x.Id == id);
+                var obj = await equipmentChecklistRepository.GetById(id);
                 if (obj != null)
                 {
                     checklistName = obj.Name;
@@ -283,7 +283,7 @@ namespace Avalia.Urdal.API.Controllers
 
             if (checklistTemplateId > 0)
             {
-                var checklistObj = await _dBRepository.GetSingle(x => x.Id == checklistTemplateId);
+                var checklistObj = await _dBRepository.GetById(checklistTemplateId);
                 if (checklistObj != null)
                 {
 

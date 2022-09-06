@@ -97,7 +97,7 @@ namespace Avalia.Urdal.API.Controllers
                 parameters.Add("@order", sortOrder);
                 string status = string.Empty;
                 //restrict controlled & invoiced status orders to technician
-                //var userObj = _usersRepository.GetSingle(x => x.Id == _authServices.GetUserId());
+                //var userObj = _usersRepository.GetById(_authServices.GetUserId());
                 //if (userObj != null && userObj.Role_Id == Constants.USER_ROLE_TECHNICIAN)
                 //{
                 //    status = $"{Constants.CUSTOMER_ORDER_STATE_TO_BE_ASSIGNED}," +
