@@ -96,7 +96,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("get_supplier_invoice_preview/{tripletex_id}")]
-        public async ActionResult<InvoicePreviewModal> GetInvoicePreview(int tripletex_id,
+        public async Task<ActionResult<InvoicePreviewModal>> GetInvoicePreview(int tripletex_id,
             [FromServices] IAuthServices authServices,
             [FromServices] ITripletexServices tripletexServices)
         {

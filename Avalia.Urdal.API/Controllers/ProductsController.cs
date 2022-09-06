@@ -74,7 +74,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("check_is_product_number_available")]
-        public bool checkProductNumberIsUsed(
+        public async Task<bool> checkProductNumberIsUsed(
             [FromServices] IPowerOfficeServices powerOfficeServices,
             string productnumber)
         {
