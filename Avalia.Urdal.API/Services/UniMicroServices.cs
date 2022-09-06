@@ -22,7 +22,6 @@ namespace Avalia.Urdal.API.Services
         private readonly IUniMicroAPIConfiguration _uniMicroAPIConfiguration;
         private readonly IConfiguration _configuration;
         private readonly IDBRepository<UniMicroConfiguration> _uniMicroConfigRepository;
-        private UniMicroConfiguration _uniMicroConfiguration;
 
         private readonly ILoggerManager _logger;
 
@@ -36,7 +35,6 @@ namespace Avalia.Urdal.API.Services
             _uniMicroAPIConfiguration = uniMicroAPIConfiguration;
             _uniMicroConfigRepository = uniMicroConfigRepository;
             _logger = logger;
-            _uniMicroConfiguration = _uniMicroConfigRepository.GetSingle(x => x.Id != 0).Result;
         }
 
         public UniMicroServices(
@@ -51,13 +49,22 @@ namespace Avalia.Urdal.API.Services
             _uniMicroAPIConfiguration = uniMicroAPIConfiguration;
             _logger = logger;
             _uniMicroConfigRepository =  new DBRepository<UniMicroConfiguration>(_configuration, dbName);
-            _uniMicroConfiguration = _uniMicroConfigRepository.GetSingle(x => x.Id != 0).Result;
+        }
+
+        private async Task<UniMicroConfiguration> getUniMicroConfiguration()
+        {
+            var _uniMicroConfiguration = await _uniMicroConfigRepository.GetSingle(x => x.Id != 0);
+
+            if (_uniMicroConfiguration == null)
+            {
+                _uniMicroConfiguration = new UniMicroConfiguration();
+            }
+            return _uniMicroConfiguration;
         }
 
         public async Task<UniMicroConfiguration> GetAccessTokenFromCode(UniMicroConfiguration model, string code)
         {
             var httpClient = new HttpClient();
-
             var pairs = new List<KeyValuePair<string, string>>
             {
                 new KeyValuePair<string, string>("client_id", model.ClientId),
@@ -231,6 +238,7 @@ namespace Avalia.Urdal.API.Services
         {
             try
             {
+                var _uniMicroConfiguration = await getUniMicroConfiguration();
                 string accessToken = GetAccessTokenFromRefreshToken(_uniMicroConfiguration).Result.AccessToken;
                 var jwtSecurityToken = new JwtSecurityToken(accessToken);
                 jwtSecurityToken.Payload.TryGetValue("AppFramework", out var baseUrl);
