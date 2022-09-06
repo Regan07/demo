@@ -38,7 +38,7 @@ namespace Avalia.Urdal.API.Controllers
             ILoggerManager loggerManager,
             IConfiguration configuration)
         {
-           // _tripletexServices = tripletexServices;
+            // _tripletexServices = tripletexServices;
             _loggerManager = loggerManager;
             _configuration = configuration;
         }
@@ -160,31 +160,28 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("project")]
-        public ActionResult<bool> ProjectEvent(
+        public async Task<ActionResult<bool>> ProjectEvent(
             [FromServices] IAdminDBRepository<Tenant> adminRepository,
             string domain, TripletexEventResponse model)
         {
-            lock (_locker)
+
+            _loggerManager.LogInfo("project event is called: " + domain);
+            var tenant = await adminRepository.GetSingle(x => x.Domain.ToLower() == domain.ToLower());
+            if (tenant != null)
             {
-                _loggerManager.LogInfo("project event is called: " + domain);
-                var tenant = adminRepository.GetSingle(x => x.Domain.ToLower() == domain.ToLower()).Result;
-                if (tenant != null)
+                _loggerManager.LogInfo("Response :" + JsonConvert.SerializeObject(model));
+                if (model != null && model.value != null)
                 {
-                    _loggerManager.LogInfo("Response :" + JsonConvert.SerializeObject(model));
-                    if (model != null && model.value != null)
+                    var strVal = model.value.ToString();
+                    if (!string.IsNullOrEmpty(strVal))
                     {
-                        var strVal = model.value.ToString();
-                        if (!string.IsNullOrEmpty(strVal))
-                        {
-                            syncProjectFromTripletex(tenant, JsonConvert.DeserializeObject<TripletexProjectWithContact>(strVal));
-                        }
+                        syncProjectFromTripletex(tenant, JsonConvert.DeserializeObject<TripletexProjectWithContact>(strVal));
                     }
                 }
-                else
-                {
-                    _loggerManager.LogInfo("NO Tenant found");
-                }
-
+            }
+            else
+            {
+                _loggerManager.LogInfo("NO Tenant found");
             }
 
             return true;
@@ -270,7 +267,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("customer")]
-        public ActionResult<bool> CustomerEvent(
+        public async Task<ActionResult<bool>> CustomerEvent(
             [FromServices] IAdminDBRepository<Tenant> adminRepository,
             [FromServices] IMapper _mapper,
             string domain,
@@ -279,18 +276,15 @@ namespace Avalia.Urdal.API.Controllers
             _loggerManager.LogInfo("Response :" + JsonConvert.SerializeObject(model));
             if (model != null && model.value != null)
             {
-                lock (_locker)
+                _loggerManager.LogInfo("customer event is called: " + domain);
+                var tenant = await adminRepository.GetSingle(x => x.Domain.ToLower() == domain.ToLower());
+                if (tenant != null)
                 {
-                    _loggerManager.LogInfo("customer event is called: " + domain);
-                    var tenant = adminRepository.GetSingle(x => x.Domain.ToLower() == domain.ToLower()).Result;
-                    if (tenant != null)
+                    var strVal = model.value.ToString();
+                    if (!string.IsNullOrEmpty(strVal))
                     {
-                        var strVal = model.value.ToString();
-                        if (!string.IsNullOrEmpty(strVal))
-                        {
-                            ITripletexServices tripletexServices = new TripletexServices(_configuration, _mapper, _loggerManager, tenant.DBName);
-                            tripletexServices.SyncCustomerFromTripletex(JsonConvert.DeserializeObject<TripletexCustomer>(strVal));
-                        }
+                        ITripletexServices tripletexServices = new TripletexServices(_configuration, _mapper, _loggerManager, tenant.DBName);
+                        await tripletexServices.SyncCustomerFromTripletex(JsonConvert.DeserializeObject<TripletexCustomer>(strVal));
                     }
                 }
             }
@@ -299,7 +293,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("supplier")]
-        public ActionResult<bool> SupplierEvent(
+        public async Task<ActionResult<bool>> SupplierEvent(
             [FromServices] IAdminDBRepository<Tenant> adminRepository,
             [FromServices] IMapper _mapper,
             string domain,
@@ -308,18 +302,15 @@ namespace Avalia.Urdal.API.Controllers
             _loggerManager.LogInfo("Response :" + JsonConvert.SerializeObject(model));
             if (model != null && model.value != null)
             {
-                lock (_locker)
+                _loggerManager.LogInfo("supplier event is called: " + domain);
+                var tenant = await adminRepository.GetSingle(x => x.Domain.ToLower() == domain.ToLower());
+                if (tenant != null)
                 {
-                    _loggerManager.LogInfo("supplier event is called: " + domain);
-                    var tenant = adminRepository.GetSingle(x => x.Domain.ToLower() == domain.ToLower()).Result;
-                    if (tenant != null)
+                    var strVal = model.value.ToString();
+                    if (!string.IsNullOrEmpty(strVal))
                     {
-                        var strVal = model.value.ToString();
-                        if (!string.IsNullOrEmpty(strVal))
-                        {
-                            ITripletexServices tripletexServices = new TripletexServices(_configuration, _mapper, _loggerManager, tenant.DBName);
-                            tripletexServices.SyncCustomerFromTripletex(JsonConvert.DeserializeObject<TripletexCustomer>(strVal));
-                        }
+                        ITripletexServices tripletexServices = new TripletexServices(_configuration, _mapper, _loggerManager, tenant.DBName);
+                        await tripletexServices.SyncCustomerFromTripletex(JsonConvert.DeserializeObject<TripletexCustomer>(strVal));
                     }
                 }
             }
