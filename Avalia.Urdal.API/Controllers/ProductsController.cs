@@ -81,7 +81,7 @@ namespace Avalia.Urdal.API.Controllers
             var _enabledIntegrations = _configuration.GetSection("EnabledIntegrations").Get<List<string>>();
             if(_enabledIntegrations != null && _enabledIntegrations.Contains(Integrations.POWEROFFICE))
             {
-                var result = powerOfficeServices.checkProductNumberExist(productnumber);
+                var result = await powerOfficeServices.checkProductNumberExist(productnumber);
                 return result;
             }
             else
