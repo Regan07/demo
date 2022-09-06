@@ -180,6 +180,60 @@ namespace Avalia.Urdal.API.Services
 
         #endregion Customer
 
+        #region Product
+
+        public async Task<UniMicroProduct> SyncProduct(Product product)
+        {
+            string url = "api/biz/products";
+            string response = string.Empty;
+            if (product.UniMicro_Id == 0)
+            {
+                var uniMicroCustomer = mapProductToUniMicroProduct(new UniMicroProduct(), product);
+                response = await MakeAPIRequest("POST", url, uniMicroCustomer);
+            }
+            else
+            {
+                url = url + $"/{product.UniMicro_Id}";
+                var existUniMicroProductStr = await MakeAPIRequest("GET", url, null);
+                var existUniMicroProduct = JsonConvert.DeserializeObject<UniMicroProduct>(existUniMicroProductStr);
+                var uniMicroCustomer = mapProductToUniMicroProduct(existUniMicroProduct, product);
+                response = await MakeAPIRequest("PUT", url, uniMicroCustomer);
+            }
+
+            try
+            {
+                return JsonConvert.DeserializeObject<UniMicroProduct>(response);
+            }
+            catch
+            {
+                throw new Exception("Something went wrong during UniMicro syncing!");
+            }
+        }
+
+        private UniMicroProduct mapProductToUniMicroProduct(UniMicroProduct uniMicroProduct, Product product)
+        {
+            uniMicroProduct.Name = product.Name;
+            uniMicroProduct.Description = product.Description;
+            uniMicroProduct.CostPrice = (double)(product.CostPrice ?? 0);
+            uniMicroProduct.PriceExVat = (double)(product.SalesPrice ?? 0);
+            uniMicroProduct.ExternalProductNumber = product.Number;
+            uniMicroProduct.Dimensions = new UniMicroDimensions();
+            return uniMicroProduct;
+        }
+
+        public async void DeleteProduct(Product product)
+        {
+            if (product.UniMicro_Id > 0)
+            {
+                string url = $"api/biz/products/{product.UniMicro_Id}";
+                await MakeAPIRequest("DELETE", url, null);
+            }
+        }
+
+
+        #endregion Product
+
+
         private async Task<string> MakeAPIRequest(string method, string url, object formData)
         {
             try

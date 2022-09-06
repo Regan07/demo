@@ -2861,6 +2861,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual float? LeadTime { get; set; }
         public virtual string Type { get; set; }
         public virtual decimal? InsuranceRate { get; set; }
+        public virtual int UniMicro_Id { get; set; }
+
     }
 
     /// <summary>

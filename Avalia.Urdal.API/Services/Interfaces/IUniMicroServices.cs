@@ -13,5 +13,8 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<UniMicroCustomerModel> SyncCustomer(Customer customer);
         void DeleteCustomer(Customer customer);
 
+        Task<UniMicroProduct> SyncProduct(Product product);
+        void DeleteProduct(Product product);
+
     }
 }
