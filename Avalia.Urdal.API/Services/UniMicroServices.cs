@@ -119,7 +119,7 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<UniMicroActiveUserModel> GetActiveUser()
         {
-            var response = await MakeGETRequest("api/biz/users?action=current-session");
+            var response = await MakeAPIRequest("GET", "api/biz/users?action=current-session", null);
             return JsonConvert.DeserializeObject<UniMicroActiveUserModel>(response);
         }
 
@@ -127,225 +127,114 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<UniMicroCustomerModel> SyncCustomer(Customer customer)
         {
-            return null;
-            /*string _sessionToken = returnSessionToken();
-            var tripletexCustomer = await mapCustomerToUniMicroCustomer(customer);
+            string url = "api/biz/customers";
             string response = string.Empty;
-            string url = tripletexConfiguration.Api_Url + "/customer";
-
-            if (tripletexCustomer.id == 0)
+            if (customer.UniMicro_Id == 0)
             {
-                response = MakePOSTORPUTRequest(url, _sessionToken, tripletexCustomer);
+                var uniMicroCustomer = mapCustomerToUniMicroCustomer(new UniMicroCustomerModel(), customer);
+                response = await MakeAPIRequest("POST", url, uniMicroCustomer);
             }
             else
             {
-                url = url + $"/{tripletexCustomer.id}";
-                response = MakePOSTORPUTRequest(url, _sessionToken, tripletexCustomer, true);
+                url = url + $"/{customer.UniMicro_Id}";
+                var existUniMicroCustomerStr = await MakeAPIRequest("GET", $"{url}?expand=Info,Info.Phones,Info.DefaultPhone,Info.Addresses,Info.Emails,Info.DefaultEmail,Info.ShippingAddress,Info.InvoiceAddress,Dimensions,Info.DefaultBankAccount,Info.Contacts.Info,Info.Contacts.Info.DefaultEmail,Info.Contacts.Info.DefaultPhone", null);
+                var existUniMicroCustomer = JsonConvert.DeserializeObject<UniMicroCustomerModel>(existUniMicroCustomerStr);
+                var uniMicroCustomer = mapCustomerToUniMicroCustomer(existUniMicroCustomer, customer);
+                response = await MakeAPIRequest("PUT", url, uniMicroCustomer);
             }
-            var tripleTexResponseObj = JsonConvert.DeserializeObject<TripletexResponse<TripletexCustomer>>(response);
-            if (tripleTexResponseObj != null && tripleTexResponseObj.value != null)
-            {
-                return tripleTexResponseObj.value;
-            }
-            else
-            {
-                throw new Exception("Something went wrong during tripletex syncing!");
-            }*/
-        }
 
-
-        /* public void DeleteCustomer(Customer contact)
-        {
-            if (!string.IsNullOrEmpty(contact.Tripletex_Id))
+            try
             {
-                int id = 0;
-                if (int.TryParse(contact.Tripletex_Id, out id))
-                {
-                    string url = tripletexConfiguration.Api_Url + "/customer/" + id;
-                    MakeDELETERequest(url, returnSessionToken());
-                }
+                return JsonConvert.DeserializeObject<UniMicroCustomerModel>(response);
+            } catch
+            {
+               throw new Exception("Something went wrong during UniMicro syncing!");
             }
         }
 
-        public void DeleteASubscription(int id)
+        private UniMicroCustomerModel mapCustomerToUniMicroCustomer(UniMicroCustomerModel uniMicroCustomer, Customer customer)
         {
-            if (id > 0)
+            uniMicroCustomer.OrgNumber = customer.OrganizationNumber;
+            uniMicroCustomer.IsPrivate = (bool)customer.IsPrivateCustomer;
+            uniMicroCustomer.ReminderEmailAddress = customer.Email;
+
+            // Preset Customer number is outside the NumberSeries range [100000 , 199999]
+            // Customer number must be unique
+            // uniMicroCustomer.CustomerNumber = customer.Custom_Number ?? 0;
+            if (uniMicroCustomer.Info == null)
             {
-                string url = tripletexConfiguration.Api_Url + "/event/subscription/" + id;
-                MakeDELETERequest(url, returnSessionToken());
+                uniMicroCustomer.Info = new UniMicroCustomerInfoModel();
+            }
+            uniMicroCustomer.Info.Name = customer.Name;
+            return uniMicroCustomer;
+        }
+
+        public async void DeleteCustomer(Customer customer)
+        {
+            if (customer.UniMicro_Id > 0)
+            {
+                string url = $"api/biz/customers/{customer.UniMicro_Id}";
+                await MakeAPIRequest("DELETE", url, null);
             }
         }
 
-        public void SyncAllCustomersFromTripletex()
-        {
-            string url = tripletexConfiguration.Api_Url + "/customer";
-            var token = GetSessionToken(0);
-            if (string.IsNullOrEmpty(token))
-            {
-                throw new Exception("Tripletex authentication failed!");
-            }
-            var customer = getRecordsFromTripletex(token, url, 0, _fetchTripletexRecordsCount, new List<TripletexCustomer>());
-            if (customer != null && customer.Count > 0)
-            {
-                foreach (var item in customer)
-                {
-                    SyncCustomerFromTripletex(item);
-                    //Thread.Sleep(2000);
-                }
-            }
-        }
-
-        public void SyncAllSuppliersFromTripletex()
-        {
-            string url = tripletexConfiguration.Api_Url + "/supplier";
-            var token = GetSessionToken(0);
-            if (string.IsNullOrEmpty(token))
-            {
-                throw new Exception("Tripletex authentication failed!");
-            }
-            var customer = getRecordsFromTripletex(token, url, 0, _fetchTripletexRecordsCount, new List<TripletexCustomer>());
-            if (customer != null && customer.Count > 0)
-            {
-                foreach (var item in customer)
-                {
-                    SyncCustomerFromTripletex(item);
-                    //Thread.Sleep(2000);
-                }
-            }
-
-        }
-
-        public void SyncCustomerFromTripletex(TripletexCustomer tripletexObj)
-        {
-            var customerObj = _customerRepository.GetSingle(x => x.Tripletex_Id == tripletexObj.id.ToString());
-            if (customerObj == null)
-            {
-                customerObj = new Customer();
-            }
-
-            customerObj.Tripletex_Id = tripletexObj.id.ToString();
-            customerObj.Tripletex_Url = tripletexObj.url;
-            if (tripletexObj.isInactive)
-            {
-                customerObj.IsActive = false;
-            }
-            else
-            {
-                customerObj.IsActive = true;
-            }
-            customerObj.IsCustomer = tripletexObj.isCustomer;
-            customerObj.Name = tripletexObj.name;
-            if (tripletexObj.isCustomer)
-            {
-                customerObj.Custom_Number = tripletexObj.customerNumber;
-            }
-            else if (tripletexObj.isSupplier)
-            {
-                customerObj.Custom_Number = tripletexObj.supplierNumber;
-            }
-            customerObj.IsCustomer = tripletexObj.isCustomer;
-            customerObj.IsSupplier = tripletexObj.isSupplier;
-            customerObj.OrganizationNumber = tripletexObj.organizationNumber;
-            customerObj.Vat = tripletexObj.organizationNumber;
-            customerObj.Phone = tripletexObj.phoneNumber;
-            if (string.IsNullOrEmpty(tripletexObj.phoneNumber))
-            {
-                customerObj.Phone = tripletexObj.phoneNumberMobile;
-            }
-            customerObj.Description = tripletexObj.description;
-            customerObj.Email = tripletexObj.email;
-            customerObj.Invoice_Email = tripletexObj.invoiceEmail;
-            customerObj.PaymentTerm = tripletexObj.invoicesDueIn;
-            customerObj.PaymentMethod = getPaymentType(tripletexObj.invoiceSendMethod);
-
-
-            TripletexCustomerAddress postalAddress = null;
-            if (tripletexObj.postalAddress != null)
-            {
-                var address = getEntity<TripletexCustomerAddress>(tripletexObj.postalAddress.url);
-                if (address != null && address.value != null)
-                {
-                    postalAddress = address.value;
-                    customerObj.Address = postalAddress.addressLine1;
-                    customerObj.City = postalAddress.city;
-                    customerObj.PostCode = postalAddress.postalCode;
-                }
-            }
-
-
-            if (customerObj.Id == 0)
-            {
-                customerObj = _customerRepository.Add(customerObj);
-
-                CreateMainAddressAndFacilityAddress(customerObj);
-
-                //sync the addresses
-                if (tripletexObj.physicalAddress != null)
-                {
-                    var address = getEntity<TripletexCustomerAddress>(tripletexObj.physicalAddress.url);
-                    if (address != null && address.value != null)
-                    {
-                        CustomerAddress customerAddress = new CustomerAddress();
-                        customerAddress.Customer_Id = customerObj.Id;
-                        customerAddress.Address1 = address.value.addressLine1;
-                        customerAddress.City = address.value.city;
-                        customerAddress.PostCode = address.value.postalCode;
-                        customerAddress.Type = Constants.CUSTOMER_VISITING_ADDRESS;
-                        _customerAddressRepository.Add(customerAddress);
-                    }
-                }
-            }
-            else
-            {
-                customerObj = _customerRepository.Update(customerObj);
-            }
-
-            SyncAllContactFromTripletextByCustomer(customerObj.Id, customerObj.Tripletex_Id);
-
-        }
-
-        public void CreateMainAddressAndFacilityAddress(Customer customer)
-        {
-            if (!string.IsNullOrEmpty(customer.Address))
-            {
-                //need to add main address
-                CustomerAddress customerAddress = new CustomerAddress();
-                customerAddress.Address1 = customer.Address;
-                customerAddress.PostCode = customer.PostCode;
-                customerAddress.City = customer.City;
-                customerAddress.IsMain = true;
-                customerAddress.Customer_Id = customer.Id;
-                customerAddress.Type = Constants.CUSTOMER_POSTAL_ADDRESS;
-                customerAddress = _customerAddressRepository.Add(customerAddress);
-
-            }
-        }
-
-
-        private int getPaymentType(string paymentMethod)
-        {
-            if (!string.IsNullOrEmpty(paymentMethod))
-            {
-                var type = 0;
-                switch (paymentMethod)
-                {
-                    case "EMAIL":
-                        type = 1;
-                        break;
-                    case "EHF":
-                        type = 2;
-                        break;
-                    default:
-                        type = 0;
-                        break;
-                }
-                return type;
-            }
-            else return 0;
-        }*/
         #endregion Customer
 
-        private async Task<string> MakeGETRequest(string url)
+        #region Product
+
+        public async Task<UniMicroProduct> SyncProduct(Product product)
+        {
+            string url = "api/biz/products";
+            string response = string.Empty;
+            if (product.UniMicro_Id == 0)
+            {
+                var uniMicroCustomer = mapProductToUniMicroProduct(new UniMicroProduct(), product);
+                response = await MakeAPIRequest("POST", url, uniMicroCustomer);
+            }
+            else
+            {
+                url = url + $"/{product.UniMicro_Id}";
+                var existUniMicroProductStr = await MakeAPIRequest("GET", url, null);
+                var existUniMicroProduct = JsonConvert.DeserializeObject<UniMicroProduct>(existUniMicroProductStr);
+                var uniMicroCustomer = mapProductToUniMicroProduct(existUniMicroProduct, product);
+                response = await MakeAPIRequest("PUT", url, uniMicroCustomer);
+            }
+
+            try
+            {
+                return JsonConvert.DeserializeObject<UniMicroProduct>(response);
+            }
+            catch
+            {
+                throw new Exception("Something went wrong during UniMicro syncing!");
+            }
+        }
+
+        private UniMicroProduct mapProductToUniMicroProduct(UniMicroProduct uniMicroProduct, Product product)
+        {
+            uniMicroProduct.Name = product.Name;
+            uniMicroProduct.Description = product.Description;
+            uniMicroProduct.CostPrice = (double)(product.CostPrice ?? 0);
+            uniMicroProduct.PriceExVat = (double)(product.SalesPrice ?? 0);
+            uniMicroProduct.ExternalProductNumber = product.Number;
+            uniMicroProduct.Dimensions = new UniMicroDimensions();
+            return uniMicroProduct;
+        }
+
+        public async void DeleteProduct(Product product)
+        {
+            if (product.UniMicro_Id > 0)
+            {
+                string url = $"api/biz/products/{product.UniMicro_Id}";
+                await MakeAPIRequest("DELETE", url, null);
+            }
+        }
+
+
+        #endregion Product
+
+
+        private async Task<string> MakeAPIRequest(string method, string url, object formData)
         {
             try
             {
@@ -353,11 +242,34 @@ namespace Avalia.Urdal.API.Services
                 var jwtSecurityToken = new JwtSecurityToken(accessToken);
                 jwtSecurityToken.Payload.TryGetValue("AppFramework", out var baseUrl);
                 jwtSecurityToken.Payload.TryGetValue("companyKey", out var companyKey);
-                
+
+                companyKey = "059d8130-d8dc-41fa-8d6a-ba92024858fb"; // will later need to check
+
                 HttpClient httpClient = new HttpClient();
                 httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", $"{accessToken}");
                 httpClient.DefaultRequestHeaders.Add("companykey", $"{companyKey}");
-                HttpResponseMessage response = await httpClient.GetAsync(new Uri(baseUrl + url));
+
+                HttpResponseMessage response = new HttpResponseMessage();
+                var uri = new Uri(baseUrl + url);
+
+                var jsonData = JsonConvert.SerializeObject(formData);
+                StringContent content = new StringContent(jsonData, Encoding.UTF8, "application/json");
+
+                switch (method)
+                {
+                    case "GET":
+                        response = await httpClient.GetAsync(uri);
+                        break;
+                    case "POST":
+                        response = await httpClient.PostAsync(uri, content);
+                        break;
+                    case "PUT":
+                        response = await httpClient.PutAsync(uri, content);
+                        break;
+                    case "DELETE":
+                        await httpClient.DeleteAsync(uri);
+                        break;
+                }
                 return await response.Content.ReadAsStringAsync();
             }
             catch (WebException ex)
@@ -366,115 +278,6 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        private string MakePOSTORPUTRequest(string url, string authToken, object formData, bool isPut = false)
-        {
-            try
-            {
-                var request = (HttpWebRequest)WebRequest.Create(url);
-
-                string formDataStr = JsonConvert.SerializeObject(formData);
-                var data = Encoding.UTF8.GetBytes(formDataStr);
-
-                request.Method = "POST";
-                if (isPut)
-                {
-                    request.Method = "PUT";
-                }
-                request.ContentType = "application/json";
-                request.ContentLength = data.Length;
-                if (!string.IsNullOrEmpty(authToken))
-                {
-                    request.Headers.Add("Authorization", $"Basic {authToken}");
-                }
-
-                using (var stream = request.GetRequestStream())
-                {
-                    stream.Write(data, 0, data.Length);
-                }
-
-                var response = (HttpWebResponse)request.GetResponse();
-
-                var responseString = new StreamReader(response.GetResponseStream()).ReadToEnd();
-                return responseString;
-            }
-            catch (WebException ex)
-            {
-                _logger.LogInfo($"Url : {url}");
-                _logger.LogInfo("PostedBody : "+ JsonConvert.SerializeObject(formData));
-                string errorMsg = ex.Message;
-                if (ex.Response != null)
-                {
-                    var resp = new StreamReader(ex.Response.GetResponseStream()).ReadToEnd();
-
-                    if (!string.IsNullOrEmpty(resp))
-                    {
-                        _logger.LogError(resp);
-                        var errorResp = JsonConvert.DeserializeObject<TripletexErrorResponse>(resp);
-                        if (errorResp != null && !string.IsNullOrEmpty(errorResp.message))
-                        {
-                            errorMsg = errorResp.message;
-                        }
-                        if (errorResp.validationMessages != null && errorResp.validationMessages.Count > 0)
-                        {
-                            foreach (var msg in errorResp.validationMessages)
-                            {
-                                if (msg.message == "Cannot update charged orderLine")//if this error is occurring dont throw the exception
-                                {
-                                    return msg.message;
-                                }
-                                errorMsg = errorMsg + $" {msg.message}";
-                            }
-                        }
-                    }
-                }
-                throw new Exception("Tripletex error: " + errorMsg);
-            }
-        }
-
-        private string MakeDELETERequest(string url, string authToken)
-        {
-            try
-            {
-
-                HttpWebRequest request = (HttpWebRequest)WebRequest.Create(url);
-                request.Method = "DELETE";
-                if (!string.IsNullOrEmpty(authToken))
-                {
-                    request.Headers.Add("Authorization", $"Basic {authToken}");
-                }
-                using (HttpWebResponse response = (HttpWebResponse)request.GetResponse())
-                using (Stream stream = response.GetResponseStream())
-                using (StreamReader reader = new StreamReader(stream))
-                {
-                    return reader.ReadToEnd();
-                }
-            }
-            catch (WebException ex)
-            {
-                var resp = new StreamReader(ex.Response.GetResponseStream()).ReadToEnd();
-
-                string errorMsg = ex.Message;
-                if (!string.IsNullOrEmpty(resp))
-                {
-                    _logger.LogError(resp);
-                    var errorResp = JsonConvert.DeserializeObject<TripletexErrorResponse>(resp);
-                    if (errorResp != null && !string.IsNullOrEmpty(errorResp.message))
-                    {
-                        errorMsg = errorResp.message;
-                    }
-                    if (errorResp.validationMessages != null && errorResp.validationMessages.Count > 0)
-                    {
-                        foreach (var msg in errorResp.validationMessages)
-                        {
-                            errorMsg = errorMsg + $" {msg.message}";
-                        }
-                    }
-                }
-                throw new Exception("Tripletex error: " + errorMsg);
-            }
-        }
-
-       
     }
 }
 

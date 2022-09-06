@@ -140,7 +140,7 @@ namespace Avalia.Urdal.API.Controllers
                     return NotFound();
                 }
             }
-            catch (Exception ex)
+            catch
             {
                 throw;
             }
@@ -170,20 +170,12 @@ namespace Avalia.Urdal.API.Controllers
                             {
                                 var scaleImage = Image.FromStream(stream);
 
-                                int exifOrientationID = 0x0112;
-                                int orientation = 0;
-                                if (scaleImage.PropertyIdList.Contains(exifOrientationID))
-                                {
-                                    orientation = scaleImage.GetPropertyItem(exifOrientationID).Value[0];
-                                }
-
                                 string taken_With = string.Empty;
                                 DateTime? dateTaken = null;
                                 ASCIIEncoding encoding = new ASCIIEncoding();
                                 PropertyItem[] propItems = scaleImage.PropertyItems;
                                 if (propItems.Count() >= 1)
                                 {
-
                                     taken_With = encoding.GetString(propItems[1].Value);
                                     try
                                     {
@@ -219,7 +211,6 @@ namespace Avalia.Urdal.API.Controllers
 
                                 scaleImage.Dispose();
 
-
                                 //save in the database
                                 OrderImage ordImage = new OrderImage()
                                 {
@@ -234,11 +225,6 @@ namespace Avalia.Urdal.API.Controllers
                                 };
                                 if (dateTaken.HasValue) ordImage.Taken_Date = dateTaken;
                                 var newObj = await _orderImage.Add(ordImage);
-
-                                /*if (scaleImage.HorizontalResolution == 72)
-                                {
-                                    CompressImageSizeClass.RotateFlipImage(this._env.WebRootPath + filePath, orientation);
-                                }*/
 
                                 _result = true;
                             }
