@@ -11,6 +11,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<UniMicroConfiguration> GetAccessTokenFromRefreshToken(UniMicroConfiguration model);
         Task<UniMicroActiveUserModel> GetActiveUser();
         Task<UniMicroCustomerModel> SyncCustomer(Customer customer);
+        void DeleteCustomer(Customer customer);
 
     }
 }

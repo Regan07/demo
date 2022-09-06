@@ -169,6 +169,14 @@ namespace Avalia.Urdal.API.Services
             return uniMicroCustomer;
         }
 
+        public async void DeleteCustomer(Customer customer)
+        {
+            if (customer.UniMicro_Id > 0)
+            {
+                string url = $"api/biz/customers/{customer.UniMicro_Id}";
+                await MakeAPIRequest("DELETE", url, null);
+            }
+        }
 
         #endregion Customer
 
@@ -203,6 +211,9 @@ namespace Avalia.Urdal.API.Services
                         break;
                     case "PUT":
                         response = await httpClient.PutAsync(uri, content);
+                        break;
+                    case "DELETE":
+                        await httpClient.DeleteAsync(uri);
                         break;
                 }
                 return await response.Content.ReadAsStringAsync();

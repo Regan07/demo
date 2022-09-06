@@ -208,6 +208,11 @@ namespace Avalia.Urdal.API.Services
                 _powerOfficeServices.DeleteCustomer(customer);
             }
 
+            if (_enabledIntegrations.Contains(Integrations.UNIMICRO))
+            {
+                _uniMicroServices.DeleteCustomer(customer);
+            }
+
             return customer;
         }
 
@@ -224,6 +229,13 @@ namespace Avalia.Urdal.API.Services
             if (_enabledIntegrations.Contains(Integrations.POWEROFFICE))
             {
                 _powerOfficeServices.DeleteCustomers(customers);
+            }
+            if (_enabledIntegrations.Contains(Integrations.UNIMICRO))
+            {
+                foreach (var customer in customers)
+                {
+                    _uniMicroServices.DeleteCustomer(customer);
+                }
             }
             return customers;
         }
