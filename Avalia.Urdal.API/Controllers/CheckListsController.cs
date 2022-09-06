@@ -299,7 +299,7 @@ namespace Avalia.Urdal.API.Controllers
                         
                         try
                         {
-                            getChecklistDocumentsPdf(model.ChecklistApi_ChecklistId, filesLocation);
+                            await getChecklistDocumentsPdf(model.ChecklistApi_ChecklistId, filesLocation);
                         } catch
                         {
                             // will add handling
@@ -357,7 +357,7 @@ namespace Avalia.Urdal.API.Controllers
             return NotFound();
         }
 
-        private void getChecklistDocumentsPdf(string checklistId, string filesLocation)
+        private async Task getChecklistDocumentsPdf(string checklistId, string filesLocation)
         {
             string filePath = Path.Combine(filesLocation, Path.GetFileName("Attachments.pdf"));
             if (System.IO.File.Exists(filePath))
@@ -369,8 +369,8 @@ namespace Avalia.Urdal.API.Controllers
             using (var httpClient = new HttpClient())
             {
                 httpClient.DefaultRequestHeaders.Add("X-AccessToken", _checklistApiConfiguration.AuthToken);
-                byte[] bytes = httpClient.GetByteArrayAsync(url).Result;
-                System.IO.File.WriteAllBytes(filePath, bytes);
+                byte[] bytes = await httpClient.GetByteArrayAsync(url);
+                await System.IO.File.WriteAllBytesAsync(filePath, bytes);
                 System.IO.Path.GetFileName(filePath);
             }
         }
