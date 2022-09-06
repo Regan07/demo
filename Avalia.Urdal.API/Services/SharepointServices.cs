@@ -97,7 +97,7 @@ namespace Avalia.Urdal.API.Services
                     throw new Exception("SharePoint configuration is missing!");
                 }
 
-                var cred = _sharePointCredRepo.GetSingle(x => x.User_Id == userId);
+                var cred = _sharePointCredRepo.GetById(userId);
                 if (cred == null)
                 {
                     throw new Exception("SharePoint credential is missing!");

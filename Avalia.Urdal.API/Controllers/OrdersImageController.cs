@@ -80,7 +80,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet("{id}")]
         public async Task<ActionResult<OrderImage>> Get(int id)
         {
-            var obj = await _orderImage.GetSingle(x => x.Id == id);
+            var obj = await _orderImage.GetById(id);
             if (obj != null)
             {
                 return obj;
@@ -96,7 +96,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             try
             {
-                var obj = await _orderImage.GetSingle(x => x.Id == id);
+                var obj = await _orderImage.GetById(id);
                 if (obj != null)
                 {
                     obj.File_Name = ordImages.File_Name;
@@ -122,7 +122,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             try
             {
-                var obj = await _orderImage.GetSingle(x => x.Id == id);
+                var obj = await _orderImage.GetById(id);
                 if (obj != null)
                 {
                     if (await _orderImage.Delete(obj))
@@ -140,7 +140,7 @@ namespace Avalia.Urdal.API.Controllers
                     return NotFound();
                 }
             }
-            catch (Exception ex)
+            catch
             {
                 throw;
             }
@@ -170,20 +170,12 @@ namespace Avalia.Urdal.API.Controllers
                             {
                                 var scaleImage = Image.FromStream(stream);
 
-                                int exifOrientationID = 0x0112;
-                                int orientation = 0;
-                                if (scaleImage.PropertyIdList.Contains(exifOrientationID))
-                                {
-                                    orientation = scaleImage.GetPropertyItem(exifOrientationID).Value[0];
-                                }
-
                                 string taken_With = string.Empty;
                                 DateTime? dateTaken = null;
                                 ASCIIEncoding encoding = new ASCIIEncoding();
                                 PropertyItem[] propItems = scaleImage.PropertyItems;
                                 if (propItems.Count() >= 1)
                                 {
-
                                     taken_With = encoding.GetString(propItems[1].Value);
                                     try
                                     {
@@ -219,7 +211,6 @@ namespace Avalia.Urdal.API.Controllers
 
                                 scaleImage.Dispose();
 
-
                                 //save in the database
                                 OrderImage ordImage = new OrderImage()
                                 {
@@ -234,11 +225,6 @@ namespace Avalia.Urdal.API.Controllers
                                 };
                                 if (dateTaken.HasValue) ordImage.Taken_Date = dateTaken;
                                 var newObj = await _orderImage.Add(ordImage);
-
-                                /*if (scaleImage.HorizontalResolution == 72)
-                                {
-                                    CompressImageSizeClass.RotateFlipImage(this._env.WebRootPath + filePath, orientation);
-                                }*/
 
                                 _result = true;
                             }
@@ -292,7 +278,7 @@ namespace Avalia.Urdal.API.Controllers
             try
             {
                 bool _result = false;
-                var ordImage = await _orderImage.GetSingle(x => x.Id == request.id);
+                var ordImage = await _orderImage.GetById(request.id);
                 if (ordImage != null)
                 {
 

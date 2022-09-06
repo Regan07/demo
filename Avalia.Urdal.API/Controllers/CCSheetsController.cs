@@ -60,7 +60,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet("{id}")]
         public async Task<ActionResult<CCSheet>> Get(int id)
         {
-            var obj = await _commonManipulations.GetSingle(x => x.Id == id);
+            var obj = await _commonManipulations.GetById(id);
             if (obj != null)
             {
                 return obj;
@@ -80,7 +80,7 @@ namespace Avalia.Urdal.API.Controllers
             if (get_for_counting && obj.EditCount == 1)
             {
                 obj.Status = Constants.CCSHEET_STATE_RECOUNT;
-                var sheetObj = await _commonManipulations.GetSingle(x => x.Id == id);
+                var sheetObj = await _commonManipulations.GetById(id);
                 if(sheetObj != null)
                 {
                     sheetObj.Status = Constants.CCSHEET_STATE_RECOUNT;
@@ -189,7 +189,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<CCSheetItem>> SaveCountedForPWA([FromServices] IDBRepository<CCSheetItem> ccItemsManipulations, 
                 int id, float count, int isContinueCouting)
         {
-            var obj = await ccItemsManipulations.GetSingle(x => x.Id == id);
+            var obj = await ccItemsManipulations.GetById(id);
             if (obj != null)
             {
                 if (isContinueCouting == 1)
@@ -216,7 +216,7 @@ namespace Avalia.Urdal.API.Controllers
             int id)
         {
             CreateAdjustmentOrderModel createAdjustmentOrderModel = new CreateAdjustmentOrderModel();
-            var obj = await _commonManipulations.GetSingle(x => x.Id == id);
+            var obj = await _commonManipulations.GetById(id);
             if (obj != null)
             {
                 createAdjustmentOrderModel.CCSheetId = obj.Id;
@@ -294,7 +294,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("save_adjustment_order")]
         public async Task<ActionResult<WarehouseOrder>> SaveAdjustmentOrder([FromServices] IStockServices stockServices, SaveAdjustmentOrderModel saveAdjustmentOrderModel)
         {
-            var obj = await _commonManipulations.GetSingle(x => x.Id == saveAdjustmentOrderModel.CCSheetId);
+            var obj = await _commonManipulations.GetById(saveAdjustmentOrderModel.CCSheetId);
             if (obj != null)
             {
                 saveAdjustmentOrderModel.Order.Number = await GetOrderNumber();
@@ -320,7 +320,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPut("{id}")]
         public async Task<ActionResult<CCSheet>> Put(int id, [FromBody] Dictionary<string, object> parameters)
         {
-            var obj = await _commonManipulations.GetSingle(x => x.Id == id);
+            var obj = await _commonManipulations.GetById(id);
             if (obj != null)
             {
                 obj.ModifiedOn = DateTime.Now;
@@ -335,7 +335,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpDelete("{id}")]
         public async Task<ActionResult<bool>> Delete(int id)
         {
-            var obj = await _commonManipulations.GetSingle(x => x.Id == id);
+            var obj = await _commonManipulations.GetById(id);
             if (obj != null)
             {
                 return await _commonManipulations.Delete(obj);

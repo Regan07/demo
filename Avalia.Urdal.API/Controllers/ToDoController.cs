@@ -66,7 +66,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet("{id}")]
         public async Task<ActionResult<ToDo>> Get(int id)
         {
-            var obj = await _toDoList.GetSingle(x => x.Id == id);
+            var obj = await _toDoList.GetById(id);
             if (obj != null)
             {
                 return obj;
@@ -141,7 +141,7 @@ namespace Avalia.Urdal.API.Controllers
 
             if (obj.TaskStatusId != null && obj.TaskStatusId > 0)
             {
-                var taskStatusObj = await _toDoStatusRepo.GetSingle(x => x.Id == obj.TaskStatusId);
+                var taskStatusObj = await _toDoStatusRepo.GetById((int)obj.TaskStatusId);
                 if (taskStatusObj != null && taskStatusObj.IsClosed == true)
                 {
                     obj.CompleteDate = DateTime.Now;
@@ -176,7 +176,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPut("{id}")]
         public async Task<ActionResult<ToDo>> Put(int id, ToDo obj)
         {
-            var _exitData = await _toDoList.GetSingle(x => x.Id == id);
+            var _exitData = await _toDoList.GetById(id);
             if (_exitData != null)
             {
                 obj.Id = _exitData.Id;
@@ -195,7 +195,7 @@ namespace Avalia.Urdal.API.Controllers
                         : (obj.TaskStatusId != _exitData.TaskStatusId ? true : false);
                     if (sendClosedNotification)
                     {
-                        var taskStatusObj = await _toDoStatusRepo.GetSingle(x => x.Id == obj.TaskStatusId);
+                        var taskStatusObj = await _toDoStatusRepo.GetById((int)obj.TaskStatusId);
                         if (taskStatusObj != null && taskStatusObj.IsClosed == true)
                         {
                             obj.CompleteDate = DateTime.Now;
@@ -245,7 +245,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpDelete("{id}")]
         public async Task<ActionResult<bool>> Delete(int id)
         {
-            var obj = await _toDoList.GetSingle(x => x.Id == id);
+            var obj = await _toDoList.GetById(id);
             if (obj != null)
             {
                 return await _toDoList.Delete(obj);

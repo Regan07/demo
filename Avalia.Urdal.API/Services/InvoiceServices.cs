@@ -113,7 +113,7 @@ namespace Avalia.Urdal.API.Services
             Invoice invoice = new Invoice();
             try
             {
-                var order = await _orderRepository.GetSingle(x => x.Id == order_id);
+                var order = await _orderRepository.GetById(order_id);
                 if (order == null)
                 {
                     return invoice;
@@ -194,14 +194,14 @@ namespace Avalia.Urdal.API.Services
 
                 if (order.Contact_Id != null)
                 {
-                    var contactObj = await _contactsRepository.GetSingle(x => x.Id == order.Contact_Id);
+                    var contactObj = await _contactsRepository.GetById((int)order.Contact_Id);
                     if (contactObj != null)
                     {
                         invoice.Your_Contact = $"{contactObj.FirstName} {contactObj.LastName}";
                     }
                 }
                 var userId = _authServices.GetUserId();
-                var userObj = await _usersRepository.GetSingle(x => x.Id == userId);
+                var userObj = await _usersRepository.GetById(userId);
                 if (userObj != null)
                 {
                     invoice.CreatedBy = userId;
@@ -513,7 +513,7 @@ namespace Avalia.Urdal.API.Services
         public async Task<Invoice> CreateAkontoInvoice(int order_id)
         {
             Invoice invoice = new Invoice();
-            var order = await _orderRepository.GetSingle(x => x.Id == order_id);
+            var order = await _orderRepository.GetById(order_id);
             if (order == null)
             {
                 return invoice;
@@ -527,7 +527,7 @@ namespace Avalia.Urdal.API.Services
             invoice.Status = Constants.INVOICE_STATUS_DRAFT;
             invoice.Comments = order.Description;
             invoice.Tasks_Performed = order.Tasks_Performed;
-            var customerObj = await _companyRepository.GetSingle(x => x.Id == order.CustomerId);
+            var customerObj = await _companyRepository.GetById(order.CustomerId);
             if (customerObj != null)
             {
                 invoice.OrderCustomerData = JsonConvert.SerializeObject(customerObj);
@@ -535,7 +535,7 @@ namespace Avalia.Urdal.API.Services
 
                 if (customerObj.Company_Id != null && customerObj.Company_Id != 0)
                 {
-                    customerObj = await _companyRepository.GetSingle(x => x.Id == customerObj.Company_Id);
+                    customerObj = await _companyRepository.GetById((int)customerObj.Company_Id);
                 }
                 if (customerObj == null)
                 {
@@ -567,7 +567,7 @@ namespace Avalia.Urdal.API.Services
 
             if (order.Contact_Id != null)
             {
-                var contactObj = await _contactsRepository.GetSingle(x => x.Id == order.Contact_Id);
+                var contactObj = await _contactsRepository.GetById((int)order.Contact_Id);
                 if (contactObj != null)
                 {
                     invoice.Your_Contact = $"{contactObj.FirstName} {contactObj.LastName}";
@@ -580,7 +580,7 @@ namespace Avalia.Urdal.API.Services
             }
 
             var userId = _authServices.GetUserId();
-            var userObj = await _usersRepository.GetSingle(x => x.Id == userId);
+            var userObj = await _usersRepository.GetById(userId);
             if (userObj != null)
             {
                 invoice.CreatedBy = userId;
@@ -616,7 +616,7 @@ namespace Avalia.Urdal.API.Services
             invoiceItem.Vat = 25;
             var stkUnitId = _configuration.GetValue<int>("Stk_Unit_Id");
             invoiceItem.Unit_Id = stkUnitId;
-            var unitObj = await _unitsRepository.GetSingle(x => x.Id == invoiceItem.Unit_Id);
+            var unitObj = await _unitsRepository.GetById((int)invoiceItem.Unit_Id);
             if (unitObj != null)
             {
                 invoiceItem.ProductUnitName = unitObj.Name;
@@ -640,7 +640,7 @@ namespace Avalia.Urdal.API.Services
             var products = await _productRepository.GetAll();
             foreach (var invoice_id in invoiceIds)
             {
-                var invoiceObj = await _invoiceRepository.GetSingle(x => x.Id == invoice_id);
+                var invoiceObj = await _invoiceRepository.GetById(invoice_id);
                 if (invoiceObj != null)
                 {
                     var customer = JsonConvert.DeserializeObject<Customer>(invoiceObj.CustomerData);
@@ -715,7 +715,7 @@ namespace Avalia.Urdal.API.Services
             filePath = prepareUniCsv(invoiceUniCustomerInfos, invoiceUniInvoiceInfos, invoiceUniLines);
             foreach (var id in invoiceIds)
             {
-                var invoiceObj = await _invoiceRepository.GetSingle(x => x.Id == id);
+                var invoiceObj = await _invoiceRepository.GetById(id);
                 if (invoiceObj != null)
                 {
                     invoiceObj.Exported_For_Uni = true;

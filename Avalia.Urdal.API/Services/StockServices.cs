@@ -863,7 +863,7 @@ namespace Avalia.Urdal.API.Services
         {
             List<WarehouseOrderItem> result = new List<WarehouseOrderItem>();
 
-            var order = await _orderManipulations.GetSingle(x => x.Id == orderId);
+            var order = await _orderManipulations.GetById(orderId);
 
             if (order != null && order.Status != null && order.Type != null)
             {
@@ -908,7 +908,7 @@ namespace Avalia.Urdal.API.Services
                 foreach (var item in orderItems)
                 {
                     var stocks = await _stockManipulations.GetMultiple(x => x.ProductId == item.ProductId);
-                    var getProduct = await _productManipulations.GetSingle(x => x.Id == item.ProductId);
+                    var getProduct = await _productManipulations.GetById(item.ProductId);
                     if (stocks != null)
                     {
                         if (getProduct != null)
@@ -1081,7 +1081,7 @@ namespace Avalia.Urdal.API.Services
         //                material.InvoiceQty = material.Qty;
         //                var relatedItem = await _orderMaterialManipulations.Add(material);
 
-        //                var getOrderItem = await _orderItemsManipulations.GetSingle(x => x.Id == purchaseOrder.OrderItemId);
+        //                var getOrderItem = await _orderItemsManipulations.GetById(purchaseOrder.OrderItemId);
         //                if (getOrderItem != null)
         //                {
         //                    List<int> materialList = JsonConvert.DeserializeObject<List<int>>(getOrderItem.CustmerOrderMaterialId);
@@ -1139,7 +1139,7 @@ namespace Avalia.Urdal.API.Services
             //                    material.To_Invoice = material.Qty;
             //                    var relatedItem = await _orderMaterialManipulations.Add(material);
 
-            //                    var getOrderItem = await _orderItemsManipulations.GetSingle(x => x.Id == purchaseOrder.OrderItemId);
+            //                    var getOrderItem = await _orderItemsManipulations.GetById(purchaseOrder.OrderItemId);
             //                    if (getOrderItem != null)
             //                    {
             //                        List<int> materialList = JsonConvert.DeserializeObject<List<int>>(getOrderItem.CustmerOrderMaterialId);

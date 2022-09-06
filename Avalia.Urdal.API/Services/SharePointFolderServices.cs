@@ -279,7 +279,7 @@ namespace Avalia.Urdal.API.Services
                             string customerName = string.Empty;
                             if (obj.CustomerId > 0)
                             {
-                                var customerObj = await _customerRepository.GetSingle(x => x.Id == obj.CustomerId);
+                                var customerObj = await _customerRepository.GetById(obj.CustomerId);
                                 if (customerObj != null)
                                 {
                                     customerName = customerObj.Name;
@@ -314,7 +314,7 @@ namespace Avalia.Urdal.API.Services
                             string contactName = string.Empty;
                             if (obj.Contact_Id != null && obj.Contact_Id > 0)
                             {
-                                var contactObj = await _contactRepository.GetSingle(x => x.Id == obj.Contact_Id);
+                                var contactObj = await _contactRepository.GetById((int)obj.Contact_Id);
                                 if (contactObj != null)
                                 {
                                     contactName = $"{contactObj.FirstName} {contactObj.LastName}";
@@ -365,7 +365,7 @@ namespace Avalia.Urdal.API.Services
 
                             if (obj.Project_Id != null && obj.Project_Id > 0)
                             {
-                                var projectObj = await _projectsRepo.GetSingle(x => x.Id == obj.Project_Id);
+                                var projectObj = await _projectsRepo.GetById((int)obj.Project_Id);
                                 if (projectObj != null)
                                 {
                                     // Project Number 
@@ -400,7 +400,7 @@ namespace Avalia.Urdal.API.Services
                             var orderEquipmentObj = await _orderEquipmentRepository.GetSingle(x => x.Order_Id == obj.Id);
                             if (orderEquipmentObj != null)
                             {
-                                var equipmentObj = await _equipmentRepo.GetSingle(x => x.Id == orderEquipmentObj.Equipment_Id);
+                                var equipmentObj = await _equipmentRepo.GetById(orderEquipmentObj.Equipment_Id);
                                 if (equipmentObj != null)
                                 {
                                     // Equipment Number 
@@ -413,7 +413,7 @@ namespace Avalia.Urdal.API.Services
                                     string fabricateName = string.Empty;
                                     if (equipmentObj.Fabricate_Id != null && equipmentObj.Fabricate_Id > 0)
                                     {
-                                        var fabriicateObj = await _equipmentFabricateRepository.GetSingle(x => x.Id == equipmentObj.Fabricate_Id);
+                                        var fabriicateObj = await _equipmentFabricateRepository.GetById((int)equipmentObj.Fabricate_Id);
                                         if (fabriicateObj != null)
                                         {
                                             fabricateName = fabriicateObj.Name;
@@ -425,7 +425,7 @@ namespace Avalia.Urdal.API.Services
                                     string modelName = string.Empty;
                                     if (equipmentObj.Model_Id != null && equipmentObj.Model_Id > 0)
                                     {
-                                        var modelObj = await _equipmentModelRepository.GetSingle(x => x.Id == equipmentObj.Model_Id);
+                                        var modelObj = await _equipmentModelRepository.GetById((int)equipmentObj.Model_Id);
                                         if (modelObj != null)
                                         {
                                             modelName = modelObj.Name;
@@ -928,7 +928,7 @@ namespace Avalia.Urdal.API.Services
                     }
                     if (obj.Model_Id != null)
                     {
-                        var modelObj = await _equipmentModelRepository.GetSingle(x => x.Id == obj.Model_Id);
+                        var modelObj = await _equipmentModelRepository.GetById((int)obj.Model_Id);
                         if (modelObj != null)
                         {
                             name = name + "-" + modelObj.Name;

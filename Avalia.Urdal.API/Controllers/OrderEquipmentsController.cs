@@ -37,7 +37,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet("{id}")]
         public async Task<ActionResult<OrderEquipment>> Get(int id)
         {
-            var obj = await _dBRepository.GetSingle(x => x.Id == id);
+            var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
                 return obj;
@@ -69,7 +69,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             var newObj = await _dBRepository.Add(obj);
             //add equipment building to order building if not already exists
-            var equipment = await equipmentsRepository.GetSingle(x => x.Id == newObj.Equipment_Id);
+            var equipment = await equipmentsRepository.GetById(newObj.Equipment_Id);
             if(equipment.Building_Id != null)
             {
                 var orderBuildingObj = await orderBuildingRepository.GetSingle(x => x.Order_Id == newObj.Order_Id && x.Building_Id == equipment.Building_Id);
@@ -95,13 +95,13 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices]IDBRepository<OrderBuilding> orderBuildingRepository,
             int id, [FromBody] Dictionary<string, object> parameters)
         {
-            var obj = await _dBRepository.GetSingle(x => x.Id == id);
+            var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
                 var newObj = await _dBRepository.Update(obj, parameters);
 
                 //add equipment building to order building if not already exists
-                var equipment = await equipmentsRepository.GetSingle(x => x.Id == newObj.Equipment_Id);
+                var equipment = await equipmentsRepository.GetById(newObj.Equipment_Id);
                 if (equipment.Building_Id != null)
                 {
                     var orderBuildingObj = await orderBuildingRepository.GetSingle(x => x.Order_Id == newObj.Order_Id && x.Building_Id == equipment.Building_Id);

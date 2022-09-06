@@ -116,7 +116,7 @@ namespace Avalia.Urdal.API.Services
             {
                 resultModel.Action = 2;//mail
                 var userId = _authServices.GetUserId();
-                var userObj = await _usersRepository.GetSingle(x => x.Id == userId);
+                var userObj = await _usersRepository.GetById(userId);
                 if (userObj != null && !string.IsNullOrEmpty(userObj.Email))
                 {
                     await Task.Run(() => constructExportFileAndSendInMail(products.ToList(), userObj.Email));

@@ -135,7 +135,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet("{id}")]
         public async Task<ActionResult<Order>> Get(int id)
         {
-            var obj = await _dBRepository.GetSingle(x => x.Id == id);
+            var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
                 //sync to sharepoint
@@ -201,7 +201,7 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@search", searchTerm);
 
             //restrict controlled & invoiced status orders to technician
-            var userObj = await _usersRepository.GetSingle(x => x.Id == userId);
+            var userObj = await _usersRepository.GetById(userId);
             if (paginationRequest.CustomerId == 0 &&
                 (paginationRequest.Status == null || paginationRequest.Status.Count == 0)
                 && userObj != null && userObj.Role_Id == Constants.USER_ROLE_TECHNICIAN)
@@ -301,7 +301,7 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@search", searchTerm);
 
             //restrict controlled & invoiced status orders to technician
-            //var userObj = _usersRepository.GetSingle(x => x.Id == userId);
+            //var userObj = _usersRepository.GetById(userId);
             if (paginationRequest.Status == null || paginationRequest.Status.Count == 0)
             {
                 if (paginationRequest.Status == null)
@@ -569,17 +569,17 @@ namespace Avalia.Urdal.API.Controllers
         [Route("get_invoice_customer/{order_id}")]
         public async Task<ActionResult<Customer>> GetCustomerInvoice(int order_id)
         {
-            var orderObj = await _dBRepository.GetSingle(x => x.Id == order_id);
+            var orderObj = await _dBRepository.GetById(order_id);
             if (orderObj == null)
             {
                 return NotFound();
             }
-            var customerObj = await _customerRepository.GetSingle(x => x.Id == orderObj.CustomerId);
+            var customerObj = await _customerRepository.GetById(orderObj.CustomerId);
             if (customerObj != null)
             {
                 if (customerObj.Company_Id != null && customerObj.Company_Id != 0)
                 {
-                    customerObj = await _customerRepository.GetSingle(x => x.Id == customerObj.Company_Id);
+                    customerObj = await _customerRepository.GetById((int)customerObj.Company_Id);
                 }
             }
             return customerObj;
@@ -690,7 +690,7 @@ namespace Avalia.Urdal.API.Controllers
 
             if (isorderfromproject && obj.Project_Id != null && obj.Project_Id > 0)
             {
-                var projectObj = await _projectRepository.GetSingle(x => x.Id == obj.Project_Id);
+                var projectObj = await _projectRepository.GetById((int)obj.Project_Id);
                 if (projectObj != null)
                 {
                     obj.HoursEstimation = projectObj.HoursEstimation;
@@ -1227,7 +1227,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<ResourcePlanning> resourcePlanningRepository,
             int id, Order order, bool isfromequipmentrental)
         {
-            var obj = await _dBRepository.GetSingle(x => x.Id == id);
+            var obj = await _dBRepository.GetById(id);
 
             var hasChecklistOnExisting = obj.ChecklistDefaultId != null && obj.ChecklistDefaultId > 0;
             if (obj != null)
@@ -1467,7 +1467,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             try
             {
-                var order = await _dBRepository.GetSingle(x => x.Id == id);
+                var order = await _dBRepository.GetById(id);
                 //sync to sharepoint
                 if (string.IsNullOrEmpty(order.SharePoint_Id))
                 {
@@ -1490,7 +1490,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("update_status/{id}")]
         public async Task<ActionResult<Order>> UpdateStatus(int id, int status)
         {
-            var order = await _dBRepository.GetSingle(x => x.Id == id);
+            var order = await _dBRepository.GetById(id);
             if (order != null)
             {
                 order.Status = status;
@@ -1650,7 +1650,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<OrderEquipment> orderEquipmentRepo,
             int id)
         {
-            var obj = await _dBRepository.GetSingle(x => x.Id == id);
+            var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
                 await _dBRepository.Delete(obj);
@@ -1972,7 +1972,7 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         // send mail to project leader
                         var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
-                        var projectLeader = await _usersRepository.GetSingle(x => x.Id == newOrderObj.ProjectLead_Id);
+                        var projectLeader = await _usersRepository.GetById((int)newOrderObj.ProjectLead_Id);
                         if (projectLeader != null && !string.IsNullOrEmpty(projectLeader.Email))
                         {
                             var subject = $"Order status updated";

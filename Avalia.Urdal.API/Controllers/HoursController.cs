@@ -63,7 +63,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<User> userRepo,
             int id)
         {
-            var obj = await _dBRepository.GetSingle(x => x.Id == id);
+            var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
                 var totalDays = (obj.End_Date.Value.Date - obj.Start_Date.Value.Date).Days;
@@ -90,7 +90,7 @@ namespace Avalia.Urdal.API.Controllers
 
                 if (result.Order_Id != null && result.Order_Id > 0)
                 {
-                    var orderObj = await orderRepo.GetSingle(x => x.Id == result.Order_Id);
+                    var orderObj = await orderRepo.GetById((int)result.Order_Id);
                     if (orderObj != null)
                     {
                         result.OrderName = orderObj.Name;
@@ -148,7 +148,7 @@ namespace Avalia.Urdal.API.Controllers
             result.Start_Date = startDate;
             result.End_Date = endDate;
 
-            var orderObj = await ordersRepository.GetSingle(x => x.Id == order_id);
+            var orderObj = await ordersRepository.GetById(order_id);
             if(orderObj != null)
             {
                 var hours = await _dBRepository.GetMultiple(x => x.Order_Id == order_id && x.Start_Date != null);
@@ -452,7 +452,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices]IOrderOverviewServices orderOverviewServices,
             int id, [FromBody] Dictionary<string, object> parameters)
         {
-            var obj = await _dBRepository.GetSingle(x => x.Id == id);
+            var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
                 var userId =  _authServices.GetUserId();
@@ -641,7 +641,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices]IDBRepository<OrderOverview> orderOverviewRepository,
             int id)
         {
-            var obj = await _dBRepository.GetSingle(x => x.Id == id);
+            var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
                 // RemoveAbsenceHours(obj);

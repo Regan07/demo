@@ -36,7 +36,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet("{id}")]
         public async Task<ActionResult<OrderBuilding>> Get(int id)
         {
-            var obj = await _dBRepository.GetSingle(x => x.Id == id);
+            var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
                 return obj;
@@ -69,7 +69,7 @@ namespace Avalia.Urdal.API.Controllers
                 var newObj = await _dBRepository.Add(obj);
 
                 //check for building existence in customer
-                var orderObj = await orderRepository.GetSingle(x => x.Id == obj.Order_Id);
+                var orderObj = await orderRepository.GetById(obj.Order_Id);
                 if(orderObj != null)
                 {
                     var customerBuilding = await customerBuildingRepository.GetSingle(x => x.Customer_Id == orderObj.CustomerId 
@@ -94,7 +94,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPut("{id}")]
         public async Task<ActionResult<OrderBuilding>> Put(int id, [FromBody] Dictionary<string, object> parameters)
         {
-            var obj = await _dBRepository.GetSingle(x => x.Id == id);
+            var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
                 var newObj = await _dBRepository.Update(obj, parameters);
@@ -109,7 +109,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpDelete("{id}")]
         public async Task<ActionResult<bool>> Delete(int id)
         {
-            var obj = await _dBRepository.GetSingle(x => x.Id == id);
+            var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
                 return await _dBRepository.Delete(obj);

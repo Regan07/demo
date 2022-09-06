@@ -63,7 +63,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<string>> GetCustomerDefaultAddress(int id)
         {
             var addressString = string.Empty;
-            var customerObj = await _dBRepository.GetSingle(x => x.Id == id);
+            var customerObj = await _dBRepository.GetById(id);
             if (customerObj != null)
             {
                 if (string.IsNullOrEmpty(customerObj.Address))
@@ -131,7 +131,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] ISharePointFolderServices sharePointFolderServices,
             int id)
         {
-            var obj = await _dBRepository.GetSingle(x => x.Id == id);
+            var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
                 if (string.IsNullOrEmpty(obj.SharePoint_Id))
@@ -238,7 +238,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] ISharePointFolderServices sharePointFolderServices,
             int id, [FromBody] Dictionary<string, object> parameters)
         {
-            var obj = await _dBRepository.GetSingle(x => x.Id == id);
+            var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
                 var newObj = await _dBRepository.Update(obj, parameters);
@@ -298,10 +298,10 @@ namespace Avalia.Urdal.API.Controllers
         [HttpDelete("{id}")]
         public async Task<ActionResult<bool>> Delete(int id)
         {
-            var obj = await _dBRepository.GetSingle(x => x.Id == id);
+            var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
-                if (!canDeleteCustomer(obj))
+                if (!await canDeleteCustomer(obj))
                 {
                     throw new Exception("Customer is in use!");
                 }
@@ -324,7 +324,7 @@ namespace Avalia.Urdal.API.Controllers
                 var customers = await _dBRepository.GetMultiple(x => ids.ids.Contains(x.Id));
                 foreach (var obj in customers)
                 {
-                    if (!canDeleteCustomer(obj))
+                    if (!await canDeleteCustomer(obj))
                     {
                         throw new Exception("Customer is in use!");
                     }
@@ -382,7 +382,7 @@ namespace Avalia.Urdal.API.Controllers
             }
             return true;
         }
-        private bool canDeleteCustomer(Customer customer)
+        private async Task<bool> canDeleteCustomer(Customer customer)
         {
             /* Can be replaced with this SP query 
              * With Records AS(SELECT
@@ -395,19 +395,19 @@ namespace Avalia.Urdal.API.Controllers
             From Records
 
             -*/
-            var orders = _ordersRepository.GetSingle(x => x.CustomerId == customer.Id);
+            var orders = await _ordersRepository.GetSingle(x => x.CustomerId == customer.Id);
             if (orders != null)
             {
                 return false;
             }
 
-            var buildings = _buildingsRepository.GetSingle(x => x.Customer_Id == customer.Id);
+            var buildings = await _buildingsRepository.GetSingle(x => x.Customer_Id == customer.Id);
             if (buildings != null)
             {
                 return false;
             }
 
-            var equipments = _equipmentsRepository.GetSingle(x => x.Customer_Id == customer.Id);
+            var equipments = await _equipmentsRepository.GetSingle(x => x.Customer_Id == customer.Id);
             if (equipments != null)
             {
                 return false;

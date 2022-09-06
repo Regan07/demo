@@ -55,7 +55,7 @@ namespace Avalia.Urdal.API.Services
         public async Task<List<UniMicroReportResult>> GetUniMicroReport(int reportId)
         {
             List<UniMicroReportResult> result = new List<UniMicroReportResult>();
-            var reportObj = await _uniMicroReportManipulations.GetSingle(x => x.Id == reportId);
+            var reportObj = await _uniMicroReportManipulations.GetById(reportId);
             if (reportObj != null)
             {
                 UniMicroReportFilter filter = new UniMicroReportFilter();
@@ -224,7 +224,7 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<UniMicroReport> EditReport(int id, UniMicroReportFilter filter)
         {
-            UniMicroReport uniMicroReport = await _uniMicroReportManipulations.GetSingle(x => x.Id == id);
+            UniMicroReport uniMicroReport = await _uniMicroReportManipulations.GetById(id);
             uniMicroReport.From_Date = filter.Start;
             uniMicroReport.Till_Date = filter.End;
             uniMicroReport.Updated_On = DateTime.Now;
@@ -263,7 +263,7 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<bool> DeleteReport(int reportId)
         {
-            var reportObj = await _uniMicroReportManipulations.GetSingle(x => x.Id == reportId);
+            var reportObj = await _uniMicroReportManipulations.GetById(reportId);
             if (reportObj != null)
             {
                 //delete all recorded reports

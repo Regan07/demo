@@ -66,7 +66,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 return new ResultBase { status = false, errorCode = (int)HttpStatusCode.BadRequest, errorMessage = _erroMessage };
             }
-            var obj = await _notificationTemplate.GetSingle(x => x.Id == id);
+            var obj = await _notificationTemplate.GetById(id);
             if (obj != null)
             {
                 obj.EmailTemplate = request.EmailTemplate;
@@ -84,7 +84,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet("{id}")]
         public async Task<ActionResult<NotificationTemplate>> Get(int id)
         {
-            var obj = await _notificationTemplate.GetSingle(x => x.Id == id);
+            var obj = await _notificationTemplate.GetById(id);
             if (obj != null)
             {
                 return obj;

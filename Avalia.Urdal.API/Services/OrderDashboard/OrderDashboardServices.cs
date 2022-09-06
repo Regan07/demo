@@ -48,7 +48,7 @@ namespace Avalia.Urdal.API.Services
             if (model.OrderId > 0)
             {
                 orderIds.Add(model.OrderId);
-                var orderObj = await _orderRepository.GetSingle(x => x.Id == model.OrderId);
+                var orderObj = await _orderRepository.GetById(model.OrderId);
                 if (orderObj != null)
                 {
                     ordersList.Add(orderObj);
@@ -79,7 +79,7 @@ namespace Avalia.Urdal.API.Services
                 {
                     ordersList.ForEach(x => orderIds.Add(x.Id));
                 }
-                var projectObj = await _projectRepository.GetSingle(x => x.Id == model.ProjectId);
+                var projectObj = await _projectRepository.GetById(model.ProjectId);
                 if (projectObj != null)
                 {
                     result.Sales_Report.Add(new DashboardChartResult()
@@ -157,7 +157,7 @@ namespace Avalia.Urdal.API.Services
             if (model.OrderId > 0)
             {
                 orderIds.Add(model.OrderId);
-                var orderObj = await _orderRepository.GetSingle(x => x.Id == model.OrderId);
+                var orderObj = await _orderRepository.GetById(model.OrderId);
                 if (orderObj != null)
                 {
                     ordersList.Add(orderObj);

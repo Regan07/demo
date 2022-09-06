@@ -52,7 +52,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet("{id}")]
         public async Task<ActionResult<WarehouseOrder>> Get(int id)
         {
-            var obj = await _commonManipulations.GetSingle(x => x.Id == id);
+            var obj = await _commonManipulations.GetById(id);
             if (obj != null)
             {
                 return obj;
@@ -344,7 +344,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             var result = new List<Receivable_Order_Item>();
             var orderItems = await orderItemRepository.GetMultiple(x => x.OrderId == supplier_order_id);
-            var orderObj = await warehouseorderRepository.GetSingle(x => x.Id == supplier_order_id);
+            var orderObj = await warehouseorderRepository.GetById(supplier_order_id);
             if (orderObj != null && orderObj.WarehouseId > 0)
             {
                 var warehouseLocations = await warehouseLocationRepository.GetAll();
@@ -378,7 +378,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPut("{id}")]
         public async Task<ActionResult<WarehouseOrder>> Put(int id, [FromBody] Dictionary<string, object> parameters)
         {
-            var obj = await _commonManipulations.GetSingle(x => x.Id == id);
+            var obj = await _commonManipulations.GetById(id);
             if (obj != null)
             {
                 obj.UpdatedBy = _authServices.GetUserId();
@@ -395,7 +395,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpDelete("{id}")]
         public async Task<ActionResult<bool>> Delete(int id)
         {
-            var obj = await _commonManipulations.GetSingle(x => x.Id == id);
+            var obj = await _commonManipulations.GetById(id);
             if (obj != null)
             {
                 if (await _commonManipulations.Delete(obj))
@@ -498,7 +498,7 @@ namespace Avalia.Urdal.API.Controllers
 
             MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, share.To, share.Cc, share.Bcc, share.Subject, body, attachments);
             // Change the order status to ORDERED
-            var getOrder = await _commonManipulations.GetSingle(x => x.Id == order_id);
+            var getOrder = await _commonManipulations.GetById(order_id);
             if (getOrder != null)
             {
                 getOrder.Status = Constants.ORDER_STATE_ORDERED;

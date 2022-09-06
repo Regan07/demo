@@ -63,17 +63,17 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<Product> productsRepository,
             int id)
         {
-            var invoice = await _dBRepository.GetSingle(x => x.Id == id);
+            var invoice = await _dBRepository.GetById(id);
             if (invoice != null)
             {
                 InvoiceHistoryViewWrapper view = new InvoiceHistoryViewWrapper();
                 view.Invoice = _mapper.Map<InvoiceHistoryView>(invoice);
-                var customerObj = await _companyRepository.GetSingle(x => x.Id == invoice.Customer_Id);
+                var customerObj = await _companyRepository.GetById((int)invoice.Customer_Id);
                 if (customerObj != null)
                 {
                     view.Invoice.Customer_Name = customerObj.Name;
                 }
-                var userObj = await usersRepository.GetSingle(x => x.Id == invoice.Our_Reference);
+                var userObj = await usersRepository.GetById((int)invoice.Our_Reference);
                 if (userObj != null)
                 {
                     view.Invoice.Our_Refrence_Name = userObj.Name;

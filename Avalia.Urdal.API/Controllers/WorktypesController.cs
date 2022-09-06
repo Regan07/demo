@@ -44,7 +44,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet("{id}")]
         public async Task<ActionResult<WorkType>> Get(int id)
         {
-            var obj = await _commonManipulations.GetSingle(x => x.Id == id);
+            var obj = await _commonManipulations.GetById(id);
             if (obj != null)
             {
                 return obj;
@@ -97,7 +97,7 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     throw new Exception("Arbeidstype med samme nummer eksisterer allerede!");
                 }
-                var existingObj = _commonManipulations.GetSingle(x => x.Id == id);
+                var existingObj = _commonManipulations.GetById(id);
                 if (obj != null)
                 {
                     obj.Id = existingObj.Id;
@@ -123,10 +123,10 @@ namespace Avalia.Urdal.API.Controllers
         [HttpDelete("{id}")]
         public async Task<ActionResult<bool>> Delete([FromServices] IDBRepository<Hour> hourRepository, int id)
         {
-            var obj = await _commonManipulations.GetSingle(x => x.Id == id);
+            var obj = await _commonManipulations.GetById(id);
             if (obj != null)
             {
-                var hourUsingWorktype = hourRepository.GetSingle(x => x.Work_Id != null && x.Work_Id == id);
+                var hourUsingWorktype = await hourRepository.GetSingle(x => x.Work_Id != null && x.Work_Id == id);
                 if (hourUsingWorktype != null) throw new Exception("This Worktype used in hours, so can't delete it ..."); 
                 return await _commonManipulations.Delete(obj);
             }
@@ -142,7 +142,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             if (ids != null && ids.ids != null)
             {
-                var hourUsingWorktype = hourRepository.GetSingle(x => x.Work_Id != null && ids.ids.Contains(x.Work_Id ?? 0));
+                var hourUsingWorktype = await hourRepository.GetSingle(x => x.Work_Id != null && ids.ids.Contains(x.Work_Id ?? 0));
                 if (hourUsingWorktype != null) throw new Exception("One of the worktype used in hours, so can't delete it ...");
                 return await _commonManipulations.DeleteMultiple(x => ids.ids.Contains(x.Id));
             }

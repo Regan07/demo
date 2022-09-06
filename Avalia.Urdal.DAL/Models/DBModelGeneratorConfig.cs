@@ -1143,6 +1143,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual decimal? Hours_Earning_Percentage { get; set; }
         public virtual decimal? Hours_Discount { get; set; }
         public virtual decimal? Products_Discount { get; set; }
+        public virtual int UniMicro_Id { get; set; }
+
     }
 
     /// <summary>
@@ -2859,6 +2861,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual float? LeadTime { get; set; }
         public virtual string Type { get; set; }
         public virtual decimal? InsuranceRate { get; set; }
+        public virtual int UniMicro_Id { get; set; }
+
     }
 
     /// <summary>

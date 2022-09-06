@@ -90,7 +90,7 @@ namespace Avalia.Urdal.API.Controllers
             MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, to, null, null, $"{_configuration["SystemName"]} Timerrapport", string.Empty, attachments);
 
             //update reportObj 
-            var reportObj = await externalReports.GetSingle(x => x.Id == id);
+            var reportObj = await externalReports.GetById(id);
             if (reportObj != null)
             {
                 reportObj.Sent_On = DateTime.Now;

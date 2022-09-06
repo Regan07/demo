@@ -13,8 +13,7 @@ namespace Avalia.Urdal.API.Services
 {
     public class SyncForIntegrations : ISyncForIntegrations
     {
-        private readonly IConfiguration _configuration;
-        private readonly List<string> _enabledIntegrations;
+        //private readonly List<string> _enabledIntegrations;
         private readonly ITripletexServices _tripletexServices;
         private readonly IPowerOfficeServices _powerOfficeServices;
         private readonly IUniMicroServices _uniMicroServices;
@@ -30,7 +29,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Invoice> _invoicesRepository;
         private readonly IDBRepository<Order> _ordersRepository;
 
-        public SyncForIntegrations(IConfiguration configuration,
+        public SyncForIntegrations(
             ITripletexServices tripletexServices,
             IPowerOfficeServices powerOfficeServices,
             IUniMicroServices uniMicroServices,
@@ -45,22 +44,10 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Project> projectsRepository,
             IDBRepository<Invoice> invoicesRepository)
         {
-            _configuration = configuration;
 
             _enabledIntegrationsRepository = enabledIntegrationsRepository;
 
-            var integrationsObj = _enabledIntegrationsRepository.GetSingle(x => x.Id != 0).Result;
-
-            if(integrationsObj != null && !string.IsNullOrEmpty(integrationsObj.Integrations))
-            {
-                _enabledIntegrations = JsonConvert.DeserializeObject<List<string>>(integrationsObj.Integrations);
-            }
-
-            //_enabledIntegrations = _configuration.GetSection("EnabledIntegrations").Get<List<string>>();
-            if (_enabledIntegrations == null)
-            {
-                _enabledIntegrations = new List<string>();
-            }
+            
             _tripletexServices = tripletexServices;
             _powerOfficeServices = powerOfficeServices;
             _uniMicroServices = uniMicroServices;
@@ -76,10 +63,28 @@ namespace Avalia.Urdal.API.Services
             _ordersRepository = ordersRepository;
         }
 
+        private async Task<List<string>> getEnabledIntegrations()
+        {
+            var integrationsObj = await _enabledIntegrationsRepository.GetSingle(x => x.Id != 0);
+
+            List<string> _enabledIntegrations = new List<string>();
+            if (integrationsObj != null && !string.IsNullOrEmpty(integrationsObj.Integrations))
+            {
+                _enabledIntegrations = JsonConvert.DeserializeObject<List<string>>(integrationsObj.Integrations);
+            }
+
+            if (_enabledIntegrations == null)
+            {
+                _enabledIntegrations = new List<string>();
+            }
+            return _enabledIntegrations;
+        }
+
         #region Customer
 
         public async Task<Customer> On_CustomerCreate(Customer customer)
         {
+            var _enabledIntegrations = await getEnabledIntegrations();
             if (_enabledIntegrations != null && _enabledIntegrations.Count > 0)
             {
                 if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
@@ -105,8 +110,7 @@ namespace Avalia.Urdal.API.Services
                     var newContactObj = await _uniMicroServices.SyncCustomer(customer);
                     if (newContactObj != null)
                     {
-                        customer.Tripletex_Id = newContactObj.id.ToString();
-                        customer.Tripletex_Url = newContactObj.url;
+                        customer.UniMicro_Id = newContactObj.Info.ID;
                     }
                 }
 
@@ -117,17 +121,18 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<Customer> On_CustomerUpdate(Customer customer)
         {
+            bool updateNeeded = false;
+            var _enabledIntegrations = await getEnabledIntegrations();
             if (_enabledIntegrations != null && _enabledIntegrations.Count > 0)
             {
                 if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
                 {
-                    //sync to tripletex
                     var customerObj = await _tripletexServices.SyncCustomer(customer);
                     if (customerObj != null && string.IsNullOrEmpty(customer.Tripletex_Id))
                     {
                         customer.Tripletex_Id = customerObj.id.ToString();
                         customer.Tripletex_Url = customerObj.url;
-                        customer = await _customersRepository.Update(customer);
+                        updateNeeded = true;
                     }
                 }
 
@@ -137,20 +142,23 @@ namespace Avalia.Urdal.API.Services
                     if (customerId != null && string.IsNullOrEmpty(customerId) && string.IsNullOrEmpty(customer.External_Id))
                     {
                         customer.External_Id = customerId;
-                        customer = await _customersRepository.Update(customer);
+                        updateNeeded = true;
                     }
                 }
 
                 if (_enabledIntegrations.Contains(Integrations.UNIMICRO))
                 {
-                    var customerObj = await _uniMicroServices.SyncCustomer(customer);
-                    if (customerObj != null && string.IsNullOrEmpty(customer.Tripletex_Id))
-                    {
-                        customer.Tripletex_Id = customerObj.id.ToString();
-                        customer.Tripletex_Url = customerObj.url;
-                        customer = await _customersRepository.Update(customer);
+                    var newContactObj = await _uniMicroServices.SyncCustomer(customer);
+                    if (newContactObj != null)
+                    { 
+                        customer.UniMicro_Id = newContactObj.ID;
+                        updateNeeded = true;
                     }
                 }
+            }
+            if (updateNeeded)
+            {
+                customer = await _customersRepository.Update(customer);
             }
 
             return customer;
@@ -158,6 +166,7 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<CustomerAddress> On_CustomerAddressUpdate(Customer customer, CustomerAddress customerAddress)
         {
+            var _enabledIntegrations = await getEnabledIntegrations();
             if (_enabledIntegrations != null && _enabledIntegrations.Count > 0)
             {
                 if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
@@ -198,8 +207,9 @@ namespace Avalia.Urdal.API.Services
             return customerAddress;
         }
 
-        public Customer On_CustomerDelete(Customer customer)
+        public async Task<Customer> On_CustomerDelete(Customer customer)
         {
+            var _enabledIntegrations = await getEnabledIntegrations();
             if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
             {
                 _tripletexServices.DeleteCustomer(customer);
@@ -210,11 +220,17 @@ namespace Avalia.Urdal.API.Services
                 _powerOfficeServices.DeleteCustomer(customer);
             }
 
+            if (_enabledIntegrations.Contains(Integrations.UNIMICRO))
+            {
+                _uniMicroServices.DeleteCustomer(customer);
+            }
+
             return customer;
         }
 
-        public List<Customer> On_CustomerDelete(List<Customer> customers)
+        public async Task<List<Customer>> On_CustomerDelete(List<Customer> customers)
         {
+            var _enabledIntegrations = await getEnabledIntegrations();
             if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
             {
                 foreach (var customer in customers)
@@ -227,6 +243,13 @@ namespace Avalia.Urdal.API.Services
             {
                 _powerOfficeServices.DeleteCustomers(customers);
             }
+            if (_enabledIntegrations.Contains(Integrations.UNIMICRO))
+            {
+                foreach (var customer in customers)
+                {
+                    _uniMicroServices.DeleteCustomer(customer);
+                }
+            }
             return customers;
         }
 
@@ -237,6 +260,7 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<Project> On_ProjectCreate(Project project)
         {
+            var _enabledIntegrations = await getEnabledIntegrations();
             if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
             {
                 var newProjectObj = await _tripletexServices.SyncProject(project);
@@ -256,6 +280,7 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<Project> On_ProjectUpdate(Project project)
         {
+            var _enabledIntegrations = await getEnabledIntegrations();
             if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
             {
                 var newProjectObj = await _tripletexServices.SyncProject(project);
@@ -274,8 +299,9 @@ namespace Avalia.Urdal.API.Services
             return project;
         }
 
-        public Project On_ProjectDelete(Project project)
+        public async Task<Project> On_ProjectDelete(Project project)
         {
+            var _enabledIntegrations = await getEnabledIntegrations();
             if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
             {
                 _tripletexServices.DeleteProject(project);
@@ -295,6 +321,7 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<Contact> On_ContactCreate(Contact contact)
         {
+            var _enabledIntegrations = await getEnabledIntegrations();
             if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
             {
                 var newContactObj = await _tripletexServices.SyncContact(contact);
@@ -318,6 +345,7 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<Contact> On_ContactUpdate(Contact contact)
         {
+            var _enabledIntegrations = await getEnabledIntegrations();
             if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
             {
                 var contactObj = await _tripletexServices.SyncContact(contact);
@@ -341,8 +369,9 @@ namespace Avalia.Urdal.API.Services
             return contact;
         }
 
-        public Contact On_ContactDelete(Contact contact)
+        public async Task<Contact> On_ContactDelete(Contact contact)
         {
+            var _enabledIntegrations = await getEnabledIntegrations();
             if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
             {
 
@@ -361,6 +390,7 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<Product> On_ProductCreate(Product product)
         {
+            var _enabledIntegrations = await getEnabledIntegrations();
             if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
             {
                 var newTripletexProductId = await _tripletexServices.SyncProduct(product);
@@ -385,11 +415,22 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
+            if (_enabledIntegrations.Contains(Integrations.UNIMICRO))
+            {
+                var uniMicroProduct = await _uniMicroServices.SyncProduct(product);
+                if (uniMicroProduct != null)
+                {
+                    product.UniMicro_Id = uniMicroProduct.ID;
+                }
+            }
+
             return product;
         }
 
         public async Task<Product> On_ProductUpdate(Product product)
         {
+            var _enabledIntegrations = await getEnabledIntegrations();
+            bool updateNeeded = false;
             if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
             {
                 //sync to tripletex
@@ -403,7 +444,7 @@ namespace Avalia.Urdal.API.Services
                         product.Tripletex_Supplier_Id = tripletexProductObj.Supplier.id.ToString();
                         product.Tripletex_Supplier_Url = tripletexProductObj.Supplier.url;
                     }
-                    product = await _productsRepository.Update(product);
+                    updateNeeded = true;
                 }
             }
 
@@ -413,15 +454,31 @@ namespace Avalia.Urdal.API.Services
                 if (productObj != null && string.IsNullOrEmpty(product.External_Id))
                 {
                     product.External_Id = productObj.Id.ToString();
-                    product = await _productsRepository.Update(product);
+                    updateNeeded = true;
                 }
+            }
+
+            if (_enabledIntegrations.Contains(Integrations.UNIMICRO))
+            {
+                var uniMicroProduct = await _uniMicroServices.SyncProduct(product);
+                if (uniMicroProduct != null)
+                {
+                    product.UniMicro_Id = uniMicroProduct.ID;
+                    updateNeeded = true;
+                }
+            }
+
+            if (updateNeeded)
+            {
+                product = await _productsRepository.Update(product);
             }
 
             return product;
         }
 
-        public Product On_ProductDelete(Product product)
+        public async Task<Product> On_ProductDelete(Product product)
         {
+            var _enabledIntegrations = await getEnabledIntegrations();
             if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
             {
                 _tripletexServices.DeleteProduct(product);
@@ -432,11 +489,17 @@ namespace Avalia.Urdal.API.Services
                 _powerOfficeServices.DeleteProduct(product);
             }
 
+            if (_enabledIntegrations.Contains(Integrations.POWEROFFICE))
+            {
+                _uniMicroServices.DeleteProduct(product);
+            }
+
             return product;
         }
 
-        public List<Product> On_ProductDelete(List<Product> products)
+        public async Task<List<Product>> On_ProductDelete(List<Product> products)
         {
+            var _enabledIntegrations = await getEnabledIntegrations();
             if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
             {
                 foreach (var product in products)
@@ -450,14 +513,23 @@ namespace Avalia.Urdal.API.Services
                 _powerOfficeServices.DeleteProducts(products);
             }
 
+            if (_enabledIntegrations.Contains(Integrations.POWEROFFICE))
+            {
+                foreach (var product in products)
+                {
+                    _uniMicroServices.DeleteProduct(product);
+                }
+            }
+
             return products;
         }
 
         #endregion
 
         #region Order
-        public Order On_OrderCreate(Order order)
+        public async Task<Order> On_OrderCreate(Order order)
         {
+            var _enabledIntegrations = await getEnabledIntegrations();
             if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
             {
                 //var tripletexOrder = _tripletexServices.SyncOrder(order, new List<OrderOverview>());
@@ -480,6 +552,7 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<Order> On_OrderUpdate(Order order)
         {
+            var _enabledIntegrations = await getEnabledIntegrations();
             if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
             {
                 //var tripletexOrderUpdate = _tripletexServices.SyncOrder(order, new List<OrderOverview>());
@@ -505,8 +578,9 @@ namespace Avalia.Urdal.API.Services
             return order;
         }
 
-        public Order On_OrderDelete(Order order)
+        public async Task<Order> On_OrderDelete(Order order)
         {
+            var _enabledIntegrations = await getEnabledIntegrations();
             if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
             {
                 //_tripletexServices.DeleteOrder(order);
@@ -523,11 +597,12 @@ namespace Avalia.Urdal.API.Services
 
         #region OrderMaterial
 
-        public void SyncOrderProducts(int orderId, List<OrderOverview> items)
+        public async Task SyncOrderProducts(int orderId, List<OrderOverview> items)
         {
+            var _enabledIntegrations = await getEnabledIntegrations();
             if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
             {
-                //var orderObj = await _ordersRepository.GetSingle(x => x.Id == orderId);
+                //var orderObj = await _ordersRepository.GetById(orderId);
                 //if (orderObj != null && !string.IsNullOrEmpty(orderObj.Tripletex_Id))
                 //{
                 //    TripletexEntity tripletexEntity = new TripletexEntity();
@@ -549,6 +624,7 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<Invoice> SyncInvoice(Invoice invoice)
         {
+            var _enabledIntegrations = await getEnabledIntegrations();
             if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
             {
                 //sync to tripletex
@@ -572,6 +648,7 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<bool> NotSyncedInvoiceExists()
         {
+            var _enabledIntegrations = await getEnabledIntegrations();
             if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
             {
                 var invoices = await _invoicesRepository.GetMultiple(x => x.Number != null && x.Number > 0 && string.IsNullOrEmpty(x.Tripletex_Id));
@@ -590,7 +667,8 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<WorkType> AddUpdateWorkType_As_ProductInPO(WorkType obj)
         {
-            if(_enabledIntegrations.Contains(Integrations.POWEROFFICE))
+            var _enabledIntegrations = await getEnabledIntegrations();
+            if (_enabledIntegrations.Contains(Integrations.POWEROFFICE))
             {
                 if (String.IsNullOrEmpty(obj.External_Id))
                 {

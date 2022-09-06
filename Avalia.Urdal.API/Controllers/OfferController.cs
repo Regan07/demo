@@ -73,7 +73,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet("{id}")]
         public async Task<ActionResult<Offer>> Get(int id)
         {
-            var obj = await _offerRepository.GetSingle(x => x.Id == id);
+            var obj = await _offerRepository.GetById(id);
             if (obj != null)
             {
                 if(string.IsNullOrEmpty(obj.SharePoint_Id))
@@ -128,7 +128,7 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@search", searchTerm);
 
             //restrict controlled & invoiced status orders to technician
-            var userObj = await _usersRepository.GetSingle(x => x.Id == userId);
+            var userObj = await _usersRepository.GetById(userId);
             if (paginationRequest.CustomerId == 0 &&
                 (paginationRequest.Status == null || paginationRequest.Status.Count == 0)
                 && userObj != null && userObj.Role_Id == Constants.USER_ROLE_TECHNICIAN)
@@ -239,7 +239,7 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     throw new Exception("Offer med samme nummer eksisterer allerede!");
                 }
-                var existingObj = await _offerRepository.GetSingle(x => x.Id == id);
+                var existingObj = await _offerRepository.GetById(id);
                 if (obj != null)
                 {
                     obj.Updated_By = _authServices.GetUserId();
@@ -335,7 +335,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] ISharePointGraphServices sharePointGraphServices,
             OfferSendModel model)
         {
-            var obj = await _offerRepository.GetSingle(x => x.Id == model.OfferId);
+            var obj = await _offerRepository.GetById(model.OfferId);
             if (obj != null)
             {
                 //implement the logic to send the offer pdf mail
@@ -463,7 +463,7 @@ namespace Avalia.Urdal.API.Controllers
             int id,
             HtmlContentModel htmlContent)
         {
-            var obj = await _offerRepository.GetSingle(x => x.Id == id);
+            var obj = await _offerRepository.GetById(id);
             if (obj != null)
             {
                 string offerNumber = string.Empty;
@@ -520,7 +520,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpDelete("{id}")]
         public async Task<ActionResult<bool>> Delete(int id)
         {
-            var obj = await _offerRepository.GetSingle(x => x.Id == id);
+            var obj = await _offerRepository.GetById(id);
             if (obj != null)
             {
                 return await _offerRepository.Delete(obj);

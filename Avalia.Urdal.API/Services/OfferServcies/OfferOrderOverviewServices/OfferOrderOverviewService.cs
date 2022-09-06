@@ -84,7 +84,7 @@ namespace Avalia.Urdal.API.Services.OfferServcies.OfferOrderOverviewServices
                     orderOverview.Offer_Id = (int)orderProduct.OrderId;
                     orderOverview.Entry_Id = orderProduct.Id;
                     orderOverview.Entry_Type = Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT;
-                    var productObj = await _productsRepository.GetSingle(x => x.Id == orderProduct.ProductId);
+                    var productObj = await _productsRepository.GetById((int)orderProduct.ProductId);
                     decimal productTax = 0;
                     if (productObj != null)
                     {
@@ -95,13 +95,13 @@ namespace Avalia.Urdal.API.Services.OfferServcies.OfferOrderOverviewServices
 
                         productTax = productObj.Tax ?? 0;
 
-                        var unitObj = _unitsRepository.GetSingle(x => x.Id == productObj.UnitId);
+                        var unitObj = await _unitsRepository.GetById((int)productObj.UnitId);
                         if (unitObj != null)
                         {
                             orderOverview.Unit_Id = unitObj.Id;
                         }
 
-                        var taxObj = await _productTaxRepository.GetSingle(x => x.Id == productObj.ProductTax_Id);
+                        var taxObj = await _productTaxRepository.GetById((int)productObj.ProductTax_Id);
                         if (taxObj != null)
                         {
                             orderOverview.Vat = (decimal)taxObj.Percentage;
@@ -203,17 +203,17 @@ namespace Avalia.Urdal.API.Services.OfferServcies.OfferOrderOverviewServices
         }
         private async Task<Customer> getInvoiceCustomer(int offer_id)
         {
-            var order = await _ordersRepository.GetSingle(x => x.Id == offer_id);
+            var order = await _ordersRepository.GetById(offer_id);
             if (order == null)
             {
                 order = new Offer();
             }
-            var customerObj = await _customersRepository.GetSingle(x => x.Id == order.Customer_Id);
+            var customerObj = await _customersRepository.GetById((int)order.Customer_Id);
             if (customerObj != null)
             {
                 if (customerObj.Company_Id != null)
                 {
-                    customerObj = await _customersRepository.GetSingle(x => x.Id == customerObj.Company_Id);
+                    customerObj = await _customersRepository.GetById((int)customerObj.Company_Id);
                 }
             }
             if (customerObj == null)

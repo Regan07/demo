@@ -201,7 +201,7 @@ namespace Avalia.Urdal.API.Services
             var orderList = await _ordersRepository.GetAll();
             var allOrders = orderList.ToList();
             var defaultCategory = await _orderCategoriesRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
-            var defaultType = _orderTypesRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
+            var defaultType = await _orderTypesRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
 
             var userId = _authServices.GetUserId();
 
