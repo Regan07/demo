@@ -686,7 +686,7 @@ namespace Avalia.Urdal.API.Controllers
                 obj.CompletedOn = DateTime.Now;
             }
 
-            obj = _syncForIntegrations.On_OrderCreate(obj);
+            obj = await _syncForIntegrations.On_OrderCreate(obj);
 
             if (isorderfromproject && obj.Project_Id != null && obj.Project_Id > 0)
             {
@@ -960,7 +960,7 @@ namespace Avalia.Urdal.API.Controllers
                         obj.CompletedOn = DateTime.Now;
                     }
 
-                    obj = _syncForIntegrations.On_OrderCreate(obj);
+                    obj = await _syncForIntegrations.On_OrderCreate(obj);
 
                     var newObj = await _dBRepository.Add(obj);
 
@@ -1123,7 +1123,7 @@ namespace Avalia.Urdal.API.Controllers
                         obj.CompletedOn = DateTime.Now;
                     }
 
-                    obj = _syncForIntegrations.On_OrderCreate(obj);
+                    obj = await _syncForIntegrations.On_OrderCreate(obj);
 
                     var newObj = await _dBRepository.Add(obj);
 
@@ -1877,7 +1877,7 @@ namespace Avalia.Urdal.API.Controllers
                                     Data = "{}"
                                 });
                             }
-                            var savedChecklists = makePostRequest<List<ChecklistAPISaveModel>>(checklistBulkSaveModel).Result;
+                            var savedChecklists = await makePostRequest<List<ChecklistAPISaveModel>>(checklistBulkSaveModel);
 
                             if (savedChecklists != null && savedChecklists.Count > 0)
                             {
