@@ -1,7 +1,5 @@
 ﻿using AutoMapper;
-using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
-using Avalia.Urdal.API.Services.Customers;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.Interfaces;
@@ -10,16 +8,11 @@ using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.IdentityModel.Tokens.Jwt;
-using System.IO;
-using System.Linq;
 using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
-using System.Runtime.Serialization.Json;
 using System.Text;
-using System.Threading;
 using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Services

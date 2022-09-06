@@ -15,34 +15,34 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<TripletexCustomer> SyncCustomer(Customer customer);
 
         Task<TripletexProject> SyncProject(Project project);
-        void SyncProjectFromTripletex(TripletexProjectWithContact item);
-        void DeleteProject(Project project);
+        Task SyncProjectFromTripletex(TripletexProjectWithContact item);
+        Task DeleteProject(Project project);
 
-        void DeleteCustomer(Customer customer);
+        Task DeleteCustomer(Customer customer);
       //  TripletexOrder SyncOrder(Order order, List<OrderOverview> orderProducts);
       //  void syncOrderProducts(TripletexEntity order, List<OrderOverview> orderProducts);
 
         Task<Invoice> SyncInvoice(Invoice invoice);
 
-        void SyncOrderFromTripletex(TripletexOrderWithLines tripletexOrder);
-        void DeleteOrder(Order order);
-        void DeleteOrderProduct(OrderOverview orderProduct);
-        bool SubscribeToEvents(string domain);
-        string ListAllSubscribedEvents();
-        void SyncCustomerFromTripletex(TripletexCustomer tripletexObj);
-        void SyncProductFromTripletex(TripletexSupplierProduct tripletexObj, List<Customer> allCustomers);
+        Task SyncOrderFromTripletex(TripletexOrderWithLines tripletexOrder);
+        Task DeleteOrder(Order order);
+        Task DeleteOrderProduct(OrderOverview orderProduct);
+        Task<bool> SubscribeToEvents(string domain);
+        Task<string> ListAllSubscribedEvents();
+        Task SyncCustomerFromTripletex(TripletexCustomer tripletexObj);
+        Task SyncProductFromTripletex(TripletexSupplierProduct tripletexObj, List<Customer> allCustomers);
         Task<bool> SyncContactByCustomer(TripletexContact tripletexContact);
-        void SyncAllCustomersFromTripletex();
-        void SyncAllSuppliersFromTripletex();
-        void SyncAllOrdersFromTripletex();
-        void SyncAllProductsFromTripletex();
-        void BulkSyncProductsToTripletex();
-        void SyncAllUnitFromTripletex();
+        Task SyncAllCustomersFromTripletex();
+        Task SyncAllSuppliersFromTripletex();
+        Task SyncAllOrdersFromTripletex();
+        Task SyncAllProductsFromTripletex();
+        Task BulkSyncProductsToTripletex();
+        Task SyncAllUnitFromTripletex();
         Task<bool> SyncAllProjectsFromTripletex();
-        void SyncAllEmployees();
-        void DeleteASubscription(int id);
-        string DownloadSupplierInoicePdf(string filePath, int invoiceId);
+        Task SyncAllEmployees();
+        Task DeleteASubscription(int id);
+        Task<string> DownloadSupplierInoicePdf(string filePath, int invoiceId);
 
-        void BulkSyncCustomersAndContactsToTripletex();
+        Task BulkSyncCustomersAndContactsToTripletex();
     }
 }
