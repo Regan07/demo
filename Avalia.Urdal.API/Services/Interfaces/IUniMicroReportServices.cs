@@ -15,7 +15,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<UniMicroReport> EditReport(int id, UniMicroReportFilter filter);
         string CreateXlsx(List<UniMicroReportResult> records);
         Task<string> CreateCSV(List<UniMicroReportResult> records);
-        bool UploadViaFTP(string filePath);
+        Task<bool> UploadViaFTP(string filePath);
         Task<bool> DeleteReport(int reportId);
     }
 }

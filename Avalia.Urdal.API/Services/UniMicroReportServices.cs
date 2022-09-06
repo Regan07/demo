@@ -25,7 +25,6 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<UniMicroReportHoursTrack> _uniMicroReportTrackManipulations;
         private readonly IDBRepository<EhfConfiguration> _ehfConfigurationRepository;
         private readonly IAuthServices _authServices;
-        private readonly EhfConfiguration _ftpConfiguration;
         public UniMicroReportServices(IDBRepository<User> userManipulations,
             IDBProcedureRepository dBProcedureManipulations,
             IDBRepository<UniMicroSetting> integrationSettings,
@@ -45,11 +44,17 @@ namespace Avalia.Urdal.API.Services
 
             _authServices = authServices;
 
-            _ftpConfiguration = _ehfConfigurationRepository.GetSingle(x => x.Id != 0).Result;
+            
+        }
+
+        private async Task<EhfConfiguration> getConfiguration()
+        {
+            var _ftpConfiguration = await _ehfConfigurationRepository.GetSingle(x => x.Id != 0);
             if (_ftpConfiguration == null)
             {
                 _ftpConfiguration = new EhfConfiguration();
             }
+            return _ftpConfiguration;
         }
 
         public async Task<List<UniMicroReportResult>> GetUniMicroReport(int reportId)
@@ -273,8 +278,9 @@ namespace Avalia.Urdal.API.Services
             return true;
         }
 
-        public bool UploadViaFTP(string filePath)
+        public async Task<bool> UploadViaFTP(string filePath)
         {
+            var _ftpConfiguration = await getConfiguration();
             using (var client = new WebClient())
             {
                 client.Credentials = new NetworkCredential(_ftpConfiguration.Username, _ftpConfiguration.Password);

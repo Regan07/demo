@@ -74,7 +74,8 @@ namespace Avalia.Urdal.API.Services
             }
             else if (model.ProjectId > 0)
             {
-                ordersList = _orderRepository.GetMultiple(x => x.Project_Id == model.ProjectId).Result.ToList();
+                var ordersResult = await _orderRepository.GetMultiple(x => x.Project_Id == model.ProjectId);
+                ordersList = ordersResult.ToList();
                 if (ordersList.Count > 0)
                 {
                     ordersList.ForEach(x => orderIds.Add(x.Id));
@@ -164,7 +165,8 @@ namespace Avalia.Urdal.API.Services
                 }
             } else if (model.ProjectId > 0)
             {
-                ordersList = _orderRepository.GetMultiple(x => x.Project_Id == model.ProjectId).Result.ToList();
+                var ordersResult = await _orderRepository.GetMultiple(x => x.Project_Id == model.ProjectId);
+                ordersList = ordersResult.ToList();
                 if (ordersList.Count > 0)
                 {
                     ordersList.ForEach(x => orderIds.Add(x.Id));

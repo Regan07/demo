@@ -239,7 +239,8 @@ namespace Avalia.Urdal.API.Services
             try
             {
                 var _uniMicroConfiguration = await getUniMicroConfiguration();
-                string accessToken = GetAccessTokenFromRefreshToken(_uniMicroConfiguration).Result.AccessToken;
+                var accessTokenResult = await GetAccessTokenFromRefreshToken(_uniMicroConfiguration);
+                string accessToken = accessTokenResult.AccessToken;
                 var jwtSecurityToken = new JwtSecurityToken(accessToken);
                 jwtSecurityToken.Payload.TryGetValue("AppFramework", out var baseUrl);
                 jwtSecurityToken.Payload.TryGetValue("companyKey", out var companyKey);
