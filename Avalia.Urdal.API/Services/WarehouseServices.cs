@@ -244,6 +244,7 @@ namespace Avalia.Urdal.API.Services
                 var allUnitMatrices = await _unitMatrixManipulations.GetAll();
                 var allUnits = await _unitsRepository.GetAll();
                 var allCurrencies = await _currencyListManipulations.GetAll();
+                var allCustomerAddresses = await _customerAddressRepository.GetAll();
 
                 var templateFilePath = Path.Combine(_hostingEnvironment.WebRootPath, "SupplierOrderReportTemplates", "SupplierOrderReport.txt");
                 foreach (var order in orders)
@@ -286,7 +287,7 @@ namespace Avalia.Urdal.API.Services
                             placeholdersTobeReplaced.Add("{setting_post_address}", commonSettingObj.Post_Address);
                             placeholdersTobeReplaced.Add("{payload_supplier_name}", customerObj.Name);
 
-                            var supplierAddressObj = _customerAddressRepository.GetSingle(x => x.Customer_Id == customerObj.Id && x.IsMain != null && (bool)x.IsMain).Result;
+                            var supplierAddressObj = allCustomerAddresses.FirstOrDefault(x => x.Customer_Id == customerObj.Id && x.IsMain != null && (bool)x.IsMain);
                             if (supplierAddressObj == null)
                             {
                                 supplierAddressObj = new CustomerAddress();

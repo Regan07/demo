@@ -369,7 +369,7 @@ namespace Avalia.Urdal.API.Services.Customers
                     catch { }
 
                     
-                    var _address= _customerAddressRepository.GetMultiple(x => x.Address1 == item.Address && x.PostCode == item.PostCode && x.Customer_Id == existingObj.Id).Result.FirstOrDefault() ;
+                    var _address = await _customerAddressRepository.GetSingle(x => x.Address1 == item.Address && x.PostCode == item.PostCode && x.Customer_Id == existingObj.Id);
 
                    
                      

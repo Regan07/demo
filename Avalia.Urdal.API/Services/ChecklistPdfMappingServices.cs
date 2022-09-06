@@ -231,7 +231,7 @@ namespace Avalia.Urdal.API.Services
                                     var bytes = Convert.FromBase64String(signatureVal);
                                     var contents = new StreamContent(new MemoryStream(bytes));
                                     var signatureFilePath = SaveImage(signatureVal);
-                                    var image = PdfImage.FromFile(signatureFilePath);//PdfImage.FromStream(contents.ReadAsStreamAsync().Result);//
+                                    var image = PdfImage.FromFile(signatureFilePath);
 
                                     float width = fieldWidget.Size.Width;// image.Width * 0.75f;
                                     float height = fieldWidget.Size.Height;// image.Height * 0.75f;

@@ -44,7 +44,6 @@ namespace Avalia.Urdal.API.Services.Hours
             {
                 havingProjectModule = true;
             }
-            List<HourDetailModel> hours = new List<HourDetailModel>();
             var parameters = new DynamicParameters();
             parameters.Add("@type", filter.Type ?? string.Empty);
             if (filter.State != "invoiced")
@@ -73,15 +72,15 @@ namespace Avalia.Urdal.API.Services.Hours
             parameters.Add("@employees", employees);
 
             //_authServices.GetUserId();
-            hours = _dBProcedureManipulations.GetHoursReport(parameters).Result.ToList();
+            IEnumerable<HourDetailModel>  hours = await _dBProcedureManipulations.GetHoursReport(parameters);
             if (filter.State == "invoiced")
             {
-                hours = hours.Where(x => x.Invoice_Id > 0 && x.State =="approved").ToList();
+                hours = hours.Where(x => x.Invoice_Id > 0 && x.State =="approved");
             }
             //var _checkPM= ordersRepository.GetById()
             if (!_authServices.IsAdmin())
             {
-                hours= hours.Where(x => x.User_Id == _authServices.GetUserId() || x.ProjectLead_Id == _authServices.GetUserId()).ToList();
+                hours= hours.Where(x => x.User_Id == _authServices.GetUserId() || x.ProjectLead_Id == _authServices.GetUserId());
             }
 
             string tempDir = CommonHelper.GetTempFolderPath();

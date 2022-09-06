@@ -1,4 +1,5 @@
 ﻿using Avalia.Urdal.DAL.Models;
+using Microsoft.Graph;
 using Microsoft.SharePoint.Client;
 using System;
 using System.Collections.Generic;
@@ -9,6 +10,15 @@ namespace Avalia.Urdal.API.Models
 {
     public class SharePointWrapper
     {
+    }
+
+    public class SharePointInitializeModel
+    {
+        public string _accessToken { get; set; }
+        public string _siteId { get; set; }
+        public string _listId { get; set; }
+        public string _baseFolderId { get; set; }
+        public GraphServiceClient _graphClient { get; set; }
     }
 
     public class SharePointSearchModel
@@ -124,15 +134,6 @@ namespace Avalia.Urdal.API.Models
         public long Size { get; set; }
         public string Url { get; set; }
         public string Version_Number { get; set; }
-    }
-
-    public class SharePointInstancePerUser
-    {
-        public int User_Id { get; set; }
-        public ClientContext ClientContext { get; set; }
-        public List List { get; set; }
-        public string BaseUrl { get; set; }
-        public string Crm_Base_Folder_Id { get; set; }
     }
 
     public class SharePointField

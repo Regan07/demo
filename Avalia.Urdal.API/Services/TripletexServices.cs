@@ -2089,8 +2089,8 @@ namespace Avalia.Urdal.API.Services
                 using (var httpClient = new HttpClient())
                 {
                     httpClient.DefaultRequestHeaders.Add("Authorization", $"Basic {token}");
-                    byte[] bytes = httpClient.GetByteArrayAsync(url).Result;
-                    System.IO.File.WriteAllBytes(filePath, bytes);
+                    byte[] bytes = await httpClient.GetByteArrayAsync(url);
+                    await System.IO.File.WriteAllBytesAsync(filePath, bytes);
                     System.IO.Path.GetFileName(filePath);
                 }
             } catch
