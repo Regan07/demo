@@ -9,7 +9,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<Customer> On_CustomerCreate(Customer customer);
         Task<Customer> On_CustomerUpdate(Customer customer);
         Task<Customer> On_CustomerDelete(Customer customer);
-        Task<Customer> On_CustomerDelete(List<Customer> customers);
+        Task<List<Customer>> On_CustomerDelete(List<Customer> customers);
 
         Task<CustomerAddress> On_CustomerAddressUpdate(Customer customer, CustomerAddress customerAddress);
 
@@ -24,7 +24,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<Product> On_ProductCreate(Product product);
         Task<Product> On_ProductUpdate(Product product);
         Task<Product> On_ProductDelete(Product product);
-        Task<Product> On_ProductDelete(List<Product> products);
+        Task<List<Product>> On_ProductDelete(List<Product> products);
 
         Task<Order> On_OrderCreate(Order order);
         Task<Order> On_OrderUpdate(Order order);
