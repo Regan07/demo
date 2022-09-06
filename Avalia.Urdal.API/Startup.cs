@@ -52,14 +52,6 @@ namespace Avalia.Urdal.API
             }).AddViewLocalization(LanguageViewLocationExpanderFormat.Suffix, opts => { opts.ResourcesPath = "Resources"; })
                .AddDataAnnotationsLocalization();
 
-            /* services.AddMvc().SetCompatibilityVersion(CompatibilityVersion.Version_2_1).
-                AddJsonOptions(
-                    options => {
-                        options.SerializerSettings.ContractResolver = new LowercaseContractResolver();
-                        options.SerializerSettings.DateFormatString = "dd.MM.yyyyTHH.mm.ss";
-                    }
-                ).AddViewLocalization(LanguageViewLocationExpanderFormat.Suffix, opts => { opts.ResourcesPath = "Resources"; }).AddDataAnnotationsLocalization();
- */
             services.AddHttpContextAccessor();
             //CORS
             services.AddCors(options =>
@@ -117,20 +109,6 @@ namespace Avalia.Urdal.API
 
                 option.OperationFilter<AuthorizationOperationFilter>();
             });
-            /*services.AddSwaggerGen(c =>
-            {
-                c.SwaggerDoc("v1", new Info { Title = "API", Version = "v1" });
-                c.DocumentFilter<LowercaseDocumentFilter>();
-                c.AddSecurityDefinition("oauth2", new ApiKeyScheme
-                {
-                    Description = "Standard Authorization header using the Bearer scheme. Example: \"bearer {token}\"",
-                    In = "header",
-                    Name = "Authorization",
-                    Type = "apiKey"
-                }); 
-
-                c.OperationFilter<SecurityRequirementsOperationFilter>();
-            });*/
 
             //auto mapper
             services.AddAutoMapper(typeof(Startup));
@@ -186,15 +164,8 @@ namespace Avalia.Urdal.API
         // This method gets called by the runtime. Use this method to configure the HTTP request pipeline.
         public void Configure(IApplicationBuilder app, IWebHostEnvironment env)
         {
-            // if (env.IsDevelopment())
-            {
-                app.UseDeveloperExceptionPage();
-                app.UseSwaggerUI(c => c.SwaggerEndpoint("/swagger/v1/swagger.json", $" API ({env.EnvironmentName})"));
-            }
-            /*else
-            {
-                app.UseHsts();
-            }*/
+            app.UseDeveloperExceptionPage();
+            app.UseSwaggerUI(c => c.SwaggerEndpoint("/swagger/v1/swagger.json", $" API ({env.EnvironmentName})"));
 
             app.UseMiddleware(typeof(ExceptionMiddlewareExtensions));
             app.UseStaticFiles(new StaticFileOptions()
@@ -206,26 +177,8 @@ namespace Avalia.Urdal.API
                 },
             });
 
-
             // Enable middleware to serve generated Swagger as a JSON endpoint.
             app.UseSwagger();
-
-            // Enable middleware to serve swagger-ui (HTML, JS, CSS, etc.), 
-            // specifying the Swagger JSON endpoint.
-            /*if (env.IsStaging())
-            {
-                app.UseSwaggerUI(c =>
-                {
-                    c.SwaggerEndpoint("/urdalapi/swagger/v1/swagger.json", $" API ({env.EnvironmentName})");
-                });
-            }
-            else
-            {
-                app.UseSwaggerUI(c =>
-                {
-                    c.SwaggerEndpoint("/swagger/v1/swagger.json", $" API ({env.EnvironmentName})");
-                });
-            }*/
 
             app.UseHttpsRedirection();
             app.UseRouting();
@@ -235,10 +188,8 @@ namespace Avalia.Urdal.API
 
             app.UseEndpoints(endpoints =>
             {
-                // endpoints.MapHub<CrmHub>("/CrmHub"); //Signal R implementation
                 endpoints.MapControllers();
             });
-            // app.UseMvc();
         }
     }
 }
