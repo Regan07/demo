@@ -1818,10 +1818,7 @@ namespace Avalia.Urdal.API.Services
                         float supplierPrice = productSupplier.SupplierPrice ?? 0;
                         float supplierDiscount = productSupplier.SupplierDiscount ?? 0;
                         var calculatedDiscount = supplierPrice * (100 - supplierDiscount) / 100;
-                        if (calculatedDiscount != null)
-                        {
-                            productSupplier.Discounted = (float)Math.Round((float)calculatedDiscount, 2);
-                        }
+                        productSupplier.Discounted = (float)Math.Round((float)calculatedDiscount, 2);
                     }
 
                     if (supplier.RealCost != null && supplier.RealCost != 0)
@@ -1902,10 +1899,7 @@ namespace Avalia.Urdal.API.Services
                     float supplierPrice = productSupplier.SupplierPrice ?? 0;
                     float supplierDiscount = productSupplier.SupplierDiscount ?? 0;
                     var calculatedDiscount = supplierPrice * (100 - supplierDiscount) / 100;
-                    if (calculatedDiscount != null)
-                    {
-                        productSupplier.Discounted = (float)Math.Round((float)calculatedDiscount, 2);
-                    }
+                    productSupplier.Discounted = (float)Math.Round((float)calculatedDiscount, 2);
                 }
 
                 if (supplier.RealCost != null && supplier.RealCost != 0)

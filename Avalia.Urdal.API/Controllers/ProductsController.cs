@@ -346,7 +346,7 @@ namespace Avalia.Urdal.API.Controllers
             var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
-                _syncForIntegrations.On_ProductDelete(obj);
+                await _syncForIntegrations.On_ProductDelete(obj);
                 return await _dBRepository.Delete(obj);
             }
             else
@@ -364,7 +364,7 @@ namespace Avalia.Urdal.API.Controllers
                 var products = await _dBRepository.GetMultiple(x => ids.ids.Contains(x.Id));
                 if (products != null && products.Count() > 0)
                 {
-                    _syncForIntegrations.On_ProductDelete(products.ToList());
+                    await _syncForIntegrations.On_ProductDelete(products.ToList());
 
                     await _productAttachmentRepository.GetMultiple(x => ids.ids.Contains(x.ProductId));
                     await _dBRepository.DeleteMultiple(x => ids.ids.Contains(x.Id));
