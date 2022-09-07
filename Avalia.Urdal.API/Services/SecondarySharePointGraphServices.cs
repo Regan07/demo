@@ -9,6 +9,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Threading.Tasks;
 using Newtonsoft.Json;
+using System.Net.Http;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -26,7 +27,7 @@ namespace Avalia.Urdal.API.Services
             _graphAPIConfiguration = graphAPIConfiguration;
         }
 
-        public SharePointSiteModel GetSiteId(string accessToken, string baseUrl, string siteUrl)
+        public async Task<SharePointSiteModel> GetSiteId(string accessToken, string baseUrl, string siteUrl)
         {
             if (baseUrl.Contains("//"))
             {
@@ -34,11 +35,11 @@ namespace Avalia.Urdal.API.Services
             }
 
             string url = string.Format(_graphAPIConfiguration.GraphUrlToGetSite, baseUrl, siteUrl);
-            string response = MakeGETRequest(url, accessToken);
+            string response = await MakeGETRequest(url, accessToken);
             return JsonConvert.DeserializeObject<SharePointSiteModel>(response);
         }
 
-        public Microsoft.Graph.User GetCurrentUser(string accessToken)
+        public async Task<Microsoft.Graph.User> GetCurrentUser(string accessToken)
         {
             var authProvider = new DelegateAuthenticationProvider(
             (requestMessage) =>
@@ -47,7 +48,7 @@ namespace Avalia.Urdal.API.Services
                 return Task.FromResult(0);
             });
             var _graphClient = new GraphServiceClient(authProvider);
-            var user = _graphClient.Me.Request().GetAsync().Result;
+            var user = await _graphClient.Me.Request().GetAsync();
 
             //        var directoryRoles = _graphClient.DirectoryRoles
             //.Request()
@@ -57,7 +58,7 @@ namespace Avalia.Urdal.API.Services
         }
 
 
-        public List<SharePointDomain> GetDomains(string accessToken)
+        public async Task<List<SharePointDomain>> GetDomains(string accessToken)
         {
             List<SharePointDomain> sharePointDomains = new List<SharePointDomain>();
             var authProvider = new DelegateAuthenticationProvider(
@@ -67,7 +68,7 @@ namespace Avalia.Urdal.API.Services
                 return Task.FromResult(0);
             });
             var _graphClient = new GraphServiceClient(authProvider);
-            var domains = _graphClient.Domains.Request().GetAsync().Result;
+            var domains = await _graphClient.Domains.Request().GetAsync();
             foreach (var item in domains)
             {
                 SharePointDomain domain = new SharePointDomain();
@@ -79,7 +80,7 @@ namespace Avalia.Urdal.API.Services
             return sharePointDomains;
         }
 
-        public void GetCurrentUserMemberOf(string accessToken)
+        public async Task GetCurrentUserMemberOf(string accessToken)
         {
             var authProvider = new DelegateAuthenticationProvider(
             (requestMessage) =>
@@ -88,11 +89,11 @@ namespace Avalia.Urdal.API.Services
                 return Task.FromResult(0);
             });
             var _graphClient = new GraphServiceClient(authProvider);
-            var memberOf = _graphClient.Me.MemberOf.Request().GetAsync().Result;
+            var memberOf = await _graphClient.Me.MemberOf.Request().GetAsync();
 
         }
 
-        public List<SharePointIdAndNameModel> GetLists(string accessToken, string _siteId)
+        public async Task<List<SharePointIdAndNameModel>> GetLists(string accessToken, string _siteId)
         {
             var authProvider = new DelegateAuthenticationProvider(
             (requestMessage) =>
@@ -102,7 +103,7 @@ namespace Avalia.Urdal.API.Services
             });
             var _graphClient = new GraphServiceClient(authProvider);
             List<SharePointIdAndNameModel> listsResult = new List<SharePointIdAndNameModel>();
-            var lists = _graphClient.Sites[_siteId].Lists.Request().GetAsync().Result;
+            var lists = await _graphClient.Sites[_siteId].Lists.Request().GetAsync();
             if (lists != null)
             {
                 foreach (var item in lists)
@@ -116,7 +117,7 @@ namespace Avalia.Urdal.API.Services
             return listsResult;
         }
 
-        public List<SharePointFolder> GetRootFolders(string accessToken, string _siteId, string _listId)
+        public async Task<List<SharePointFolder>> GetRootFolders(string accessToken, string _siteId, string _listId)
         {
             var authProvider = new DelegateAuthenticationProvider(
             (requestMessage) =>
@@ -126,7 +127,8 @@ namespace Avalia.Urdal.API.Services
             });
             var _graphClient = new GraphServiceClient(authProvider);
             List<SharePointFolder> sharePointFolders = new List<SharePointFolder>();
-            var rootItems = _graphClient.Sites[_siteId].Lists[_listId].Drive.Root.Children.Request().GetAsync().Result.Where(x => x.Folder != null);
+            var result = await _graphClient.Sites[_siteId].Lists[_listId].Drive.Root.Children.Request().GetAsync();
+            var rootItems = result.Where(x => x.Folder != null);
             if (rootItems != null)
             {
                 foreach (var item in rootItems)
@@ -140,7 +142,7 @@ namespace Avalia.Urdal.API.Services
             return sharePointFolders;
         }
 
-        public List<SharePointField> GetAllFields(string accessToken, string _siteId, string _listId)//incomplete
+        public async Task<List<SharePointField>> GetAllFields(string accessToken, string _siteId, string _listId)//incomplete
         {
             var authProvider = new DelegateAuthenticationProvider(
             (requestMessage) =>
@@ -150,7 +152,7 @@ namespace Avalia.Urdal.API.Services
             });
             var _graphClient = new GraphServiceClient(authProvider);
             List<SharePointField> fields = new List<SharePointField>();
-            var columns = _graphClient.Sites[_siteId].Lists[_listId].Columns.Request().GetAsync().Result;
+            var columns = await _graphClient.Sites[_siteId].Lists[_listId].Columns.Request().GetAsync();
             if (columns != null)
             {
                 foreach (var item in columns)
@@ -219,21 +221,20 @@ namespace Avalia.Urdal.API.Services
             return sharePointFolder;
         }
 
-        private string MakeGETRequest(string url, string accessToken)
+        private async Task<string> MakeGETRequest(string url, string accessToken)
         {
             try
             {
-                HttpWebRequest request = (HttpWebRequest)WebRequest.Create(url);
+                HttpClient httpClient = new HttpClient();
+               
                 if (!string.IsNullOrEmpty(accessToken))
                 {
-                    request.Headers.Add("authorization", $"Bearer {accessToken}");
+                    httpClient.DefaultRequestHeaders.Add("authorization", $"Bearer {accessToken}");
                 }
-                using (HttpWebResponse response = (HttpWebResponse)request.GetResponse())
-                using (Stream stream = response.GetResponseStream())
-                using (StreamReader reader = new StreamReader(stream))
-                {
-                    return reader.ReadToEnd();
-                }
+                HttpResponseMessage response = await httpClient.GetAsync(url);
+                response.EnsureSuccessStatusCode();
+                string responseBody = await response.Content.ReadAsStringAsync();
+                return responseBody;
             }
             catch (WebException ex)
             {

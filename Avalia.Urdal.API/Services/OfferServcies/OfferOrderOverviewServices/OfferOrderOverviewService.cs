@@ -65,12 +65,13 @@ namespace Avalia.Urdal.API.Services.OfferServcies.OfferOrderOverviewServices
             throw new NotImplementedException();
         }
 
-        public void AddOrUpdateFromProduct(List<OfferProduct> orderProducts)
+        public async Task AddOrUpdateFromProduct(List<OfferProduct> orderProducts)
         {
             if (orderProducts != null && orderProducts.Count > 0)
             {
                 int orderId = orderProducts.FirstOrDefault().OrderId;
-                var orderOverviews = _orderOverviewRepository.GetMultiple(x => x.Offer_Id == orderId);
+                var item = await _orderOverviewRepository.GetMultiple(x => x.Offer_Id == orderId);
+                var orderOverviews = item.ToList();
 
                 foreach (var orderProduct in orderProducts)
                 {
@@ -83,7 +84,7 @@ namespace Avalia.Urdal.API.Services.OfferServcies.OfferOrderOverviewServices
                     orderOverview.Offer_Id = (int)orderProduct.OrderId;
                     orderOverview.Entry_Id = orderProduct.Id;
                     orderOverview.Entry_Type = Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT;
-                    var productObj = _productsRepository.GetSingle(x => x.Id == orderProduct.ProductId);
+                    var productObj = await _productsRepository.GetById((int)orderProduct.ProductId);
                     decimal productTax = 0;
                     if (productObj != null)
                     {
@@ -94,13 +95,13 @@ namespace Avalia.Urdal.API.Services.OfferServcies.OfferOrderOverviewServices
 
                         productTax = productObj.Tax ?? 0;
 
-                        var unitObj = _unitsRepository.GetSingle(x => x.Id == productObj.UnitId);
+                        var unitObj = await _unitsRepository.GetById((int)productObj.UnitId);
                         if (unitObj != null)
                         {
                             orderOverview.Unit_Id = unitObj.Id;
                         }
 
-                        var taxObj = _productTaxRepository.GetSingle(x => x.Id == productObj.ProductTax_Id);
+                        var taxObj = await _productTaxRepository.GetById((int)productObj.ProductTax_Id);
                         if (taxObj != null)
                         {
                             orderOverview.Vat = (decimal)taxObj.Percentage;
@@ -127,7 +128,7 @@ namespace Avalia.Urdal.API.Services.OfferServcies.OfferOrderOverviewServices
                     //if it is not a rate then set discount #8869
                     if (orderOverview.Is_Rate == null || !(bool)orderOverview.Is_Rate)
                     {
-                        var customerObj = getInvoiceCustomer(orderOverview.Offer_Id);
+                        var customerObj = await getInvoiceCustomer(orderOverview.Offer_Id);
                         if (customerObj.Supply_Discount_Rate != null)
                         {
                             orderOverview.Discount = (decimal)customerObj.Supply_Discount_Rate;
@@ -176,22 +177,23 @@ namespace Avalia.Urdal.API.Services.OfferServcies.OfferOrderOverviewServices
                     if (orderOverview.Id == 0)
                     {
                         orderOverview.Order_Index = Int32.MaxValue;
-                        orderOverview = _orderOverviewRepository.Add(orderOverview);
+                        orderOverview = await _orderOverviewRepository.Add(orderOverview);
 
                         //set order
-                        SetOrderIndexForNewRows(orderOverview);
+                        await SetOrderIndexForNewRows(orderOverview);
+                        
 
                         orderOverviews.Add(orderOverview);
                     }
                     else
                     {
-                        orderOverview = _orderOverviewRepository.Update(orderOverview);
+                        orderOverview = await _orderOverviewRepository.Update(orderOverview);
                     }
 
                     if (productTax > 0)
                     {
                         //add productTaxRow
-                        addOrUpdateProductTaxRow(orderOverview, productTax);
+                        await addOrUpdateProductTaxRow(orderOverview, productTax);
                     }
 
                 }
@@ -199,19 +201,19 @@ namespace Avalia.Urdal.API.Services.OfferServcies.OfferOrderOverviewServices
                 //SetOrderIndex(orderOverviews);
             }
         }
-        private Customer getInvoiceCustomer(int offer_id)
+        private async Task<Customer> getInvoiceCustomer(int offer_id)
         {
-            var order = _ordersRepository.GetSingle(x => x.Id == offer_id);
+            var order = await _ordersRepository.GetById(offer_id);
             if (order == null)
             {
                 order = new Offer();
             }
-            var customerObj = _customersRepository.GetSingle(x => x.Id == order.Customer_Id);
+            var customerObj = await _customersRepository.GetById((int)order.Customer_Id);
             if (customerObj != null)
             {
                 if (customerObj.Company_Id != null)
                 {
-                    customerObj = _customersRepository.GetSingle(x => x.Id == customerObj.Company_Id);
+                    customerObj = await _customersRepository.GetById((int)customerObj.Company_Id);
                 }
             }
             if (customerObj == null)
@@ -220,9 +222,9 @@ namespace Avalia.Urdal.API.Services.OfferServcies.OfferOrderOverviewServices
             }
             return customerObj;
         }
-        private void addOrUpdateProductTaxRow(OfferOrderOverview orderOverview, decimal tax)
+        private async Task addOrUpdateProductTaxRow(OfferOrderOverview orderOverview, decimal tax)
         {
-            var obj = _orderOverviewRepository.GetSingle(x => x.RelatedTaxProductRowId != null && x.RelatedTaxProductRowId == orderOverview.Id);
+            var obj = await _orderOverviewRepository.GetSingle(x => x.RelatedTaxProductRowId != null && x.RelatedTaxProductRowId == orderOverview.Id);
             if (obj == null)
             {
                 obj = new OfferOrderOverview();
@@ -264,17 +266,18 @@ namespace Avalia.Urdal.API.Services.OfferServcies.OfferOrderOverviewServices
             obj.Modified_By = orderOverview.Modified_By;
             if (obj.Id == 0)
             {
-                _orderOverviewRepository.Add(obj);
+                await _orderOverviewRepository.Add(obj);
             }
             else
             {
-                _orderOverviewRepository.Update(obj);
+                await _orderOverviewRepository.Update(obj);
             }
         }
 
-        public List<OfferOrderOverview> GetOverView(int offer_id)
+        public async Task<IEnumerable<OfferOrderOverview>> GetOverView(int offer_id)
         {
-            return _orderOverviewRepository.GetMultiple(x => x.Offer_Id == offer_id).OrderBy(x => x.Order_Index).ToList();
+            var result = await _orderOverviewRepository.GetMultiple(x => x.Offer_Id == offer_id);
+            return result.OrderBy(x => x.Order_Index).ToList();
         }
 
         public bool ImportFromEHFXml(int orderId, string filePath, int userId)
@@ -286,10 +289,10 @@ namespace Avalia.Urdal.API.Services.OfferServcies.OfferOrderOverviewServices
             return _con.Query<OfferOrderOverviewViewModel>("P_GetOfferOfferOrderOverview", parameters, commandType: CommandType.StoredProcedure).ToList();
         }
 
-        public void SetOrderIndexForNewRows(OfferOrderOverview item)
+        public async Task SetOrderIndexForNewRows(OfferOrderOverview item)
         {
-            var records = _orderOverviewRepository.GetMultiple(x => x.Id != item.Id && x.Offer_Id == item.Offer_Id).OrderBy(x => x.Order_Index).ToList();
-
+            var orderRecord = await _orderOverviewRepository.GetMultiple(x => x.Id != item.Id && x.Offer_Id == item.Offer_Id);
+            var records = orderRecord.OrderBy(x => x.Order_Index).ToList();
 
             if (item.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_INVOICE)
             {
@@ -376,7 +379,7 @@ namespace Avalia.Urdal.API.Services.OfferServcies.OfferOrderOverviewServices
             foreach (var record in records)
             {
                 record.Order_Index = orderIndex;
-                _orderOverviewRepository.Update(record);
+                await _orderOverviewRepository.Update(record);
                 orderIndex++;
             }
         }

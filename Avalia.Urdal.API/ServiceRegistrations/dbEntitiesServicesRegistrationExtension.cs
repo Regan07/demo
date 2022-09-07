@@ -28,7 +28,7 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             //Admin DB entities
             services.AddScoped<IAdminDBRepository<Tenant>, AdminDBRepository<Tenant>>();
-
+            services.AddScoped<IAdminDBRepository<SystemUser>, AdminDBRepository<SystemUser>>();
 
 
             services.AddScoped<IDBProcedureRepository, DBProcedureRepository>();
@@ -62,6 +62,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<IDBRepository<Customer>, DBRepository<Customer>>();
             services.AddScoped<IPDOData<Customer>, PDOData<Customer>>();
+
+            services.AddScoped<IDBRepository<UniMicroConfiguration>, DBRepository<UniMicroConfiguration>>();
+            services.AddScoped<IPDOData<UniMicroConfiguration>, PDOData<UniMicroConfiguration>>();
 
             services.AddScoped<IDBRepository<HourAddition>, DBRepository<HourAddition>>();
             services.AddScoped<IPDOData<HourAddition>, PDOData<HourAddition>>();
@@ -361,6 +364,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<IDBRepository<OrderStatusList>, DBRepository<OrderStatusList>>();
             services.AddScoped<IPDOData<OrderStatusList>, PDOData<OrderStatusList>>();
+
+            services.AddScoped<IDBRepository<AzureFolderItem>, DBRepository<AzureFolderItem>>();
+            services.AddScoped<IPDOData<AzureFolderItem>, PDOData<AzureFolderItem>>();
 
             #region warehouse_related
 

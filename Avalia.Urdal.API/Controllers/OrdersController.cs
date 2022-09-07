@@ -8,6 +8,7 @@ using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Text;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using System.Threading;
 using System.Threading.Tasks;
 using Avalia.Urdal.API.Filters;
@@ -33,7 +34,7 @@ using static Avalia.Urdal.API.Models.PaginationWrapper;
 
 namespace Avalia.Urdal.API.Controllers
 {
-    [Authorize]
+    [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
     [ServiceFilter(typeof(WebVersionCheckingFilter))]
     [Route("api/[controller]")]
     [ApiController]
@@ -126,22 +127,22 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
-        public ActionResult<List<Order>> Get()
+        public async Task<IEnumerable<Order>> Get()
         {
-            return _dBRepository.GetAll();
+            return await _dBRepository.GetAll();
         }
 
         [HttpGet("{id}")]
-        public ActionResult<Order> Get(int id)
+        public async Task<ActionResult<Order>> Get(int id)
         {
-            var obj = _dBRepository.GetSingle(x => x.Id == id);
+            var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
                 //sync to sharepoint
                 if (string.IsNullOrEmpty(obj.SharePoint_Id))
                 {
-                    obj = _sharePointFolderServices.SyncOrderFolder(obj);
-                    _dBRepository.Update(obj);
+                    obj = await _sharePointFolderServices.SyncOrderFolder(obj);
+                    await _dBRepository.Update(obj);
                 }
 
                 return obj;
@@ -154,18 +155,18 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("get_view/{id}")]
-        public ActionResult<OrderDetailViewModel> GetView(
+        public async Task<ActionResult<OrderDetailViewModel>> GetView(
              [FromServices] IDBProcedureRepository dBProcedureRepository,
             int id)
         {
             DynamicParameters parameters = new DynamicParameters();
             parameters.Add("@id", id);
-            return dBProcedureRepository.GetOrderDetailView(parameters);
+            return await dBProcedureRepository.GetOrderDetailView(parameters);
         }
 
         [HttpPost]
         [Route("paginate_filter")]
-        public ActionResult<PaginationResponse<OrderPaginationModel>> PaginateAndFilter(
+        public async Task<ActionResult<PaginationResponse<OrderPaginationModel>>> PaginateAndFilter(
             [FromServices] IDBProcedureRepository dBProcedureRepository,
             OrderPaginationRequest paginationRequest)
         {
@@ -200,7 +201,7 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@search", searchTerm);
 
             //restrict controlled & invoiced status orders to technician
-            var userObj = _usersRepository.GetSingle(x => x.Id == userId);
+            var userObj = await _usersRepository.GetById(userId);
             if (paginationRequest.CustomerId == 0 &&
                 (paginationRequest.Status == null || paginationRequest.Status.Count == 0)
                 && userObj != null && userObj.Role_Id == Constants.USER_ROLE_TECHNICIAN)
@@ -224,7 +225,7 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@fromdate", paginationRequest.DateFrom != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.DateFrom) : "1950-01-01 00:00:00");//take last 20 years if date is null
             parameters.Add("@tilldate", paginationRequest.DateTo != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.DateTo) : "9999-01-01 00:00:00");//"9999-01-01 00:00:00"//CommonHelper.GetSQLDateTime(DateTime.Now)
 
-            PaginationResponse<OrderPaginationModel> orderPaginationResult = new PaginationResponse<OrderPaginationModel>();
+             PaginationResponse<OrderPaginationModel> orderPaginationResult = new PaginationResponse<OrderPaginationModel>();
 
             if (length <= 0)
             {
@@ -258,14 +259,14 @@ namespace Avalia.Urdal.API.Controllers
             }
             parameters.Add("@ids", ids);
 
-            orderPaginationResult.items = dBProcedureRepository.PaginateOrders(parameters);
-            orderPaginationResult.total = orderPaginationResult.items != null && orderPaginationResult.items.Count > 0 ? (int)orderPaginationResult.items.FirstOrDefault().Total : 0;
+            orderPaginationResult.items = await dBProcedureRepository.PaginateOrders(parameters);
+            orderPaginationResult.total = orderPaginationResult.items != null && orderPaginationResult.items.Count() > 0 ? (int)orderPaginationResult.items.FirstOrDefault().Total : 0;
             return orderPaginationResult;
         }
 
         [HttpPost]
         [Route("paginate_filter_for_pwa")]
-        public ActionResult<PaginationResponse<OrderPaginationModel>> PaginateAndFilterForPwa(
+        public async Task<ActionResult<PaginationResponse<OrderPaginationModel>>> PaginateAndFilterForPwa(
             [FromServices] IDBProcedureRepository dBProcedureRepository,
             OrderPaginationRequest paginationRequest)
         {
@@ -300,7 +301,7 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@search", searchTerm);
 
             //restrict controlled & invoiced status orders to technician
-            //var userObj = _usersRepository.GetSingle(x => x.Id == userId);
+            //var userObj = _usersRepository.GetById(userId);
             if (paginationRequest.Status == null || paginationRequest.Status.Count == 0)
             {
                 if (paginationRequest.Status == null)
@@ -322,7 +323,7 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@user_id", userId);
 
             PaginationResponse<OrderPaginationModel> orderPaginationResult = new PaginationResponse<OrderPaginationModel>();
-            orderPaginationResult.total = dBProcedureRepository.GetOrdersPaginationCountForPwa(parameters);
+            orderPaginationResult.total = await dBProcedureRepository.GetOrdersPaginationCountForPwa(parameters);
 
             if (length <= 0)
             {
@@ -346,7 +347,7 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@sortcolumn", paginationRequest.sortBy);
             parameters.Add("@order", sortOrder);
 
-            orderPaginationResult.items = dBProcedureRepository.PaginateOrdersForPwa(parameters);
+            orderPaginationResult.items = await dBProcedureRepository.PaginateOrdersForPwa(parameters);
             return orderPaginationResult;
         }
 
@@ -363,66 +364,66 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("get_my_orders")]
-        public ActionResult<List<OrderPaginationModel>> GetMyOrders(
+        public async Task<IEnumerable<OrderPaginationModel>> GetMyOrders(
             [FromServices] IDBProcedureRepository dBProcedureRepository
             )
         {
             DynamicParameters parameters = new DynamicParameters();
             parameters.Add("@user_id", userId);
-            return dBProcedureRepository.GetMyOrders(parameters);
+            return await dBProcedureRepository.GetMyOrders(parameters);
         }
 
         [HttpGet]
         [Route("get_my_orders_including_completed")]
-        public ActionResult<List<OrderPaginationModelWithCompleted>> GetMyOrdersIncludingCompleted(
+        public async Task<IEnumerable<OrderPaginationModelWithCompleted>> GetMyOrdersIncludingCompleted(
             [FromServices] IDBProcedureRepository dBProcedureRepository
             )
         {
             DynamicParameters parameters = new DynamicParameters();
             parameters.Add("@user_id", userId);
-            return dBProcedureRepository.GetMyOrdersIncludingCompleted(parameters);
+            return await dBProcedureRepository.GetMyOrdersIncludingCompleted(parameters);
         }
 
         [HttpGet]
         [Route("get_user_active_orders/{user_id}")]
-        public ActionResult<List<OrderPaginationModel>> GetUserActiveOrders(
+        public async Task<IEnumerable<OrderPaginationModel>> GetUserActiveOrders(
            [FromServices] IDBProcedureRepository dBProcedureRepository,
            int user_id
            )
         {
             DynamicParameters parameters = new DynamicParameters();
             parameters.Add("@user_id", user_id);
-            return dBProcedureRepository.GetMyOrdersWithGlobalState(parameters);
+            return await dBProcedureRepository.GetMyOrdersWithGlobalState(parameters);
         }
 
         [HttpGet]
         [Route("get_unassigned_orders")]
-        public ActionResult<List<OrderPaginationModel>> GetUnAssignedOrders(
+        public async Task<IEnumerable<OrderPaginationModel>> GetUnAssignedOrders(
             [FromServices] IDBProcedureRepository dBProcedureRepository
             )
         {
             DynamicParameters parameters = new DynamicParameters();
             parameters.Add("@status", Constants.CUSTOMER_ORDER_STATE_TO_BE_ASSIGNED);//unassigned
-            return dBProcedureRepository.GetOrders(parameters);
+            return await dBProcedureRepository.GetOrders(parameters);
         }
 
         [HttpGet]
         [Route("get_equipment_related_orders/{equipment_id}")]
-        public ActionResult<List<OrderPaginationModel>> GetEquipmentRelated(
+        public async Task<IEnumerable<OrderPaginationModel>> GetEquipmentRelated(
             [FromServices] IDBRepository<OrderEquipment> orderEquipmentRepository,
             [FromServices] IDBRepository<User> _userRepository,
             [FromServices] IDBRepository<OrderType> _orderTypeRepository,
             int equipment_id)
         {
             List<OrderPaginationModel> result = new List<OrderPaginationModel>();
-            var orderEquipments = orderEquipmentRepository.GetMultiple(x => x.Equipment_Id == equipment_id);
+            var orderEquipments = await orderEquipmentRepository.GetMultiple(x => x.Equipment_Id == equipment_id);
             var orderIds = orderEquipments.Select(x => x.Order_Id);
-            var orders = _dBRepository.GetMultiple(x => orderIds.Contains(x.Id));
-            var orderTypes = _orderTypeRepository.GetAll();
-            var users = _userRepository.GetAll();
-            var customers = _customerRepository.GetAll();
+            var orders = await _dBRepository.GetMultiple(x => orderIds.Contains(x.Id));
+            var orderTypes = await _orderTypeRepository.GetAll();
+            var users = await _userRepository.GetAll();
+            var customers = await _customerRepository.GetAll();
 
-            foreach (var item in orders)
+            foreach (var item in orders.ToList())
             {
                 OrderPaginationModel model = new OrderPaginationModel();
                 model.Id = item.Id;
@@ -488,21 +489,21 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("get_building_related_orders/{building_id}")]
-        public ActionResult<List<OrderPaginationModel>> GetBuildingRelated(
+        public async Task<IEnumerable<OrderPaginationModel>> GetBuildingRelated(
             [FromServices] IDBRepository<OrderBuilding> orderBuildingRepository,
             [FromServices] IDBRepository<User> _userRepository,
             [FromServices] IDBRepository<OrderType> _orderTypeRepository,
             int building_id)
         {
             List<OrderPaginationModel> result = new List<OrderPaginationModel>();
-            var orderEquipments = orderBuildingRepository.GetMultiple(x => x.Building_Id == building_id);
+            var orderEquipments = await orderBuildingRepository.GetMultiple(x => x.Building_Id == building_id);
             var orderIds = orderEquipments.Select(x => x.Order_Id);
-            var orders = _dBRepository.GetMultiple(x => orderIds.Contains(x.Id));
-            var orderTypes = _orderTypeRepository.GetAll();
-            var users = _userRepository.GetAll();
-            var customers = _customerRepository.GetAll();
+            var orders = await _dBRepository.GetMultiple(x => orderIds.Contains(x.Id));
+            var orderTypes = await _orderTypeRepository.GetAll();
+            var users = await _userRepository.GetAll();
+            var customers = await _customerRepository.GetAll();
 
-            foreach (var item in orders)
+            foreach (var item in orders.ToList())
             {
                 OrderPaginationModel model = new OrderPaginationModel();
                 model.Id = item.Id;
@@ -566,19 +567,19 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("get_invoice_customer/{order_id}")]
-        public ActionResult<Customer> GetCustomerInvoice(int order_id)
+        public async Task<ActionResult<Customer>> GetCustomerInvoice(int order_id)
         {
-            var orderObj = _dBRepository.GetSingle(x => x.Id == order_id);
+            var orderObj = await _dBRepository.GetById(order_id);
             if (orderObj == null)
             {
                 return NotFound();
             }
-            var customerObj = _customerRepository.GetSingle(x => x.Id == orderObj.CustomerId);
+            var customerObj = await _customerRepository.GetById(orderObj.CustomerId);
             if (customerObj != null)
             {
                 if (customerObj.Company_Id != null && customerObj.Company_Id != 0)
                 {
-                    customerObj = _customerRepository.GetSingle(x => x.Id == customerObj.Company_Id);
+                    customerObj = await _customerRepository.GetById((int)customerObj.Company_Id);
                 }
             }
             return customerObj;
@@ -586,11 +587,11 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("query")]
-        public ActionResult<dynamic> Query(
+        public async Task<ActionResult<dynamic>> Query(
             [FromServices] ITenantProvider tenantProvider,
             [FromServices] IPDOData<Order> pDOData, PDOQuery query)//, Query query
         {
-            var result = pDOData.Run(tenantProvider.GetDBName(), query);
+            var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), query));
             return result;
         }
 
@@ -612,7 +613,7 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
-        public ActionResult<Order> Post(Order obj, int equipment_id, int building_id, bool isorderfromproject, bool isfromequipmentrental)
+        public async Task<ActionResult<Order>> Post(Order obj, int equipment_id, int building_id, bool isorderfromproject, bool isfromequipmentrental)
         {
             // remove tripletex reference from new orders
             obj.Tripletex_Id = null;
@@ -652,9 +653,9 @@ namespace Avalia.Urdal.API.Controllers
             obj.Updated_On = DateTime.Now;
             obj.Created_By = userId;
             obj.Created_On = DateTime.Now;
-            obj.Number = getNumber();
+            obj.Number = await getNumber();
             //sync to sharepoint
-            obj = _sharePointFolderServices.SyncOrderFolder(obj); //commenting as asked in task 8670, to create only during doc uploading
+            obj = await _sharePointFolderServices.SyncOrderFolder(obj); //commenting as asked in task 8670, to create only during doc uploading
 
             //var userObj = _usersRepository.GetById(userId);
             if (obj.Status == Constants.CUSTOMER_ORDER_STATE_TO_BE_ASSIGNED || obj.Status == null)
@@ -685,11 +686,11 @@ namespace Avalia.Urdal.API.Controllers
                 obj.CompletedOn = DateTime.Now;
             }
 
-            obj = _syncForIntegrations.On_OrderCreate(obj);
+            obj = await _syncForIntegrations.On_OrderCreate(obj);
 
             if (isorderfromproject && obj.Project_Id != null && obj.Project_Id > 0)
             {
-                var projectObj = _projectRepository.GetSingle(x => x.Id == obj.Project_Id);
+                var projectObj = await _projectRepository.GetById((int)obj.Project_Id);
                 if (projectObj != null)
                 {
                     obj.HoursEstimation = projectObj.HoursEstimation;
@@ -707,28 +708,28 @@ namespace Avalia.Urdal.API.Controllers
             }
 
 
-            var newObj = _dBRepository.Add(obj);
+            var newObj = await _dBRepository.Add(obj);
 
-            if (equipment_id != null && equipment_id > 0)
+            if (equipment_id > 0)
             {
                 //add orderequipment relation
                 OrderEquipment orderEquipment = new OrderEquipment();
                 orderEquipment.Order_Id = newObj.Id;
                 orderEquipment.Equipment_Id = equipment_id;
-                _orderEquipmentsRepository.Add(orderEquipment);
+                await _orderEquipmentsRepository.Add(orderEquipment);
 
                 //include the equipment products to orderoverview
-                var allProducts = _productRepo.GetAll();
-                _orderOverviewServices.AddProductsToOrderFromEquipment(equipment_id, newObj.Id, allProducts, userId, isfromequipmentrental);
+                var allProducts = await _productRepo.GetAll();
+                _orderOverviewServices.AddProductsToOrderFromEquipment(equipment_id, newObj.Id, allProducts.ToList(), userId, isfromequipmentrental);
             }
 
-            if (building_id != null && building_id > 0)
+            if (building_id > 0)
             {
                 //add orderequipment relation
                 OrderBuilding orderBuilding = new OrderBuilding();
                 orderBuilding.Order_Id = newObj.Id;
                 orderBuilding.Building_Id = building_id;
-                _orderBuildingsRepository.Add(orderBuilding);
+                await _orderBuildingsRepository.Add(orderBuilding);
             }
 
 
@@ -787,20 +788,20 @@ namespace Avalia.Urdal.API.Controllers
 
                 newObj.Status = state;
 
-                newObj = _dBRepository.Update(newObj);
+                newObj = await _dBRepository.Update(newObj);
 
-                newObj = _syncForIntegrations.On_OrderUpdate(newObj);
+                newObj = await _syncForIntegrations.On_OrderUpdate(newObj);
             }
 
 
             // send order status to project leader
-            Task.Run(() => sendOrderStatusToProjectLeader(null, newObj));
+            await Task.Run(() => sendOrderStatusToProjectLeader(null, newObj));
 
             //participant states in seperate table
-            Task.Run(() => manageParticipantStates(newObj));
+            await Task.Run(() => manageParticipantStates(newObj));
 
             // create default checklists
-            Task.Run(() => createDefaultChecklists(new List<Order> { newObj }));
+            await Task.Run(() => createDefaultChecklists(new List<Order> { newObj }));
 
             return newObj;
         }
@@ -809,7 +810,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("create_orders_from_equipment")]
-        public ActionResult<List<int>> CreateOrders(
+        public async Task<IEnumerable<int>> CreateOrders(
             [FromServices] IDBRepository<Equipment> equipmentsRepository,
             [FromServices] IDBRepository<OrderType> orderTypesRepository,
             [FromServices] IDBRepository<Customer> customerRepository,
@@ -825,11 +826,11 @@ namespace Avalia.Urdal.API.Controllers
             var createdOrders = new List<Order>();
             if (equipment_ids != null && equipment_ids.Count > 0)
             {
-                var allEquipments = equipmentsRepository.GetMultiple(x => equipment_ids.Contains(x.Id));
-                var defaultType = orderTypesRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
-                var defaultCategory = orderCategoryRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
-                var allProducts = _productRepo.GetAll();
-                var allCustomers = customerRepository.GetAll();
+                var allEquipments = await equipmentsRepository.GetMultiple(x => equipment_ids.Contains(x.Id));
+                var defaultType = await orderTypesRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
+                var defaultCategory = await orderCategoryRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
+                var allProducts = await _productRepo.GetAll();
+                var allCustomers = await customerRepository.GetAll();
 
                 foreach (var equipment in allEquipments)
                 {
@@ -847,12 +848,12 @@ namespace Avalia.Urdal.API.Controllers
                         obj.CustomerId = equipment.Customer_Id ?? 0;
                         if (obj.CustomerId > 0)
                         {
-                            var customerObj = allCustomers.Find(x => x.Id == obj.CustomerId);
+                            var customerObj = allCustomers.FirstOrDefault(x => x.Id == obj.CustomerId);
                             if (customerObj != null)
                             {
                                 if (string.IsNullOrEmpty(customerObj.Address))
                                 {
-                                    var customerAddresses = customerAddressRepository.GetMultiple(x => x.Customer_Id == customerObj.Id);
+                                    var customerAddresses = await customerAddressRepository.GetMultiple(x => x.Customer_Id == customerObj.Id);
                                     if (customerAddresses != null && customerAddresses.Count() > 0)
                                     {
                                         var defaultAddress = customerAddresses.FirstOrDefault(x => x.IsDefault != null && (bool)x.IsDefault);
@@ -926,9 +927,9 @@ namespace Avalia.Urdal.API.Controllers
                     obj.Updated_On = DateTime.Now;
                     obj.Created_By = userId;
                     obj.Created_On = DateTime.Now;
-                    obj.Number = getNumber();
+                    obj.Number = await getNumber();
                     //sync to sharepoint
-                    obj = _sharePointFolderServices.SyncOrderFolder(obj); //commenting as asked in task 8670, to create only during doc uploading
+                    obj = await _sharePointFolderServices.SyncOrderFolder(obj); //commenting as asked in task 8670, to create only during doc uploading
 
                     //var userObj = _usersRepository.GetById(userId);
                     if (obj.Status == Constants.CUSTOMER_ORDER_STATE_TO_BE_ASSIGNED || obj.Status == null)
@@ -959,9 +960,9 @@ namespace Avalia.Urdal.API.Controllers
                         obj.CompletedOn = DateTime.Now;
                     }
 
-                    obj = _syncForIntegrations.On_OrderCreate(obj);
+                    obj = await _syncForIntegrations.On_OrderCreate(obj);
 
-                    var newObj = _dBRepository.Add(obj);
+                    var newObj = await _dBRepository.Add(obj);
 
                     createdOrders.Add(newObj);
                     createdOrderIds.Add(newObj.Id);
@@ -970,7 +971,7 @@ namespace Avalia.Urdal.API.Controllers
                     OrderEquipment orderEquipment = new OrderEquipment();
                     orderEquipment.Order_Id = newObj.Id;
                     orderEquipment.Equipment_Id = equipment.Id;
-                    orderEquipmentsRepository.Add(orderEquipment);
+                    await orderEquipmentsRepository.Add(orderEquipment);
 
                     //add orderfacilityaddress relation
                     if (equipment.Building_Id != null && equipment.Building_Id != 0)
@@ -978,13 +979,13 @@ namespace Avalia.Urdal.API.Controllers
                         OrderBuilding building = new OrderBuilding();
                         building.Order_Id = newObj.Id;
                         building.Building_Id = (int)equipment.Building_Id;
-                        orderBuildingRepository.Add(building);
+                        await orderBuildingRepository.Add(building);
                     }
 
                     if (include_equipment_products)
                     {
                         //include the equipment products to orderoverview
-                        orderOverviewServices.AddProductsToOrderFromEquipment(equipment.Id, newObj.Id, allProducts, userId);
+                        orderOverviewServices.AddProductsToOrderFromEquipment(equipment.Id, newObj.Id, allProducts.ToList(), userId);
                     }
                 }
             }
@@ -996,14 +997,14 @@ namespace Avalia.Urdal.API.Controllers
             if (createdOrders != null && createdOrders.Count > 0)
             {
                 // create default checklists
-                Task.Run(() => createDefaultChecklists(createdOrders));
+                await Task.Run(() => createDefaultChecklists(createdOrders));
             }
             return createdOrderIds;
         }
 
         [HttpPost]
         [Route("create_orders_from_facility")]
-        public ActionResult<int> CreateOrdersFromFacility(
+        public async Task<ActionResult<int>> CreateOrdersFromFacility(
            [FromServices] IDBRepository<Building> buildingRepository,
            [FromServices] IDBRepository<CustomerBuilding> customerBuildingRepository,
            [FromServices] IDBRepository<OrderType> orderTypesRepository,
@@ -1019,10 +1020,10 @@ namespace Avalia.Urdal.API.Controllers
             var createdOrders = new List<Order>();
             if (building_ids != null && building_ids.Count > 0)
             {
-                var allBuildings = buildingRepository.GetMultiple(x => building_ids.Contains(x.Id));
-                var defaultType = orderTypesRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
-                var defaultCategory = orderCategoryRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
-                var allProducts = _productRepo.GetAll();
+                var allBuildings = await buildingRepository.GetMultiple(x => building_ids.Contains(x.Id));
+                var defaultType = await orderTypesRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
+                var defaultCategory = await orderCategoryRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
+                var allProducts = await _productRepo.GetAll();
                 foreach (var item in allBuildings)
                 {
                     Order obj = new Order();
@@ -1034,10 +1035,10 @@ namespace Avalia.Urdal.API.Controllers
                     obj.Status = Constants.CUSTOMER_ORDER_STATUS_ON_GOING;
                     obj.ProjectLead_Id = _authServices.GetUserId();
 
-                    var _mainCustomer = customerBuildingRepository.GetMultiple(x => x.Building_Id == item.Id && x.IsMainContact == true).FirstOrDefault();
+                    var _mainCustomer = await customerBuildingRepository.GetSingle(x => x.Building_Id == item.Id && x.IsMainContact == true);
                     if (_mainCustomer == null)
                     {
-                        _mainCustomer = customerBuildingRepository.GetMultiple(x => x.Building_Id == item.Id).FirstOrDefault();
+                        _mainCustomer = await customerBuildingRepository.GetSingle(x => x.Building_Id == item.Id);
                     }
                     if (_mainCustomer != null)
                     {
@@ -1089,9 +1090,9 @@ namespace Avalia.Urdal.API.Controllers
                     obj.Updated_On = DateTime.Now;
                     obj.Created_By = userId;
                     obj.Created_On = DateTime.Now;
-                    obj.Number = getNumber();
+                    obj.Number = await getNumber();
                     //sync to sharepoint
-                    obj = _sharePointFolderServices.SyncOrderFolder(obj); //commenting as asked in task 8670, to create only during doc uploading
+                    obj = await _sharePointFolderServices.SyncOrderFolder(obj); //commenting as asked in task 8670, to create only during doc uploading
 
                     //var userObj = _usersRepository.GetById(userId);
                     if (obj.Status == Constants.CUSTOMER_ORDER_STATE_TO_BE_ASSIGNED || obj.Status == null)
@@ -1122,9 +1123,9 @@ namespace Avalia.Urdal.API.Controllers
                         obj.CompletedOn = DateTime.Now;
                     }
 
-                    obj = _syncForIntegrations.On_OrderCreate(obj);
+                    obj = await _syncForIntegrations.On_OrderCreate(obj);
 
-                    var newObj = _dBRepository.Add(obj);
+                    var newObj = await _dBRepository.Add(obj);
 
                     createdOrders.Add(newObj);
                     createdOrderIds.Add(newObj.Id);
@@ -1138,27 +1139,27 @@ namespace Avalia.Urdal.API.Controllers
                             item.Planned_Visit = DateTime.UtcNow.AddMonths((int)item.ServiceInterval);
                         }
                     }
-                    buildingRepository.Update(item);
+                    await buildingRepository.Update(item);
 
                     //add OrderBuilding relation
                     OrderBuilding orderBuilding = new OrderBuilding();
                     orderBuilding.Order_Id = newObj.Id;
                     orderBuilding.Building_Id = item.Id;
-                    orderBuildingRepository.Add(orderBuilding);
+                    await orderBuildingRepository.Add(orderBuilding);
 
-                    foreach (var equipment in equipmentsRepository.GetMultiple(x => x.Building_Id == item.Id))
+                    foreach (var equipment in (await equipmentsRepository.GetMultiple(x => x.Building_Id == item.Id)))
                     {
                         //add orderequipment relation
                         OrderEquipment orderEquipment = new OrderEquipment();
                         orderEquipment.Order_Id = newObj.Id;
                         orderEquipment.Equipment_Id = equipment.Id;
-                        orderEquipmentsRepository.Add(orderEquipment);
+                        await orderEquipmentsRepository.Add(orderEquipment);
 
                         //
                         if (include_equipment_products)
                         {
                             //include the equipment products to orderoverview
-                            orderOverviewServices.AddProductsToOrderFromEquipment(equipment.Id, newObj.Id, allProducts, userId);
+                            orderOverviewServices.AddProductsToOrderFromEquipment(equipment.Id, newObj.Id, allProducts.ToList(), userId);
                         }
                     }
                 }
@@ -1170,20 +1171,20 @@ namespace Avalia.Urdal.API.Controllers
             if (createdOrders != null && createdOrders.Count > 0)
             {
                 // create default checklists
-                Task.Run(() => createDefaultChecklists(createdOrders));
+                await Task.Run(() => createDefaultChecklists(createdOrders));
             }
             return 0;
         }
 
         [HttpPost]
         [Route("copy_order")]
-        public ActionResult<ResultBase> CopyOrder(CopyOrderModel request)
+        public async Task<ActionResult<ResultBase>> CopyOrder(CopyOrderModel request)
         {
             try
             {
                 if (request.order_ids != null && request.order_ids.Count > 0)
                 {
-                    var allOrders = _dBRepository.GetMultiple(x => request.order_ids.Contains(x.Id));
+                    var allOrders = await _dBRepository.GetMultiple(x => request.order_ids.Contains(x.Id));
                     foreach (var item in allOrders)
                     {
                         if (request.copy_as_sub_order == false)
@@ -1205,7 +1206,7 @@ namespace Avalia.Urdal.API.Controllers
                         item.StartAt = null;
                         item.EndAt = null;
                         item.Id = 0;
-                        Post(item, 0, 0, false, false);
+                        await Post(item, 0, 0, false, false);
                     }
                     return new ResultBase { status = true, errorCode = (int)HttpStatusCode.OK };
                 }
@@ -1222,11 +1223,11 @@ namespace Avalia.Urdal.API.Controllers
 
         }
         [HttpPut("{id}")]
-        public ActionResult<Order> Put(
+        public async Task<ActionResult<Order>> Put(
             [FromServices] IDBRepository<ResourcePlanning> resourcePlanningRepository,
             int id, Order order, bool isfromequipmentrental)
         {
-            var obj = _dBRepository.GetSingle(x => x.Id == id);
+            var obj = await _dBRepository.GetById(id);
 
             var hasChecklistOnExisting = obj.ChecklistDefaultId != null && obj.ChecklistDefaultId > 0;
             if (obj != null)
@@ -1272,12 +1273,12 @@ namespace Avalia.Urdal.API.Controllers
                 // sync to sharepoint
                 if (string.IsNullOrEmpty(order.SharePoint_Id))
                 {
-                    order = _sharePointFolderServices.SyncOrderFolder(order);
+                    order = await _sharePointFolderServices.SyncOrderFolder(order);
                 }
                 // Now CoBuilder_Folder will store on server 
                 if (string.IsNullOrEmpty(order.CoBuilder_Folder_SharePoint_Id))
                 {
-                    order = _sharePointFolderServices.SyncOrderCoBuilderFolder(order);
+                    order = await _sharePointFolderServices.SyncOrderCoBuilderFolder(order);
                 }
 
                 if (obj.Status != order.Status && order.Status == Constants.CUSTOMER_ORDER_STATE_COMPLETED)
@@ -1286,13 +1287,13 @@ namespace Avalia.Urdal.API.Controllers
                     order.CompletedOn = DateTime.Now;
                 }
 
-                var newObj = _dBRepository.Update(order);
+                var newObj = await _dBRepository.Update(order);
 
 
                 if (!hasChecklistOnExisting)
                 {
                     // create default checklists
-                    Task.Run(() => createDefaultChecklists(new List<Order> { newObj }));
+                    await Task.Run(() => createDefaultChecklists(new List<Order> { newObj }));
                 }
 
                 newObj.Updated_On = DateTime.Now;
@@ -1384,39 +1385,39 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
 
-                var updatedObj = _dBRepository.Update(newObj);
+                var updatedObj = await _dBRepository.Update(newObj);
 
                 if ((updatedObj.OccurOnSpecificDays == null || updatedObj.OccurOnSpecificDays == false) && obj.StartAt != updatedObj.StartAt || obj.EndAt != updatedObj.EndAt)
                 {
                     if (!string.IsNullOrEmpty(updatedObj.StartAt) && !string.IsNullOrEmpty(updatedObj.EndAt))
                     {
-                        var resourcePlans = resourcePlanningRepository.GetMultiple(x => x.OrderId == updatedObj.Id);
-                        if (resourcePlans != null && resourcePlans.Count > 0)
+                        var resourcePlans = await resourcePlanningRepository.GetMultiple(x => x.OrderId == updatedObj.Id);
+                        if (resourcePlans != null && resourcePlans.Count() > 0)
                         {
                             foreach (var resourcePlan in resourcePlans)
                             {
                                 resourcePlan.StartAt = updatedObj.StartAt;
                                 resourcePlan.EndAt = updatedObj.EndAt;
-                                resourcePlanningRepository.Update(resourcePlan);
+                                await resourcePlanningRepository.Update(resourcePlan);
                             }
                         }
                     }
                 }
 
                 // send order status to project leader
-                Task.Run(() => sendOrderStatusToProjectLeader(obj, updatedObj));
+                await Task.Run(() => sendOrderStatusToProjectLeader(obj, updatedObj));
 
-                updatedObj = _syncForIntegrations.On_OrderUpdate(updatedObj);
+                updatedObj = await _syncForIntegrations.On_OrderUpdate(updatedObj);
 
                 //participant states in seperate table
-                Task.Run(() => manageParticipantStates(newObj));
+                await Task.Run(() => manageParticipantStates(newObj));
                 // 
                 if (isfromequipmentrental)
                 {
-                    var orderEquipmentFirstRecord = _orderEquipmentsRepository.GetSingle(x => x.Order_Id == order.Id);
+                    var orderEquipmentFirstRecord = await _orderEquipmentsRepository.GetSingle(x => x.Order_Id == order.Id);
                     if (orderEquipmentFirstRecord != null)
                     {
-                        _orderOverviewServices.UpdateOverViewItems(order.Id, orderEquipmentFirstRecord.Equipment_Id, isfromequipmentrental);
+                        await _orderOverviewServices.UpdateOverViewItems(order.Id, orderEquipmentFirstRecord.Equipment_Id, isfromequipmentrental);
                     }
                 }
                 return newObj;
@@ -1429,27 +1430,27 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("set_as_main_order/{project_id}/{order_id}")]
-        public ActionResult<ResultBase> SetAsMainCustomer(int project_id, int order_id, bool ismain)
+        public async Task<ActionResult<ResultBase>> SetAsMainCustomer(int project_id, int order_id, bool ismain)
         {
             try
             {
-                var existingRecords = _dBRepository.GetMultiple(x => x.Project_Id == project_id);
+                var existingRecords = await _dBRepository.GetMultiple(x => x.Project_Id == project_id);
                 if (ismain)
                 {
                     foreach (var item in existingRecords)
                     {
                         item.IsMainOrder = item.Id == order_id ? true : false;
 
-                        _dBRepository.Update(item);
+                        await _dBRepository.Update(item);
                     }
                 }
                 else
                 {
-                    var oldObj = existingRecords.Find(x => x.Id == order_id);
+                    var oldObj = existingRecords.FirstOrDefault(x => x.Id == order_id);
                     if (oldObj != null)
                     {
                         oldObj.IsMainOrder = false;
-                        _dBRepository.Update(oldObj);
+                        await _dBRepository.Update(oldObj);
                     }
                 }
                 return new ResultBase { status = true, errorCode = 0, errorMessage = "saved" };
@@ -1462,22 +1463,22 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("order_sharePoint_folders_create/{id}")]
-        public bool OrderSharePointFoldersSync(int id)
+        public async Task<bool> OrderSharePointFoldersSync(int id)
         {
             try
             {
-                var order = _dBRepository.GetSingle(x => x.Id == id);
+                var order = await _dBRepository.GetById(id);
                 //sync to sharepoint
                 if (string.IsNullOrEmpty(order.SharePoint_Id))
                 {
-                    order = _sharePointFolderServices.SyncOrderFolder(order);
+                    order = await _sharePointFolderServices.SyncOrderFolder(order);
                 }
                 // Now CoBuilder_Folder will store on server 
                 if (string.IsNullOrEmpty(order.CoBuilder_Folder_SharePoint_Id))
                 {
-                    order = _sharePointFolderServices.SyncOrderCoBuilderFolder(order);
+                    order = await _sharePointFolderServices.SyncOrderCoBuilderFolder(order);
                 }
-                _dBRepository.Update(order);
+                await _dBRepository.Update(order);
                 return true;
             }
             catch (Exception)
@@ -1487,9 +1488,9 @@ namespace Avalia.Urdal.API.Controllers
         }
         [HttpPost]
         [Route("update_status/{id}")]
-        public ActionResult<Order> UpdateStatus(int id, int status)
+        public async Task<ActionResult<Order>> UpdateStatus(int id, int status)
         {
-            var order = _dBRepository.GetSingle(x => x.Id == id);
+            var order = await _dBRepository.GetById(id);
             if (order != null)
             {
                 order.Status = status;
@@ -1526,7 +1527,7 @@ namespace Avalia.Urdal.API.Controllers
                 //sync to sharepoint
                 if (string.IsNullOrEmpty(order.SharePoint_Id))
                 {
-                    order = _sharePointFolderServices.SyncOrderFolder(order);
+                    order = await _sharePointFolderServices.SyncOrderFolder(order);
                 }
 
                 if (order.Status == Constants.CUSTOMER_ORDER_STATE_COMPLETED)
@@ -1535,7 +1536,7 @@ namespace Avalia.Urdal.API.Controllers
                     order.CompletedOn = DateTime.Now;
                 }
 
-                var newObj = _dBRepository.Update(order);
+                var newObj = await _dBRepository.Update(order);
 
                 newObj.Updated_On = DateTime.Now;
                 newObj.Updated_By = userId;
@@ -1617,14 +1618,14 @@ namespace Avalia.Urdal.API.Controllers
                     newObj.UserWhoChangedToControlled = userId;
                 }
 
-                newObj = _dBRepository.Update(newObj);
+                newObj = await _dBRepository.Update(newObj);
 
                 // send order status to project leader
-                Task.Run(() => sendOrderStatusToProjectLeader(order, newObj));
+                await Task.Run(() => sendOrderStatusToProjectLeader(order, newObj));
 
 
                 //participant states in seperate table
-                Task.Run(() => manageParticipantStates(newObj));
+                await Task.Run(() => manageParticipantStates(newObj));
 
                 return newObj;
             }
@@ -1636,28 +1637,28 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("create_order_from_offer/{offer_id}")]
-        public ActionResult<Order> CreateFromOffer(
+        public async Task<ActionResult<Order>> CreateFromOffer(
             [FromServices] IOfferServices offerServices,
             int offer_id)
         {
-            var nextOrderNumber = getNumber();
-            return offerServices.CreateOrderFromOffer(offer_id, nextOrderNumber);
+            var nextOrderNumber = await getNumber();
+            return await offerServices.CreateOrderFromOffer(offer_id, nextOrderNumber);
         }
 
         [HttpDelete("{id}")]
-        public ActionResult<bool> Delete(
+        public async Task<ActionResult<bool>> Delete(
             [FromServices] IDBRepository<OrderEquipment> orderEquipmentRepo,
             int id)
         {
-            var obj = _dBRepository.GetSingle(x => x.Id == id);
+            var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
-                _dBRepository.Delete(obj);
+                await _dBRepository.Delete(obj);
 
-                _syncForIntegrations.On_OrderDelete(obj);
+                await _syncForIntegrations.On_OrderDelete(obj);
 
                 //delete relation
-                orderEquipmentRepo.DeleteMultiple(x => x.Order_Id == obj.Id);
+                await orderEquipmentRepo.DeleteMultiple(x => x.Order_Id == obj.Id);
                 return true;
             }
             else
@@ -1668,21 +1669,21 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpDelete]
         [Route("delete_multiple")]
-        public ActionResult<bool> DeleteMultiple(
+        public async Task<ActionResult<bool>> DeleteMultiple(
             [FromServices] IDBRepository<OrderEquipment> orderEquipmentRepo,
             MultipleIntIds ids)
         {
             if (ids != null && ids.ids != null)
             {
-                var objs = _dBRepository.GetMultiple(x => ids.ids.Contains(x.Id));
+                var objs = await _dBRepository.GetMultiple(x => ids.ids.Contains(x.Id));
                 foreach (var obj in objs)
                 {
                     //delete relation
-                    orderEquipmentRepo.DeleteMultiple(x => x.Order_Id == obj.Id);
+                    await orderEquipmentRepo.DeleteMultiple(x => x.Order_Id == obj.Id);
 
-                    _syncForIntegrations.On_OrderDelete(obj);
+                    await _syncForIntegrations.On_OrderDelete(obj);
 
-                    _dBRepository.Delete(obj);
+                    await _dBRepository.Delete(obj);
                 }
                 return true;
             }
@@ -1694,10 +1695,10 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("export")]
-        public ActionResult<string> Export([FromServices] IOrderServices orderServices,
+        public async Task<string> Export([FromServices] IOrderServices orderServices,
             OrderExportFilter model)
         {
-            var filePath = orderServices.ExportOrdersAsXlsx(model);
+            var filePath = await orderServices.ExportOrdersAsXlsx(model);
             return Path.GetFileName(filePath);
         }
 
@@ -1736,9 +1737,10 @@ namespace Avalia.Urdal.API.Controllers
 
         #region Private_Methods
 
-        private void manageParticipantStates(Order order)
+        private async void manageParticipantStates(Order order)
         {
-            var existingObjs = _orderParticipantStatusRepository.GetMultiple(x => x.OrderId == order.Id);
+            var existingObjsEnumList = await _orderParticipantStatusRepository.GetMultiple(x => x.OrderId == order.Id);
+            var existingObjs = existingObjsEnumList.ToList();
             List<int> addedUserIds = new List<int>();
             if (!string.IsNullOrEmpty(order.Participant_Status))
             {
@@ -1757,13 +1759,13 @@ namespace Avalia.Urdal.API.Controllers
                                 existingObj.UserId = orderState.userid;
                                 existingObj.OrderId = order.Id;
                                 existingObj.State = orderState.state;
-                                existingObj = _orderParticipantStatusRepository.Add(existingObj);
+                                existingObj = await _orderParticipantStatusRepository.Add(existingObj);
                                 existingObjs.Add(existingObj);
                             }
                             else
                             {
                                 existingObj.State = orderState.state;
-                                _orderParticipantStatusRepository.Update(existingObj);
+                                await _orderParticipantStatusRepository.Update(existingObj);
                             }
                         }
                     }
@@ -1774,7 +1776,7 @@ namespace Avalia.Urdal.API.Controllers
             var deletableObjs = existingObjs.Where(x => !addedUserIds.Contains(x.UserId));
             foreach (var item in deletableObjs)
             {
-                _orderParticipantStatusRepository.Delete(item);
+                await _orderParticipantStatusRepository.Delete(item);
             }
         }
 
@@ -1782,22 +1784,22 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("generate_report")]
-        public ActionResult<List<OrderReportResult>> GetReports(OrderReportRequestModel request)
+        public async Task<IEnumerable<OrderReportResult>> GetReports(OrderReportRequestModel request)
         {
-            return GetReportResult(request);
+            return await GetReportResult(request);
         }
 
         [HttpPost]
         [Route("generate_xlsx")]
-        public ActionResult<string> GenerateXlsxReport(OrderReportRequestModel filter)
+        public async Task<ActionResult<string>> GenerateXlsxReport(OrderReportRequestModel filter)
         {
-            var results = GetReportResult(filter);
+            var results = await GetReportResult(filter);
             return Path.GetFileName(GenerateExcel(results));
         }
 
         [HttpPost]
         [Route("share")]
-        public ActionResult<bool> ShareReport(
+        public async Task<ActionResult<bool>> ShareReport(
             [FromServices] ISmtpMailboxServices smtpMailboxServices,
             ShareOrderReportModel shareReportModel)
         {
@@ -1812,7 +1814,7 @@ namespace Avalia.Urdal.API.Controllers
             }
             else if (shareReportModel.FileSendType == 2)//only xlsx
             {
-                var results = GetReportResult(shareReportModel);
+                var results = await GetReportResult(shareReportModel);
                 string xlsxFile = GenerateExcel(results);
                 AttachmentModel attachment = new AttachmentModel();
                 attachment.OriginalFileName = Path.GetFileName(xlsxFile);
@@ -1826,25 +1828,25 @@ namespace Avalia.Urdal.API.Controllers
                 attachment.OriginalFileName = Path.GetFileName(pdfFile);
                 attachment.PhysicalPath = pdfFile;
                 attachments.Add(attachment);
-                var results = GetReportResult(shareReportModel);
+                var results = await GetReportResult(shareReportModel);
                 string xlsxFile = GenerateExcel(results);
                 AttachmentModel attachment2 = new AttachmentModel();
                 attachment2.OriginalFileName = Path.GetFileName(xlsxFile);
                 attachment2.PhysicalPath = xlsxFile;
                 attachments.Add(attachment2);
             }
-            var _smtpConfiguration = smtpMailboxServices.GetSmtpConfiguration();
+            var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
             MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, $"{_configuration["SystemName"]} Ordrerapport", string.Empty, attachments);
             return true;
         }
 
         #region Privatemethods
 
-        private void createDefaultChecklists(List<Order> orders)
+        private async Task createDefaultChecklists(List<Order> orders)
         {
             if (orders != null && orders.Count > 0)
             {
-                var allChecklists = _checklistRepository.GetAll();
+                var allChecklists = await _checklistRepository.GetAll();
                 foreach (Order order in orders)
                 {
                     if (order != null && order.ChecklistDefaultId != null && order.ChecklistDefaultId > 0)
@@ -1875,7 +1877,7 @@ namespace Avalia.Urdal.API.Controllers
                                     Data = "{}"
                                 });
                             }
-                            var savedChecklists = makePostRequest<List<ChecklistAPISaveModel>>(checklistBulkSaveModel).Result;
+                            var savedChecklists = await makePostRequest<List<ChecklistAPISaveModel>>(checklistBulkSaveModel);
 
                             if (savedChecklists != null && savedChecklists.Count > 0)
                             {
@@ -1894,7 +1896,7 @@ namespace Avalia.Urdal.API.Controllers
                                     orderChecklistBulkModel.Add(newOrderCheckList);
                                 }
 
-                                _orderChecklistRepository.AddMultiple(orderChecklistBulkModel);
+                                await _orderChecklistRepository.AddMultiple(orderChecklistBulkModel);
                             }
                         }
                     }
@@ -1920,12 +1922,12 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
-        private int getNumber()
+        private async Task<int> getNumber()
         {
             int numStarts = 10000;
 
-            var allRecords = _dBRepository.GetAll();
-            if (allRecords != null && allRecords.Count > 0)
+            var allRecords = await _dBRepository.GetAll();
+            if (allRecords != null && allRecords.Count() > 0)
             {
                 numStarts = allRecords.Max(x => x.Number ?? numStarts);
             }
@@ -1956,7 +1958,7 @@ namespace Avalia.Urdal.API.Controllers
          }
          */
 
-        private void sendOrderStatusToProjectLeader(Order oldOrderObj, Order newOrderObj)
+        private async Task sendOrderStatusToProjectLeader(Order oldOrderObj, Order newOrderObj)
         {
             if (newOrderObj.Status != null && newOrderObj.Status > 0)
             {
@@ -1965,12 +1967,12 @@ namespace Avalia.Urdal.API.Controllers
                        : (newOrderObj.Status != oldOrderObj.Status ? true : false);
                 if (sendClosedNotification)
                 {
-                    var orderStatusObj = _orderStatusRepository.GetSingle(x => x.DefaultId == newOrderObj.Status);
+                    var orderStatusObj = await _orderStatusRepository.GetSingle(x => x.DefaultId == newOrderObj.Status);
                     if (orderStatusObj != null && orderStatusObj.CanSendNotification == true && !string.IsNullOrEmpty(orderStatusObj.NotificationTemplate))
                     {
                         // send mail to project leader
-                        var _smtpConfiguration = _smtpMailboxServices.GetSmtpConfiguration();
-                        var projectLeader = _usersRepository.GetSingle(x => x.Id == newOrderObj.ProjectLead_Id);
+                        var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
+                        var projectLeader = await _usersRepository.GetById((int)newOrderObj.ProjectLead_Id);
                         if (projectLeader != null && !string.IsNullOrEmpty(projectLeader.Email))
                         {
                             var subject = $"Order status updated";
@@ -1999,23 +2001,23 @@ namespace Avalia.Urdal.API.Controllers
             return content;
         }
 
-        private List<OrderReportResult> GetReportResult(OrderReportRequestModel request)
+        private async Task<List<OrderReportResult>> GetReportResult(OrderReportRequestModel request)
         {
             List<OrderReportResult> results = new List<OrderReportResult>();
 
             //var getAllOrderProducts = _orderProductRepo.GetAll();
-            var getAllOrders = _dBRepository.GetAll();
-            var getAllProducts = _productRepo.GetAll();
+            var getAllOrders = await _dBRepository.GetAll();
+            var getAllProducts = await _productRepo.GetAll();
             var commanSetting = _commonSettingService.Get();
-            var getAllHours = _hoursRepo.GetAll();
-            var workTypes = _workTypesRepository.GetAll();
-            var allInvoices = _invoiceRepository.GetAll();
-            var allInvoiceItems = _invoiceItemRepository.GetAll();
-            var allCustomers = _customerRepository.GetAll();
-            var productTaxes = _productTaxRepository.GetAll();
-            var orderOverviewItems = _orderOverviewRepository.GetAll();
-            var allUsers = _usersRepository.GetAll();
-            var systemConfig = _systemConfigRepository.GetSingle(x => x.Id > 0);
+            var getAllHours = await _hoursRepo.GetAll();
+            var workTypes = await _workTypesRepository.GetAll();
+            var allInvoices = await _invoiceRepository.GetAll();
+            var allInvoiceItems = await _invoiceItemRepository.GetAll();
+            var allCustomers = await _customerRepository.GetAll();
+            var productTaxes = await _productTaxRepository.GetAll();
+            var orderOverviewItems = await _orderOverviewRepository.GetAll();
+            var allUsers = await _usersRepository.GetAll();
+            var systemConfig = await _systemConfigRepository.GetSingle(x => x.Id > 0);
             bool getHourCostFromEmployee = systemConfig != null ? systemConfig.Get_Hour_Cost_From_Employee : false;
 
             if (request != null)
@@ -2199,7 +2201,7 @@ namespace Avalia.Urdal.API.Controllers
                             {
                                 if (getHourCostFromEmployee)
                                 {
-                                    var hourUserObj = allUsers.Find(x => x.Id == hour.User_Id);
+                                    var hourUserObj = allUsers.FirstOrDefault(x => x.Id == hour.User_Id);
                                     workTypeCost = hourUserObj != null && hourUserObj.Cost_Per_Hour != null ? (decimal)hourUserObj.Cost_Per_Hour : 0;
                                 } else
                                 {

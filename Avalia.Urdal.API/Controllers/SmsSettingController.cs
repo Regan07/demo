@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.DAL.Interfaces;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Avalia.Urdal.DAL.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
@@ -15,7 +16,7 @@ using ProcessDrive.Libs.PDOData.Models;
 namespace Avalia.Urdal.API.Controllers
 {
     [ServiceFilter(typeof(WebVersionCheckingFilter))]
-    [Authorize]
+    [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
     [Route("api/[controller]")]
     [ApiController]
     public class SmsSettingController : ControllerBase
@@ -27,15 +28,15 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
-        public ActionResult<List<SmsSetting>> Get()
+        public async Task<IEnumerable<SmsSetting>> Get()
         {
-            return _commonManipulations.GetAll();
+            return await _commonManipulations.GetAll();
         }
 
         [HttpGet("{id}")]
-        public ActionResult<SmsSetting> Get(int id)
+        public async Task<ActionResult<SmsSetting>> Get(int id)
         {
-            var obj = _commonManipulations.GetSingle(x => x.Id == id);
+            var obj = await _commonManipulations.GetById(id);
             if (obj != null)
             {
                 return obj;
@@ -48,28 +49,28 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("query")]
-        public ActionResult<dynamic> Query(
+        public async Task<ActionResult<dynamic>> Query(
             [FromServices] ITenantProvider tenantProvider,
             [FromServices] IPDOData<SmsSetting> pDOData, PDOQuery query)//, Query query
         {
-            var result = pDOData.Run(tenantProvider.GetDBName(), query);
+            var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), query));
             return result;
         }
 
         [HttpPost]
-        public ActionResult<SmsSetting> Post(SmsSetting obj)
+        public async Task<ActionResult<SmsSetting>> Post(SmsSetting obj)
         {
-            var newObj = _commonManipulations.Add(obj);
+            var newObj = await _commonManipulations.Add(obj);
             return newObj;
         }
 
         [HttpPut("{id}")]
-        public ActionResult<SmsSetting> Put(int id, [FromBody] Dictionary<string, object> parameters)
+        public async Task<ActionResult<SmsSetting>> Put(int id, [FromBody] Dictionary<string, object> parameters)
         {
-            var obj = _commonManipulations.GetSingle(x => x.Id == id);
+            var obj = await _commonManipulations.GetById(id);
             if (obj != null)
             {
-                var newObj = _commonManipulations.Update(obj, parameters);
+                var newObj = await _commonManipulations.Update(obj, parameters);
                 return newObj;
             }
             else
@@ -79,12 +80,12 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpDelete("{id}")]
-        public ActionResult<bool> Delete(int id)
+        public async Task<ActionResult<bool>> Delete(int id)
         {
-            var obj = _commonManipulations.GetSingle(x => x.Id == id);
+            var obj = await _commonManipulations.GetById(id);
             if (obj != null)
             {
-                return _commonManipulations.Delete(obj);
+                return await _commonManipulations.Delete(obj);
             }
             else
             {
@@ -94,11 +95,11 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpDelete]
         [Route("delete_multiple")]
-        public ActionResult<bool> DeleteMultiple(MultipleIntIds ids)
+        public async Task<ActionResult<bool>> DeleteMultiple(MultipleIntIds ids)
         {
             if (ids != null && ids.ids != null)
             {
-                return _commonManipulations.DeleteMultiple(x => ids.ids.Contains(x.Id));
+                return await _commonManipulations.DeleteMultiple(x => ids.ids.Contains(x.Id));
             }
             else
             {

@@ -7,6 +7,7 @@ using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.ReportServices.Interfaces;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Avalia.Urdal.API.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
@@ -15,7 +16,7 @@ using Microsoft.Extensions.Configuration;
 
 namespace Avalia.Urdal.API.Controllers
 {
-    [Authorize]
+    [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
     [ServiceFilter(typeof(WebVersionCheckingFilter))]
     [Route("api/[controller]")]
     [ApiController]
@@ -31,23 +32,23 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("get_employee_status_report")]
-        public ActionResult<List<EmployeeStatusReportResult>> GetEmployeeStatusReport(
+        public async Task<IEnumerable<EmployeeStatusReportResult>> GetEmployeeStatusReport(
             EmployeeStatusReportFilter filter)
         {
-            return _userStatusReportServices.GetReport(filter);
+            return await _userStatusReportServices.GetReport(filter);
         }
 
         [HttpPost]
         [Route("generate_xlsx_employee_status_report")]
-        public ActionResult<string> GetEmployeeStatusReportExcel(
+        public async Task<ActionResult<string>> GetEmployeeStatusReportExcel(
             EmployeeStatusReportFilter filter)
         {
-            return Path.GetFileName(_userStatusReportServices.GenerateExcel(filter));
+            return Path.GetFileName(await _userStatusReportServices.GenerateExcel(filter));
         }
 
         [HttpPost]
         [Route("share")]
-        public ActionResult<bool> ShareReport(
+        public async Task<bool> ShareReport(
             [FromServices] IConfiguration configuration,
             [FromServices] ISmtpMailboxServices smtpMailboxServices,
             [FromServices] IHtmlToPdfConverter htmlToPdfConverter,
@@ -57,7 +58,7 @@ namespace Avalia.Urdal.API.Controllers
             string fileName = string.IsNullOrEmpty(shareReportModel.VisibleFileName) ? "Rapport_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm") : shareReportModel.VisibleFileName;
             if (shareReportModel.FileSendType == 1)//pdf only
             {
-                string pdfFile = htmlToPdfConverter.GeneratePdfReport(shareReportModel.Content, shareReportModel.IsLandscape, fileName);
+                string pdfFile = await htmlToPdfConverter.GeneratePdfReport(shareReportModel.Content, shareReportModel.IsLandscape, fileName);
                 AttachmentModel attachment = new AttachmentModel();
                 attachment.OriginalFileName = Path.GetFileName(pdfFile);
                 attachment.PhysicalPath = pdfFile;
@@ -65,7 +66,7 @@ namespace Avalia.Urdal.API.Controllers
             }
             else if (shareReportModel.FileSendType == 2)//only xlsx
             {
-                string xlsxFile = _userStatusReportServices.GenerateExcel(shareReportModel);
+                string xlsxFile = await _userStatusReportServices.GenerateExcel(shareReportModel);
                 AttachmentModel attachment = new AttachmentModel();
                 attachment.OriginalFileName = Path.GetFileName(xlsxFile);
                 attachment.PhysicalPath = xlsxFile;
@@ -73,18 +74,18 @@ namespace Avalia.Urdal.API.Controllers
             }
             else if (shareReportModel.FileSendType == 3)//both
             {
-                string pdfFile = htmlToPdfConverter.GeneratePdfReport(shareReportModel.Content, shareReportModel.IsLandscape, fileName);
+                string pdfFile = await htmlToPdfConverter.GeneratePdfReport(shareReportModel.Content, shareReportModel.IsLandscape, fileName);
                 AttachmentModel attachment = new AttachmentModel();
                 attachment.OriginalFileName = Path.GetFileName(pdfFile);
                 attachment.PhysicalPath = pdfFile;
                 attachments.Add(attachment);
-                string xlsxFile = _userStatusReportServices.GenerateExcel(shareReportModel);
+                string xlsxFile = await _userStatusReportServices.GenerateExcel(shareReportModel);
                 AttachmentModel attachment2 = new AttachmentModel();
                 attachment2.OriginalFileName = Path.GetFileName(xlsxFile);
                 attachment2.PhysicalPath = xlsxFile;
                 attachments.Add(attachment2);
             }
-            var _smtpConfiguration = smtpMailboxServices.GetSmtpConfiguration();
+            var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
             MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, $"{configuration["SystemName"]} Timerrapport", string.Empty, attachments);
             return true;
         }

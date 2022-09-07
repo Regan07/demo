@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.DAL.Interfaces;
@@ -11,7 +12,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Avalia.Urdal.API.Controllers
 {
-    [Authorize]
+    [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
     [ServiceFilter(typeof(WebVersionCheckingFilter))]
     [Route("api/[controller]")]
     [ApiController]
@@ -24,15 +25,15 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
-        public ActionResult<List<OrderStatusNotification>> Get()
+        public async Task<IEnumerable<OrderStatusNotification>> Get()
         {
-            return _commonManipulations.GetAll().ToList();
+            return await _commonManipulations.GetAll();
         }
 
         [HttpGet("{defaultid}")]
-        public ActionResult<OrderStatusNotification> Get(int defaultid)
+        public async Task<ActionResult<OrderStatusNotification>> Get(int defaultid)
         {
-            var obj = _commonManipulations.GetSingle(x => x.DefaultId == defaultid);
+            var obj = await _commonManipulations.GetSingle(x => x.DefaultId == defaultid);
             if (obj != null)
             {
                 return obj;
@@ -45,12 +46,12 @@ namespace Avalia.Urdal.API.Controllers
 
 
         [HttpPut("{defaultid}")]
-        public ActionResult<OrderStatusNotification> Put(int defaultid, [FromBody] Dictionary<string, object> parameters)
+        public async Task<ActionResult<OrderStatusNotification>> Put(int defaultid, [FromBody] Dictionary<string, object> parameters)
         {
-            var obj = _commonManipulations.GetSingle(x => x.DefaultId == defaultid);
+            var obj = await _commonManipulations.GetSingle(x => x.DefaultId == defaultid);
             if (obj != null)
             {
-                var newObj = _commonManipulations.Update(obj, parameters);
+                var newObj = await _commonManipulations.Update(obj, parameters);
                 return newObj;
             }
             else

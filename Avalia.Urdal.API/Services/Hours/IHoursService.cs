@@ -1,9 +1,10 @@
 ﻿using Avalia.Urdal.API.Models;
+using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Services.Hours
 {
     public interface IHoursService
     {
-        string ExportHoursReportAsXlsx(HoursFilter filter);
+        Task<string> ExportHoursReportAsXlsx(HoursFilter filter);
     }
 }

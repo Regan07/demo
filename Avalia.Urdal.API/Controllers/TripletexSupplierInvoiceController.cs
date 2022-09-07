@@ -4,6 +4,7 @@ using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
@@ -12,10 +13,12 @@ using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
 {
-    [Authorize]
+    [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
     [ServiceFilter(typeof(WebVersionCheckingFilter))]
     [Route("api/[controller]")]
     [ApiController]
@@ -23,9 +26,9 @@ namespace Avalia.Urdal.API.Controllers
     {
 
         private readonly IDBRepository<TripletexSupplierInvoice> _commonManipulations;
-        private readonly IHostingEnvironment _hostingEnvironment;
+        private readonly IWebHostEnvironment _hostingEnvironment;
         public TripletexSupplierInvoiceController(IDBRepository<TripletexSupplierInvoice> commonManipulations,
-            IHostingEnvironment hostingEnvironment)
+            IWebHostEnvironment hostingEnvironment)
         {
             _hostingEnvironment = hostingEnvironment;
             _commonManipulations = commonManipulations;
@@ -33,33 +36,33 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("update_as_imported/{id}")]
-        public ActionResult<bool> UpdateSupplierInvoiceAsImported(int id)
+        public async Task<ActionResult<bool>> UpdateSupplierInvoiceAsImported(int id)
         {
-            var supplierInvoiceObj = _commonManipulations.GetSingle(x => x.Id == id);
+            var supplierInvoiceObj = await _commonManipulations.GetById(id);
             if (supplierInvoiceObj != null)
             {
                 supplierInvoiceObj.IsImported = true;
-                _commonManipulations.Update(supplierInvoiceObj);
+                await _commonManipulations.Update(supplierInvoiceObj);
             }
             return true;
         }
 
         [HttpGet]
         [Route("update_as_deleted/{id}")]
-        public ActionResult<bool> UpdateSupplierInvoiceAsDeleted(int id)
+        public async Task<ActionResult<bool>> UpdateSupplierInvoiceAsDeleted(int id)
         {
-            var supplierInvoiceObj = _commonManipulations.GetSingle(x => x.Id == id);
+            var supplierInvoiceObj = await _commonManipulations.GetById(id);
             if (supplierInvoiceObj != null)
             {
                 supplierInvoiceObj.IsDeleted = true;
-                _commonManipulations.Update(supplierInvoiceObj);
+                await _commonManipulations.Update(supplierInvoiceObj);
             }
             return true;
         }
 
         [HttpGet]
         [Route("get_project_supplier_invoices/{projectid}")]
-        public ActionResult<List<TripletexSupplierInvoiceViewModel>> GetProjectSupplierInvoices(
+        public async Task<ActionResult<List<TripletexSupplierInvoiceViewModel>>> GetProjectSupplierInvoices(
             [FromServices] IDBRepository<Project> projectRepo,
             [FromServices] IDBRepository<Customer> customerRepo,
             [FromServices] IDBRepository<Order> orderRepo,
@@ -68,13 +71,14 @@ namespace Avalia.Urdal.API.Controllers
             var result = new List<TripletexSupplierInvoiceViewModel>();
             if (projectid > 0)
             {
-                var projectObj = projectRepo.GetSingle(x => x.Id == projectid);
+                var projectObj = await projectRepo.GetById(projectid);
                 if (projectObj != null)
                 {
-                    var allCustomers = customerRepo.GetAll();
-                    var allProjectOrders = orderRepo.GetMultiple(x => x.Project_Id == projectid);
-                    var supplierInvoices = _commonManipulations.GetMultiple(x => x.ProjectId == projectid && x.IsImported == false && x.IsDeleted != true);
-                    if (supplierInvoices.Count > 0)
+                    var allCustomers = await customerRepo.GetAll();
+                    var allProjectOrdersEnumList = await orderRepo.GetMultiple(x => x.Project_Id == projectid);
+                    var allProjectOrders = allProjectOrdersEnumList.ToList();
+                    var supplierInvoices = await _commonManipulations.GetMultiple(x => x.ProjectId == projectid && x.IsImported == false && x.IsDeleted != true);
+                    if (supplierInvoices.Count() > 0)
                     {
                         result = JsonConvert.DeserializeObject<List<TripletexSupplierInvoiceViewModel>>(JsonConvert.SerializeObject(supplierInvoices));
 
@@ -82,7 +86,7 @@ namespace Avalia.Urdal.API.Controllers
                         {
                             invoice.ProjectName = projectObj.Name;
                             invoice.Orders = allProjectOrders;
-                            invoice.SupplierName = allCustomers.Find(x => x.Id == invoice.SupplierId)?.Name;
+                            invoice.SupplierName = allCustomers.FirstOrDefault(x => x.Id == invoice.SupplierId)?.Name;
                         }
                     }
                 }
@@ -92,7 +96,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("get_supplier_invoice_preview/{tripletex_id}")]
-        public ActionResult<InvoicePreviewModal> GetInvoicePreview(int tripletex_id,
+        public async Task<ActionResult<InvoicePreviewModal>> GetInvoicePreview(int tripletex_id,
             [FromServices] IAuthServices authServices,
             [FromServices] ITripletexServices tripletexServices)
         {
@@ -108,7 +112,7 @@ namespace Avalia.Urdal.API.Controllers
             }
             filePath = filePath + $"supplierInvoice_{tripletex_id}.pdf";
 
-            var outputfile = tripletexServices.DownloadSupplierInoicePdf(filePath, tripletex_id);
+            var outputfile = await tripletexServices.DownloadSupplierInoicePdf(filePath, tripletex_id);
 
             InvoicePreviewModal invoicePreviewModal = new InvoicePreviewModal();
             invoicePreviewModal.Domain = domain;

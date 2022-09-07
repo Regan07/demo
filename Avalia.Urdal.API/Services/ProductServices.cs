@@ -67,11 +67,11 @@ namespace Avalia.Urdal.API.Services
             _customerNetPricesRepository = customerNetPricesRepository;
             _authServices = authServices;
         }
-        public ProductExportResultModel ExportProductsAsXlsx(bool? isPackage, int? groupId, int? mainSupplierId)
+        public async Task<ProductExportResultModel> ExportProductsAsXlsx(bool? isPackage, int? groupId, int? mainSupplierId)
         {
             ProductExportResultModel resultModel = new ProductExportResultModel();
-            var products = _productRepository.GetAll();
-            var productMainSupplier = _productSupplierRepository.GetAll();
+            var products = await _productRepository.GetAll();
+            var productMainSupplier = await _productSupplierRepository.GetAll();
             if (isPackage != null && (bool)isPackage)
             {
                 products = products.Where(x => x.IsPackage).ToList();
@@ -86,13 +86,13 @@ namespace Avalia.Urdal.API.Services
                 var getAllProducts = productMainSupplier.Where(x => x.SupplierId == mainSupplierId && x.IsMain).Select(x => x.ProductId).ToList();
                 products = products.Where(x => getAllProducts.Contains(x.Id)).ToList();
             }
-            if (products.Count > 500)
+            if (products.Count() > 500)
             {
                 var userId = _authServices.GetUserId();
-                var userObj = _usersRepository.GetSingle(x => x.Id == userId);
+                var userObj = await _usersRepository.GetById(userId);
                 if (userObj != null && !string.IsNullOrEmpty(userObj.Email))
                 {
-                    Task.Run(() => constructExportFileAndSendInMail(products, userObj.Email));
+                    await Task.Run(() => constructExportFileAndSendInMail(products.ToList(), userObj.Email));
                 }
                 else
                 {
@@ -102,24 +102,24 @@ namespace Avalia.Urdal.API.Services
             else
             {
                 resultModel.Action = 1;//download
-                string filePath = ConstructXlsx(products);
+                string filePath = await ConstructXlsx(products.ToList());
                 resultModel.FileName = Path.GetFileName(filePath);
             }
             return resultModel;
         }
 
-        public ProductExportResultModel ExportProductsAsXlsx(List<int> ids)
+        public async Task<ProductExportResultModel> ExportProductsAsXlsx(List<int> ids)
         {
             ProductExportResultModel resultModel = new ProductExportResultModel();
-            var products = _productRepository.GetMultiple(x => ids.Contains(x.Id));
-            if (products.Count > 500)
+            var products = await _productRepository.GetMultiple(x => ids.Contains(x.Id));
+            if (products.Count() > 500)
             {
                 resultModel.Action = 2;//mail
                 var userId = _authServices.GetUserId();
-                var userObj = _usersRepository.GetSingle(x => x.Id == userId);
+                var userObj = await _usersRepository.GetById(userId);
                 if (userObj != null && !string.IsNullOrEmpty(userObj.Email))
                 {
-                    Task.Run(() => constructExportFileAndSendInMail(products, userObj.Email));
+                    await Task.Run(() => constructExportFileAndSendInMail(products.ToList(), userObj.Email));
                 }
                 else
                 {
@@ -129,15 +129,15 @@ namespace Avalia.Urdal.API.Services
             else
             {
                 resultModel.Action = 1;
-                string filePath = ConstructXlsx(products);
+                string filePath = await ConstructXlsx(products.ToList());
                 resultModel.FileName = Path.GetFileName(filePath);
             }
             return resultModel;
         }
 
-        private void constructExportFileAndSendInMail(List<Product> products, string userEmailAddress)
+        private async void constructExportFileAndSendInMail(List<Product> products, string userEmailAddress)
         {
-            var filePath = ConstructXlsx(products);
+            var filePath = await ConstructXlsx(products);
             AttachmentModel attachmentModel = new AttachmentModel();
             attachmentModel.OriginalFileName = Path.GetFileName(filePath);
             attachmentModel.PhysicalPath = filePath;
@@ -145,28 +145,28 @@ namespace Avalia.Urdal.API.Services
                 "Generert vareliste", "", new List<AttachmentModel> { attachmentModel });
         }
 
-        public string ExportProductSuppliersAsXlsx(int id)
+        public async Task<string> ExportProductSuppliersAsXlsx(int id)
         {
-            var suppliers = _productSupplierRepository.GetMultiple(x => x.ProductId == id);
-            return ConstructSuppliersXlsx(suppliers);
+            var suppliers = await _productSupplierRepository.GetMultiple(x => x.ProductId == id);
+            return await ConstructSuppliersXlsx(suppliers.ToList());
         }
 
-        public string ExportProductSupplierPricesAsXlsx(int id)
+        public async Task<string> ExportProductSupplierPricesAsXlsx(int id)
         {
-            var suppliers = _productSupplierRepository.GetMultiple(x => x.SupplierId == id);
+            var suppliers = await _productSupplierRepository.GetMultiple(x => x.SupplierId == id);
             var productIds = suppliers.Select(x => x.ProductId);
-            var products = _productRepository.GetMultiple(x => productIds.Contains(x.Id));
-            return ConstructSupplierPricesXlsx(suppliers, products);
+            var products = await _productRepository.GetMultiple(x => productIds.Contains(x.Id));
+            return ConstructSupplierPricesXlsx(suppliers.ToList(), products.ToList());
         }
-
-        public string ExportForCustomer(int customerId)
+        public async Task<string> ExportForCustomer(int customerId)
         {
-            var customerObj = _customersRepository.GetById(customerId);
-            var allProducts = _productRepository.GetMultiple(x => x.IsActive != null && (bool)x.IsActive).OrderBy(x => x.Number).ToList();
-            var discountGroups = _discountGroupsRepository.GetAll();
-            var allUnits = _productUnitRepository.GetAll();
-            var allProductGroups = _productGroupsRepository.GetAll();
-            var allCustomerPrices = _customerNetPricesRepository.GetAll();
+            var customerObj = await _customersRepository.GetById(customerId);
+            var allProductsAsync = await _productRepository.GetMultiple(x => x.IsActive != null && (bool)x.IsActive);
+            var allProducts = allProductsAsync.OrderBy(x => x.Number);
+            var discountGroups = await _discountGroupsRepository.GetAll();
+            var allUnits = await _productUnitRepository.GetAll();
+            var allProductGroups = await _productGroupsRepository.GetAll();
+            var allCustomerPrices = await _customerNetPricesRepository.GetAll();
 
             string tempDir = CommonHelper.GetTempFolderPath();
             string filePath = tempDir + $"Pricelist_NOSO_{customerObj.Name}" + DateTime.Now.ToString("ddMMyyyy") + ".xlsx";
@@ -232,7 +232,7 @@ namespace Avalia.Urdal.API.Services
                         discount = discountObj.Discount;
                     }
                     float basePrice = (float)Math.Round(product.BasePrice ?? 0, 2);
-                    var customerNetPrice = getCustomerNetPrice(product.Id, customerObj.Id, allCustomerPrices);
+                    var customerNetPrice = getCustomerNetPrice(product.Id, customerObj.Id, allCustomerPrices.ToList());
                     if (customerNetPrice != null && customerNetPrice.SalesPrice != 0 && customerNetPrice.SalesPrice > product.CostPrice)
                     {
                         basePrice = customerNetPrice.SalesPrice;
@@ -318,11 +318,11 @@ namespace Avalia.Urdal.API.Services
             return productStocks.OrderByDescending(x => x.Date).ToList();
         }*/
 
-        private string ConstructXlsx(List<Product> products)
+        private async Task<string> ConstructXlsx(List<Product> products)
         {
-            var getCurrencyList = _currencyManipulations.GetAll();
-            var currencyNames = _currencyNamesRepository.GetAll();
-            var allUnitMatrixes = _unitMatrixRepository.GetAll();
+            var getCurrencyList = await _currencyManipulations.GetAll();
+            var currencyNames = await _currencyNamesRepository.GetAll();
+            var allUnitMatrixes = await _unitMatrixRepository.GetAll();
 
             string tempDir = CommonHelper.GetTempFolderPath();
             string filePath = tempDir + "products_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
@@ -486,7 +486,7 @@ namespace Avalia.Urdal.API.Services
                     worksheet.Cells[$"AF{row}"].Value = Math.Round(products[i].MaxThickness ?? 0, 2);
                     // Main Supplier
                     ProductSupplier productSupplier = new ProductSupplier();
-                    productSupplier = _productSupplierRepository.GetSingle(x => x.ProductId == products[i].Id && (bool)x.IsMain);
+                    productSupplier = await _productSupplierRepository.GetSingle(x => x.ProductId == products[i].Id && (bool)x.IsMain);
                     if (productSupplier != null)
                     {
                         worksheet.Cells[$"AG{row}"].Value = productSupplier.SupplierId;
@@ -536,10 +536,10 @@ namespace Avalia.Urdal.API.Services
             return filePath;
         }
 
-        private string ConstructSuppliersXlsx(List<ProductSupplier> productSuppliers)
+        private async Task<string> ConstructSuppliersXlsx(List<ProductSupplier> productSuppliers)
         {
-            var getCurrencyList = _currencyManipulations.GetAll();
-            var currencyNames = _currencyNamesRepository.GetAll();
+            var getCurrencyList = await _currencyManipulations.GetAll();
+            var currencyNames = await _currencyNamesRepository.GetAll();
             string tempDir = CommonHelper.GetTempFolderPath();
             string filePath = tempDir + "Product_suppliers_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
             FileInfo file = new FileInfo(filePath);
@@ -685,26 +685,26 @@ namespace Avalia.Urdal.API.Services
             return filePath;
         }
 
-        public void ImportProducts(string filePath)
+        public async void ImportProducts(string filePath)
         {
-            var products = ExtractDataFromXlsx(filePath);
-            importProducts(products);
+            var products = await ExtractDataFromXlsx(filePath);
+            importProducts(products.ToList());
         }
 
-        public void ImportProductSuppliers(string filePath)
+        public async void ImportProductSuppliers(string filePath)
         {
-            var suppliers = ExtractDataFromXlsxForSupplier(filePath);
-            importSuppliers(suppliers);
+            var suppliers = await ExtractDataFromXlsxForSupplier(filePath);
+            importSuppliers(suppliers.ToList());
         }
 
-        public void ImportSuppliersPrices(string filePath, int supplierId)
+        public async void ImportSuppliersPrices(string filePath, int supplierId)
         {
-            var currencies = _currencyManipulations.GetAll();
+            var currencies = await _currencyManipulations.GetAll();
             var suppliers = ExtractDataFromXlsxForProductSupplier(filePath);
-            saveWithSupplierForProduct(supplierId, suppliers, currencies);
+            await saveWithSupplierForProduct(supplierId, suppliers, currencies.ToList());
         }
 
-        public Product HandlePriceHistoryUpdateOnProductOrSupplierUpdate(Product oldObject, Product newObject)
+        public async Task<Product> HandlePriceHistoryUpdateOnProductOrSupplierUpdate(Product oldObject, Product newObject)
         {
             if (newObject.PriceValidFrom != null
                 &&
@@ -731,7 +731,7 @@ namespace Avalia.Urdal.API.Services
                 productPriceHistory.SalePrice = newObject.SalesPrice;
                 productPriceHistory.SalesPriceIncVat = newObject.SalesPriceIncVat;
 
-                ProductSupplier supplier = _productSupplierRepository.GetSingle(x => x.ProductId == newObject.Id && x.IsMain);
+                ProductSupplier supplier = await _productSupplierRepository.GetSingle(x => x.ProductId == newObject.Id && x.IsMain);
                 if (supplier != null && supplier.IsMain)
                 {
                     productPriceHistory.SupplierId = supplier.SupplierId;
@@ -748,22 +748,22 @@ namespace Avalia.Urdal.API.Services
                     newObject.GrosMargin = oldObject.GrosMargin;
                     newObject.SalesPrice = oldObject.SalesPrice;
                     newObject.SalesPriceIncVat = oldObject.SalesPriceIncVat;
-                    newObject = _productRepository.Update(newObject);
+                    newObject = await _productRepository.Update(newObject);
                 }
 
                 //add product price history
                 productPriceHistory.IsUpdated = canDoTheUpdateNow;
-                _productPriceHistoryRepository.Add(productPriceHistory);
+                await _productPriceHistoryRepository.Add(productPriceHistory);
             }
             return newObject;
         }
 
-        private void importProducts(List<ProductWithSupplier> productsWithSupliers)
+        private async void importProducts(List<ProductWithSupplier> productsWithSupliers)
         {
-            var existingObjs = _productRepository.GetAll();
-            var productSuppliers = _productSupplierRepository.GetAll();
-            var currencyHistories = _currencyManipulations.GetAll();
-            var allUnitMatrices = _unitMatrixRepository.GetAll();
+            var existingObjs = await _productRepository.GetAll();
+            var productSuppliers = await _productSupplierRepository.GetAll();
+            var currencyHistories = await _currencyManipulations.GetAll();
+            var allUnitMatrices = await _unitMatrixRepository.GetAll();
             var userId = _authServices.GetUserId();
             foreach (var productWithSupplier in productsWithSupliers)
             {
@@ -796,7 +796,7 @@ namespace Avalia.Urdal.API.Services
                     }
                     else
                     {
-                        existingObj.UnitId = getDefaultUnit();
+                        existingObj.UnitId = await getDefaultUnit();
                     }
                     existingObj.HS = string.IsNullOrEmpty(product.HS) ? existingObj.HS : product.HS;
                     existingObj.COO = string.IsNullOrEmpty(product.COO) ? existingObj.COO : product.COO;
@@ -851,16 +851,16 @@ namespace Avalia.Urdal.API.Services
                         existingObj.CreatedBy = userId;
                         existingObj.UpdatedAt = DateTime.Now;
                         existingObj.UpdatedBy = userId;
-                        existingObj = _productRepository.Add(existingObj);
+                        existingObj = await _productRepository.Add(existingObj);
                     }
                     else
                     {
                         existingObj.UpdatedAt = DateTime.Now;
                         existingObj.UpdatedBy = userId;
-                        existingObj = _productRepository.Update(existingObj);
+                        existingObj = await _productRepository.Update(existingObj);
                     }
 
-                    addOrUpdateProductUnitMatrix(existingObj, allUnitMatrices);
+                    addOrUpdateProductUnitMatrix(existingObj, allUnitMatrices.ToList());
                     ProductPriceHistory productPriceHistory = new ProductPriceHistory();
                     productPriceHistory.WayOfUpdate = Constants.PRODUCT_PRICE_IMPORT_BY_IMPORT;
                     productPriceHistory.ProductId = existingObj.Id;
@@ -884,7 +884,7 @@ namespace Avalia.Urdal.API.Services
                             {
                                 getExistingSupplier = new ProductSupplier();
                             }
-                            var productSupplier = saveWithMainSupplierForProduct(productSuppliers, supplier, getExistingSupplier, currencyHistories, canDoThePricesUpdateNow, productPriceHistory.PriceValidFrom, fromProductExcel: true);
+                            var productSupplier = await saveWithMainSupplierForProduct(productSuppliers.ToList(), supplier, getExistingSupplier, currencyHistories.ToList(), canDoThePricesUpdateNow, productPriceHistory.PriceValidFrom, fromProductExcel: true);
                             productPriceHistory.SupplierId = productSupplier.SupplierId;
                             productPriceHistory.SupplierPrice = productSupplier.SupplierPrice;
                             productPriceHistory.Discounted = productSupplier.Discounted;
@@ -908,7 +908,7 @@ namespace Avalia.Urdal.API.Services
                             float? grossMargin = existingObj.GrosMargin;
                             if (existingObj.GrosMargin == null || existingObj.GrosMargin == 0)
                             {
-                                var grossMarginObj = _grossMarginRepository.GetSingle(x => x.Group_Id == existingObj.Group_Id
+                                var grossMarginObj = await _grossMarginRepository.GetSingle(x => x.Group_Id == existingObj.Group_Id
                                         && x.Supplier_Id == productSupplier.SupplierId);
                                 if (grossMarginObj != null)
                                 {
@@ -938,7 +938,7 @@ namespace Avalia.Urdal.API.Services
 
                             if (canDoThePricesUpdateNow)
                             {
-                                existingObj = _productRepository.Update(existingObj);
+                                existingObj = await _productRepository.Update(existingObj);
                             }
                             productPriceHistory.CostPrice = existingObj.CostPrice;
                             productPriceHistory.GrosMargin = existingObj.GrosMargin;
@@ -952,7 +952,7 @@ namespace Avalia.Urdal.API.Services
                     //add productprice history , if only pricevalidfrom value is set
                     if (productPriceHistory.PriceValidFrom != DateTime.MinValue)
                     {
-                        productPriceHistory = _productPriceHistoryRepository.Add(productPriceHistory);
+                        productPriceHistory = await _productPriceHistoryRepository.Add(productPriceHistory);
                     }
                 }
                 catch (Exception ex)
@@ -962,7 +962,7 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        private void addOrUpdateProductUnitMatrix(Product product, List<UnitMatrix> allUnitMatrices)
+        private async void addOrUpdateProductUnitMatrix(Product product, List<UnitMatrix> allUnitMatrices)
         {
             if (product.UnitId != null && product.UnitId != 0)
             {
@@ -973,23 +973,23 @@ namespace Avalia.Urdal.API.Services
                     unitObj.ProductId = product.Id;
                     unitObj.UnitId = product.UnitId;
                     unitObj.IsSaleUnit = true;
-                    _unitMatrixRepository.Add(unitObj);
+                    await _unitMatrixRepository.Add(unitObj);
                 }
                 else
                 {
                     if (unitObj.UnitId != product.UnitId)
                     {
                         unitObj.UnitId = product.UnitId;
-                        _unitMatrixRepository.Update(unitObj);
+                        await _unitMatrixRepository.Update(unitObj);
                     }
                 }
             }
         }
 
-        private void importSuppliers(List<ProductSupplier> productSuppliers)
+        private async void importSuppliers(List<ProductSupplier> productSuppliers)
         {
-            var currencyHistories = _currencyManipulations.GetAll();
-            var existingProductSuppliers = _productSupplierRepository.GetAll();
+            var currencyHistories = await _currencyManipulations.GetAll();
+            var existingProductSuppliers = await _productSupplierRepository.GetAll();
             foreach (var supplier in productSuppliers)
             {
                 var existingObj = existingProductSuppliers.FirstOrDefault(x => x.Id == supplier.Id);
@@ -997,15 +997,15 @@ namespace Avalia.Urdal.API.Services
                 {
                     existingObj = new ProductSupplier();
                 }
-                saveWithMainSupplierForProduct(existingProductSuppliers, supplier, existingObj, currencyHistories, true, DateTime.Now, fromProductExcel: false);
+                await saveWithMainSupplierForProduct(existingProductSuppliers.ToList(), supplier, existingObj, currencyHistories.ToList(), true, DateTime.Now, fromProductExcel: false);
             }
         }
 
-        private List<ProductWithSupplier> ExtractDataFromXlsx(string filePath)
+        private async Task<List<ProductWithSupplier>> ExtractDataFromXlsx(string filePath)
         {
-            var allCurrencyList = _currencyManipulations.GetAll();
-            var allCurrencyNames = _currencyNamesRepository.GetAll();
-            var allUnitMatrixes = _unitMatrixRepository.GetAll();
+            var allCurrencyList = await _currencyManipulations.GetAll();
+            var allCurrencyNames = await _currencyNamesRepository.GetAll();
+            var allUnitMatrixes = await _unitMatrixRepository.GetAll();
 
             List<ProductWithSupplier> productWithSuppliers = new List<ProductWithSupplier>();
             FileInfo file = new FileInfo(filePath);
@@ -1615,10 +1615,10 @@ namespace Avalia.Urdal.API.Services
             return productWithSuppliers;
         }
 
-        private List<ProductSupplier> ExtractDataFromXlsxForSupplier(string filePath)
+        private async Task<List<ProductSupplier>> ExtractDataFromXlsxForSupplier(string filePath)
         {
-            var allCurrencyNames = _currencyNamesRepository.GetAll();
-            var allCurrencyList = _currencyManipulations.GetAll();
+            var allCurrencyNames = await _currencyNamesRepository.GetAll();
+            var allCurrencyList = await _currencyManipulations.GetAll();
             List<ProductSupplier> suppliers = new List<ProductSupplier>();
             FileInfo file = new FileInfo(filePath);
             using (ExcelPackage package = new ExcelPackage(file))
@@ -1777,7 +1777,7 @@ namespace Avalia.Urdal.API.Services
             return suppliers;
         }
 
-        private ProductSupplier saveWithMainSupplierForProduct(List<ProductSupplier> allProductSuppliers,
+        private async Task<ProductSupplier> saveWithMainSupplierForProduct(List<ProductSupplier> allProductSuppliers,
             ProductSupplier supplier, ProductSupplier existingSupplier, List<Currency> currencyHistories,
             bool canDoThePricesUpdateNow,
             DateTime? priceValidFrom,
@@ -1818,10 +1818,7 @@ namespace Avalia.Urdal.API.Services
                         float supplierPrice = productSupplier.SupplierPrice ?? 0;
                         float supplierDiscount = productSupplier.SupplierDiscount ?? 0;
                         var calculatedDiscount = supplierPrice * (100 - supplierDiscount) / 100;
-                        if (calculatedDiscount != null)
-                        {
-                            productSupplier.Discounted = (float)Math.Round((float)calculatedDiscount, 2);
-                        }
+                        productSupplier.Discounted = (float)Math.Round((float)calculatedDiscount, 2);
                     }
 
                     if (supplier.RealCost != null && supplier.RealCost != 0)
@@ -1877,7 +1874,7 @@ namespace Avalia.Urdal.API.Services
             var existingObj = allProductSuppliers.FirstOrDefault(x => x.ProductId == productSupplier.ProductId && x.SupplierId == productSupplier.SupplierId);
             if (existingObj == null)
             {
-                productSupplier = _productSupplierRepository.Add(productSupplier);
+                productSupplier = await _productSupplierRepository.Add(productSupplier);
                 allProductSuppliers.Add(productSupplier);
 
                 if (productSupplier.IsMain) updateMainSupplierItem(allProductSuppliers, productSupplier);
@@ -1886,7 +1883,7 @@ namespace Avalia.Urdal.API.Services
             else
             {
                 productSupplier.Id = existingObj.Id;
-                productSupplier = _productSupplierRepository.Update(productSupplier);
+                productSupplier = await _productSupplierRepository.Update(productSupplier);
 
                 if (productSupplier.IsMain) updateMainSupplierItem(allProductSuppliers, productSupplier);
 
@@ -1902,10 +1899,7 @@ namespace Avalia.Urdal.API.Services
                     float supplierPrice = productSupplier.SupplierPrice ?? 0;
                     float supplierDiscount = productSupplier.SupplierDiscount ?? 0;
                     var calculatedDiscount = supplierPrice * (100 - supplierDiscount) / 100;
-                    if (calculatedDiscount != null)
-                    {
-                        productSupplier.Discounted = (float)Math.Round((float)calculatedDiscount, 2);
-                    }
+                    productSupplier.Discounted = (float)Math.Round((float)calculatedDiscount, 2);
                 }
 
                 if (supplier.RealCost != null && supplier.RealCost != 0)
@@ -2059,14 +2053,14 @@ namespace Avalia.Urdal.API.Services
             return suppliers;
         }
 
-        private bool saveWithSupplierForProduct(int supplierId, List<ProductSupplierImport> allProductSuppliers, List<Currency> currencies)
+        private async Task<bool> saveWithSupplierForProduct(int supplierId, List<ProductSupplierImport> allProductSuppliers, List<Currency> currencies)
         {
-            var allSupplierProducts = _productSupplierRepository.GetMultiple(x => x.SupplierId == supplierId);
-            var getProducts = _productRepository.GetAll();
+            var allSupplierProducts = await _productSupplierRepository.GetMultiple(x => x.SupplierId == supplierId);
+            var getProducts = await _productRepository.GetAll();
 
             foreach (var supplier in allProductSuppliers)
             {
-                var getSupplier = allSupplierProducts.Find(x => x.ArticleNumber == supplier.ArticleNumber);
+                var getSupplier = allSupplierProducts.FirstOrDefault(x => x.ArticleNumber == supplier.ArticleNumber);
                 if (getSupplier != null)
                 {
                     getSupplier.SupplierId = supplierId;
@@ -2098,11 +2092,11 @@ namespace Avalia.Urdal.API.Services
                         getExchangeRate = getRealCurrency.ExchangeRate;
                     }
                     getSupplier.RealCostNOK = (getSupplier.RealCost ?? 0) * getExchangeRate;
-                    _productSupplierRepository.Update(getSupplier);
+                    await _productSupplierRepository.Update(getSupplier);
 
                     if (getSupplier.IsMain)
                     {
-                        var supplierProduct = getProducts.Find(x => x.Id == getSupplier.ProductId);
+                        var supplierProduct = getProducts.FirstOrDefault(x => x.Id == getSupplier.ProductId);
                         if (supplierProduct != null)
                         {
                             supplierProduct.HS = supplier.HS;
@@ -2121,7 +2115,7 @@ namespace Avalia.Urdal.API.Services
                                 supplierProduct.SalesPrice = salesPrice;
                             }
 
-                            _productRepository.Update(supplierProduct);
+                            await _productRepository.Update(supplierProduct);
                         }
                     }
                 }
@@ -2129,13 +2123,13 @@ namespace Avalia.Urdal.API.Services
             return true;
         }
 
-        private int getDefaultUnit()
+        private async Task<int> getDefaultUnit()
         {
             int id = 0;
-            var defaultObj = _productUnitRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
+            var defaultObj = await _productUnitRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
             if (defaultObj == null)
             {
-                defaultObj = _productUnitRepository.GetSingle(x => x.Id != 0);
+                defaultObj = await _productUnitRepository.GetSingle(x => x.Id != 0);
             }
             if (defaultObj != null)
             {
@@ -2144,7 +2138,7 @@ namespace Avalia.Urdal.API.Services
             return id;
         }
 
-        private void updateMainSupplierItem(List<ProductSupplier> allProductSuppliers, ProductSupplier obj)
+        private async void updateMainSupplierItem(List<ProductSupplier> allProductSuppliers, ProductSupplier obj)
         {
             if (obj.IsMain)
             {
@@ -2155,19 +2149,20 @@ namespace Avalia.Urdal.API.Services
                     {
                         var param = new Dictionary<string, object>();
                         param.Add(nameof(item.IsMain).ToLower(), false);
-                        _productSupplierRepository.Update(item, param);
+                        await _productSupplierRepository.Update(item, param);
                     }
                 }
             }
         }
 
-        public void RecalculateProductPrices(GrossMargin margin)
+        public async void RecalculateProductPrices(GrossMargin margin)
         {
             var products = new List<Product>();
             if (margin != null)
             {
-                var allProductsByGroup = _productRepository.GetMultiple(x => x.Group_Id != null && x.Group_Id == margin.Group_Id).ToList();
-                var allProductSuppliers = _productSupplierRepository.GetMultiple(x => x.IsMain && x.SupplierId == margin.Supplier_Id).Select(x => x.ProductId).ToList();
+                var allProductsByGroup = await _productRepository.GetMultiple(x => x.Group_Id != null && x.Group_Id == margin.Group_Id);
+                var productSuppliersAsync = await _productSupplierRepository.GetMultiple(x => x.IsMain && x.SupplierId == margin.Supplier_Id);
+                var allProductSuppliers = productSuppliersAsync.Select(x => x.ProductId);
                 products = allProductsByGroup.Where(x => allProductSuppliers.Contains(x.Id)).ToList();
                 var productIds = JsonConvert.SerializeObject(products.Select(x => x.Id).ToList());
                 // _logger.LogInfo($"For the margin_id => {margin.Id}, group => {margin.Group_Id}, supplier => {margin.Supplier_Id}, Gross margin => {margin.Gross_Margin} \n Recalculating prices product list {productIds}");
@@ -2193,7 +2188,7 @@ namespace Avalia.Urdal.API.Services
                         float salesPriceIncVat = (product.SalesPrice * (vatValue + 100) / 100) ?? 0;
                         product.SalesPriceIncVat = salesPriceIncVat;
                         // _logger.LogInfo($"Updated Product {product.Id} Details => \n New GROSS_MARGIN => {product.GrosMargin}, New Sales Price => {product.SalesPrice}, New Sales Price Inc Vat => {product.SalesPriceIncVat} \n");
-                        _productRepository.Update(product);
+                        await _productRepository.Update(product);
                     }
                 }
             }

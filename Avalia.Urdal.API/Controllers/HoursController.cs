@@ -9,6 +9,7 @@ using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.CommonSettings;
 using Avalia.Urdal.API.Services.Hours;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
@@ -22,7 +23,7 @@ using ProcessDrive.Libs.PDOData.Models;
 
 namespace Avalia.Urdal.API.Controllers
 {
-    [Authorize]
+    [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
     [ServiceFilter(typeof(WebVersionCheckingFilter))]
     [Route("api/[controller]")]
     [ApiController]
@@ -51,21 +52,20 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
-        public ActionResult<List<Hour>> Get()
+        public async Task<IEnumerable<Hour>> Get()
         {
-            return _dBRepository.GetAll().OrderBy(x =>x.Start_Date).ToList();
+            var result = await _dBRepository.GetAll();
+            return result.OrderBy(x =>x.Start_Date).ToList();
         }
 
         [HttpGet("{id}")]
-        public ActionResult<HourDetailModel> Get([FromServices] IDBRepository<Order> orderRepo,
+        public async Task<ActionResult<HourDetailModel>> Get([FromServices] IDBRepository<Order> orderRepo,
             [FromServices] IDBRepository<User> userRepo,
             int id)
         {
-            var obj = _dBRepository.GetSingle(x => x.Id == id);
+            var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
-                
-                //  
                 var totalDays = (obj.End_Date.Value.Date - obj.Start_Date.Value.Date).Days;
                 DateTime tmpStartDate = (DateTime)obj.Start_Date;
                 if (obj.AbsenceType_Id != null && totalDays > 0)
@@ -86,18 +86,18 @@ namespace Avalia.Urdal.API.Controllers
 
                 var result = JsonConvert.DeserializeObject<HourDetailModel>(JsonConvert.SerializeObject(obj));
 
-                var allUsers = userRepo.GetAll();
+                var allUsers = await userRepo.GetAll();
 
                 if (result.Order_Id != null && result.Order_Id > 0)
                 {
-                    var orderObj = orderRepo.GetSingle(x => x.Id == result.Order_Id);
+                    var orderObj = await orderRepo.GetById((int)result.Order_Id);
                     if (orderObj != null)
                     {
                         result.OrderName = orderObj.Name;
                         result.Order_Status = orderObj.Status;
                         result.Order_CustomerId = orderObj.CustomerId;
                         result.OrderNumber = $"{orderObj.Number}";
-                        var userObj = allUsers.Find(x => x.Id == orderObj.CustomerId);
+                        var userObj = allUsers.FirstOrDefault(x => x.Id == orderObj.CustomerId);
                         if (userObj != null)
                         {
                             result.CustomerName = userObj.Name;
@@ -105,20 +105,20 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
 
-                var updatedByUserObj = allUsers.Find(x => x.Id == result.Updated_By);
+                var updatedByUserObj = allUsers.FirstOrDefault(x => x.Id == result.Updated_By);
                 if (updatedByUserObj != null)
                 {
                     result.UpdatedByInitial = updatedByUserObj.Initial;
                     result.UpdatedByName = updatedByUserObj.Name;
                 }
 
-                var createdByUserObj = allUsers.Find(x => x.Id == result.CreatedBy);
+                var createdByUserObj = allUsers.FirstOrDefault(x => x.Id == result.CreatedBy);
                 if (createdByUserObj != null)
                 {
                     result.CreatedByInitial = createdByUserObj.Initial;
                 }
 
-                var invoiceSetByUserObj = allUsers.Find(x => x.Id == result.CreatedBy);
+                var invoiceSetByUserObj = allUsers.FirstOrDefault(x => x.Id == result.CreatedBy);
                 if (invoiceSetByUserObj != null)
                 {
                     result.InvoiceSetByInitial = invoiceSetByUserObj.Initial;
@@ -137,7 +137,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("get_filter_dates/{order_id}")]
-        public ActionResult<HourStartEndDateFilter> GetFilterDates(
+        public async Task<ActionResult<HourStartEndDateFilter>> GetFilterDates(
             [FromServices] IDBRepository<Order> ordersRepository,
             int order_id)
         {
@@ -148,11 +148,11 @@ namespace Avalia.Urdal.API.Controllers
             result.Start_Date = startDate;
             result.End_Date = endDate;
 
-            var orderObj = ordersRepository.GetSingle(x => x.Id == order_id);
+            var orderObj = await ordersRepository.GetById(order_id);
             if(orderObj != null)
             {
-                var hours = _dBRepository.GetMultiple(x => x.Order_Id == order_id && x.Start_Date != null);
-                if(hours != null && hours.Count > 0)
+                var hours = await _dBRepository.GetMultiple(x => x.Order_Id == order_id && x.Start_Date != null);
+                if(hours != null && hours.Count() > 0)
                 {
                     var firstLoggedDateObj = hours.OrderBy(x => x.Start_Date).FirstOrDefault();
                     if(orderObj.StartDate != null && orderObj.StartDate.Value.Date < firstLoggedDateObj.Start_Date.Value.Date)
@@ -185,19 +185,12 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("filter")]
-        public ActionResult<List<HourDetailModel>> Filter(HoursFilter filter, bool splitAbsenceHours)
+        public async Task<IEnumerable<HourDetailModel>> Filter(HoursFilter filter, bool splitAbsenceHours)
         {
             var parameters = new DynamicParameters();
             parameters.Add("@type", filter.Type ?? string.Empty);
             parameters.Add("@state", filter.State ?? string.Empty);
-            /*if (filter.IsTimerCall)
-            {
-                parameters.Add("@fromdate",  CommonHelper.GetSQLDateTime(DateTime.Now.AddDays(-180)));//take last 20 years if date is null
-                parameters.Add("@tilldate", CommonHelper.GetSQLDateTime(DateTime.Now.AddDays(180)));//add 1 year if date is null
-            }
-            else
-            {
-            }*/
+            
             parameters.Add("@fromdate", filter.Start != null ? CommonHelper.GetSQLDateTime((DateTime)filter.Start) : CommonHelper.GetSQLDateTime(DateTime.Now.AddYears(-20)));//take last 20 years if date is null
             parameters.Add("@tilldate", filter.End != null ? CommonHelper.GetSQLDateTime((DateTime)filter.End) : CommonHelper.GetSQLDateTime(DateTime.Now.AddYears(1)));//add 1 year if date is null
 
@@ -215,7 +208,7 @@ namespace Avalia.Urdal.API.Controllers
             }
             parameters.Add("@employees", employees);
 
-            var hours = _dBProcedureManipulations.GetHoursWithFilters(parameters);
+            var hours = await _dBProcedureManipulations.GetHoursWithFilters(parameters);
             
             if (!_authServices.IsAdmin())
             {
@@ -224,7 +217,7 @@ namespace Avalia.Urdal.API.Controllers
 
             if (splitAbsenceHours)
             {
-                return CheckHoursList(hours);
+                return await CheckHoursList(hours.ToList());
             } else
             {
                 return hours;
@@ -233,7 +226,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("get_hours_per_month")]
-        public ActionResult<decimal> GetHoursPerMonth(HoursFilter filter)
+        public async Task<ActionResult<decimal>> GetHoursPerMonth(HoursFilter filter)
         {
             DateTime dateTime = DateTime.Now;
             if(filter.Start != null)
@@ -252,13 +245,13 @@ namespace Avalia.Urdal.API.Controllers
                 employees = string.Join(',', filter.Users);
             }
             parameters.Add("@employees", employees);
-            return _dBProcedureManipulations.GetTotalHoursBetweenDates(parameters);
+            return await _dBProcedureManipulations.GetTotalHoursBetweenDates(parameters);
         }
 
-        private List<HourDetailModel> CheckHoursList(List<HourDetailModel> hours)
+        private async Task<List<HourDetailModel>> CheckHoursList(List<HourDetailModel> hours)
         {
             List<HourDetailModel> results = new List<HourDetailModel>();
-            var systemConfig = _systemConfigRepository.GetSingle(x => x.Id != 0);
+            var systemConfig =await _systemConfigRepository.GetSingle(x => x.Id != 0);
             var hourEnterStyle = systemConfig != null ? systemConfig.HourEnterStyle : 1;
             foreach (var item in hours)
             {
@@ -308,19 +301,12 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("filter_timer")]
-        public ActionResult<List<HourDetailModel>> Filte_Timer([FromServices] IDBRepository<Order> ordersRepository, HoursFilter filter)
+        public async Task<IEnumerable<HourDetailModel>> Filte_Timer([FromServices] IDBRepository<Order> ordersRepository, HoursFilter filter)
         {
             var parameters = new DynamicParameters();
             parameters.Add("@type", filter.Type ?? string.Empty);
             parameters.Add("@state", filter.State ?? string.Empty);
-            /*if (filter.IsTimerCall)
-            {
-                parameters.Add("@fromdate", CommonHelper.GetSQLDateTime(DateTime.Now.AddDays(-180)));//take last 20 years if date is null
-                parameters.Add("@tilldate", CommonHelper.GetSQLDateTime(DateTime.Now.AddDays(180)));//add 1 year if date is null
-            }
-            else
-            {
-            }*/
+           
             parameters.Add("@fromdate", filter.Start != null ? CommonHelper.GetSQLDateTime((DateTime)filter.Start) : CommonHelper.GetSQLDateTime(DateTime.Now.AddYears(-20)));//take last 20 years if date is null
             parameters.Add("@tilldate", filter.End != null ? CommonHelper.GetSQLDateTime((DateTime)filter.End) : CommonHelper.GetSQLDateTime(DateTime.Now.AddYears(1)));//add 1 year if date is null
             
@@ -338,7 +324,7 @@ namespace Avalia.Urdal.API.Controllers
             }
             parameters.Add("@employees", employees);
 
-            var hours = _dBProcedureManipulations.GetHoursWithFilters(parameters);
+            var hours = await _dBProcedureManipulations.GetHoursWithFilters(parameters);
             
             if (!_authServices.IsAdmin())
             {
@@ -346,25 +332,24 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             return hours;
-
-            // return CheckHoursList(hours);
         }
+
         [HttpPost]
-        [Route("export")]
-        public ActionResult<string> Export([FromServices] IHoursService hoursService, HoursFilter filter)
+        [Route("export")] 
+        public async Task<ActionResult<string>> Export([FromServices] IHoursService hoursService, HoursFilter filter)
         {
-            return Path.GetFileName(hoursService.ExportHoursReportAsXlsx(filter));
+            return Path.GetFileName(await hoursService.ExportHoursReportAsXlsx(filter));
         }
 
         [HttpGet]
         [Route("get_leaves_list")]
-        public ActionResult<List<LeaveList>> GetLeavesList()
+        public async Task<IEnumerable<LeaveList>> GetLeavesList()
         {
             List<LeaveList> results = new List<LeaveList>();
             try
             {
-                var main_holidays = _holidaysRepository.GetMultiple(x=>x.Year>=DateTime.Now.Year && x.Year <= (DateTime.Now.Year-1));// .GetMultiple(x => x.Date >= filter.StartDate.Date && x.Date <= filter.TillDate.Date);
-                var _LeaveList = _dBProcedureManipulations.GetLeaveList();
+                var main_holidays = await _holidaysRepository.GetMultiple(x=>x.Year>=DateTime.Now.Year && x.Year <= (DateTime.Now.Year-1));// .GetMultiple(x => x.Date >= filter.StartDate.Date && x.Date <= filter.TillDate.Date);
+                var _LeaveList = await _dBProcedureManipulations.GetLeaveList();
                 foreach (var item in _LeaveList)
                 {
                     var holidays = main_holidays.Where(x => x.Date >= item.Start_Date.Date && x.Date <= item.End_Date.Date);
@@ -380,23 +365,23 @@ namespace Avalia.Urdal.API.Controllers
         }
         [HttpPost]
         [Route("query")]
-        public ActionResult<dynamic> Query(
+        public async Task<ActionResult<dynamic>> Query(
             [FromServices] ITenantProvider tenantProvider,
             [FromServices] IPDOData<Hour> pDOData, PDOQuery query)//, Query query
         {
-            var result = pDOData.Run(tenantProvider.GetDBName(), query);
+            var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), query));
             return result;
         }
 
         [HttpGet]
         [Route("not_delivered_or_approved_hours_available/{order_id}")]
-        public ActionResult<bool> FindIfHoursAvailable(int order_id)
+        public async Task<ActionResult<bool>> FindIfHoursAvailable(int order_id)
         {
-            var hours = _dBRepository.GetMultiple(x => x.Order_Id != null && x.Order_Id == order_id &&
+            var hours = await _dBRepository.GetMultiple(x => x.Order_Id != null && x.Order_Id == order_id &&
                         x.Invoice_Id == null &&
                         (x.State == null || x.State == Constants.HOUR_STATE_NOT_DELIVERED ||
                         x.State == Constants.HOUR_STATE_DELIVERED));
-            if(hours != null && hours.Count > 0)
+            if(hours != null && hours.Count() > 0)
             {
                 return true;
             }
@@ -405,9 +390,9 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("get_break_hours_of_the_day")]
-        public ActionResult<float> GetBreakHours(int userId, DateTime date)
+        public async Task<ActionResult<float>> GetBreakHours(int userId, DateTime date)
         {
-            var _toatlWorrkingHours = _dBRepository.GetMultiple(x => x.User_Id == userId && x.Start_Date.Value.Date == date.Date);
+            var _toatlWorrkingHours = await _dBRepository.GetMultiple(x => x.User_Id == userId && x.Start_Date.Value.Date == date.Date);
             var _breakHours = _toatlWorrkingHours.Sum(x => x.Break_Hr);
             if(_breakHours == null)
             {
@@ -417,7 +402,7 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
-        public ActionResult<Hour> Post(
+        public async Task<ActionResult<Hour>> Post(
             [FromServices]IOrderOverviewServices orderOverviewServices,
             Hour obj)
         {
@@ -448,10 +433,10 @@ namespace Avalia.Urdal.API.Controllers
             
             if (obj.AbsenceType_Id != null && obj.AbsenceType_Id > 0)
             {
-                obj = getTotalWorkingHours_After_Holidays(obj);
+                obj = await getTotalWorkingHours_After_Holidays(obj);
                 obj.To_Invoice = 0;
             }
-            var newObj = _dBRepository.Add(obj);
+            var newObj = await _dBRepository.Add(obj);
 
             //sync to order overview
             if (newObj.State == Constants.HOUR_STATE_APPROVED)
@@ -463,17 +448,17 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPut("{id}")]
-        public ActionResult<Hour> Put(
+        public async Task<ActionResult<Hour>> Put(
             [FromServices]IOrderOverviewServices orderOverviewServices,
             int id, [FromBody] Dictionary<string, object> parameters)
         {
-            var obj = _dBRepository.GetSingle(x => x.Id == id);
+            var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
-                var userId = _authServices.GetUserId();
+                var userId =  _authServices.GetUserId();
                 float? oldToInvoice = obj.To_Invoice;
                
-                var newObj = _dBRepository.Update(obj, parameters);
+                var newObj = await _dBRepository.Update(obj, parameters);
                 
                 if (newObj.User_Id == null || newObj.User_Id == 0)
                 {
@@ -497,11 +482,11 @@ namespace Avalia.Urdal.API.Controllers
                 }
                 if (newObj.AbsenceType_Id != null && newObj.AbsenceType_Id > 0)
                 {
-                    newObj = getTotalWorkingHours_After_Holidays(newObj);
+                    newObj = await getTotalWorkingHours_After_Holidays(newObj);
                     newObj.To_Invoice = 0;
                 }
 
-                newObj = _dBRepository.Update(newObj);
+                newObj = await _dBRepository.Update(newObj);
 
                 //sync to order overview
                 if (newObj.State == Constants.HOUR_STATE_APPROVED)
@@ -518,16 +503,16 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("check_record")]
-        public ActionResult<ResultBase> CheckRecord(Hour obj)
+        public async Task<ActionResult<ResultBase>> CheckRecord(Hour obj)
         {
             Hour existingRecord = new Hour();
             var userId = obj.User_Id;
             DateTime startDate = (DateTime)obj.Start_Date;
             DateTime endDate = (DateTime)obj.End_Date;
-            List<Hour> oldHours = new List<Hour>();
+            IEnumerable<Hour> oldHours = new List<Hour>();
             if (obj.AbsenceType_Id != null && obj.AbsenceType_Id != 0)
             {
-                oldHours = _dBRepository.GetMultiple(x => x.User_Id == userId && x.Start_Date.Value.Date.Year >= startDate.Date.Year && x.Start_Date.Value.Date.Month >= startDate.Date.AddMonths(-1).Month);
+                oldHours = await _dBRepository.GetMultiple(x => x.User_Id == userId && x.Start_Date.Value.Date.Year >= startDate.Date.Year && x.Start_Date.Value.Date.Month >= startDate.Date.AddMonths(-1).Month);
                 if (oldHours == null)
                 {
                     var _days = (obj.End_Date.Value.Date - obj.Start_Date.Value.Date).Days;
@@ -572,7 +557,7 @@ namespace Avalia.Urdal.API.Controllers
             }
             else
             {
-                oldHours = _dBRepository.GetMultiple(x => x.User_Id == userId && x.Start_Date.Value.Date == startDate.Date && x.End_Date.Value.Date == endDate.Date);
+                oldHours = await _dBRepository.GetMultiple(x => x.User_Id == userId && x.Start_Date.Value.Date == startDate.Date && x.End_Date.Value.Date == endDate.Date);
                 existingRecord = oldHours.Where(x => x.Work_Id == obj.Work_Id && x.Order_Id==obj.Order_Id).FirstOrDefault();
                 if (existingRecord != null)
                 {
@@ -588,7 +573,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPut]
         [Route("bulk_update")]
-        public ActionResult<List<Hour>> BulkUpdate(
+        public async Task<IEnumerable<Hour>> BulkUpdate(
            [FromServices]IOrderOverviewServices orderOverviewServices,
            BulkUpdate bulkUpdate)
         {
@@ -598,8 +583,8 @@ namespace Avalia.Urdal.API.Controllers
             if (parameters != null && parameters.Count > 0 && ids != null && ids.Count > 0)
             {
                 var userId = _authServices.GetUserId();
-                var objs = _dBRepository.GetMultiple(x => ids.Contains(x.Id));
-                var hasHourWOUser = objs.Find(x => x.User_Id == null || x.User_Id == 0);
+                var objs = await _dBRepository.GetMultiple(x => ids.Contains(x.Id));
+                var hasHourWOUser = objs.FirstOrDefault(x => x.User_Id == null || x.User_Id == 0);
                 if (hasHourWOUser != null) throw new Exception("Hour entry can not be added without user.");
 
                 foreach (var obj in objs)
@@ -607,7 +592,7 @@ namespace Avalia.Urdal.API.Controllers
                     obj.Updated_At = DateTime.Now;
                     obj.Updated_By = userId;
                     float? oldToInvoice = obj.To_Invoice;
-                    var newObj = _dBRepository.Update(obj, parameters);
+                    var newObj = await _dBRepository.Update(obj, parameters);
 
                     if (oldToInvoice != newObj.To_Invoice)
                     {
@@ -619,7 +604,7 @@ namespace Avalia.Urdal.API.Controllers
                         {
                            newObj.To_Invoice = 0;
                         }
-                        newObj = _dBRepository.Update(newObj);
+                        newObj = await _dBRepository.Update(newObj);
                     }
                 
                     if (newObj.State == "approved")
@@ -634,7 +619,7 @@ namespace Avalia.Urdal.API.Controllers
                         {
                             newObj.To_Invoice = 0;
                         }
-                        newObj = _dBRepository.Update(newObj);
+                        newObj = await _dBRepository.Update(newObj);
                     }
 
                     if (newObj.AbsenceType_Id != null && newObj.To_Invoice > 0)
@@ -646,26 +631,26 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             //sync to order overview
-            Task.Run(() => orderOverviewServices.AdddOrUpdateFromHour(result));
+            await Task.Run(() => orderOverviewServices.AdddOrUpdateFromHour(result));
 
             return result;
         }
 
         [HttpDelete("{id}")]
-        public ActionResult<bool> Delete(
+        public async Task<ActionResult<bool>> Delete(
             [FromServices]IDBRepository<OrderOverview> orderOverviewRepository,
             int id)
         {
-            var obj = _dBRepository.GetSingle(x => x.Id == id);
+            var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
                 // RemoveAbsenceHours(obj);
-                _dBRepository.Delete(obj);
+                await _dBRepository.Delete(obj);
                 //delete overview entry
-                var overviewObj = orderOverviewRepository.GetSingle(x => x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_HOUR && x.Entry_Id == obj.Id);
+                var overviewObj = await orderOverviewRepository.GetSingle(x => x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_HOUR && x.Entry_Id == obj.Id);
                 if(overviewObj != null)
                 {
-                    orderOverviewRepository.Delete(overviewObj);
+                    await orderOverviewRepository.Delete(overviewObj);
                 }
 
                 return true;
@@ -678,21 +663,21 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpDelete]
         [Route("delete_multiple")]
-        public ActionResult<bool> DeleteMultiple(
+        public async Task<ActionResult<bool>> DeleteMultiple(
             [FromServices]IDBRepository<OrderOverview> orderOverviewRepository,
             MultipleIntIds ids)
         {
             if (ids != null && ids.ids != null)
             {
-                var objs = _dBRepository.GetMultiple(x => ids.ids.Contains(x.Id));
+                var objs = await _dBRepository.GetMultiple(x => ids.ids.Contains(x.Id));
                 foreach (var obj in objs)
                 {
-                    _dBRepository.Delete(obj);
+                    await _dBRepository.Delete(obj);
                     //delete overview entry
-                    var overviewObj = orderOverviewRepository.GetSingle(x => x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_HOUR && x.Entry_Id == obj.Id);
+                    var overviewObj = await orderOverviewRepository.GetSingle(x => x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_HOUR && x.Entry_Id == obj.Id);
                     if (overviewObj != null)
                     {
-                        orderOverviewRepository.Delete(overviewObj);
+                         await orderOverviewRepository.Delete(overviewObj);
                     }
                 }
                 return true;
@@ -703,12 +688,12 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
-        private Hour getTotalWorkingHours_After_Holidays(Hour hour)
+        private async Task<Hour> getTotalWorkingHours_After_Holidays(Hour hour)
         {
             var _tmpStartDate = (DateTime)hour.Start_Date;
             var _tmpEndTime = (DateTime)hour.End_Date;
             float amountPerDay = 0;
-            var systemConfig = _systemConfigRepository.GetSingle(x => x.Id != 0);
+            var systemConfig = await _systemConfigRepository.GetSingle(x => x.Id != 0);
             var hourEnterStyle = systemConfig != null ? systemConfig.HourEnterStyle : 1;
             
 

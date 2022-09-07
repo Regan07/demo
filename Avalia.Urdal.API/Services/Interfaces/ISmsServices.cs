@@ -12,7 +12,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
 {
     public interface ISmsServices
     {
-        List<SmsViewModel> GetMessages(string phonenumber);
-        SmsViewModel SendMessage(SmsSendModel model);
+        Task<List<SmsViewModel>> GetMessages(string phonenumber);
+        Task<SmsViewModel> SendMessage(SmsSendModel model);
     }
 }

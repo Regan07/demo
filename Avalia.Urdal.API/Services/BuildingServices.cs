@@ -30,10 +30,10 @@ namespace Avalia.Urdal.API.Services
             _buildingManipulations = buildingManipulations;
         }
 
-        public void ImportBuildingFromExcel(string filePath)
+        public async Task ImportBuildingFromExcel(string filePath)
         {
-            var buildings = ExtractBuildingFromExcel(filePath);
-            importBuildings(buildings);
+            var buildings = await Task.Run(() => ExtractBuildingFromExcel(filePath));
+            await importBuildings(buildings);
         }
 
         private List<Building> ExtractBuildingFromExcel(string filePath)
@@ -120,9 +120,9 @@ namespace Avalia.Urdal.API.Services
 
         }
 
-        private void importBuildings(List<Building> buildings)
+        private async Task importBuildings(List<Building> buildings)
         {
-            var existingObjs = _buildingManipulations.GetAll();
+            var existingObjs = await _buildingManipulations.GetAll();
             List<Building> resultSet = new List<Building>();
             foreach (var item in buildings)
             {
@@ -139,11 +139,11 @@ namespace Avalia.Urdal.API.Services
                     existingObj.Comment = item.Comment;
                     if (existingObj.Id == 0)
                     {
-                        existingObj = _buildingManipulations.Add(existingObj);
+                        existingObj = await _buildingManipulations.Add(existingObj);
                     }
                     else
                     {
-                        existingObj = _buildingManipulations.Update(existingObj);
+                        existingObj = await _buildingManipulations.Update(existingObj);
                     }
                     resultSet.Add(existingObj);
                 }
@@ -153,10 +153,10 @@ namespace Avalia.Urdal.API.Services
                 }
             }
             //sync to sharepoint
-            Task.Run(()=> _sharePointFolderServices.BulkSyncBuildingFolders(resultSet));
+            await Task.Run(()=> _sharePointFolderServices.BulkSyncBuildingFolders(resultSet));
         }
 
-        public string GenerateBuildingsAsXlsx(List<Building> records)
+        public string GenerateBuildingsAsXlsx(IEnumerable<Building> records)
         {
             string tempDir = CommonHelper.GetTempFolderPath();
             string filePath = tempDir + "Anleggsadresse_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";

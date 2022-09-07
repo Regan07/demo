@@ -5,13 +5,14 @@ using Avalia.Urdal.DAL.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
 {
-    [Authorize]
+    [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
     [ServiceFilter(typeof(WebVersionCheckingFilter))]
     [Route("api/[controller]")]
     [ApiController]
@@ -23,17 +24,17 @@ namespace Avalia.Urdal.API.Controllers
             _notificationsQueueEmail = notificationsQueueEmail;
         }
         [HttpGet]
-        public ActionResult<List<NotificationsQueueEmail>> Get()
+        public async Task<IEnumerable<NotificationsQueueEmail>> Get()
         {
-            return _notificationsQueueEmail.GetAll();
+            return await _notificationsQueueEmail.GetAll();
         }
         [HttpGet]
         [Route("clear_all_notifications")]
-        public ActionResult<bool> DeleteMultiple()
-        {  var _data= _notificationsQueueEmail.GetAll();
+        public async Task<ActionResult<bool>> DeleteMultiple()
+        {  var _data= await _notificationsQueueEmail.GetAll();
             foreach (var item in _data)
             {
-                return _notificationsQueueEmail.Delete(item);
+                return await _notificationsQueueEmail.Delete(item);
             }
             return true;
         }

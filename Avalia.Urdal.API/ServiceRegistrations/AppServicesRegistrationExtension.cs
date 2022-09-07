@@ -30,6 +30,8 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<ITenantServices, TenantServices>();
             services.AddScoped<ISmtpMailboxServices, SmtpMailboxServices>();
 
+            services.AddScoped<IPasswordResetServices, PasswordResetServices>();
+
             services.AddScoped<IAllChartsProcedureRepository, AllChartsProcedureRepository>();
 
             services.AddScoped<IDashboardServices, DashboardServices>();
@@ -69,6 +71,10 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IProjectServices, ProjectServices>();
             services.AddScoped<IApi1881Services, Api1881Services>();
             services.AddScoped<ISmsServices, SmsServices>();
+
+            services.AddScoped<IUniMicroServices, UniMicroServices>();
+
+            services.AddScoped<IAzureStorageServices, AzureStorageServices>();
 
             //NotificationsQueueEmail & HostedService services
             //services.AddSingleton<IReminderProcedureRepository, ReminderProcedureRepository>();

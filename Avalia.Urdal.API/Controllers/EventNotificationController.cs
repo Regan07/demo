@@ -2,11 +2,13 @@
 using Avalia.Urdal.DAL.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Avalia.Urdal.API.Filters;
+using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
 {
-    [Authorize]
+    [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
     [ServiceFilter(typeof(WebVersionCheckingFilter))]
     [Route("api/[controller]")]
     [ApiController]
@@ -20,9 +22,9 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
-        public ActionResult<EventNotificationSetting> Get()
+        public async Task<ActionResult<EventNotificationSetting>> Get()
         {
-            var obj = _dBRepository.GetSingle(x => x.Id != 0);
+            var obj = await _dBRepository.GetSingle(x => x.Id != 0);
             if (obj != null)
             {
                 return obj;
@@ -35,12 +37,12 @@ namespace Avalia.Urdal.API.Controllers
 
 
         [HttpPost]
-        public ActionResult<EventNotificationSetting> Post(EventNotificationSetting notification)
+        public async Task<ActionResult<EventNotificationSetting>> Post(EventNotificationSetting notification)
         {
-            var obj = _dBRepository.GetSingle(x => x.Id != 0);
+            var obj = await _dBRepository.GetSingle(x => x.Id != 0);
             if (obj == null)
             {
-                obj = _dBRepository.Add(notification);
+                obj = await _dBRepository.Add(notification);
             }
             else
             {
@@ -52,7 +54,7 @@ namespace Avalia.Urdal.API.Controllers
                 obj.SendReminderToAuthor = notification.SendReminderToAuthor;
                 obj.SendReminderToCopyToPersons = notification.SendReminderToCopyToPersons;
                 obj.SendReminderToResponsible = notification.SendReminderToResponsible;
-                _dBRepository.Update(obj);
+                await _dBRepository.Update(obj);
             }
             return obj;
         }

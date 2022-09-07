@@ -1,47 +1,48 @@
 ﻿using Avalia.Urdal.API.Models;
 using Avalia.Urdal.DAL.Models;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Services.Interfaces
 {
     public interface ITripletexServices
     {
-        List<TripletexEmployee> GetTripletexEmployees();
-        TripletexProductSyncResult SyncProduct(Product product);
-        void DeleteProduct(Product product);
-        List<T> GetTripletexProductUnits<T>(string code = null);
-        TripletexContact SyncContact(Contact contact);
-        TripletexCustomer SyncCustomer(Customer customer);
+        Task<List<TripletexEmployee>> GetTripletexEmployees();
+        Task<TripletexProductSyncResult> SyncProduct(Product product);
+        Task DeleteProduct(Product product);
+        Task<List<T>> GetTripletexProductUnits<T>(string code = null);
+        Task<TripletexContact> SyncContact(Contact contact);
+        Task<TripletexCustomer> SyncCustomer(Customer customer);
 
-        TripletexProject SyncProject(Project project);
-        void SyncProjectFromTripletex(TripletexProjectWithContact item);
-        void DeleteProject(Project project);
+        Task<TripletexProject> SyncProject(Project project);
+        Task SyncProjectFromTripletex(TripletexProjectWithContact item);
+        Task DeleteProject(Project project);
 
-        void DeleteCustomer(Customer customer);
+        Task DeleteCustomer(Customer customer);
       //  TripletexOrder SyncOrder(Order order, List<OrderOverview> orderProducts);
       //  void syncOrderProducts(TripletexEntity order, List<OrderOverview> orderProducts);
 
-        Invoice SyncInvoice(Invoice invoice);
+        Task<Invoice> SyncInvoice(Invoice invoice);
 
-        void SyncOrderFromTripletex(TripletexOrderWithLines tripletexOrder);
-        void DeleteOrder(Order order);
-        void DeleteOrderProduct(OrderOverview orderProduct);
-        bool SubscribeToEvents(string domain);
-        string ListAllSubscribedEvents();
-        void SyncCustomerFromTripletex(TripletexCustomer tripletexObj);
-        void SyncProductFromTripletex(TripletexSupplierProduct tripletexObj, List<Customer> allCustomers);
-        bool SyncContactByCustomer(TripletexContact tripletexContact);
-        void SyncAllCustomersFromTripletex();
-        void SyncAllSuppliersFromTripletex();
-        void SyncAllOrdersFromTripletex();
-        void SyncAllProductsFromTripletex();
-        void BulkSyncProductsToTripletex();
-        void SyncAllUnitFromTripletex();
-        bool SyncAllProjectsFromTripletex();
-        void SyncAllEmployees();
-        void DeleteASubscription(int id);
-        string DownloadSupplierInoicePdf(string filePath, int invoiceId);
+        Task SyncOrderFromTripletex(TripletexOrderWithLines tripletexOrder);
+        Task DeleteOrder(Order order);
+        Task DeleteOrderProduct(OrderOverview orderProduct);
+        Task<bool> SubscribeToEvents(string domain);
+        Task<string> ListAllSubscribedEvents();
+        Task SyncCustomerFromTripletex(TripletexCustomer tripletexObj);
+        Task SyncProductFromTripletex(TripletexSupplierProduct tripletexObj, List<Customer> allCustomers);
+        Task<bool> SyncContactByCustomer(TripletexContact tripletexContact);
+        Task SyncAllCustomersFromTripletex();
+        Task SyncAllSuppliersFromTripletex();
+        Task SyncAllOrdersFromTripletex();
+        Task SyncAllProductsFromTripletex();
+        Task BulkSyncProductsToTripletex();
+        Task SyncAllUnitFromTripletex();
+        Task<bool> SyncAllProjectsFromTripletex();
+        Task SyncAllEmployees();
+        Task DeleteASubscription(int id);
+        Task<string> DownloadSupplierInoicePdf(string filePath, int invoiceId);
 
-        void BulkSyncCustomersAndContactsToTripletex();
+        Task BulkSyncCustomersAndContactsToTripletex();
     }
 }

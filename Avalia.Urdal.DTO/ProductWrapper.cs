@@ -6,9 +6,9 @@ namespace Avalia.Urdal.DTO
 {
     public class ProductWrapper
     {
-        public List<ProductStockInfo> ProuductInfo { get; set; }
-        public List<ProductCustomerOrder> CustomerOrders { get; set; }
-        public List<ProductSupplierOrder> SupplierOrders { get; set; }
+        public IEnumerable<ProductStockInfo> ProuductInfo { get; set; }
+        public IEnumerable<ProductCustomerOrder> CustomerOrders { get; set; }
+        public IEnumerable<ProductSupplierOrder> SupplierOrders { get; set; }
     }
 
     public class ProductStockInfo

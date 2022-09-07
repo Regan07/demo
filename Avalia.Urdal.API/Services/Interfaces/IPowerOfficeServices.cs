@@ -11,33 +11,33 @@ namespace Avalia.Urdal.API.Services.Interfaces
     public interface IPowerOfficeServices
     {
         //bool IsPowerOffice_Active();
-        bool TestPO();
-        string CreateCustomer(DAL.Models.Customer customer);
-        string UpdateCustomer(DAL.Models.Customer customer);
-        bool DeleteCustomer(DAL.Models.Customer customer);
-        bool DeleteCustomers(List<DAL.Models.Customer> customer);
+        Task<bool> TestPO();
+        Task<string> CreateCustomer(DAL.Models.Customer customer);
+        Task<string> UpdateCustomer(DAL.Models.Customer customer);
+        Task<bool> DeleteCustomer(DAL.Models.Customer customer);
+        Task<bool> DeleteCustomers(List<DAL.Models.Customer> customer);
 
-        string CreateOrUpdateProject(Order order);
+        Task<string> CreateOrUpdateProject(Order order);
 
-        string CreateOrUpdateContactPerson(Contact contact);
-        bool DeleteContactPerson(Contact contact);
+        Task<string> CreateOrUpdateContactPerson(Contact contact);
+        Task<bool> DeleteContactPerson(Contact contact);
 
-        bool ReadProducts();
-        bool checkProductNumberExist(string productnumber);
-        GoApi.Products.Product CreateProduct(Product product);
-        GoApi.Products.Product UpdateProduct(Product product);
-        bool DeleteProduct(Product product);
-        bool DeleteProducts(List<Product> products);
+        Task<bool> ReadProducts();
+        Task<bool> checkProductNumberExist(string productnumber);
+        Task<GoApi.Products.Product> CreateProduct(Product product);
+        Task<GoApi.Products.Product> UpdateProduct(Product product);
+        Task<bool> DeleteProduct(Product product);
+        Task<bool> DeleteProducts(List<Product> products);
 
-        OutgoingInvoice AddInvoice(Invoice invoice);
-        OutgoingInvoice UpdateInvoice(Invoice invoice);
-        bool DeleteInvoice(Invoice invoice);
-        bool DeleteInvoices(List<Invoice> invoices);
-        List<InvoiceItem> AddInvoiceItems(string invoiceId, List<InvoiceItem> invoiceItems);
-        bool DeleteInvoiceItem(Invoice invoice, long itemId);
-        bool AddJournal(Invoice invoice, string reportContent);
-        bool AddOutgoingInvoiceVoucher(Invoice invoice, List<InvoiceItem> invoiceItems);
+        Task<OutgoingInvoice> AddInvoice(Invoice invoice);
+        Task<OutgoingInvoice> UpdateInvoice(Invoice invoice);
+        Task<bool> DeleteInvoice(Invoice invoice);
+        Task<bool> DeleteInvoices(List<Invoice> invoices);
+        Task<List<InvoiceItem>> AddInvoiceItems(string invoiceId, List<InvoiceItem> invoiceItems);
+        Task<bool> DeleteInvoiceItem(Invoice invoice, long itemId);
+        Task<bool> AddJournal(Invoice invoice, string reportContent);
+        Task<bool> AddOutgoingInvoiceVoucher(Invoice invoice, List<InvoiceItem> invoiceItems);
 
-        string DownloadSupplierInoiceImage(long voucherNo, string filePath);
+        Task<string> DownloadSupplierInoiceImage(long voucherNo, string filePath);
     }
 }

@@ -1,0 +1,285 @@
+﻿using AutoMapper;
+using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.DAL;
+using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.Models;
+using Microsoft.Extensions.Configuration;
+using Newtonsoft.Json;
+using System;
+using System.Collections.Generic;
+using System.IdentityModel.Tokens.Jwt;
+using System.Net;
+using System.Net.Http;
+using System.Net.Http.Headers;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace Avalia.Urdal.API.Services
+{
+    public class UniMicroServices : IUniMicroServices
+    {
+        private readonly IUniMicroAPIConfiguration _uniMicroAPIConfiguration;
+        private readonly IConfiguration _configuration;
+        private readonly IDBRepository<UniMicroConfiguration> _uniMicroConfigRepository;
+
+        private readonly ILoggerManager _logger;
+
+        public UniMicroServices(
+            IConfiguration configuration,
+            IUniMicroAPIConfiguration uniMicroAPIConfiguration,
+            IDBRepository<UniMicroConfiguration> uniMicroConfigRepository,
+            ILoggerManager logger)
+        {
+            _configuration = configuration;
+            _uniMicroAPIConfiguration = uniMicroAPIConfiguration;
+            _uniMicroConfigRepository = uniMicroConfigRepository;
+            _logger = logger;
+        }
+
+        public UniMicroServices(
+            IConfiguration configuration,
+            IUniMicroAPIConfiguration uniMicroAPIConfiguration,
+            IMapper mapper,
+            ILoggerManager logger,
+            string dbName
+            )
+        {
+            _configuration = configuration;
+            _uniMicroAPIConfiguration = uniMicroAPIConfiguration;
+            _logger = logger;
+            _uniMicroConfigRepository =  new DBRepository<UniMicroConfiguration>(_configuration, dbName);
+        }
+
+        private async Task<UniMicroConfiguration> getUniMicroConfiguration()
+        {
+            var _uniMicroConfiguration = await _uniMicroConfigRepository.GetSingle(x => x.Id != 0);
+
+            if (_uniMicroConfiguration == null)
+            {
+                _uniMicroConfiguration = new UniMicroConfiguration();
+            }
+            return _uniMicroConfiguration;
+        }
+
+        public async Task<UniMicroConfiguration> GetAccessTokenFromCode(UniMicroConfiguration model, string code)
+        {
+            var httpClient = new HttpClient();
+            var pairs = new List<KeyValuePair<string, string>>
+            {
+                new KeyValuePair<string, string>("client_id", model.ClientId),
+                new KeyValuePair<string, string>("code", code),
+                new KeyValuePair<string, string>("grant_type", "authorization_code"),
+                new KeyValuePair<string, string>("client_secret", model.ClientSecret),
+                new KeyValuePair<string, string>("redirect_uri", _uniMicroAPIConfiguration.RedirectUrl)
+            };
+
+            var content = new FormUrlEncodedContent(pairs);
+            var result = await httpClient.PostAsync(new Uri($"{_uniMicroAPIConfiguration.AuthUrl}token"), content);
+            var resposnseText = await result.Content.ReadAsStringAsync();
+            var tokenObj = JsonConvert.DeserializeObject<UniMicroAccessTokenFromCodeModel>(resposnseText);
+            return await updateTokenValues(model, tokenObj);
+        }
+
+        public async Task<UniMicroConfiguration> GetAccessTokenFromRefreshToken(UniMicroConfiguration model)
+        {
+            if (model.ExpiresIn < DateTime.Now.AddMinutes(-10)) // reduced 10 mins for safety
+            {
+                var httpClient = new HttpClient();
+                var pairs = new List<KeyValuePair<string, string>>
+                {
+                    new KeyValuePair<string, string>("client_id", model.ClientId),
+                    new KeyValuePair<string, string>("refresh_token", model.RefreshToken),
+                    new KeyValuePair<string, string>("grant_type", "refresh_token"),
+                    new KeyValuePair<string, string>("client_secret", model.ClientSecret),
+                    new KeyValuePair<string, string>("redirect_uri", _uniMicroAPIConfiguration.RedirectUrl)
+                };
+
+                var content = new FormUrlEncodedContent(pairs);
+                var result = await httpClient.PostAsync(new Uri($"{_uniMicroAPIConfiguration.AuthUrl}token"), content);
+                var resposnseText = await result.Content.ReadAsStringAsync();
+                var tokenObj = JsonConvert.DeserializeObject<UniMicroAccessTokenFromCodeModel>(resposnseText);
+                return await updateTokenValues(model, tokenObj);
+            } else
+            {
+                return model;
+            }
+
+        }
+
+        private async Task<UniMicroConfiguration> updateTokenValues(UniMicroConfiguration model, UniMicroAccessTokenFromCodeModel tokenObj)
+        {
+            model.AccessToken = tokenObj.access_token;
+            model.IdToken = tokenObj.id_token;
+            model.RefreshToken = tokenObj.refresh_token;
+            model.ExpiresIn = DateTime.Now.AddSeconds(tokenObj.expires_in);
+            return await _uniMicroConfigRepository.Update(model);
+        }
+
+
+        public async Task<UniMicroActiveUserModel> GetActiveUser()
+        {
+            var response = await MakeAPIRequest("GET", "api/biz/users?action=current-session", null);
+            return JsonConvert.DeserializeObject<UniMicroActiveUserModel>(response);
+        }
+
+        #region Customer
+
+        public async Task<UniMicroCustomerModel> SyncCustomer(Customer customer)
+        {
+            string url = "api/biz/customers";
+            string response = string.Empty;
+            if (customer.UniMicro_Id == 0)
+            {
+                var uniMicroCustomer = mapCustomerToUniMicroCustomer(new UniMicroCustomerModel(), customer);
+                response = await MakeAPIRequest("POST", url, uniMicroCustomer);
+            }
+            else
+            {
+                url = url + $"/{customer.UniMicro_Id}";
+                var existUniMicroCustomerStr = await MakeAPIRequest("GET", $"{url}?expand=Info,Info.Phones,Info.DefaultPhone,Info.Addresses,Info.Emails,Info.DefaultEmail,Info.ShippingAddress,Info.InvoiceAddress,Dimensions,Info.DefaultBankAccount,Info.Contacts.Info,Info.Contacts.Info.DefaultEmail,Info.Contacts.Info.DefaultPhone", null);
+                var existUniMicroCustomer = JsonConvert.DeserializeObject<UniMicroCustomerModel>(existUniMicroCustomerStr);
+                var uniMicroCustomer = mapCustomerToUniMicroCustomer(existUniMicroCustomer, customer);
+                response = await MakeAPIRequest("PUT", url, uniMicroCustomer);
+            }
+
+            try
+            {
+                return JsonConvert.DeserializeObject<UniMicroCustomerModel>(response);
+            } catch
+            {
+               throw new Exception("Something went wrong during UniMicro syncing!");
+            }
+        }
+
+        private UniMicroCustomerModel mapCustomerToUniMicroCustomer(UniMicroCustomerModel uniMicroCustomer, Customer customer)
+        {
+            uniMicroCustomer.OrgNumber = customer.OrganizationNumber;
+            uniMicroCustomer.IsPrivate = (bool)customer.IsPrivateCustomer;
+            uniMicroCustomer.ReminderEmailAddress = customer.Email;
+
+            // Preset Customer number is outside the NumberSeries range [100000 , 199999]
+            // Customer number must be unique
+            // uniMicroCustomer.CustomerNumber = customer.Custom_Number ?? 0;
+            if (uniMicroCustomer.Info == null)
+            {
+                uniMicroCustomer.Info = new UniMicroCustomerInfoModel();
+            }
+            uniMicroCustomer.Info.Name = customer.Name;
+            return uniMicroCustomer;
+        }
+
+        public async void DeleteCustomer(Customer customer)
+        {
+            if (customer.UniMicro_Id > 0)
+            {
+                string url = $"api/biz/customers/{customer.UniMicro_Id}";
+                await MakeAPIRequest("DELETE", url, null);
+            }
+        }
+
+        #endregion Customer
+
+        #region Product
+
+        public async Task<UniMicroProduct> SyncProduct(Product product)
+        {
+            string url = "api/biz/products";
+            string response = string.Empty;
+            if (product.UniMicro_Id == 0)
+            {
+                var uniMicroCustomer = mapProductToUniMicroProduct(new UniMicroProduct(), product);
+                response = await MakeAPIRequest("POST", url, uniMicroCustomer);
+            }
+            else
+            {
+                url = url + $"/{product.UniMicro_Id}";
+                var existUniMicroProductStr = await MakeAPIRequest("GET", url, null);
+                var existUniMicroProduct = JsonConvert.DeserializeObject<UniMicroProduct>(existUniMicroProductStr);
+                var uniMicroCustomer = mapProductToUniMicroProduct(existUniMicroProduct, product);
+                response = await MakeAPIRequest("PUT", url, uniMicroCustomer);
+            }
+
+            try
+            {
+                return JsonConvert.DeserializeObject<UniMicroProduct>(response);
+            }
+            catch
+            {
+                throw new Exception("Something went wrong during UniMicro syncing!");
+            }
+        }
+
+        private UniMicroProduct mapProductToUniMicroProduct(UniMicroProduct uniMicroProduct, Product product)
+        {
+            uniMicroProduct.Name = product.Name;
+            uniMicroProduct.Description = product.Description;
+            uniMicroProduct.CostPrice = (double)(product.CostPrice ?? 0);
+            uniMicroProduct.PriceExVat = (double)(product.SalesPrice ?? 0);
+            uniMicroProduct.ExternalProductNumber = product.Number;
+            uniMicroProduct.Dimensions = new UniMicroDimensions();
+            return uniMicroProduct;
+        }
+
+        public async void DeleteProduct(Product product)
+        {
+            if (product.UniMicro_Id > 0)
+            {
+                string url = $"api/biz/products/{product.UniMicro_Id}";
+                await MakeAPIRequest("DELETE", url, null);
+            }
+        }
+
+
+        #endregion Product
+
+
+        private async Task<string> MakeAPIRequest(string method, string url, object formData)
+        {
+            try
+            {
+                var _uniMicroConfiguration = await getUniMicroConfiguration();
+                var accessTokenResult = await GetAccessTokenFromRefreshToken(_uniMicroConfiguration);
+                string accessToken = accessTokenResult.AccessToken;
+                var jwtSecurityToken = new JwtSecurityToken(accessToken);
+                jwtSecurityToken.Payload.TryGetValue("AppFramework", out var baseUrl);
+                jwtSecurityToken.Payload.TryGetValue("companyKey", out var companyKey);
+
+                companyKey = "059d8130-d8dc-41fa-8d6a-ba92024858fb"; // will later need to check
+
+                HttpClient httpClient = new HttpClient();
+                httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", $"{accessToken}");
+                httpClient.DefaultRequestHeaders.Add("companykey", $"{companyKey}");
+
+                HttpResponseMessage response = new HttpResponseMessage();
+                var uri = new Uri(baseUrl + url);
+
+                var jsonData = JsonConvert.SerializeObject(formData);
+                StringContent content = new StringContent(jsonData, Encoding.UTF8, "application/json");
+
+                switch (method)
+                {
+                    case "GET":
+                        response = await httpClient.GetAsync(uri);
+                        break;
+                    case "POST":
+                        response = await httpClient.PostAsync(uri, content);
+                        break;
+                    case "PUT":
+                        response = await httpClient.PutAsync(uri, content);
+                        break;
+                    case "DELETE":
+                        await httpClient.DeleteAsync(uri);
+                        break;
+                }
+                return await response.Content.ReadAsStringAsync();
+            }
+            catch (WebException ex)
+            {
+                throw new Exception("UniMicro error: " + ex.ToString() + "  Error Message: " + ex.Message);
+            }
+        }
+
+    }
+}
+

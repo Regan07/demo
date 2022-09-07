@@ -23,7 +23,6 @@ namespace Avalia.Urdal.API.Services
     {
         XNamespace cacXmlns = "urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2";
         XNamespace cbcXmlns = "urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2";
-        private readonly EhfConfiguration _ftpServerConfiguration;
         private readonly ILoggerManager _logger;
         private readonly ISmtpConfiguration _smtpConfiguration;
         private readonly IConfiguration _configuration;
@@ -44,14 +43,9 @@ namespace Avalia.Urdal.API.Services
             _ehfConfigurationRepository = ehfConfigurationRepository;
             _authServices = authServices;
 
-            _ftpServerConfiguration = _ehfConfigurationRepository.GetSingle(x => x.Id != 0);
-            if (_ftpServerConfiguration == null)
-            {
-                _ftpServerConfiguration = new EhfConfiguration();
-            }
         }
 
-        public bool GenerateEHFInvoiceReport(string filePath, InvoiceResultEHF getInvoice, InvoiceParams invoiceParams)
+        public async Task<bool> GenerateEHFInvoiceReport(string filePath, InvoiceResultEHF getInvoice, InvoiceParams invoiceParams)
         {
             try
             {
@@ -330,7 +324,7 @@ namespace Avalia.Urdal.API.Services
                         getInvoice.InvoiceEHF.Rounding_Value != null ? new XElement(cbcXmlns + "PayableRoundingAmount", new XAttribute("currencyID", "NOK"), "-0." + getTotalAmount.ToString("0.00", CultureInfo.InvariantCulture).Split('.')[1]) : null,
                         getInvoice.GetInvoiceSumExVat + getInvoice.GetInvoiceMVA != null ? new XElement(cbcXmlns + "PayableAmount", new XAttribute("currencyID", "NOK"), Math.Floor(getTotalAmount).ToString("0.00", CultureInfo.InvariantCulture)) : null
                     ),
-                    GetInvoiceLines(getInvoice.ListOfInvoiceItemEHF, invoiceParams.Type)
+                    GetInvoiceLines(getInvoice.ListOfInvoiceItemEHF.ToList(), invoiceParams.Type)
                 );
                 doc.LoadXml(root.ToString());
                 XmlElement xmlContent = doc.DocumentElement;
@@ -339,7 +333,7 @@ namespace Avalia.Urdal.API.Services
                     xmlContent.WriteTo(writer);
                     writer.Flush();
                 }
-                UploadToFtp(xmlFile);
+                await Task.Run(() => UploadToFtp(xmlFile));
                 return true;
             }
             catch (Exception ex)
@@ -355,8 +349,14 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        public bool UploadToFtp(string filePath)
+        private async Task<bool> UploadToFtp(string filePath)
         {
+
+            var _ftpServerConfiguration = await _ehfConfigurationRepository.GetSingle(x => x.Id != 0);
+            if (_ftpServerConfiguration == null)
+            {
+                _ftpServerConfiguration = new EhfConfiguration();
+            }
             if (_ftpServerConfiguration.Is_Sftp != null && (bool)_ftpServerConfiguration.Is_Sftp)
             {
                 using (SftpClient sftp = new SftpClient(_ftpServerConfiguration.Address, _ftpServerConfiguration.Username, _ftpServerConfiguration.Password))
@@ -382,7 +382,7 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        private List<XElement> GetInvoiceLines(List<InvoiceItemEHF> invoiceItemEHFs, int type)
+        private List<XElement> GetInvoiceLines(IEnumerable<InvoiceItemEHF> invoiceItemEHFs, int type)
         {
             string lineValue = string.Empty;
             string invoicedQuantity = string.Empty;
@@ -498,7 +498,8 @@ namespace Avalia.Urdal.API.Services
                 return string.Empty;
             }
         }
-        public List<XElement> AddAttachments(List<InvoiceAttachments> InvoiceAttachments, string id)
+
+        private async Task<List<XElement>> AddAttachments(List<InvoiceAttachments> InvoiceAttachments, string id)
         {
             List<XElement> listOfElements = new List<XElement>();
             if (InvoiceAttachments != null)
@@ -509,10 +510,10 @@ namespace Avalia.Urdal.API.Services
 
                     if (resposeContentType != null)
                     {
-                        var _docPDF = _sharePointGraphServices.GetFilePath(item.FileId);
+                        var _docPDF = await _sharePointGraphServices.GetFilePath(item.FileId);
                         if (_docPDF != null)
                         {
-                            var filePath = _sharePointGraphServices.DownloadFile(item.FileId);
+                            var filePath = await _sharePointGraphServices.DownloadFile(item.FileId);
                             //if (System.IO.File.Exists(filePath))
                             //{
                             //    var tempPath = CommonHelper.GetTempFolderPath();
@@ -524,7 +525,7 @@ namespace Avalia.Urdal.API.Services
                             //    }
                             //    System.IO.File.Copy(filePath, destFilePath);
                             //}
-                            string AttachmentContent = Task.Run(() => CommonHelper.ConvertFileToBase64(filePath)).Result;
+                            string AttachmentContent = await Task.Run(() => CommonHelper.ConvertFileToBase64(filePath));
                             var _data = new XElement(cacXmlns + "AdditionalDocumentReference",
                                        new XElement(cbcXmlns + "ID", item.FileName),
                                        new XElement(cacXmlns + "Attachment",

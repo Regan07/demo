@@ -643,6 +643,24 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the UniMicroConfiguration table.
+    /// </summary>
+    [Table("UniMicroConfiguration", Schema = "dbo")]
+    public partial class UniMicroConfiguration
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string ClientId { get; set; }
+        public virtual string ClientSecret { get; set; }
+        public virtual string APIUrl { get; set; }
+        public virtual string IdToken { get; set; }
+        public virtual string AccessToken { get; set; }
+        public virtual string RefreshToken { get; set; }
+        public virtual DateTime? ExpiresIn { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the SchemaVersions table.
     /// </summary>
     [Table("SchemaVersions", Schema = "dbo")]
@@ -1034,6 +1052,24 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the AzureFolderItem table.
+    /// </summary>
+    [Table("AzureFolderItem", Schema = "dbo")]
+    public partial class AzureFolderItem
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int? ParentId { get; set; }
+        public virtual string Name { get; set; }
+        public virtual string BlobName { get; set; }
+        public virtual string Properties { get; set; }
+        public virtual bool? IsFolder { get; set; }
+        public virtual int? ModuleId { get; set; }
+        public virtual int? RecordId { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the WarehouseOrderItem table.
     /// </summary>
     [Table("WarehouseOrderItem", Schema = "dbo")]
@@ -1107,6 +1143,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual decimal? Hours_Earning_Percentage { get; set; }
         public virtual decimal? Hours_Discount { get; set; }
         public virtual decimal? Products_Discount { get; set; }
+        public virtual int UniMicro_Id { get; set; }
+
     }
 
     /// <summary>
@@ -2582,8 +2620,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? SetsEndDate { get; set; }
         public virtual string UserRolesAccess { get; set; }
         public virtual string Color { get; set; }
-        public virtual bool IsInternal { get; set; }
         public virtual string Name { get; set; }
+        public virtual bool IsInternal { get; set; }
     }
 
     /// <summary>
@@ -2823,6 +2861,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual float? LeadTime { get; set; }
         public virtual string Type { get; set; }
         public virtual decimal? InsuranceRate { get; set; }
+        public virtual int UniMicro_Id { get; set; }
+
     }
 
     /// <summary>

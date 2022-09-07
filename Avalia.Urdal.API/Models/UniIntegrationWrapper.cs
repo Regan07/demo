@@ -51,4 +51,112 @@ namespace Avalia.Urdal.API.Models
     {
         public List<string> To { get; set; }
     }
+
+    public class UniMicroAccessTokenFromCodeModel
+    {
+        public string id_token { get; set; }
+        public string access_token { get; set; }
+        public string token_type { get; set; }
+        public string refresh_token { get; set; }
+        public string scope { get; set; }
+        public int expires_in { get; set; }
+    }
+
+    public class UniMicroActiveUserModel 
+    {
+        public int ID { get; set; }
+        public string DisplayName { get; set; }
+        public string Email { get; set; }
+        public string GlobalIdentity { get; set; }
+        public string PhoneNumber { get; set; }
+        public string UserName { get; set; }
+        public string AuthPhoneNumber { get; set; }
+        public List<string> Permissions { get; set; }
+    }
+
+    public class UniMicroCustomerModel
+    {
+        public int ID { get; set; }
+        public int CustomerNumber { get; set; }
+        public string OrgNumber { get; set; }
+        public bool IsPrivate { get; set; }
+        public UniMicroCustomerInfoModel Info { get; set; }
+        public string ReminderEmailAddress { get; set; }
+    }
+
+    public class UniMicroCustomerInfoModel 
+    {
+        public int ID { get; set; }
+        public string Name { get; set; }
+        public UniMicroAddressModel InvoiceAddress { get; set; }
+        public UniMicroAddressModel ShippingAddress { get; set; }
+        public UniMicroPhoneModel DefaultPhone { get; set; }
+        public UniMicroPhoneModel DefaultEmail { get; set; }
+    }
+
+    public class UniMicroAddressModel
+    {
+        public int ID { get; set; }
+        public string AddressLine1 { get; set; }
+        public string AddressLine2 { get; set; }
+        public string AddressLine3 { get; set; }
+        public string PostalCode { get; set; }
+        public string City { get; set; }
+        public string Country { get; set; }
+        public string CountryCode { get; set; }
+    }
+
+    public class UniMicroPhoneModel
+    {
+        public int ID { get; set; }
+        public int Type { get; set; }
+        public string Number { get; set; }
+        public string CountryCode { get; set; }
+        public string Description { get; set; }
+        
+    }
+
+    public class UniMicroEmailModel
+    {
+        public int ID { get; set; }
+        public string EmailAddress { get; set; }
+        public string Description { get; set; }
+
+    }
+
+
+    public class UniMicroProduct
+    {
+        public double ListPrice { get; set; }
+        public bool CalculateGrossPriceBasedOnNetPrice { get; set; }
+        public string ExternalProductNumber { get; set; }
+        public string Unit { get; set; }
+        public string Name { get; set; }
+        public DateTime? UpdatedAt { get; set; }
+        public string Type { get; set; }
+        public int VatTypeID { get; set; }
+        public int? StatusCode { get; set; }
+        public int DimensionsID { get; set; }
+        public string PartName { get; set; }
+        public DateTime CreatedAt { get; set; }
+        public bool Deleted { get; set; }
+        public double PriceExVat { get; set; }
+        public int ID { get; set; }
+        public int ImageFileID { get; set; }
+        public string UpdatedBy { get; set; }
+        public int AccountID { get; set; }
+        public double CostPrice { get; set; }
+        public double PriceIncVat { get; set; }
+        public string CreatedBy { get; set; }
+        public int VariansParentID { get; set; }
+        public int DefaultProductCategoryID { get; set; }
+        public string Description { get; set; }
+        public double AverageCost { get; set; }
+        public UniMicroDimensions Dimensions { get; set; }
+    }
+
+    public class UniMicroDimensions
+    {
+    }
+
 }

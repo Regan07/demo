@@ -13,17 +13,18 @@ using Newtonsoft.Json;
 using System;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Services
 {
     public class TenantServices : ITenantServices
     {
-        private readonly IHostingEnvironment _hostingEnvironment;
+        private readonly IWebHostEnvironment _hostingEnvironment;
         private readonly IAdminDBRepository<Tenant> _tenantsRepository;
         private readonly IConfiguration _configuration;
         private readonly IMapper _mapper;
         public TenantServices(
-            IHostingEnvironment hostingEnvironment,
+            IWebHostEnvironment hostingEnvironment,
             IAdminDBRepository<Tenant> tenantsRepository,
             IConfiguration configuration,
             IMapper mapper)
@@ -34,7 +35,7 @@ namespace Avalia.Urdal.API.Services
             _mapper = mapper;
         }
 
-        public Tenant CreateNew(TenantViewModel model)
+        public async Task<Tenant> CreateNew(TenantViewModel model)
         {
             var tenant = _mapper.Map<Tenant>(model);
             //construct the dbname
@@ -50,7 +51,7 @@ namespace Avalia.Urdal.API.Services
             tenant.Domain = domain;
             tenant.DBName = dbName;
 
-            var existingTenants = _tenantsRepository.GetAll();
+            var existingTenants = await _tenantsRepository.GetAll();
 
             if (existingTenants.Any(x => x.CustomerDomain.ToLower() == tenant.CustomerDomain.ToLower()))
             {
@@ -69,27 +70,27 @@ namespace Avalia.Urdal.API.Services
 
             tenant.IsActive = true;
 
-            var newObj = _tenantsRepository.Add(tenant);
+            var newObj = await _tenantsRepository.Add(tenant);
 
             //create the DB
-            createTheTenantDB(tenant.DBName);
+            await Task.Run(() => createTheTenantDB(tenant.DBName));
 
             //enable integrations
             if(model.EnabledIntegrations != null && model.EnabledIntegrations.Count > 0)
             {
                 IDBRepository<EnabledIntegration> enabledIntegrationRepo = new DBRepository<EnabledIntegration>(_configuration, tenant.DBName);
-                var record = enabledIntegrationRepo.GetSingle(x => x.Id != 0);
+                var record = await enabledIntegrationRepo.GetSingle(x => x.Id != 0);
 
                 if (record == null)
                 {
                     record = new EnabledIntegration();
                     record.Integrations = JsonConvert.SerializeObject(model.EnabledIntegrations);
-                    enabledIntegrationRepo.Add(record);
+                    await enabledIntegrationRepo.Add(record);
                 }
                 else
                 {
                     record.Integrations = JsonConvert.SerializeObject(model.EnabledIntegrations);
-                    enabledIntegrationRepo.Update(record);
+                    await enabledIntegrationRepo.Update(record);
                 }
             }
 

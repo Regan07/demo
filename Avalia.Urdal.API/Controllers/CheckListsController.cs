@@ -21,12 +21,13 @@ using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Shark.PdfConvert;
 using Spire.Pdf;
 
 namespace Avalia.Urdal.API.Controllers
 {
-    [Authorize]
+    [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
     [ServiceFilter(typeof(WebVersionCheckingFilter))]
     [Route("api/[controller]")]
     [ApiController]
@@ -45,15 +46,15 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
-        public ActionResult<List<CheckList>> Get()
+        public async Task<IEnumerable<CheckList>> Get()
         {
-            return _dBRepository.GetAll();
+            return await _dBRepository.GetAll();
         }
 
         [HttpGet("{id}")]
-        public ActionResult<CheckList> Get(int id)
+        public async Task<ActionResult<CheckList>> Get(int id)
         {
-            var obj = _dBRepository.GetSingle(x => x.Id == id);
+            var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
                 return obj;
@@ -66,28 +67,28 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("query")]
-        public ActionResult<dynamic> Query(
+        public async Task<ActionResult<dynamic>> Query(
             [FromServices] ITenantProvider tenantProvider,
             [FromServices] IPDOData<CheckList> pDOData, PDOQuery query)//, Query query
         {
-            var result = pDOData.Run(tenantProvider.GetDBName(), query);
+            var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), query));
             return result;
         }
 
         [HttpPost]
-        public ActionResult<CheckList> Post(CheckList obj)
+        public async Task<ActionResult<CheckList>> Post(CheckList obj)
         {
-            var newObj = _dBRepository.Add(obj);
+            var newObj = await _dBRepository.Add(obj);
             return newObj;
         }
 
         [HttpPut("{id}")]
-        public ActionResult<CheckList> Put(int id, [FromBody] Dictionary<string, object> parameters)
+        public async Task<ActionResult<CheckList>> Put(int id, [FromBody] Dictionary<string, object> parameters)
         {
-            var obj = _dBRepository.GetSingle(x => x.Id == id);
+            var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
-                var newObj = _dBRepository.Update(obj, parameters);
+                var newObj = await _dBRepository.Update(obj, parameters);
                 return newObj;
             }
             else
@@ -97,12 +98,12 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpDelete("{id}")]
-        public ActionResult<bool> Delete(int id)
+        public async Task<ActionResult<bool>> Delete(int id)
         {
-            var obj = _dBRepository.GetSingle(x => x.Id == id);
+            var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
-                return _dBRepository.Delete(obj);
+                return await _dBRepository.Delete(obj);
             }
             else
             {
@@ -112,18 +113,18 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpDelete]
         [Route("delete_pdf_template/{checklist_template_id}")]
-        public ActionResult<bool> RemoveTemplate(
-             [FromServices] IHostingEnvironment hostingEnvironment,
+        public async Task<ActionResult<bool>> RemoveTemplate(
+             [FromServices] IWebHostEnvironment hostingEnvironment,
              [FromServices] IAuthServices authServices,
              int checklist_template_id)
         {
-            var checklistObj = _dBRepository.GetSingle(x => x.Id == checklist_template_id);
+            var checklistObj = await _dBRepository.GetById(checklist_template_id);
             if (checklistObj != null)
             {
                 string pdfTemplatePath = checklistObj.PdfTemplatePath;
 
                 checklistObj.PdfTemplatePath = null;
-                _dBRepository.Update(checklistObj);
+                await _dBRepository.Update(checklistObj);
 
                 if (!string.IsNullOrEmpty(pdfTemplatePath))
                 {
@@ -146,11 +147,11 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost, DisableRequestSizeLimit]
         [Route("upload_pdf_template/{checklist_template_id}")]
         public async Task<ActionResult<bool>> Upload(
-             [FromServices] IHostingEnvironment hostingEnvironment,
+             [FromServices] IWebHostEnvironment hostingEnvironment,
              [FromServices] IAuthServices authServices,
              int checklist_template_id)
         {
-            var checklistObj = _dBRepository.GetSingle(x => x.Id == checklist_template_id);
+            var checklistObj = await _dBRepository.GetById(checklist_template_id);
             if (checklistObj != null)
             {
                 var files = Request.Form.Files;
@@ -182,7 +183,7 @@ namespace Avalia.Urdal.API.Controllers
 
 
                         checklistObj.PdfTemplatePath = newFileName;
-                        _dBRepository.Update(checklistObj);
+                        await _dBRepository.Update(checklistObj);
                     }
                 }
                 return true;
@@ -196,12 +197,12 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("download_pdf_template/{checklist_template_id}")]
-        public ActionResult<string> Download(
-            [FromServices] IHostingEnvironment hostingEnvironment,
+        public async Task<ActionResult<string>> Download(
+            [FromServices] IWebHostEnvironment hostingEnvironment,
              [FromServices] IAuthServices authServices,
             int checklist_template_id)//file name
         {
-            var checklistObj = _dBRepository.GetSingle(x => x.Id == checklist_template_id);
+            var checklistObj = await _dBRepository.GetById(checklist_template_id);
             if (checklistObj != null)
             {
                 var domain = authServices.GetDomain();
@@ -237,8 +238,8 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("generate_pdf/{id}")]
-        public ActionResult<string> GeneratePdf(
-            [FromServices] IHostingEnvironment hostingEnvironment,
+        public async Task<ActionResult<string>> GeneratePdf(
+            [FromServices] IWebHostEnvironment hostingEnvironment,
             [FromServices] IAuthServices authServices,
             [FromServices] IPdfMergerServices pdfMergerServices,
             [FromServices] ISpireDocServices spireDocServices,
@@ -257,7 +258,7 @@ namespace Avalia.Urdal.API.Controllers
             int recordId = 0;
             if (module == "order")
             {
-                var obj = orderChecklistRepository.GetSingle(x => x.Id == id);
+                var obj = await orderChecklistRepository.GetById(id);
                 if (obj != null)
                 {
                     checklistName = obj.Name;
@@ -267,7 +268,7 @@ namespace Avalia.Urdal.API.Controllers
                 }
             } else if (module == "equipment")
             {
-                var obj = equipmentChecklistRepository.GetSingle(x => x.Id == id);
+                var obj = await equipmentChecklistRepository.GetById(id);
                 if (obj != null)
                 {
                     checklistName = obj.Name;
@@ -282,7 +283,7 @@ namespace Avalia.Urdal.API.Controllers
 
             if (checklistTemplateId > 0)
             {
-                var checklistObj = _dBRepository.GetSingle(x => x.Id == checklistTemplateId);
+                var checklistObj = await _dBRepository.GetById(checklistTemplateId);
                 if (checklistObj != null)
                 {
 
@@ -298,7 +299,7 @@ namespace Avalia.Urdal.API.Controllers
                         
                         try
                         {
-                            getChecklistDocumentsPdf(model.ChecklistApi_ChecklistId, filesLocation);
+                            await getChecklistDocumentsPdf(model.ChecklistApi_ChecklistId, filesLocation);
                         } catch
                         {
                             // will add handling
@@ -321,7 +322,7 @@ namespace Avalia.Urdal.API.Controllers
 
                         if (moduleId > 0)
                         {
-                            var moduleFieldValues = sharePointFolderServices.GetSharepointModuleFieldValues(moduleId, recordId, new Dictionary<string, string>());
+                            var moduleFieldValues = await sharePointFolderServices.GetSharepointModuleFieldValues(moduleId, recordId, new Dictionary<string, string>());
                             foreach (var item in moduleFieldValues)
                             {
                                 
@@ -333,7 +334,7 @@ namespace Avalia.Urdal.API.Controllers
                                 // spireDocServices.ReplacePdfPlaceholdersWithValues(destMappedPdfPath, moduleFieldValues);
                             }
                         }
-                        destMappedPdfPath = checklistPdfMappingServices.MapChecklistToPdf(filePath, destMappedPdfPath, model.Fields);
+                        destMappedPdfPath = await checklistPdfMappingServices.MapChecklistToPdf(filePath, destMappedPdfPath, model.Fields);
 
 
                         // merge two pdfs
@@ -356,7 +357,7 @@ namespace Avalia.Urdal.API.Controllers
             return NotFound();
         }
 
-        private void getChecklistDocumentsPdf(string checklistId, string filesLocation)
+        private async Task getChecklistDocumentsPdf(string checklistId, string filesLocation)
         {
             string filePath = Path.Combine(filesLocation, Path.GetFileName("Attachments.pdf"));
             if (System.IO.File.Exists(filePath))
@@ -368,19 +369,19 @@ namespace Avalia.Urdal.API.Controllers
             using (var httpClient = new HttpClient())
             {
                 httpClient.DefaultRequestHeaders.Add("X-AccessToken", _checklistApiConfiguration.AuthToken);
-                byte[] bytes = httpClient.GetByteArrayAsync(url).Result;
-                System.IO.File.WriteAllBytes(filePath, bytes);
+                byte[] bytes = await httpClient.GetByteArrayAsync(url);
+                await System.IO.File.WriteAllBytesAsync(filePath, bytes);
                 System.IO.Path.GetFileName(filePath);
             }
         }
 
         [HttpDelete]
         [Route("delete_multiple")]
-        public ActionResult<bool> DeleteMultiple(MultipleIntIds ids)
+        public async Task<ActionResult<bool>> DeleteMultiple(MultipleIntIds ids)
         {
             if (ids != null && ids.ids != null)
             {
-                return _dBRepository.DeleteMultiple(x => ids.ids.Contains(x.Id));
+                return await _dBRepository.DeleteMultiple(x => ids.ids.Contains(x.Id));
             }
             else
             {

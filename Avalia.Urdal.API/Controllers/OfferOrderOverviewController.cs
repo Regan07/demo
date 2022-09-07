@@ -7,6 +7,7 @@ using Avalia.Urdal.DAL.Models;
 using Dapper;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
 using System;
@@ -16,7 +17,7 @@ using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
 {
-    [Authorize]
+    [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
     [ServiceFilter(typeof(WebVersionCheckingFilter))]
     [Route("api/[controller]")]
     [ApiController]
@@ -26,7 +27,6 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IOrderOverviewServices _orderOverviewServices;
         private readonly IDBRepository<OfferOrderOverview> _offerOrderRepository;
         private readonly IDBRepository<Offer> _offersRepository;
-        private readonly ISyncForIntegrations _syncForIntegrations;
         private readonly IAuthServices _authServices;
         public OfferOrderOverviewController(IOrderOverviewServices orderOverviewServices,
             IDBRepository<OfferOrderOverview> offerOrderRepository,
@@ -41,13 +41,13 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("get_view/{order_id}/{invoicedFilter}")]
-        public ActionResult<List<OfferOrderOverview>> GetView(
+        public async Task<IEnumerable<OfferOrderOverview>> GetView(
             [FromServices] IOfferOrderOverviewService dBProcedureRepository,
             int order_id, int invoicedFilter)
         {
             //DynamicParameters parameters = new DynamicParameters();
             //parameters.Add("@order_id", order_id);
-            var _list = dBProcedureRepository.GetOverView(order_id);
+            var _list = await dBProcedureRepository.GetOverView(order_id);
           
             return _list;//ALL
             //return _orderOverviewServices.GetOverView(order_id);
@@ -55,16 +55,16 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("query")]
-        public ActionResult<dynamic> Query(
+        public async Task<ActionResult<dynamic>> Query(
              [FromServices] ITenantProvider tenantProvider,
             [FromServices] IPDOData<OfferOrderOverview> pDOData, PDOQuery query)//, Query query
         {
-            var result = pDOData.Run(tenantProvider.GetDBName(), query);
+            var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), query));
             return result;
         }
 
         [HttpPost]
-        public ActionResult<OfferOrderOverview> Post(OfferOrderOverview obj)
+        public async Task<ActionResult<OfferOrderOverview>> Post(OfferOrderOverview obj)
         {
             int userId = _authServices.GetUserId();
             obj.Created_By = userId;
@@ -72,21 +72,19 @@ namespace Avalia.Urdal.API.Controllers
             obj.Modified_By = userId;
             obj.Modified_On = DateTime.Now;
             obj.Order_Index = Int32.MaxValue;
-            var newObj = _offerOrderRepository.Add(obj);
-
-           // _orderOverviewServices.SetOrderIndexForNewRows(newObj);
+            var newObj = await _offerOrderRepository.Add(obj);
 
             return newObj;
         }
 
         [HttpPost]
         [Route("bulk_save/{order_id}")]
-        public ActionResult<List<OfferOrderOverview>> BulkSave(int order_id,
+        public async Task<ActionResult<List<OfferOrderOverview>>> BulkSave(int order_id,
             [FromBody] List<OfferOrderOverview> items)
         {
             int userId = _authServices.GetUserId();
             List<OfferOrderOverview> result = new List<OfferOrderOverview>();
-            var existingItems = _offerOrderRepository.GetMultiple(x => x.Offer_Id == order_id);
+            var existingItems = await _offerOrderRepository.GetMultiple(x => x.Offer_Id == order_id);
             if (items != null && items.Count > 0)
             {
                 int orderIndex = 0;
@@ -102,7 +100,7 @@ namespace Avalia.Urdal.API.Controllers
                         item.Created_On = DateTime.Now;
                         item.Modified_On = DateTime.Now;
                         item.Modified_By = userId;
-                        var newObj = _offerOrderRepository.Add(item);
+                        var newObj = await _offerOrderRepository.Add(item);
                         result.Add(newObj);
                     }
                     else
@@ -117,7 +115,7 @@ namespace Avalia.Urdal.API.Controllers
                         }
                         item.Modified_On = DateTime.Now;
                         item.Modified_By = userId;
-                        var newObj = _offerOrderRepository.Update(item);
+                        var newObj = await _offerOrderRepository.Update(item);
                         result.Add(newObj);
                     }
                 }
@@ -127,15 +125,15 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("exclude_rows")]
-        public ActionResult<bool> ExcludeRows([FromBody] List<int> ids)
+        public async Task<ActionResult<bool>> ExcludeRows([FromBody] List<int> ids)
         {
             if (ids != null && ids.Count > 0)
             {
-                var records = _offerOrderRepository.GetMultiple(x => ids.Contains(x.Id));
+                var records = await _offerOrderRepository.GetMultiple(x => ids.Contains(x.Id));
                 foreach (var item in records)
                 {
                     item.Is_Excluded = true;
-                    _offerOrderRepository.Update(item);
+                    await _offerOrderRepository.Update(item);
                 }
             }
             return true;
@@ -143,27 +141,27 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("include_rows")]
-        public ActionResult<bool> IncludeRows([FromBody] List<int> ids)
+        public async Task<ActionResult<bool>> IncludeRows([FromBody] List<int> ids)
         {
             if (ids != null && ids.Count > 0)
             {
-                var records = _offerOrderRepository.GetMultiple(x => ids.Contains(x.Id));
+                var records = await _offerOrderRepository.GetMultiple(x => ids.Contains(x.Id));
                 foreach (var item in records)
                 {
                     item.Is_Excluded = null;
-                    _offerOrderRepository.Update(item);
+                    await _offerOrderRepository.Update(item);
                 }
             }
             return true;
         }
 
         [HttpDelete("{id}")]
-        public ActionResult<bool> Delete(int id)
+        public async Task<ActionResult<bool>> Delete(int id)
         {
-            var obj = _offerOrderRepository.GetById(id);
+            var obj = await _offerOrderRepository.GetById(id);
             if (obj != null)
             {
-                _offerOrderRepository.Delete(obj);
+                await _offerOrderRepository.Delete(obj);
                 deleteRelatedTaxRow(obj);
                 return true;
             }
@@ -175,14 +173,14 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpDelete]
         [Route("delete_multiple")]
-        public ActionResult<bool> DeleteMultiple(MultipleIntIds ids)
+        public async Task<ActionResult<bool>> DeleteMultiple(MultipleIntIds ids)
         {
             if (ids != null && ids.ids != null)
             {
-                var objs = _offerOrderRepository.GetMultiple(x => ids.ids.Contains(x.Id));
+                var objs = await _offerOrderRepository.GetMultiple(x => ids.ids.Contains(x.Id));
                 foreach (var obj in objs)
                 {
-                    _offerOrderRepository.Delete(obj);
+                    await _offerOrderRepository.Delete(obj);
                     deleteRelatedTaxRow(obj);
                 }
                 return true;
@@ -195,12 +193,12 @@ namespace Avalia.Urdal.API.Controllers
 
      
 
-        private void deleteRelatedTaxRow(OfferOrderOverview obj)
+        private async void deleteRelatedTaxRow(OfferOrderOverview obj)
         {
-            var taxObj = _offerOrderRepository.GetSingle(x => x.RelatedTaxProductRowId == obj.Id);
+            var taxObj = await _offerOrderRepository.GetSingle(x => x.RelatedTaxProductRowId == obj.Id);
             if (taxObj != null)
             {
-                _offerOrderRepository.Delete(taxObj);
+                await _offerOrderRepository.Delete(taxObj);
             }
         }
     }
