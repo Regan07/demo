@@ -32,29 +32,19 @@ namespace Avalia.Urdal.DAL
 
         public async Task<T> Add(T obj)
         {
-            try
+            using (var _con = new SqlConnection(_connString))
             {
-                if (_con.State == ConnectionState.Closed)
-                {
-                    _con.Open();
-                }
+                _con.Open();
                 await _con.InsertAsync(obj);
                 return obj;
-            }
-            finally
-            {
-                _con.Close();
             }
         }
 
         public async Task<List<T>> AddMultiple(List<T> objs)
         {
-            try
+            using (var _con = new SqlConnection(_connString))
             {
-                if (_con.State == ConnectionState.Closed)
-                {
-                    _con.Open();
-                }
+                _con.Open();
                 List<T> result = new List<T>();
                 foreach (var obj in objs)
                 {
@@ -63,37 +53,23 @@ namespace Avalia.Urdal.DAL
                 }
                 return result;
             }
-            finally
-            {
-                _con.Close();
-            }
         }
 
         public async Task<bool> Delete(T obj)
         {
-            try
+            using (var _con = new SqlConnection(_connString))
             {
-                if (_con.State == ConnectionState.Closed)
-                {
-                    _con.Open();
-                }
+                _con.Open();
                 await _con.DeleteAsync(obj);
                 return true;
-            }
-            finally
-            {
-                _con.Close();
             }
         }
 
         public async Task<bool> DeleteMultiple(Func<T, bool> condition)
         {
-            try
+            using (var _con = new SqlConnection(_connString))
             {
-                if (_con.State == ConnectionState.Closed)
-                {
-                    _con.Open();
-                }
+                _con.Open();
                 var records = await _con.FindAsync<T>();
                 records = records.Where(condition);
                 foreach (var item in records)
@@ -102,115 +78,73 @@ namespace Avalia.Urdal.DAL
                 }
                 return true;
             }
-            finally
-            {
-                _con.Close();
-            }
         }
 
         public async Task<T> GetSingle(Func<T, bool> condition)
         {
-            try
+            using (var _con = new SqlConnection(_connString))
             {
-                if (_con.State == ConnectionState.Closed)
-                {
-                    _con.Open();
-                }
+                _con.Open();
                 var results = await _con.FindAsync<T>();
                 return results.FirstOrDefault(condition);
-            }
-            finally
-            {
-                _con.Close();
             }
         }
 
         public async Task<T> GetSingle(string condition)
         {
-            try
+            using (var _con = new SqlConnection(_connString))
             {
-                if (_con.State == ConnectionState.Closed)
-                {
-                    _con.Open();
-                }
+
+                _con.Open();
                 var results = await _con.FindAsync<T>(statement => statement.Where($"{condition}"));
                 return results.FirstOrDefault();
             }
-            finally { _con.Close(); }
         }
 
         public async Task<T> GetById(int id)
         {
-            try
+            using (var _con = new SqlConnection(_connString))
             {
-                if (_con.State == ConnectionState.Closed)
-                {
-                    _con.Open();
-                }
+                _con.Open();
                 var results = await _con.FindAsync<T>(statement => statement.Where($"Id={id}"));
                 return results.FirstOrDefault();
             }
-            finally { _con.Close(); }
         }
 
         public async Task<IEnumerable<T>> GetMultiple(Func<T, bool> condition)
         {
-            try
+            using (var _con = new SqlConnection(_connString))
             {
-                if (_con.State == ConnectionState.Closed)
-                {
-                    _con.Open();
-                }
+                _con.Open();
                 var results = await _con.FindAsync<T>();
                 return results.Where(condition);
-            }
-            finally
-            {
-                _con.Close();
             }
         }
 
         public async Task<IEnumerable<T>> GetAll()
         {
-            try
+            using (var _con = new SqlConnection(_connString))
             {
-                if (_con.State == ConnectionState.Closed)
-                {
-                    _con.Open();
-                }
+                _con.Open();
                 return await _con.FindAsync<T>();
-            }
-            finally
-            {
-                _con.Close();
             }
         }
 
         public async Task<T> Update(T obj)
         {
-            try
+            using (var _con = new SqlConnection(_connString))
             {
-                if (_con.State == ConnectionState.Closed)
-                {
-                    _con.Open();
-                }
+                _con.Open();
                 await _con.UpdateAsync(obj);
                 return obj;
-            }
-            finally
-            {
-                _con.Close();
             }
         }
 
         public async Task<T> Update(T obj, Dictionary<string, object> parameters)
         {
-            try
+            using (var _con = new SqlConnection(_connString))
             {
-                if (_con.State == ConnectionState.Closed)
-                {
-                    _con.Open();
-                }
+                _con.Open();
                 if (parameters != null && parameters.Count > 0)
                 {
                     Type type = obj.GetType();
@@ -245,21 +179,15 @@ namespace Avalia.Urdal.DAL
 
                 await _con.UpdateAsync(obj);
                 return obj;
-            }
-            finally
-            {
-                _con.Close();
+
             }
         }
 
         public async Task<List<T>> UpdateMultiple(List<T> objs, Dictionary<string, object> parameters)
         {
-            try
+            using (var _con = new SqlConnection(_connString))
             {
-                if (_con.State == ConnectionState.Closed)
-                {
-                    _con.Open();
-                }
+                _con.Open();
                 List<T> result = new List<T>();
                 foreach (var obj in objs)
                 {
@@ -299,10 +227,7 @@ namespace Avalia.Urdal.DAL
                     }
                 }
                 return result;
-            }
-            finally
-            {
-                _con.Close();
+
             }
         }
 
