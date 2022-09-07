@@ -19,7 +19,7 @@ namespace Avalia.Urdal.DAL
 {
     public class DBProcedureRepository : IDBProcedureRepository
     {
-        private readonly IDbConnection _con;
+        private readonly string _connString;
         private readonly IConfiguration _configuration;
         private readonly ITenantProvider _tenantProvider;
         public DBProcedureRepository(IConfiguration configuration,
@@ -29,17 +29,15 @@ namespace Avalia.Urdal.DAL
             _tenantProvider = tenantProvider;
             string connString = _configuration.GetConnectionString("DatabaseConnString");
             string dbName = _tenantProvider.GetDBName();
-            connString = string.Format(connString, dbName);
-            _con = new SqlConnection(connString);
+            _connString = string.Format(connString, dbName);
         }
 
         public async Task<IEnumerable<HourDetailModel>> GetHoursWithFilters(DynamicParameters parameters)
         {
-            if (_con.State == ConnectionState.Closed)
+            using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+                return await _con.QueryAsync<HourDetailModel>($"P_GetHoursWithFiltersInDetails", parameters, commandType: CommandType.StoredProcedure);
             }
-            return await _con.QueryAsync<HourDetailModel>($"P_GetHoursWithFiltersInDetails", parameters, commandType: CommandType.StoredProcedure);
         }
 
         public async Task<IEnumerable<HourDetailModel>> GetHoursReport(DynamicParameters parameters)

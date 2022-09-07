@@ -18,7 +18,7 @@ namespace Avalia.Urdal.DAL
     {
         private readonly IConfiguration _configuration;
         private readonly ITenantProvider _tenantProvider;
-        private string _connString;
+        private readonly string _connString;
 
         public DBRepository(IConfiguration configuration,
             ITenantProvider tenantProvider)

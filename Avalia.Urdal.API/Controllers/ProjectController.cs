@@ -171,6 +171,7 @@ namespace Avalia.Urdal.API.Controllers
             orderPaginationResult.items = await dBProcedureRepository.PaginateProjects(parameters);
             return orderPaginationResult;
         }
+
         [HttpPost]
         public async Task<ActionResult<Project>> Post(Project obj)
         {

@@ -16,17 +16,18 @@ namespace Avalia.Urdal.DAL
 {
     public class AdminDBRepository<T> : IAdminDBRepository<T> where T : class
     {
-        private readonly IDbConnection _con;
+
+        private readonly string _connString;
         private readonly IConfiguration _configuration;
         public AdminDBRepository(IConfiguration configuration)
         {
             _configuration = configuration;
-            _con = new SqlConnection(_configuration.GetConnectionString("AdminConnString"));
+            _connString = _configuration.GetConnectionString("AdminConnString");
         }
 
         public AdminDBRepository(string connString)
         {
-            _con = new SqlConnection(connString);
+            _connString = connString;
         }
 
         public async Task<T> Add(T obj)
