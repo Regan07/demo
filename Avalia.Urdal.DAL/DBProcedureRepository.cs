@@ -36,6 +36,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
+                _con.Open();
                 return await _con.QueryAsync<HourDetailModel>($"P_GetHoursWithFiltersInDetails", parameters, commandType: CommandType.StoredProcedure);
             }
         }
