@@ -159,4 +159,27 @@ namespace Avalia.Urdal.API.Models
     {
     }
 
+    public class UniMicroContactModel
+    {
+        public int ID { get; set; }
+        public int InfoID { get; set; }
+        public int StatusCode { get; set; }
+        public string Comment { get; set; }
+        public string Role { get; set; }
+        public bool Deleted { get; set; }
+        public bool UpdatedBy { get; set; }
+        public bool CreatedAt { get; set; }
+        public bool CreatedBy { get; set; }
+    }
+
+    public class UniMicroContactInfoModel
+    {
+        public string Name { get; set; }
+        public int DefaultPhoneID { get; set; }
+        public UniMicroPhoneModel DefaultPhone { get; set; }
+        public int DefaultEmailID { get; set; }
+        public UniMicroEmailModel DefaultEmail { get; set; }
+        public bool Deleted { get; set; }
+    }
+
 }

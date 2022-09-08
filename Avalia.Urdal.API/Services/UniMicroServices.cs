@@ -22,33 +22,35 @@ namespace Avalia.Urdal.API.Services
         private readonly IUniMicroAPIConfiguration _uniMicroAPIConfiguration;
         private readonly IConfiguration _configuration;
         private readonly IDBRepository<UniMicroConfiguration> _uniMicroConfigRepository;
+        private readonly IDBRepository<CustomerAddress> _customerAddressRepository;
+        private readonly IDBRepository<Contact> _contactRepository;
 
-        private readonly ILoggerManager _logger;
 
         public UniMicroServices(
             IConfiguration configuration,
             IUniMicroAPIConfiguration uniMicroAPIConfiguration,
             IDBRepository<UniMicroConfiguration> uniMicroConfigRepository,
-            ILoggerManager logger)
+            IDBRepository<CustomerAddress> customerAddressRepository,
+            IDBRepository<Contact> contactRepository)
         {
             _configuration = configuration;
             _uniMicroAPIConfiguration = uniMicroAPIConfiguration;
             _uniMicroConfigRepository = uniMicroConfigRepository;
-            _logger = logger;
+            _customerAddressRepository = customerAddressRepository;
+            _contactRepository = contactRepository;
         }
 
         public UniMicroServices(
             IConfiguration configuration,
             IUniMicroAPIConfiguration uniMicroAPIConfiguration,
-            IMapper mapper,
-            ILoggerManager logger,
             string dbName
             )
         {
             _configuration = configuration;
             _uniMicroAPIConfiguration = uniMicroAPIConfiguration;
-            _logger = logger;
+            _customerAddressRepository = new DBRepository<CustomerAddress>(_configuration, dbName);
             _uniMicroConfigRepository =  new DBRepository<UniMicroConfiguration>(_configuration, dbName);
+            _contactRepository = new DBRepository<Contact>(_configuration, dbName);
         }
 
         private async Task<UniMicroConfiguration> getUniMicroConfiguration()
@@ -139,6 +141,11 @@ namespace Avalia.Urdal.API.Services
                 url = url + $"/{customer.UniMicro_Id}";
                 var existUniMicroCustomerStr = await MakeAPIRequest("GET", $"{url}?expand=Info,Info.Phones,Info.DefaultPhone,Info.Addresses,Info.Emails,Info.DefaultEmail,Info.ShippingAddress,Info.InvoiceAddress,Dimensions,Info.DefaultBankAccount,Info.Contacts.Info,Info.Contacts.Info.DefaultEmail,Info.Contacts.Info.DefaultPhone", null);
                 var existUniMicroCustomer = JsonConvert.DeserializeObject<UniMicroCustomerModel>(existUniMicroCustomerStr);
+                // if customer not exists, reset the value
+                if (existUniMicroCustomer.ID == 0)
+                {
+                    return new UniMicroCustomerModel();
+                }
                 var uniMicroCustomer = mapCustomerToUniMicroCustomer(existUniMicroCustomer, customer);
                 response = await MakeAPIRequest("PUT", url, uniMicroCustomer);
             }
