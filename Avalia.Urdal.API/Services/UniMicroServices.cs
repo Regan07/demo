@@ -24,20 +24,22 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<UniMicroConfiguration> _uniMicroConfigRepository;
         private readonly IDBRepository<CustomerAddress> _customerAddressRepository;
         private readonly IDBRepository<Contact> _contactRepository;
-
+        private readonly IDBRepository<ProductUnit> _productUnitsRepository;
 
         public UniMicroServices(
             IConfiguration configuration,
             IUniMicroAPIConfiguration uniMicroAPIConfiguration,
             IDBRepository<UniMicroConfiguration> uniMicroConfigRepository,
             IDBRepository<CustomerAddress> customerAddressRepository,
-            IDBRepository<Contact> contactRepository)
+            IDBRepository<Contact> contactRepository,
+            IDBRepository<ProductUnit> productUnitsRepository)
         {
             _configuration = configuration;
             _uniMicroAPIConfiguration = uniMicroAPIConfiguration;
             _uniMicroConfigRepository = uniMicroConfigRepository;
             _customerAddressRepository = customerAddressRepository;
             _contactRepository = contactRepository;
+            _productUnitsRepository = productUnitsRepository;
         }
 
         public UniMicroServices(
@@ -242,14 +244,28 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        private UniMicroProduct mapProductToUniMicroProduct(UniMicroProduct uniMicroProduct, Product product)
+        private async Task<UniMicroProduct> mapProductToUniMicroProduct(UniMicroProduct uniMicroProduct, Product product)
         {
             uniMicroProduct.Name = product.Name;
+            uniMicroProduct.PartName = product.Number;
             uniMicroProduct.Description = product.Description;
             uniMicroProduct.CostPrice = (double)(product.CostPrice ?? 0);
             uniMicroProduct.PriceExVat = (double)(product.SalesPrice ?? 0);
+            uniMicroProduct.PriceIncVat = (double)(product.SalesPriceIncVat ?? 0);
             uniMicroProduct.ExternalProductNumber = product.Number;
             uniMicroProduct.Dimensions = new UniMicroDimensions();
+
+            if(product.UnitId != null)
+            {
+                var unitObj = await _productUnitsRepository.GetById((int)product.UnitId);
+                if(unitObj != null)
+                {
+                    uniMicroProduct.Unit = unitObj.Name;
+                }
+            }
+            
+
+
             return uniMicroProduct;
         }
 
