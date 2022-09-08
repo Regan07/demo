@@ -296,7 +296,7 @@ namespace Avalia.Urdal.API.Services
                             return api.Customer.Save(customerObj).Id.ToString();
                         }
                     }
-                    catch (Exception ex)
+                    catch 
                     {
 
                     }
@@ -332,7 +332,7 @@ namespace Avalia.Urdal.API.Services
                         return api.Customer.Delete(customerObj);
                     }
                 }
-                catch (Exception ex)
+                catch 
                 {
 
                 }
@@ -520,7 +520,7 @@ namespace Avalia.Urdal.API.Services
                 {
                     newProject = api.Project.Get(projectPoId);
                 }
-                catch(Exception ex)
+                catch
                 {
 
                 }
@@ -588,7 +588,7 @@ namespace Avalia.Urdal.API.Services
                             return api.Customer.ContactPerson.Save(poCustomerObj, mappedPoContact);
                         }
                     }
-                    catch (Exception ex)
+                    catch
                     {
 
                     }
@@ -641,7 +641,7 @@ namespace Avalia.Urdal.API.Services
                                 }
                             }
                         }
-                        catch (Exception ex)
+                        catch
                         {
 
                         }
@@ -914,7 +914,7 @@ namespace Avalia.Urdal.API.Services
                                 isCustomer = true;
                             }
                         }
-                        catch (Exception ex)
+                        catch
                         {
 
                         }
@@ -967,7 +967,7 @@ namespace Avalia.Urdal.API.Services
                                     outgoingInvoice.ProjectCode = poProject.Code;
                                 }
                             }
-                            catch (Exception ex) { }
+                            catch { }
                         }
                     }
                 }
@@ -1015,7 +1015,7 @@ namespace Avalia.Urdal.API.Services
                                         }
 
                                     }
-                                    catch (Exception ex)
+                                    catch
                                     {
 
                                     }
@@ -1066,7 +1066,7 @@ namespace Avalia.Urdal.API.Services
                                             }
 
                                         }
-                                        catch (Exception ex)
+                                        catch
                                         {
 
                                         }
@@ -1110,7 +1110,7 @@ namespace Avalia.Urdal.API.Services
                                             }
 
                                         }
-                                        catch (Exception ex)
+                                        catch
                                         {
 
                                         }

@@ -52,7 +52,7 @@ namespace Avalia.Urdal.API.Controllers
             var records = await _unimicroReportServices.GetUniMicroReport(report.Id);
             var filePath = _unimicroReportServices.CreateXlsx(records);
             // Upload to FTP
-            _unimicroReportServices.UploadViaFTP(filePath);
+            await _unimicroReportServices.UploadViaFTP(filePath);
             return report;
         }
 

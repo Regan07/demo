@@ -346,7 +346,7 @@ namespace Avalia.Urdal.API.Services
                 stream.Position = 0;
                 return stream;
             }
-            catch (Exception ex)
+            catch 
             {
                 throw new Exception($"Something went wrong during image conversion to pdf!");
             }

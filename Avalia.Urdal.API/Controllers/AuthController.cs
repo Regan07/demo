@@ -265,7 +265,7 @@ namespace Avalia.Urdal.API.Controllers
                                 return Unauthorized();
                             }
                         }
-                        catch (Exception ex)
+                        catch
                         {
                             return Unauthorized();
                         }

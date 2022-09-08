@@ -221,7 +221,6 @@ namespace Avalia.Urdal.API.Services.CoBuilder
                                 }
 
                             }
-
                         }
                     }
 

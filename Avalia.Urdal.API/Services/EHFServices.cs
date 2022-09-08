@@ -493,7 +493,7 @@ namespace Avalia.Urdal.API.Services
                 }
                 return getUnit;
             }
-            catch (Exception ex)
+            catch
             {
                 return string.Empty;
             }

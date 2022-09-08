@@ -161,7 +161,7 @@ namespace Avalia.Urdal.API.Helpers
                         fi.Delete();
                 }
             }
-            catch (Exception ex)
+            catch
             {
 
             }
@@ -175,7 +175,7 @@ namespace Avalia.Urdal.API.Helpers
                         File.Delete(specificFile);
                     }
                 }
-                catch (Exception ex)
+                catch
                 {
 
                 }
