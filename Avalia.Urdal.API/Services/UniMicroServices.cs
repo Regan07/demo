@@ -114,7 +114,6 @@ namespace Avalia.Urdal.API.Services
         private async Task<UniMicroConfiguration> updateTokenValues(UniMicroConfiguration model, UniMicroAccessTokenFromCodeModel tokenObj)
         {
             model.AccessToken = tokenObj.access_token;
-            model.IdToken = tokenObj.id_token;
             model.RefreshToken = tokenObj.refresh_token;
             model.ExpiresIn = DateTime.Now.AddSeconds(tokenObj.expires_in);
             return await _uniMicroConfigRepository.Update(model);

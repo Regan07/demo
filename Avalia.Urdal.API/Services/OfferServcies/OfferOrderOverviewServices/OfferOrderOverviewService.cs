@@ -95,13 +95,13 @@ namespace Avalia.Urdal.API.Services.OfferServcies.OfferOrderOverviewServices
 
                         productTax = productObj.Tax ?? 0;
 
-                        var unitObj = await _unitsRepository.GetById((int)productObj.UnitId);
+                        var unitObj = await _unitsRepository.GetById(productObj.UnitId ?? 0);
                         if (unitObj != null)
                         {
                             orderOverview.Unit_Id = unitObj.Id;
                         }
 
-                        var taxObj = await _productTaxRepository.GetById((int)productObj.ProductTax_Id);
+                        var taxObj = await _productTaxRepository.GetById(productObj.ProductTax_Id ?? 0);
                         if (taxObj != null)
                         {
                             orderOverview.Vat = (decimal)taxObj.Percentage;
@@ -181,8 +181,6 @@ namespace Avalia.Urdal.API.Services.OfferServcies.OfferOrderOverviewServices
 
                         //set order
                         await SetOrderIndexForNewRows(orderOverview);
-                        
-
                         orderOverviews.Add(orderOverview);
                     }
                     else
