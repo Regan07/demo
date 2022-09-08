@@ -245,8 +245,6 @@ namespace Avalia.Urdal.API.Services
                 jwtSecurityToken.Payload.TryGetValue("AppFramework", out var baseUrl);
                 jwtSecurityToken.Payload.TryGetValue("companyKey", out var companyKey);
 
-                companyKey = "059d8130-d8dc-41fa-8d6a-ba92024858fb"; // will later need to check
-
                 HttpClient httpClient = new HttpClient();
                 httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", $"{accessToken}");
                 httpClient.DefaultRequestHeaders.Add("companykey", $"{companyKey}");
