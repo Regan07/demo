@@ -267,7 +267,7 @@ namespace Avalia.Urdal.API.Services
             string response = string.Empty;
             if (product.UniMicro_Id == 0)
             {
-                var uniMicroCustomer = mapProductToUniMicroProduct(new UniMicroProduct(), product);
+                var uniMicroCustomer = await mapProductToUniMicroProduct(new UniMicroProduct(), product);
                 response = await MakeAPIRequest("POST", url, uniMicroCustomer);
             }
             else
@@ -275,7 +275,7 @@ namespace Avalia.Urdal.API.Services
                 url = url + $"/{product.UniMicro_Id}";
                 var existUniMicroProductStr = await MakeAPIRequest("GET", url, null);
                 var existUniMicroProduct = JsonConvert.DeserializeObject<UniMicroProduct>(existUniMicroProductStr);
-                var uniMicroCustomer = mapProductToUniMicroProduct(existUniMicroProduct, product);
+                var uniMicroCustomer = await mapProductToUniMicroProduct(existUniMicroProduct, product);
                 response = await MakeAPIRequest("PUT", url, uniMicroCustomer);
             }
 
