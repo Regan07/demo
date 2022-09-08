@@ -529,7 +529,7 @@ namespace Avalia.Urdal.API.Services
                         uploadedDocNames.Add(docUpdated.AdditionalData[_field_Name].ToString());
                     }
                 }
-                catch(Exception ex)
+                catch
                 {
                     //handling the issue for same name issue
                 }
