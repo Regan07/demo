@@ -110,7 +110,7 @@ namespace Avalia.Urdal.API.Services
                     var newContactObj = await _uniMicroServices.SyncCustomer(customer);
                     if (newContactObj != null)
                     {
-                        customer.UniMicro_Id = newContactObj.Info.ID;
+                        customer.UniMicro_Id = newContactObj.ID;
                     }
                 }
 

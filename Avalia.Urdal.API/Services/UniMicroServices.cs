@@ -154,18 +154,43 @@ namespace Avalia.Urdal.API.Services
 
         private UniMicroCustomerModel mapCustomerToUniMicroCustomer(UniMicroCustomerModel uniMicroCustomer, Customer customer)
         {
-            uniMicroCustomer.OrgNumber = customer.OrganizationNumber;
-            uniMicroCustomer.IsPrivate = (bool)customer.IsPrivateCustomer;
-            uniMicroCustomer.ReminderEmailAddress = customer.Email;
-
-            // Preset Customer number is outside the NumberSeries range [100000 , 199999]
-            // Customer number must be unique
-            // uniMicroCustomer.CustomerNumber = customer.Custom_Number ?? 0;
-            if (uniMicroCustomer.Info == null)
+            if (uniMicroCustomer.ID == 0) // for create
             {
+                uniMicroCustomer.OrgNumber = customer.OrganizationNumber;
+                uniMicroCustomer.IsPrivate = customer.IsPrivateCustomer ?? false;
+                uniMicroCustomer.ReminderEmailAddress = customer.Email;
                 uniMicroCustomer.Info = new UniMicroCustomerInfoModel();
+                uniMicroCustomer.Info.Name = customer.Name;
+                
+                if (!string.IsNullOrEmpty(customer.Address))
+                {
+                    uniMicroCustomer.Info.InvoiceAddress = new UniMicroAddressModel();
+                    uniMicroCustomer.Info.InvoiceAddress.AddressLine1 = customer.Address;
+                    uniMicroCustomer.Info.InvoiceAddress.PostalCode = customer.PostCode;
+                    uniMicroCustomer.Info.InvoiceAddress.City = customer.City;
+                }
+
+                if (!string.IsNullOrEmpty(customer.Phone))
+                {
+                    uniMicroCustomer.Info.DefaultPhone = new UniMicroPhoneModel();
+                    uniMicroCustomer.Info.DefaultPhone.Number = customer.Phone;
+                    uniMicroCustomer.Info.DefaultPhone.Type = 150102; //  150102 - for mobli
+                }
+
+                if (!string.IsNullOrEmpty(customer.Email))
+                {
+                    uniMicroCustomer.Info.DefaultEmail = new UniMicroEmailModel();
+                    uniMicroCustomer.Info.DefaultEmail.EmailAddress = customer.Email;
+                }
+
+            } else // for update
+            {
+                uniMicroCustomer.OrgNumber = customer.OrganizationNumber;
+                uniMicroCustomer.IsPrivate = (bool)customer.IsPrivateCustomer;
+                uniMicroCustomer.ReminderEmailAddress = customer.Email;
+                uniMicroCustomer.Info.Name = customer.Name;
             }
-            uniMicroCustomer.Info.Name = customer.Name;
+            
             return uniMicroCustomer;
         }
 
