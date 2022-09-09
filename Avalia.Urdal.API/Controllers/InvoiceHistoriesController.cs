@@ -68,12 +68,15 @@ namespace Avalia.Urdal.API.Controllers
             {
                 InvoiceHistoryViewWrapper view = new InvoiceHistoryViewWrapper();
                 view.Invoice = _mapper.Map<InvoiceHistoryView>(invoice);
-                var customerObj = await _companyRepository.GetById((int)invoice.Customer_Id);
-                if (customerObj != null)
+                if(invoice.Customer_Id != null)
                 {
-                    view.Invoice.Customer_Name = customerObj.Name;
+                    var customerObj = await _companyRepository.GetById(invoice.Customer_Id ?? 0);
+                    if (customerObj != null)
+                    {
+                        view.Invoice.Customer_Name = customerObj.Name;
+                    }
                 }
-                var userObj = await usersRepository.GetById((int)invoice.Our_Reference);
+                var userObj = await usersRepository.GetById(invoice.Our_Reference ?? 0);
                 if (userObj != null)
                 {
                     view.Invoice.Our_Refrence_Name = userObj.Name;

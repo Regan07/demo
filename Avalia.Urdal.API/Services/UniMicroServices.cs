@@ -22,33 +22,37 @@ namespace Avalia.Urdal.API.Services
         private readonly IUniMicroAPIConfiguration _uniMicroAPIConfiguration;
         private readonly IConfiguration _configuration;
         private readonly IDBRepository<UniMicroConfiguration> _uniMicroConfigRepository;
-
-        private readonly ILoggerManager _logger;
+        private readonly IDBRepository<CustomerAddress> _customerAddressRepository;
+        private readonly IDBRepository<Contact> _contactRepository;
+        private readonly IDBRepository<ProductUnit> _productUnitsRepository;
 
         public UniMicroServices(
             IConfiguration configuration,
             IUniMicroAPIConfiguration uniMicroAPIConfiguration,
             IDBRepository<UniMicroConfiguration> uniMicroConfigRepository,
-            ILoggerManager logger)
+            IDBRepository<CustomerAddress> customerAddressRepository,
+            IDBRepository<Contact> contactRepository,
+            IDBRepository<ProductUnit> productUnitsRepository)
         {
             _configuration = configuration;
             _uniMicroAPIConfiguration = uniMicroAPIConfiguration;
             _uniMicroConfigRepository = uniMicroConfigRepository;
-            _logger = logger;
+            _customerAddressRepository = customerAddressRepository;
+            _contactRepository = contactRepository;
+            _productUnitsRepository = productUnitsRepository;
         }
 
         public UniMicroServices(
             IConfiguration configuration,
             IUniMicroAPIConfiguration uniMicroAPIConfiguration,
-            IMapper mapper,
-            ILoggerManager logger,
             string dbName
             )
         {
             _configuration = configuration;
             _uniMicroAPIConfiguration = uniMicroAPIConfiguration;
-            _logger = logger;
+            _customerAddressRepository = new DBRepository<CustomerAddress>(_configuration, dbName);
             _uniMicroConfigRepository =  new DBRepository<UniMicroConfiguration>(_configuration, dbName);
+            _contactRepository = new DBRepository<Contact>(_configuration, dbName);
         }
 
         private async Task<UniMicroConfiguration> getUniMicroConfiguration()
@@ -110,7 +114,6 @@ namespace Avalia.Urdal.API.Services
         private async Task<UniMicroConfiguration> updateTokenValues(UniMicroConfiguration model, UniMicroAccessTokenFromCodeModel tokenObj)
         {
             model.AccessToken = tokenObj.access_token;
-            model.IdToken = tokenObj.id_token;
             model.RefreshToken = tokenObj.refresh_token;
             model.ExpiresIn = DateTime.Now.AddSeconds(tokenObj.expires_in);
             return await _uniMicroConfigRepository.Update(model);
@@ -131,7 +134,7 @@ namespace Avalia.Urdal.API.Services
             string response = string.Empty;
             if (customer.UniMicro_Id == 0)
             {
-                var uniMicroCustomer = mapCustomerToUniMicroCustomer(new UniMicroCustomerModel(), customer);
+                var uniMicroCustomer = await mapCustomerToUniMicroCustomer(new UniMicroCustomerModel(), customer);
                 response = await MakeAPIRequest("POST", url, uniMicroCustomer);
             }
             else
@@ -139,7 +142,12 @@ namespace Avalia.Urdal.API.Services
                 url = url + $"/{customer.UniMicro_Id}";
                 var existUniMicroCustomerStr = await MakeAPIRequest("GET", $"{url}?expand=Info,Info.Phones,Info.DefaultPhone,Info.Addresses,Info.Emails,Info.DefaultEmail,Info.ShippingAddress,Info.InvoiceAddress,Dimensions,Info.DefaultBankAccount,Info.Contacts.Info,Info.Contacts.Info.DefaultEmail,Info.Contacts.Info.DefaultPhone", null);
                 var existUniMicroCustomer = JsonConvert.DeserializeObject<UniMicroCustomerModel>(existUniMicroCustomerStr);
-                var uniMicroCustomer = mapCustomerToUniMicroCustomer(existUniMicroCustomer, customer);
+                // if customer not exists, reset the value
+                if (existUniMicroCustomer == null || existUniMicroCustomer.ID == 0)
+                {
+                    return new UniMicroCustomerModel();
+                }
+                var uniMicroCustomer = await mapCustomerToUniMicroCustomer(existUniMicroCustomer, customer);
                 response = await MakeAPIRequest("PUT", url, uniMicroCustomer);
             }
 
@@ -152,20 +160,90 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        private UniMicroCustomerModel mapCustomerToUniMicroCustomer(UniMicroCustomerModel uniMicroCustomer, Customer customer)
+        private async Task<UniMicroCustomerModel> mapCustomerToUniMicroCustomer(UniMicroCustomerModel uniMicroCustomer, Customer customer)
         {
-            uniMicroCustomer.OrgNumber = customer.OrganizationNumber;
-            uniMicroCustomer.IsPrivate = (bool)customer.IsPrivateCustomer;
-            uniMicroCustomer.ReminderEmailAddress = customer.Email;
-
-            // Preset Customer number is outside the NumberSeries range [100000 , 199999]
-            // Customer number must be unique
-            // uniMicroCustomer.CustomerNumber = customer.Custom_Number ?? 0;
-            if (uniMicroCustomer.Info == null)
+            if (uniMicroCustomer.ID == 0) // for create
             {
+                uniMicroCustomer.OrgNumber = customer.OrganizationNumber;
+                uniMicroCustomer.IsPrivate = customer.IsPrivateCustomer ?? false;
+                uniMicroCustomer.ReminderEmailAddress = customer.Email;
                 uniMicroCustomer.Info = new UniMicroCustomerInfoModel();
+                uniMicroCustomer.Info.Name = customer.Name;
+                uniMicroCustomer.WebUrl = customer.Website;
+
+
+                if (!string.IsNullOrEmpty(customer.Address))
+                {
+                    uniMicroCustomer.Info.InvoiceAddress = new UniMicroAddressModel();
+                    uniMicroCustomer.Info.InvoiceAddress.AddressLine1 = customer.Address;
+                    uniMicroCustomer.Info.InvoiceAddress.PostalCode = customer.PostCode;
+                    uniMicroCustomer.Info.InvoiceAddress.City = customer.City;
+                }
+
+                if (!string.IsNullOrEmpty(customer.Phone))
+                {
+                    uniMicroCustomer.Info.DefaultPhone = new UniMicroPhoneModel();
+                    uniMicroCustomer.Info.DefaultPhone.Number = customer.Phone;
+                    uniMicroCustomer.Info.DefaultPhone.Type = 150102; //  150102 - for mobli
+                }
+
+                if (!string.IsNullOrEmpty(customer.Email))
+                {
+                    uniMicroCustomer.Info.DefaultEmail = new UniMicroEmailModel();
+                    uniMicroCustomer.Info.DefaultEmail.EmailAddress = customer.Email;
+                }
+
+            } else // for update
+            {
+                uniMicroCustomer.OrgNumber = customer.OrganizationNumber;
+                uniMicroCustomer.IsPrivate = (bool)customer.IsPrivateCustomer;
+                uniMicroCustomer.WebUrl = customer.Website;
+                uniMicroCustomer.ReminderEmailAddress = customer.Email;
+                uniMicroCustomer.Info.Name = customer.Name;
+
+                if (!string.IsNullOrEmpty(customer.Phone))
+                {
+                    if (uniMicroCustomer.Info.DefaultPhone == null) uniMicroCustomer.Info.DefaultPhone = new UniMicroPhoneModel();
+                    uniMicroCustomer.Info.DefaultPhone.Number = customer.Phone;
+                }
+
+                if (!string.IsNullOrEmpty(customer.Email))
+                {
+                    if (uniMicroCustomer.Info.DefaultEmail == null) uniMicroCustomer.Info.DefaultEmail = new UniMicroEmailModel();
+                    uniMicroCustomer.Info.DefaultEmail.EmailAddress = customer.Email;
+                }
             }
-            uniMicroCustomer.Info.Name = customer.Name;
+
+            /*var customerContacts = await _contactRepository.GetMultiple(x => x.Customer_Id == customer.Id);
+            if (uniMicroCustomer.Info.Contacts == null) uniMicroCustomer.Info.Contacts = new List<UniMicroContactModel>();
+
+            uniMicroCustomer.Info.Contacts.ForEach(x =>
+            {
+                x.Deleted = true;
+            });
+            foreach (var contact in customerContacts)
+            {
+                var uniMicroContactObj = uniMicroCustomer.Info.Contacts.Find(x => x.ID == contact.UniMicro_Id);
+                if (uniMicroContactObj == null) uniMicroContactObj = new UniMicroContactModel();
+                
+                if (uniMicroContactObj.Info == null) uniMicroContactObj.Info = new UniMicroContactInfoModel();
+                uniMicroContactObj.Info.Name = $"{contact.FirstName} {contact.LastName}";
+                if (!string.IsNullOrEmpty(contact.MobilePhone))
+                {
+                    uniMicroContactObj.Info.DefaultPhone = new UniMicroPhoneModel();
+                    uniMicroContactObj.Info.DefaultPhone.Number = contact.MobilePhone;
+                    uniMicroContactObj.Info.DefaultPhone.Type = 150102; //  150102 - for mobli
+                }
+
+                if (!string.IsNullOrEmpty(contact.Email))
+                {
+                    uniMicroContactObj.Info.DefaultEmail = new UniMicroEmailModel();
+                    uniMicroContactObj.Info.DefaultEmail.EmailAddress = customer.Email;
+                }
+
+                uniMicroContactObj.Deleted = false;
+            }*/
+
             return uniMicroCustomer;
         }
 
@@ -188,7 +266,7 @@ namespace Avalia.Urdal.API.Services
             string response = string.Empty;
             if (product.UniMicro_Id == 0)
             {
-                var uniMicroCustomer = mapProductToUniMicroProduct(new UniMicroProduct(), product);
+                var uniMicroCustomer = await mapProductToUniMicroProduct(new UniMicroProduct(), product);
                 response = await MakeAPIRequest("POST", url, uniMicroCustomer);
             }
             else
@@ -196,7 +274,7 @@ namespace Avalia.Urdal.API.Services
                 url = url + $"/{product.UniMicro_Id}";
                 var existUniMicroProductStr = await MakeAPIRequest("GET", url, null);
                 var existUniMicroProduct = JsonConvert.DeserializeObject<UniMicroProduct>(existUniMicroProductStr);
-                var uniMicroCustomer = mapProductToUniMicroProduct(existUniMicroProduct, product);
+                var uniMicroCustomer = await mapProductToUniMicroProduct(existUniMicroProduct, product);
                 response = await MakeAPIRequest("PUT", url, uniMicroCustomer);
             }
 
@@ -210,14 +288,31 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        private UniMicroProduct mapProductToUniMicroProduct(UniMicroProduct uniMicroProduct, Product product)
+        private async Task<UniMicroProduct> mapProductToUniMicroProduct(UniMicroProduct uniMicroProduct, Product product)
         {
             uniMicroProduct.Name = product.Name;
+            uniMicroProduct.PartName = product.Number;
             uniMicroProduct.Description = product.Description;
             uniMicroProduct.CostPrice = (double)(product.CostPrice ?? 0);
             uniMicroProduct.PriceExVat = (double)(product.SalesPrice ?? 0);
+            uniMicroProduct.PriceIncVat = (double)(product.SalesPriceIncVat ?? 0);
             uniMicroProduct.ExternalProductNumber = product.Number;
             uniMicroProduct.Dimensions = new UniMicroDimensions();
+
+            if(product.UnitId != null)
+            {
+                if (product.UnitId != null)
+                {
+                    var unitObj = await _productUnitsRepository.GetById(product.UnitId ?? 0);
+                    if(unitObj != null)
+                    {
+                        uniMicroProduct.Unit = unitObj.Name;
+                    }
+                }
+            }
+            
+
+
             return uniMicroProduct;
         }
 
@@ -244,8 +339,6 @@ namespace Avalia.Urdal.API.Services
                 var jwtSecurityToken = new JwtSecurityToken(accessToken);
                 jwtSecurityToken.Payload.TryGetValue("AppFramework", out var baseUrl);
                 jwtSecurityToken.Payload.TryGetValue("companyKey", out var companyKey);
-
-                companyKey = "059d8130-d8dc-41fa-8d6a-ba92024858fb"; // will later need to check
 
                 HttpClient httpClient = new HttpClient();
                 httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", $"{accessToken}");

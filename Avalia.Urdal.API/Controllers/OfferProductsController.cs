@@ -166,7 +166,7 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     list[i].OrderId = id;
                     list[i].UserId = _authServices.GetUserId();
-                    var productObj = await _productRepository.GetById((int)list[i].ProductId);
+                    var productObj = await _productRepository.GetById(list[i].ProductId ?? 0);
                     if (productObj != null)
                     {
                         productIds.Add(productObj.Number);

@@ -90,7 +90,7 @@ namespace Avalia.Urdal.API.Controllers
 
                 if (result.Order_Id != null && result.Order_Id > 0)
                 {
-                    var orderObj = await orderRepo.GetById((int)result.Order_Id);
+                    var orderObj = await orderRepo.GetById(result.Order_Id ?? 0);
                     if (orderObj != null)
                     {
                         result.OrderName = orderObj.Name;

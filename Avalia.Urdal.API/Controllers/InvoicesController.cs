@@ -204,7 +204,7 @@ namespace Avalia.Urdal.API.Controllers
             if (obj.Type == Constants.INVOICE_TYPE_CREDITNOTE && obj.Invoice_Ref != null)
             {
                 //set invoice as has_creditnote
-                var refInvoiceObj = await _dBRepository.GetById((int)obj.Invoice_Ref);
+                var refInvoiceObj = await _dBRepository.GetById(obj.Invoice_Ref ?? 0);
                 if (refInvoiceObj != null)
                 {
                     refInvoiceObj.Has_CreditNote = true;
@@ -266,7 +266,7 @@ namespace Avalia.Urdal.API.Controllers
 
                 return true;
             }
-            catch (Exception ex)
+            catch
             {
 
                 return false;
@@ -1057,7 +1057,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             if (obj.Type == Constants.INVOICE_TYPE_CREDITNOTE && obj.Invoice_Ref != null)
             {
-                var refObj = await _dBRepository.GetById((int)obj.Invoice_Ref);
+                var refObj = await _dBRepository.GetById(obj.Invoice_Ref ?? 0);
                 if (refObj != null)
                 {
                     refObj.Has_CreditNote = false;

@@ -81,10 +81,10 @@ namespace Avalia.Urdal.API.Services.OfferServcies.OfferOrderOverviewServices
                     {
                         orderOverview = new OfferOrderOverview();
                     }
-                    orderOverview.Offer_Id = (int)orderProduct.OrderId;
+                    orderOverview.Offer_Id = orderProduct.OrderId;
                     orderOverview.Entry_Id = orderProduct.Id;
                     orderOverview.Entry_Type = Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT;
-                    var productObj = await _productsRepository.GetById((int)orderProduct.ProductId);
+                    var productObj = await _productsRepository.GetById(orderProduct.ProductId ?? 0);
                     decimal productTax = 0;
                     if (productObj != null)
                     {
@@ -95,13 +95,13 @@ namespace Avalia.Urdal.API.Services.OfferServcies.OfferOrderOverviewServices
 
                         productTax = productObj.Tax ?? 0;
 
-                        var unitObj = await _unitsRepository.GetById((int)productObj.UnitId);
+                        var unitObj = await _unitsRepository.GetById(productObj.UnitId ?? 0);
                         if (unitObj != null)
                         {
                             orderOverview.Unit_Id = unitObj.Id;
                         }
 
-                        var taxObj = await _productTaxRepository.GetById((int)productObj.ProductTax_Id);
+                        var taxObj = await _productTaxRepository.GetById(productObj.ProductTax_Id ?? 0);
                         if (taxObj != null)
                         {
                             orderOverview.Vat = (decimal)taxObj.Percentage;
@@ -181,8 +181,6 @@ namespace Avalia.Urdal.API.Services.OfferServcies.OfferOrderOverviewServices
 
                         //set order
                         await SetOrderIndexForNewRows(orderOverview);
-                        
-
                         orderOverviews.Add(orderOverview);
                     }
                     else
@@ -208,12 +206,12 @@ namespace Avalia.Urdal.API.Services.OfferServcies.OfferOrderOverviewServices
             {
                 order = new Offer();
             }
-            var customerObj = await _customersRepository.GetById((int)order.Customer_Id);
+            var customerObj = await _customersRepository.GetById(order.Customer_Id ?? 0);
             if (customerObj != null)
             {
                 if (customerObj.Company_Id != null)
                 {
-                    customerObj = await _customersRepository.GetById((int)customerObj.Company_Id);
+                    customerObj = await _customersRepository.GetById(customerObj.Company_Id ?? 0);
                 }
             }
             if (customerObj == null)

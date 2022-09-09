@@ -36,6 +36,40 @@ namespace Avalia.Urdal.API.Services.Customers
             _contactRepository = contactRepository;
         }
 
+        public async void CreateMainAddressAndFacilityAddress(Customer customer)
+        {
+            if (!string.IsNullOrEmpty(customer.Address))
+            {
+                //need to add main address
+                CustomerAddress customerAddress = new CustomerAddress();
+                customerAddress.Address1 = customer.Address;
+                customerAddress.PostCode = customer.PostCode;
+                customerAddress.City = customer.City;
+                customerAddress.IsMain = true;
+                customerAddress.IsDefault = true;
+                customerAddress.Customer_Id = customer.Id;
+                customerAddress.UniMicro_Id = customer.UniMicro_Id;
+                customerAddress.Type = Constants.CUSTOMER_POSTAL_ADDRESS;
+                customerAddress = await _customerAddressRepository.Add(customerAddress);
+
+
+                //sync to po
+                await _syncForIntegrations.On_CustomerAddressUpdate(customer, customerAddress);
+
+                //need to add main address as facility address   // this is not needed anymore
+                //Building building = new Building();
+                //building.Address = customer.Address;
+                //building.City = customer.City;
+                //building.Zip = customer.PostCode;
+                //building = _buildingsRepository.Add(building);
+
+                //CustomerBuilding customerBuilding = new CustomerBuilding();
+                //customerBuilding.Customer_Id = customer.Id;
+                //customerBuilding.Building_Id = building.Id;
+                //_customerBuildingsRepository.Add(customerBuilding);
+            }
+        }
+
         public async Task<string> ExportCustomers(List<int> customerIds)
         {
             var allCustomers = await _customerRepository.GetAll();
@@ -455,37 +489,6 @@ namespace Avalia.Urdal.API.Services.Customers
             return maxNumber;
         }
 
-        public async void CreateMainAddressAndFacilityAddress(Customer customer)
-        {
-            if (!string.IsNullOrEmpty(customer.Address))
-            {
-                //need to add main address
-                CustomerAddress customerAddress = new CustomerAddress();
-                customerAddress.Address1 = customer.Address;
-                customerAddress.PostCode = customer.PostCode;
-                customerAddress.City = customer.City;
-                customerAddress.IsMain = true;
-                customerAddress.IsDefault = true;
-                customerAddress.Customer_Id = customer.Id;
-                customerAddress.Type = Constants.CUSTOMER_POSTAL_ADDRESS;
-                customerAddress = await _customerAddressRepository.Add(customerAddress);
-
-
-                //sync to po
-                await _syncForIntegrations.On_CustomerAddressUpdate(customer, customerAddress);
-
-                //need to add main address as facility address   // this is not needed anymore
-                //Building building = new Building();
-                //building.Address = customer.Address;
-                //building.City = customer.City;
-                //building.Zip = customer.PostCode;
-                //building = _buildingsRepository.Add(building);
-
-                //CustomerBuilding customerBuilding = new CustomerBuilding();
-                //customerBuilding.Customer_Id = customer.Id;
-                //customerBuilding.Building_Id = building.Id;
-                //_customerBuildingsRepository.Add(customerBuilding);
-            }
-        }
+        
     }
 }

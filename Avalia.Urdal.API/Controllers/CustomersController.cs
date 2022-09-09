@@ -95,37 +95,6 @@ namespace Avalia.Urdal.API.Controllers
             return addressString;
         }
 
-        [HttpGet]
-        [Route("get_customers_with_default_address")]
-        public async Task<IEnumerable<Customer>> GetCustomersWithDefaultAddress()
-        {
-            var allCustomers = await _dBRepository.GetMultiple(x => x.IsActive == true && (x.IsPrivateCustomer == true || x.IsCustomer == true));
-            var allCustomerAddresses = await _customerAddressRepository.GetAll();
-            foreach(var customer in allCustomers)
-            {
-                if (string.IsNullOrEmpty(customer.Address))
-                {
-                    var customerAddresses = allCustomerAddresses.Where(x => x.Customer_Id == customer.Id);
-                    if (customerAddresses != null && customerAddresses.Count() > 0)
-                    {
-                        var defaultAddress = customerAddresses.FirstOrDefault(x => x.IsDefault != null && (bool)x.IsDefault);
-                        if (defaultAddress == null)
-                        {
-                            defaultAddress = customerAddresses.FirstOrDefault();
-                        }
-                        if (defaultAddress != null)
-                        {
-                            customer.Address = defaultAddress.Address1;
-                            customer.City = defaultAddress.City;
-                            customer.PostCode = defaultAddress.PostCode;
-                        }
-                    }
-                }
-            }
-            return allCustomers;
-        }
-
-
         [HttpGet("{id}")]
         public async Task<ActionResult<Customer>> Get(
             [FromServices] ISharePointFolderServices sharePointFolderServices,

@@ -89,7 +89,7 @@ namespace Avalia.Urdal.API.Services
                     return null;
                 }
             }
-            catch (Exception ex)
+            catch
             {
                 return null;
             }

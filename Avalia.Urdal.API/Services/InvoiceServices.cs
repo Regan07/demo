@@ -194,7 +194,7 @@ namespace Avalia.Urdal.API.Services
 
                 if (order.Contact_Id != null)
                 {
-                    var contactObj = await _contactsRepository.GetById((int)order.Contact_Id);
+                    var contactObj = await _contactsRepository.GetById(order.Contact_Id ?? 0);
                     if (contactObj != null)
                     {
                         invoice.Your_Contact = $"{contactObj.FirstName} {contactObj.LastName}";
@@ -535,7 +535,7 @@ namespace Avalia.Urdal.API.Services
 
                 if (customerObj.Company_Id != null && customerObj.Company_Id != 0)
                 {
-                    customerObj = await _companyRepository.GetById((int)customerObj.Company_Id);
+                    customerObj = await _companyRepository.GetById(customerObj.Company_Id ?? 0);
                 }
                 if (customerObj == null)
                 {
@@ -567,7 +567,7 @@ namespace Avalia.Urdal.API.Services
 
             if (order.Contact_Id != null)
             {
-                var contactObj = await _contactsRepository.GetById((int)order.Contact_Id);
+                var contactObj = await _contactsRepository.GetById(order.Contact_Id ?? 0);
                 if (contactObj != null)
                 {
                     invoice.Your_Contact = $"{contactObj.FirstName} {contactObj.LastName}";
@@ -616,7 +616,7 @@ namespace Avalia.Urdal.API.Services
             invoiceItem.Vat = 25;
             var stkUnitId = _configuration.GetValue<int>("Stk_Unit_Id");
             invoiceItem.Unit_Id = stkUnitId;
-            var unitObj = await _unitsRepository.GetById((int)invoiceItem.Unit_Id);
+            var unitObj = await _unitsRepository.GetById(invoiceItem.Unit_Id ?? 0);
             if (unitObj != null)
             {
                 invoiceItem.ProductUnitName = unitObj.Name;

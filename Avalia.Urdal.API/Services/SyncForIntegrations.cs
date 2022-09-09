@@ -110,7 +110,7 @@ namespace Avalia.Urdal.API.Services
                     var newContactObj = await _uniMicroServices.SyncCustomer(customer);
                     if (newContactObj != null)
                     {
-                        customer.UniMicro_Id = newContactObj.Info.ID;
+                        customer.UniMicro_Id = newContactObj.ID;
                     }
                 }
 
@@ -489,7 +489,7 @@ namespace Avalia.Urdal.API.Services
                 await _powerOfficeServices.DeleteProduct(product);
             }
 
-            if (_enabledIntegrations.Contains(Integrations.POWEROFFICE))
+            if (_enabledIntegrations.Contains(Integrations.UNIMICRO))
             {
                 _uniMicroServices.DeleteProduct(product);
             }
@@ -513,7 +513,7 @@ namespace Avalia.Urdal.API.Services
                 await _powerOfficeServices.DeleteProducts(products);
             }
 
-            if (_enabledIntegrations.Contains(Integrations.POWEROFFICE))
+            if (_enabledIntegrations.Contains(Integrations.UNIMICRO))
             {
                 foreach (var product in products)
                 {
