@@ -263,8 +263,6 @@ namespace Avalia.Urdal.API.Services
                     uniMicroProduct.Unit = unitObj.Name;
                 }
             }
-            
-
 
             return uniMicroProduct;
         }

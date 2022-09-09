@@ -64,7 +64,8 @@ namespace Avalia.Urdal.API.Services
             {
                 order.CustomerId = offerObj.Customer_Id ?? 0;
             }
-
+            order.Created_On = DateTime.Now;
+            order.Created_By = _authServices.GetUserId();
             order.Your_Reference = offerObj.Your_Reference;
             order.Description = offerObj.Description;
             order.OfferId = offerObj.Id;
@@ -75,8 +76,6 @@ namespace Avalia.Urdal.API.Services
             order = await _sharePointFolderServices.SyncOrderFolder(order); 
 
             order = await _ordersRepository.Add(order);
-
-
 
             //need to copy the orderproducts && orderoverviews
             var offerProducts = await _offerProductsRepository.GetMultiple(x => x.OrderId == offerId);
