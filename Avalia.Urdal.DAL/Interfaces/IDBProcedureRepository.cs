@@ -29,6 +29,7 @@ namespace Avalia.Urdal.DAL.Interfaces
         decimal GetTotalHoursBetweenDates(DynamicParameters parameters);
         List<UniMicroReportViewModel> GetExternalReportViewModels();
 
+        List<CustomerPaginationModel> PaginateCustomers(DynamicParameters parameters);
         List<EquipmentPaginationModel> PaginateEquipments(DynamicParameters parameters);
         List<EquipmentPaginationModel> PaginateCustomerEquipments(DynamicParameters parameters);
 

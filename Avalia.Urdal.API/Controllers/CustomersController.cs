@@ -16,6 +16,9 @@ using Avalia.Urdal.API.Services.Customers;
 using Avalia.Urdal.API.Helpers;
 using System.IO;
 using System.Net.Http.Headers;
+using Avalia.Urdal.DAL;
+using Avalia.Urdal.DTO;
+using Dapper;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -268,6 +271,52 @@ namespace Avalia.Urdal.API.Controllers
                 return NotFound();
             }
         }
+
+        [HttpPost]
+        [Route("paginate_filter")]
+        public ActionResult<PaginationResponse<CustomerPaginationModel>> PaginateAndFilter(
+         [FromServices] IDBProcedureRepository dBProcedureRepository,
+         CustomerPaginationRequest paginationRequest)
+        {
+            string searchTerm = string.Empty;
+            int sortOrder = 0;//0 - ASC , 1 - DESC
+            if (paginationRequest.descending)
+            {
+                sortOrder = 1;
+            }
+
+            int start = paginationRequest.page;
+            int length = paginationRequest.rowsPerPage;
+
+            if (!string.IsNullOrEmpty(paginationRequest.search))
+            {
+                searchTerm = paginationRequest.search;
+            }
+
+            PaginationResponse<CustomerPaginationModel> customerPaginationResult = new PaginationResponse<CustomerPaginationModel>();
+
+            if (length <= 0) length = Int32.MaxValue;
+            if (length == 0) length = 1;//for safety
+
+            int offset = (start * length) - length;
+            if (offset < 0) offset = 0;
+            DynamicParameters parameters = new DynamicParameters();
+
+            parameters.Add("@offset", offset);
+            parameters.Add("@limit", length);
+            parameters.Add("@search", searchTerm);
+
+            parameters.Add("@sortcolumn", paginationRequest.sortBy);
+            parameters.Add("@order", sortOrder);
+
+            parameters.Add("@contacttype", paginationRequest.ContactType);
+            parameters.Add("@status", paginationRequest.Status);
+
+            customerPaginationResult.items = dBProcedureRepository.PaginateCustomers(parameters);
+            customerPaginationResult.total = customerPaginationResult.items != null && customerPaginationResult.items.Count > 0 ? (int)customerPaginationResult.items.FirstOrDefault().Total : 0;
+            return customerPaginationResult;
+        }
+
         [HttpPost]
         [Route("sync_to_po")]
         public ActionResult<bool> SyncToPowerOffice()
