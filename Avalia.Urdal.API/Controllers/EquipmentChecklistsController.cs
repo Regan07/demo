@@ -327,12 +327,12 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     //upload to sharepoint
                     var equipmentObj = await equipmentRepository.GetById(obj.Equipment_Id);
-                    var orderObj = await orderRepository.GetById((int)obj.Order_Id);
+                    var orderObj = await orderRepository.GetById(obj.Order_Id ?? 0);
 
                     if (equipmentObj != null && orderObj != null)
                     {
                         string filename = $"{orderObj.Number}-{DateTime.Now.ToString("dd.MM.yyyy HH:mm")}";
-                        var userObj = await userRepository.GetById((int)obj.Updated_By);
+                        var userObj = await userRepository.GetById(obj.Updated_By ?? 0);
 
                         //add to orderoverview
                         var drainFillObj = await _drainFillRepository.GetSingle(x => x.ChecklistId == newObj.Id);

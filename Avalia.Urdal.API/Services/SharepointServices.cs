@@ -1471,7 +1471,7 @@ namespace Avalia.Urdal.API.Services
                             sharePointField.Name = Field_Editor;
                         }
                         sharePointField.Title = field.Title;
-                        sharePointField.Type = (int)field.FieldTypeKind;
+                        sharePointField.Type = field.FieldTypeKind ?? 0;
                         if (getLookupValues)
                         {
                             if (field.FieldTypeKind == FieldType.User)

@@ -73,7 +73,7 @@ namespace Avalia.Urdal.API.Controllers
                         equipmentForRentalObj.ProductInsuranceRate = productObj.InsuranceRate ?? 0;
 
                         var priceWithInsurance = equipmentForRentalObj.ProductSalePrice + ((equipmentForRentalObj.ProductSalePrice * (float)equipmentForRentalObj.ProductInsuranceRate) / 100);
-                        var taxObj = await _productTaxRepository.GetById((int)productObj.ProductTax_Id);
+                        var taxObj = await _productTaxRepository.GetById(productObj.ProductTax_Id ?? 0);
                         float Vat = 25;
                         if (taxObj != null)
                         {
@@ -157,7 +157,7 @@ namespace Avalia.Urdal.API.Controllers
 
                 EquipmentViewWithBuilding model = new EquipmentViewWithBuilding();
                 model = _mapper.Map<EquipmentViewWithBuilding>(obj);
-                var building = await _buildingRepository.GetById((int)model.Building_Id);
+                var building = await _buildingRepository.GetById(model.Building_Id ?? 0);
                 model.Building = building;
 
                
@@ -178,7 +178,7 @@ namespace Avalia.Urdal.API.Controllers
 
                 if (model.UpdatedBy != null && model.UpdatedBy > 0)
                 {
-                    model.UpdatedByUser = await userRepository.GetById((int)model.UpdatedBy);
+                    model.UpdatedByUser = await userRepository.GetById(model.UpdatedBy ?? 0);
                 }
 
                 return model;
@@ -451,7 +451,7 @@ namespace Avalia.Urdal.API.Controllers
 
             if (model.UpdatedBy != null && model.UpdatedBy > 0)
             {
-                model.UpdatedByUser = await userRepository.GetById((int)model.UpdatedBy);
+                model.UpdatedByUser = await userRepository.GetById(model.UpdatedBy ?? 0);
             }
 
             return model;
@@ -667,7 +667,7 @@ namespace Avalia.Urdal.API.Controllers
 
                 if (model.UpdatedBy != null && model.UpdatedBy > 0)
                 {
-                    model.UpdatedByUser = await userRepository.GetById((int)model.UpdatedBy);
+                    model.UpdatedByUser = await userRepository.GetById(model.UpdatedBy ?? 0);
                 }
 
                 return model;

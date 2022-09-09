@@ -113,7 +113,7 @@ namespace Avalia.Urdal.API.Services
 
                 if (sheetObj.ModifiedBy != null)
                 {
-                    wrapper.ModifiedBy = await _userManipulations.GetById((int)sheetObj.ModifiedBy);
+                    wrapper.ModifiedBy = await _userManipulations.GetById(sheetObj.ModifiedBy ?? 0);
                 }
 
                 var warehouseObj = await _warehouseManipulations.GetById(sheetObj.WarehouseId);

@@ -82,6 +82,7 @@ namespace Avalia.Urdal.API.Models
         public bool IsPrivate { get; set; }
         public UniMicroCustomerInfoModel Info { get; set; }
         public string ReminderEmailAddress { get; set; }
+        public string WebUrl { get; set; }
     }
 
     public class UniMicroCustomerInfoModel 
@@ -92,6 +93,7 @@ namespace Avalia.Urdal.API.Models
         public UniMicroAddressModel ShippingAddress { get; set; }
         public UniMicroPhoneModel DefaultPhone { get; set; }
         public UniMicroEmailModel DefaultEmail { get; set; }
+        public List<UniMicroContactModel> Contacts { get; set; }
     }
 
     public class UniMicroAddressModel
@@ -163,13 +165,14 @@ namespace Avalia.Urdal.API.Models
     {
         public int ID { get; set; }
         public int InfoID { get; set; }
-        public int StatusCode { get; set; }
+        public int? StatusCode { get; set; }
         public string Comment { get; set; }
         public string Role { get; set; }
         public bool Deleted { get; set; }
-        public bool UpdatedBy { get; set; }
-        public bool CreatedAt { get; set; }
-        public bool CreatedBy { get; set; }
+        public string UpdatedBy { get; set; }
+        public string CreatedAt { get; set; }
+        public string CreatedBy { get; set; }
+        public UniMicroContactInfoModel Info { get; set; }
     }
 
     public class UniMicroContactInfoModel

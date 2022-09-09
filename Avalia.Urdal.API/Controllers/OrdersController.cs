@@ -579,7 +579,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 if (customerObj.Company_Id != null && customerObj.Company_Id != 0)
                 {
-                    customerObj = await _customerRepository.GetById((int)customerObj.Company_Id);
+                    customerObj = await _customerRepository.GetById(customerObj.Company_Id ?? 0);
                 }
             }
             return customerObj;
@@ -690,7 +690,7 @@ namespace Avalia.Urdal.API.Controllers
 
             if (isorderfromproject && obj.Project_Id != null && obj.Project_Id > 0)
             {
-                var projectObj = await _projectRepository.GetById((int)obj.Project_Id);
+                var projectObj = await _projectRepository.GetById(obj.Project_Id ?? 0);
                 if (projectObj != null)
                 {
                     obj.HoursEstimation = projectObj.HoursEstimation;
@@ -1972,7 +1972,7 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         // send mail to project leader
                         var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
-                        var projectLeader = await _usersRepository.GetById((int)newOrderObj.ProjectLead_Id);
+                        var projectLeader = await _usersRepository.GetById(newOrderObj.ProjectLead_Id ?? 0);
                         if (projectLeader != null && !string.IsNullOrEmpty(projectLeader.Email))
                         {
                             var subject = $"Order status updated";

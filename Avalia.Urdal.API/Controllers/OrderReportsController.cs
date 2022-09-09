@@ -117,7 +117,7 @@ namespace Avalia.Urdal.API.Controllers
                     Customer invoiceTo = null;
                     if(customerObj.Company_Id != null && customerObj.Company_Id != 0)
                     {
-                        invoiceTo = await _customersRepository.GetById((int)customerObj.Company_Id);
+                        invoiceTo = await _customersRepository.GetById(customerObj.Company_Id ?? 0);
                     }
                     else
                     {
@@ -144,7 +144,7 @@ namespace Avalia.Urdal.API.Controllers
 
                 if(orderObj.ProjectLead_Id != null)
                 {
-                    var projectlead = await _usersRepository.GetById((int)orderObj.ProjectLead_Id);
+                    var projectlead = await _usersRepository.GetById(orderObj.ProjectLead_Id ?? 0);
                     if(projectlead != null)
                     {
                         reportInfo.ProjectLeader = projectlead;
@@ -153,13 +153,13 @@ namespace Avalia.Urdal.API.Controllers
 
                 if (orderObj.UserWhoChangedToControlled != null)
                 {
-                    var UserWhoChangedToControlled = await _usersRepository.GetById((int)orderObj.UserWhoChangedToControlled);
+                    var UserWhoChangedToControlled = await _usersRepository.GetById(orderObj.UserWhoChangedToControlled ?? 0);
                     if (UserWhoChangedToControlled != null)
                     {
                         reportInfo.UserWhoChangedToControlled = UserWhoChangedToControlled;
                     }
                 }
-                var contactObj = await _contactsRepository.GetById((int)orderObj.Contact_Id);
+                var contactObj = await _contactsRepository.GetById(orderObj.Contact_Id ?? 0);
                 if(contactObj != null)
                 {
                     reportInfo.Contact = contactObj;
@@ -174,7 +174,7 @@ namespace Avalia.Urdal.API.Controllers
                     reportInfo.Order_Buildings = orderBuildings.ToList();
                 }
 
-                var orderType = await _orderTypesRepository.GetById((int)orderObj.Type_Id);
+                var orderType = await _orderTypesRepository.GetById(orderObj.Type_Id ?? 0);
                 if(orderType != null)
                 {
                     reportInfo.Order_Type = orderType;

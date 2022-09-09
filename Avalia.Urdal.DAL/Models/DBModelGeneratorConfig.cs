@@ -653,11 +653,10 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Id { get; set; }
         public virtual string ClientId { get; set; }
         public virtual string ClientSecret { get; set; }
-        public virtual string APIUrl { get; set; }
-        public virtual string IdToken { get; set; }
         public virtual string AccessToken { get; set; }
         public virtual string RefreshToken { get; set; }
         public virtual DateTime? ExpiresIn { get; set; }
+        public virtual string LoggedUserName { get; set; }
     }
 
     /// <summary>
@@ -1049,6 +1048,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Tripletex_Id { get; set; }
         public virtual string Tripletex_Url { get; set; }
         public virtual string PowerOffice_Id { get; set; }
+        public virtual int UniMicro_Id { get; set; }
+
     }
 
     /// <summary>

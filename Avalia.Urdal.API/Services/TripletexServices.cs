@@ -1191,7 +1191,7 @@ namespace Avalia.Urdal.API.Services
             tripletexProduct.ean = product.Barcode;
             //tripletexProduct.isStockItem = product.StockItem ?? false;
             string unit = string.Empty;
-            var unitObj = await _productUnitsRepository.GetById((int)product.UnitId);
+            var unitObj = await _productUnitsRepository.GetById(product.UnitId ?? 0);
             if (unitObj != null)
             {
                 unit = unitObj.Name;
@@ -1245,7 +1245,7 @@ namespace Avalia.Urdal.API.Services
 
             if (product.Supplier_Id != null)
             {
-                var supplierObj = await _customerRepository.GetById((int)product.Supplier_Id);
+                var supplierObj = await _customerRepository.GetById(product.Supplier_Id ?? 0);
                 int supplierTripletexId = 0;
                 if (supplierObj != null && !string.IsNullOrEmpty(supplierObj.Tripletex_Id) && int.TryParse(supplierObj.Tripletex_Id, out supplierTripletexId))
                 {
@@ -1972,19 +1972,22 @@ namespace Avalia.Urdal.API.Services
             }
             else if (invoice.Type == Constants.INVOICE_TYPE_CREDITNOTE)
             {
-                var respectiveInvoiceObj = await _invoicesRepository.GetById((int)invoice.Invoice_Ref);
-                if (respectiveInvoiceObj != null)
+                if (invoice.Invoice_Ref != null)
                 {
-                    string date = invoice.Invoice_Date.Value.ToString(_tripletexDateFormat);
-                    string url = $"{tripletexConfiguration.Api_Url}/invoice/{respectiveInvoiceObj.Tripletex_Id}/:createCreditNote?date={date}";
-                    string response = MakePOSTORPUTRequest(url, _sessionToken, null, true);
-                    var tripleTexResponseObj = JsonConvert.DeserializeObject<TripletexResponse<TripletexInvoice>>(response);
-                    if (tripleTexResponseObj != null && tripleTexResponseObj.value != null)
+                    var respectiveInvoiceObj = await _invoicesRepository.GetById(invoice.Invoice_Ref ?? 0);
+                    if (respectiveInvoiceObj != null)
                     {
-                        var tripletexInvoiceObj = tripleTexResponseObj.value;
-                        invoice.Tripletex_Id = tripletexInvoiceObj.id.ToString();
-                        invoice.Tripletex_Url = tripletexInvoiceObj.url;
-                        return await _invoicesRepository.Update(invoice);
+                        string date = invoice.Invoice_Date.Value.ToString(_tripletexDateFormat);
+                        string url = $"{tripletexConfiguration.Api_Url}/invoice/{respectiveInvoiceObj.Tripletex_Id}/:createCreditNote?date={date}";
+                        string response = MakePOSTORPUTRequest(url, _sessionToken, null, true);
+                        var tripleTexResponseObj = JsonConvert.DeserializeObject<TripletexResponse<TripletexInvoice>>(response);
+                        if (tripleTexResponseObj != null && tripleTexResponseObj.value != null)
+                        {
+                            var tripletexInvoiceObj = tripleTexResponseObj.value;
+                            invoice.Tripletex_Id = tripletexInvoiceObj.id.ToString();
+                            invoice.Tripletex_Url = tripletexInvoiceObj.url;
+                            return await _invoicesRepository.Update(invoice);
+                        }
                     }
                 }
             }

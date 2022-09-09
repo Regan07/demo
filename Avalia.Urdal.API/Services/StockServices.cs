@@ -1835,7 +1835,7 @@ namespace Avalia.Urdal.API.Services
 
                 if (fromLocationId != null)
                 {
-                    var fromLocationObj = await _warehouseLocationsManipulations.GetById((int)fromLocationId);
+                    var fromLocationObj = await _warehouseLocationsManipulations.GetById(fromLocationId ?? 0);
                     if (fromLocationObj != null)
                     {
                         stock.FromLocationName = fromLocationObj.Name;
@@ -1907,7 +1907,7 @@ namespace Avalia.Urdal.API.Services
 
                 if (fromLocationId != null)
                 {
-                    var fromLocationObj = await _warehouseLocationsManipulations.GetById((int)fromLocationId);
+                    var fromLocationObj = await _warehouseLocationsManipulations.GetById(fromLocationId ?? 0);
                     if (fromLocationObj != null)
                     {
                         stock.FromLocationName = fromLocationObj.Name;
