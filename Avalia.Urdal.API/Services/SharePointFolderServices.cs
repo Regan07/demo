@@ -314,7 +314,7 @@ namespace Avalia.Urdal.API.Services
                             string contactName = string.Empty;
                             if (obj.Contact_Id != null && obj.Contact_Id > 0)
                             {
-                                var contactObj = await _contactRepository.GetById((int)obj.Contact_Id);
+                                var contactObj = await _contactRepository.GetById(obj.Contact_Id ?? 0);
                                 if (contactObj != null)
                                 {
                                     contactName = $"{contactObj.FirstName} {contactObj.LastName}";
@@ -365,7 +365,7 @@ namespace Avalia.Urdal.API.Services
 
                             if (obj.Project_Id != null && obj.Project_Id > 0)
                             {
-                                var projectObj = await _projectsRepo.GetById((int)obj.Project_Id);
+                                var projectObj = await _projectsRepo.GetById(obj.Project_Id ?? 0);
                                 if (projectObj != null)
                                 {
                                     // Project Number 
@@ -413,7 +413,7 @@ namespace Avalia.Urdal.API.Services
                                     string fabricateName = string.Empty;
                                     if (equipmentObj.Fabricate_Id != null && equipmentObj.Fabricate_Id > 0)
                                     {
-                                        var fabriicateObj = await _equipmentFabricateRepository.GetById((int)equipmentObj.Fabricate_Id);
+                                        var fabriicateObj = await _equipmentFabricateRepository.GetById(equipmentObj.Fabricate_Id ?? 0);
                                         if (fabriicateObj != null)
                                         {
                                             fabricateName = fabriicateObj.Name;
@@ -425,7 +425,7 @@ namespace Avalia.Urdal.API.Services
                                     string modelName = string.Empty;
                                     if (equipmentObj.Model_Id != null && equipmentObj.Model_Id > 0)
                                     {
-                                        var modelObj = await _equipmentModelRepository.GetById((int)equipmentObj.Model_Id);
+                                        var modelObj = await _equipmentModelRepository.GetById(equipmentObj.Model_Id ?? 0);
                                         if (modelObj != null)
                                         {
                                             modelName = modelObj.Name;
@@ -928,7 +928,7 @@ namespace Avalia.Urdal.API.Services
                     }
                     if (obj.Model_Id != null)
                     {
-                        var modelObj = await _equipmentModelRepository.GetById((int)obj.Model_Id);
+                        var modelObj = await _equipmentModelRepository.GetById(obj.Model_Id ?? 0);
                         if (modelObj != null)
                         {
                             name = name + "-" + modelObj.Name;

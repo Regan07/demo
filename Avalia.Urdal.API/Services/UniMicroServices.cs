@@ -301,10 +301,13 @@ namespace Avalia.Urdal.API.Services
 
             if(product.UnitId != null)
             {
-                var unitObj = await _productUnitsRepository.GetById((int)product.UnitId);
-                if(unitObj != null)
+                if (product.UnitId != null)
                 {
-                    uniMicroProduct.Unit = unitObj.Name;
+                    var unitObj = await _productUnitsRepository.GetById(product.UnitId ?? 0);
+                    if(unitObj != null)
+                    {
+                        uniMicroProduct.Unit = unitObj.Name;
+                    }
                 }
             }
             

@@ -141,7 +141,7 @@ namespace Avalia.Urdal.API.Controllers
 
             if (obj.TaskStatusId != null && obj.TaskStatusId > 0)
             {
-                var taskStatusObj = await _toDoStatusRepo.GetById((int)obj.TaskStatusId);
+                var taskStatusObj = await _toDoStatusRepo.GetById(obj.TaskStatusId ?? 0);
                 if (taskStatusObj != null && taskStatusObj.IsClosed == true)
                 {
                     obj.CompleteDate = DateTime.Now;
@@ -195,7 +195,7 @@ namespace Avalia.Urdal.API.Controllers
                         : (obj.TaskStatusId != _exitData.TaskStatusId ? true : false);
                     if (sendClosedNotification)
                     {
-                        var taskStatusObj = await _toDoStatusRepo.GetById((int)obj.TaskStatusId);
+                        var taskStatusObj = await _toDoStatusRepo.GetById(obj.TaskStatusId ?? 0);
                         if (taskStatusObj != null && taskStatusObj.IsClosed == true)
                         {
                             obj.CompleteDate = DateTime.Now;

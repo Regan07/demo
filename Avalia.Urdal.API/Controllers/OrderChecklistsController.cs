@@ -451,7 +451,7 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         string filename = $"{orderObj.Number}-{DateTime.Now.ToString("dd.MM.yyyyHH:mm")}";
 
-                        var userObj = await userRepository.GetById((int)obj.Updated_By);
+                        var userObj = await userRepository.GetById(obj.Updated_By ?? 0);
                         if (userObj != null)
                         {
                             filename = filename + "-" + userObj.Initial ?? string.Empty;

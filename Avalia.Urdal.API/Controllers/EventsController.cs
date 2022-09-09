@@ -264,7 +264,7 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     if (notificationObj.SendReminderToResponsible != null && (bool)notificationObj.SendReminderToResponsible && (newObj.Responsible != null || newObj.Responsible != 0))
                     {
-                        var userObj = await userRepository.GetById((int)newObj.Responsible);
+                        var userObj = await userRepository.GetById(newObj.Responsible ?? 0);
                         if (userObj != null && !string.IsNullOrEmpty(userObj.Email))
                         {
                             var subject = "New Event Registered";
