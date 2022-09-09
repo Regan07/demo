@@ -404,7 +404,7 @@ namespace Avalia.Urdal.API.Services
                     orderOverview.Supplier_InvoiceNumber = orderProduct.Supplier_InvoiceNumber;
                     orderOverview.Supplier_InvoiceId = orderProduct.Supplier_InvoiceId;
                     orderOverview.Entry_Type = Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT;
-                    var productObj = await _productsRepository.GetById((int)orderProduct.ProductId);
+                    var productObj = await _productsRepository.GetById(orderProduct.ProductId ?? 0);
                     //decimal productTax = 0;
                     if (productObj != null)
                     {
@@ -415,7 +415,7 @@ namespace Avalia.Urdal.API.Services
 
                        // productTax = productObj.Tax ?? 0;
 
-                        var unitObj = await _unitsRepository.GetById((int)productObj.UnitId);
+                        var unitObj = await _unitsRepository.GetById(productObj.UnitId ?? 0);
                         if (unitObj != null)
                         {
                             orderOverview.Unit_Id = unitObj.Id;
