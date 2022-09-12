@@ -111,20 +111,20 @@ namespace Avalia.Urdal.API.Controllers
         private void UpdateDefaultListItem(OrderType obj)
         {
 
-            if ((obj.IsDefault != null && (bool)obj.IsDefault) || (obj.IsServiceType != null && (bool)obj.IsServiceType))
+            if (obj.IsDefault == true) //  || obj.IsServiceType == true
             {
-                var allRecords = _commonManipulations.GetMultiple(x => x.Id != obj.Id && ((x.IsDefault != null && (bool)x.IsDefault) || (obj.IsServiceType != null && (bool)obj.IsServiceType)));
+                var allRecords = _commonManipulations.GetMultiple(x => x.Id != obj.Id && x.IsDefault == true); //  || obj.IsServiceType == true
                 foreach (var item in allRecords)
                 {
                     var param = new Dictionary<string, object>();
-                    if (obj.IsDefault != null && (bool)obj.IsDefault)
+                    if (obj.IsDefault == true)
                     {
                         param.Add(nameof(item.IsDefault).ToLower(), false);
                     }
-                    if (obj.IsServiceType != null && (bool)obj.IsServiceType)
+                    /*if (obj.IsServiceType != null && (bool)obj.IsServiceType)
                     {
                         param.Add(nameof(item.IsServiceType).ToLower(), false);
-                    }
+                    }*/
                     _commonManipulations.Update(item, param);
                 }
             }

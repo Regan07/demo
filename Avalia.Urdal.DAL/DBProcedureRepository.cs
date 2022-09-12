@@ -105,6 +105,11 @@ namespace Avalia.Urdal.DAL
             return _con.Query<UniMicroReportViewModel>("P_GetExternalReports", null, commandType: CommandType.StoredProcedure).ToList();
         }
 
+        public List<CustomerPaginationModel> PaginateCustomers(DynamicParameters parameters)
+        {
+            return _con.Query<CustomerPaginationModel>("P_PaginateCustomers", parameters, commandType: CommandType.StoredProcedure).ToList();
+        }
+
         public List<EquipmentPaginationModel> PaginateEquipments(DynamicParameters parameters)
         {
             return _con.Query<EquipmentPaginationModel>("P_PaginateEquipments", parameters, commandType: CommandType.StoredProcedure).ToList();
