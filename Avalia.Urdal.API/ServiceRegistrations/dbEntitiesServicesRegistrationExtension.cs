@@ -39,6 +39,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IDBRepository<SharePointCredential>, DBRepository<SharePointCredential>>();
             services.AddScoped<IPDOData<SharePointCredential>, PDOData<SharePointCredential>>();
 
+            services.AddScoped<IDBRepository<InternalEquipment>, DBRepository<InternalEquipment>>();
+            services.AddScoped<IPDOData<InternalEquipment>, PDOData<InternalEquipment>>();
+
             services.AddScoped<IDBRepository<DAL.Models.Contact>, DBRepository<DAL.Models.Contact>>();
             services.AddScoped<IPDOData<DAL.Models.Contact>, PDOData<DAL.Models.Contact>>();
 
