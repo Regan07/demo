@@ -1,0 +1,3 @@
+﻿Alter table SharePointSetting
+Add
+	InternalEquipment_Base_Folder_Id varchar(250)

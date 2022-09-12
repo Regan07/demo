@@ -284,6 +284,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string FacilityAddress_Base_Folder { get; set; }
         public virtual string Todo_Base_Folder_Id { get; set; }
         public virtual string Product_Base_Folder_Id { get; set; }
+        public virtual string InternalEquipment_Base_Folder_Id { get; set; }
     }
 
     /// <summary>

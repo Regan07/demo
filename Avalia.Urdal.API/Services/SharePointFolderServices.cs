@@ -23,6 +23,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<EquipmentFabricate> _equipmentFabricateRepository;
         private readonly IDBRepository<OrderEquipment> _orderEquipmentRepository;
         private readonly IDBRepository<Building> _buildingsRepository;
+        private readonly IDBRepository<InternalEquipment> _internalEquipmentRepository;
         private readonly IDBRepository<Order> _ordersRepository;
         private readonly IDBRepository<Equipment> _equipmentRepo;
         private readonly IDBRepository<ChemicalList> _chemicalListRepo;
@@ -46,6 +47,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<CustomerAddress> customerAddressRepository,
             IDBRepository<Contact> contactRepository,
             IDBRepository<EquipmentModel> equipmentModelRepository,
+            IDBRepository<InternalEquipment> internalEquipmentRepository,
             IDBRepository<EquipmentFabricate> equipmentFabricateRepository,
             IDBRepository<OrderEquipment> orderEquipmentRepository,
             IDBRepository<Building> buildingsRepository,
@@ -70,6 +72,7 @@ namespace Avalia.Urdal.API.Services
 
             _customerRepository = customerRepository;
             _customerAddressRepository = customerAddressRepository;
+            _internalEquipmentRepository = internalEquipmentRepository;
             _contactRepository = contactRepository;
             _equipmentModelRepository = equipmentModelRepository;
             _equipmentFabricateRepository = equipmentFabricateRepository;
@@ -240,6 +243,17 @@ namespace Avalia.Urdal.API.Services
                         {
                             obj = SyncSupplierOrderFolder(obj);
                             _warehouseOrderRepository.Update(obj);
+                            folderId = obj.SharePoint_Id;
+                        }
+                    }
+                    break;
+                case 15: //Internal Equipment
+                    {
+                        var obj = _internalEquipmentRepository.GetById(recordId);
+                        if (obj != null)
+                        {
+                            obj = SyncInternalEquipmentFolder(obj);
+                            _internalEquipmentRepository.Update(obj);
                             folderId = obj.SharePoint_Id;
                         }
                     }
@@ -509,6 +523,12 @@ namespace Avalia.Urdal.API.Services
                 case 14: //SupplierOrder
                     {
                         var obj = _warehouseOrderRepository.GetById(recordId);
+                        if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
+                    }
+                    break;
+                case 15: //Internal Equipment
+                    {
+                        var obj = _internalEquipmentRepository.GetById(recordId);
                         if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
                     }
                     break;
@@ -947,6 +967,48 @@ namespace Avalia.Urdal.API.Services
             return obj;
         }
 
+        public InternalEquipment SyncInternalEquipmentFolder(InternalEquipment obj)
+        {
+            if (!string.IsNullOrEmpty(obj.SharePoint_Id))
+            {
+                var folderObj = _sharePointGraphServices.GetFolder(obj.SharePoint_Id);
+                if (folderObj == null)
+                {
+                    obj.SharePoint_Id = null;
+                }
+            }
+            if (string.IsNullOrEmpty(obj.SharePoint_Id))
+            {
+                string name = obj.Id.ToString();
+                if (obj.Number != null)
+                {
+                    name = name + "-" + obj.Number;
+                }
+                if (!string.IsNullOrEmpty(obj.Serial_Number))
+                {
+                    name = name + "-" + obj.Serial_Number;
+                }
+                if (obj.Model_Id != null)
+                {
+                    var modelObj = _equipmentModelRepository.GetSingle(x => x.Id == obj.Model_Id);
+                    if (modelObj != null)
+                    {
+                        name = name + "-" + modelObj.Name;
+                    }
+                }
+
+                var moduleFolderId = getInternalEquipmentBaseFolder();
+                var sPFolder = _sharePointGraphServices.FindOrCreateFolder(moduleFolderId, name);
+                if (sPFolder != null)
+                {
+                    obj.SharePoint_Link = sPFolder.WebUrl;
+                    obj.SharePoint_Id = sPFolder.Id;
+                    _internalEquipmentRepository.Update(obj);
+                }
+            }
+            return obj;
+        }
+
         public Building SyncBuildingFolder(Building obj)
         {
             if (!string.IsNullOrEmpty(obj.SharePoint_Id))
@@ -1259,6 +1321,23 @@ namespace Avalia.Urdal.API.Services
                 }
             }
             var moduleFolderId = setting.Equipment_Base_Folder_Id;
+            return moduleFolderId;
+        }
+
+        private string getInternalEquipmentBaseFolder()
+        {
+            var setting = getSharepointSetting();
+
+            if (string.IsNullOrEmpty(setting.InternalEquipment_Base_Folder_Id))
+            {
+                var sPFolder = _sharePointGraphServices.FindOrCreateFolder(null, _sharePointFolderNames.InternalEquipmentFolder);
+                if (sPFolder != null)
+                {
+                    setting.InternalEquipment_Base_Folder_Id = sPFolder.Id;
+                    _sharePointSettingRepository.Update(setting);
+                }
+            }
+            var moduleFolderId = setting.InternalEquipment_Base_Folder_Id;
             return moduleFolderId;
         }
 
