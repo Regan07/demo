@@ -757,6 +757,23 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? Planned_Visit { get; set; }
         public virtual int? ServiceInterval { get; set; }
         public virtual DateTime? Last_visit { get; set; }
+        public virtual float? ExpectedCost { get; set; }
+        public virtual float? ExpectedSale { get; set; }
+        public virtual float? ExpectedEarning { get; set; }
+        public virtual double? HoursEstimation { get; set; }
+        public virtual bool NotifyWhenHoursReach { get; set; }
+        public virtual decimal? HoursNotifyPercentage { get; set; }
+        public virtual double? SumEstimation { get; set; }
+        public virtual decimal? SumNotifyPercentage { get; set; }
+        public virtual bool NotifyWhenSumReach { get; set; }
+        public virtual decimal? Products_Earning_Percentage { get; set; }
+        public virtual decimal? Hours_Earning_Percentage { get; set; }
+        public virtual decimal? Hours_Discount { get; set; }
+        public virtual decimal? Products_Discount { get; set; }
+        public virtual float? HourCostPrice { get; set; }
+        public virtual float? HourSalePrice { get; set; }
+        public virtual int? RoundTrip_Km { get; set; }
+        public virtual bool IsHourlyBased { get; set; }
     }
 
     /// <summary>

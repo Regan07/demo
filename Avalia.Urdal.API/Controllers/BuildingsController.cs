@@ -267,12 +267,12 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPut("{id}")]
         public ActionResult<Building> Put(
             [FromServices] ISharePointFolderServices sharePointFolderServices,
-            int id, [FromBody] Dictionary<string, object> parameters)
+            int id, [FromBody] Building model)
         {
             var obj = _dBRepository.GetSingle(x => x.Id == id);
             if (obj != null)
             {
-                var newObj = _dBRepository.Update(obj, parameters);
+                var newObj = _dBRepository.Update(model);
                 newObj = sharePointFolderServices.SyncBuildingFolder(newObj);
                 return newObj;
             }
