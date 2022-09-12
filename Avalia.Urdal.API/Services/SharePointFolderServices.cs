@@ -901,42 +901,39 @@ namespace Avalia.Urdal.API.Services
 
         public Equipment SyncEquipmentFolder(Equipment obj)
         {
-            if (obj.Building_Id != null)
+            if (!string.IsNullOrEmpty(obj.SharePoint_Id))
             {
-                if (!string.IsNullOrEmpty(obj.SharePoint_Id))
+                var folderObj = _sharePointGraphServices.GetFolder(obj.SharePoint_Id);
+                if (folderObj == null)
                 {
-                    var folderObj = _sharePointGraphServices.GetFolder(obj.SharePoint_Id);
-                    if (folderObj == null)
+                    obj.SharePoint_Id = null;
+                }
+            }
+            if (string.IsNullOrEmpty(obj.SharePoint_Id))
+            {
+                string name = obj.Id.ToString();
+                if (obj.Number != null)
+                {
+                    name = name + "-" + obj.Number;
+                }
+                if (!string.IsNullOrEmpty(obj.Serial_Number))
+                {
+                    name = name + "-" + obj.Serial_Number;
+                }
+                if (obj.Model_Id != null)
+                {
+                    var modelObj = _equipmentModelRepository.GetSingle(x => x.Id == obj.Model_Id);
+                    if (modelObj != null)
                     {
-                        obj.SharePoint_Id = null;
+                        name = name + "-" + modelObj.Name;
                     }
                 }
-                if (string.IsNullOrEmpty(obj.SharePoint_Id))
+                var moduleFolderId = getEquipmentBaseFolder();
+                var sPFolder = _sharePointGraphServices.FindOrCreateFolder(moduleFolderId, name);
+                if (sPFolder != null)
                 {
-                    string name = obj.Id.ToString();
-                    if (obj.Number != null)
-                    {
-                        name = name + "-" + obj.Number;
-                    }
-                    if (!string.IsNullOrEmpty(obj.Serial_Number))
-                    {
-                        name = name + "-" + obj.Serial_Number;
-                    }
-                    if (obj.Model_Id != null)
-                    {
-                        var modelObj = _equipmentModelRepository.GetSingle(x => x.Id == obj.Model_Id);
-                        if (modelObj != null)
-                        {
-                            name = name + "-" + modelObj.Name;
-                        }
-                    }
-                    var moduleFolderId = getEquipmentBaseFolder();
-                    var sPFolder = _sharePointGraphServices.FindOrCreateFolder(moduleFolderId, name);
-                    if (sPFolder != null)
-                    {
-                        obj.SharePoint_Link = sPFolder.WebUrl;
-                        obj.SharePoint_Id = sPFolder.Id;
-                    }
+                    obj.SharePoint_Link = sPFolder.WebUrl;
+                    obj.SharePoint_Id = sPFolder.Id;
                 }
             }
 
