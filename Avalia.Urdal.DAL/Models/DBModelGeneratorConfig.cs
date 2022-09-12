@@ -130,6 +130,56 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the InternalEquipment table.
+    /// </summary>
+    [Table("InternalEquipment", Schema = "dbo")]
+    public partial class InternalEquipment
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Number { get; set; }
+        public virtual string Agreement_Number { get; set; }
+        public virtual string Machine { get; set; }
+        public virtual int? Fabricate_Id { get; set; }
+        public virtual int? Model_Id { get; set; }
+        public virtual int? Type_Id { get; set; }
+        public virtual string Serial_Number { get; set; }
+        public virtual int? Checklist_Id { get; set; }
+        public virtual int? Refrigerant_Id { get; set; }
+        public virtual float? Refrigerant_Volume { get; set; }
+        public virtual string Cooling_Performance { get; set; }
+        public virtual string Heat_Performance { get; set; }
+        public virtual string Unit_Placement { get; set; }
+        public virtual string Info { get; set; }
+        public virtual string Comment { get; set; }
+        public virtual string Barcode { get; set; }
+        public virtual DateTime? Warrenty_Due { get; set; }
+        public virtual bool? IsActive { get; set; }
+        public virtual string SharePoint_Id { get; set; }
+        public virtual string SharePoint_Link { get; set; }
+        public virtual float? Hours_Per_Visit { get; set; }
+        public virtual float? GWP { get; set; }
+        public virtual float? CO2 { get; set; }
+        public virtual float? Leak_Check { get; set; }
+        public virtual int? ServiceInterval { get; set; }
+        public virtual int? LeakInterval { get; set; }
+        public virtual bool? IsServiceAgreement { get; set; }
+        public virtual DateTime? LastService { get; set; }
+        public virtual DateTime? NextService { get; set; }
+        public virtual string Model_Details { get; set; }
+        public virtual int? Year { get; set; }
+        public virtual string Swl { get; set; }
+        public virtual int? Responsible_Id { get; set; }
+        public virtual bool? DeactivateNotification { get; set; }
+        public virtual string Location { get; set; }
+        public virtual int? CategoryId { get; set; }
+        public virtual int? UpdatedBy { get; set; }
+        public virtual DateTime? FollowUp { get; set; }
+        public virtual float? HourMeter { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the ToDo table.
     /// </summary>
     [Table("ToDo", Schema = "dbo")]

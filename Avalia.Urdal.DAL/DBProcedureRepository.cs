@@ -115,6 +115,11 @@ namespace Avalia.Urdal.DAL
             return _con.Query<EquipmentPaginationModel>("P_PaginateEquipments", parameters, commandType: CommandType.StoredProcedure).ToList();
         }
 
+        public List<InternalEquipmentPaginationModel> PaginateInternalEquipments(DynamicParameters parameters)
+        {
+            return _con.Query<InternalEquipmentPaginationModel>("P_PaginateInternalEquipments", parameters, commandType: CommandType.StoredProcedure).ToList();
+        }
+
         public List<EquipmentPaginationModel> PaginateCustomerEquipments(DynamicParameters parameters)
         {
             return _con.Query<EquipmentPaginationModel>("P_PaginateCustomerEquipments", parameters, commandType: CommandType.StoredProcedure).ToList();
