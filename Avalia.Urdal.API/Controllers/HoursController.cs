@@ -33,19 +33,35 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<SystemConfiguration> _systemConfigRepository;
         private readonly IDBProcedureRepository _dBProcedureManipulations;
         private readonly IAuthServices _authServices;
-        private readonly IDBRepository<AbsenceType> _absenceTypeRepo; 
+        private readonly IDBRepository<AbsenceType> _absenceTypeRepo;
+        private readonly IDBRepository<User> _usersRepository;
+        private readonly IDBRepository<Permission> _permissionsRepository;
         private readonly ICommonSettingService _commonSettingService;
+
+        private readonly List<string> TimerOthersPermissions = new List<string>
+        {
+            "timer_full_access",
+            "timer_view_hours_others",
+            "timer_approve_hours_others",
+            "timer_deliver_hours_others",
+            "timer_log_hours_others"
+        };
         public HoursController(IDBRepository<Hour> commonManipulations,
              IDBProcedureRepository dBProcedureManipulations,
              IDBRepository<SystemConfiguration> systemConfigRepository,
               IDBRepository<Holiday> holidaysRepository,
-             IAuthServices authServices, IDBRepository<AbsenceType> absenceTypeRepo, ICommonSettingService commonSettingService)
+             IAuthServices authServices, IDBRepository<AbsenceType> absenceTypeRepo,
+             IDBRepository<User> usersRepository,
+             IDBRepository<Permission> permissionsRepository,
+             ICommonSettingService commonSettingService)
         {
             _dBRepository = commonManipulations;
             _dBProcedureManipulations = dBProcedureManipulations;
             _authServices = authServices;
             _systemConfigRepository = systemConfigRepository;
             _absenceTypeRepo = absenceTypeRepo;
+            _usersRepository = usersRepository;
+            _permissionsRepository = permissionsRepository;
             _holidaysRepository = holidaysRepository;
             _commonSettingService = commonSettingService;
         }
@@ -58,7 +74,6 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet("{id}")]
         public ActionResult<HourDetailModel> Get([FromServices] IDBRepository<Order> orderRepo,
-            [FromServices] IDBRepository<User> userRepo,
             int id)
         {
             var obj = _dBRepository.GetSingle(x => x.Id == id);
@@ -86,7 +101,7 @@ namespace Avalia.Urdal.API.Controllers
 
                 var result = JsonConvert.DeserializeObject<HourDetailModel>(JsonConvert.SerializeObject(obj));
 
-                var allUsers = userRepo.GetAll();
+                var allUsers = _usersRepository.GetAll();
 
                 if (result.Order_Id != null && result.Order_Id > 0)
                 {
@@ -219,7 +234,25 @@ namespace Avalia.Urdal.API.Controllers
             
             if (!_authServices.IsAdmin())
             {
-                hours = hours.Where(x => x.User_Id == _authServices.GetUserId() || x.ProjectLead_Id == _authServices.GetUserId()).ToList();
+                /*-Check for the timer module permission for others-*/
+                var user = _usersRepository.GetById(_authServices.GetUserId());
+                List<string> permissions = new List<string>();
+                if (user != null)
+                {
+                    var permissionRecords = _permissionsRepository.GetMultiple(x => x.RoleId == user.Role_Id);
+                    if (permissionRecords != null && permissionRecords.Count > 0)
+                    {
+                        permissions = permissionRecords.Select(x => x.Action).ToList();
+                    }
+                }
+                bool hasPermissionForOthers = permissions.Select(x => x)
+                          .Intersect(TimerOthersPermissions)
+                          .Any();
+                /*--*/
+                if (!hasPermissionForOthers)
+                {
+                    hours = hours.Where(x => x.User_Id == _authServices.GetUserId() || x.ProjectLead_Id == _authServices.GetUserId()).ToList();
+                }
             }
 
             if (splitAbsenceHours)
@@ -342,7 +375,25 @@ namespace Avalia.Urdal.API.Controllers
             
             if (!_authServices.IsAdmin())
             {
-                hours = hours.Where(x => x.User_Id == _authServices.GetUserId() || x.ProjectLead_Id == _authServices.GetUserId()).ToList();
+                /*-Check for the timer module permission for others-*/
+                var user = _usersRepository.GetById(_authServices.GetUserId());
+                List<string> permissions = new List<string>();
+                if (user != null)
+                {
+                    var permissionRecords = _permissionsRepository.GetMultiple(x => x.RoleId == user.Role_Id);
+                    if (permissionRecords != null && permissionRecords.Count > 0)
+                    {
+                        permissions = permissionRecords.Select(x => x.Action).ToList();
+                    }
+                }
+                bool hasPermissionForOthers = permissions.Select(x => x)
+                          .Intersect(TimerOthersPermissions)
+                          .Any();
+                /*--*/
+                if (!hasPermissionForOthers)
+                {
+                    hours = hours.Where(x => x.User_Id == _authServices.GetUserId() || x.ProjectLead_Id == _authServices.GetUserId()).ToList();
+                }
             }
 
             return hours;
