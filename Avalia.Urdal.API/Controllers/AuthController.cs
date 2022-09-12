@@ -230,7 +230,7 @@ namespace Avalia.Urdal.API.Controllers
                         throw new Exception($"Domain '{customerDomain}' is not allowed, please use your organization's domain.");
                     }
 
-                    systemUser = await _systemUsersRepository.GetSingle(x => x.UserName != null && x.UserName.Trim() == login.UserName.Trim());
+                    systemUser = await _systemUsersRepository.GetSingle(x => x.UserName != null && x.UserName.Trim() == sp_user.UserPrincipalName);
                     if (systemUser != null)
                     {
                         listOfDomains = JsonConvert.DeserializeObject<List<string>>(systemUser.Tenants);
