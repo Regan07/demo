@@ -148,18 +148,17 @@ namespace Avalia.Urdal.API.Controllers
         }
 
 
-        /*[HttpPost]
+        [HttpPost]
         [Route("copy_equipments")]
         public ActionResult<bool> CopyEquipments(
             [FromServices] ISharePointFolderServices sharePointFolderServices,
-            [FromServices] IDBRepository<EquipmentProduct> equipmentProductRepository,
             [FromBody] List<int> equipmentIds)
         {
             if (equipmentIds != null && equipmentIds.Count > 0)
             {
                 var allEquipments = _dBRepository.GetAll();
                 var equipments = allEquipments.FindAll(x => equipmentIds.Contains(x.Id));
-                var allEquipmentProducts = equipmentProductRepository.GetAll();
+                // var allEquipmentProducts = equipmentProductRepository.GetAll();
                 var userId = _authServices.GetUserId();
 
                 foreach (var equipment in equipments)
@@ -199,13 +198,13 @@ namespace Avalia.Urdal.API.Controllers
                     }
 
                     //sync to sharepoint
-                    newObj = sharePointFolderServices.SyncEquipmentFolder(newObj);
+                    newObj = sharePointFolderServices.SyncInternalEquipmentFolder(newObj);
                     newObj = _dBRepository.Add(newObj);
 
                     allEquipments.Add(newObj);
 
                     //copy the equipment products 
-                    var equipmentProducts = allEquipmentProducts.FindAll(x => x.Equipment_Id == equipment.Id);
+                    /*var equipmentProducts = allEquipmentProducts.FindAll(x => x.Equipment_Id == equipment.Id);
                     if (equipmentProducts.Count > 0)
                     {
                         foreach (var item in equipmentProducts)
@@ -214,11 +213,11 @@ namespace Avalia.Urdal.API.Controllers
                             item.Equipment_Id = newObj.Id;
                         }
                         equipmentProductRepository.AddMultiple(equipmentProducts);
-                    }
+                    }*/
                 }
             }
             return true;
-        }*/
+        }
 
         [HttpPost]
         [Route("clean_up_sharepoint_folders")]
