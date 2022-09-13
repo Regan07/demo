@@ -50,6 +50,8 @@ namespace Avalia.Urdal.API.Services
             SharePointInitializeModel initModel = new SharePointInitializeModel();
 
             var userId = _authServices.GetUserId();
+            var isSharePointUser = _authServices.IsSharePointUser();
+            var isSharePointUserFromAnotherDomain = _authServices.IsSharePointUserFromAnotherDomain();
 
             var sharePointSetting = await _sharePointSettingRepository.GetSingle(x => x.Id != 0);
             if (sharePointSetting != null)
@@ -63,79 +65,89 @@ namespace Avalia.Urdal.API.Services
                 throw new Exception("No SharePoint Setting is found!");
             }
 
-            var currentUserTokenObj = await _sharePointCredentialsRepository.GetById(userId);
-            if (currentUserTokenObj != null)
+            if(isSharePointUser && !isSharePointUserFromAnotherDomain)
             {
-                var fromPwaStr = _authServices.GetFromPwa();
-                bool fromPwa = false;
-                if (!string.IsNullOrEmpty(fromPwaStr) && bool.TryParse(fromPwaStr, out fromPwa))
-                { }
-
-                bool needToCreateNewToken = false;
-                if (fromPwa)
+                var currentUserTokenObj = await _sharePointCredentialsRepository.GetById(userId);
+                if (currentUserTokenObj != null)
                 {
-                    if (currentUserTokenObj.PWAAccessTokenExpiresAt <= DateTime.Now)
+                    var fromPwaStr = _authServices.GetFromPwa();
+                    bool fromPwa = false;
+                    if (!string.IsNullOrEmpty(fromPwaStr) && bool.TryParse(fromPwaStr, out fromPwa))
+                    { }
+
+                    bool needToCreateNewToken = false;
+                    if (fromPwa)
+                    {
+                        if (currentUserTokenObj.PWAAccessTokenExpiresAt <= DateTime.Now)
+                        {
+                            needToCreateNewToken = true;
+                        }
+                        else
+                        {
+                            initModel._accessToken = currentUserTokenObj.PWAAccessToken;
+                        }
+                    }
+                    else if (currentUserTokenObj.AccessTokenExpiresAt <= DateTime.Now)
                     {
                         needToCreateNewToken = true;
                     }
                     else
                     {
-                        initModel._accessToken = currentUserTokenObj.PWAAccessToken;
+                        initModel._accessToken = currentUserTokenObj.AccessToken;
                     }
-                }
-                else if (currentUserTokenObj.AccessTokenExpiresAt <= DateTime.Now)
-                {
-                    needToCreateNewToken = true;
+                    if (needToCreateNewToken)
+                    {
+                        string clientId = _graphAPIConfiguration.ClientId;
+                        string secretKey = _graphAPIConfiguration.SecretKey;
+                        string callBackUrl = _graphAPIConfiguration.CallbackUrl;
+                        string refreshToken = currentUserTokenObj.RefreshToken;
+                        if (fromPwa)
+                        {
+                            callBackUrl = _graphAPIConfiguration.CallbackUrlPWA;
+                            refreshToken = currentUserTokenObj.PWARefreshToken;
+                        }
+                        string scopes = _graphAPIConfiguration.Scopes;
+                        string url = _graphAPIConfiguration.MSTokenCreationUrl;
+
+                        var authResult = await GraphTokenHelper.GetAccessTokenWithRefreshToken(url, clientId, secretKey, refreshToken, callBackUrl, scopes);
+                        if (authResult != null && !string.IsNullOrEmpty(authResult.AccessToken))
+                        {
+
+                            var expiresIn = DateTime.Now.AddSeconds(authResult.ExpiresIn).AddMinutes(-5);//adding -5 mins for safety
+                            if (fromPwa)
+                            {
+                                currentUserTokenObj.PWAAccessToken = authResult.AccessToken;
+                                currentUserTokenObj.PWARefreshToken = authResult.RefreshToken;
+                                currentUserTokenObj.PWAAccessTokenExpiresAt = expiresIn;
+
+                                initModel._accessToken = currentUserTokenObj.PWAAccessToken;
+                            }
+                            else
+                            {
+                                currentUserTokenObj.AccessToken = authResult.AccessToken;
+                                currentUserTokenObj.RefreshToken = authResult.RefreshToken;
+                                currentUserTokenObj.AccessTokenExpiresAt = expiresIn;
+
+                                initModel._accessToken = currentUserTokenObj.AccessToken;
+                            }
+
+                            await _sharePointCredentialsRepository.Update(currentUserTokenObj);
+                        }
+                    }
+
                 }
                 else
                 {
-                    initModel._accessToken = currentUserTokenObj.AccessToken;
+                    throw new Exception("No SharePoint tokens found for the user! Please try logout and login again.");
                 }
-                if (needToCreateNewToken)
-                {
-                    string clientId = _graphAPIConfiguration.ClientId;
-                    string secretKey = _graphAPIConfiguration.SecretKey;
-                    string callBackUrl = _graphAPIConfiguration.CallbackUrl;
-                    string refreshToken = currentUserTokenObj.RefreshToken;
-                    if (fromPwa)
-                    {
-                        callBackUrl = _graphAPIConfiguration.CallbackUrlPWA;
-                        refreshToken = currentUserTokenObj.PWARefreshToken;
-                    }
-                    string scopes = _graphAPIConfiguration.Scopes;
-                    string url = _graphAPIConfiguration.MSTokenCreationUrl;
-
-                    var authResult = await GraphTokenHelper.GetAccessTokenWithRefreshToken(url, clientId, secretKey, refreshToken, callBackUrl, scopes);
-                    if (authResult != null && !string.IsNullOrEmpty(authResult.AccessToken))
-                    {
-
-                        var expiresIn = DateTime.Now.AddSeconds(authResult.ExpiresIn).AddMinutes(-5);//adding -5 mins for safety
-                        if (fromPwa)
-                        {
-                            currentUserTokenObj.PWAAccessToken = authResult.AccessToken;
-                            currentUserTokenObj.PWARefreshToken = authResult.RefreshToken;
-                            currentUserTokenObj.PWAAccessTokenExpiresAt = expiresIn;
-
-                            initModel._accessToken = currentUserTokenObj.PWAAccessToken;
-                        }
-                        else
-                        {
-                            currentUserTokenObj.AccessToken = authResult.AccessToken;
-                            currentUserTokenObj.RefreshToken = authResult.RefreshToken;
-                            currentUserTokenObj.AccessTokenExpiresAt = expiresIn;
-
-                            initModel._accessToken = currentUserTokenObj.AccessToken;
-                        }
-
-                        await _sharePointCredentialsRepository.Update(currentUserTokenObj);
-                    }
-                }
-
             }
             else
             {
-                throw new Exception("No SharePoint tokens found for the user! Please try logout and login again.");
+                //he must be either a normal user or sharepoint user from another domain so user the system admin credentials for him
+               // if(sharePointSetting.ref)
+
             }
+            
 
             var authProvider = new DelegateAuthenticationProvider(
             (requestMessage) =>

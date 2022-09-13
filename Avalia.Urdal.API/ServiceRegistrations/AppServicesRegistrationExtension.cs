@@ -50,6 +50,7 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IUserStatusReportServices, UserStatusReportServices>();
             services.AddScoped<IUserAccessService, UserAccessService>();
             services.AddScoped<IPowerOfficeServices, PowerOfficeServices>();
+            services.AddScoped<ISharePointTokenServices, SharePointTokenServices>();
             services.AddScoped<ISharePointGraphServices, SharePointGraphServices>();
             services.AddScoped<ISecondarySharePointGraphServices, SecondarySharePointGraphServices>();
             services.AddScoped<IOrderServices, OrderServices>();

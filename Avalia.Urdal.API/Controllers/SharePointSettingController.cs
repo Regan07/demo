@@ -84,6 +84,11 @@ namespace Avalia.Urdal.API.Controllers
             if (obj == null)
             {
                 obj = new SharePointSetting();
+                obj.AccessToken = sharePointSetting.AccessToken;
+                obj.AccessTokenExpiresAt = sharePointSetting.AccessTokenExpiresAt;
+                obj.RefreshToken = sharePointSetting.RefreshToken;
+                obj.RefreshTokenValidFrom = sharePointSetting.RefreshTokenValidFrom;
+                obj.UserDisplayName = sharePointSetting.UserDisplayName;
                 //obj.UserName = sharePointSetting.UserName;
                 //obj.Password = EncryptDecryptHelper.Encrypt(sharePointSetting.Password);
                 obj.BaseUrl = sharePointSetting.BaseUrl;
@@ -93,11 +98,15 @@ namespace Avalia.Urdal.API.Controllers
                 obj.Crm_Base_Folder_Id = sharePointSetting.Crm_Base_Folder_Id;
                 obj.Properties = sharePointSetting.Properties;
                 obj.ContentType = sharePointSetting.ContentType;
-                obj.AccessToken = sharePointSetting.AccessToken;
                 obj = await _dBRepository.Add(obj);
             }
             else
             {
+                obj.AccessToken = sharePointSetting.AccessToken;
+                obj.AccessTokenExpiresAt = sharePointSetting.AccessTokenExpiresAt;
+                obj.RefreshToken = sharePointSetting.RefreshToken;
+                obj.RefreshTokenValidFrom = sharePointSetting.RefreshTokenValidFrom;
+                obj.UserDisplayName = sharePointSetting.UserDisplayName;
                 // obj.UserName = sharePointSetting.UserName;
                 // obj.Password = EncryptDecryptHelper.Encrypt(sharePointSetting.Password);
                 obj.BaseUrl = sharePointSetting.BaseUrl;
@@ -107,11 +116,11 @@ namespace Avalia.Urdal.API.Controllers
                 obj.Crm_Base_Folder_Id = sharePointSetting.Crm_Base_Folder_Id;
                 obj.Properties = sharePointSetting.Properties;
                 obj.ContentType = sharePointSetting.ContentType;
-                obj.AccessToken = sharePointSetting.AccessToken;
                 await _dBRepository.Update(obj);
             }
             return obj;
         }
+
         [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
         [HttpDelete("{id}")]
         public async Task<ActionResult<bool>> Delete(int id)
@@ -170,6 +179,59 @@ namespace Avalia.Urdal.API.Controllers
             sharePointFoldersAndFields.Folders = folders;
             sharePointFoldersAndFields.Fields = fields;
             return sharePointFoldersAndFields;
+        }
+
+        [HttpGet]
+        [Route("change_access_refresh_token")]
+        public async Task<ActionResult<SharePointSiteWithAccessToken>> ChangeUserAccessToken(
+           [FromServices] ISecondarySharePointGraphServices sharePointServices,
+           [FromServices] ISharePointTokenServices _sharePointTokenServices
+           )
+        {
+            var sharePointSetup = await _sharePointTokenServices.MakeSureCurrentUserTokens();
+            var currentUser = await sharePointServices.GetCurrentUser(sharePointSetup.AccessToken);
+            if (sharePointSetup == null)
+                throw new Exception("Sharepoint Credential was Empty");
+
+
+            SharePointSiteWithAccessToken siteWithAccessToken = new SharePointSiteWithAccessToken();
+            if (sharePointSetup != null && !string.IsNullOrEmpty(sharePointSetup.AccessToken))
+            {
+                siteWithAccessToken.AccessToken = sharePointSetup.AccessToken;
+                siteWithAccessToken.RefreshToken = sharePointSetup.RefreshToken;
+                siteWithAccessToken.RefreshTokenValidFrom = DateTime.Now;
+                siteWithAccessToken.AccessTokenExpiresAt = sharePointSetup.AccessTokenExpiresAt;
+                var userObj = await sharePointServices.GetCurrentUser(sharePointSetup.AccessToken);
+                if (userObj != null)
+                {
+                    siteWithAccessToken.UserDisplayName = userObj.DisplayName;
+                }
+            }
+            else
+            {
+                throw new Exception("Something went wrong! Unable to generate access token.");
+            }
+
+            var sharepointSettingObj = await _dBRepository.GetSingle(x => x.Id != 0);
+            if (sharepointSettingObj != null)
+            {
+                sharepointSettingObj.AccessToken = siteWithAccessToken.AccessToken;
+                sharepointSettingObj.AccessTokenExpiresAt = siteWithAccessToken.AccessTokenExpiresAt;
+                sharepointSettingObj.RefreshToken = siteWithAccessToken.RefreshToken;
+                sharepointSettingObj.RefreshTokenValidFrom = siteWithAccessToken.RefreshTokenValidFrom;
+                await _dBRepository.Update(sharepointSettingObj);
+            }
+            else
+            {
+                sharepointSettingObj = new SharePointSetting();
+                sharepointSettingObj.AccessToken = siteWithAccessToken.AccessToken;
+                sharepointSettingObj.AccessTokenExpiresAt = siteWithAccessToken.AccessTokenExpiresAt;
+                sharepointSettingObj.RefreshToken = siteWithAccessToken.RefreshToken;
+                sharepointSettingObj.RefreshTokenValidFrom = siteWithAccessToken.RefreshTokenValidFrom;
+                await _dBRepository.Add(sharepointSettingObj);
+            }
+            return siteWithAccessToken;
+
         }
 
         private async Task<string> getAccessToken(SharePointSetting sharePointSetting)

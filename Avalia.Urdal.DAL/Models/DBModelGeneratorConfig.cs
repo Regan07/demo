@@ -234,6 +234,10 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string FacilityAddress_Base_Folder { get; set; }
         public virtual string Todo_Base_Folder_Id { get; set; }
         public virtual string Product_Base_Folder_Id { get; set; }
+        public virtual DateTime? AccessTokenExpiresAt { get; set; }
+        public virtual string RefreshToken { get; set; }
+        public virtual string UserDisplayName { get; set; }
+        public virtual DateTime? RefreshTokenValidFrom { get; set; }
     }
 
     /// <summary>
@@ -1049,7 +1053,6 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Tripletex_Url { get; set; }
         public virtual string PowerOffice_Id { get; set; }
         public virtual int UniMicro_Id { get; set; }
-
     }
 
     /// <summary>
@@ -1145,7 +1148,6 @@ namespace Avalia.Urdal.DAL.Models
         public virtual decimal? Hours_Discount { get; set; }
         public virtual decimal? Products_Discount { get; set; }
         public virtual int UniMicro_Id { get; set; }
-
     }
 
     /// <summary>
@@ -1266,7 +1268,6 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Tripletex_Url { get; set; }
         public virtual bool? IsMain { get; set; }
         public virtual int UniMicro_Id { get; set; }
-
     }
 
     /// <summary>
@@ -2865,7 +2866,6 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Type { get; set; }
         public virtual decimal? InsuranceRate { get; set; }
         public virtual int UniMicro_Id { get; set; }
-
     }
 
     /// <summary>

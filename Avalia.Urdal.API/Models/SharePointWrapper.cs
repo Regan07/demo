@@ -231,6 +231,10 @@ namespace Avalia.Urdal.API.Models
     public class SharePointSiteWithAccessToken
     {
         public string AccessToken { get; set; }
+        public string RefreshToken { get; set; }
+        public DateTime? AccessTokenExpiresAt { get; set; }
+        public DateTime? RefreshTokenValidFrom { get; set; }
+        public string UserDisplayName { get; set; }
         public SharePointSiteModel Site { get; set; }
     }
 
