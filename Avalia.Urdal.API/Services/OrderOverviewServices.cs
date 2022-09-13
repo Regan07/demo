@@ -415,13 +415,10 @@ namespace Avalia.Urdal.API.Services
 
                        // productTax = productObj.Tax ?? 0;
 
-                        if (productObj.UnitId != null)
+                        var unitObj = await _unitsRepository.GetById(productObj.UnitId ?? 0);
+                        if (unitObj != null)
                         {
-                            var unitObj = await _unitsRepository.GetById(productObj.UnitId ?? 0);
-                            if (unitObj != null)
-                            {
-                                orderOverview.Unit_Id = unitObj.Id;
-                            }
+                            orderOverview.Unit_Id = unitObj.Id;
                         }
 
                         orderOverview.Vat = productObj.VATId;
@@ -500,7 +497,7 @@ namespace Avalia.Urdal.API.Services
                         }
                         orderOverview.DG = orderOverview.DB * 100 / sumExVat;
                     }
-                    orderOverview.Created_On = orderProduct.DateUsed;
+                    orderOverview.Created_On = orderProduct.DateUsed == null ? DateTime.Now.Date : orderProduct.DateUsed;
                     orderOverview.Created_By = orderProduct.UserId;
                     orderOverview.Modified_On = DateTime.Now;
                     orderOverview.Modified_By = orderProduct.UserId;
@@ -1147,7 +1144,7 @@ namespace Avalia.Urdal.API.Services
                                                    && (x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT
                                                    || x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_DRAINFILL
                                                    || x.Entry_Type == 0)
-                                                   && x.Created_On.Value <= createdDate);
+                                                   && (x.Created_On != null && x.Created_On.Value <= createdDate));
 
                 var hoursAndRatesindex = records.FindLastIndex(x => (x.Parent_Row == null || x.Parent_Row == 0)
                                           && (x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_HOUR

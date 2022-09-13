@@ -73,12 +73,17 @@ namespace Avalia.Urdal.API.Controllers
                         equipmentForRentalObj.ProductInsuranceRate = productObj.InsuranceRate ?? 0;
 
                         var priceWithInsurance = equipmentForRentalObj.ProductSalePrice + ((equipmentForRentalObj.ProductSalePrice * (float)equipmentForRentalObj.ProductInsuranceRate) / 100);
-                        var taxObj = await _productTaxRepository.GetById(productObj.ProductTax_Id ?? 0);
                         float Vat = 25;
-                        if (taxObj != null)
+                        if(productObj.ProductTax_Id != null)
                         {
-                            Vat = taxObj.Percentage;
+                            var taxObj = await _productTaxRepository.GetById((int)productObj.ProductTax_Id);
+
+                            if (taxObj != null)
+                            {
+                                Vat = taxObj.Percentage;
+                            }
                         }
+                        
                         equipmentForRentalObj.PriceInclInsuranceAndVat = priceWithInsurance + ((priceWithInsurance * Vat) / 100);
                     }
                 }
