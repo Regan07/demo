@@ -532,6 +532,28 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the InternalEquipmentChecklist table.
+    /// </summary>
+    [Table("InternalEquipmentChecklist", Schema = "dbo")]
+    public partial class InternalEquipmentChecklist
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int InternalEquipment_Id { get; set; }
+        public virtual string Checklist_Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual string Form_Id { get; set; }
+        public virtual DateTime? Updated_On { get; set; }
+        public virtual int? Updated_By { get; set; }
+        public virtual int? Status { get; set; }
+        public virtual string SharePoint_Id { get; set; }
+        public virtual bool? IncludeFillAndDrain { get; set; }
+        public virtual int? Checklist_Template_Id { get; set; }
+        public virtual bool? NameEdited { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the WorkType table.
     /// </summary>
     [Table("WorkType", Schema = "dbo")]

@@ -761,8 +761,6 @@ namespace Avalia.Urdal.API.Controllers
                 orderBuilding.Order_Id = newObj.Id;
                 orderBuilding.Building_Id = building_id;
                 _orderBuildingsRepository.Add(orderBuilding);
-
-                
             }
 
 
