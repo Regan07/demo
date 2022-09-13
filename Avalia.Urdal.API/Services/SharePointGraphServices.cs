@@ -144,7 +144,40 @@ namespace Avalia.Urdal.API.Services
             else
             {
                 //he must be either a normal user or sharepoint user from another domain so user the system admin credentials for him
-               // if(sharePointSetting.ref)
+
+                if (sharePointSetting.AccessTokenExpiresAt == null || sharePointSetting.AccessTokenExpiresAt <= DateTime.Now)
+                {
+                    if (string.IsNullOrEmpty(sharePointSetting.RefreshToken))
+                    {
+                        throw new Exception("System admin's refresh token is missing! Please contact your admin.");
+                    }
+
+                    string clientId = _graphAPIConfiguration.ClientId;
+                    string secretKey = _graphAPIConfiguration.SecretKey;
+                    string callBackUrl = _graphAPIConfiguration.CallbackUrl;
+                    string refreshToken = sharePointSetting.RefreshToken;
+                    string scopes = _graphAPIConfiguration.Scopes;
+                    string url = _graphAPIConfiguration.MSTokenCreationUrl;
+                    var authResult = await GraphTokenHelper.GetAccessTokenWithRefreshToken(url, clientId, secretKey, refreshToken, callBackUrl, scopes);
+                    if (authResult != null && !string.IsNullOrEmpty(authResult.AccessToken))
+                    {
+                        initModel._accessToken = authResult.AccessToken;
+
+                        sharePointSetting.AccessToken = authResult.AccessToken;
+                        sharePointSetting.AccessTokenExpiresAt = DateTime.Now.AddSeconds(authResult.ExpiresIn).AddMinutes(-5);//adding -5 mins for safety
+                        sharePointSetting.RefreshToken = authResult.RefreshToken;
+                        sharePointSetting.RefreshTokenValidFrom = DateTime.Now;
+                        await _sharePointSettingRepository.Update(sharePointSetting);
+                    }
+                    else
+                    {
+                        throw new Exception("Something went wrong when trying to generate sharepoint access token!");
+                    }
+                }
+                else
+                {
+                    initModel._accessToken = sharePointSetting.AccessToken;
+                }
 
             }
             

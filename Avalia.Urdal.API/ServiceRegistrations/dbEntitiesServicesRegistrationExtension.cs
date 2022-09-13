@@ -368,6 +368,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IDBRepository<AzureFolderItem>, DBRepository<AzureFolderItem>>();
             services.AddScoped<IPDOData<AzureFolderItem>, PDOData<AzureFolderItem>>();
 
+            services.AddScoped<IDBRepository<AzureStorageSetting>, DBRepository<AzureStorageSetting>>();
+            services.AddScoped<IPDOData<AzureStorageSetting>, PDOData<AzureStorageSetting>>();
+
             #region warehouse_related
 
             services.AddScoped<IDBRepository<Stock>, DBRepository<Stock>>();

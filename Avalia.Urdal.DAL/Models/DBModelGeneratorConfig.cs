@@ -33,6 +33,20 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the AzureStorageSetting table.
+    /// </summary>
+    [Table("AzureStorageSetting", Schema = "dbo")]
+    public partial class AzureStorageSetting
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string ConnectionString { get; set; }
+        public virtual string ContainerName { get; set; }
+        public virtual string Properties { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the NotificationTemplate table.
     /// </summary>
     [Table("NotificationTemplate", Schema = "dbo")]
