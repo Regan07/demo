@@ -413,10 +413,10 @@ namespace Avalia.Urdal.API.Controllers
                         await file.CopyToAsync(stream);
                     }
 
-                    var result = await _sharePointGraphServices.UploadFile(parentId, new List<string> { filePath }, properties);
-                    if (result != null && result.Count > 0)
+                    var result = await _sharePointGraphServices.UploadFileVersion(parentId, documentId, filePath, properties);
+                    if (result != null)
                     {
-                        return result[0];
+                        return result;
                     }
                     else
                     {

@@ -1,4 +1,7 @@
-﻿namespace Avalia.Urdal.API.Models
+﻿using Avalia.Urdal.DAL.Models;
+using System.Collections.Generic;
+
+namespace Avalia.Urdal.API.Models
 {
     public class AzureStorageWrapper
     {
@@ -15,5 +18,18 @@
     public class AzureRenameFolder
     {
         public string Name { get; set; }
+    }
+
+    public class AzureMultiFolderItems
+    {
+        public IEnumerable<AzureFolderItem> ParentFolderItems { get; set; }
+        public List<AzureFolderItemsWithParentFolder> ChildrenFolderItems { get; set; }
+    }
+
+    public class AzureFolderItemsWithParentFolder
+    {
+        public string Folder_Name { get; set; }
+        public int Folder_Id { get; set; }
+        public IEnumerable<AzureFolderItem> Items { get; set; }
     }
 }

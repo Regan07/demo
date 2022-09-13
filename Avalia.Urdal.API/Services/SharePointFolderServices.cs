@@ -917,23 +917,7 @@ namespace Avalia.Urdal.API.Services
                 }
                 if (string.IsNullOrEmpty(obj.SharePoint_Id))
                 {
-                    string name = obj.Id.ToString();
-                    if (obj.Number != null)
-                    {
-                        name = name + "-" + obj.Number;
-                    }
-                    if (!string.IsNullOrEmpty(obj.Serial_Number))
-                    {
-                        name = name + "-" + obj.Serial_Number;
-                    }
-                    if (obj.Model_Id != null)
-                    {
-                        var modelObj = await _equipmentModelRepository.GetById(obj.Model_Id ?? 0);
-                        if (modelObj != null)
-                        {
-                            name = name + "-" + modelObj.Name;
-                        }
-                    }
+                    string name = await GetEquipmentFolderName(obj);
                     var buildingObj = await _buildingsRepository.GetById(obj.Building_Id ?? 0);
                     if(buildingObj != null)
                     {
@@ -950,6 +934,28 @@ namespace Avalia.Urdal.API.Services
             }
             
             return obj;
+        }
+
+        public async Task<string> GetEquipmentFolderName(Equipment obj)
+        {
+            string name = obj.Id.ToString();
+            if (obj.Number != null)
+            {
+                name = name + "-" + obj.Number;
+            }
+            if (!string.IsNullOrEmpty(obj.Serial_Number))
+            {
+                name = name + "-" + obj.Serial_Number;
+            }
+            if (obj.Model_Id != null)
+            {
+                var modelObj = await _equipmentModelRepository.GetById(obj.Model_Id ?? 0);
+                if (modelObj != null)
+                {
+                    name = name + "-" + modelObj.Name;
+                }
+            }
+            return name;
         }
 
         public async Task<Building> SyncBuildingFolder(Building obj)

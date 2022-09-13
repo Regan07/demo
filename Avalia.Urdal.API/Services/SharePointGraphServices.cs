@@ -11,6 +11,7 @@ using System.IO;
 using System.Linq;
 using System.Net.Http;
 using System.Net.Http.Headers;
+using System.Text;
 using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Services
@@ -23,7 +24,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<SharePointCredential> _sharePointCredentialsRepository;
         private readonly IDBRepository<SharePointSetting> _sharePointSettingRepository;
 
-        
+
         private string _field_Name = "FileLeafRef";
 
         private char[] invalidChars = new char[] { '~', '#', '%', '&', '*', '{', '}', ':', '<', '>', '?', '/', '|', '“', '\\' };
@@ -42,7 +43,7 @@ namespace Avalia.Urdal.API.Services
             _sharePointCredentialsRepository = sharePointCredentialsRepository;
             _sharePointSettingRepository = sharePointSettingRepository;
 
-            
+
         }
 
         private async Task<SharePointInitializeModel> initialize()
@@ -65,7 +66,7 @@ namespace Avalia.Urdal.API.Services
                 throw new Exception("No SharePoint Setting is found!");
             }
 
-            if(isSharePointUser && !isSharePointUserFromAnotherDomain)
+            if (isSharePointUser && !isSharePointUserFromAnotherDomain)
             {
                 var currentUserTokenObj = await _sharePointCredentialsRepository.GetById(userId);
                 if (currentUserTokenObj != null)
@@ -180,7 +181,7 @@ namespace Avalia.Urdal.API.Services
                 }
 
             }
-            
+
 
             var authProvider = new DelegateAuthenticationProvider(
             (requestMessage) =>
@@ -223,7 +224,7 @@ namespace Avalia.Urdal.API.Services
             var init = await initialize();
             List<SharePointSite> result = new List<SharePointSite>();
             var sites = await init._graphClient.Sites.Request().GetAsync();
-            if(sites != null)
+            if (sites != null)
             {
                 foreach (var item in sites)
                 {
@@ -250,7 +251,8 @@ namespace Avalia.Urdal.API.Services
                 var init = await initialize();
                 var item = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[id].Request().GetAsync();
                 return mapFolderToModel(item);
-            } catch
+            }
+            catch
             {
                 return null;
             }
@@ -345,7 +347,7 @@ namespace Avalia.Urdal.API.Services
             foreach (var childrenId in childrenIds)
             {
                 var item = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[childrenId].Request().GetAsync();
-                if(item != null)
+                if (item != null)
                 {
                     SharePointFolderItems sharePointFolderItems = new SharePointFolderItems();
                     sharePointFolderItems.Folder_Id = item.Id;
@@ -353,7 +355,7 @@ namespace Avalia.Urdal.API.Services
                     sharePointFolderItems.Items = await GetFolderItems(item.Id);
                     result.ChildrenFolderItems.Add(sharePointFolderItems);
                 }
-               
+
             }
             return result;
         }
@@ -368,7 +370,8 @@ namespace Avalia.Urdal.API.Services
 
                 string dskFilePath = System.IO.Path.Combine(CommonHelper.GetTempFolderPath(), item.Name);
                 return dskFilePath;
-            } catch
+            }
+            catch
             {
                 return null;
             }
@@ -387,7 +390,8 @@ namespace Avalia.Urdal.API.Services
             var items = result.Where(x => x.Folder != null);
             if (items != null)
             {
-                if (items.Count() > 0) {
+                if (items.Count() > 0)
+                {
                     var folder = items.FirstOrDefault(x => x.Name == name);
                     return mapFolderToModel(folder);
                 }
@@ -400,7 +404,7 @@ namespace Avalia.Urdal.API.Services
         {
             var init = await initialize();
             var item = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[init._baseFolderId].Request().GetAsync();
-            if(item != null)
+            if (item != null)
             {
                 return mapFolderToModel(item);
             }
@@ -526,7 +530,7 @@ namespace Avalia.Urdal.API.Services
             List<string> uploadedDocNames = new List<string>();
             foreach (var filePath in filePaths)
             {
-                if(uploadedDocNames != null && uploadedDocNames.Count > 0)
+                if (uploadedDocNames != null && uploadedDocNames.Count > 0)
                 {
                     string fileExtension = Path.GetExtension(filePath);
                     properties = makeSureUniqueNameInProperties(uploadedDocNames, properties, fileExtension);
@@ -549,7 +553,7 @@ namespace Avalia.Urdal.API.Services
                 {
                     throw new Exception("Unable to upload! Something went wrong.");
                 }
-            
+
                 var fieldValueSet = new FieldValueSet
                 {
                     AdditionalData = properties
@@ -578,8 +582,8 @@ namespace Avalia.Urdal.API.Services
                 {
                     //handling the issue for same name issue
                 }
-                
-                
+
+
             }
             return sharePointDocuments;
         }
@@ -611,7 +615,7 @@ namespace Avalia.Urdal.API.Services
                         { "@microsoft.graph.conflictBehavior", "rename" }
                     }
                 };
-       
+
                 // Create the upload session
                 // itemPath does not need to be a path to an existing item
                 var uploadSession = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[parent_id]
@@ -637,7 +641,7 @@ namespace Avalia.Urdal.API.Services
 
                     if (uploadResult.UploadSucceeded)
                     {
-                       // Console.WriteLine($"Upload complete, item ID: {uploadResult.ItemResponse.Id}");
+                        // Console.WriteLine($"Upload complete, item ID: {uploadResult.ItemResponse.Id}");
                         return uploadResult.ItemResponse;
                     }
                     else
@@ -652,7 +656,7 @@ namespace Avalia.Urdal.API.Services
             }
             return null;
         }
-        private async Task<DriveItem> uploadBigFileCoBuilder(string parent_id, MemoryStream fileStream,string fileName)
+        private async Task<DriveItem> uploadBigFileCoBuilder(string parent_id, MemoryStream fileStream, string fileName)
         {
             var init = await initialize();
             // Use properties to specify the conflict behavior
@@ -773,7 +777,7 @@ namespace Avalia.Urdal.API.Services
                 foreach (var item in items)
                 {
                     var copyEventRequest = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[item.Id].Copy(null, parentReference).Request().PostAsync();//.GetHttpRequestMessage();
-                                                                                                                                                                    // copyEventRequest.Content = jsonContent;
+                                                                                                                                                                                  // copyEventRequest.Content = jsonContent;
 
                     // var addEventRequestId = batchRequestContent.AddBatchRequestStep(copyEventRequest);
                 }
@@ -1009,7 +1013,7 @@ namespace Avalia.Urdal.API.Services
             return _fileData;
         }
 
-        public SharePointDocument UploadFileVersion(string parent_id, string filePath,
+        public async Task<SharePointDocument> UploadFileVersion(string parent_id, string document_id, string filePath,
             Dictionary<string, object> properties
             )
         {
@@ -1018,51 +1022,56 @@ namespace Avalia.Urdal.API.Services
                 properties = new Dictionary<string, object>();
             }
 
-            /*var sp_instance = MakeSureSharePointInstance(userId);
-            var ctx = sp_instance.ClientContext;
-            var list = sp_instance.List;
-
-            var folder = list.GetItemByUniqueId(new Guid(parent_id));
-            ctx.Load(folder, f => f.Folder.Files);
-            ctx.ExecuteQueryAsync().Wait();
-
-            string fileName = getSafeName(Path.GetFileName(filePath));
-            FileStream fs = new FileStream(filePath, FileMode.Open);
-            FileCreationInformation newFile = new FileCreationInformation();
-
-            newFile.ContentStream = fs;
-            newFile.Overwrite = true;
-            //file url is name
-            newFile.Url = fileName;
-            Microsoft.SharePoint.Client.File uploadFile = folder.Folder.Files.Add(newFile);
-
-            foreach (var property in properties)
+            var init = await initialize();
+            SharePointDocument sharePointDocument = new SharePointDocument();
+            if (properties == null)
             {
-                if (property.Key != Field_Author && property.Key != Field_Editor && !string.IsNullOrEmpty(property.Value))
+                properties = new Dictionary<string, object>();
+            }
+            List<string> uploadedDocNames = new List<string>();
+            if (uploadedDocNames != null && uploadedDocNames.Count > 0)
+            {
+                string fileExtension = Path.GetExtension(filePath);
+                properties = makeSureUniqueNameInProperties(uploadedDocNames, properties, fileExtension);
+            }
+
+
+            using var stream = new System.IO.MemoryStream(System.IO.File.ReadAllBytes(filePath));
+
+            DriveItem item = await init._graphClient.Sites[init._siteId].Lists[init._listId].Items[document_id].DriveItem.Content
+                .Request()
+                .PutAsync<DriveItem>(stream);
+
+            if (item == null)
+            {
+                throw new Exception("Unable to upload! Something went wrong.");
+            }
+
+            var fieldValueSet = new FieldValueSet
+            {
+                AdditionalData = properties
+            };
+            sharePointDocument.Id = item.Id;
+            sharePointDocument.Mimetype = item.File.MimeType;
+            sharePointDocument.Name = item.Name;
+            sharePointDocument.Path = item.WebUrl;
+            sharePointDocument.WebUrl = item.WebUrl;
+            //sharePointDocument.Properties = item.
+            try
+            {
+                string docGuid = getItemGuid(item);
+                var docUpdated = await init._graphClient.Sites[init._siteId].Lists[init._listId].Items[docGuid].Fields.Request().UpdateAsync(fieldValueSet);
+                if (docUpdated != null && docUpdated.AdditionalData != null
+                    && docUpdated.AdditionalData.ContainsKey(_field_Name)
+                    && docUpdated.AdditionalData[_field_Name] != null)
                 {
-                    uploadFile.ListItemAllFields[property.Key] = property.Value;
+                    uploadedDocNames.Add(docUpdated.AdditionalData[_field_Name].ToString());
                 }
             }
-            uploadFile.ListItemAllFields.Update();
-            ctx.Load(uploadFile);
-            ctx.ExecuteQueryAsync().Wait();*/
-            SharePointDocument sharePointDocument = new SharePointDocument();
-            /*sharePointDocument.Name = uploadFile.Name;
-            sharePointDocument.Id = uploadFile.UniqueId.ToString();
-            if (!string.IsNullOrEmpty(uploadFile.LinkingUrl))
+            catch
             {
-                sharePointDocument.WebUrl = uploadFile.LinkingUrl;
+                //handling the issue for same name issue
             }
-            if (string.IsNullOrEmpty(sharePointDocument.WebUrl))
-            {
-                sharePointDocument.WebUrl = baseUrl + uploadFile.ServerRelativeUrl;
-            }
-            sharePointDocument.Path = baseUrl + uploadFile.ServerRelativeUrl;
-            sharePointDocument.Mimetype = MimeTypeMap.GetMimeType(Path.GetExtension(uploadFile.Name));
-
-            //remove the instance now and try
-            RenewSharePointInstance(userId, true);*/
-
             return sharePointDocument;
         }
 
@@ -1213,7 +1222,7 @@ namespace Avalia.Urdal.API.Services
             return searchResults;
         }
 
-        public async Task<SharePointDocument> UploadFile_FromStream(string parent_id, MemoryStream fileStream,string fileName)//incomplete
+        public async Task<SharePointDocument> UploadFile_FromStream(string parent_id, MemoryStream fileStream, string fileName)//incomplete
         {
             // SharePointDocument sharePointDocuments = new SharePointDocument;
             // DriveItem item = null;
@@ -1243,7 +1252,7 @@ namespace Avalia.Urdal.API.Services
             }
             return sharePointDocument;
         }
-        
+
         public async Task<List<SharePointField>> GetAllFields()//incomplete
         {
             var init = await initialize();

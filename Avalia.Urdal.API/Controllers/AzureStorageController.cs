@@ -78,6 +78,85 @@ namespace Avalia.Urdal.API.Controllers
             return folderItems.OrderBy(x => x.Name);
         }
 
+        [HttpGet]
+        [Route("get_order_documents_and_fields/{id}")]
+        public async Task<ActionResult<AzureMultiFolderItems>> GetOrderDocumentsAndFields(
+            [FromServices] IDBRepository<Order> orderRepository,
+            [FromServices] IDBRepository<OrderEquipment> orderEquipmentRepository,
+            [FromServices] IDBRepository<Equipment> eqiupmentRepository,
+            [FromServices] ISharePointFolderServices sharePointFolderServices,
+            int id)
+        {
+            AzureMultiFolderItems result = new AzureMultiFolderItems();
+            var orderObj = await orderRepository.GetById(id);
+            if (orderObj != null)
+            {
+                var orderFolder = await getCurrentRecordFolder(orderObj.Id, module_id: 2); //Order
+
+                result.ParentFolderItems = await _dBRepository.GetMultiple(x => x.ParentId != null && x.ParentId == orderFolder.Id);
+                result.ChildrenFolderItems = new List<AzureFolderItemsWithParentFolder>();
+
+                List<string> equipmentdSpIds = new List<string>();
+                var relatedEquipments = await orderEquipmentRepository.GetMultiple(x => x.Order_Id == orderObj.Id);
+                if (relatedEquipments != null && relatedEquipments.Count() > 0)
+                {
+                    var equipmentIds = relatedEquipments.Select(x => x.Equipment_Id).ToList();
+                    var equipments = await eqiupmentRepository.GetMultiple(x => equipmentIds.Contains(x.Id));
+                    if (equipments != null && equipments.Count() > 0)
+                    {
+                        foreach (var equipment in equipments)
+                        {
+                            var equipmentFolder = await getCurrentRecordFolder(equipment.Id, module_id: 3);//Equipment
+                            var equipmentFolderItems = await _dBRepository.GetMultiple(x => x.ParentId != null && x.ParentId == equipmentFolder.Id);
+                            AzureFolderItemsWithParentFolder folderItemsWithParentFolder = new AzureFolderItemsWithParentFolder();
+                            folderItemsWithParentFolder.Folder_Id = equipmentFolder.Id;
+                            folderItemsWithParentFolder.Folder_Name = await sharePointFolderServices.GetEquipmentFolderName(equipment);
+                            folderItemsWithParentFolder.Items = equipmentFolderItems;
+                            result.ChildrenFolderItems.Add(folderItemsWithParentFolder);
+                        }
+                    }
+                }
+            }
+
+            return result;
+        }
+
+        [HttpGet]
+        [Route("get_customer_documents_and_fields/{id}")]
+        public async Task<ActionResult<AzureMultiFolderItems>> GetCustomerDocumentsAndFields(
+            [FromServices] IDBRepository<Customer> customerRepository,
+            [FromServices] IDBRepository<Equipment> eqiupmentRepository,
+            [FromServices] ISharePointFolderServices sharePointFolderServices,
+            int id)
+        {
+            AzureMultiFolderItems result = new AzureMultiFolderItems();
+            var customerObj = await customerRepository.GetById(id);
+            if (customerObj != null)
+            {
+                var orderFolder = await getCurrentRecordFolder(customerObj.Id, module_id: 1); //Customer
+
+                result.ParentFolderItems = await _dBRepository.GetMultiple(x => x.ParentId != null && x.ParentId == orderFolder.Id);
+                result.ChildrenFolderItems = new List<AzureFolderItemsWithParentFolder>();
+
+                List<string> equipmentdSpIds = new List<string>();
+                var equipments = await eqiupmentRepository.GetMultiple(x => x.Customer_Id != null && x.Customer_Id == customerObj.Id);
+                if (equipments != null && equipments.Count() > 0)
+                {
+                    foreach (var equipment in equipments)
+                    {
+                        var equipmentFolder = await getCurrentRecordFolder(equipment.Id, module_id: 3);//Equipment
+                        var equipmentFolderItems = await _dBRepository.GetMultiple(x => x.ParentId != null && x.ParentId == equipmentFolder.Id);
+                        AzureFolderItemsWithParentFolder folderItemsWithParentFolder = new AzureFolderItemsWithParentFolder();
+                        folderItemsWithParentFolder.Folder_Id = equipmentFolder.Id;
+                        folderItemsWithParentFolder.Folder_Name = await sharePointFolderServices.GetEquipmentFolderName(equipment);
+                        folderItemsWithParentFolder.Items = equipmentFolderItems;
+                        result.ChildrenFolderItems.Add(folderItemsWithParentFolder);
+                    }
+                }
+            }
+            return result;
+        }
+
         [HttpPut]
         [Route("rename_folder/{folder_id}")]
         public async Task<ActionResult<AzureFolderItem>> RenameFolder(int folder_id, AzureRenameFolder azureRenameFolder)
