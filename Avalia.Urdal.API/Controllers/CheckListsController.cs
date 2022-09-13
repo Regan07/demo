@@ -263,7 +263,7 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     checklistName = obj.Name;
                     checklistTemplateId = obj.Checklist_Template_Id ?? 0;
-                    moduleId = 2;
+                    moduleId = 1;
                     recordId = obj.Order_Id;
                 }
             } else if (module == "equipment")

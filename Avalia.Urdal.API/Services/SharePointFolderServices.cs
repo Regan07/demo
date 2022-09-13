@@ -97,18 +97,7 @@ namespace Avalia.Urdal.API.Services
             string folderId = null;
             switch (module)
             {
-                case 1: //Customer
-                    {
-                        var obj = await _customerRepository.GetById(recordId);
-                        if (obj != null)
-                        {
-                            obj = await SyncCustomerFolder(obj);
-                            await _customerRepository.Update(obj);
-                            folderId = obj.SharePoint_Id;
-                        }
-                    }
-                    break;
-                case 2: //Order
+                case (int)ModuleIdConstants.ORDER: //Order
                     {
                         var obj = await _ordersRepository.GetById(recordId);
                         if (obj != null)
@@ -119,7 +108,18 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
                     break;
-                case 3: //Equipment
+                case (int)ModuleIdConstants.CUSTOMER: //Customer
+                    {
+                        var obj = await _customerRepository.GetById(recordId);
+                        if (obj != null)
+                        {
+                            obj = await SyncCustomerFolder(obj);
+                            await _customerRepository.Update(obj);
+                            folderId = obj.SharePoint_Id;
+                        }
+                    }
+                    break;
+                case (int)ModuleIdConstants.EQUIPMENT: //Equipment
                     {
                         var obj = await _equipmentRepo.GetById(recordId);
                         if (obj != null)
@@ -130,7 +130,7 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
                     break;
-                case 4://Offer
+                case (int)ModuleIdConstants.OFFER://Offer
                     {
                         var obj = await _offersRepo.GetById(recordId);
                         if (obj != null)
@@ -141,7 +141,7 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
                     break;
-                case 5://Project
+                case (int)ModuleIdConstants.PROJECT://Project
                     {
                         var obj = await _projectsRepo.GetById(recordId);
                         if (obj != null)
@@ -152,7 +152,7 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
                     break;
-                case 6: //Employee
+                case (int)ModuleIdConstants.EMPLOYEE: //Employee
                     {
                         var obj = await _usersRepo.GetById(recordId);
                         if (obj != null)
@@ -163,7 +163,7 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
                     break;
-                case 7: //Building
+                case (int)ModuleIdConstants.BUILDING: //Building
                     {
                         var obj = await _buildingsRepository.GetById(recordId);
                         if (obj != null)
@@ -174,7 +174,7 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
                     break;
-                case 8: //Event
+                case (int)ModuleIdConstants.EVENT: //Event
                     {
                         var obj = await _eventsRepo.GetById(recordId);
                         if (obj != null)
@@ -185,7 +185,7 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
                     break;
-                case 9: //ChemicalList
+                case (int)ModuleIdConstants.CHEMICALLIST: //ChemicalList
                     {
                         var obj = await _chemicalListRepo.GetById(recordId);
                         if (obj != null)
@@ -196,7 +196,7 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
                     break;
-                case 10: //Expertise
+                case (int)ModuleIdConstants.EXPERTISE: //Expertise
                     {
                         var obj = await _expertiseRepo.GetById(recordId);
                         if (obj != null)
@@ -207,12 +207,12 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
                     break;
-                case 11: // HSE
+                case (int)ModuleIdConstants.HSE: // HSE
                     {
                         folderId = await findHseBaseFolderId();
                     }
                     break;
-                case 12: //Task
+                case (int)ModuleIdConstants.TASK: //Task
                     {
                         var obj = await _todoRepo.GetById(recordId);
                         if (obj != null)
@@ -223,7 +223,7 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
                     break;
-                case 13: //Product
+                case (int)ModuleIdConstants.PRODUCT: //Product
                     {
                         var obj = await _productsRepository.GetById(recordId);
                         if (obj != null)
@@ -234,7 +234,7 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
                     break;
-                case 14: //Warehouse
+                case (int)ModuleIdConstants.WARHOUSE_SUPPLIER_ORDER: //Warehouse
                     {
                         var obj = await _warehouseOrderRepository.GetById(recordId);
                         if (obj != null)
@@ -255,24 +255,18 @@ namespace Avalia.Urdal.API.Services
             var moduleFieldValues = new Dictionary<string, object>();
             switch (module)
             {
-                case 1: //Customer
-                    {
-                        var obj = await _customerRepository.GetById(recordId);
-                        if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
-                    }
-                    break;
-                case 2: //Order
+                case (int)ModuleIdConstants.ORDER: //Order
                     {
 
                         var obj = await _ordersRepository.GetById(recordId);
-                     
+
                         if (obj != null)
                         {
                             moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
-                            
+
                             // status
                             moduleFieldValues["status"] = getOrderStatusTextById(obj.Status ?? 0);
-                            
+
                             var allUsers = await _usersRepo.GetAll();
 
                             // cusotmer
@@ -300,7 +294,8 @@ namespace Avalia.Urdal.API.Services
                                                 moduleFieldValues["customerzipandpostal"] = $"{defaultAddress.PostCode}, {defaultAddress.City}";
                                             }
                                         }
-                                    } else
+                                    }
+                                    else
                                     {
                                         moduleFieldValues["customerzipcode"] = customerObj.PostCode;
                                         moduleFieldValues["customerpostalplace"] = customerObj.City;
@@ -353,7 +348,7 @@ namespace Avalia.Urdal.API.Services
                                     if (participantList.Count() > 0)
                                     {
                                         var participantNamesList = new List<string>();
-                                        foreach(var participant in participantList)
+                                        foreach (var participant in participantList)
                                         {
                                             participantNamesList.Add(participant.Name);
                                         }
@@ -435,7 +430,7 @@ namespace Avalia.Urdal.API.Services
 
                                     // Equipment Serial Number 
                                     moduleFieldValues["equipmentserialnumber"] = equipmentObj.Serial_Number;
-                                    
+
                                     // Equipment Year 
                                     moduleFieldValues["equipmentyear"] = equipmentObj.Year;
                                 }
@@ -443,71 +438,77 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
                     break;
-                case 3: //Equipment
+                case (int)ModuleIdConstants.CUSTOMER: //Customer
+                    {
+                        var obj = await _customerRepository.GetById(recordId);
+                        if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
+                    }
+                    break;
+                case (int)ModuleIdConstants.EQUIPMENT: //Equipment
                     {
                         var obj = await _equipmentRepo.GetById(recordId);
                         if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
                     }
                     break;
-                case 4://Offer
+                case (int)ModuleIdConstants.OFFER://Offer
                     {
                         var obj = await _offersRepo.GetById(recordId);
                         if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
                     }
                     break;
-                case 5://Project
+                case (int)ModuleIdConstants.PROJECT://Project
                     {
                         var obj = await _projectsRepo.GetById(recordId);
                         if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
                     }
                     break;
-                case 6: //Employee
+                case (int)ModuleIdConstants.EMPLOYEE: //Employee
                     {
                         var obj = await _usersRepo.GetById(recordId);
                         if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
                     }
                     break;
-                case 7: //Building
+                case (int)ModuleIdConstants.BUILDING: //Building
                     {
                         var obj = await _buildingsRepository.GetById(recordId);
                         if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
                     }
                     break;
-                case 8: //Event
+                case (int)ModuleIdConstants.EVENT: //Event
                     {
                         var obj = await _eventsRepo.GetById(recordId);
                         if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
                     }
                     break;
-                case 9: //ChemicalList
+                case (int)ModuleIdConstants.CHEMICALLIST: //ChemicalList
                     {
                         var obj = await _chemicalListRepo.GetById(recordId);
                         if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
                     }
                     break;
-                case 10: //Expertise
+                case (int)ModuleIdConstants.EXPERTISE: //Expertise
                     {
                         var obj = await _expertiseRepo.GetById(recordId);
                         if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
                     }
                     break;
-                case 11: // HSE
+                case (int)ModuleIdConstants.HSE: // HSE
                     {
                     }
                     break;
-                case 12: //Task
+                case (int)ModuleIdConstants.TASK: //Task
                     {
                         var obj = await _todoRepo.GetById(recordId);
                         if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
                     }
                     break;
-                case 13: //Product
+                case (int)ModuleIdConstants.PRODUCT: //Product
                     {
                         var obj = await _productsRepository.GetById(recordId);
                         if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
                     }
                     break;
-                case 14: //SupplierOrder
+                case (int)ModuleIdConstants.WARHOUSE_SUPPLIER_ORDER: //SupplierOrder
                     {
                         var obj = await _warehouseOrderRepository.GetById(recordId);
                         if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);

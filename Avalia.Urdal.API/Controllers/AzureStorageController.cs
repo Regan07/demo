@@ -91,7 +91,7 @@ namespace Avalia.Urdal.API.Controllers
             var orderObj = await orderRepository.GetById(id);
             if (orderObj != null)
             {
-                var orderFolder = await getCurrentRecordFolder(orderObj.Id, module_id: 2); //Order
+                var orderFolder = await getCurrentRecordFolder(orderObj.Id, module_id: (int)ModuleIdConstants.ORDER); //Order
 
                 result.ParentFolderItems = await _dBRepository.GetMultiple(x => x.ParentId != null && x.ParentId == orderFolder.Id);
                 result.ChildrenFolderItems = new List<AzureFolderItemsWithParentFolder>();
@@ -133,7 +133,7 @@ namespace Avalia.Urdal.API.Controllers
             var customerObj = await customerRepository.GetById(id);
             if (customerObj != null)
             {
-                var orderFolder = await getCurrentRecordFolder(customerObj.Id, module_id: 1); //Customer
+                var orderFolder = await getCurrentRecordFolder(customerObj.Id, module_id: (int)ModuleIdConstants.CUSTOMER); 
 
                 result.ParentFolderItems = await _dBRepository.GetMultiple(x => x.ParentId != null && x.ParentId == orderFolder.Id);
                 result.ChildrenFolderItems = new List<AzureFolderItemsWithParentFolder>();
@@ -144,7 +144,7 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     foreach (var equipment in equipments)
                     {
-                        var equipmentFolder = await getCurrentRecordFolder(equipment.Id, module_id: 3);//Equipment
+                        var equipmentFolder = await getCurrentRecordFolder(equipment.Id, module_id: (int)ModuleIdConstants.EQUIPMENT);//Equipment
                         var equipmentFolderItems = await _dBRepository.GetMultiple(x => x.ParentId != null && x.ParentId == equipmentFolder.Id);
                         AzureFolderItemsWithParentFolder folderItemsWithParentFolder = new AzureFolderItemsWithParentFolder();
                         folderItemsWithParentFolder.Folder_Id = equipmentFolder.Id;
