@@ -19,6 +19,7 @@ namespace Avalia.Urdal.API.Models
         public const string DOMAIN = "domain";
         public const string IS_SHAREPOINT_USER = "is_sharepoint_user";
         public const string AVAILABLE_TENANTS = "available_tenants";
+        public const string IS_SHAREPOINT_USER_FROM_ANOTHER_DOMAIN = "is_sharepoint_user_from_another_domain";
 
         // checklist
         public const string CHECKLIST_PDF_TEMPALTE_LOCATION = "checklist_pdf_templates";

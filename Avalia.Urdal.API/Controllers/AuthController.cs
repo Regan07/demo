@@ -109,6 +109,7 @@ namespace Avalia.Urdal.API.Controllers
                 string domain = string.Empty;
                 var sharePointConfigDone = false;
                 bool isSharePointUser = false;
+                bool isSharePointUserFromAnotherDomain = false;
 
                 if (!string.IsNullOrEmpty(login.UserName) && !string.IsNullOrEmpty(login.Password))
                 {
@@ -219,6 +220,7 @@ namespace Avalia.Urdal.API.Controllers
                     }
 
                     string customerDomain = await getCustomerDomain(authResult.AccessToken, sp_user.UserPrincipalName);
+                    string originalDomain = customerDomain;
 
                     if (string.IsNullOrEmpty(customerDomain))
                     {
@@ -256,24 +258,33 @@ namespace Avalia.Urdal.API.Controllers
                     IDBRepository<User> _commonManipulations = new DBRepository<User>(_configuration, dbName);
                     IDBRepository<SharePointSetting> sharePointSettingRepository = new DBRepository<SharePointSetting>(_configuration, dbName);
 
-                    //check for same site
-                    var sharePointSetting = await sharePointSettingRepository.GetSingle(x => x.Id != 0);
-                    if (sharePointSetting != null && !string.IsNullOrEmpty(sharePointSetting.BaseUrl))
+                    if(originalDomain == customerDomain)
                     {
-                        sharePointConfigDone = true;
-                        try
+                        
+                        //check for same site if only the 
+                        var sharePointSetting = await sharePointSettingRepository.GetSingle(x => x.Id != 0);
+                        if (sharePointSetting != null && !string.IsNullOrEmpty(sharePointSetting.BaseUrl))
                         {
-                            var site = await _sharePointGraphServices.GetSiteId(authResult.AccessToken, sharePointSetting.BaseUrl, sharePointSetting.SiteUrl);
-                            if (site != null && sharePointSetting.SiteId != site.id)
+                            sharePointConfigDone = true;
+                            try
+                            {
+                                var site = await _sharePointGraphServices.GetSiteId(authResult.AccessToken, sharePointSetting.BaseUrl, sharePointSetting.SiteUrl);
+                                if (site != null && sharePointSetting.SiteId != site.id)
+                                {
+                                    return Unauthorized();
+                                }
+                            }
+                            catch
                             {
                                 return Unauthorized();
                             }
                         }
-                        catch
-                        {
-                            return Unauthorized();
-                        }
                     }
+                    else
+                    {
+                        isSharePointUserFromAnotherDomain = true;
+                    }
+                    
 
                     //validate by password
                     if (sp_user != null)
@@ -309,8 +320,12 @@ namespace Avalia.Urdal.API.Controllers
                             user.Is_Active = true;
                             user = await _commonManipulations.Add(user);
 
-                            //need to make sure systemuser
-                            await makeSureSystemUserForNewSharePointUser(user, customerDomain);
+                            if(!isSharePointUserFromAnotherDomain)
+                            {
+                                //need to make sure systemuser
+                                await makeSureSystemUserForNewSharePointUser(user, customerDomain);
+                            }
+                            
                         }
 
                         isSharePointUser = true;
@@ -339,7 +354,7 @@ namespace Avalia.Urdal.API.Controllers
                 }
 
                 //save or update sp creds to our db
-                if (user.Id != superAdminId && authResult != null)
+                if (user.Id != superAdminId && authResult != null && !isSharePointUserFromAnotherDomain)
                 {
                     var expiresIn = DateTime.Now.AddSeconds(authResult.ExpiresIn).AddMinutes(-5);//adding -5 mins for safety
                     await MakeSureSharePointCreds(_sharePointCredential, user, authResult.AccessToken, authResult.RefreshToken, expiresIn, login.FromPwa);
@@ -380,6 +395,7 @@ namespace Avalia.Urdal.API.Controllers
                     new Claim(Constants.DBNAME, dbName),
                     new Claim(Constants.IS_SHAREPOINT_USER, isSharePointUser.ToString()),
                     new Claim(Constants.AVAILABLE_TENANTS, JsonConvert.SerializeObject(availableTenants)),
+                    new Claim(Constants.IS_SHAREPOINT_USER_FROM_ANOTHER_DOMAIN, isSharePointUserFromAnotherDomain.ToString()),
                     new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
                 };
 
@@ -435,6 +451,7 @@ namespace Avalia.Urdal.API.Controllers
                     isSuperAdmin,
                     isSharePointUser,
                     sharePointConfigDone,
+                    isSharePointUserFromAnotherDomain,
                     permissions
                 });
             }
@@ -461,7 +478,8 @@ namespace Avalia.Urdal.API.Controllers
                 string dbName = string.Empty;//default for now
                 string domain = string.Empty;
                 var sharePointConfigDone = false;
-                bool isSharePointUser = false;
+                bool isSharePointUser = authServices.IsSharePointUser();
+                bool isSharePointUserFromAnotherDomain = false;
                 var tenant = await adminDBRepository.GetSingle(x => x.Domain == model.Domain);
                 if (tenant == null)
                 {
@@ -497,8 +515,6 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     return Unauthorized();
                 }
-
-
 
                 IDBRepository<SharePointCredential> _sharePointCredential = new DBRepository<SharePointCredential>(_configuration, dbName);
                 IDBRepository<CommonSetting> _commonSettingRepo = new DBRepository<CommonSetting>(_configuration, dbName);
@@ -537,7 +553,6 @@ namespace Avalia.Urdal.API.Controllers
 
                         if (authResult != null)
                         {
-                            isSharePointUser = true;
                             var sharePointSetting = await _sharePointSettingRepository.GetSingle(x => x.Id != 0);
                             if (sharePointSetting != null && !string.IsNullOrEmpty(sharePointSetting.BaseUrl))
                             {
@@ -561,6 +576,10 @@ namespace Avalia.Urdal.API.Controllers
                             return Unauthorized();
                         }
                     }
+                    else
+                    {
+                        isSharePointUserFromAnotherDomain = true;
+                    }
                 }
 
                 if (!sharePointConfigDone)
@@ -573,7 +592,7 @@ namespace Avalia.Urdal.API.Controllers
                 }
 
                 //save or update sp creds to our db
-                if (authResult != null)
+                if (authResult != null && !isSharePointUserFromAnotherDomain)
                 {
                     var expiresIn = DateTime.Now.AddSeconds(authResult.ExpiresIn).AddMinutes(-5);//adding -5 mins for safety
                     await MakeSureSharePointCreds(_sharePointCredential, user, authResult.AccessToken, authResult.RefreshToken, expiresIn, model.FromPwa);
@@ -604,7 +623,6 @@ namespace Avalia.Urdal.API.Controllers
                             availableTenants.Add(tenantObj.Domain, tenantObj.Name);
                         }
                     }
-
                 }
 
                 var claims = new[]
@@ -618,6 +636,7 @@ namespace Avalia.Urdal.API.Controllers
                     new Claim(Constants.DBNAME, dbName),
                     new Claim(Constants.IS_SHAREPOINT_USER, isSharePointUser.ToString()),
                     new Claim(Constants.AVAILABLE_TENANTS, JsonConvert.SerializeObject(availableTenants)),
+                    new Claim(Constants.IS_SHAREPOINT_USER_FROM_ANOTHER_DOMAIN, isSharePointUserFromAnotherDomain.ToString()),
                     new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
                 };
 
@@ -670,6 +689,7 @@ namespace Avalia.Urdal.API.Controllers
                     isSuperAdmin,
                     isSharePointUser,
                     sharePointConfigDone,
+                    isSharePointUserFromAnotherDomain,
                     permissions
                 });
             }
