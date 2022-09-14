@@ -98,10 +98,10 @@ namespace Avalia.Urdal.API.Controllers
         {
             var domain = authServices.GetDomain();
             var filePath = _hostingEnvironment.WebRootPath + "/SupplierInvoicePreview/" + domain + "/";
-            
+
             // Delete 2 days before created files
             CommonHelper.DeleteTempFiles(filePath, DateTime.Now.AddDays(-2), null);
-            
+
             if (!Directory.Exists(filePath))
             {
                 Directory.CreateDirectory(filePath);
