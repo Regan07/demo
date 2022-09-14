@@ -24,6 +24,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<EquipmentFabricate> _equipmentFabricateRepository;
         private readonly IDBRepository<OrderEquipment> _orderEquipmentRepository;
         private readonly IDBRepository<Building> _buildingsRepository;
+        private readonly IDBRepository<InternalEquipment> _internalEquipmentRepository;
         private readonly IDBRepository<Order> _ordersRepository;
         private readonly IDBRepository<Equipment> _equipmentRepo;
         private readonly IDBRepository<ChemicalList> _chemicalListRepo;
@@ -47,6 +48,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<CustomerAddress> customerAddressRepository,
             IDBRepository<Contact> contactRepository,
             IDBRepository<EquipmentModel> equipmentModelRepository,
+            IDBRepository<InternalEquipment> internalEquipmentRepository,
             IDBRepository<EquipmentFabricate> equipmentFabricateRepository,
             IDBRepository<OrderEquipment> orderEquipmentRepository,
             IDBRepository<Building> buildingsRepository,
@@ -71,6 +73,7 @@ namespace Avalia.Urdal.API.Services
 
             _customerRepository = customerRepository;
             _customerAddressRepository = customerAddressRepository;
+            _internalEquipmentRepository = internalEquipmentRepository;
             _contactRepository = contactRepository;
             _equipmentModelRepository = equipmentModelRepository;
             _equipmentFabricateRepository = equipmentFabricateRepository;
@@ -245,6 +248,17 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
                     break;
+                case 15: //Internal Equipment
+                    {
+                        var obj = await _internalEquipmentRepository.GetById(recordId);
+                        if (obj != null)
+                        {
+                            obj = await SyncInternalEquipmentFolder(obj);
+                            await _internalEquipmentRepository.Update(obj);
+                            folderId = obj.SharePoint_Id;
+                        }
+                    }
+                    break;
 
             }
             return folderId;
@@ -257,7 +271,6 @@ namespace Avalia.Urdal.API.Services
             {
                 case (int)ModuleIdConstants.ORDER: //Order
                     {
-
                         var obj = await _ordersRepository.GetById(recordId);
 
                         if (obj != null)
@@ -266,7 +279,6 @@ namespace Avalia.Urdal.API.Services
 
                             // status
                             moduleFieldValues["status"] = getOrderStatusTextById(obj.Status ?? 0);
-
                             var allUsers = await _usersRepo.GetAll();
 
                             // cusotmer
@@ -514,6 +526,12 @@ namespace Avalia.Urdal.API.Services
                         if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
                     }
                     break;
+                case 15: //Internal Equipment
+                    {
+                        var obj = _internalEquipmentRepository.GetById(recordId);
+                        if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
+                    }
+                    break;
             }
 
             // do the template filling action here
@@ -529,7 +547,7 @@ namespace Avalia.Urdal.API.Services
 
         private string getOrderStatusTextById(int status)
         {
-            switch (status) 
+            switch (status)
             {
                 case 1:
                     return "Venter på tildeling"; // toBeAssigned
@@ -562,7 +580,7 @@ namespace Avalia.Urdal.API.Services
                 }
                 if (!string.IsNullOrEmpty(obj.Name))
                 {
-                    folderName = $"{folderName} - {obj.Name}"; 
+                    folderName = $"{folderName} - {obj.Name}";
                 }
 
                 var customerObj = await _customerRepository.GetById(obj.CustomerId);
@@ -580,7 +598,7 @@ namespace Avalia.Urdal.API.Services
                         obj.SharePoint_Id = sPFolder.Id;
                     }
                 }
-               
+
             }
 
             //Create Images Folder on Share Point
@@ -627,7 +645,7 @@ namespace Avalia.Urdal.API.Services
         public async Task<Order> SyncOrderCoBuilderFolder(Order obj)
         {
             var integration = await _enabledIntegrationsRepository.GetSingle(x => x.Id != 0);
-            if(integration != null && !string.IsNullOrEmpty(integration.Integrations))
+            if (integration != null && !string.IsNullOrEmpty(integration.Integrations))
             {
                 var integrations = JsonConvert.DeserializeObject<List<string>>(integration.Integrations);
                 if (integrations != null && integrations.Contains(Integrations.COBUILDER))//if only co-builder is enabled then create the folder
@@ -642,9 +660,9 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
                 }
-                
+
             }
-           
+
             return obj;
         }
 
@@ -670,7 +688,7 @@ namespace Avalia.Urdal.API.Services
             }
             // Following logic added, to prevent issues while folder is deleted form sharepoint
             if (!string.IsNullOrEmpty(obj.SharePoint_Id))
-            { 
+            {
                 var customerFolderObj = await _sharePointGraphServices.GetFolder(obj.SharePoint_Id);
                 if (customerFolderObj == null)
                 {
@@ -704,7 +722,7 @@ namespace Avalia.Urdal.API.Services
             }
             // Following logic added, to prevent issues while folder is deleted form sharepoint
             if (!string.IsNullOrEmpty(obj.SharePoint_Id))
-            { 
+            {
                 var employeeFolderObj = await _sharePointGraphServices.GetFolder(obj.SharePoint_Id);
                 if (employeeFolderObj == null)
                 {
@@ -714,8 +732,8 @@ namespace Avalia.Urdal.API.Services
 
             if (string.IsNullOrEmpty(obj.SharePoint_Id))
             {
-                string name = CommonHelper.getSafeNameForSharepoint(obj.Name).Replace(" ","_") +"_"+ obj.Id.ToString();
-                
+                string name = CommonHelper.getSafeNameForSharepoint(obj.Name).Replace(" ", "_") + "_" + obj.Id.ToString();
+
                 var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(await getEmployeeBaseFolder(), name);
                 if (sPFolder != null)
                 {
@@ -734,7 +752,7 @@ namespace Avalia.Urdal.API.Services
             }
             // Following logic added, to prevent issues while folder is deleted form sharepoint
             if (!string.IsNullOrEmpty(obj.SharePoint_Id))
-            { 
+            {
                 var projectFolderObj = await _sharePointGraphServices.GetFolder(obj.SharePoint_Id);
                 if (projectFolderObj == null)
                 {
@@ -756,7 +774,7 @@ namespace Avalia.Urdal.API.Services
             return obj;
         }
 
-        public async Task<string> findHseBaseFolderId ()
+        public async Task<string> findHseBaseFolderId()
         {
             var moduleFolderId = await getHseBaseFolder();
             return moduleFolderId;
@@ -765,7 +783,7 @@ namespace Avalia.Urdal.API.Services
         public async Task<Event> SyncEventsFolder(Event obj)
         {
             if (!string.IsNullOrEmpty(obj.SharePoint_Id))
-            { 
+            {
                 var folderObj = await _sharePointGraphServices.GetFolder(obj.SharePoint_Id);
                 if (folderObj == null)
                 {
@@ -800,7 +818,7 @@ namespace Avalia.Urdal.API.Services
                     obj.SharePoint_Id = null;
                 }
             }
-            
+
             if (string.IsNullOrEmpty(obj.SharePoint_Id))
             {
                 string name = string.Empty;
@@ -885,7 +903,7 @@ namespace Avalia.Urdal.API.Services
             if (string.IsNullOrEmpty(obj.SharePoint_Id))
             {
                 string name = string.Empty;
-                if(!string.IsNullOrEmpty(obj.Number))
+                if (!string.IsNullOrEmpty(obj.Number))
                 {
                     name = $"{obj.Number}-{obj.Name}";
                 }
@@ -906,34 +924,70 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<Equipment> SyncEquipmentFolder(Equipment obj)
         {
-            if(obj.Building_Id != null)
+            if (!string.IsNullOrEmpty(obj.SharePoint_Id))
             {
-                if (!string.IsNullOrEmpty(obj.SharePoint_Id))
+                var folderObj = await _sharePointGraphServices.GetFolder(obj.SharePoint_Id);
+                if (folderObj == null)
                 {
-                    var folderObj = await _sharePointGraphServices.GetFolder(obj.SharePoint_Id);
-                    if (folderObj == null)
-                    {
-                        obj.SharePoint_Id = null;
-                    }
-                }
-                if (string.IsNullOrEmpty(obj.SharePoint_Id))
-                {
-                    string name = await GetEquipmentFolderName(obj);
-                    var buildingObj = await _buildingsRepository.GetById(obj.Building_Id ?? 0);
-                    if(buildingObj != null)
-                    {
-                        buildingObj = await SyncBuildingFolder(buildingObj);//get buildings sharepoint id and create equipment inside of it
-                        string buildingFolderId = buildingObj.SharePoint_Id;
-                        var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(buildingFolderId, name);
-                        if (sPFolder != null)
-                        {
-                            obj.SharePoint_Link = sPFolder.WebUrl;
-                            obj.SharePoint_Id = sPFolder.Id;
-                        }
-                    }
+                    obj.SharePoint_Id = null;
                 }
             }
-            
+            if (string.IsNullOrEmpty(obj.SharePoint_Id))
+            {
+                
+                string name = await GetEquipmentFolderName(obj);
+                    
+                var moduleFolderId = await getEquipmentBaseFolder();
+                var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(moduleFolderId, name);
+                if (sPFolder != null)
+                {
+                    obj.SharePoint_Link = sPFolder.WebUrl;
+                    obj.SharePoint_Id = sPFolder.Id;
+                }
+            }
+
+            return obj;
+        }
+
+        public async Task<InternalEquipment> SyncInternalEquipmentFolder(InternalEquipment obj)
+        {
+            if (!string.IsNullOrEmpty(obj.SharePoint_Id))
+            {
+                var folderObj = _sharePointGraphServices.GetFolder(obj.SharePoint_Id);
+                if (folderObj == null)
+                {
+                    obj.SharePoint_Id = null;
+                }
+            }
+            if (string.IsNullOrEmpty(obj.SharePoint_Id))
+            {
+                string name = obj.Id.ToString();
+                if (obj.Number != null)
+                {
+                    name = name + "-" + obj.Number;
+                }
+                if (!string.IsNullOrEmpty(obj.Serial_Number))
+                {
+                    name = name + "-" + obj.Serial_Number;
+                }
+                if (obj.Model_Id != null)
+                {
+                    var modelObj = await _equipmentModelRepository.GetSingle(x => x.Id == obj.Model_Id);
+                    if (modelObj != null)
+                    {
+                        name = name + "-" + modelObj.Name;
+                    }
+                }
+
+                var moduleFolderId = await getInternalEquipmentBaseFolder();
+                var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(moduleFolderId, name);
+                if (sPFolder != null)
+                {
+                    obj.SharePoint_Link = sPFolder.WebUrl;
+                    obj.SharePoint_Id = sPFolder.Id;
+                    await _internalEquipmentRepository.Update(obj);
+                }
+            }
             return obj;
         }
 
@@ -987,7 +1041,7 @@ namespace Avalia.Urdal.API.Services
 
         public async Task BulkSyncBuildingFolders(List<Building> objs)
         {
-            if(objs != null && objs.Count > 0)
+            if (objs != null && objs.Count > 0)
             {
                 List<string> folderNames = new List<string>();
                 foreach (var obj in objs)
@@ -999,7 +1053,7 @@ namespace Avalia.Urdal.API.Services
                     }
                 }
                 if (folderNames.Count > 0)
-                { 
+                {
                     var moduleFolderId = await getEquipmentBaseFolder();
                     await _sharePointGraphServices.FindOrCreateFolders(moduleFolderId, folderNames);
                 }
@@ -1074,7 +1128,7 @@ namespace Avalia.Urdal.API.Services
         private async Task<string> getUniqueEquipmentName(string name, string moduleFolderId, int index)
         {
             var sPFolder = await _sharePointGraphServices.FindFolder(moduleFolderId, name);
-            if(sPFolder != null)
+            if (sPFolder != null)
             {
                 index++;
                 name = await getUniqueEquipmentName(name + "-" + index, moduleFolderId, index);
@@ -1166,7 +1220,7 @@ namespace Avalia.Urdal.API.Services
                     await _sharePointSettingRepository.Update(setting);
                 }
             }
-            return setting.Offers_Base_Folder_Id; 
+            return setting.Offers_Base_Folder_Id;
         }
 
         private async Task<string> getHseBaseFolder()
@@ -1274,6 +1328,23 @@ namespace Avalia.Urdal.API.Services
             return moduleFolderId;
         }
 
+        private async Task<string> getInternalEquipmentBaseFolder()
+        {
+            var setting = await getSharepointSetting();
+
+            if (string.IsNullOrEmpty(setting.InternalEquipment_Base_Folder_Id))
+            {
+                var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(null, _sharePointFolderNames.InternalEquipmentFolder);
+                if (sPFolder != null)
+                {
+                    setting.InternalEquipment_Base_Folder_Id = sPFolder.Id;
+                    await _sharePointSettingRepository.Update(setting);
+                }
+            }
+            var moduleFolderId = setting.InternalEquipment_Base_Folder_Id;
+            return moduleFolderId;
+        }
+
         private async Task<string> getProductBaseFolder()
         {
             var setting = await getSharepointSetting();
@@ -1314,10 +1385,11 @@ namespace Avalia.Urdal.API.Services
             if (setting == null)
             {
                 throw new Exception("SharePoint setting is missing!");
-            } else
+            }
+            else
             {
                 return setting;
             }
         }
-     }
+    }
 }

@@ -46,6 +46,7 @@ namespace Avalia.Urdal.API.Controllers
 
         private readonly IDBRepository<Order> _dBRepository;
         private readonly IDBRepository<Project> _projectRepository;
+        private readonly IDBRepository<Building> _buildingRepository;
         private readonly IDBRepository<Product> _productRepo;
         private readonly IDBRepository<Hour> _hoursRepo;
         private readonly IDBRepository<WorkType> _workTypesRepository;
@@ -73,6 +74,7 @@ namespace Avalia.Urdal.API.Controllers
             IChecklistApiConfiguration checklistApiConfiguration,
             IAuthServices authServices,
             IDBRepository<Project> projectRepository,
+            IDBRepository<Building> buildingRepository,
             IDBRepository<Product> productRepo,
             IDBRepository<Hour> hoursRepo,
             IDBRepository<WorkType> workTypesRepository,
@@ -98,6 +100,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             _projectRepository = projectRepository;
             _systemConfigRepository = systemConfigRepository;
+            _buildingRepository = buildingRepository;
             _orderEquipmentsRepository = orderEquipmentsRepository;
             _orderBuildingsRepository = orderBuildingsRepository;
             _orderOverviewServices = orderOverviewServices;
@@ -613,7 +616,7 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
-        public async Task<ActionResult<Order>> Post(Order obj, int equipment_id, int building_id, bool isorderfromproject, bool isfromequipmentrental)
+        public async Task<ActionResult<Order>> Post(Order obj, int equipment_id, int building_id, string from_module, bool isfromequipmentrental)
         {
             // remove tripletex reference from new orders
             obj.Tripletex_Id = null;
@@ -688,7 +691,7 @@ namespace Avalia.Urdal.API.Controllers
 
             obj = await _syncForIntegrations.On_OrderCreate(obj);
 
-            if (isorderfromproject && obj.Project_Id != null && obj.Project_Id > 0)
+            if (from_module == "projects" && obj.Project_Id != null && obj.Project_Id > 0)
             {
                 var projectObj = await _projectRepository.GetById(obj.Project_Id ?? 0);
                 if (projectObj != null)
@@ -707,9 +710,36 @@ namespace Avalia.Urdal.API.Controllers
                 }
             }
 
+            if (from_module == "buildings" && building_id > 0)
+            {
+                var building = await _buildingRepository.GetSingle(x => x.Id == building_id);
+                if (building != null)
+                {
+                    obj.ExpectedCost = building.ExpectedCost;
+                    obj.ExpectedEarning = building.ExpectedEarning;
+                    obj.ExpectedSale = building.ExpectedSale;
+
+                    obj.HoursEstimation = building.HoursEstimation;
+                    obj.HoursNotifyPercentage = building.HoursNotifyPercentage;
+                    obj.NotifyWhenHoursReach = building.NotifyWhenHoursReach;
+
+                    obj.SumEstimation = building.SumEstimation;
+                    obj.SumNotifyPercentage = building.SumNotifyPercentage;
+                    obj.NotifyWhenSumReach = building.NotifyWhenSumReach;
+
+                    obj.Earning_Percentage = building.Products_Earning_Percentage;
+                    obj.Hours_Earning_Percentage = building.Hours_Earning_Percentage;
+                    obj.Hours_Discount = (double)(building.Hours_Discount ?? 0);
+                    obj.Products_Discount = (double)(building.Products_Discount ?? 0);
+
+                    obj.IsHourlyBased = building.IsHourlyBased;
+                    obj.HourCostPrice = building.HourCostPrice;
+                    obj.HourSalePrice = building.HourSalePrice;
+                    obj.RoundTrip_Km = building.RoundTrip_Km;
+                }
+            }
 
             var newObj = await _dBRepository.Add(obj);
-
             if (equipment_id > 0)
             {
                 //add orderequipment relation
@@ -1206,7 +1236,8 @@ namespace Avalia.Urdal.API.Controllers
                         item.StartAt = null;
                         item.EndAt = null;
                         item.Id = 0;
-                        await Post(item, 0, 0, false, false);
+
+                        await Post(item, 0, 0, null, false);
                     }
                     return new ResultBase { status = true, errorCode = (int)HttpStatusCode.OK };
                 }

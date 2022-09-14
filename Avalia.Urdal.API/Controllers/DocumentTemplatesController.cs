@@ -234,6 +234,10 @@ namespace Avalia.Urdal.API.Controllers
             {
                 moduleName = nameof(ToDo);
             }
+            else if (module == 15)//Todo
+            {
+                moduleName = nameof(InternalEquipment);
+            }
             string filePath = Path.Combine(placeHoldersPath, moduleName + ".txt");
             if (System.IO.File.Exists(filePath))
             {
