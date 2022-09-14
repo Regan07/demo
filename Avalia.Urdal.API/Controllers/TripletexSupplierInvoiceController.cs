@@ -81,6 +81,7 @@ namespace Avalia.Urdal.API.Controllers
                         foreach (var invoice in result)
                         {
                             invoice.ProjectName = projectObj.Name;
+                            invoice.ProjectNumber = string.IsNullOrEmpty(invoice.ProjectNumber) ? projectObj.Number.ToString() : invoice.ProjectNumber;
                             invoice.Orders = allProjectOrders;
                             invoice.SupplierName = allCustomers.Find(x => x.Id == invoice.SupplierId)?.Name;
                         }
@@ -116,6 +117,7 @@ namespace Avalia.Urdal.API.Controllers
                         foreach (var invoice in result)
                         {
                             invoice.ProjectName = projectObj.Name;
+                            invoice.ProjectNumber = string.IsNullOrEmpty(invoice.ProjectNumber) ? projectObj.Number.ToString() : invoice.ProjectNumber;
                             invoice.Orders = allProjectOrders;
                             invoice.SupplierName = allCustomers.Find(x => x.Id == invoice.SupplierId)?.Name;
                         }
@@ -140,22 +142,19 @@ namespace Avalia.Urdal.API.Controllers
             if (orderObj != null)
             {
                 var allCustomers = customerRepo.GetAll();
-                string projectName = string.Empty;
+
                 var projectObj = projectRepo.GetSingle(x => x.Id == orderObj.Project_Id);
-                if (projectObj != null)
-                {
-                    projectName = projectObj.Name;
-                }
+                if (projectObj == null) projectObj = new Project();
+                
                 var supplierInvoices = _commonManipulations.GetMultiple(x => x.OrderId != null && x.OrderId == order_id && x.IsImported == false && x.IsDeleted != true);
                 if (supplierInvoices.Count > 0)
                 {
                     result = JsonConvert.DeserializeObject<List<TripletexSupplierInvoiceViewModel>>(JsonConvert.SerializeObject(supplierInvoices));
 
-
-
                     foreach (var invoice in result)
                     {
-                        invoice.ProjectName = projectName;
+                        invoice.ProjectName = projectObj.Name;
+                        invoice.ProjectNumber = string.IsNullOrEmpty(invoice.ProjectNumber) ? projectObj.Number.ToString() : invoice.ProjectNumber;
                         invoice.Orders = new List<Order> { orderObj };
                         invoice.SupplierName = allCustomers.Find(x => x.Id == invoice.SupplierId)?.Name;
                     }
