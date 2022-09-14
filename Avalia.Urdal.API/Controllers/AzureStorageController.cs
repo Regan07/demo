@@ -94,6 +94,7 @@ namespace Avalia.Urdal.API.Controllers
                 var orderFolder = await getCurrentRecordFolder(orderObj.Id, module_id: (int)ModuleIdConstants.ORDER); //Order
 
                 result.ParentFolderItems = await _dBRepository.GetMultiple(x => x.ParentId != null && x.ParentId == orderFolder.Id);
+                result.ParentFolderItems = result.ParentFolderItems.OrderBy(x => x.Name);
                 result.ChildrenFolderItems = new List<AzureFolderItemsWithParentFolder>();
 
                 List<string> equipmentdSpIds = new List<string>();
@@ -109,9 +110,10 @@ namespace Avalia.Urdal.API.Controllers
                             var equipmentFolder = await getCurrentRecordFolder(equipment.Id, module_id: 3);//Equipment
                             var equipmentFolderItems = await _dBRepository.GetMultiple(x => x.ParentId != null && x.ParentId == equipmentFolder.Id);
                             AzureFolderItemsWithParentFolder folderItemsWithParentFolder = new AzureFolderItemsWithParentFolder();
+                            folderItemsWithParentFolder.Equipment_Id = equipment.Id;
                             folderItemsWithParentFolder.Folder_Id = equipmentFolder.Id;
                             folderItemsWithParentFolder.Folder_Name = await sharePointFolderServices.GetEquipmentFolderName(equipment);
-                            folderItemsWithParentFolder.Items = equipmentFolderItems;
+                            folderItemsWithParentFolder.Items = equipmentFolderItems.OrderBy(x => x.Name);
                             result.ChildrenFolderItems.Add(folderItemsWithParentFolder);
                         }
                     }
@@ -136,6 +138,7 @@ namespace Avalia.Urdal.API.Controllers
                 var orderFolder = await getCurrentRecordFolder(customerObj.Id, module_id: (int)ModuleIdConstants.CUSTOMER); 
 
                 result.ParentFolderItems = await _dBRepository.GetMultiple(x => x.ParentId != null && x.ParentId == orderFolder.Id);
+                result.ParentFolderItems = result.ParentFolderItems.OrderBy(x => x.Name);
                 result.ChildrenFolderItems = new List<AzureFolderItemsWithParentFolder>();
 
                 List<string> equipmentdSpIds = new List<string>();
@@ -147,9 +150,10 @@ namespace Avalia.Urdal.API.Controllers
                         var equipmentFolder = await getCurrentRecordFolder(equipment.Id, module_id: (int)ModuleIdConstants.EQUIPMENT);//Equipment
                         var equipmentFolderItems = await _dBRepository.GetMultiple(x => x.ParentId != null && x.ParentId == equipmentFolder.Id);
                         AzureFolderItemsWithParentFolder folderItemsWithParentFolder = new AzureFolderItemsWithParentFolder();
+                        folderItemsWithParentFolder.Equipment_Id = equipment.Id;
                         folderItemsWithParentFolder.Folder_Id = equipmentFolder.Id;
                         folderItemsWithParentFolder.Folder_Name = await sharePointFolderServices.GetEquipmentFolderName(equipment);
-                        folderItemsWithParentFolder.Items = equipmentFolderItems;
+                        folderItemsWithParentFolder.Items = equipmentFolderItems.OrderBy(x => x.Name);
                         result.ChildrenFolderItems.Add(folderItemsWithParentFolder);
                     }
                 }
