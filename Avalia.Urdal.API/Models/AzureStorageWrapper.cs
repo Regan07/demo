@@ -30,6 +30,7 @@ namespace Avalia.Urdal.API.Models
     {
         public string Folder_Name { get; set; }
         public int Folder_Id { get; set; }
+        public int Equipment_Id { get; set; }
         public IEnumerable<AzureFolderItem> Items { get; set; }
     }
 }
