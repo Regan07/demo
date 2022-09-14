@@ -1,0 +1,2 @@
+﻿UPDATE AzureStorageSetting
+	SET Properties='[{"name":"name","required":true,"title":"Name","isdefault":true,"type":2,"isselected":true},{"name":"title","required":false,"title":"Title","isdefault":true,"type":2}]'
