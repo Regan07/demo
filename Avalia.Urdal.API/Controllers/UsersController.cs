@@ -35,13 +35,25 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IConfiguration _configuration;
         private readonly IMapper _mapper;
         private readonly ISharePointFolderServices _sharePointFolderServices;
+        private readonly IDBRepository<Permission> _permissionsRepository;
+
+        private readonly List<string> TimerOthersPermissions = new List<string>
+        {
+            "timer_full_access",
+            "timer_view_hours_others",
+            "timer_approve_hours_others",
+            "timer_deliver_hours_others",
+            "timer_log_hours_others"
+        };
+
         public UsersController(IDBRepository<User> commonManipulations,
             IAuthServices authServices,
             ISmtpConfiguration smtpConfiguration,
             IWebHostEnvironment hostingEnvironment,
             IConfiguration configuration,
             IMapper mapper,
-            ISharePointFolderServices sharePointFolderServices
+            ISharePointFolderServices sharePointFolderServices,
+            IDBRepository<Permission> permissionsRepository
             )
         {
             _commonManipulations = commonManipulations;
@@ -51,6 +63,7 @@ namespace Avalia.Urdal.API.Controllers
             _configuration = configuration;
             _mapper = mapper;
             _sharePointFolderServices = sharePointFolderServices;
+            _permissionsRepository = permissionsRepository;
         }
 
         [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
@@ -72,7 +85,23 @@ namespace Avalia.Urdal.API.Controllers
             var orderObj = await ordersRepository.GetById(order_id);
             
             List<int> orderUsers = new List<int>();
-            if (!_authServices.IsAdmin() && orderObj != null && orderObj.ProjectLead_Id != _authServices.GetUserId())
+            /* Check if user not having permission for other users */
+            /*-Check for the timer module permission for others-*/
+            var user = _commonManipulations.GetById(_authServices.GetUserId());
+            List<string> permissions = new List<string>();
+            if (user != null)
+            {
+                var permissionRecords = _permissionsRepository.GetMultiple(x => x.RoleId == user.Role_Id);
+                if (permissionRecords != null && permissionRecords.Count() > 0)
+                {
+                    permissions = permissionRecords.Select(x => x.Action).ToList();
+                }
+            }
+            bool hasPermissionForOthers = permissions.Select(x => x)
+                      .Intersect(TimerOthersPermissions)
+                      .Any();
+            /*--*/
+            if (!_authServices.IsAdmin() && orderObj != null && orderObj.ProjectLead_Id != _authServices.GetUserId() && !hasPermissionForOthers)
             {
                 orderUsers.Add(_authServices.GetUserId());
             }
