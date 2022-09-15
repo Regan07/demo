@@ -37,7 +37,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             if (model.Secret != configuration["OpenApiSecrectKey"]) return Unauthorized();
 
-            var tenant = await adminDBRepository.GetSingle(x => x.CustomerDomain.ToLower() == model.Tenant.ToLower());
+            var tenant = await adminDBRepository.GetSingle(x => x.Domain.ToLower() == model.Domain.ToLower());
             if (tenant == null)
             {
                 return Unauthorized();
@@ -46,7 +46,7 @@ namespace Avalia.Urdal.API.Controllers
             var result = new OpenApiEquipmentResponseModel();
             IDBProcedureRepository dBProcedureRepository = new DBProcedureRepository(configuration, tenant.DBName);
             DynamicParameters parameters = new DynamicParameters();
-            parameters.Add("@id", model.EquipmentId);
+            parameters.Add("@barcode", model.Barcode);
             var record = await dBProcedureRepository.GeEquipmentDetailView(parameters);
 
             return result;

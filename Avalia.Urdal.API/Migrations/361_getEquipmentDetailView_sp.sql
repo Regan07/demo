@@ -1,6 +1,6 @@
 ﻿CREATE OR ALTER PROCEDURE [dbo].[P_GetEquipmentDetailView]
 	-- Add the parameters for the stored procedure here
-	@id int
+	@barcode varchar
 AS
 BEGIN
 	-- SET NOCOUNT ON added to prevent extra result sets from
@@ -31,6 +31,6 @@ BEGIN
 	LEFT JOIN [User] On [User].Id = [Equipment].Responsible_Id
 	LEFT JOIN [EquipmentCategory] On [EquipmentCategory].Id = [Equipment].CategoryId
 	LEFT JOIN [User] As UpdatedByUser On [User].Id = [Equipment].UpdatedBy
-	WHERE [Equipment].Id = @id
+	WHERE [Equipment].Id = @barcode
 
 END

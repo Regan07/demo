@@ -14,9 +14,9 @@ namespace Avalia.Urdal.API.Models
 
     public class OpenApiEquipmentRequestModel
     {
-        public int EquipmentId { get; set; }
+        public string Barcode { get; set; }
         public string Secret { get; set; }
-        public string Tenant { get; set; }
+        public string Domain { get; set; }
     }
 
     public class OpenApiEquipmentResponseModel : EquipmentDetailViewModel
