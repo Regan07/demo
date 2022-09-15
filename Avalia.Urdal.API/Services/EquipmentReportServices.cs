@@ -4,6 +4,7 @@ using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DAL.ViewModels;
+using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
 using OfficeOpenXml;
 using OfficeOpenXml.Style;
@@ -18,6 +19,8 @@ namespace Avalia.Urdal.API.Services
 {
     public class EquipmentReportServices : IEquipmentReportServices
     {
+        private readonly IConfiguration _configuration;
+        private readonly IAuthServices _authServices;
         private readonly IDBRepository<Equipment> _equipmentRepository;
         private readonly IDBRepository<Customer> _customerRepository;
         private readonly IDBRepository<Building> _buildingRepository;
@@ -27,7 +30,10 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<EquipmentPart> _equipmentPartsRepository;
         private readonly IDBRepository<EquipmentFabricate> _equipmentFabricateRepository;
 
-        public EquipmentReportServices(IDBRepository<Equipment> equipmentRepository,
+        public EquipmentReportServices(
+            IConfiguration configuration,
+            IAuthServices authServices,
+            IDBRepository<Equipment> equipmentRepository,
             IDBRepository<Customer> customerRepository,
             IDBRepository<Building> buildingRepository,
             IDBRepository<Order> orderRepository,
@@ -36,6 +42,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<EquipmentPart> equipmentPartsRepository,
             IDBRepository<EquipmentFabricate> equipmentFabricateRepository)
         {
+            _authServices = authServices;
+            _configuration = configuration;
             _equipmentRepository = equipmentRepository;
             _customerRepository = customerRepository;
             _buildingRepository = buildingRepository;
@@ -176,6 +184,7 @@ namespace Avalia.Urdal.API.Services
         {
             return await Task.Run(() =>
             {
+                var domain = _authServices.GetDomain();
                 string tempDir = CommonHelper.GetTempFolderPath();
                 string filePath = tempDir + "Rapport_Anleggsoversikt_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
                 FileInfo file = new FileInfo(filePath);
@@ -190,22 +199,21 @@ namespace Avalia.Urdal.API.Services
                     row++;
                     worksheet.Cells[$"A{row}"].Value = "Anleggsnr";
                     worksheet.Cells[$"A{row}"].Style.Font.Bold = true;
-                    worksheet.Cells[$"B{row}"].Value = "Serienummer";
+                    
+                    worksheet.Cells[$"B{row}"].Value = "Strekkode";
                     worksheet.Cells[$"B{row}"].Style.Font.Bold = true;
-                    worksheet.Cells[$"C{row}"].Value = "Strekkode";
+
+                    worksheet.Cells[$"C{row}"].Value = "Navn";
                     worksheet.Cells[$"C{row}"].Style.Font.Bold = true;
-                    worksheet.Cells[$"D{row}"].Value = "Utstyrsmaskin";
+
+                    worksheet.Cells[$"D{row}"].Value = "Fabrikat";
                     worksheet.Cells[$"D{row}"].Style.Font.Bold = true;
-                    worksheet.Cells[$"E{row}"].Value = "Kundenavn";
+                    
+                    worksheet.Cells[$"E{row}"].Value = "Modell";
                     worksheet.Cells[$"E{row}"].Style.Font.Bold = true;
-                    worksheet.Cells[$"F{row}"].Value = "Bygning";
+
+                    worksheet.Cells[$"F{row}"].Value = "Url";
                     worksheet.Cells[$"F{row}"].Style.Font.Bold = true;
-                    worksheet.Cells[$"G{row}"].Value = "Ordre Nr.";
-                    worksheet.Cells[$"G{row}"].Style.Font.Bold = true;
-                    worksheet.Cells[$"H{row}"].Value = "Siste servicedato";
-                    worksheet.Cells[$"H{row}"].Style.Font.Bold = true;
-                    worksheet.Cells[$"I{row}"].Value = "Teknikere";
-                    worksheet.Cells[$"I{row}"].Style.Font.Bold = true;
 
                     foreach (var item in records)
                     {
@@ -213,20 +221,20 @@ namespace Avalia.Urdal.API.Services
                         row++;
                         worksheet.Cells[$"A{row}"].Value = item.Number;
                         worksheet.Cells[$"A{row}"].AutoFitColumns();
-
-                        worksheet.Cells[$"B{row}"].Value = item.Serial_Number;
-                        worksheet.Cells[$"B{row}"].AutoFitColumns();
                         
-                        worksheet.Cells[$"C{row}"].Value = item.Barcode;
-                        worksheet.Cells[$"C{row}"].AutoFitColumns();
+                        worksheet.Cells[$"B{row}"].Value = item.Barcode;
+                        worksheet.Cells[$"B{row}"].AutoFitColumns();
 
-                        worksheet.Cells[$"D{row}"].Value = item.Machine;
+                        worksheet.Cells[$"C{row}"].Value = item.Machine;
+                        worksheet.Cells[$"C{row}"].AutoFitColumns();
+                        
+                        worksheet.Cells[$"D{row}"].Value = item.Fabricate_Name;
                         worksheet.Cells[$"D{row}"].AutoFitColumns();
-                        //Date
-                        worksheet.Cells[$"E{row}"].Value = item.Customer_Name;
+                        
+                        worksheet.Cells[$"E{row}"].Value = item.Model_Name;
                         worksheet.Cells[$"E{row}"].AutoFitColumns();
-                        //Amount 
-                        worksheet.Cells[$"F{row}"].Value = item.Building_Name;
+                        
+                        worksheet.Cells[$"F{row}"].Value = $"{_configuration["WebUrl"]}{domain}/equipment/{item.Barcode}";
                         worksheet.Cells[$"F{row}"].AutoFitColumns();
                         
                     }
