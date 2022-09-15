@@ -300,13 +300,13 @@ namespace Avalia.Urdal.DAL
             }
         }
 
-        public async Task<EquipmentDetailViewModel> GeEquipmentDetailView(DynamicParameters parameters)
+        public async Task<IEnumerable<EquipmentDetailViewModel>> GeEquipmentDetailView(DynamicParameters parameters)
         {
             using (var _con = new SqlConnection(_connString))
             {
                 _con.Open();
                 var result = await _con.QueryAsync<EquipmentDetailViewModel>("P_GetEquipmentDetailView", parameters, commandType: CommandType.StoredProcedure);
-                return result.FirstOrDefault();
+                return result;
             }
         }
 

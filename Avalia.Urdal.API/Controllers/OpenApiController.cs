@@ -16,6 +16,7 @@ using Avalia.Urdal.DAL.AdminModels;
 using Microsoft.Extensions.Configuration;
 using Avalia.Urdal.DAL;
 using Dapper;
+using Newtonsoft.Json;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -48,8 +49,15 @@ namespace Avalia.Urdal.API.Controllers
             DynamicParameters parameters = new DynamicParameters();
             parameters.Add("@barcode", model.Barcode);
             var record = await dBProcedureRepository.GeEquipmentDetailView(parameters);
+            var equipmentObj = record.FirstOrDefault();
+            if (equipmentObj != null)
+            {
+                result = JsonConvert.DeserializeObject<OpenApiEquipmentResponseModel>(JsonConvert.SerializeObject(equipmentObj));
 
-            return result;
+                return result;
+            }
+
+            return NotFound();
         }
     }
 }

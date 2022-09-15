@@ -3,6 +3,7 @@ using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DAL.ViewModels;
 using Newtonsoft.Json;
 using OfficeOpenXml;
 using OfficeOpenXml.Style;
@@ -169,6 +170,71 @@ namespace Avalia.Urdal.API.Services
 
             }
             return equipmentOverAllReportResults;
+        }
+
+        public async Task<string> GenerateEquipmentWithBarcodeExcel(IEnumerable<EquipmentDetailViewModel> records)
+        {
+            return await Task.Run(() =>
+            {
+                string tempDir = CommonHelper.GetTempFolderPath();
+                string filePath = tempDir + "Rapport_Anleggsoversikt_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
+                FileInfo file = new FileInfo(filePath);
+                using (ExcelPackage package = new ExcelPackage(file))
+                {
+                    // add a new worksheet to the empty workbook
+                    ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("Rapport");
+
+                    int row = 0;
+
+                    //Headers
+                    row++;
+                    worksheet.Cells[$"A{row}"].Value = "Anleggsnr";
+                    worksheet.Cells[$"A{row}"].Style.Font.Bold = true;
+                    worksheet.Cells[$"B{row}"].Value = "Serienummer";
+                    worksheet.Cells[$"B{row}"].Style.Font.Bold = true;
+                    worksheet.Cells[$"C{row}"].Value = "Strekkode";
+                    worksheet.Cells[$"C{row}"].Style.Font.Bold = true;
+                    worksheet.Cells[$"D{row}"].Value = "Utstyrsmaskin";
+                    worksheet.Cells[$"D{row}"].Style.Font.Bold = true;
+                    worksheet.Cells[$"E{row}"].Value = "Kundenavn";
+                    worksheet.Cells[$"E{row}"].Style.Font.Bold = true;
+                    worksheet.Cells[$"F{row}"].Value = "Bygning";
+                    worksheet.Cells[$"F{row}"].Style.Font.Bold = true;
+                    worksheet.Cells[$"G{row}"].Value = "Ordre Nr.";
+                    worksheet.Cells[$"G{row}"].Style.Font.Bold = true;
+                    worksheet.Cells[$"H{row}"].Value = "Siste servicedato";
+                    worksheet.Cells[$"H{row}"].Style.Font.Bold = true;
+                    worksheet.Cells[$"I{row}"].Value = "Teknikere";
+                    worksheet.Cells[$"I{row}"].Style.Font.Bold = true;
+
+                    foreach (var item in records)
+                    {
+
+                        row++;
+                        worksheet.Cells[$"A{row}"].Value = item.Number;
+                        worksheet.Cells[$"A{row}"].AutoFitColumns();
+
+                        worksheet.Cells[$"B{row}"].Value = item.Serial_Number;
+                        worksheet.Cells[$"B{row}"].AutoFitColumns();
+                        
+                        worksheet.Cells[$"C{row}"].Value = item.Barcode;
+                        worksheet.Cells[$"C{row}"].AutoFitColumns();
+
+                        worksheet.Cells[$"D{row}"].Value = item.Machine;
+                        worksheet.Cells[$"D{row}"].AutoFitColumns();
+                        //Date
+                        worksheet.Cells[$"E{row}"].Value = item.Customer_Name;
+                        worksheet.Cells[$"E{row}"].AutoFitColumns();
+                        //Amount 
+                        worksheet.Cells[$"F{row}"].Value = item.Building_Name;
+                        worksheet.Cells[$"F{row}"].AutoFitColumns();
+                        
+                    }
+                    package.Save(); //Save the workbook.
+                }
+                return filePath;
+            }
+            );
         }
 
         public async Task<string> GenerateOverallReportExcel(List<EquipmentOverAllReportResult> records)

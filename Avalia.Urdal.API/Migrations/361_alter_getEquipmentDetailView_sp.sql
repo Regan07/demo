@@ -31,6 +31,6 @@ BEGIN
 	LEFT JOIN [User] On [User].Id = [Equipment].Responsible_Id
 	LEFT JOIN [EquipmentCategory] On [EquipmentCategory].Id = [Equipment].CategoryId
 	LEFT JOIN [User] As UpdatedByUser On [User].Id = [Equipment].UpdatedBy
-	WHERE [Equipment].Id = @barcode
+	WHERE (@barcode is null OR [Equipment].Barcode = @barcode)
 
 END
