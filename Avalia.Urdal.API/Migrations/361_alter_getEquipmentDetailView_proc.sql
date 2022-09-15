@@ -1,6 +1,6 @@
 ﻿CREATE OR ALTER PROCEDURE [dbo].[P_GetEquipmentDetailView]
 	-- Add the parameters for the stored procedure here
-	@barcode varchar
+	@barcode varchar(255)
 AS
 BEGIN
 	-- SET NOCOUNT ON added to prevent extra result sets from
