@@ -103,7 +103,7 @@ namespace Avalia.Urdal.API.Controllers
         }
 
 
-        [HttpPost]
+        [HttpGet]
         [Route("get_barcode_excel")]
         public async Task<ActionResult<string>> GetBarcodeReport(
             [FromServices] IDBProcedureRepository dBProcedureRepository)
