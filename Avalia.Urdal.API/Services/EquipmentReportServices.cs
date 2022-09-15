@@ -186,7 +186,7 @@ namespace Avalia.Urdal.API.Services
             {
                 var domain = _authServices.GetDomain();
                 string tempDir = CommonHelper.GetTempFolderPath();
-                string filePath = tempDir + "Rapport_Anleggsoversikt_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
+                string filePath = tempDir + "Equipments_Barcode_Report" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
                 FileInfo file = new FileInfo(filePath);
                 using (ExcelPackage package = new ExcelPackage(file))
                 {
