@@ -1,0 +1,20 @@
+﻿using Avalia.Urdal.DAL.Models;
+using System;
+using System.Collections.Generic;
+using System.Text;
+
+namespace Avalia.Urdal.DAL.ViewModels
+{
+    public class EquipmentDetailViewModel : Equipment
+    {
+        public string Fabricate_Name { get; set; }
+        public string Model_Name { get; set; }
+        public string Checklist_Name { get; set; }
+        public string Refrigerant_Name { get; set; }
+        public string Customer_Name { get; set; }
+        public string Building_Name { get; set; }
+        public string Responsible_Name { get; set; }
+        public string UpdatedByName { get; set; }
+   
+    }
+}

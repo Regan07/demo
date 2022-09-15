@@ -1,0 +1,55 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.API.Models;
+using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.Models;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using ProcessDrive.Libs.PDOData;
+using ProcessDrive.Libs.PDOData.Models;
+using Avalia.Urdal.DAL.AdminModels;
+using Microsoft.Extensions.Configuration;
+using Avalia.Urdal.DAL;
+using Dapper;
+
+namespace Avalia.Urdal.API.Controllers
+{
+    [ServiceFilter(typeof(WebVersionCheckingFilter))]
+    [Route("api/[controller]")]
+    [ApiController]
+    public class OpenApiController : ControllerBase
+    {
+        public OpenApiController()
+        {
+        }
+
+        [HttpPost]
+        [Route("get_equipment_info")]
+        public async Task<ActionResult<OpenApiEquipmentResponseModel>> GetEquipmentInfo(
+            [FromServices] IAdminDBRepository<Tenant> adminDBRepository,
+            [FromServices] IConfiguration configuration,
+            OpenApiEquipmentRequestModel model)
+        {
+            if (model.Secret != configuration["OpenApiSecrectKey"]) return Unauthorized();
+
+            var tenant = await adminDBRepository.GetSingle(x => x.CustomerDomain.ToLower() == model.Tenant.ToLower());
+            if (tenant == null)
+            {
+                return Unauthorized();
+            }
+
+            var result = new OpenApiEquipmentResponseModel();
+            IDBProcedureRepository dBProcedureRepository = new DBProcedureRepository(configuration, tenant.DBName);
+            DynamicParameters parameters = new DynamicParameters();
+            parameters.Add("@id", model.EquipmentId);
+            var record = await dBProcedureRepository.GeEquipmentDetailView(parameters);
+
+            return result;
+        }
+    }
+}
