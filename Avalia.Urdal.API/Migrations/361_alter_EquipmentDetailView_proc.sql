@@ -1,6 +1,6 @@
 ﻿CREATE OR ALTER PROCEDURE [dbo].[P_GetEquipmentDetailView]
 	-- Add the parameters for the stored procedure here
-	@barcode varchar(255)
+	@barcode varchar(250)
 AS
 BEGIN
 	-- SET NOCOUNT ON added to prevent extra result sets from
@@ -16,7 +16,7 @@ BEGIN
 	[CheckList].Name as Checklist_Name,
 	[Refrigerant].Name as Refrigerant_Name,
 	[Customer].Name as Customer_Name,
-	[Building].Short_Name as Building_Name,
+	CONCAT([Building].Short_Name, ', ', [Building].Address, ', ', [Building].City, ', ', [Building].Zip) as Building_Name,
 	[User].Name as Responsible_Name,
 	[EquipmentCategory].Name as CategoryName,
 	UpdatedByUser.Name as UpdatedByName
