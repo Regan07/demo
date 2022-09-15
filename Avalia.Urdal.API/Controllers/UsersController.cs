@@ -446,7 +446,7 @@ namespace Avalia.Urdal.API.Controllers
                 body = body.Replace("{{link}}", link);
 
                 List<string> to = new List<string> { user.Email };
-                MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, to, null, null, "Urdal set password", body, null);
+                MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, to, null, null, "Digitool set password", body, null);
 
             }
         }
