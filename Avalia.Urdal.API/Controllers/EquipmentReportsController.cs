@@ -112,7 +112,8 @@ namespace Avalia.Urdal.API.Controllers
             DynamicParameters parameters = new DynamicParameters();
             parameters.Add("@barcode", null);
             var records = await dBProcedureRepository.GeEquipmentDetailView(parameters);
-            return await _equipmentReportServices.GenerateEquipmentWithBarcodeExcel(records);
+            string filePath = await _equipmentReportServices.GenerateEquipmentWithBarcodeExcel(records);
+            return Path.GetFileName(filePath);
         }
 
         [HttpPost]
