@@ -21,7 +21,7 @@ namespace Avalia.Urdal.API.Models
 
     public class OpenApiEquipmentResponseModel : EquipmentDetailViewModel
     {
-        public string LogoPath { get; set; }
+        public string Domain_Logo { get; set; }
     }
 
 }

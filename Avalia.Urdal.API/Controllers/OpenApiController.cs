@@ -53,6 +53,13 @@ namespace Avalia.Urdal.API.Controllers
             if (equipmentObj != null)
             {
                 result = JsonConvert.DeserializeObject<OpenApiEquipmentResponseModel>(JsonConvert.SerializeObject(equipmentObj));
+                IDBRepository<SystemConfiguration> systemConfigRepo = new DBRepository<SystemConfiguration>(configuration, tenant.DBName);
+
+                var systemConfig = await systemConfigRepo.GetSingle(x => x.Id != 0);
+                if (systemConfig != null)
+                {
+                    result.Domain_Logo = systemConfig.Logo;
+                }
 
                 return result;
             }
