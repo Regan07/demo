@@ -38,20 +38,11 @@ namespace Avalia.Urdal.API.Controllers
             _authServices = authServices;
         }
 
-        private void makeSureSuperAdmin()
-        {
-            var userName = _authServices.GetUserName();
-            if (!Constants.SuperAdmins.Contains(userName))
-            {
-                throw new Exception("Unauthorized access!");
-            }
-        }
 
         [HttpPost]
         [Route("create_new")]
         public async Task<ActionResult<SystemUser>> CreateNew(SystemUser obj, string domain)
         {
-            makeSureSuperAdmin();
 
             if (string.IsNullOrEmpty(domain))
             {
