@@ -31,6 +31,14 @@ namespace Avalia.Urdal.DAL
             string dbName = _tenantProvider.GetDBName();
             _connString = string.Format(connString, dbName);
         }
+        public DBProcedureRepository(
+           IConfiguration configuration,
+           string dbName)
+        {
+            _configuration = configuration;
+            string connString = _configuration.GetConnectionString("DatabaseConnString");
+            _connString = string.Format(connString, dbName);
+        }
 
         public async Task<IEnumerable<HourDetailModel>> GetHoursWithFilters(DynamicParameters parameters)
         {
@@ -289,6 +297,16 @@ namespace Avalia.Urdal.DAL
                 _con.Open();
                 var result = await _con.QueryAsync<OrderDetailViewModel>("P_GetOrderDetailView", parameters, commandType: CommandType.StoredProcedure);
                 return result.FirstOrDefault();
+            }
+        }
+
+        public async Task<IEnumerable<EquipmentDetailViewModel>> GeEquipmentDetailView(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                var result = await _con.QueryAsync<EquipmentDetailViewModel>("P_GetEquipmentDetailView", parameters, commandType: CommandType.StoredProcedure);
+                return result;
             }
         }
 
