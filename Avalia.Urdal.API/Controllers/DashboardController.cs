@@ -60,12 +60,30 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
+        [Route("search_equipment_by_barcode/{barcode}")]
+        public async Task<ActionResult<HomePageSearchResult>> SearchEquipmentByBarCode(
+            [FromServices] IDBRepository<Equipment> equipmentRepository,
+            string barcode)
+        {
+            barcode = barcode.ToLower();
+            HomePageSearchResult searchResult = new HomePageSearchResult();
+            var equipments = await equipmentRepository.GetSingle(x => (x.Barcode != null && x.Barcode.ToLower().Contains(barcode))
+                                                                || (x.Number != null && x.Number.ToLower().Contains(barcode))
+                                                                || (x.Serial_Number != null && x.Serial_Number.ToLower().Contains(barcode)));
+            if (equipments != null)
+            {
+                searchResult.Module = 2;//Equipment
+                searchResult.Id = equipments.Id;
+            }
+            return searchResult;
+        }
+
+        [HttpGet]
         [Route("homepage_search")]
         public async Task<ActionResult<HomePageSearchResult>> SearchOnHomePage(
             [FromServices] IDBProcedureRepository dBProcedureRepository,
             [FromServices] IDBRepository<Equipment> equipmentRepository,
-            [FromServices]IDBRepository<User> _usersRepository,
-            string search_term, bool fromPwa = false)
+            string search_term)
         {
             HomePageSearchResult searchResult = new HomePageSearchResult();
 
@@ -96,29 +114,14 @@ namespace Avalia.Urdal.API.Controllers
                 parameters.Add("@sortcolumn", "id");
                 parameters.Add("@order", sortOrder);
                 string status = string.Empty;
-                //restrict controlled & invoiced status orders to technician
-                //var userObj = _usersRepository.GetById(_authServices.GetUserId());
-                //if (userObj != null && userObj.Role_Id == Constants.USER_ROLE_TECHNICIAN)
-                //{
-                //    status = $"{Constants.CUSTOMER_ORDER_STATE_TO_BE_ASSIGNED}," +
-                //        $"{Constants.CUSTOMER_ORDER_STATE_ONGOING},{Constants.CUSTOMER_ORDER_STATE_COMPLETED}";
-                //}
 
                 parameters.Add("@status", status);
                 parameters.Add("@zipfrom", 0);
                 parameters.Add("@zipto", 0);
                 var items = new List<OrderPaginationModel>();
-                //if (fromPwa)
-                //{
-                //    var userId = _authServices.GetUserId();
-                //    parameters.Add("@user_id", userId);
-                //    items = dBProcedureRepository.PaginateOrdersForPwa(parameters);
-                //}
-                //else
-                //{
-                // as per #8397 the homepage search should bring all orders
-                parameters.Add("@fromdate", "1950-01-01 00:00:00");//take last 20 years if date is null
-                parameters.Add("@tilldate", "9999-01-01 00:00:00");//"9999-01-01 00:00:00"
+
+                parameters.Add("@fromdate", "1950-01-01 00:00:00");
+                parameters.Add("@tilldate", "9999-01-01 00:00:00");
                 var itemsEnumList = await dBProcedureRepository.PaginateOrders(parameters);
                 items = itemsEnumList.ToList();
                 
