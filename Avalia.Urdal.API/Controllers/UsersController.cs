@@ -87,11 +87,11 @@ namespace Avalia.Urdal.API.Controllers
             List<int> orderUsers = new List<int>();
             /* Check if user not having permission for other users */
             /*-Check for the timer module permission for others-*/
-            var user = _commonManipulations.GetById(_authServices.GetUserId());
+            var user = await _commonManipulations.GetById(_authServices.GetUserId());
             List<string> permissions = new List<string>();
             if (user != null)
             {
-                var permissionRecords = _permissionsRepository.GetMultiple(x => x.RoleId == user.Role_Id);
+                var permissionRecords = await _permissionsRepository.GetMultiple(x => x.RoleId == user.Role_Id);
                 if (permissionRecords != null && permissionRecords.Count() > 0)
                 {
                     permissions = permissionRecords.Select(x => x.Action).ToList();
