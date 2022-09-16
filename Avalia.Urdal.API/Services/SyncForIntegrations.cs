@@ -108,7 +108,7 @@ namespace Avalia.Urdal.API.Services
                 if (_enabledIntegrations.Contains(Integrations.UNIMICRO))
                 {
                     var newContactObj = await _uniMicroServices.SyncCustomer(customer);
-                    if (newContactObj != null)
+                    if (newContactObj != null && newContactObj.ID > 0)
                     {
                         customer.UniMicro_Id = newContactObj.ID;
                     }
@@ -149,7 +149,7 @@ namespace Avalia.Urdal.API.Services
                 if (_enabledIntegrations.Contains(Integrations.UNIMICRO))
                 {
                     var newContactObj = await _uniMicroServices.SyncCustomer(customer);
-                    if (newContactObj != null)
+                    if (newContactObj != null && newContactObj.ID > 0)
                     { 
                         customer.UniMicro_Id = newContactObj.ID;
                         updateNeeded = true;

@@ -13,6 +13,7 @@ using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Text;
+using System.Linq;
 using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Services
@@ -132,28 +133,54 @@ namespace Avalia.Urdal.API.Services
         {
             string url = "api/biz/customers";
             string response = string.Empty;
+            var postModel = new UniMicroCustomerModel();
             if (customer.UniMicro_Id == 0)
             {
-                var uniMicroCustomer = await mapCustomerToUniMicroCustomer(new UniMicroCustomerModel(), customer);
-                response = await MakeAPIRequest("POST", url, uniMicroCustomer);
+                postModel = await mapCustomerToUniMicroCustomer(new UniMicroCustomerModel(), customer);
+                response = await MakeAPIRequest("POST", url, postModel);
             }
             else
             {
                 url = url + $"/{customer.UniMicro_Id}";
                 var existUniMicroCustomerStr = await MakeAPIRequest("GET", $"{url}?expand=Info,Info.Phones,Info.DefaultPhone,Info.Addresses,Info.Emails,Info.DefaultEmail,Info.ShippingAddress,Info.InvoiceAddress,Dimensions,Info.DefaultBankAccount,Info.Contacts.Info,Info.Contacts.Info.DefaultEmail,Info.Contacts.Info.DefaultPhone", null);
-                var existUniMicroCustomer = JsonConvert.DeserializeObject<UniMicroCustomerModel>(existUniMicroCustomerStr);
+                postModel = JsonConvert.DeserializeObject<UniMicroCustomerModel>(existUniMicroCustomerStr);
                 // if customer not exists, reset the value
-                if (existUniMicroCustomer == null || existUniMicroCustomer.ID == 0)
+                if (postModel == null || postModel.ID == 0)
                 {
                     return new UniMicroCustomerModel();
                 }
-                var uniMicroCustomer = await mapCustomerToUniMicroCustomer(existUniMicroCustomer, customer);
-                response = await MakeAPIRequest("PUT", url, uniMicroCustomer);
+                postModel = await mapCustomerToUniMicroCustomer(postModel, customer);
+                response = await MakeAPIRequest("PUT", url, postModel);
             }
 
             try
             {
-                return JsonConvert.DeserializeObject<UniMicroCustomerModel>(response);
+                var uniMicroCustomer = JsonConvert.DeserializeObject<UniMicroCustomerModel>(response);
+
+                // save uni reference to contact table
+                var postContactsList = postModel != null && postModel.ID != 0 && postModel.Info != null && postModel.Info.Contacts != null ? postModel.Info.Contacts.FindAll(x => x.ID == 0) : new List<UniMicroContactModel>();
+                var newContactsList = uniMicroCustomer != null && uniMicroCustomer.ID != 0 && uniMicroCustomer.Info != null && uniMicroCustomer.Info.Contacts != null ? uniMicroCustomer.Info.Contacts : new List<UniMicroContactModel>();
+                
+                if (postContactsList.Count > 0 && newContactsList.Count > 0)
+                {
+                    var customerContacts = await _contactRepository.GetMultiple(x => x.Customer_Id == customer.Id);
+                    foreach(var contact in postContactsList)
+                    {
+                        var newUniContact = newContactsList.Find(x => x._createguid == contact._createguid);
+                        if (newUniContact != null)
+                        {
+                            var contactObj = customerContacts.FirstOrDefault(x => x.Id == contact.Digitool_ID);
+                            if (contactObj != null)
+                            {
+                                contactObj.UniMicro_Id = newUniContact.ID;
+                                await _contactRepository.Update(contactObj);
+                            }
+                        }
+                    }
+                }
+
+                return uniMicroCustomer;
+
             } catch
             {
                throw new Exception("Something went wrong during UniMicro syncing!");
@@ -217,6 +244,7 @@ namespace Avalia.Urdal.API.Services
             var customerContacts = await _contactRepository.GetMultiple(x => x.Customer_Id == customer.Id);
             if (uniMicroCustomer.Info.Contacts == null) uniMicroCustomer.Info.Contacts = new List<UniMicroContactModel>();
 
+            uniMicroCustomer.Info.Contacts = uniMicroCustomer.Info.Contacts.FindAll(x => x.ID > 0);
             uniMicroCustomer.Info.Contacts.ForEach(x =>
             {
                 x.Deleted = true;
@@ -229,6 +257,8 @@ namespace Avalia.Urdal.API.Services
                     uniMicroContactObj = new UniMicroContactModel();
                     uniMicroContactObj._createguid = Guid.NewGuid().ToString();
                 }
+
+                uniMicroContactObj.Digitool_ID = contact.Id;
                 
                 if (uniMicroContactObj.Info == null)
                 {

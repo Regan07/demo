@@ -166,6 +166,7 @@ namespace Avalia.Urdal.API.Models
     public class UniMicroContactModel
     {
         public int ID { get; set; }
+        public int Digitool_ID { get; set; }
         public int InfoID { get; set; }
         public int? StatusCode { get; set; }
         public string Comment { get; set; }
