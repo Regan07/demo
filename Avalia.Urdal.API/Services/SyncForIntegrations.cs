@@ -375,6 +375,14 @@ namespace Avalia.Urdal.API.Services
                     contact = await _contactsRepository.Update(contact);
                 }
             }
+            if (_enabledIntegrations.Contains(Integrations.UNIMICRO))
+            {
+                var customerObj = await _customersRepository.GetSingle(x => x.Id == contact.Customer_Id);
+                if (customerObj != null)
+                {
+                    var newContactObj = await _uniMicroServices.SyncCustomer(customerObj);
+                }
+            }
             return contact;
         }
 
@@ -389,6 +397,14 @@ namespace Avalia.Urdal.API.Services
             if (_enabledIntegrations.Contains(Integrations.POWEROFFICE))
             {
                 await _powerOfficeServices.DeleteContactPerson(contact);
+            }
+            if (_enabledIntegrations.Contains(Integrations.UNIMICRO))
+            {
+                var customerObj = await _customersRepository.GetSingle(x => x.Id == contact.Customer_Id);
+                if (customerObj != null)
+                {
+                    var newContactObj = await _uniMicroServices.SyncCustomer(customerObj);
+                }
             }
             return contact;
         }
