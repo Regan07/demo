@@ -93,7 +93,7 @@ namespace Avalia.Urdal.API.Models
         public UniMicroAddressModel ShippingAddress { get; set; }
         public UniMicroPhoneModel DefaultPhone { get; set; }
         public UniMicroEmailModel DefaultEmail { get; set; }
-        public List<UniMicroContactModel> Contacts { get; set; }
+        public List<dynamic> Contacts { get; set; }
     }
 
     public class UniMicroAddressModel
@@ -118,12 +118,21 @@ namespace Avalia.Urdal.API.Models
         
     }
 
+    public class UniMicroPhoneModelWithGuid : UniMicroPhoneModel
+    {
+        public string _createguid { get; set; }
+    }
+
     public class UniMicroEmailModel
     {
         public int ID { get; set; }
         public string EmailAddress { get; set; }
         public string Description { get; set; }
+    }
 
+    public class UniMicroEmailModelWithGuid : UniMicroEmailModel
+    {
+        public string _createguid { get; set; }
     }
 
 
@@ -164,6 +173,7 @@ namespace Avalia.Urdal.API.Models
     public class UniMicroContactModel
     {
         public int ID { get; set; }
+        public int Digitool_ID { get; set; }
         public int InfoID { get; set; }
         public int? StatusCode { get; set; }
         public string Comment { get; set; }
@@ -175,6 +185,11 @@ namespace Avalia.Urdal.API.Models
         public UniMicroContactInfoModel Info { get; set; }
     }
 
+    public class UniMicroContactModelWithGuid : UniMicroContactModel
+    {
+        public string _createguid { get; set; }
+    }
+
     public class UniMicroContactInfoModel
     {
         public string Name { get; set; }
@@ -183,6 +198,11 @@ namespace Avalia.Urdal.API.Models
         public int DefaultEmailID { get; set; }
         public UniMicroEmailModel DefaultEmail { get; set; }
         public bool Deleted { get; set; }
+    }
+
+    public class UniMicroContactInfoModelWithGuid : UniMicroContactInfoModel
+    {
+        public string _createguid { get; set; }
     }
 
 }

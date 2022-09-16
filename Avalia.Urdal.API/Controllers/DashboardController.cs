@@ -67,9 +67,9 @@ namespace Avalia.Urdal.API.Controllers
         {
             barcode = barcode.ToLower();
             HomePageSearchResult searchResult = new HomePageSearchResult();
-            var equipments = await equipmentRepository.GetSingle(x => (x.Barcode != null && x.Barcode.ToLower().Contains(barcode))
-                                                                || (x.Number != null && x.Number.ToLower().Contains(barcode))
-                                                                || (x.Serial_Number != null && x.Serial_Number.ToLower().Contains(barcode)));
+            var equipments = await equipmentRepository.GetSingle(x => (x.Barcode != null && x.Barcode.ToLower().Contains(barcode)));
+                                                                // || (x.Number != null && x.Number.ToLower().Contains(barcode))
+                                                                // || (x.Serial_Number != null && x.Serial_Number.ToLower().Contains(barcode)));
             if (equipments != null)
             {
                 searchResult.Module = 2;//Equipment

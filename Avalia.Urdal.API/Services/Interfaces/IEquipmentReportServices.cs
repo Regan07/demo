@@ -1,4 +1,5 @@
 ﻿using Avalia.Urdal.API.Models;
+using Avalia.Urdal.DAL.ViewModels;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -10,7 +11,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
     {
         Task<List<EquipmentOverAllReportResult>> GetEquipmentOverAllReports(EquipmentOverAllReportFilter filter);
         Task<string> GenerateOverallReportExcel(List<EquipmentOverAllReportResult> records);
-
+        Task<string> GenerateEquipmentWithBarcodeExcel(IEnumerable<EquipmentDetailViewModel> records);
         Task<List<EquipmentSerialReportResult>> GetSerialNumberReportData(EquipmentSerialReportFilter filter);
         Task<string> CreateSerialNumberReport(EquipmentSerialReportFilter filter);
     }
