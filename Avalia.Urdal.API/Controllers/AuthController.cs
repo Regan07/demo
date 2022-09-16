@@ -310,12 +310,9 @@ namespace Avalia.Urdal.API.Controllers
                             }
                             user.IsAdmin = isAdmin;
                             user.Password = null;
-                            if (user.IsAdmin != null && (bool)user.IsAdmin)
-                            {
-                                user.Role_Id = 1;
-                                user.Is_Employee = true;
-                            }
+                            if (user.IsAdmin == true) user.Role_Id = 1;
 
+                            user.Is_Employee = true;
                             user.Initial = CommonHelper.GetInitialFromName(user.Name);
                             user.Is_Active = true;
                             user = await _commonManipulations.Add(user);
