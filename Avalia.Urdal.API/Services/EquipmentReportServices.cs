@@ -234,7 +234,7 @@ namespace Avalia.Urdal.API.Services
                         worksheet.Cells[$"E{row}"].Value = item.Model_Name;
                         worksheet.Cells[$"E{row}"].AutoFitColumns();
                         
-                        worksheet.Cells[$"F{row}"].Value = $"{_configuration["WebUrl"]}{domain}/equipment/{item.Barcode}";
+                        worksheet.Cells[$"F{row}"].Value = $"{_configuration["PwaUrl"]}{domain}/equipment/{item.Barcode}";
                         worksheet.Cells[$"F{row}"].AutoFitColumns();
                         
                     }
