@@ -340,6 +340,15 @@ namespace Avalia.Urdal.API.Services
                     contact.PowerOffice_Id = contactId;
                 }
             }
+
+            if (_enabledIntegrations.Contains(Integrations.UNIMICRO))
+            {
+                var customerObj = await _customersRepository.GetSingle(x => x.Id == contact.Customer_Id);
+                if (customerObj != null)
+                {
+                    var newContactObj = await _uniMicroServices.SyncCustomer(customerObj);
+                }
+            }
             return contact;
         }
 

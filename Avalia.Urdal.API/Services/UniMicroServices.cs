@@ -214,7 +214,7 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
-            /*var customerContacts = await _contactRepository.GetMultiple(x => x.Customer_Id == customer.Id);
+            var customerContacts = await _contactRepository.GetMultiple(x => x.Customer_Id == customer.Id);
             if (uniMicroCustomer.Info.Contacts == null) uniMicroCustomer.Info.Contacts = new List<UniMicroContactModel>();
 
             uniMicroCustomer.Info.Contacts.ForEach(x =>
@@ -224,25 +224,42 @@ namespace Avalia.Urdal.API.Services
             foreach (var contact in customerContacts)
             {
                 var uniMicroContactObj = uniMicroCustomer.Info.Contacts.Find(x => x.ID == contact.UniMicro_Id);
-                if (uniMicroContactObj == null) uniMicroContactObj = new UniMicroContactModel();
+                if (uniMicroContactObj == null)
+                {
+                    uniMicroContactObj = new UniMicroContactModel();
+                    uniMicroContactObj._createguid = Guid.NewGuid().ToString();
+                }
                 
-                if (uniMicroContactObj.Info == null) uniMicroContactObj.Info = new UniMicroContactInfoModel();
+                if (uniMicroContactObj.Info == null)
+                {
+                    uniMicroContactObj.Info = new UniMicroContactInfoModel();
+                    uniMicroContactObj.Info._createguid = Guid.NewGuid().ToString();
+                }
                 uniMicroContactObj.Info.Name = $"{contact.FirstName} {contact.LastName}";
                 if (!string.IsNullOrEmpty(contact.MobilePhone))
                 {
-                    uniMicroContactObj.Info.DefaultPhone = new UniMicroPhoneModel();
+                    if (uniMicroContactObj.Info.DefaultPhone == null)
+                    {
+                        uniMicroContactObj.Info.DefaultPhone = new UniMicroPhoneModel();
+                        uniMicroContactObj.Info.DefaultPhone._createguid = Guid.NewGuid().ToString();
+                    }
                     uniMicroContactObj.Info.DefaultPhone.Number = contact.MobilePhone;
                     uniMicroContactObj.Info.DefaultPhone.Type = 150102; //  150102 - for mobli
                 }
 
                 if (!string.IsNullOrEmpty(contact.Email))
                 {
-                    uniMicroContactObj.Info.DefaultEmail = new UniMicroEmailModel();
-                    uniMicroContactObj.Info.DefaultEmail.EmailAddress = customer.Email;
+                    if (uniMicroContactObj.Info.DefaultEmail == null)
+                    {
+                        uniMicroContactObj.Info.DefaultEmail = new UniMicroEmailModel();
+                        uniMicroContactObj.Info.DefaultEmail._createguid = Guid.NewGuid().ToString();
+                    }
+                    uniMicroContactObj.Info.DefaultEmail.EmailAddress = contact.Email;
                 }
 
                 uniMicroContactObj.Deleted = false;
-            }*/
+                uniMicroCustomer.Info.Contacts.Add(uniMicroContactObj);
+            }
 
             return uniMicroCustomer;
         }

@@ -115,6 +115,7 @@ namespace Avalia.Urdal.API.Models
         public string Number { get; set; }
         public string CountryCode { get; set; }
         public string Description { get; set; }
+        public string _createguid { get; set; }
         
     }
 
@@ -123,6 +124,7 @@ namespace Avalia.Urdal.API.Models
         public int ID { get; set; }
         public string EmailAddress { get; set; }
         public string Description { get; set; }
+        public string _createguid { get; set; }
 
     }
 
@@ -173,6 +175,7 @@ namespace Avalia.Urdal.API.Models
         public string CreatedAt { get; set; }
         public string CreatedBy { get; set; }
         public UniMicroContactInfoModel Info { get; set; }
+        public string _createguid { get; set; }
     }
 
     public class UniMicroContactInfoModel
@@ -183,6 +186,7 @@ namespace Avalia.Urdal.API.Models
         public int DefaultEmailID { get; set; }
         public UniMicroEmailModel DefaultEmail { get; set; }
         public bool Deleted { get; set; }
+        public string _createguid { get; set; }
     }
 
 }
