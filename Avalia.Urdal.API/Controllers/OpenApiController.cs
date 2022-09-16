@@ -39,11 +39,8 @@ namespace Avalia.Urdal.API.Controllers
             if (model.Secret != configuration["OpenApiSecrectKey"]) return Unauthorized();
 
             var tenant = await adminDBRepository.GetSingle(x => x.Domain.ToLower() == model.Domain.ToLower());
-            if (tenant == null)
-            {
-                return Unauthorized();
-            }
-
+            if (tenant == null) return Unauthorized();
+            
             var result = new OpenApiEquipmentResponseModel();
             IDBProcedureRepository dBProcedureRepository = new DBProcedureRepository(configuration, tenant.DBName);
             DynamicParameters parameters = new DynamicParameters();
@@ -53,18 +50,17 @@ namespace Avalia.Urdal.API.Controllers
             if (equipmentObj != null)
             {
                 result = JsonConvert.DeserializeObject<OpenApiEquipmentResponseModel>(JsonConvert.SerializeObject(equipmentObj));
-                IDBRepository<SystemConfiguration> systemConfigRepo = new DBRepository<SystemConfiguration>(configuration, tenant.DBName);
-
-                var systemConfig = await systemConfigRepo.GetSingle(x => x.Id != 0);
-                if (systemConfig != null)
-                {
-                    result.Domain_Logo = systemConfig.Logo;
-                }
-
-                return result;
+            } else 
+            {
+                result = new OpenApiEquipmentResponseModel();
+                result.Id = 0;
             }
 
-            return NotFound();
+            IDBRepository<SystemConfiguration> systemConfigRepo = new DBRepository<SystemConfiguration>(configuration, tenant.DBName);
+            var systemConfig = await systemConfigRepo.GetSingle(x => x.Id != 0);
+            if (systemConfig != null) result.Domain_Logo = systemConfig.Logo;
+
+            return result;
         }
     }
 }
