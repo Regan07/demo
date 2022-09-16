@@ -19,6 +19,7 @@ using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
+using Avalia.Urdal.DAL.AdminModels;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -372,8 +373,22 @@ namespace Avalia.Urdal.API.Controllers
 
         [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
         [HttpPost]
-        public async Task<ActionResult<User>> Post(User obj)
+        public async Task<ActionResult<User>> Post(
+            [FromServices] IAdminDBRepository<SystemUser> systemUserRepository,
+            [FromServices] IAuthServices authServices,
+            [FromServices] IAdminDBRepository<Tenant> tenantsRepository,
+            User obj)
         {
+            var tenantObj = await tenantsRepository.GetSingle(x => x.Domain == authServices.GetDomain());
+            if(tenantObj == null)
+            {
+                throw new Exception("No tenant found!");
+            }
+            var systemUser = await systemUserRepository.GetSingle(x => x.UserName == obj.UserName);
+            if(systemUser == null)
+            {
+                throw new Exception($"No system user is found for '{obj.UserName}'");
+            }
             var anyExistingUser = await _commonManipulations.GetSingle(x => x.UserName != null && x.UserName.Equals(obj.UserName));
             if(anyExistingUser != null)
             {
@@ -390,7 +405,24 @@ namespace Avalia.Urdal.API.Controllers
                 var userObj = await _commonManipulations.Add(obj);
 
                 userObj = await SyncEmployeeFolder(userObj);
-                //SendPasswordSetLink(userObj, _configuration["PWA_PasswordSetLink"]);
+
+                
+                List<string> availableTenants = new List<string>();
+                if(!string.IsNullOrEmpty(systemUser.Tenants))
+                {
+                    availableTenants = JsonConvert.DeserializeObject<List<string>>(systemUser.Tenants);
+                }
+
+                string currentTenantCustomerDomain = tenantObj.CustomerDomain;
+                if(!availableTenants.Contains(currentTenantCustomerDomain))
+                {
+                    availableTenants.Add(currentTenantCustomerDomain);
+                }
+                systemUser.Tenants = JsonConvert.SerializeObject(availableTenants);
+                await systemUserRepository.Update(systemUser);
+
+                //need to send confirmation mail
+
                 return userObj;
             }
 
