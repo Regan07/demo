@@ -668,6 +668,13 @@ namespace Avalia.Urdal.API.Services
                     await _powerOfficeServices.AddOutgoingInvoiceVoucher(invoice, invoiceItems.ToList()); //commenting out for testing tripletex invoice
                 }
             }
+            if (_enabledIntegrations.Contains(Integrations.UNIMICRO))
+            {
+                if (invoice.Status == Constants.INVOICE_STATUS_COMPLETED && invoice.UniMicro_Id == 0)
+                {
+                    //then create the invoice
+                }
+            }
             return invoice;
         }
 
