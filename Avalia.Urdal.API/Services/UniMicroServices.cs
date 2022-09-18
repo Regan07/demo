@@ -26,6 +26,11 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<CustomerAddress> _customerAddressRepository;
         private readonly IDBRepository<Contact> _contactRepository;
         private readonly IDBRepository<ProductUnit> _productUnitsRepository;
+        private readonly IDBRepository<Invoice> _invoicesRepository;
+        private readonly IDBRepository<Order> _orderRepository;
+        private readonly IDBRepository<InvoiceItem> _invoiceItemsRepository;
+        private readonly IDBRepository<Product> _productsRepository;
+        private readonly string _uniMicroDateFormat = "yyyy-MM-dd";
 
         public UniMicroServices(
             IConfiguration configuration,
@@ -33,7 +38,10 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<UniMicroConfiguration> uniMicroConfigRepository,
             IDBRepository<CustomerAddress> customerAddressRepository,
             IDBRepository<Contact> contactRepository,
-            IDBRepository<ProductUnit> productUnitsRepository)
+            IDBRepository<ProductUnit> productUnitsRepository,
+            IDBRepository<Invoice> invoicesRepository,
+            IDBRepository<Order> orderRepository,
+            IDBRepository<InvoiceItem> invoiceItemsRepository)
         {
             _configuration = configuration;
             _uniMicroAPIConfiguration = uniMicroAPIConfiguration;
@@ -41,6 +49,9 @@ namespace Avalia.Urdal.API.Services
             _customerAddressRepository = customerAddressRepository;
             _contactRepository = contactRepository;
             _productUnitsRepository = productUnitsRepository;
+            _invoicesRepository = invoicesRepository;
+            _orderRepository = orderRepository;
+            _invoiceItemsRepository = invoiceItemsRepository;
         }
 
         public UniMicroServices(
@@ -150,7 +161,6 @@ namespace Avalia.Urdal.API.Services
                     return new UniMicroCustomerModel();
                 }
                 postModel = await mapCustomerToUniMicroCustomer(postModel, customer);
-                var postModelString = JsonConvert.SerializeObject(postModel);
                 response = await MakeAPIRequest("PUT", url, postModel);
             }
 
@@ -391,6 +401,41 @@ namespace Avalia.Urdal.API.Services
 
 
         #endregion Product
+
+
+        #region Invoice
+        public async Task<UniMicroCustomerInvoice> SyncInvoice(Invoice invoice)
+        {
+            var uniInvoice = new UniMicroCustomerInvoice();
+            uniInvoice.InvoiceDate = invoice.Invoice_Date != null ? (DateTime)invoice.Invoice_Date : DateTime.Today;
+            uniInvoice.PaymentDueDate = invoice.Due_Date != null ? (DateTime)invoice.Due_Date : (invoice.Payment_Term != null && invoice.Payment_Term > 0 ? DateTime.Today.AddDays((int)invoice.Payment_Term) : DateTime.Today);
+            uniInvoice.InvoiceNumber = invoice.Number.ToString();
+            uniInvoice.OurReference = invoice.OurReferenceName;
+            uniInvoice.Items = new List<UniMicroCustomerInvoiceItem>();
+            var invoiceItems = await _invoiceItemsRepository.GetMultiple(x => x.Invoice_Id == invoice.Id);
+            var allProducts = await _productsRepository.GetAll();
+            var allUnits = await _productUnitsRepository.GetAll();
+            foreach (var orderProduct in invoiceItems)
+            {
+                var productObj = allProducts.FirstOrDefault(x => x.Id == orderProduct.Product_Id);
+                var uniMicroProductObj = new UniMicroCustomerInvoiceItem();
+                uniMicroProductObj.ProductID = productObj.UniMicro_Id;
+                uniMicroProductObj.ItemText = productObj.Name;
+
+                var unitObj = allUnits.FirstOrDefault(x => x.Id == productObj.UnitId);
+                uniMicroProductObj.Unit = unitObj != null ? unitObj.Name : "EA"; // EA - for temp
+
+                // uniMicroProductObj.PriceIncVat = 
+
+
+                uniInvoice.Items.Add(uniMicroProductObj);
+            }
+
+
+            return null;
+        }
+
+        #endregion Invoice
 
 
         private async Task<string> MakeAPIRequest(string method, string url, object formData)
