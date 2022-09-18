@@ -165,7 +165,8 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices]IChecklistApiServices checklistApiServices,
             ChecklistCopyToTenantRequest model)
         {
-           return await checklistApiServices.CopyChecklistsToAnotherTenant(model);
+           Task.Run(() => checklistApiServices.CopyChecklistsToAnotherTenant(model));
+            return true;
         }
 
         private async void updateSystemConfigurationAndIntegrations(TenantViewModel model, string dbName)
