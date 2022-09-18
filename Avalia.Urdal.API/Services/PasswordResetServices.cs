@@ -32,6 +32,7 @@ namespace Avalia.Urdal.API.Services
             }
             if (!string.IsNullOrEmpty(user.Email) && !string.IsNullOrEmpty(user.UserName))
             {
+                string systemName = _configuration["SystemName"];
                 string webRootPath = _hostingEnvironment.WebRootPath;
                 string templateFile = webRootPath + "/MailTemplates/PasswordSet.txt";
                 string body;
@@ -46,7 +47,7 @@ namespace Avalia.Urdal.API.Services
                 body = body.Replace("{{link}}", link);
 
                 List<string> to = new List<string> { user.Email };
-                MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, to, null, null, "Urdal set password", body, null);
+                MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, to, null, null, $"{systemName} set password", body, null);
 
             }
 

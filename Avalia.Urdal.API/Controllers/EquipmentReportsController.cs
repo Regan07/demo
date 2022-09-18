@@ -11,6 +11,9 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
 using Shark.PdfConvert;
 using System.Threading.Tasks;
+using Avalia.Urdal.DAL.Interfaces;
+using Dapper;
+using System.Linq;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -98,6 +101,26 @@ namespace Avalia.Urdal.API.Controllers
             EquipmentSerialReportFilter filter)
         {
             return await _equipmentReportServices.GetSerialNumberReportData(filter);
+        }
+
+
+        [HttpPost]
+        [Route("get_barcode_excel")]
+        public async Task<ActionResult<string>> GetBarcodeReport(
+            [FromServices] IDBProcedureRepository dBProcedureRepository,
+            MultipleIntIds ids)
+        {
+
+            DynamicParameters parameters = new DynamicParameters();
+            parameters.Add("@barcode", null);
+            var records = await dBProcedureRepository.GeEquipmentDetailView(parameters);
+            // will later change this logic to proc
+            if (ids != null && ids.ids != null && ids.ids.Count > 0)
+            {
+                records = records.Where(x => ids.ids.Contains(x.Id));
+            }
+            string filePath = await _equipmentReportServices.GenerateEquipmentWithBarcodeExcel(records);
+            return Path.GetFileName(filePath);
         }
 
         [HttpPost]

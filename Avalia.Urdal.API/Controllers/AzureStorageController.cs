@@ -4,6 +4,8 @@ using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Azure;
+using Azure.Storage.Files.Shares.Models;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
@@ -62,6 +64,13 @@ namespace Avalia.Urdal.API.Controllers
                 return folderObj;
             }
             return BadRequest();
+        }
+
+        [HttpGet]
+        [Route("get_folderitems")]
+        public ActionResult<AsyncPageable<ShareFileItem>> GetFolderItems()
+        {
+            return _azureStorageServices.GetItems();
         }
 
         [HttpGet]

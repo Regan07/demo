@@ -74,12 +74,11 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         public async Task<ActionResult<Contact>> Post(Contact obj)
         {
-            /*var newContactObj = _powerOfficeServices.CreateCustomer(obj);
-            obj.External_Id = newContactObj.Id.ToString();*/
-            // sync to tripletex
-            obj = await _syncForIntegrations.On_ContactCreate(obj);
-
             var newObj = await _dBRepository.Add(obj);
+            // for uni integration,doing save and update will change later - Akash
+            newObj = await _syncForIntegrations.On_ContactCreate(newObj);
+            newObj = await _dBRepository.Update(newObj);
+
             return newObj;
         }
 

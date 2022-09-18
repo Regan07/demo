@@ -61,6 +61,31 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
+        [Route("get_all_supplier_invoices/{projectid}")]
+        public async Task<ActionResult<List<TripletexSupplierInvoiceViewModel>>> GetAllProjectSupplierInvoices(
+           [FromServices] IDBRepository<Project> projectRepo,
+           [FromServices] IDBRepository<Customer> customerRepo,
+           int projectid)
+        {
+            var result = new List<TripletexSupplierInvoiceViewModel>();
+            if (projectid > 0)
+            {
+                var allCustomers = await customerRepo.GetAll();
+                var supplierInvoices = await _commonManipulations.GetMultiple(x => x.ProjectId == projectid && x.IsDeleted != true);
+                if (supplierInvoices.Count() > 0)
+                {
+                    result = JsonConvert.DeserializeObject<List<TripletexSupplierInvoiceViewModel>>(JsonConvert.SerializeObject(supplierInvoices));
+
+                    foreach (var invoice in result)
+                    {
+                        invoice.SupplierName = allCustomers.FirstOrDefault(x => x.Id == invoice.SupplierId)?.Name;
+                    }
+                }
+            }
+            return result;
+        }
+
+        [HttpGet]
         [Route("get_project_supplier_invoices/{projectid}")]
         public async Task<ActionResult<List<TripletexSupplierInvoiceViewModel>>> GetProjectSupplierInvoices(
             [FromServices] IDBRepository<Project> projectRepo,
@@ -85,9 +110,82 @@ namespace Avalia.Urdal.API.Controllers
                         foreach (var invoice in result)
                         {
                             invoice.ProjectName = projectObj.Name;
+                            invoice.ProjectNumber = string.IsNullOrEmpty(invoice.ProjectNumber) ? projectObj.Number.ToString() : invoice.ProjectNumber;
                             invoice.Orders = allProjectOrders;
                             invoice.SupplierName = allCustomers.FirstOrDefault(x => x.Id == invoice.SupplierId)?.Name;
                         }
+                    }
+                }
+            }
+            return result;
+        }
+
+        [HttpGet]
+        [Route("get_project_supplier_invoices_without_reference/{projectid}")]
+        public async Task<ActionResult<List<TripletexSupplierInvoiceViewModel>>> GetProjectSupplierInvoicesWithoutReference(
+           [FromServices] IDBRepository<Project> projectRepo,
+           [FromServices] IDBRepository<Customer> customerRepo,
+           [FromServices] IDBRepository<Order> orderRepo,
+           int projectid)
+        {
+            var result = new List<TripletexSupplierInvoiceViewModel>();
+            if (projectid > 0)
+            {
+                var projectObj = await projectRepo.GetSingle(x => x.Id == projectid);
+                if (projectObj != null)
+                {
+                    var allCustomers = await customerRepo.GetAll();
+                    var allProjectOrders = await orderRepo.GetMultiple(x => x.Project_Id == projectid);
+                    var supplierInvoices = await _commonManipulations.GetMultiple(x => x.ProjectId == projectid && (x.OrderId == null || x.OrderId == 0) && x.IsImported == false && x.IsDeleted != true);
+                    if (supplierInvoices.Count() > 0)
+                    {
+                        result = JsonConvert.DeserializeObject<List<TripletexSupplierInvoiceViewModel>>(JsonConvert.SerializeObject(supplierInvoices));
+
+
+
+                        foreach (var invoice in result)
+                        {
+                            invoice.ProjectName = projectObj.Name;
+                            invoice.ProjectNumber = string.IsNullOrEmpty(invoice.ProjectNumber) ? projectObj.Number.ToString() : invoice.ProjectNumber;
+                            invoice.Orders = allProjectOrders.ToList();
+                            invoice.SupplierName = allCustomers.FirstOrDefault(x => x.Id == invoice.SupplierId)?.Name;
+                        }
+                    }
+                }
+            }
+            return result;
+        }
+
+
+
+        [HttpGet]
+        [Route("get_project_supplier_invoices_for_order/{order_id}")]
+        public async Task<ActionResult<List<TripletexSupplierInvoiceViewModel>>> GetProjectSupplierInvoicesForOrder(
+             [FromServices] IDBRepository<Project> projectRepo,
+             [FromServices] IDBRepository<Customer> customerRepo,
+             [FromServices] IDBRepository<Order> orderRepo,
+             int order_id)
+        {
+            var result = new List<TripletexSupplierInvoiceViewModel>();
+            var orderObj = await orderRepo.GetById(order_id);
+            if (orderObj != null)
+            {
+                var allCustomers = await customerRepo.GetAll();
+
+                var projectObj = await projectRepo.GetSingle(x => x.Id == orderObj.Project_Id);
+                if (projectObj == null) projectObj = new Project();
+
+                var supplierInvoices = await _commonManipulations.GetMultiple(x => x.OrderId != null && x.OrderId == order_id && x.IsImported == false && x.IsDeleted != true);
+                if (supplierInvoices.Count() > 0)
+                {
+                    result = JsonConvert.DeserializeObject<List<TripletexSupplierInvoiceViewModel>>(JsonConvert.SerializeObject(supplierInvoices));
+
+                    foreach (var invoice in result)
+                    {
+                        invoice.ProjectName = projectObj.Name;
+                        invoice.ProjectNumber = string.IsNullOrEmpty(invoice.ProjectNumber) ? projectObj.Number.ToString() : invoice.ProjectNumber;
+                        invoice.Orders = new List<Order> { orderObj };
+                        invoice.SupplierName = allCustomers.FirstOrDefault(x => x.Id == invoice.SupplierId)?.Name;
                     }
                 }
             }
@@ -102,10 +200,10 @@ namespace Avalia.Urdal.API.Controllers
         {
             var domain = authServices.GetDomain();
             var filePath = _hostingEnvironment.WebRootPath + "/SupplierInvoicePreview/" + domain + "/";
-            
+
             // Delete 2 days before created files
             CommonHelper.DeleteTempFiles(filePath, DateTime.Now.AddDays(-2), null);
-            
+
             if (!Directory.Exists(filePath))
             {
                 Directory.CreateDirectory(filePath);
