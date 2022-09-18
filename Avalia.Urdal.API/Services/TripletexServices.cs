@@ -342,6 +342,23 @@ namespace Avalia.Urdal.API.Services
             tripletexCustomer.name = customer.Name;
             tripletexCustomer.invoicesDueIn = customer.PaymentTerm ?? 0;
             tripletexCustomer.organizationNumber = customer.OrganizationNumber;
+            if(customer.PaymentTerm != null && customer.PaymentTerm != 0)
+            {
+                tripletexCustomer.invoicesDueIn = customer.PaymentTerm ?? 0;
+            }
+
+            if(customer.PaymentMethod != null && customer.PaymentMethod != 0)
+            {
+                if(customer.PaymentMethod == 1)
+                {
+                    tripletexCustomer.invoiceSendMethod = "EMAIL";
+                }
+                else if(customer.PaymentMethod == 2)
+                {
+                    tripletexCustomer.invoiceSendMethod = "EHF";
+                }
+            }
+            
             //if (tripletexCustomer.isCustomer)
             // {
             tripletexCustomer.customerNumber = customer.Custom_Number ?? 0;//setting only the customernumber to avoid validation issues

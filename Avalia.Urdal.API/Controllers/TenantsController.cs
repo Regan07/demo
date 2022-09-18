@@ -159,6 +159,15 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
+        [HttpPost]
+        [Route("copy_all_checklists_to_another_tenant")]
+        public async Task<ActionResult<bool>> CopyAllChecklistsToAnotherTenant(
+            [FromServices]IChecklistApiServices checklistApiServices,
+            ChecklistCopyToTenantRequest model)
+        {
+           return await checklistApiServices.CopyChecklistsToAnotherTenant(model);
+        }
+
         private async void updateSystemConfigurationAndIntegrations(TenantViewModel model, string dbName)
         {
             //enable integrations
