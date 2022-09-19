@@ -60,8 +60,6 @@ namespace Avalia.Urdal.API.Services
 
             var allChecklists = await fromTenantChecklistRepository.GetAll();
 
-            allChecklists = allChecklists.Skip(66);
-
             DBRepository<CheckList> toTenantChecklistRepository = new DBRepository<CheckList>(_configuration, toTenant.DBName);
 
             
