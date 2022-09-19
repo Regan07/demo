@@ -41,7 +41,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<ProductUnit> productUnitsRepository,
             IDBRepository<Invoice> invoicesRepository,
             IDBRepository<Order> orderRepository,
-            IDBRepository<InvoiceItem> invoiceItemsRepository)
+            IDBRepository<InvoiceItem> invoiceItemsRepository,
+            IDBRepository<Product> productsRepository)
         {
             _configuration = configuration;
             _uniMicroAPIConfiguration = uniMicroAPIConfiguration;
@@ -52,6 +53,7 @@ namespace Avalia.Urdal.API.Services
             _invoicesRepository = invoicesRepository;
             _orderRepository = orderRepository;
             _invoiceItemsRepository = invoiceItemsRepository;
+            _productsRepository = productsRepository;
         }
 
         public UniMicroServices(
@@ -415,24 +417,69 @@ namespace Avalia.Urdal.API.Services
             var invoiceItems = await _invoiceItemsRepository.GetMultiple(x => x.Invoice_Id == invoice.Id);
             var allProducts = await _productsRepository.GetAll();
             var allUnits = await _productUnitsRepository.GetAll();
-            foreach (var orderProduct in invoiceItems)
+
+            uniInvoice.StatusCode = 10001; // for test w/o this value, it gives error
+            uniInvoice.CurrencyExchangeRate = 1; // for test w/o this value, it gives error
+
+
+            foreach (var invoiceItem in invoiceItems)
             {
-                var productObj = allProducts.FirstOrDefault(x => x.Id == orderProduct.Product_Id);
+                var productObj = allProducts.FirstOrDefault(x => x.Id == invoiceItem.Product_Id);
                 var uniMicroProductObj = new UniMicroCustomerInvoiceItem();
                 uniMicroProductObj.ProductID = productObj.UniMicro_Id;
                 uniMicroProductObj.ItemText = productObj.Name;
+                uniMicroProductObj.NumberOfItems = (double)(invoiceItem.Qty ?? 0);
 
                 var unitObj = allUnits.FirstOrDefault(x => x.Id == productObj.UnitId);
                 uniMicroProductObj.Unit = unitObj != null ? unitObj.Name : "EA"; // EA - for temp
 
-                // uniMicroProductObj.PriceIncVat = 
+                uniMicroProductObj.PriceExVat = (double)(invoiceItem.Base_Price ?? 0);
+                uniMicroProductObj.PriceExVatCurrency = uniMicroProductObj.PriceExVat;
 
+                uniMicroProductObj.VatPercent = (double)(invoiceItem.Vat ?? 0);
+
+                uniMicroProductObj.PriceIncVat = ((uniMicroProductObj.VatPercent / 100) * uniMicroProductObj.PriceExVatCurrency) + uniMicroProductObj.PriceExVatCurrency;
+                uniMicroProductObj.PriceIncVatCurrency = uniMicroProductObj.PriceIncVat;
+
+                uniMicroProductObj.DiscountPercent = (double)(invoiceItem.Discount ?? 0);
+
+                // overall calculation with qty
+                
+                uniMicroProductObj.Discount = (uniMicroProductObj.PriceExVat / uniMicroProductObj.DiscountPercent) * uniMicroProductObj.NumberOfItems;
+                uniMicroProductObj.DiscountCurrency = uniMicroProductObj.Discount;
+
+                uniMicroProductObj.SumTotalExVat = (uniMicroProductObj.NumberOfItems * uniMicroProductObj.PriceExVat) - uniMicroProductObj.Discount;
+                uniMicroProductObj.SumTotalExVatCurrency = uniMicroProductObj.SumTotalExVat;
+
+                uniMicroProductObj.SumVat = (uniMicroProductObj.VatPercent / 100) * uniMicroProductObj.SumTotalExVat; // sum vat = (vat % / 100) * (sale price)
+                uniMicroProductObj.SumVatCurrency = uniMicroProductObj.SumVat;
+
+                uniMicroProductObj.SumTotalIncVat = uniMicroProductObj.SumTotalExVat + uniMicroProductObj.SumVat;
+                uniMicroProductObj.SumTotalIncVatCurrency = uniMicroProductObj.SumTotalIncVat;
+
+                uniMicroProductObj.ContributionMargin = uniMicroProductObj.SumTotalExVat; // set the sum excluding value
+                uniMicroProductObj.ContributionPercent = 100; // for test
+
+                uniMicroProductObj.PriceSetByUser = true;
+                uniMicroProductObj.ItemSourceID = null;
 
                 uniInvoice.Items.Add(uniMicroProductObj);
             }
+            string response = string.Empty;
+            if (invoice.UniMicro_Id == 0)
+            {
+                string url = $"api/biz/invoices";
+                response = await MakeAPIRequest("POST", url, uniInvoice);
+            }
 
-
-            return null;
+            try
+            {
+                return JsonConvert.DeserializeObject<UniMicroCustomerInvoice>(response);
+            }
+            catch
+            {
+                throw new Exception("Something went wrong during UniMicro syncing!");
+            }
         }
 
         #endregion Invoice

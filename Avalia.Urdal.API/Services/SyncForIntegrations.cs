@@ -672,7 +672,12 @@ namespace Avalia.Urdal.API.Services
             {
                 if (invoice.Status == Constants.INVOICE_STATUS_COMPLETED && invoice.UniMicro_Id == 0)
                 {
-                    //then create the invoice
+                    var uniInvoice = await _uniMicroServices.SyncInvoice(invoice);
+                    if (uniInvoice != null && uniInvoice.ID > 0)
+                    {
+                        invoice.UniMicro_Id = uniInvoice.ID;
+                        // invoice = _invoicesRepository.Update(invoice);
+                    }
                 }
             }
             return invoice;
