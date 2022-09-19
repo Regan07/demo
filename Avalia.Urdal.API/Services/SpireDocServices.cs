@@ -24,8 +24,8 @@ namespace Avalia.Urdal.API.Services
         string txt = ".txt";
         string[] excels = new string[] { ".xls", ".xlsx" };
 
-        private readonly IHostingEnvironment _hostingEnvironment;
-        public SpireDocServices(IHostingEnvironment hostingEnvironment)
+        private readonly IWebHostEnvironment _hostingEnvironment;
+        public SpireDocServices(IWebHostEnvironment hostingEnvironment)
         {
             _hostingEnvironment = hostingEnvironment;
         }
@@ -346,7 +346,7 @@ namespace Avalia.Urdal.API.Services
                 stream.Position = 0;
                 return stream;
             }
-            catch (Exception ex)
+            catch 
             {
                 throw new Exception($"Something went wrong during image conversion to pdf!");
             }

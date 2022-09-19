@@ -4,6 +4,7 @@ using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
@@ -12,10 +13,12 @@ using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
 {
-    [Authorize]
+    [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
     [ServiceFilter(typeof(WebVersionCheckingFilter))]
     [Route("api/[controller]")]
     [ApiController]
@@ -23,9 +26,9 @@ namespace Avalia.Urdal.API.Controllers
     {
 
         private readonly IDBRepository<TripletexSupplierInvoice> _commonManipulations;
-        private readonly IHostingEnvironment _hostingEnvironment;
+        private readonly IWebHostEnvironment _hostingEnvironment;
         public TripletexSupplierInvoiceController(IDBRepository<TripletexSupplierInvoice> commonManipulations,
-            IHostingEnvironment hostingEnvironment)
+            IWebHostEnvironment hostingEnvironment)
         {
             _hostingEnvironment = hostingEnvironment;
             _commonManipulations = commonManipulations;
@@ -33,33 +36,58 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("update_as_imported/{id}")]
-        public ActionResult<bool> UpdateSupplierInvoiceAsImported(int id)
+        public async Task<ActionResult<bool>> UpdateSupplierInvoiceAsImported(int id)
         {
-            var supplierInvoiceObj = _commonManipulations.GetSingle(x => x.Id == id);
+            var supplierInvoiceObj = await _commonManipulations.GetById(id);
             if (supplierInvoiceObj != null)
             {
                 supplierInvoiceObj.IsImported = true;
-                _commonManipulations.Update(supplierInvoiceObj);
+                await _commonManipulations.Update(supplierInvoiceObj);
             }
             return true;
         }
 
         [HttpGet]
         [Route("update_as_deleted/{id}")]
-        public ActionResult<bool> UpdateSupplierInvoiceAsDeleted(int id)
+        public async Task<ActionResult<bool>> UpdateSupplierInvoiceAsDeleted(int id)
         {
-            var supplierInvoiceObj = _commonManipulations.GetSingle(x => x.Id == id);
+            var supplierInvoiceObj = await _commonManipulations.GetById(id);
             if (supplierInvoiceObj != null)
             {
                 supplierInvoiceObj.IsDeleted = true;
-                _commonManipulations.Update(supplierInvoiceObj);
+                await _commonManipulations.Update(supplierInvoiceObj);
             }
             return true;
         }
 
         [HttpGet]
+        [Route("get_all_supplier_invoices/{projectid}")]
+        public async Task<ActionResult<List<TripletexSupplierInvoiceViewModel>>> GetAllProjectSupplierInvoices(
+           [FromServices] IDBRepository<Project> projectRepo,
+           [FromServices] IDBRepository<Customer> customerRepo,
+           int projectid)
+        {
+            var result = new List<TripletexSupplierInvoiceViewModel>();
+            if (projectid > 0)
+            {
+                var allCustomers = await customerRepo.GetAll();
+                var supplierInvoices = await _commonManipulations.GetMultiple(x => x.ProjectId == projectid && x.IsDeleted != true);
+                if (supplierInvoices.Count() > 0)
+                {
+                    result = JsonConvert.DeserializeObject<List<TripletexSupplierInvoiceViewModel>>(JsonConvert.SerializeObject(supplierInvoices));
+
+                    foreach (var invoice in result)
+                    {
+                        invoice.SupplierName = allCustomers.FirstOrDefault(x => x.Id == invoice.SupplierId)?.Name;
+                    }
+                }
+            }
+            return result;
+        }
+
+        [HttpGet]
         [Route("get_project_supplier_invoices/{projectid}")]
-        public ActionResult<List<TripletexSupplierInvoiceViewModel>> GetProjectSupplierInvoices(
+        public async Task<ActionResult<List<TripletexSupplierInvoiceViewModel>>> GetProjectSupplierInvoices(
             [FromServices] IDBRepository<Project> projectRepo,
             [FromServices] IDBRepository<Customer> customerRepo,
             [FromServices] IDBRepository<Order> orderRepo,
@@ -68,22 +96,96 @@ namespace Avalia.Urdal.API.Controllers
             var result = new List<TripletexSupplierInvoiceViewModel>();
             if (projectid > 0)
             {
-                var projectObj = projectRepo.GetSingle(x => x.Id == projectid);
+                var projectObj = await projectRepo.GetById(projectid);
                 if (projectObj != null)
                 {
-                    var allCustomers = customerRepo.GetAll();
-                    var allProjectOrders = orderRepo.GetMultiple(x => x.Project_Id == projectid);
-                    var supplierInvoices = _commonManipulations.GetMultiple(x => x.ProjectId == projectid && x.IsImported == false && x.IsDeleted != true);
-                    if (supplierInvoices.Count > 0)
+                    var allCustomers = await customerRepo.GetAll();
+                    var allProjectOrdersEnumList = await orderRepo.GetMultiple(x => x.Project_Id == projectid);
+                    var allProjectOrders = allProjectOrdersEnumList.ToList();
+                    var supplierInvoices = await _commonManipulations.GetMultiple(x => x.ProjectId == projectid && x.IsImported == false && x.IsDeleted != true);
+                    if (supplierInvoices.Count() > 0)
                     {
                         result = JsonConvert.DeserializeObject<List<TripletexSupplierInvoiceViewModel>>(JsonConvert.SerializeObject(supplierInvoices));
 
                         foreach (var invoice in result)
                         {
                             invoice.ProjectName = projectObj.Name;
+                            invoice.ProjectNumber = string.IsNullOrEmpty(invoice.ProjectNumber) ? projectObj.Number.ToString() : invoice.ProjectNumber;
                             invoice.Orders = allProjectOrders;
-                            invoice.SupplierName = allCustomers.Find(x => x.Id == invoice.SupplierId)?.Name;
+                            invoice.SupplierName = allCustomers.FirstOrDefault(x => x.Id == invoice.SupplierId)?.Name;
                         }
+                    }
+                }
+            }
+            return result;
+        }
+
+        [HttpGet]
+        [Route("get_project_supplier_invoices_without_reference/{projectid}")]
+        public async Task<ActionResult<List<TripletexSupplierInvoiceViewModel>>> GetProjectSupplierInvoicesWithoutReference(
+           [FromServices] IDBRepository<Project> projectRepo,
+           [FromServices] IDBRepository<Customer> customerRepo,
+           [FromServices] IDBRepository<Order> orderRepo,
+           int projectid)
+        {
+            var result = new List<TripletexSupplierInvoiceViewModel>();
+            if (projectid > 0)
+            {
+                var projectObj = await projectRepo.GetSingle(x => x.Id == projectid);
+                if (projectObj != null)
+                {
+                    var allCustomers = await customerRepo.GetAll();
+                    var allProjectOrders = await orderRepo.GetMultiple(x => x.Project_Id == projectid);
+                    var supplierInvoices = await _commonManipulations.GetMultiple(x => x.ProjectId == projectid && (x.OrderId == null || x.OrderId == 0) && x.IsImported == false && x.IsDeleted != true);
+                    if (supplierInvoices.Count() > 0)
+                    {
+                        result = JsonConvert.DeserializeObject<List<TripletexSupplierInvoiceViewModel>>(JsonConvert.SerializeObject(supplierInvoices));
+
+
+
+                        foreach (var invoice in result)
+                        {
+                            invoice.ProjectName = projectObj.Name;
+                            invoice.ProjectNumber = string.IsNullOrEmpty(invoice.ProjectNumber) ? projectObj.Number.ToString() : invoice.ProjectNumber;
+                            invoice.Orders = allProjectOrders.ToList();
+                            invoice.SupplierName = allCustomers.FirstOrDefault(x => x.Id == invoice.SupplierId)?.Name;
+                        }
+                    }
+                }
+            }
+            return result;
+        }
+
+
+
+        [HttpGet]
+        [Route("get_project_supplier_invoices_for_order/{order_id}")]
+        public async Task<ActionResult<List<TripletexSupplierInvoiceViewModel>>> GetProjectSupplierInvoicesForOrder(
+             [FromServices] IDBRepository<Project> projectRepo,
+             [FromServices] IDBRepository<Customer> customerRepo,
+             [FromServices] IDBRepository<Order> orderRepo,
+             int order_id)
+        {
+            var result = new List<TripletexSupplierInvoiceViewModel>();
+            var orderObj = await orderRepo.GetById(order_id);
+            if (orderObj != null)
+            {
+                var allCustomers = await customerRepo.GetAll();
+
+                var projectObj = await projectRepo.GetSingle(x => x.Id == orderObj.Project_Id);
+                if (projectObj == null) projectObj = new Project();
+
+                var supplierInvoices = await _commonManipulations.GetMultiple(x => x.OrderId != null && x.OrderId == order_id && x.IsImported == false && x.IsDeleted != true);
+                if (supplierInvoices.Count() > 0)
+                {
+                    result = JsonConvert.DeserializeObject<List<TripletexSupplierInvoiceViewModel>>(JsonConvert.SerializeObject(supplierInvoices));
+
+                    foreach (var invoice in result)
+                    {
+                        invoice.ProjectName = projectObj.Name;
+                        invoice.ProjectNumber = string.IsNullOrEmpty(invoice.ProjectNumber) ? projectObj.Number.ToString() : invoice.ProjectNumber;
+                        invoice.Orders = new List<Order> { orderObj };
+                        invoice.SupplierName = allCustomers.FirstOrDefault(x => x.Id == invoice.SupplierId)?.Name;
                     }
                 }
             }
@@ -92,23 +194,23 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("get_supplier_invoice_preview/{tripletex_id}")]
-        public ActionResult<InvoicePreviewModal> GetInvoicePreview(int tripletex_id,
+        public async Task<ActionResult<InvoicePreviewModal>> GetInvoicePreview(int tripletex_id,
             [FromServices] IAuthServices authServices,
             [FromServices] ITripletexServices tripletexServices)
         {
             var domain = authServices.GetDomain();
             var filePath = _hostingEnvironment.WebRootPath + "/SupplierInvoicePreview/" + domain + "/";
-            
+
             // Delete 2 days before created files
             CommonHelper.DeleteTempFiles(filePath, DateTime.Now.AddDays(-2), null);
-            
+
             if (!Directory.Exists(filePath))
             {
                 Directory.CreateDirectory(filePath);
             }
             filePath = filePath + $"supplierInvoice_{tripletex_id}.pdf";
 
-            var outputfile = tripletexServices.DownloadSupplierInoicePdf(filePath, tripletex_id);
+            var outputfile = await tripletexServices.DownloadSupplierInoicePdf(filePath, tripletex_id);
 
             InvoicePreviewModal invoicePreviewModal = new InvoicePreviewModal();
             invoicePreviewModal.Domain = domain;

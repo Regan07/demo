@@ -19,11 +19,11 @@ namespace Avalia.Urdal.API.Filters
     public class DBMigrationFilter : IStartupFilter
     {
         private readonly IConfiguration _configuration;
-        private readonly IHostingEnvironment _hostingEnvironment;
+        private readonly IWebHostEnvironment _hostingEnvironment;
         private readonly IErrorTrackerService _errorTrackerService;
         private readonly ILoggerManager _logger;
         public DBMigrationFilter(IConfiguration configuration,
-            IHostingEnvironment hostingEnvironment, IErrorTrackerService errorTrackerService,
+            IWebHostEnvironment hostingEnvironment, IErrorTrackerService errorTrackerService,
             ILoggerManager logger)
         {
             _configuration = configuration;
@@ -62,7 +62,7 @@ namespace Avalia.Urdal.API.Filters
             {
                 IAdminDBRepository<Tenant> tenantsRepository = new AdminDBRepository<Tenant>(_configuration); 
 
-                var tenants = tenantsRepository.GetAll();
+                var tenants = tenantsRepository.GetAll().Result;
 
                 string scriptsPath = Path.Combine(Directory.GetParent(_hostingEnvironment.WebRootPath).FullName, "Migrations");
 

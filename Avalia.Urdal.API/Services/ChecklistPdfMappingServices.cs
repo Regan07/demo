@@ -20,14 +20,14 @@ namespace Avalia.Urdal.API.Services
 {
     public class ChecklistPdfMappingServices : IChecklistPdfMappingServices
     {
-        private readonly IHostingEnvironment _hostingEnvironment;
+        private readonly IWebHostEnvironment _hostingEnvironment;
         private readonly ILoggerManager _logger;
         private readonly IMapper _mapper;
         string[]  SurveyComponentValueKeys = new string[]{ "question", "answer", "date", "signature", "comments" };
 
         //NO DB REFERENCE SHOULD BE ADDED HERE
         public ChecklistPdfMappingServices(
-                                        IHostingEnvironment hostingEnvironment,
+                                        IWebHostEnvironment hostingEnvironment,
                                         ILoggerManager logger,
                                         IMapper mapper)
         {
@@ -36,7 +36,16 @@ namespace Avalia.Urdal.API.Services
             _mapper = mapper;
         }
 
-        public string MapChecklistToPdf(string pdfTemplatePath,
+        public async Task<string> MapChecklistToPdf(string pdfTemplatePath,
+            string destMappedPdfPath,
+            List<ChecklistPdfTemplateFieldDataSet> fields
+            )
+        {
+            return await Task.Run(() => mapChecklistToPdf(pdfTemplatePath, destMappedPdfPath, fields));
+        }
+
+
+        private string mapChecklistToPdf(string pdfTemplatePath,
             string destMappedPdfPath,
             List<ChecklistPdfTemplateFieldDataSet> fields
             )
@@ -222,7 +231,7 @@ namespace Avalia.Urdal.API.Services
                                     var bytes = Convert.FromBase64String(signatureVal);
                                     var contents = new StreamContent(new MemoryStream(bytes));
                                     var signatureFilePath = SaveImage(signatureVal);
-                                    var image = PdfImage.FromFile(signatureFilePath);//PdfImage.FromStream(contents.ReadAsStreamAsync().Result);//
+                                    var image = PdfImage.FromFile(signatureFilePath);
 
                                     float width = fieldWidget.Size.Width;// image.Width * 0.75f;
                                     float height = fieldWidget.Size.Height;// image.Height * 0.75f;

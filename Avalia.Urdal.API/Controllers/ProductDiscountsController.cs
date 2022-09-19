@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Models;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
@@ -16,7 +17,7 @@ using ProcessDrive.Libs.PDOData.Models;
 namespace Avalia.Urdal.API.Controllers
 {
     [ServiceFilter(typeof(WebVersionCheckingFilter))]
-    [Authorize]
+    [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
     [Route("api/[controller]")]
     [ApiController]
     public class ProductDiscountsController : ControllerBase
@@ -28,15 +29,16 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
-        public ActionResult<List<ProductDiscount>> Get()
+        public async Task<IEnumerable<ProductDiscount>> Get()
         {
-            return _dBRepository.GetAll().OrderBy(x => x.Discount).ToList();
+            var list = await _dBRepository.GetAll();
+            return list.OrderBy(x => x.Discount);
         }
 
         [HttpGet("{id}")]
-        public ActionResult<ProductDiscount> Get(int id)
+        public async Task<ActionResult<ProductDiscount>> Get(int id)
         {
-            var obj = _dBRepository.GetSingle(x => x.Id == id);
+            var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
                 return obj;
@@ -49,29 +51,29 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("query")]
-        public ActionResult<dynamic> Query(
+        public async Task<ActionResult<dynamic>> Query(
             [FromServices] ITenantProvider tenantProvider,
             [FromServices] IPDOData<ProductDiscount> pDOData, PDOQuery query)//, Query query
         {
-            var result = pDOData.Run(tenantProvider.GetDBName(), query);
+            var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), query));
             return result;
         }
 
         [HttpPost]
-        public ActionResult<ProductDiscount> Post(ProductDiscount obj)
+        public async Task<ActionResult<ProductDiscount>> Post(ProductDiscount obj)
         {
-            var newObj = _dBRepository.Add(obj);
+            var newObj = await _dBRepository.Add(obj);
             UpdateDefaultListItem(newObj);
             return newObj;
         }
 
         [HttpPut("{id}")]
-        public ActionResult<ProductDiscount> Put(int id, [FromBody] Dictionary<string, object> parameters)
+        public async Task<ActionResult<ProductDiscount>> Put(int id, [FromBody] Dictionary<string, object> parameters)
         {
-            var obj = _dBRepository.GetSingle(x => x.Id == id);
+            var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
-                var newObj = _dBRepository.Update(obj, parameters);
+                var newObj = await _dBRepository.Update(obj, parameters);
                 UpdateDefaultListItem(newObj);
                 return newObj;
             }
@@ -82,12 +84,12 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpDelete("{id}")]
-        public ActionResult<bool> Delete(int id)
+        public async Task<ActionResult<bool>> Delete(int id)
         {
-            var obj = _dBRepository.GetSingle(x => x.Id == id);
+            var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
-                return _dBRepository.Delete(obj);
+                return await _dBRepository.Delete(obj);
             }
             else
             {
@@ -97,11 +99,11 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpDelete]
         [Route("delete_multiple")]
-        public ActionResult<bool> DeleteMultiple(MultipleIntIds ids)
+        public async Task<ActionResult<bool>> DeleteMultiple(MultipleIntIds ids)
         {
             if (ids != null && ids.ids != null)
             {
-                return _dBRepository.DeleteMultiple(x => ids.ids.Contains(x.Id));
+                return await _dBRepository.DeleteMultiple(x => ids.ids.Contains(x.Id));
             }
             else
             {
@@ -109,18 +111,18 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
-        private void UpdateDefaultListItem(ProductDiscount obj)
+        private async void UpdateDefaultListItem(ProductDiscount obj)
         {
             if (obj.IsDefault != null && (bool)obj.IsDefault)
             {
-                var allRecords = _dBRepository.GetMultiple(x => x.IsDefault != null && (bool)x.IsDefault);
+                var allRecords = await _dBRepository.GetMultiple(x => x.IsDefault != null && (bool)x.IsDefault);
                 foreach (var item in allRecords)
                 {
                     if (item.Id != obj.Id)
                     {
                         var param = new Dictionary<string, object>();
                         param.Add(nameof(item.IsDefault).ToLower(), false);
-                        _dBRepository.Update(item, param);
+                        await _dBRepository.Update(item, param);
                     }
                 }
             }

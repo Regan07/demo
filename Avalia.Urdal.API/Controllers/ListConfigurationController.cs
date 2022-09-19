@@ -4,14 +4,16 @@ using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
 {
-    [Authorize]
+    [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
     [ServiceFilter(typeof(WebVersionCheckingFilter))]
     [Route("api/[controller]")]
     [ApiController]
@@ -26,9 +28,9 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("get_by_module/{module}")]
-        public ActionResult<ListConfiguration> Get(string module)
+        public async Task<ActionResult<ListConfiguration>> Get(string module)
         {
-            var obj = _dbRepository.GetSingle(x => x.Module == module);
+            var obj = await _dbRepository.GetSingle(x => x.Module == module);
             if (obj != null)
             {
                 return obj;
@@ -40,12 +42,12 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPut]
-        public ActionResult<ListConfiguration> Put(ListConfiguration obj)
+        public async Task<ActionResult<ListConfiguration>> Put(ListConfiguration obj)
         {
-            var listObj = _dbRepository.GetSingle(x => x.Id == obj.Id);
+            var listObj = await _dbRepository.GetById(obj.Id);
             if (listObj != null)
             {
-                var newObj = _dbRepository.Update(obj);
+                var newObj = await _dbRepository.Update(obj);
                 return newObj;
             }
             else

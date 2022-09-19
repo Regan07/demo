@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Models;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Microsoft.AspNetCore.Authorization;
@@ -14,7 +15,7 @@ using ProcessDrive.Libs.PDOData.Models;
 
 namespace Avalia.Urdal.API.Controllers
 {
-    [Authorize]
+    [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
     [ServiceFilter(typeof(WebVersionCheckingFilter))]
     [Route("api/[controller]")]
     [ApiController]
@@ -27,15 +28,15 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
-        public ActionResult<List<TransportationCost>> Get()
+        public async Task<IEnumerable<TransportationCost>> Get()
         {
-            return _commonManipulations.GetAll();
+            return await _commonManipulations.GetAll();
         }
 
         [HttpGet("{id}")]
-        public ActionResult<TransportationCost> Get(int id)
+        public async Task<ActionResult<TransportationCost>> Get(int id)
         {
-            var obj = _commonManipulations.GetSingle(x => x.Id == id);
+            var obj = await _commonManipulations.GetById(id);
             if (obj != null)
             {
                 return obj;
@@ -48,28 +49,28 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("query")]
-        public ActionResult<dynamic> Query(
+        public async Task<ActionResult<dynamic>> Query(
             [FromServices] ITenantProvider tenantProvider,
             [FromServices] IPDOData<TransportationCost> pDOData, PDOQuery query)//, Query query
         {
-            var result = pDOData.Run(tenantProvider.GetDBName(), query);
+            var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), query));
             return result;
         }
 
         [HttpPost]
-        public ActionResult<TransportationCost> Post(TransportationCost obj)
+        public async Task<ActionResult<TransportationCost>> Post(TransportationCost obj)
         {
-            var newObj = _commonManipulations.Add(obj);
+            var newObj = await _commonManipulations.Add(obj);
             return newObj;
         }
 
         [HttpPut("{id}")]
-        public ActionResult<TransportationCost> Put(int id, [FromBody] Dictionary<string, object> parameters)
+        public async Task<ActionResult<TransportationCost>> Put(int id, [FromBody] Dictionary<string, object> parameters)
         {
-            var obj = _commonManipulations.GetSingle(x => x.Id == id);
+            var obj = await _commonManipulations.GetById(id);
             if (obj != null)
             {
-                var newObj = _commonManipulations.Update(obj, parameters);
+                var newObj = await _commonManipulations.Update(obj, parameters);
                 return newObj;
             }
             else
@@ -79,12 +80,12 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpDelete("{id}")]
-        public ActionResult<bool> Delete(int id)
+        public async Task<ActionResult<bool>> Delete(int id)
         {
-            var obj = _commonManipulations.GetSingle(x => x.Id == id);
+            var obj = await _commonManipulations.GetById(id);
             if (obj != null)
             {
-                return _commonManipulations.Delete(obj);
+                return await _commonManipulations.Delete(obj);
             }
             else
             {
@@ -94,11 +95,11 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpDelete]
         [Route("delete_multiple")]
-        public ActionResult<bool> DeleteMultiple(MultipleIntIds ids)
+        public async Task<ActionResult<bool>> DeleteMultiple(MultipleIntIds ids)
         {
             if (ids != null && ids.ids != null)
             {
-                return _commonManipulations.DeleteMultiple(x => ids.ids.Contains(x.Id));
+                return await _commonManipulations.DeleteMultiple(x => ids.ids.Contains(x.Id));
             }
             else
             {
@@ -108,7 +109,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("bulk_save")]
-        public ActionResult<bool> BulkUpdate([FromBody] List<TransportationCost> list)
+        public async Task<ActionResult<bool>> BulkUpdate([FromBody] List<TransportationCost> list)
         {
             if (list != null)
             {
@@ -118,10 +119,10 @@ namespace Avalia.Urdal.API.Controllers
                     if (list[i].Other == null) list[i].Other = 0;
                     if (list[i].Id != 0)
                     {
-                        _commonManipulations.Update(list[i]);
+                        await _commonManipulations.Update(list[i]);
                     } else
                     {
-                        _commonManipulations.Add(list[i]);
+                        await _commonManipulations.Add(list[i]);
                     }
                 }
             }
@@ -130,9 +131,9 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("get_price_values/{customerId}/{productGroupId}")]
-        public ActionResult<TransportationCost> GetShipmentAndOtherPrices(int customerId, int productGroupId)
+        public async Task<ActionResult<TransportationCost>> GetShipmentAndOtherPrices(int customerId, int productGroupId)
         {
-            var resultObj = _commonManipulations.GetSingle(x => x.SupplierId == customerId && x.ProductGroupId == productGroupId);
+            var resultObj = await _commonManipulations.GetSingle(x => x.SupplierId == customerId && x.ProductGroupId == productGroupId);
             return resultObj;
         }
     }

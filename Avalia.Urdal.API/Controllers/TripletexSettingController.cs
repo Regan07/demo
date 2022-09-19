@@ -2,12 +2,14 @@
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
 {
-    [Authorize]
+    [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
     [ServiceFilter(typeof(WebVersionCheckingFilter))]
     [Route("api/[controller]")]
     [ApiController]
@@ -21,9 +23,9 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
-        public ActionResult<TripletexSetting> Get()
+        public async Task<ActionResult<TripletexSetting>> Get()
         {
-            var obj = _commonManipulations.GetSingle(x =>x.Id != 0);
+            var obj = await _commonManipulations.GetSingle(x =>x.Id != 0);
             if(obj == null)
             {
                 obj = new TripletexSetting();
@@ -33,19 +35,19 @@ namespace Avalia.Urdal.API.Controllers
 
 
         [HttpPost]
-        public ActionResult<TripletexSetting> Post(TripletexSetting obj)
+        public async Task<ActionResult<TripletexSetting>> Post(TripletexSetting obj)
         {
-            var existingObj = _commonManipulations.GetSingle(x => x.Id != 0);
+            var existingObj = await _commonManipulations.GetSingle(x => x.Id != 0);
             if (existingObj == null)
             {
-                existingObj = _commonManipulations.Add(obj);
+                existingObj = await _commonManipulations.Add(obj);
             }
             else
             {
                 existingObj.Api_Url = obj.Api_Url;
                 existingObj.Consumer_Token = obj.Consumer_Token;
                 existingObj.Employee_Token = obj.Employee_Token;
-                _commonManipulations.Update(existingObj);
+                await _commonManipulations.Update(existingObj);
             }
             return existingObj;
         }

@@ -6,13 +6,14 @@ using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Avalia.Urdal.API.Controllers
 {
-    [Authorize]
+    [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
     [ServiceFilter(typeof(WebVersionCheckingFilter))]
     [Route("api/[controller]")]
     [ApiController]
@@ -26,16 +27,17 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("get_by_invoice/{invoice_id}")]
-        public ActionResult<List<InvoiceChecklist>> GetByInvoice(int invoice_id)
+        public async Task<IEnumerable<InvoiceChecklist>> GetByInvoice(int invoice_id)
         {
-            return _dbRepository.GetMultiple(x => x.Invoice_Id == invoice_id);
+            return await _dbRepository.GetMultiple(x => x.Invoice_Id == invoice_id);
         }
 
         [HttpPost]
         [Route("bulk_save/{id}")]
-        public ActionResult<List<InvoiceChecklist>> BulkSave(int id, BulkSaveInvoiceChecklist model)//Building id
+        public async Task<IEnumerable<InvoiceChecklist>> BulkSave(int id, BulkSaveInvoiceChecklist model)//Building id
         {
-            var existingRecords = _dbRepository.GetMultiple(x => x.Invoice_Id == id);
+            var existingRecordsEnumList = await _dbRepository.GetMultiple(x => x.Invoice_Id == id);
+            var existingRecords = existingRecordsEnumList.ToList();
             var items = new List<InvoiceChecklist>();
             if (model != null && model.Items != null)
             {
@@ -56,7 +58,7 @@ namespace Avalia.Urdal.API.Controllers
                 if(!existingRecords.Any(x =>x.Checklist_Id == item.Checklist_Id && x.Form_Id == item.Form_Id))
                 {
                     item.Invoice_Id = id;
-                    var newObj = _dbRepository.Add(item);
+                    var newObj = await _dbRepository.Add(item);
                     existingRecords.Add(newObj);
                 }
             }
@@ -64,10 +66,10 @@ namespace Avalia.Urdal.API.Controllers
             //delete removable values
             if (deletableValues != null && deletableValues.Count > 0)
             {
-                _dbRepository.DeleteMultiple(x => deletableValues.Contains(x.Id));
+               await _dbRepository.DeleteMultiple(x => deletableValues.Contains(x.Id));
             }
 
-            return _dbRepository.GetMultiple(x => x.Invoice_Id == id);
+            return await _dbRepository.GetMultiple(x => x.Invoice_Id == id);
         }
     }
 }

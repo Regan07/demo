@@ -4,6 +4,7 @@ using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.Interfaces;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
 using Avalia.Urdal.DTO.ToDo;
@@ -22,7 +23,7 @@ using static Avalia.Urdal.API.Models.PaginationWrapper;
 
 namespace Avalia.Urdal.API.Controllers
 {
-    [Authorize]
+    [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
     [ServiceFilter(typeof(WebVersionCheckingFilter))]
     [Route("api/[controller]")]
     [ApiController]
@@ -56,15 +57,16 @@ namespace Avalia.Urdal.API.Controllers
             _smtpMailboxServices = smtpMailboxServices;
         }
         [HttpGet]
-        public ActionResult<List<ToDo>> Get()
+        public async Task<IEnumerable<ToDo>> Get()
         {
-            return _toDoList.GetAll().OrderBy(x => x.Title).ToList();
+            var result = await _toDoList.GetAll();
+            return result.OrderBy(x => x.Title);
         }
 
         [HttpGet("{id}")]
-        public ActionResult<ToDo> Get(int id)
+        public async Task<ActionResult<ToDo>> Get(int id)
         {
-            var obj = _toDoList.GetSingle(x => x.Id == id);
+            var obj = await _toDoList.GetById(id);
             if (obj != null)
             {
                 return obj;
@@ -76,17 +78,17 @@ namespace Avalia.Urdal.API.Controllers
         }
         [HttpPost]
         [Route("query")]
-        public ActionResult<dynamic> Query(
+        public async Task<ActionResult<dynamic>> Query(
             [FromServices] ITenantProvider tenantProvider,
             [FromServices] IPDOData<ToDo> pDOData, PDOQuery query)//, Query query
         {
            
-            var result = pDOData.Run(tenantProvider.GetDBName(), query);
+            var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), query));
             return result;
         }
         [HttpPost]
         [Route("paginate_filter")]
-        public ActionResult<ToDoResult> PaginateAndFilter(
+        public async Task<ActionResult<ToDoResult>> PaginateAndFilter(
             [FromServices] IDBProcedureRepository dBProcedureRepository,
             ToDoSearchRequest paginationRequest)
         {
@@ -124,11 +126,11 @@ namespace Avalia.Urdal.API.Controllers
 
             parameters.Add("@projectId", paginationRequest.ProjectId != null && paginationRequest.ProjectId > 0 ? paginationRequest.ProjectId : 0);
 
-            return dBProcedureRepository.GetToDoPaginationList(parameters);
+            return await dBProcedureRepository.GetToDoPaginationList(parameters);
         }
 
         [HttpPost]
-        public ActionResult<ToDo> Post(ToDo obj)
+        public async Task<ActionResult<ToDo>> Post(ToDo obj)
         {
             obj.CreatedBy = _authServices.GetUserId();
             obj.CreatedDate = DateTime.Now;
@@ -139,7 +141,7 @@ namespace Avalia.Urdal.API.Controllers
 
             if (obj.TaskStatusId != null && obj.TaskStatusId > 0)
             {
-                var taskStatusObj = _toDoStatusRepo.GetSingle(x => x.Id == obj.TaskStatusId);
+                var taskStatusObj = await _toDoStatusRepo.GetById(obj.TaskStatusId ?? 0);
                 if (taskStatusObj != null && taskStatusObj.IsClosed == true)
                 {
                     obj.CompleteDate = DateTime.Now;
@@ -147,17 +149,17 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             // sync to sharepoint
-            obj = _sharePointFolderServices.SyncTodoFolder(obj);
+            obj = await _sharePointFolderServices.SyncTodoFolder(obj);
 
-            var newObj = _toDoList.Add(obj);
+            var newObj = await _toDoList.Add(obj);
 
             // send mail to assigned user
-            var _smtpConfiguration = _smtpMailboxServices.GetSmtpConfiguration();
-            var users = _userRepo.GetMultiple(x => x.Id == obj.AssignedTo || x.Id == obj.CreatedBy);
-            var assignedUser = users.Find(x => x.Id == obj.AssignedTo);
+            var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
+            var users = await _userRepo.GetMultiple(x => x.Id == obj.AssignedTo || x.Id == obj.CreatedBy);
+            var assignedUser = users.FirstOrDefault(x => x.Id == obj.AssignedTo);
             if (assignedUser != null && !string.IsNullOrEmpty(assignedUser.Email))
             {
-                var createdUser = users.Find(x => x.Id == obj.CreatedBy);
+                var createdUser = users.FirstOrDefault(x => x.Id == obj.CreatedBy);
 
                 var subject = "New Task Assigned";
 
@@ -172,9 +174,9 @@ namespace Avalia.Urdal.API.Controllers
         }
         
         [HttpPut("{id}")]
-        public ActionResult<ToDo> Put(int id, ToDo obj)
+        public async Task<ActionResult<ToDo>> Put(int id, ToDo obj)
         {
-            var _exitData = _toDoList.GetSingle(x => x.Id == id);
+            var _exitData = await _toDoList.GetById(id);
             if (_exitData != null)
             {
                 obj.Id = _exitData.Id;
@@ -193,18 +195,18 @@ namespace Avalia.Urdal.API.Controllers
                         : (obj.TaskStatusId != _exitData.TaskStatusId ? true : false);
                     if (sendClosedNotification)
                     {
-                        var taskStatusObj = _toDoStatusRepo.GetSingle(x => x.Id == obj.TaskStatusId);
+                        var taskStatusObj = await _toDoStatusRepo.GetById(obj.TaskStatusId ?? 0);
                         if (taskStatusObj != null && taskStatusObj.IsClosed == true)
                         {
                             obj.CompleteDate = DateTime.Now;
 
                             // send mail to task author
-                            var _smtpConfiguration = _smtpMailboxServices.GetSmtpConfiguration();
-                            var users = _userRepo.GetMultiple(x => x.Id == obj.CreatedBy || x.Id == obj.UpdatedBy);
-                            var createdByUser = users.Find(x => x.Id == obj.CreatedBy);
+                            var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
+                            var users = await _userRepo.GetMultiple(x => x.Id == obj.CreatedBy || x.Id == obj.UpdatedBy);
+                            var createdByUser = users.FirstOrDefault(x => x.Id == obj.CreatedBy);
                             if (createdByUser != null && !string.IsNullOrEmpty(createdByUser.Email))
                             {
-                                var updatedByUser = users.Find(x => x.Id == obj.UpdatedBy);
+                                var updatedByUser = users.FirstOrDefault(x => x.Id == obj.UpdatedBy);
                                 var subject = $"Task {obj.Title} status updated";
 
                                 string webUrl = _configuration["WebUrl"];
@@ -219,16 +221,16 @@ namespace Avalia.Urdal.API.Controllers
                 }
                 
                 string oldTitle = obj.Title;
-                var newObj = _toDoList.Update(obj);
+                var newObj = await _toDoList.Update(obj);
 
                 if (string.IsNullOrEmpty(newObj.SharePoint_Id))
                 {
-                    newObj = _sharePointFolderServices.SyncTodoFolder(newObj);
-                    newObj = _toDoList.Update(newObj);
+                    newObj = await _sharePointFolderServices.SyncTodoFolder(newObj);
+                    newObj = await _toDoList.Update(newObj);
                 }
                 else if (oldTitle != newObj.Title && !string.IsNullOrEmpty(newObj.SharePoint_Id))
                 {
-                    _sharePointGraphServices.RenameFolder(newObj.SharePoint_Id, newObj.Title);
+                    await _sharePointGraphServices.RenameFolder(newObj.SharePoint_Id, newObj.Title);
                 }
 
 
@@ -241,12 +243,12 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpDelete("{id}")]
-        public ActionResult<bool> Delete(int id)
+        public async Task<ActionResult<bool>> Delete(int id)
         {
-            var obj = _toDoList.GetSingle(x => x.Id == id);
+            var obj = await _toDoList.GetById(id);
             if (obj != null)
             {
-                return _toDoList.Delete(obj);
+                return await _toDoList.Delete(obj);
             }
             else
             {
@@ -256,11 +258,11 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpDelete]
         [Route("delete_multiple")]
-        public ActionResult<bool> DeleteMultiple(MultipleIntIds ids)
+        public async Task<ActionResult<bool>> DeleteMultiple(MultipleIntIds ids)
         {
             if (ids != null && ids.ids != null)
             {
-                return _toDoList.DeleteMultiple(x => ids.ids.Contains(x.Id));
+                return await _toDoList.DeleteMultiple(x => ids.ids.Contains(x.Id));
             }
             else
             {

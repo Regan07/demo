@@ -4,10 +4,12 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Collections.Generic;
 using System.Linq;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
 {
-    [Authorize]
+    [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
     [Route("api/[controller]")]
     [ApiController]
     public class Api1881LookupController : ControllerBase
@@ -20,21 +22,10 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("get_contacts/{phonenumber}")]
-        public ActionResult<List<Api1881Contact>> GetContacts(
-            // [FromServices] IDBRepository<Compan> contactsRepository,
-            string phonenumber)
+        public async Task<ActionResult<List<Api1881Contact>>> GetContacts(string phonenumber)
         {
-            // var existingContacts = contactsRepository.GetAll();
             string ipAddress = Request.HttpContext.Connection.RemoteIpAddress.ToString();
-            var contacts = _api1881Services.GetContacts(phonenumber, ipAddress);
-            /*foreach (var contact in contacts)
-            {
-                var existingObj = existingContacts.FirstOrDefault(x => x.Name == contact.name);
-                if (existingObj != null)
-                {
-                    contact.namealreadyexists = true;
-                }
-            }*/
+            var contacts = await _api1881Services.GetContacts(phonenumber, ipAddress);
             return contacts;
         }
     }

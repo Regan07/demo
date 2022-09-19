@@ -8,6 +8,7 @@ using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.DAL.Interfaces;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Avalia.Urdal.DAL.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Hosting;
@@ -16,26 +17,26 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Avalia.Urdal.API.Controllers
 {
-    [Authorize]
+    [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
     [ServiceFilter(typeof(WebVersionCheckingFilter))]
     [Route("api/[controller]")]
     [ApiController]
     public class UserImagesController : ControllerBase
     {
         private readonly IDBRepository<UserImage> _commonManipulations;
-        private readonly IHostingEnvironment _hostingEnvironment;
+        private readonly IWebHostEnvironment _hostingEnvironment;
 
         public UserImagesController(IDBRepository<UserImage> commonManipulations,
-            IHostingEnvironment hostingEnvironment)
+            IWebHostEnvironment hostingEnvironment)
         {
             _commonManipulations = commonManipulations;
             _hostingEnvironment = hostingEnvironment;
         }
 
         [HttpGet("{id}")]
-        public ActionResult<UserImage> Get(int id)
+        public async Task<ActionResult<UserImage>> Get(int id)
         {
-            var obj = _commonManipulations.GetSingle(x => x.Id == id);
+            var obj = await _commonManipulations.GetById(id);
             if (obj != null)
             {
                 return obj;
@@ -47,9 +48,9 @@ namespace Avalia.Urdal.API.Controllers
         }
         [HttpGet]
         [Route("get_by_User/{id}")]
-        public ActionResult<UserImage> GetByUser(int id)
+        public async Task<ActionResult<UserImage>> GetByUser(int id)
         {
-            var obj = _commonManipulations.GetSingle(x => x.UserId == id);
+            var obj = await _commonManipulations.GetById(id);
             if (obj != null)
             {
                 return obj;
@@ -64,7 +65,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("download/{id}")]
         public async Task<IActionResult> Download(int id)//file name
         {
-            var obj = _commonManipulations.GetSingle(x => x.Id == id);
+            var obj = await _commonManipulations.GetById(id);
             if (obj != null)
             {
                 string webRootPath = _hostingEnvironment.WebRootPath;
@@ -117,25 +118,25 @@ namespace Avalia.Urdal.API.Controllers
                     filePath = $"{folderName}/{newFileName}";
                 }
             }
-            var existingObj = _commonManipulations.GetSingle(x => x.UserId == id);
+            var existingObj = await _commonManipulations.GetById(id);
             if(existingObj == null)
             {
                 UserImage partImage = new UserImage();
                 partImage.UserId = id;
                 partImage.FilePath = filePath;
-                return _commonManipulations.Add(partImage);
+                return await _commonManipulations.Add(partImage);
             }
             else
             {
                 existingObj.FilePath = filePath;
-                return _commonManipulations.Update(existingObj, new Dictionary<string, object>());
+                return await _commonManipulations.Update(existingObj, new Dictionary<string, object>());
             }
         }
 
         [HttpDelete("{id}")]
-        public ActionResult<bool> Delete(int id)
+        public async Task<ActionResult<bool>> Delete(int id)
         {
-            var obj = _commonManipulations.GetSingle(x => x.Id == id);
+            var obj = await _commonManipulations.GetById(id);
             if (obj != null)
             {
                 string webRootPath = _hostingEnvironment.WebRootPath;
@@ -144,7 +145,7 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     System.IO.File.Delete(fullPath);
                 }
-                return _commonManipulations.Delete(obj);
+                return await _commonManipulations.Delete(obj);
             }
             else
             {
@@ -153,13 +154,13 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpDelete("delete_multiple")]
-        public ActionResult<bool> DeleteMultiple(MultipleIntIds ids)
+        public async Task<ActionResult<bool>> DeleteMultiple(MultipleIntIds ids)
         {
             if (ids != null && ids.ids != null)
             {
                 foreach (var id in ids.ids)
                 {
-                    var obj = _commonManipulations.GetSingle(x => x.Id == id);
+                    var obj = await _commonManipulations.GetById(id);
                     if (obj != null)
                     {
                         string webRootPath = _hostingEnvironment.WebRootPath;
@@ -168,7 +169,7 @@ namespace Avalia.Urdal.API.Controllers
                         {
                             System.IO.File.Delete(fullPath);
                         }
-                        return _commonManipulations.Delete(obj);
+                        return await _commonManipulations.Delete(obj);
                     }
                 }
             }

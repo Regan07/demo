@@ -1,9 +1,11 @@
 ﻿using Avalia.Urdal.DTO.DashbaordCalender;
+using System.Threading.Tasks;
+
 namespace Avalia.Urdal.API.Services.DashbaordCalender
 {
     public interface IDashbaordCalenderService
     {
-        ProjectResourceCalendar ProjectResourceCalendarEvents(string startDate, string endDate);
-        ProjectResourceCalendar ProjectResourceCalendarEventsByUser(string startDate, string endDate);
+        Task<ProjectResourceCalendar> ProjectResourceCalendarEvents(string startDate, string endDate);
+        Task<ProjectResourceCalendar> ProjectResourceCalendarEventsByUser(string startDate, string endDate);
     }
 }

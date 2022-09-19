@@ -10,6 +10,7 @@ using Avalia.Urdal.API.Services.DashbaordCalender;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Avalia.Urdal.DTO;
 using Avalia.Urdal.DTO.Charts;
 using Avalia.Urdal.DTO.DashbaordCalender;
@@ -20,7 +21,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Avalia.Urdal.API.Controllers
 {
-    [Authorize]
+    [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
     [ServiceFilter(typeof(WebVersionCheckingFilter))]
     [Route("api/[controller]")]
     [ApiController]
@@ -39,32 +40,50 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("get_widgets_data")]
-        public ActionResult<DashboardWidetResult> GetDashboardWidgets(bool fromPwa = false)
+        public async Task<ActionResult<DashboardWidetResult>> GetDashboardWidgets(bool fromPwa = false)
         {
-            return _dashboardServices.GetDashboardData(fromPwa);
+            return await _dashboardServices.GetDashboardData(fromPwa);
         }
 
         [HttpGet]
         [Route("get_dashboard_resultsets")]
-        public ActionResult<DashboardWrapper> GetDashboard()
+        public async Task<ActionResult<DashboardWrapper>> GetDashboard()
         {
-            return _dashboardServices.GetDashboard();
+            return await _dashboardServices.GetDashboard();
         }
 
         [HttpPost]
         [Route("get_orders")]
-        public ActionResult<BarChart> GetOrders(DashboardOrderFilter filter)
+        public async Task<ActionResult<BarChart>> GetOrders(DashboardOrderFilter filter)
         {
-            return _dashboardServices.GetOrderData(filter);
+            return await _dashboardServices.GetOrderData(filter);
+        }
+
+        [HttpGet]
+        [Route("search_equipment_by_barcode/{barcode}")]
+        public async Task<ActionResult<HomePageSearchResult>> SearchEquipmentByBarCode(
+            [FromServices] IDBRepository<Equipment> equipmentRepository,
+            string barcode)
+        {
+            barcode = barcode.ToLower();
+            HomePageSearchResult searchResult = new HomePageSearchResult();
+            var equipments = await equipmentRepository.GetSingle(x => (x.Barcode != null && x.Barcode.ToLower().Contains(barcode)));
+                                                                // || (x.Number != null && x.Number.ToLower().Contains(barcode))
+                                                                // || (x.Serial_Number != null && x.Serial_Number.ToLower().Contains(barcode)));
+            if (equipments != null)
+            {
+                searchResult.Module = 2;//Equipment
+                searchResult.Id = equipments.Id;
+            }
+            return searchResult;
         }
 
         [HttpGet]
         [Route("homepage_search")]
-        public ActionResult<HomePageSearchResult> SearchOnHomePage(
+        public async Task<ActionResult<HomePageSearchResult>> SearchOnHomePage(
             [FromServices] IDBProcedureRepository dBProcedureRepository,
             [FromServices] IDBRepository<Equipment> equipmentRepository,
-            [FromServices]IDBRepository<User> _usersRepository,
-            string search_term, bool fromPwa = false)
+            string search_term)
         {
             HomePageSearchResult searchResult = new HomePageSearchResult();
 
@@ -95,30 +114,16 @@ namespace Avalia.Urdal.API.Controllers
                 parameters.Add("@sortcolumn", "id");
                 parameters.Add("@order", sortOrder);
                 string status = string.Empty;
-                //restrict controlled & invoiced status orders to technician
-                //var userObj = _usersRepository.GetSingle(x => x.Id == _authServices.GetUserId());
-                //if (userObj != null && userObj.Role_Id == Constants.USER_ROLE_TECHNICIAN)
-                //{
-                //    status = $"{Constants.CUSTOMER_ORDER_STATE_TO_BE_ASSIGNED}," +
-                //        $"{Constants.CUSTOMER_ORDER_STATE_ONGOING},{Constants.CUSTOMER_ORDER_STATE_COMPLETED}";
-                //}
 
                 parameters.Add("@status", status);
                 parameters.Add("@zipfrom", 0);
                 parameters.Add("@zipto", 0);
                 var items = new List<OrderPaginationModel>();
-                //if (fromPwa)
-                //{
-                //    var userId = _authServices.GetUserId();
-                //    parameters.Add("@user_id", userId);
-                //    items = dBProcedureRepository.PaginateOrdersForPwa(parameters);
-                //}
-                //else
-                //{
-                // as per #8397 the homepage search should bring all orders
-                parameters.Add("@fromdate", "1950-01-01 00:00:00");//take last 20 years if date is null
-                parameters.Add("@tilldate", "9999-01-01 00:00:00");//"9999-01-01 00:00:00"
-                items = dBProcedureRepository.PaginateOrders(parameters);
+
+                parameters.Add("@fromdate", "1950-01-01 00:00:00");
+                parameters.Add("@tilldate", "9999-01-01 00:00:00");
+                var itemsEnumList = await dBProcedureRepository.PaginateOrders(parameters);
+                items = itemsEnumList.ToList();
                 
                 if(items != null && items.Count > 0)
                 {
@@ -131,11 +136,11 @@ namespace Avalia.Urdal.API.Controllers
             //get equipments
             {
                 search_term = search_term.ToLower();
-                var equipments = equipmentRepository.GetMultiple(x => (x.Barcode !=  null && x.Barcode.ToLower().Contains(search_term)) 
+                var equipments = await equipmentRepository.GetMultiple(x => (x.Barcode !=  null && x.Barcode.ToLower().Contains(search_term)) 
                                                                     || (x.Number != null && x.Number.ToLower().Contains(search_term)) 
                                                                     || (x.Serial_Number != null && x.Serial_Number.ToLower().Contains(search_term)) 
                                                                 );
-                if(equipments != null && equipments.Count > 0)
+                if(equipments != null && equipments.Count() > 0)
                 {
                     searchResult.Module = 2;//Equipment
                     searchResult.Id = equipments.FirstOrDefault().Id;
@@ -147,32 +152,32 @@ namespace Avalia.Urdal.API.Controllers
         }
         [HttpGet]
         [Route("get_project_resources_events")]
-        public ActionResult<ProjectResourceCalendar> ProjectResourceCalendarEvents(string startDate, string endDate)
+        public async Task<ActionResult<ProjectResourceCalendar>> ProjectResourceCalendarEvents(string startDate, string endDate)
         {
-            return _dashbaordCalenderService.ProjectResourceCalendarEvents(startDate,endDate);
+            return await _dashbaordCalenderService.ProjectResourceCalendarEvents(startDate,endDate);
         }
         [HttpGet]
         [Route("get_project_resources_events_by_user")]
-        public ActionResult<ProjectResourceCalendar> ProjectResourceCalendarEventsByUser(string startDate, string endDate)
+        public async Task<ActionResult<ProjectResourceCalendar>> ProjectResourceCalendarEventsByUser(string startDate, string endDate)
         {
-            return _dashbaordCalenderService.ProjectResourceCalendarEventsByUser(startDate, endDate);
+            return await _dashbaordCalenderService.ProjectResourceCalendarEventsByUser(startDate, endDate);
         }
 
         [HttpPost]
         [Route("get_order_dashboard_result")]
-        public ActionResult<List<OrderDashboardResult>> GetOrderDashboardResult(
+        public async Task<IEnumerable<OrderDashboardResult>> GetOrderDashboardResult(
             [FromServices] IOrderDashboardServices orderDashboardServices, OrderDashboardRequest model)
         {
-            var result = orderDashboardServices.GetOrderDashboardData(model);
+            var result = await orderDashboardServices.GetOrderDashboardData(model);
             return result;
         }
 
         [HttpPost]
         [Route("get_order_dashboard_widget_chart_data")]
-        public ActionResult<OrderDashboardWidgetChartResult> GetOrderDashboardWidgetData(
+        public async Task<ActionResult<OrderDashboardWidgetChartResult>> GetOrderDashboardWidgetData(
             [FromServices] IOrderDashboardServices orderDashboardServices, OrderDashboardRequest model)
         {
-            return orderDashboardServices.GetOrderWidgetChartResult(model);
+            return await orderDashboardServices.GetOrderWidgetChartResult(model);
         }
     }
 }

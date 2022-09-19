@@ -11,6 +11,7 @@ using System.IO;
 using System.Linq;
 using System.Net.Http;
 using System.Net.Http.Headers;
+using System.Text;
 using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Services
@@ -23,11 +24,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<SharePointCredential> _sharePointCredentialsRepository;
         private readonly IDBRepository<SharePointSetting> _sharePointSettingRepository;
 
-        private string _accessToken;
-        private string _siteId;
-        private string _listId;
-        private string _baseFolderId;
-        private GraphServiceClient _graphClient;
+
         private string _field_Name = "FileLeafRef";
 
         private char[] invalidChars = new char[] { '~', '#', '%', '&', '*', '{', '}', ':', '<', '>', '?', '/', '|', '“', '\\' };
@@ -46,116 +43,169 @@ namespace Avalia.Urdal.API.Services
             _sharePointCredentialsRepository = sharePointCredentialsRepository;
             _sharePointSettingRepository = sharePointSettingRepository;
 
-            var userId = _authServices.GetUserId();
 
-            var sharePointSetting = _sharePointSettingRepository.GetSingle(x => x.Id != 0);
+        }
+
+        private async Task<SharePointInitializeModel> initialize()
+        {
+            SharePointInitializeModel initModel = new SharePointInitializeModel();
+
+            var userId = _authServices.GetUserId();
+            var isSharePointUser = _authServices.IsSharePointUser();
+            var isSharePointUserFromAnotherDomain = _authServices.IsSharePointUserFromAnotherDomain();
+
+            var sharePointSetting = await _sharePointSettingRepository.GetSingle(x => x.Id != 0);
             if (sharePointSetting != null)
             {
-                _siteId = sharePointSetting.SiteId;
-                _listId = sharePointSetting.List_Name;
-                _baseFolderId = sharePointSetting.Crm_Base_Folder_Id;
+                initModel._siteId = sharePointSetting.SiteId;
+                initModel._listId = sharePointSetting.List_Name;
+                initModel._baseFolderId = sharePointSetting.Crm_Base_Folder_Id;
             }
             else
             {
                 throw new Exception("No SharePoint Setting is found!");
             }
 
-            var currentUserTokenObj = _sharePointCredentialsRepository.GetSingle(x => x.User_Id == userId);
-            if (currentUserTokenObj != null)
+            if (isSharePointUser && !isSharePointUserFromAnotherDomain)
             {
-                var fromPwaStr = _authServices.GetFromPwa();
-                bool fromPwa = false;
-                if (!string.IsNullOrEmpty(fromPwaStr) && bool.TryParse(fromPwaStr, out fromPwa))
-                { }
-
-                bool needToCreateNewToken = false;
-                if (fromPwa)
+                var currentUserTokenObj = await _sharePointCredentialsRepository.GetSingle(x => x.User_Id == userId);
+                if (currentUserTokenObj != null)
                 {
-                    if (currentUserTokenObj.PWAAccessTokenExpiresAt <= DateTime.Now)
+                    var fromPwaStr = _authServices.GetFromPwa();
+                    bool fromPwa = false;
+                    if (!string.IsNullOrEmpty(fromPwaStr) && bool.TryParse(fromPwaStr, out fromPwa))
+                    { }
+
+                    bool needToCreateNewToken = false;
+                    if (fromPwa)
+                    {
+                        if (currentUserTokenObj.PWAAccessTokenExpiresAt <= DateTime.Now)
+                        {
+                            needToCreateNewToken = true;
+                        }
+                        else
+                        {
+                            initModel._accessToken = currentUserTokenObj.PWAAccessToken;
+                        }
+                    }
+                    else if (currentUserTokenObj.AccessTokenExpiresAt <= DateTime.Now)
                     {
                         needToCreateNewToken = true;
                     }
                     else
                     {
-                        _accessToken = currentUserTokenObj.PWAAccessToken;
+                        initModel._accessToken = currentUserTokenObj.AccessToken;
                     }
-                }
-                else if (currentUserTokenObj.AccessTokenExpiresAt <= DateTime.Now)
-                {
-                    needToCreateNewToken = true;
+                    if (needToCreateNewToken)
+                    {
+                        string clientId = _graphAPIConfiguration.ClientId;
+                        string secretKey = _graphAPIConfiguration.SecretKey;
+                        string callBackUrl = _graphAPIConfiguration.CallbackUrl;
+                        string refreshToken = currentUserTokenObj.RefreshToken;
+                        if (fromPwa)
+                        {
+                            callBackUrl = _graphAPIConfiguration.CallbackUrlPWA;
+                            refreshToken = currentUserTokenObj.PWARefreshToken;
+                        }
+                        string scopes = _graphAPIConfiguration.Scopes;
+                        string url = _graphAPIConfiguration.MSTokenCreationUrl;
+
+                        var authResult = await GraphTokenHelper.GetAccessTokenWithRefreshToken(url, clientId, secretKey, refreshToken, callBackUrl, scopes);
+                        if (authResult != null && !string.IsNullOrEmpty(authResult.AccessToken))
+                        {
+
+                            var expiresIn = DateTime.Now.AddSeconds(authResult.ExpiresIn).AddMinutes(-5);//adding -5 mins for safety
+                            if (fromPwa)
+                            {
+                                currentUserTokenObj.PWAAccessToken = authResult.AccessToken;
+                                currentUserTokenObj.PWARefreshToken = authResult.RefreshToken;
+                                currentUserTokenObj.PWAAccessTokenExpiresAt = expiresIn;
+
+                                initModel._accessToken = currentUserTokenObj.PWAAccessToken;
+                            }
+                            else
+                            {
+                                currentUserTokenObj.AccessToken = authResult.AccessToken;
+                                currentUserTokenObj.RefreshToken = authResult.RefreshToken;
+                                currentUserTokenObj.AccessTokenExpiresAt = expiresIn;
+
+                                initModel._accessToken = currentUserTokenObj.AccessToken;
+                            }
+
+                            await _sharePointCredentialsRepository.Update(currentUserTokenObj);
+                        }
+                    }
+
                 }
                 else
                 {
-                    _accessToken = currentUserTokenObj.AccessToken;
+                    throw new Exception("No SharePoint tokens found for the user! Please try logout and login again.");
                 }
-                if (needToCreateNewToken)
-                {
-                    string clientId = _graphAPIConfiguration.ClientId;
-                    string secretKey = _graphAPIConfiguration.SecretKey;
-                    string callBackUrl = _graphAPIConfiguration.CallbackUrl;
-                    string refreshToken = currentUserTokenObj.RefreshToken;
-                    if (fromPwa)
-                    {
-                        callBackUrl = _graphAPIConfiguration.CallbackUrlPWA;
-                        refreshToken = currentUserTokenObj.PWARefreshToken;
-                    }
-                    string scopes = _graphAPIConfiguration.Scopes;
-                    string url = _graphAPIConfiguration.MSTokenCreationUrl;
-
-                    var authResult = GraphTokenHelper.GetAccessTokenWithRefreshToken(url, clientId, secretKey, refreshToken, callBackUrl, scopes);
-                    if (authResult != null && !string.IsNullOrEmpty(authResult.AccessToken))
-                    {
-
-                        var expiresIn = DateTime.Now.AddSeconds(authResult.ExpiresIn).AddMinutes(-5);//adding -5 mins for safety
-                        if (fromPwa)
-                        {
-                            currentUserTokenObj.PWAAccessToken = authResult.AccessToken;
-                            currentUserTokenObj.PWARefreshToken = authResult.RefreshToken;
-                            currentUserTokenObj.PWAAccessTokenExpiresAt = expiresIn;
-
-                            _accessToken = currentUserTokenObj.PWAAccessToken;
-                        }
-                        else
-                        {
-                            currentUserTokenObj.AccessToken = authResult.AccessToken;
-                            currentUserTokenObj.RefreshToken = authResult.RefreshToken;
-                            currentUserTokenObj.AccessTokenExpiresAt = expiresIn;
-
-                            _accessToken = currentUserTokenObj.AccessToken;
-                        }
-
-                        _sharePointCredentialsRepository.Update(currentUserTokenObj);
-                    }
-                }
-
             }
             else
             {
-                throw new Exception("No SharePoint tokens found for the user! Please try logout and login again.");
+                //he must be either a normal user or sharepoint user from another domain so user the system admin credentials for him
+
+                if (sharePointSetting.AccessTokenExpiresAt == null || sharePointSetting.AccessTokenExpiresAt <= DateTime.Now)
+                {
+                    if (string.IsNullOrEmpty(sharePointSetting.RefreshToken))
+                    {
+                        throw new Exception("System admin's refresh token is missing! Please contact your admin.");
+                    }
+
+                    string clientId = _graphAPIConfiguration.ClientId;
+                    string secretKey = _graphAPIConfiguration.SecretKey;
+                    string callBackUrl = _graphAPIConfiguration.CallbackUrl;
+                    string refreshToken = sharePointSetting.RefreshToken;
+                    string scopes = _graphAPIConfiguration.Scopes;
+                    string url = _graphAPIConfiguration.MSTokenCreationUrl;
+                    var authResult = await GraphTokenHelper.GetAccessTokenWithRefreshToken(url, clientId, secretKey, refreshToken, callBackUrl, scopes);
+                    if (authResult != null && !string.IsNullOrEmpty(authResult.AccessToken))
+                    {
+                        initModel._accessToken = authResult.AccessToken;
+
+                        sharePointSetting.AccessToken = authResult.AccessToken;
+                        sharePointSetting.AccessTokenExpiresAt = DateTime.Now.AddSeconds(authResult.ExpiresIn).AddMinutes(-5);//adding -5 mins for safety
+                        sharePointSetting.RefreshToken = authResult.RefreshToken;
+                        sharePointSetting.RefreshTokenValidFrom = DateTime.Now;
+                        await _sharePointSettingRepository.Update(sharePointSetting);
+                    }
+                    else
+                    {
+                        throw new Exception("Something went wrong when trying to generate sharepoint access token!");
+                    }
+                }
+                else
+                {
+                    initModel._accessToken = sharePointSetting.AccessToken;
+                }
+
             }
+
 
             var authProvider = new DelegateAuthenticationProvider(
             (requestMessage) =>
             {
-                requestMessage.Headers.Authorization = new AuthenticationHeaderValue("bearer", _accessToken);
+                requestMessage.Headers.Authorization = new AuthenticationHeaderValue("bearer", initModel._accessToken);
                 return Task.FromResult(0);
             });
-            _graphClient = new GraphServiceClient(authProvider);
+            initModel._graphClient = new GraphServiceClient(authProvider);
+            return initModel;
         }
 
-        public Microsoft.Graph.User GetCurrentUser()
+        public async Task<Microsoft.Graph.User> GetCurrentUser()
         {
-            var user = _graphClient.Me.Request().GetAsync().Result;
-
-            //_graphClient.Users[user.Id]..
+            var init = await initialize();
+            var user = await init._graphClient.Me.Request().GetAsync();
             return user;
         }
 
 
-        public List<SharePointUser> GetUsers()
+        public async Task<List<SharePointUser>> GetUsers()
         {
+            var init = await initialize();
             List<SharePointUser> sharePointUsers = new List<SharePointUser>();
-            var users = _graphClient.Users.Request().GetAsync().Result;
+            var users = await init._graphClient.Users.Request().GetAsync();
             foreach (var item in users)
             {
                 //_logger.LogInfo($"User: {item.Title}, username : {item.Email}" );//, namedid = {item.UserId.NameIdIssuer} 
@@ -169,11 +219,12 @@ namespace Avalia.Urdal.API.Services
             return sharePointUsers;
         }
 
-        public List<SharePointSite> GetSites()
+        public async Task<List<SharePointSite>> GetSites()
         {
+            var init = await initialize();
             List<SharePointSite> result = new List<SharePointSite>();
-            var sites = _graphClient.Sites.Request().GetAsync().Result;
-            if(sites != null)
+            var sites = await init._graphClient.Sites.Request().GetAsync();
+            if (sites != null)
             {
                 foreach (var item in sites)
                 {
@@ -187,28 +238,32 @@ namespace Avalia.Urdal.API.Services
             return result;
         }
 
-        public void GetCurrentUserMemberOf()
+        public async Task GetCurrentUserMemberOf()
         {
-            var memberOf = _graphClient.Me.MemberOf.Request().GetAsync().Result;
-
+            var init = await initialize();
+            var memberOf = await init._graphClient.Me.MemberOf.Request().GetAsync();
         }
 
-        public SharePointFolder GetFolder(string id)
+        public async Task<SharePointFolder> GetFolder(string id)
         {
             try
             {
-                var item = _graphClient.Sites[_siteId].Lists[_listId].Drive.Items[id].Request().GetAsync().Result;
+                var init = await initialize();
+                var item = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[id].Request().GetAsync();
                 return mapFolderToModel(item);
-            } catch
+            }
+            catch
             {
                 return null;
             }
         }
 
-        public List<SharePointFolder> GetRootFolders()
+        public async Task<List<SharePointFolder>> GetRootFolders()
         {
+            var init = await initialize();
             List<SharePointFolder> sharePointFolders = new List<SharePointFolder>();
-            var rootItems = _graphClient.Sites[_siteId].Lists[_listId].Drive.Root.Children.Request().GetAsync().Result.Where(x => x.Folder != null);
+            var results = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Root.Children.Request().GetAsync();
+            var rootItems = results.Where(x => x.Folder != null);
             if (rootItems != null)
             {
                 foreach (var item in rootItems)
@@ -222,10 +277,12 @@ namespace Avalia.Urdal.API.Services
             return sharePointFolders;
         }
 
-        public List<SharePointFolder> GetChildrenFolders(string id)
+        public async Task<List<SharePointFolder>> GetChildrenFolders(string id)
         {
+            var init = await initialize();
             List<SharePointFolder> sharePointFolders = new List<SharePointFolder>();
-            var items = _graphClient.Sites[_siteId].Lists[_listId].Drive.Items[id].Children.Request().GetAsync().Result.Where(x => x.Folder != null);
+            var results = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[id].Children.Request().GetAsync();
+            var items = results.Where(x => x.Folder != null);
             if (items != null)
             {
                 foreach (var item in items)
@@ -239,10 +296,12 @@ namespace Avalia.Urdal.API.Services
             return sharePointFolders;
         }
 
-        public List<SharePointDocument> GetChildrenDocuments(string id)
+        public async Task<List<SharePointDocument>> GetChildrenDocuments(string id)
         {
+            var init = await initialize();
             List<SharePointDocument> sharePointDocuments = new List<SharePointDocument>();
-            var items = _graphClient.Sites[_siteId].Lists[_listId].Drive.Items[id].Children.Request().GetAsync().Result.Where(x => x.File != null);
+            var result = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[id].Children.Request().GetAsync();
+            var items = result.Where(x => x.File != null);
             if (items != null)
             {
                 foreach (var item in items)
@@ -267,8 +326,9 @@ namespace Avalia.Urdal.API.Services
             return sharePointDocuments;
         }
 
-        public SharePointMultiFolderItems GetMultiFoldersItems(string id, List<string> childrenIds)
+        public async Task<SharePointMultiFolderItems> GetMultiFoldersItems(string id, List<string> childrenIds)
         {
+            var init = await initialize();
             if (string.IsNullOrEmpty(id) || id == "null")
             {
                 return new SharePointMultiFolderItems();
@@ -277,56 +337,61 @@ namespace Avalia.Urdal.API.Services
             SharePointMultiFolderItems result = new SharePointMultiFolderItems();
 
             List<string> properties = new List<string>();
-            var settings = _sharePointSettingRepository.GetSingle(x => x.Id != 0);
+            var settings = await _sharePointSettingRepository.GetSingle(x => x.Id != 0);
             if (settings != null && !string.IsNullOrEmpty(settings.Properties))
             {
                 properties = JsonConvert.DeserializeObject<List<string>>(settings.Properties);
             }
-            result.ParentFolderItems = GetFolderItems(id);
+            result.ParentFolderItems = await GetFolderItems(id);
             result.ChildrenFolderItems = new List<SharePointFolderItems>();
             foreach (var childrenId in childrenIds)
             {
-                var item = _graphClient.Sites[_siteId].Lists[_listId].Drive.Items[childrenId].Request().GetAsync().Result;
-                if(item != null)
+                var item = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[childrenId].Request().GetAsync();
+                if (item != null)
                 {
                     SharePointFolderItems sharePointFolderItems = new SharePointFolderItems();
                     sharePointFolderItems.Folder_Id = item.Id;
                     sharePointFolderItems.Folder_Name = item.Name;
-                    sharePointFolderItems.Items = GetFolderItems(item.Id);
+                    sharePointFolderItems.Items = await GetFolderItems(item.Id);
                     result.ChildrenFolderItems.Add(sharePointFolderItems);
                 }
-               
+
             }
             return result;
         }
 
 
-        public string GetFilePath(string id)
+        public async Task<string> GetFilePath(string id)
         {
             try
             {
-                var item = _graphClient.Sites[_siteId].Lists[_listId].Drive.Items[id].Request().GetAsync().Result;
+                var init = await initialize();
+                var item = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[id].Request().GetAsync();
 
                 string dskFilePath = System.IO.Path.Combine(CommonHelper.GetTempFolderPath(), item.Name);
                 return dskFilePath;
-            } catch
+            }
+            catch
             {
                 return null;
             }
         }
 
-        public SharePointFolder FindFolder(string parent_id, string name)
+        public async Task<SharePointFolder> FindFolder(string parent_id, string name)
         {
+            var init = await initialize();
             name = getSafeName(name);
 
             if (string.IsNullOrEmpty(parent_id))
             {
-                parent_id = _baseFolderId;
+                parent_id = init._baseFolderId;
             }
-            var items = _graphClient.Sites[_siteId].Lists[_listId].Drive.Items[parent_id].Children.Request().GetAsync().Result.Where(x => x.Folder != null);
+            var result = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[parent_id].Children.Request().GetAsync();
+            var items = result.Where(x => x.Folder != null);
             if (items != null)
             {
-                if (items.Count() > 0) {
+                if (items.Count() > 0)
+                {
                     var folder = items.FirstOrDefault(x => x.Name == name);
                     return mapFolderToModel(folder);
                 }
@@ -335,25 +400,27 @@ namespace Avalia.Urdal.API.Services
             return null;
         }
 
-        public SharePointFolder GetBaseFolder()
+        public async Task<SharePointFolder> GetBaseFolder()
         {
-            var item = _graphClient.Sites[_siteId].Lists[_listId].Drive.Items[_baseFolderId].Request().GetAsync().Result;
-            if(item != null)
+            var init = await initialize();
+            var item = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[init._baseFolderId].Request().GetAsync();
+            if (item != null)
             {
                 return mapFolderToModel(item);
             }
             return null;
         }
 
-        public List<SharePointItem> GetFolderItems(string id)
+        public async Task<List<SharePointItem>> GetFolderItems(string id)
         {
+            var init = await initialize();
             List<SharePointItem> sharePointItems = new List<SharePointItem>();
             if (string.IsNullOrEmpty(id) || id == "null")
             {
                 return sharePointItems;
             }
             List<string> properties = new List<string>();
-            var sharePointSetting = _sharePointSettingRepository.GetSingle(x => x.Id != 0);
+            var sharePointSetting = await _sharePointSettingRepository.GetSingle(x => x.Id != 0);
             if (sharePointSetting != null && !string.IsNullOrEmpty(sharePointSetting.Properties))
             {
                 properties = JsonConvert.DeserializeObject<List<string>>(sharePointSetting.Properties);
@@ -364,7 +431,7 @@ namespace Avalia.Urdal.API.Services
                 new QueryOption("expand", "listItem")
             };
 
-            var items = _graphClient.Sites[_siteId].Lists[_listId].Drive.Items[id].Children.Request(queryOptions).GetAsync().Result;
+            var items = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[id].Children.Request(queryOptions).GetAsync();
             if (items != null)
             {
                 foreach (var item in items)
@@ -410,10 +477,11 @@ namespace Avalia.Urdal.API.Services
             return sharePointItems;
         }
 
-        public List<SharePointIdAndNameModel> GetLists()
+        public async Task<List<SharePointIdAndNameModel>> GetLists()
         {
+            var init = await initialize();
             List<SharePointIdAndNameModel> listsResult = new List<SharePointIdAndNameModel>();
-            var lists = _graphClient.Sites[_siteId].Lists.Request().GetAsync().Result;
+            var lists = await init._graphClient.Sites[init._siteId].Lists.Request().GetAsync();
             if (lists != null)
             {
                 foreach (var item in lists)
@@ -427,12 +495,13 @@ namespace Avalia.Urdal.API.Services
             return listsResult;
         }
 
-        public SharePointFolder CreateFolder(string parent_id, string name)
+        public async Task<SharePointFolder> CreateFolder(string parent_id, string name)
         {
+            var init = await initialize();
             name = getSafeName(name);
             if (string.IsNullOrEmpty(parent_id))
             {
-                parent_id = _baseFolderId;
+                parent_id = init._baseFolderId;
             }
             var driveItem = new DriveItem
             {
@@ -445,13 +514,14 @@ namespace Avalia.Urdal.API.Services
                     {"@microsoft.graph.conflictBehavior", "replace"}
                 }
             };
-            var newFolder = _graphClient.Sites[_siteId].Lists[_listId].Drive.Items[parent_id].Children.Request().AddAsync(driveItem).Result;
+            var newFolder = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[parent_id].Children.Request().AddAsync(driveItem);
             return mapFolderToModel(newFolder);
         }
 
-        public List<SharePointDocument> UploadFile(string parent_id, List<string> filePaths,
+        public async Task<List<SharePointDocument>> UploadFile(string parent_id, List<string> filePaths,
             Dictionary<string, object> properties)//incomplete
         {
+            var init = await initialize();
             List<SharePointDocument> sharePointDocuments = new List<SharePointDocument>();
             if (properties == null)
             {
@@ -460,7 +530,7 @@ namespace Avalia.Urdal.API.Services
             List<string> uploadedDocNames = new List<string>();
             foreach (var filePath in filePaths)
             {
-                if(uploadedDocNames != null && uploadedDocNames.Count > 0)
+                if (uploadedDocNames != null && uploadedDocNames.Count > 0)
                 {
                     string fileExtension = Path.GetExtension(filePath);
                     properties = makeSureUniqueNameInProperties(uploadedDocNames, properties, fileExtension);
@@ -471,19 +541,19 @@ namespace Avalia.Urdal.API.Services
                 if (length < 4 * 1024)
                 {
                     //this is a small size file
-                    item = uploadSmallFile(parent_id, filePath);
+                    item = await uploadSmallFile(parent_id, filePath);
                 }
                 else
                 {
                     //this is a big size file
-                    item = uploadBigFile(parent_id, filePath);
+                    item = await uploadBigFile(parent_id, filePath);
                 }
 
                 if (item == null)
                 {
                     throw new Exception("Unable to upload! Something went wrong.");
                 }
-            
+
                 var fieldValueSet = new FieldValueSet
                 {
                     AdditionalData = properties
@@ -500,7 +570,7 @@ namespace Avalia.Urdal.API.Services
                 try
                 {
                     string docGuid = getItemGuid(item);
-                    var docUpdated = _graphClient.Sites[_siteId].Lists[_listId].Items[docGuid].Fields.Request().UpdateAsync(fieldValueSet).Result;
+                    var docUpdated = await init._graphClient.Sites[init._siteId].Lists[init._listId].Items[docGuid].Fields.Request().UpdateAsync(fieldValueSet);
                     if (docUpdated != null && docUpdated.AdditionalData != null
                         && docUpdated.AdditionalData.ContainsKey(_field_Name)
                         && docUpdated.AdditionalData[_field_Name] != null)
@@ -508,29 +578,31 @@ namespace Avalia.Urdal.API.Services
                         uploadedDocNames.Add(docUpdated.AdditionalData[_field_Name].ToString());
                     }
                 }
-                catch(Exception ex)
+                catch
                 {
                     //handling the issue for same name issue
                 }
-                
-                
+
+
             }
             return sharePointDocuments;
         }
 
-        private DriveItem uploadSmallFile(string parent_id, string filePath)
+        private async Task<DriveItem> uploadSmallFile(string parent_id, string filePath)
         {
+            var init = await initialize();
             using (var fileStream = System.IO.File.OpenRead(filePath))
             {
-                var item = _graphClient.Sites[_siteId].Lists[_listId].Drive.Items[parent_id]
+                var item = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[parent_id]
                                 .ItemWithPath(Path.GetFileName(filePath)).Content.Request()
-                                .PutAsync<DriveItem>(fileStream).Result;
+                                .PutAsync<DriveItem>(fileStream);
                 return item;
             }
         }
 
-        private DriveItem uploadBigFile(string parent_id, string filePath)
+        private async Task<DriveItem> uploadBigFile(string parent_id, string filePath)
         {
+            var init = await initialize();
             using (var fileStream = System.IO.File.OpenRead(filePath))
             {
                 // Use properties to specify the conflict behavior
@@ -543,19 +615,18 @@ namespace Avalia.Urdal.API.Services
                         { "@microsoft.graph.conflictBehavior", "rename" }
                     }
                 };
-       
+
                 // Create the upload session
                 // itemPath does not need to be a path to an existing item
-                var uploadSession = _graphClient.Sites[_siteId].Lists[_listId].Drive.Items[parent_id]
+                var uploadSession = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[parent_id]
                                 .ItemWithPath(Path.GetFileName(filePath))
                     .CreateUploadSession(uploadProps)
                     .Request()
-                    .PostAsync().Result;
+                    .PostAsync();
 
                 // Max slice size must be a multiple of 320 KiB
                 int maxSliceSize = 320 * 1024;
-                var fileUploadTask =
-                    new LargeFileUploadTask<DriveItem>(uploadSession, fileStream, maxSliceSize);
+                var fileUploadTask = new LargeFileUploadTask<DriveItem>(uploadSession, fileStream, maxSliceSize);
 
                 // Create a callback that is invoked after each slice is uploaded
                 //IProgress<long> progress = new Progress<long>(prog =>
@@ -566,11 +637,11 @@ namespace Avalia.Urdal.API.Services
                 try
                 {
                     // Upload the file
-                    var uploadResult = fileUploadTask.UploadAsync().Result;
+                    var uploadResult = await fileUploadTask.UploadAsync();
 
                     if (uploadResult.UploadSucceeded)
                     {
-                       // Console.WriteLine($"Upload complete, item ID: {uploadResult.ItemResponse.Id}");
+                        // Console.WriteLine($"Upload complete, item ID: {uploadResult.ItemResponse.Id}");
                         return uploadResult.ItemResponse;
                     }
                     else
@@ -585,8 +656,9 @@ namespace Avalia.Urdal.API.Services
             }
             return null;
         }
-        private DriveItem uploadBigFileCoBuilder(string parent_id, MemoryStream fileStream,string fileName)
+        private async Task<DriveItem> uploadBigFileCoBuilder(string parent_id, MemoryStream fileStream, string fileName)
         {
+            var init = await initialize();
             // Use properties to specify the conflict behavior
             // in this case, replace
             var uploadProps = new DriveItemUploadableProperties
@@ -600,11 +672,11 @@ namespace Avalia.Urdal.API.Services
 
             // Create the upload session
             // itemPath does not need to be a path to an existing item
-            var uploadSession = _graphClient.Sites[_siteId].Lists[_listId].Drive.Items[parent_id]
+            var uploadSession = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[parent_id]
                             .ItemWithPath(fileName)
                 .CreateUploadSession(uploadProps)
                 .Request()
-                .PostAsync().Result;
+                .PostAsync();
 
             // Max slice size must be a multiple of 320 KiB
             int maxSliceSize = 320 * 1024;
@@ -620,7 +692,7 @@ namespace Avalia.Urdal.API.Services
             try
             {
                 // Upload the file
-                var uploadResult = fileUploadTask.UploadAsync().Result;
+                var uploadResult = await fileUploadTask.UploadAsync();
 
                 if (uploadResult.UploadSucceeded)
                 {
@@ -685,49 +757,51 @@ namespace Avalia.Urdal.API.Services
         //    _graphClient.Sites[_siteId].Lists[_listId].Drive.Items[sourceFolderId].Copy(null, parentReference);
         //}
 
-        public void CopyFolder(string sourceFolderId, string destFolderId)
+        public async Task CopyFolder(string sourceFolderId, string destFolderId)
         {
-            if (_graphClient == null)
+            var init = await initialize();
+            if (init._graphClient == null)
             {
                 return;
             }
-            var drive = _graphClient.Sites[_siteId].Lists[_listId].Drive.Request().GetAsync().Result;
+            var drive = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Request().GetAsync();
             var parentReference = new ItemReference
             {
                 DriveId = drive.Id,
                 Id = destFolderId
             };
 
-            var items = _graphClient.Sites[_siteId].Lists[_listId].Drive.Items[sourceFolderId].Children.Request().GetAsync().Result;
+            var items = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[sourceFolderId].Children.Request().GetAsync();
             if (items != null && items.Count > 0)
             {
                 foreach (var item in items)
                 {
-                    var copyEventRequest = _graphClient.Sites[_siteId].Lists[_listId].Drive.Items[item.Id].Copy(null, parentReference).Request().PostAsync().Result;//.GetHttpRequestMessage();
-                                                                                                                                                                    // copyEventRequest.Content = jsonContent;
+                    var copyEventRequest = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[item.Id].Copy(null, parentReference).Request().PostAsync();//.GetHttpRequestMessage();
+                                                                                                                                                                                  // copyEventRequest.Content = jsonContent;
 
                     // var addEventRequestId = batchRequestContent.AddBatchRequestStep(copyEventRequest);
                 }
 
             }
 
-            //var returnedResponse = _graphClient.Batch.Request().PostAsync(batchRequestContent).Result;
+            //var returnedResponse = init._graphClient.Batch.Request().PostAsync(batchRequestContent).Result;
 
-            //var copyResult = _graphClient.Sites[_siteId].Lists[_listId].Drive.Items[sourceFolderId].Copy(null, parentReference).Request().PostAsync().Result;
+            //var copyResult = init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[sourceFolderId].Copy(null, parentReference).Request().PostAsync().Result;
         }
 
-        public SharePointFolder FindOrCreateFolder(string parent_id, string name)
+        public async Task<SharePointFolder> FindOrCreateFolder(string parent_id, string name)
         {
+            var init = await initialize();
             name = getSafeName(name);
 
             if (string.IsNullOrEmpty(parent_id))
             {
-                parent_id = _baseFolderId;
+                parent_id = init._baseFolderId;
             }
 
             //this part is not needed
 
-            //var items = _graphClient.Sites[_siteId].Lists[_listId].Drive.Items[parent_id].Children.Request().GetAsync().Result;
+            //var items = init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[parent_id].Children.Request().GetAsync().Result;
             //if (items != null)
             //{
             //    var foundFolder = items.FirstOrDefault(x => x.Name == name);
@@ -737,12 +811,13 @@ namespace Avalia.Urdal.API.Services
             //    }
             //}
 
-            return CreateFolder(parent_id, name);
+            return await CreateFolder(parent_id, name);
         }
 
-        public void FindOrCreateFolders(string parent_id, List<string> names)
+        public async Task FindOrCreateFolders(string parent_id, List<string> names)
         {
-            if (_graphClient == null)
+            var init = await initialize();
+            if (init._graphClient == null)
             {
                 return;
             }
@@ -755,7 +830,7 @@ namespace Avalia.Urdal.API.Services
 
             if (string.IsNullOrEmpty(parent_id))
             {
-                parent_id = _baseFolderId;
+                parent_id = init._baseFolderId;
             }
 
 
@@ -785,9 +860,9 @@ namespace Avalia.Urdal.API.Services
                                     {"@microsoft.graph.conflictBehavior", "replace"}
                                 }
                             };
-                            var addEventRequest = _graphClient.Sites[_siteId].Lists[_listId].Drive.Items[parent_id].Children.Request().GetHttpRequestMessage();
+                            var addEventRequest = init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[parent_id].Children.Request().GetHttpRequestMessage();
 
-                            var jsonContent = _graphClient.HttpProvider.Serializer.SerializeAsJsonContent(driveItem);
+                            var jsonContent = init._graphClient.HttpProvider.Serializer.SerializeAsJsonContent(driveItem);
                             addEventRequest.Method = HttpMethod.Post;
                             addEventRequest.Content = jsonContent;
 
@@ -795,7 +870,7 @@ namespace Avalia.Urdal.API.Services
                         }
 
 
-                        var returnedResponse = _graphClient.Batch.Request().PostAsync(batchRequestContent).Result;
+                        var returnedResponse = await init._graphClient.Batch.Request().PostAsync(batchRequestContent);
                     }
                 }
 
@@ -818,39 +893,41 @@ namespace Avalia.Urdal.API.Services
                         {"@microsoft.graph.conflictBehavior", "replace"}
                     }
                     };
-                    var addEventRequest = _graphClient.Sites[_siteId].Lists[_listId].Drive.Items[parent_id].Children.Request().GetHttpRequestMessage();
+                    var addEventRequest = init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[parent_id].Children.Request().GetHttpRequestMessage();
 
-                    var jsonContent = _graphClient.HttpProvider.Serializer.SerializeAsJsonContent(driveItem);
+                    var jsonContent = init._graphClient.HttpProvider.Serializer.SerializeAsJsonContent(driveItem);
                     addEventRequest.Method = HttpMethod.Post;
                     addEventRequest.Content = jsonContent;
 
                     var addEventRequestId = batchRequestContent.AddBatchRequestStep(addEventRequest);
                 }
 
-                var returnedResponse = _graphClient.Batch.Request().PostAsync(batchRequestContent).Result;
+                var returnedResponse = await init._graphClient.Batch.Request().PostAsync(batchRequestContent);
             }
 
         }
 
-        public bool RenameFolder(string id, string name)
+        public async Task<bool> RenameFolder(string id, string name)
         {
+            var init = await initialize();
             var driveItem = new DriveItem
             {
                 Name = name
             };
-            var updatedFolder = _graphClient.Sites[_siteId].Lists[_listId].Drive.Items[id].Request().UpdateAsync(driveItem).Result;
+            var updatedFolder = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[id].Request().UpdateAsync(driveItem);
             return true;
         }
 
-        public SharePointDocument UpdateDocumentMetaData(string id, Dictionary<string, object> properties)
+        public async Task<SharePointDocument> UpdateDocumentMetaData(string id, Dictionary<string, object> properties)
         {
-            var item = _graphClient.Sites[_siteId].Lists[_listId].Drive.Items[id].Request().GetAsync().Result;
+            var init = await initialize();
+            var item = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[id].Request().GetAsync();
             var docGuid = getItemGuid(item);
             var fieldValueSet = new FieldValueSet
             {
                 AdditionalData = properties
             };
-            var docUpdated = _graphClient.Sites[_siteId].Lists[_listId].Items[docGuid].Fields.Request().UpdateAsync(fieldValueSet).Result;
+            var docUpdated = await init._graphClient.Sites[init._siteId].Lists[init._listId].Items[docGuid].Fields.Request().UpdateAsync(fieldValueSet);
             SharePointDocument sharePointDocument = new SharePointDocument();
             sharePointDocument.Id = item.Id;
             sharePointDocument.Mimetype = item.File.MimeType;
@@ -860,11 +937,12 @@ namespace Avalia.Urdal.API.Services
             return sharePointDocument;
         }
 
-        public SharePointDocument GetDocument(string id)//incomplete
+        public async Task<SharePointDocument> GetDocument(string id)//incomplete
         {
+            var init = await initialize();
             SharePointDocument document = new SharePointDocument();
 
-            var item = _graphClient.Sites[_siteId].Lists[_listId].Drive.Items[id].Request().GetAsync().Result;
+            var item = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[id].Request().GetAsync();
             document.Id = item.Id;
             if (item.File != null)
             {
@@ -878,10 +956,11 @@ namespace Avalia.Urdal.API.Services
             return document;
         }
 
-        public SharePointFolder GetParentFolderOfDocument(string id)
+        public async Task<SharePointFolder> GetParentFolderOfDocument(string id)
         {
+            var init = await initialize();
             SharePointFolder folder = new SharePointFolder();
-            var item = _graphClient.Sites[_siteId].Lists[_listId].Drive.Items[id].Request().GetAsync().Result;
+            var item = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[id].Request().GetAsync();
             if (item.ParentReference != null)
             {
                 folder.Id = item.ParentReference.Id;
@@ -892,10 +971,11 @@ namespace Avalia.Urdal.API.Services
             return folder;
         }
 
-        public string DownloadFile(string id, string downloadPath = null)
+        public async Task<string> DownloadFile(string id, string downloadPath = null)
         {
-            var item = _graphClient.Sites[_siteId].Lists[_listId].Drive.Items[id].Request().GetAsync().Result;
-            var itemContent = _graphClient.Sites[_siteId].Lists[_listId].Drive.Items[id].Content.Request().GetAsync().Result;
+            var init = await initialize();
+            var item = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[id].Request().GetAsync();
+            var itemContent = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[id].Content.Request().GetAsync();
             if (item == null) return null;
             if (string.IsNullOrEmpty(downloadPath))
             {
@@ -910,10 +990,12 @@ namespace Avalia.Urdal.API.Services
             }
             return dskFilePath;
         }
-        public Stream DownloadFile_GetStream(string id, string downloadPath = null)
+
+        public async Task<Stream> DownloadFile_GetStream(string id, string downloadPath = null)
         {
-            var item = _graphClient.Sites[_siteId].Lists[_listId].Drive.Items[id].Request().GetAsync().Result;
-            var itemContent = _graphClient.Sites[_siteId].Lists[_listId].Drive.Items[id].Content.Request().GetAsync().Result;
+            var init = await initialize();
+            var item = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[id].Request().GetAsync();
+            var itemContent = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[id].Content.Request().GetAsync();
             Stream _fileData = null;
             if (item == null) return null;
             if (string.IsNullOrEmpty(downloadPath))
@@ -930,7 +1012,8 @@ namespace Avalia.Urdal.API.Services
             }
             return _fileData;
         }
-        public SharePointDocument UploadFileVersion(string parent_id, string filePath,
+
+        public async Task<SharePointDocument> UploadFileVersion(string parent_id, string document_id, string filePath,
             Dictionary<string, object> properties
             )
         {
@@ -939,74 +1022,82 @@ namespace Avalia.Urdal.API.Services
                 properties = new Dictionary<string, object>();
             }
 
-            /*var sp_instance = MakeSureSharePointInstance(userId);
-            var ctx = sp_instance.ClientContext;
-            var list = sp_instance.List;
-
-            var folder = list.GetItemByUniqueId(new Guid(parent_id));
-            ctx.Load(folder, f => f.Folder.Files);
-            ctx.ExecuteQueryAsync().Wait();
-
-            string fileName = getSafeName(Path.GetFileName(filePath));
-            FileStream fs = new FileStream(filePath, FileMode.Open);
-            FileCreationInformation newFile = new FileCreationInformation();
-
-            newFile.ContentStream = fs;
-            newFile.Overwrite = true;
-            //file url is name
-            newFile.Url = fileName;
-            Microsoft.SharePoint.Client.File uploadFile = folder.Folder.Files.Add(newFile);
-
-            foreach (var property in properties)
+            var init = await initialize();
+            SharePointDocument sharePointDocument = new SharePointDocument();
+            if (properties == null)
             {
-                if (property.Key != Field_Author && property.Key != Field_Editor && !string.IsNullOrEmpty(property.Value))
+                properties = new Dictionary<string, object>();
+            }
+            List<string> uploadedDocNames = new List<string>();
+            if (uploadedDocNames != null && uploadedDocNames.Count > 0)
+            {
+                string fileExtension = Path.GetExtension(filePath);
+                properties = makeSureUniqueNameInProperties(uploadedDocNames, properties, fileExtension);
+            }
+
+
+            using var stream = new System.IO.MemoryStream(System.IO.File.ReadAllBytes(filePath));
+
+            DriveItem item = await init._graphClient.Sites[init._siteId].Lists[init._listId].Items[document_id].DriveItem.Content
+                .Request()
+                .PutAsync<DriveItem>(stream);
+
+            if (item == null)
+            {
+                throw new Exception("Unable to upload! Something went wrong.");
+            }
+
+            var fieldValueSet = new FieldValueSet
+            {
+                AdditionalData = properties
+            };
+            sharePointDocument.Id = item.Id;
+            sharePointDocument.Mimetype = item.File.MimeType;
+            sharePointDocument.Name = item.Name;
+            sharePointDocument.Path = item.WebUrl;
+            sharePointDocument.WebUrl = item.WebUrl;
+            //sharePointDocument.Properties = item.
+            try
+            {
+                string docGuid = getItemGuid(item);
+                var docUpdated = await init._graphClient.Sites[init._siteId].Lists[init._listId].Items[docGuid].Fields.Request().UpdateAsync(fieldValueSet);
+                if (docUpdated != null && docUpdated.AdditionalData != null
+                    && docUpdated.AdditionalData.ContainsKey(_field_Name)
+                    && docUpdated.AdditionalData[_field_Name] != null)
                 {
-                    uploadFile.ListItemAllFields[property.Key] = property.Value;
+                    uploadedDocNames.Add(docUpdated.AdditionalData[_field_Name].ToString());
                 }
             }
-            uploadFile.ListItemAllFields.Update();
-            ctx.Load(uploadFile);
-            ctx.ExecuteQueryAsync().Wait();*/
-            SharePointDocument sharePointDocument = new SharePointDocument();
-            /*sharePointDocument.Name = uploadFile.Name;
-            sharePointDocument.Id = uploadFile.UniqueId.ToString();
-            if (!string.IsNullOrEmpty(uploadFile.LinkingUrl))
+            catch
             {
-                sharePointDocument.WebUrl = uploadFile.LinkingUrl;
+                //handling the issue for same name issue
             }
-            if (string.IsNullOrEmpty(sharePointDocument.WebUrl))
-            {
-                sharePointDocument.WebUrl = baseUrl + uploadFile.ServerRelativeUrl;
-            }
-            sharePointDocument.Path = baseUrl + uploadFile.ServerRelativeUrl;
-            sharePointDocument.Mimetype = MimeTypeMap.GetMimeType(Path.GetExtension(uploadFile.Name));
-
-            //remove the instance now and try
-            RenewSharePointInstance(userId, true);*/
-
             return sharePointDocument;
         }
 
-        public bool Delete(string id)
+        public async Task<bool> Delete(string id)
         {
-            _graphClient.Sites[_siteId].Lists[_listId].Drive.Items[id].Request().DeleteAsync().Wait();
+            var init = await initialize();
+            await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[id].Request().DeleteAsync();
             return true;
         }
 
-        public bool DeleteMultiple(List<string> ids)
+        public async Task<bool> DeleteMultiple(List<string> ids)
         {
+            var init = await initialize();
             foreach (var id in ids)
             {
-                _graphClient.Sites[_siteId].Lists[_listId].Drive.Items[id].Request().DeleteAsync().Wait();
+                await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[id].Request().DeleteAsync();
             }
             return true;
         }
 
-        public List<SharePointDocumentVersion> GetDocumentVersions(string id)
+        public async Task<List<SharePointDocumentVersion>> GetDocumentVersions(string id)
         {
+            var init = await initialize();
             List<SharePointDocumentVersion> versions = new List<SharePointDocumentVersion>();
 
-            var docVersions = _graphClient.Sites[_siteId].Lists[_listId].Drive.Items[id].Versions.Request().GetAsync().Result;
+            var docVersions = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[id].Versions.Request().GetAsync();
             if (docVersions != null)
             {
                 foreach (var item in docVersions)
@@ -1030,18 +1121,19 @@ namespace Avalia.Urdal.API.Services
             return versions;
         }
 
-        public List<SharePointSearchResult> Search(string term, string id, bool onlyDocument)
+        public async Task<List<SharePointSearchResult>> Search(string term, string id, bool onlyDocument)
         {
+            var init = await initialize();
             List<SharePointSearchResult> searchResults = new List<SharePointSearchResult>();
 
             IDriveItemSearchCollectionPage results = null;
             if (!string.IsNullOrEmpty(id))
             {
-                results = _graphClient.Sites[_siteId].Lists[_listId].Drive.Items[id].Search(term).Request().GetAsync().Result;
+                results = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[id].Search(term).Request().GetAsync();
             }
             else
             {
-                results = _graphClient.Sites[_siteId].Lists[_listId].Drive.Root.Search(term).Request().GetAsync().Result;
+                results = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Root.Search(term).Request().GetAsync();
             }
 
 
@@ -1079,8 +1171,9 @@ namespace Avalia.Urdal.API.Services
             return searchResults;
         }
 
-        public List<SharePointSearchResult> GetRecentlyEditedDocuments(int limit)
+        public async Task<List<SharePointSearchResult>> GetRecentlyEditedDocuments(int limit)
         {
+            var init = await initialize();
             List<SharePointSearchResult> searchResults = new List<SharePointSearchResult>();
             string filter = $"fields/Modified ge '{DateTime.Now.AddDays(-7).ToString("yyyy-MM-ddT00:00:00Z")}' and fields/ContentType eq 'Document'";
             List<Option> options = new List<Option>
@@ -1093,7 +1186,7 @@ namespace Avalia.Urdal.API.Services
                 limit = 20;
             }
 
-            var results = _graphClient.Sites[_siteId].Lists[_listId].Items.Request(options).Expand("fields").Filter(filter).OrderBy("fields/Modified desc").Top(limit).GetAsync().Result;
+            var results = await init._graphClient.Sites[init._siteId].Lists[init._listId].Items.Request(options).Expand("fields").Filter(filter).OrderBy("fields/Modified desc").Top(limit).GetAsync();
 
             if (results != null)
             {
@@ -1129,11 +1222,11 @@ namespace Avalia.Urdal.API.Services
             return searchResults;
         }
 
-        public SharePointDocument UploadFile_FromStream(string parent_id, MemoryStream fileStream,string fileName)//incomplete
+        public async Task<SharePointDocument> UploadFile_FromStream(string parent_id, MemoryStream fileStream, string fileName)//incomplete
         {
-           // SharePointDocument sharePointDocuments = new SharePointDocument;
-           // DriveItem item = null;
-            DriveItem item = uploadBigFileCoBuilder(parent_id, fileStream, fileName);
+            // SharePointDocument sharePointDocuments = new SharePointDocument;
+            // DriveItem item = null;
+            DriveItem item = await uploadBigFileCoBuilder(parent_id, fileStream, fileName);
             //long length = fileStream.Length;
             //if (length < 4 * 1024)
             //{
@@ -1159,10 +1252,12 @@ namespace Avalia.Urdal.API.Services
             }
             return sharePointDocument;
         }
-            public List<SharePointField> GetAllFields()//incomplete
+
+        public async Task<List<SharePointField>> GetAllFields()//incomplete
         {
+            var init = await initialize();
             List<SharePointField> fields = new List<SharePointField>();
-            var columns = _graphClient.Sites[_siteId].Lists[_listId].Columns.Request().GetAsync().Result;
+            var columns = await init._graphClient.Sites[init._siteId].Lists[init._listId].Columns.Request().GetAsync();
             if (columns != null)
             {
                 foreach (var item in columns)
@@ -1218,11 +1313,12 @@ namespace Avalia.Urdal.API.Services
             return fields;
         }
 
-        public List<SharePointField> GetSelectedFields()
+        public async Task<List<SharePointField>> GetSelectedFields()
         {
+            var init = await initialize();
             List<SharePointField> fields = new List<SharePointField>();
-            var allFields = GetAllFields();
-            var sharePointSetting = _sharePointSettingRepository.GetSingle(x => x.Id != 0);
+            var allFields = await GetAllFields();
+            var sharePointSetting = await _sharePointSettingRepository.GetSingle(x => x.Id != 0);
             if (sharePointSetting != null && !string.IsNullOrEmpty(sharePointSetting.Properties))
             {
                 List<string> properties = JsonConvert.DeserializeObject<List<string>>(sharePointSetting.Properties);

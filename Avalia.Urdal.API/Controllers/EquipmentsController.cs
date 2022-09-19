@@ -10,18 +10,17 @@ using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Dapper;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Newtonsoft.Json;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
-using static Avalia.Urdal.API.Models.PaginationWrapper;
 
 namespace Avalia.Urdal.API.Controllers
 {
-    [Authorize]
+    [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
     [ServiceFilter(typeof(WebVersionCheckingFilter))]
     [Route("api/[controller]")]
     [ApiController]
@@ -43,40 +42,46 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
-        public ActionResult<List<Equipment>> Get()
+        public async Task<IEnumerable<Equipment>> Get()
         {
-            return _dBRepository.GetAll().OrderBy(x => x.Number).ToList();
+            var result = await _dBRepository.GetAll();
+            return result.OrderBy(x => x.Number).ToList();
         }
 
         [HttpGet]
         [Route("get_equipments_for_rental")]
-        public ActionResult<List<EquipmentViewForRental>> GetEquipmentsForRental(
+        public async Task<IEnumerable<EquipmentViewForRental>> GetEquipmentsForRental(
             [FromServices] IDBRepository<Product> productRepository,
             [FromServices] IDBRepository<EquipmentProduct> equipmentProductRepository)
         {
-            var allRentalEquipments = _dBRepository.GetMultiple(x => x.AvailableForRental == true);
-            var allEquipmentProducts = equipmentProductRepository.GetAll();
-            var allProducts = productRepository.GetAll();
+            var allRentalEquipments = await _dBRepository.GetMultiple(x => x.AvailableForRental == true);
+            var allEquipmentProducts = await equipmentProductRepository.GetAll();
+            var allProducts = await productRepository.GetAll();
             var result = new List<EquipmentViewForRental>();
             foreach(var equipment in allRentalEquipments)
             {
                 var equipmentForRentalObj = JsonConvert.DeserializeObject<EquipmentViewForRental>(JsonConvert.SerializeObject(equipment));
-                var equipmentProductObj = allEquipmentProducts.Find(x => x.Equipment_Id == equipment.Id);
+                var equipmentProductObj = allEquipmentProducts.FirstOrDefault(x => x.Equipment_Id == equipment.Id);
                 if (equipmentProductObj != null)
                 {
-                    var productObj = allProducts.Find(x => x.Id == equipmentProductObj.ProductId);
+                    var productObj = allProducts.FirstOrDefault(x => x.Id == equipmentProductObj.ProductId);
                     if (productObj != null)
                     {
                         equipmentForRentalObj.ProductSalePrice = productObj.SalesPrice ?? 0;
                         equipmentForRentalObj.ProductInsuranceRate = productObj.InsuranceRate ?? 0;
 
                         var priceWithInsurance = equipmentForRentalObj.ProductSalePrice + ((equipmentForRentalObj.ProductSalePrice * (float)equipmentForRentalObj.ProductInsuranceRate) / 100);
-                        var taxObj = _productTaxRepository.GetSingle(x => x.Id == productObj.ProductTax_Id);
                         float Vat = 25;
-                        if (taxObj != null)
+                        if(productObj.ProductTax_Id != null)
                         {
-                            Vat = taxObj.Percentage;
+                            var taxObj = await _productTaxRepository.GetById((int)productObj.ProductTax_Id);
+
+                            if (taxObj != null)
+                            {
+                                Vat = taxObj.Percentage;
+                            }
                         }
+                        
                         equipmentForRentalObj.PriceInclInsuranceAndVat = priceWithInsurance + ((priceWithInsurance * Vat) / 100);
                     }
                 }
@@ -87,9 +92,9 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet("{id}")]
-        public ActionResult<Equipment> Get(int id)
+        public async Task<ActionResult<Equipment>> Get(int id)
         {
-            var obj = _dBRepository.GetSingle(x => x.Id == id);
+            var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
                 return obj;
@@ -102,7 +107,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("get_with_building/{id}")]
-        public ActionResult<EquipmentViewWithBuilding> GetWithBuilding(
+        public async Task<ActionResult<EquipmentViewWithBuilding>> GetWithBuilding(
             [FromServices]IDBRepository<Building> _buildingRepository,
             [FromServices]IDBRepository<Order> orderRepository,
             [FromServices]IDBRepository<OrderType> orderTypeRepository,
@@ -110,22 +115,22 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices]IDBRepository<User> userRepository,
             int id)
         {
-            var obj = _dBRepository.GetSingle(x => x.Id == id);
+            var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
                 var validOrdersForLastVisit = new List<Order>();
                 var validOrdersForNextVisit = new List<Order>();
                 DateTime? Last_Visit = null;
                 DateTime? Next_Visit = null;
-                var allOrderEquipments = orderEquipmentRepository.GetMultiple(x => x.Equipment_Id == id);
-                if (allOrderEquipments != null && allOrderEquipments.Count > 0)
+                var allOrderEquipments = await orderEquipmentRepository.GetMultiple(x => x.Equipment_Id == id);
+                if (allOrderEquipments != null && allOrderEquipments.Count() > 0)
                 {
                     var allOrderEquipmentOrderIds = allOrderEquipments.Select(x => x.Order_Id).ToList();
-                    var allOrderTypes = orderTypeRepository.GetAll();
-                    var allOrders = orderRepository.GetMultiple(x => allOrderEquipmentOrderIds.Contains(x.Id) && x.StartDate != null);
+                    var allOrderTypes = await orderTypeRepository.GetAll();
+                    var allOrders = await orderRepository.GetMultiple(x => allOrderEquipmentOrderIds.Contains(x.Id) && x.StartDate != null);
                     foreach (var order in allOrders)
                     {
-                        var currentOrderType = allOrderTypes.Find(x => x.Id == order.Type_Id && x.IsServiceType == true);
+                        var currentOrderType = allOrderTypes.Where(x => x.Id == order.Type_Id && x.IsServiceType == true);
                         if (currentOrderType != null)
                         {
                             if (order.Status == 3 || order.Status == 4 || order.Status == 5)
@@ -155,7 +160,7 @@ namespace Avalia.Urdal.API.Controllers
 
                 EquipmentViewWithBuilding model = new EquipmentViewWithBuilding();
                 model = _mapper.Map<EquipmentViewWithBuilding>(obj);
-                var building = _buildingRepository.GetSingle(x => x.Id == model.Building_Id);
+                var building = await _buildingRepository.GetById(model.Building_Id ?? 0);
                 model.Building = building;
 
                
@@ -176,7 +181,7 @@ namespace Avalia.Urdal.API.Controllers
 
                 if (model.UpdatedBy != null && model.UpdatedBy > 0)
                 {
-                    model.UpdatedByUser = userRepository.GetSingle(x => x.Id == model.UpdatedBy);
+                    model.UpdatedByUser = await userRepository.GetById(model.UpdatedBy ?? 0);
                 }
 
                 return model;
@@ -189,7 +194,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("get_unrelated/{order_id}")]
-        public ActionResult<List<EquipmentViewModel>> GetUnrelated(
+        public async Task<IEnumerable<EquipmentViewModel>> GetUnrelated(
             [FromServices]IDBRepository<Order> _orderRepository,
             [FromServices]IDBRepository<OrderEquipment> orderEquipmentsRepo,
             [FromServices]IDBRepository<EquipmentModel> equipmentModelRepo,
@@ -197,22 +202,22 @@ namespace Avalia.Urdal.API.Controllers
             int order_id)
         {
             List<EquipmentViewModel> equipmentsResult = new List<EquipmentViewModel>();
-            var orderObj = _orderRepository.GetSingle(x => x.Id == order_id);
+            var orderObj = await _orderRepository.GetById(order_id);
             if (orderObj != null)
             {
-                var models = equipmentModelRepo.GetAll();
-                var fabricates = equipmentFabricateRepo.GetAll();
-                var equipments = new List<Equipment>();
-                var relatedObjs = orderEquipmentsRepo.GetMultiple(x => x.Order_Id == order_id);
-                if (relatedObjs != null && relatedObjs.Count > 0)
+                var models = await equipmentModelRepo.GetAll();
+                var fabricates = await equipmentFabricateRepo.GetAll();
+                IEnumerable<Equipment> equipments = new List<Equipment>();
+                var relatedObjs = await orderEquipmentsRepo.GetMultiple(x => x.Order_Id == order_id);
+                if (relatedObjs != null && relatedObjs.Count() > 0)
                 {
                     var relatedIds = relatedObjs.Select(x => x.Equipment_Id);
-                    equipments = _dBRepository.GetMultiple(x => !relatedIds.Contains(x.Id) &&
+                    equipments = await _dBRepository.GetMultiple(x => !relatedIds.Contains(x.Id) &&
                     x.Customer_Id != null && x.Customer_Id == orderObj.CustomerId);
                 }
                 else
                 {
-                    equipments = _dBRepository.GetMultiple(x => x.Customer_Id != null && x.Customer_Id == orderObj.CustomerId);
+                    equipments = await _dBRepository.GetMultiple(x => x.Customer_Id != null && x.Customer_Id == orderObj.CustomerId);
                 }
                 foreach (var item in equipments)
                 {
@@ -238,15 +243,15 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("get_by_order/{order_id}")]
-        public ActionResult<List<EquipmentViewWithChecklists>> GetEquipmentsWithChecklists(
+        public async Task<IEnumerable<EquipmentViewWithChecklists>> GetEquipmentsWithChecklists(
             [FromServices]IDBRepository<EquipmentChecklist> equipmentChecklistsRepo,
             [FromServices]IDBRepository<User> usersRepository,
             [FromServices] IDBProcedureRepository dBProcedureRepository,
             int order_id, string search_term)
         {
             List<EquipmentViewWithChecklists> result = new List<EquipmentViewWithChecklists>();
-            var users = usersRepository.GetAll();
-            var orderChecklists = equipmentChecklistsRepo.GetMultiple(x => x.Order_Id == order_id);
+            var users = await usersRepository.GetAll();
+            var orderChecklists = await equipmentChecklistsRepo.GetMultiple(x => x.Order_Id == order_id);
 
             int sortOrder = 0;//0 - ASC , 1 - DESC
             if (search_term == null)
@@ -264,7 +269,7 @@ namespace Avalia.Urdal.API.Controllers
 
             parameters.Add("@sortcolumn", "number");
             parameters.Add("@order", sortOrder);
-            var equipments = dBProcedureRepository.PaginateOrderEquipments(parameters);
+            var equipments = await dBProcedureRepository.PaginateOrderEquipments(parameters);
 
             foreach (var item in equipments)
             {
@@ -307,11 +312,11 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("get_by_barcode/{code}")]
-        public ActionResult<Equipment> GetByBarcode(string code)
+        public async Task<ActionResult<Equipment>> GetByBarcode(string code)
         {
             if (!string.IsNullOrEmpty(code))
             {
-                var orderObj = _dBRepository.GetSingle(x => x.Barcode == code);
+                var orderObj = await _dBRepository.GetSingle(x => x.Barcode == code);
                 if (orderObj != null) return orderObj;
                 else return null;
             }
@@ -320,17 +325,17 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("query")]
-        public ActionResult<dynamic> Query(
+        public async Task<ActionResult<dynamic>> Query(
             [FromServices] ITenantProvider tenantProvider,
             [FromServices] IPDOData<Equipment> pDOData, PDOQuery query)//, Query query
         {
-            var result = pDOData.Run(tenantProvider.GetDBName(), query);
+            var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), query));
             return result;
         }
 
         [HttpPost]
         [Route("paginate_filter")]
-        public ActionResult<PaginationResponse<EquipmentPaginationModel>> PaginateAndFilter(
+        public async Task<ActionResult<PaginationResponse<EquipmentPaginationModel>>> PaginateAndFilter(
             [FromServices] IDBProcedureRepository dBProcedureRepository,
             EquipmentPaginationRequest paginationRequest)
         {
@@ -392,11 +397,11 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@order", sortOrder);
             if (paginationRequest.Order_Id != null && paginationRequest.Order_Id != 0)
             {
-                productsPaginationResult.items = dBProcedureRepository.PaginateOrderEquipments(parameters);
+                productsPaginationResult.items = await dBProcedureRepository.PaginateOrderEquipments(parameters);
             }
             else if (paginationRequest.Customer_Id != null && paginationRequest.Customer_Id != 0)
             {
-                productsPaginationResult.items = dBProcedureRepository.PaginateCustomerEquipments(parameters);
+                productsPaginationResult.items = await dBProcedureRepository.PaginateCustomerEquipments(parameters);
             }
             else
             {
@@ -409,37 +414,38 @@ namespace Avalia.Urdal.API.Controllers
                 parameters.Add("@followupFrom", paginationRequest.Followup_From != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.Followup_From) : "1950-01-01 00:00:00");//take last 20 years if date is null
                 parameters.Add("@followupTo", paginationRequest.Followup_To != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.Followup_To) : "9999-01-01 00:00:00");//"9999-01-01 00:00:00"
 
-                productsPaginationResult.items = dBProcedureRepository.PaginateEquipments(parameters);
+                productsPaginationResult.items = await dBProcedureRepository.PaginateEquipments(parameters);
+
             }
-            productsPaginationResult.total = productsPaginationResult.items != null && productsPaginationResult.items.Count > 0 ? (int)productsPaginationResult.items.FirstOrDefault().Total : 0;
+            productsPaginationResult.total = productsPaginationResult.items != null && productsPaginationResult.items.Count() > 0 ? (int)productsPaginationResult.items.FirstOrDefault().Total : 0;
             return productsPaginationResult;
         }
 
         [HttpPost]
-        public ActionResult<EquipmentViewWithBuilding> Post(
+        public async Task<ActionResult<EquipmentViewWithBuilding>> Post(
             [FromServices] ISharePointFolderServices sharePointFolderServices,
             [FromServices]IDBRepository<CustomerBuilding> customerBuildingRepository,
             [FromServices]IDBRepository<User> userRepository,
             Equipment obj)
         {
             obj.UpdatedBy = _authServices.GetUserId();
-            var newObj = _dBRepository.Add(obj);
+            var newObj = await _dBRepository.Add(obj);
 
             //sync to sharepoint
-            newObj = sharePointFolderServices.SyncEquipmentFolder(newObj);
-            _dBRepository.Update(newObj);
+            newObj = await sharePointFolderServices.SyncEquipmentFolder(newObj);
+            await _dBRepository.Update(newObj);
 
             //check for customer building existense
             if (newObj.Building_Id != null && newObj.Customer_Id != null)
             {
-                var customerBuilding = customerBuildingRepository.GetSingle(x => x.Customer_Id == newObj.Customer_Id
+                var customerBuilding = await customerBuildingRepository.GetSingle(x => x.Customer_Id == newObj.Customer_Id
                                 && x.Building_Id == newObj.Building_Id);
                 if (customerBuilding == null)
                 {
                     customerBuilding = new CustomerBuilding();
                     customerBuilding.Building_Id = (int)newObj.Building_Id;
                     customerBuilding.Customer_Id = (int)newObj.Customer_Id;
-                    customerBuildingRepository.Add(customerBuilding);
+                    await customerBuildingRepository.Add(customerBuilding);
                 }
             }
 
@@ -448,7 +454,7 @@ namespace Avalia.Urdal.API.Controllers
 
             if (model.UpdatedBy != null && model.UpdatedBy > 0)
             {
-                model.UpdatedByUser = userRepository.GetSingle(x => x.Id == model.UpdatedBy);
+                model.UpdatedByUser = await userRepository.GetById(model.UpdatedBy ?? 0);
             }
 
             return model;
@@ -457,16 +463,17 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("copy_equipments")]
-        public ActionResult<bool> CopyEquipments(
+        public async Task<ActionResult<bool>> CopyEquipments(
             [FromServices] ISharePointFolderServices sharePointFolderServices,
             [FromServices] IDBRepository<EquipmentProduct> equipmentProductRepository,
             [FromBody] List<int> equipmentIds)
         {
             if (equipmentIds != null && equipmentIds.Count > 0)
             {
-                var allEquipments = _dBRepository.GetAll();
-                var equipments = allEquipments.FindAll(x => equipmentIds.Contains(x.Id));
-                var allEquipmentProducts = equipmentProductRepository.GetAll();
+                var allEquipmentsEnumList = await _dBRepository.GetAll();
+                var allEquipments = allEquipmentsEnumList.ToList();
+                var equipments = allEquipments.Where(x => equipmentIds.Contains(x.Id));
+                var allEquipmentProducts = await equipmentProductRepository.GetAll();
                 var userId = _authServices.GetUserId();
 
                 foreach (var equipment in equipments)
@@ -506,21 +513,21 @@ namespace Avalia.Urdal.API.Controllers
                     }
 
                     //sync to sharepoint
-                    newObj = sharePointFolderServices.SyncEquipmentFolder(newObj);
-                    newObj = _dBRepository.Add(newObj);
+                    newObj = await sharePointFolderServices.SyncEquipmentFolder(newObj);
+                    newObj = await _dBRepository.Add(newObj);
 
                     allEquipments.Add(newObj);
 
                     //copy the equipment products 
-                    var equipmentProducts = allEquipmentProducts.FindAll(x => x.Equipment_Id == equipment.Id);
-                    if (equipmentProducts.Count > 0)
+                    var equipmentProducts = allEquipmentProducts.Where(x => x.Equipment_Id == equipment.Id);
+                    if (equipmentProducts.Count() > 0)
                     {
                         foreach (var item in equipmentProducts)
                         {
                             item.Id = 0;
                             item.Equipment_Id = newObj.Id;
                         }
-                        equipmentProductRepository.AddMultiple(equipmentProducts);
+                        await equipmentProductRepository.AddMultiple(equipmentProducts.ToList());
                     }
                 }
             }
@@ -529,13 +536,13 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("clean_up_sharepoint_folders")]
-        public ActionResult<bool> CleanUpSharePointFolders(
+        public async Task<ActionResult<bool>> CleanUpSharePointFolders(
             [FromServices] ISharePointFolderServices sharePointFolderServices,
             [FromServices] IAuthServices authServices,
-            [FromServices]ILoggerManager logger)
+            [FromServices] ILoggerManager logger)
         {
 
-            var allEquipments = _dBRepository.GetAll();
+            var allEquipments = await _dBRepository.GetAll();
             var userId = authServices.GetUserId();
 
             foreach (var item in allEquipments)
@@ -545,8 +552,8 @@ namespace Avalia.Urdal.API.Controllers
 
                     item.SharePoint_Id = null;
                     item.SharePoint_Link = null;
-                    var newObj = sharePointFolderServices.SyncEquipmentFolder(item);
-                    _dBRepository.Update(newObj);
+                    var newObj = await sharePointFolderServices.SyncEquipmentFolder(item);
+                    await _dBRepository.Update(newObj);
                 }
                 catch (Exception ex)
                 {
@@ -558,7 +565,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("get_resource_view")]
-        public ActionResult<List<OrderWithEquipments>> GetView(
+        public async Task<IEnumerable<OrderWithEquipments>> GetView(
             [FromServices] IAuthServices authServices,
             [FromServices] IDBRepository<Order> orderRepository,
             [FromServices] IDBRepository<OrderStatusList> orderStatusListRepository,
@@ -566,33 +573,33 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<Customer> customersRepository,
             EquipmentResourceViewFilter filter)
         {
-            var orderStatusList = orderStatusListRepository.GetAll();
+            var orderStatusList = await orderStatusListRepository.GetAll();
             List<OrderWithEquipments> result = new List<OrderWithEquipments>();
-            var orders = orderRepository.GetMultiple(x => x.StartDate != null && x.EndDate != null &&
+            var orders = await orderRepository.GetMultiple(x => x.StartDate != null && x.EndDate != null &&
                                                                 ((x.StartDate >= filter.Start && x.StartDate <= filter.End) ||
                                                                     (x.EndDate >= filter.Start && x.EndDate <= filter.End) ||
                                                                     (filter.Start >= x.StartDate && filter.Start <= x.EndDate) ||
                                                                     (filter.End >= x.StartDate && filter.End <= x.EndDate))
                                                                 );
-            if (orders.Count > 0)
+            if (orders.Count() > 0)
             {
                 var userId = authServices.GetUserId();
-                var allOrderEquipmetns = orderEquipmentsRepository.GetAll();
-                var allCustomers = customersRepository.GetAll();
+                var allOrderEquipmetns = await orderEquipmentsRepository.GetAll();
+                var allCustomers = await customersRepository.GetAll();
                 result = JsonConvert.DeserializeObject<List<OrderWithEquipments>>(JsonConvert.SerializeObject(orders));
 
                 foreach (var order in result)
                 {
-                    var orderStatusObj = orderStatusList.Find(x => x.Status == order.Status);
+                    var orderStatusObj = orderStatusList.FirstOrDefault(x => x.Status == order.Status);
                     if (orderStatusObj != null) order.OrderStatusColor = orderStatusObj.Color;
                         order.EquipmentIds = new List<int>();
                     order.Is_User_Included_In_Order = checkUserIncludedInOrder(order, userId);
-                    var orderEquipments = allOrderEquipmetns.FindAll(x => x.Order_Id == order.Id);
-                    if (orderEquipments.Count > 0)
+                    var orderEquipments = allOrderEquipmetns.Where(x => x.Order_Id == order.Id);
+                    if (orderEquipments.Count() > 0)
                     {
                         order.EquipmentIds = orderEquipments.Select(x => x.Equipment_Id).Distinct().ToList();
                     }
-                    order.OrderCustomerName = allCustomers.Find(x => x.Id == order.CustomerId)?.Name;
+                    order.OrderCustomerName = allCustomers.FirstOrDefault(x => x.Id == order.CustomerId)?.Name;
                 }
             }
 
@@ -629,41 +636,41 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPut("{id}")]
-        public ActionResult<EquipmentViewWithBuilding> Put(
+        public async Task<ActionResult<EquipmentViewWithBuilding>> Put(
             [FromServices] ISharePointFolderServices sharePointFolderServices,
             [FromServices] IDBRepository<User> userRepository,
             [FromServices]IDBRepository<CustomerBuilding> customerBuildingRepository,
             int id, [FromBody] Dictionary<string, object> parameters)
         {
-            var obj = _dBRepository.GetSingle(x => x.Id == id);
+            var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
-                var newObj = _dBRepository.Update(obj, parameters);
+                var newObj = await _dBRepository.Update(obj, parameters);
                 //check for customer building existense
                 if (newObj.Building_Id != null && newObj.Customer_Id != null)
                 {
-                    var customerBuilding = customerBuildingRepository.GetSingle(x => x.Customer_Id == newObj.Customer_Id
+                    var customerBuilding = await customerBuildingRepository.GetSingle(x => x.Customer_Id == newObj.Customer_Id
                                     && x.Building_Id == newObj.Building_Id);
                     if (customerBuilding == null)
                     {
                         customerBuilding = new CustomerBuilding();
                         customerBuilding.Building_Id = (int)newObj.Building_Id;
                         customerBuilding.Customer_Id = (int)newObj.Customer_Id;
-                        customerBuildingRepository.Add(customerBuilding);
+                        await customerBuildingRepository.Add(customerBuilding);
                     }
                 }
 
                 newObj.UpdatedBy = _authServices.GetUserId();
                 //sync to sharepoint
-                newObj = sharePointFolderServices.SyncEquipmentFolder(newObj);
-                _dBRepository.Update(newObj);
+                newObj = await sharePointFolderServices.SyncEquipmentFolder(newObj);
+                await _dBRepository.Update(newObj);
 
                 EquipmentViewWithBuilding model = new EquipmentViewWithBuilding();
                 model = _mapper.Map<EquipmentViewWithBuilding>(newObj);
 
                 if (model.UpdatedBy != null && model.UpdatedBy > 0)
                 {
-                    model.UpdatedByUser = userRepository.GetSingle(x => x.Id == model.UpdatedBy);
+                    model.UpdatedByUser = await userRepository.GetById(model.UpdatedBy ?? 0);
                 }
 
                 return model;
@@ -675,14 +682,14 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPut("updatefollowup/{id}")]
-        public ActionResult<bool> UpdateFollowUp(int id, Equipment equipment)
+        public async Task<ActionResult<bool>> UpdateFollowUp(int id, Equipment equipment)
         {
             bool isSet = false;
-            var obj = _dBRepository.GetSingle(x => x.Id == id);
+            var obj = await _dBRepository.GetById(id);
             if (obj != null && equipment.FollowUp != null)
             {
                 obj.FollowUp = equipment.FollowUp;
-                _dBRepository.Update(obj);
+                await _dBRepository.Update(obj);
                 isSet = true;
             }
             return isSet;
@@ -690,20 +697,20 @@ namespace Avalia.Urdal.API.Controllers
 
 
         [HttpDelete("{id}")]
-        public ActionResult<bool> Delete(
+        public async Task<ActionResult<bool>> Delete(
             [FromServices] IDBRepository<OrderEquipment> orderEquipmentRepo,
             int id)
         {
-            var orderEquipment = orderEquipmentRepo.GetSingle(x => x.Equipment_Id == id);
+            var orderEquipment = await orderEquipmentRepo.GetSingle(x => x.Equipment_Id == id);
             if (orderEquipment != null)
             {
                 throw new Exception("Cannot delete! Equipment is used in Orders.");
             }
 
-            var obj = _dBRepository.GetSingle(x => x.Id == id);
+            var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
-                return _dBRepository.Delete(obj);
+                return await _dBRepository.Delete(obj);
             }
             else
             {
@@ -713,24 +720,24 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpDelete]
         [Route("delete_multiple")]
-        public ActionResult<bool> DeleteMultiple(
+        public async Task<ActionResult<bool>> DeleteMultiple(
             [FromServices] IDBRepository<OrderEquipment> orderEquipmentRepo,
             MultipleIntIds ids)
         {
             if (ids != null && ids.ids != null)
             {
-                var objs = _dBRepository.GetMultiple(x => ids.ids.Contains(x.Id));
-                var allOrderEquipments = orderEquipmentRepo.GetAll();
+                var objs = await _dBRepository.GetMultiple(x => ids.ids.Contains(x.Id));
+                var allOrderEquipments = await orderEquipmentRepo.GetAll();
                 foreach (var obj in objs)
                 {
-                    var orderEquipment = allOrderEquipments.Find(x => x.Equipment_Id == obj.Id);
+                    var orderEquipment = allOrderEquipments.FirstOrDefault(x => x.Equipment_Id == obj.Id);
                     if (orderEquipment != null)
                     {
                         var equipmentRef = !string.IsNullOrEmpty(obj.Number) ? $"'{obj.Number}' " : !string.IsNullOrEmpty(obj.Machine) ? $"'{obj.Machine}' " : string.Empty;
                         throw new Exception($"Cannot delete! Equipment {equipmentRef}is used in Orders.");
                     }
 
-                    _dBRepository.Delete(obj);
+                    await _dBRepository.Delete(obj);
                 }
                 return true;
             }
@@ -742,18 +749,18 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("get_order_equipment/{order_id}")]
-        public ActionResult<EquipmentViewModel> GetOrderEquipment(int order_id,
+        public async Task<ActionResult<EquipmentViewModel>> GetOrderEquipment(int order_id,
             [FromServices] IDBRepository<OrderEquipment> orderEquipmentRepository,
             [FromServices] IDBRepository<EquipmentModel> equipmentModelRepo,
             [FromServices] IDBRepository<EquipmentFabricate> equipmentFabricateRepo)
         {
-            var orderEquipment = orderEquipmentRepository.GetSingle(x => x.Order_Id == order_id);
+            var orderEquipment = await orderEquipmentRepository.GetSingle(x => x.Order_Id == order_id);
             if (orderEquipment != null)
             {
-                var models = equipmentModelRepo.GetAll();
-                var fabricates = equipmentFabricateRepo.GetAll();
+                var models = await equipmentModelRepo.GetAll();
+                var fabricates = await equipmentFabricateRepo.GetAll();
 
-                var equipment = _dBRepository.GetById(orderEquipment.Equipment_Id);
+                var equipment = await _dBRepository.GetById(orderEquipment.Equipment_Id);
                 EquipmentViewModel model = new EquipmentViewModel();
                 model = _mapper.Map<EquipmentViewModel>(equipment);
                 var modelObj = models.FirstOrDefault(x => x.Id == equipment.Model_Id);

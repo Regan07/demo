@@ -3,6 +3,7 @@ using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services;
 using Avalia.Urdal.API.Services.Interfaces;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.Interfaces;
@@ -37,12 +38,12 @@ namespace Avalia.Urdal.API.Controllers
             ILoggerManager loggerManager,
             IConfiguration configuration)
         {
-           // _tripletexServices = tripletexServices;
+            // _tripletexServices = tripletexServices;
             _loggerManager = loggerManager;
             _configuration = configuration;
         }
 
-        [Authorize]
+        [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
         [HttpGet]
         [Route("print_all_events")]
         public ActionResult<bool> GetAllEvents(
@@ -54,7 +55,7 @@ namespace Avalia.Urdal.API.Controllers
             return true;
         }
 
-        [Authorize]
+        [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
         [HttpPost]
         [Route("subscribe_to_all_events")]
         public ActionResult<bool> SubscribeToAllEvents(
@@ -67,7 +68,7 @@ namespace Avalia.Urdal.API.Controllers
             return true;
         }
 
-        [Authorize]
+        [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
         [HttpDelete]
         [Route("delete_subscription/{id}")]
         public ActionResult<bool> DeleteSubscription(
@@ -78,7 +79,7 @@ namespace Avalia.Urdal.API.Controllers
             return true;
         }
 
-        [Authorize]
+        [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
         [HttpPost]
         [Route("sync_all_customers")]
         public ActionResult<bool> Sync_All_Customers(
@@ -93,7 +94,7 @@ namespace Avalia.Urdal.API.Controllers
             return true;
         }
 
-        [Authorize]
+        [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
         [HttpPost]
         [Route("sync_all_products")]
         public ActionResult<bool> Sync_All_Products([FromServices] ITripletexServices _tripletexServices)
@@ -102,7 +103,7 @@ namespace Avalia.Urdal.API.Controllers
             return true;
         }
 
-        [Authorize]
+        [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
         [HttpPost]
         [Route("sync_unsynced_productsto_tripletex")]
         public ActionResult<bool> Sync_UnSynced_Products([FromServices] ITripletexServices _tripletexServices)
@@ -111,7 +112,7 @@ namespace Avalia.Urdal.API.Controllers
             return true;
         }
 
-        [Authorize]
+        [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
         [HttpPost]
         [Route("sync_unsynced_customersto_tripletex")]
         public ActionResult<bool> Sync_UnSynced_Customers([FromServices] ITripletexServices _tripletexServices)
@@ -120,7 +121,7 @@ namespace Avalia.Urdal.API.Controllers
             return true;
         }
 
-        [Authorize]
+        [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
         [HttpPost]
         [Route("sync_all_orders")]
         public ActionResult<bool> Sync_All_Orders([FromServices] ITripletexServices _tripletexServices)
@@ -129,7 +130,7 @@ namespace Avalia.Urdal.API.Controllers
             return true;
         }
 
-        [Authorize]
+        [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
         [HttpPost]
         [Route("sync_all_units")]
         public ActionResult<bool> Sync_All_Units([FromServices] ITripletexServices _tripletexServices)
@@ -138,7 +139,7 @@ namespace Avalia.Urdal.API.Controllers
             return true;
         }
 
-        [Authorize]
+        [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
         [HttpPost]
         [Route("sync_all_projects")]
         public ActionResult<bool> SyncAllProjects([FromServices] ITripletexServices _tripletexServices)
@@ -147,7 +148,7 @@ namespace Avalia.Urdal.API.Controllers
             return true;
         }
 
-        [Authorize]
+        [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
         [HttpPost]
         [Route("sync_all_employees")]
         public ActionResult<bool> SyncAllEmployees([FromServices] ITripletexServices _tripletexServices)
@@ -159,37 +160,34 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("project")]
-        public ActionResult<bool> ProjectEvent(
+        public async Task<ActionResult<bool>> ProjectEvent(
             [FromServices] IAdminDBRepository<Tenant> adminRepository,
             string domain, TripletexEventResponse model)
         {
-            lock (_locker)
+
+            _loggerManager.LogInfo("project event is called: " + domain);
+            var tenant = await adminRepository.GetSingle(x => x.Domain.ToLower() == domain.ToLower());
+            if (tenant != null)
             {
-                _loggerManager.LogInfo("project event is called: " + domain);
-                var tenant = adminRepository.GetSingle(x => x.Domain.ToLower() == domain.ToLower());
-                if (tenant != null)
+                _loggerManager.LogInfo("Response :" + JsonConvert.SerializeObject(model));
+                if (model != null && model.value != null)
                 {
-                    _loggerManager.LogInfo("Response :" + JsonConvert.SerializeObject(model));
-                    if (model != null && model.value != null)
+                    var strVal = model.value.ToString();
+                    if (!string.IsNullOrEmpty(strVal))
                     {
-                        var strVal = model.value.ToString();
-                        if (!string.IsNullOrEmpty(strVal))
-                        {
-                            syncProjectFromTripletex(tenant, JsonConvert.DeserializeObject<TripletexProjectWithContact>(strVal));
-                        }
+                        syncProjectFromTripletex(tenant, JsonConvert.DeserializeObject<TripletexProjectWithContact>(strVal));
                     }
                 }
-                else
-                {
-                    _loggerManager.LogInfo("NO Tenant found");
-                }
-
+            }
+            else
+            {
+                _loggerManager.LogInfo("NO Tenant found");
             }
 
             return true;
         }
 
-        private void syncProjectFromTripletex(Tenant tenant, TripletexProjectWithContact item)
+        private async void syncProjectFromTripletex(Tenant tenant, TripletexProjectWithContact item)
         {
             string connString = tenant.ConnectionString;
             string dbName = tenant.DBName;
@@ -197,7 +195,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<Customer> _customerRepository = new DBRepository<Customer>(_configuration, dbName);
             IDBRepository<Contact> _contactRepository = new DBRepository<Contact>(_configuration, dbName);
             IDBRepository<User> _usersRepository = new DBRepository<User>(_configuration, dbName);
-            var project = _projectsRepository.GetSingle(x => x.Tripletex_Id != null && x.Tripletex_Id == item.id.ToString());
+            var project = await _projectsRepository.GetSingle(x => x.Tripletex_Id != null && x.Tripletex_Id == item.id.ToString());
             if (project == null)
             {
                 project = new Project();
@@ -223,7 +221,7 @@ namespace Avalia.Urdal.API.Controllers
 
             if (item.customer != null)
             {
-                var customerObj = _customerRepository.GetSingle(x => x.Tripletex_Id != null && x.Tripletex_Id == item.customer.id.ToString());
+                var customerObj = await _customerRepository.GetSingle(x => x.Tripletex_Id != null && x.Tripletex_Id == item.customer.id.ToString());
                 if (customerObj != null)
                 {
                     project.Customer_Id = customerObj.Id;
@@ -238,7 +236,7 @@ namespace Avalia.Urdal.API.Controllers
 
             if (item.contact != null)
             {
-                var contactObj = _contactRepository.GetSingle(x => x.Tripletex_Id != null && x.Tripletex_Id == item.contact.id.ToString());
+                var contactObj = await _contactRepository.GetSingle(x => x.Tripletex_Id != null && x.Tripletex_Id == item.contact.id.ToString());
                 if (contactObj != null)
                 {
                     project.Contact_Id = contactObj.Id;
@@ -247,7 +245,7 @@ namespace Avalia.Urdal.API.Controllers
 
             if (item.projectManager != null)
             {
-                var userObj = _usersRepository.GetSingle(x => x.Tripletex_Id != null && x.Tripletex_Id == item.projectManager.id.ToString());
+                var userObj = await _usersRepository.GetSingle(x => x.Tripletex_Id != null && x.Tripletex_Id == item.projectManager.id.ToString());
                 if (userObj != null)
                 {
                     project.ProjectLead_Id = userObj.Id;
@@ -259,17 +257,17 @@ namespace Avalia.Urdal.API.Controllers
             if (project.Id == 0)
             {
                 project.Created_On = DateTime.Now;
-                _projectsRepository.Add(project);
+                await _projectsRepository.Add(project);
             }
             else
             {
-                _projectsRepository.Update(project);
+                await _projectsRepository.Update(project);
             }
         }
 
         [HttpPost]
         [Route("customer")]
-        public ActionResult<bool> CustomerEvent(
+        public async Task<ActionResult<bool>> CustomerEvent(
             [FromServices] IAdminDBRepository<Tenant> adminRepository,
             [FromServices] IMapper _mapper,
             string domain,
@@ -278,18 +276,15 @@ namespace Avalia.Urdal.API.Controllers
             _loggerManager.LogInfo("Response :" + JsonConvert.SerializeObject(model));
             if (model != null && model.value != null)
             {
-                lock (_locker)
+                _loggerManager.LogInfo("customer event is called: " + domain);
+                var tenant = await adminRepository.GetSingle(x => x.Domain.ToLower() == domain.ToLower());
+                if (tenant != null)
                 {
-                    _loggerManager.LogInfo("customer event is called: " + domain);
-                    var tenant = adminRepository.GetSingle(x => x.Domain.ToLower() == domain.ToLower());
-                    if (tenant != null)
+                    var strVal = model.value.ToString();
+                    if (!string.IsNullOrEmpty(strVal))
                     {
-                        var strVal = model.value.ToString();
-                        if (!string.IsNullOrEmpty(strVal))
-                        {
-                            ITripletexServices tripletexServices = new TripletexServices(_configuration, _mapper, _loggerManager, tenant.DBName);
-                            tripletexServices.SyncCustomerFromTripletex(JsonConvert.DeserializeObject<TripletexCustomer>(strVal));
-                        }
+                        ITripletexServices tripletexServices = new TripletexServices(_configuration, _mapper, _loggerManager, tenant.DBName);
+                        await tripletexServices.SyncCustomerFromTripletex(JsonConvert.DeserializeObject<TripletexCustomer>(strVal));
                     }
                 }
             }
@@ -298,7 +293,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("supplier")]
-        public ActionResult<bool> SupplierEvent(
+        public async Task<ActionResult<bool>> SupplierEvent(
             [FromServices] IAdminDBRepository<Tenant> adminRepository,
             [FromServices] IMapper _mapper,
             string domain,
@@ -307,18 +302,15 @@ namespace Avalia.Urdal.API.Controllers
             _loggerManager.LogInfo("Response :" + JsonConvert.SerializeObject(model));
             if (model != null && model.value != null)
             {
-                lock (_locker)
+                _loggerManager.LogInfo("supplier event is called: " + domain);
+                var tenant = await adminRepository.GetSingle(x => x.Domain.ToLower() == domain.ToLower());
+                if (tenant != null)
                 {
-                    _loggerManager.LogInfo("supplier event is called: " + domain);
-                    var tenant = adminRepository.GetSingle(x => x.Domain.ToLower() == domain.ToLower());
-                    if (tenant != null)
+                    var strVal = model.value.ToString();
+                    if (!string.IsNullOrEmpty(strVal))
                     {
-                        var strVal = model.value.ToString();
-                        if (!string.IsNullOrEmpty(strVal))
-                        {
-                            ITripletexServices tripletexServices = new TripletexServices(_configuration, _mapper, _loggerManager, tenant.DBName);
-                            tripletexServices.SyncCustomerFromTripletex(JsonConvert.DeserializeObject<TripletexCustomer>(strVal));
-                        }
+                        ITripletexServices tripletexServices = new TripletexServices(_configuration, _mapper, _loggerManager, tenant.DBName);
+                        await tripletexServices.SyncCustomerFromTripletex(JsonConvert.DeserializeObject<TripletexCustomer>(strVal));
                     }
                 }
             }
@@ -411,12 +403,12 @@ namespace Avalia.Urdal.API.Controllers
         //    return true;
         //}
 
-        [Authorize]
+        [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
         [HttpGet]
         [Route("get_employees")]
-        public ActionResult<List<TripletexEmployee>> GetEmployees([FromServices] ITripletexServices _tripletexServices)
+        public async Task<ActionResult<List<TripletexEmployee>>> GetEmployees([FromServices] ITripletexServices _tripletexServices)
         {
-            return _tripletexServices.GetTripletexEmployees();
+            return await _tripletexServices.GetTripletexEmployees();
         }
 
     }

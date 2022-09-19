@@ -1,0 +1,442 @@
+﻿using AutoMapper;
+using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.DAL;
+using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.Models;
+using Microsoft.Extensions.Configuration;
+using Newtonsoft.Json;
+using System;
+using System.Collections.Generic;
+using System.IdentityModel.Tokens.Jwt;
+using System.Net;
+using System.Net.Http;
+using System.Net.Http.Headers;
+using System.Text;
+using System.Linq;
+using System.Threading.Tasks;
+
+namespace Avalia.Urdal.API.Services
+{
+    public class UniMicroServices : IUniMicroServices
+    {
+        private readonly IUniMicroAPIConfiguration _uniMicroAPIConfiguration;
+        private readonly IConfiguration _configuration;
+        private readonly IDBRepository<UniMicroConfiguration> _uniMicroConfigRepository;
+        private readonly IDBRepository<CustomerAddress> _customerAddressRepository;
+        private readonly IDBRepository<Contact> _contactRepository;
+        private readonly IDBRepository<ProductUnit> _productUnitsRepository;
+
+        public UniMicroServices(
+            IConfiguration configuration,
+            IUniMicroAPIConfiguration uniMicroAPIConfiguration,
+            IDBRepository<UniMicroConfiguration> uniMicroConfigRepository,
+            IDBRepository<CustomerAddress> customerAddressRepository,
+            IDBRepository<Contact> contactRepository,
+            IDBRepository<ProductUnit> productUnitsRepository)
+        {
+            _configuration = configuration;
+            _uniMicroAPIConfiguration = uniMicroAPIConfiguration;
+            _uniMicroConfigRepository = uniMicroConfigRepository;
+            _customerAddressRepository = customerAddressRepository;
+            _contactRepository = contactRepository;
+            _productUnitsRepository = productUnitsRepository;
+        }
+
+        public UniMicroServices(
+            IConfiguration configuration,
+            IUniMicroAPIConfiguration uniMicroAPIConfiguration,
+            string dbName
+            )
+        {
+            _configuration = configuration;
+            _uniMicroAPIConfiguration = uniMicroAPIConfiguration;
+            _customerAddressRepository = new DBRepository<CustomerAddress>(_configuration, dbName);
+            _uniMicroConfigRepository =  new DBRepository<UniMicroConfiguration>(_configuration, dbName);
+            _contactRepository = new DBRepository<Contact>(_configuration, dbName);
+        }
+
+        private async Task<UniMicroConfiguration> getUniMicroConfiguration()
+        {
+            var _uniMicroConfiguration = await _uniMicroConfigRepository.GetSingle(x => x.Id != 0);
+
+            if (_uniMicroConfiguration == null)
+            {
+                _uniMicroConfiguration = new UniMicroConfiguration();
+            }
+            return _uniMicroConfiguration;
+        }
+
+        public async Task<UniMicroConfiguration> GetAccessTokenFromCode(UniMicroConfiguration model, string code)
+        {
+            var httpClient = new HttpClient();
+            var pairs = new List<KeyValuePair<string, string>>
+            {
+                new KeyValuePair<string, string>("client_id", model.ClientId),
+                new KeyValuePair<string, string>("code", code),
+                new KeyValuePair<string, string>("grant_type", "authorization_code"),
+                new KeyValuePair<string, string>("client_secret", model.ClientSecret),
+                new KeyValuePair<string, string>("redirect_uri", _uniMicroAPIConfiguration.RedirectUrl)
+            };
+
+            var content = new FormUrlEncodedContent(pairs);
+            var result = await httpClient.PostAsync(new Uri($"{_uniMicroAPIConfiguration.AuthUrl}token"), content);
+            var resposnseText = await result.Content.ReadAsStringAsync();
+            var tokenObj = JsonConvert.DeserializeObject<UniMicroAccessTokenFromCodeModel>(resposnseText);
+            return await updateTokenValues(model, tokenObj);
+        }
+
+        public async Task<UniMicroConfiguration> GetAccessTokenFromRefreshToken(UniMicroConfiguration model)
+        {
+            if (model.ExpiresIn < DateTime.Now) // reduced 10 mins for safety
+            {
+                var httpClient = new HttpClient();
+                var pairs = new List<KeyValuePair<string, string>>
+                {
+                    new KeyValuePair<string, string>("client_id", model.ClientId),
+                    new KeyValuePair<string, string>("refresh_token", model.RefreshToken),
+                    new KeyValuePair<string, string>("grant_type", "refresh_token"),
+                    new KeyValuePair<string, string>("client_secret", model.ClientSecret),
+                    new KeyValuePair<string, string>("redirect_uri", _uniMicroAPIConfiguration.RedirectUrl)
+                };
+
+                var content = new FormUrlEncodedContent(pairs);
+                var result = await httpClient.PostAsync(new Uri($"{_uniMicroAPIConfiguration.AuthUrl}token"), content);
+                var resposnseText = await result.Content.ReadAsStringAsync();
+                var tokenObj = JsonConvert.DeserializeObject<UniMicroAccessTokenFromCodeModel>(resposnseText);
+                return await updateTokenValues(model, tokenObj);
+            } else
+            {
+                return model;
+            }
+
+        }
+
+        private async Task<UniMicroConfiguration> updateTokenValues(UniMicroConfiguration model, UniMicroAccessTokenFromCodeModel tokenObj)
+        {
+            model.AccessToken = tokenObj.access_token;
+            model.RefreshToken = tokenObj.refresh_token;
+            model.ExpiresIn = DateTime.Now.AddSeconds(tokenObj.expires_in).AddMinutes(-5); // for safety
+            return await _uniMicroConfigRepository.Update(model);
+        }
+
+
+        public async Task<UniMicroActiveUserModel> GetActiveUser()
+        {
+            var response = await MakeAPIRequest("GET", "api/biz/users?action=current-session", null);
+            return JsonConvert.DeserializeObject<UniMicroActiveUserModel>(response);
+        }
+
+        #region Customer
+
+        public async Task<UniMicroCustomerModel> SyncCustomer(Customer customer)
+        {
+            string url = "api/biz/customers";
+            string response = string.Empty;
+            var postModel = new UniMicroCustomerModel();
+            if (customer.UniMicro_Id == 0)
+            {
+                postModel = await mapCustomerToUniMicroCustomer(new UniMicroCustomerModel(), customer);
+                response = await MakeAPIRequest("POST", url, postModel);
+            }
+            else
+            {
+                url = url + $"/{customer.UniMicro_Id}";
+                var existUniMicroCustomerStr = await MakeAPIRequest("GET", $"{url}?expand=Info,Info.Phones,Info.DefaultPhone,Info.Addresses,Info.Emails,Info.DefaultEmail,Info.ShippingAddress,Info.InvoiceAddress,Dimensions,Info.DefaultBankAccount,Info.Contacts.Info,Info.Contacts.Info.DefaultEmail,Info.Contacts.Info.DefaultPhone", null);
+                postModel = JsonConvert.DeserializeObject<UniMicroCustomerModel>(existUniMicroCustomerStr);
+                // if customer not exists, reset the value
+                if (postModel == null || postModel.ID == 0)
+                {
+                    return new UniMicroCustomerModel();
+                }
+                postModel = await mapCustomerToUniMicroCustomer(postModel, customer);
+                var postModelString = JsonConvert.SerializeObject(postModel);
+                response = await MakeAPIRequest("PUT", url, postModel);
+            }
+
+            try
+            {
+                var uniMicroCustomer = JsonConvert.DeserializeObject<UniMicroCustomerModel>(response);
+
+                // save uni reference to contact table
+                var postContactsList = postModel != null && postModel.ID != 0 && postModel.Info != null && postModel.Info.Contacts != null ? postModel.Info.Contacts.FindAll(x => x.ID == 0) : new List<dynamic>();
+                var newContactsList = uniMicroCustomer != null && uniMicroCustomer.ID != 0 && uniMicroCustomer.Info != null && uniMicroCustomer.Info.Contacts != null ? uniMicroCustomer.Info.Contacts : new List<dynamic>();
+                
+                if (postContactsList.Count > 0 && newContactsList.Count > 0)
+                {
+                    var customerContacts = await _contactRepository.GetMultiple(x => x.Customer_Id == customer.Id);
+                    foreach(var contact in postContactsList)
+                    {
+                        var newUniContact = newContactsList.Find(x => x._createguid == contact._createguid);
+                        if (newUniContact != null)
+                        {
+                            var contactObj = customerContacts.FirstOrDefault(x => x.Id == contact.Digitool_ID);
+                            if (contactObj != null)
+                            {
+                                contactObj.UniMicro_Id = newUniContact.ID;
+                                await _contactRepository.Update(contactObj);
+                            }
+                        }
+                    }
+                }
+
+                return uniMicroCustomer;
+
+            } catch
+            {
+               throw new Exception("Something went wrong during UniMicro syncing!");
+            }
+        }
+
+        private async Task<UniMicroCustomerModel> mapCustomerToUniMicroCustomer(UniMicroCustomerModel uniMicroCustomer, Customer customer)
+        {
+            if (uniMicroCustomer.ID == 0) // for create
+            {
+                uniMicroCustomer.OrgNumber = customer.OrganizationNumber;
+                uniMicroCustomer.IsPrivate = customer.IsPrivateCustomer ?? false;
+                uniMicroCustomer.ReminderEmailAddress = customer.Email;
+                uniMicroCustomer.Info = new UniMicroCustomerInfoModel();
+                uniMicroCustomer.Info.Name = customer.Name;
+                uniMicroCustomer.WebUrl = customer.Website;
+
+
+                if (!string.IsNullOrEmpty(customer.Address))
+                {
+                    uniMicroCustomer.Info.InvoiceAddress = new UniMicroAddressModel();
+                    uniMicroCustomer.Info.InvoiceAddress.AddressLine1 = customer.Address;
+                    uniMicroCustomer.Info.InvoiceAddress.PostalCode = customer.PostCode;
+                    uniMicroCustomer.Info.InvoiceAddress.City = customer.City;
+                }
+
+                if (!string.IsNullOrEmpty(customer.Phone))
+                {
+                    uniMicroCustomer.Info.DefaultPhone = new UniMicroPhoneModel();
+                    uniMicroCustomer.Info.DefaultPhone.Number = customer.Phone;
+                    uniMicroCustomer.Info.DefaultPhone.Type = 150102; //  150102 - for mobli
+                }
+
+                if (!string.IsNullOrEmpty(customer.Email))
+                {
+                    uniMicroCustomer.Info.DefaultEmail = new UniMicroEmailModel();
+                    uniMicroCustomer.Info.DefaultEmail.EmailAddress = customer.Email;
+                }
+
+            } else // for update
+            {
+                uniMicroCustomer.OrgNumber = customer.OrganizationNumber;
+                uniMicroCustomer.IsPrivate = (bool)customer.IsPrivateCustomer;
+                uniMicroCustomer.WebUrl = customer.Website;
+                uniMicroCustomer.ReminderEmailAddress = customer.Email;
+                uniMicroCustomer.Info.Name = customer.Name;
+
+                if (!string.IsNullOrEmpty(customer.Phone))
+                {
+                    if (uniMicroCustomer.Info.DefaultPhone == null) uniMicroCustomer.Info.DefaultPhone = new UniMicroPhoneModel();
+                    uniMicroCustomer.Info.DefaultPhone.Number = customer.Phone;
+                }
+
+                if (!string.IsNullOrEmpty(customer.Email))
+                {
+                    if (uniMicroCustomer.Info.DefaultEmail == null) uniMicroCustomer.Info.DefaultEmail = new UniMicroEmailModel();
+                    uniMicroCustomer.Info.DefaultEmail.EmailAddress = customer.Email;
+                }
+            }
+
+            var customerContacts = await _contactRepository.GetMultiple(x => x.Customer_Id == customer.Id);
+            if (uniMicroCustomer.Info.Contacts == null) uniMicroCustomer.Info.Contacts = new List<dynamic>();
+
+            uniMicroCustomer.Info.Contacts = uniMicroCustomer.Info.Contacts.FindAll(x => x.ID > 0);
+            uniMicroCustomer.Info.Contacts.ForEach(x =>
+            {
+                x.Deleted = true;
+            });
+            foreach (var contact in customerContacts)
+            {
+                var uniMicroContactObj = uniMicroCustomer.Info.Contacts.Find(x => x.ID == contact.UniMicro_Id);
+                if (uniMicroContactObj == null)
+                {
+                    uniMicroContactObj = new UniMicroContactModelWithGuid();
+                    uniMicroContactObj.Digitool_ID = contact.Id;
+                    uniMicroContactObj._createguid = Guid.NewGuid().ToString();
+                    uniMicroContactObj.Info = new UniMicroContactInfoModelWithGuid();
+                    uniMicroContactObj.Info.Name = $"{contact.FirstName} {contact.LastName}";
+                    uniMicroContactObj.Info._createguid = Guid.NewGuid().ToString();
+                    if (!string.IsNullOrEmpty(contact.MobilePhone))
+                    {
+                        if (uniMicroContactObj.Info.DefaultPhone == null)
+                        {
+                            uniMicroContactObj.Info.DefaultPhone = new UniMicroPhoneModelWithGuid();
+                            uniMicroContactObj.Info.DefaultPhone._createguid = Guid.NewGuid().ToString();
+                        }
+                        uniMicroContactObj.Info.DefaultPhone.Number = contact.MobilePhone;
+                        uniMicroContactObj.Info.DefaultPhone.Type = 150102; //  150102 - for mobli
+                    }
+                    if (!string.IsNullOrEmpty(contact.Email))
+                    {
+                        if (uniMicroContactObj.Info.DefaultEmail == null)
+                        {
+                            uniMicroContactObj.Info.DefaultEmail = new UniMicroEmailModelWithGuid();
+                            uniMicroContactObj.Info.DefaultEmail._createguid = Guid.NewGuid().ToString();
+                        }
+                        uniMicroContactObj.Info.DefaultEmail.EmailAddress = contact.Email;
+                    }
+                    uniMicroContactObj.Deleted = false;
+                    if (uniMicroContactObj.ID == 0)
+                    {
+                        uniMicroCustomer.Info.Contacts.Add(uniMicroContactObj);
+                    }
+                } else
+                {
+                    uniMicroContactObj.Digitool_ID = contact.Id;
+                    uniMicroContactObj.Info.Name = $"{contact.FirstName} {contact.LastName}";
+                    if (!string.IsNullOrEmpty(contact.MobilePhone))
+                    {
+                        if (uniMicroContactObj.Info.DefaultPhone == null)
+                        {
+                            uniMicroContactObj.Info.DefaultPhone = new UniMicroPhoneModel();
+                        }
+                        uniMicroContactObj.Info.DefaultPhone.Number = contact.MobilePhone;
+                        uniMicroContactObj.Info.DefaultPhone.Type = 150102; //  150102 - for mobli
+                    }
+                    if (!string.IsNullOrEmpty(contact.Email))
+                    {
+                        if (uniMicroContactObj.Info.DefaultEmail == null)
+                        {
+                            uniMicroContactObj.Info.DefaultEmail = new UniMicroEmailModel();
+                        }
+                        uniMicroContactObj.Info.DefaultEmail.EmailAddress = contact.Email;
+                    }
+                    uniMicroContactObj.Deleted = false;
+                }
+            }
+
+            return uniMicroCustomer;
+        }
+
+        public async void DeleteCustomer(Customer customer)
+        {
+            if (customer.UniMicro_Id > 0)
+            {
+                string url = $"api/biz/customers/{customer.UniMicro_Id}";
+                await MakeAPIRequest("DELETE", url, null);
+            }
+        }
+
+        #endregion Customer
+
+        #region Product
+
+        public async Task<UniMicroProduct> SyncProduct(Product product)
+        {
+            string url = "api/biz/products";
+            string response = string.Empty;
+            if (product.UniMicro_Id == 0)
+            {
+                var uniMicroCustomer = await mapProductToUniMicroProduct(new UniMicroProduct(), product);
+                response = await MakeAPIRequest("POST", url, uniMicroCustomer);
+            }
+            else
+            {
+                url = url + $"/{product.UniMicro_Id}";
+                var existUniMicroProductStr = await MakeAPIRequest("GET", url, null);
+                var existUniMicroProduct = JsonConvert.DeserializeObject<UniMicroProduct>(existUniMicroProductStr);
+                var uniMicroCustomer = await mapProductToUniMicroProduct(existUniMicroProduct, product);
+                response = await MakeAPIRequest("PUT", url, uniMicroCustomer);
+            }
+
+            try
+            {
+                return JsonConvert.DeserializeObject<UniMicroProduct>(response);
+            }
+            catch
+            {
+                throw new Exception("Something went wrong during UniMicro syncing!");
+            }
+        }
+
+        private async Task<UniMicroProduct> mapProductToUniMicroProduct(UniMicroProduct uniMicroProduct, Product product)
+        {
+            uniMicroProduct.Name = product.Name;
+            uniMicroProduct.PartName = product.Number;
+            uniMicroProduct.Description = product.Description;
+            uniMicroProduct.CostPrice = (double)(product.CostPrice ?? 0);
+            uniMicroProduct.PriceExVat = (double)(product.SalesPrice ?? 0);
+            uniMicroProduct.PriceIncVat = (double)(product.SalesPriceIncVat ?? 0);
+            uniMicroProduct.ExternalProductNumber = product.Number;
+            uniMicroProduct.Dimensions = new UniMicroDimensions();
+
+            if(product.UnitId != null)
+            {
+                if (product.UnitId != null)
+                {
+                    var unitObj = await _productUnitsRepository.GetById(product.UnitId ?? 0);
+                    if(unitObj != null)
+                    {
+                        uniMicroProduct.Unit = unitObj.Name;
+                    }
+                }
+            }
+
+            return uniMicroProduct;
+        }
+
+        public async void DeleteProduct(Product product)
+        {
+            if (product.UniMicro_Id > 0)
+            {
+                string url = $"api/biz/products/{product.UniMicro_Id}";
+                await MakeAPIRequest("DELETE", url, null);
+            }
+        }
+
+
+        #endregion Product
+
+
+        private async Task<string> MakeAPIRequest(string method, string url, object formData)
+        {
+            try
+            {
+                var _uniMicroConfiguration = await getUniMicroConfiguration();
+                var accessTokenResult = await GetAccessTokenFromRefreshToken(_uniMicroConfiguration);
+                string accessToken = accessTokenResult.AccessToken;
+                var jwtSecurityToken = new JwtSecurityToken(accessToken);
+                jwtSecurityToken.Payload.TryGetValue("AppFramework", out var baseUrl);
+                jwtSecurityToken.Payload.TryGetValue("companyKey", out var companyKey);
+
+                HttpClient httpClient = new HttpClient();
+                httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", $"{accessToken}");
+                httpClient.DefaultRequestHeaders.Add("companykey", $"{companyKey}");
+
+                HttpResponseMessage response = new HttpResponseMessage();
+                var uri = new Uri(baseUrl + url);
+
+                var jsonData = JsonConvert.SerializeObject(formData);
+                StringContent content = new StringContent(jsonData, Encoding.UTF8, "application/json");
+
+                switch (method)
+                {
+                    case "GET":
+                        response = await httpClient.GetAsync(uri);
+                        break;
+                    case "POST":
+                        response = await httpClient.PostAsync(uri, content);
+                        break;
+                    case "PUT":
+                        response = await httpClient.PutAsync(uri, content);
+                        break;
+                    case "DELETE":
+                        await httpClient.DeleteAsync(uri);
+                        break;
+                }
+                return await response.Content.ReadAsStringAsync();
+            }
+            catch (WebException ex)
+            {
+                throw new Exception("UniMicro error: " + ex.ToString() + "  Error Message: " + ex.Message);
+            }
+        }
+
+    }
+}
+

@@ -4,6 +4,7 @@ using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using System;
@@ -11,50 +12,66 @@ using System.IO;
 using System.Linq;
 using System.Net.Http.Headers;
 using System.Threading.Tasks;
+using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.DAL.AdminModels;
+using AutoMapper;
 
 namespace Avalia.Urdal.API.Controllers
 {
-    [Authorize]
+    [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
     [ServiceFilter(typeof(WebVersionCheckingFilter))]
     [Route("api/[controller]")]
     [ApiController]
     public class SystemConfigurationController : ControllerBase
     {
         private readonly IDBRepository<SystemConfiguration> _dbRepository;
-        private readonly IHostingEnvironment _hostingEnvironment;
+        private readonly IWebHostEnvironment _hostingEnvironment;
 
         public SystemConfigurationController(IDBRepository<SystemConfiguration> dbRepository,
-            IHostingEnvironment hostingEnvironment)
+            IWebHostEnvironment hostingEnvironment)
         {
             _dbRepository = dbRepository;
             _hostingEnvironment = hostingEnvironment;
         }
 
         [HttpGet]
-        public ActionResult<SystemConfiguration> Get()
+        public async Task<ActionResult<SystemConfigViewModel>> Get(
+            [FromServices]IAdminDBRepository<Tenant> adminDBRepository,
+            [FromServices]IAuthServices authServices,
+            [FromServices]IMapper mapper
+            )
         {
-            var record = _dbRepository.GetSingle(x => x.Id != 0);
+            var record = await _dbRepository.GetSingle(x => x.Id != 0);
             if (record == null)
             {
                 record = new SystemConfiguration();
             }
-            return record;
+
+            var viewModel = mapper.Map<SystemConfigViewModel>(record);
+
+            var domain = authServices.GetDomain();
+            var tenantObj = await adminDBRepository.GetSingle(x => x.Domain == domain);
+            if(tenantObj != null)
+            {
+                viewModel.NotUsingSharePoint = tenantObj.NotUsingSharePoint;
+            }
+            return viewModel;
         }
 
         [HttpPost]
-        public ActionResult<SystemConfiguration> Post(SystemConfiguration model)
+        public async Task<ActionResult<SystemConfiguration>> Post(SystemConfiguration model)
         {
-            var record = _dbRepository.GetSingle(x => x.Id != 0);
+            var record = await _dbRepository.GetSingle(x => x.Id != 0);
 
             if (record == null)
             {
                 record = model;
-                return _dbRepository.Add(record);
+                return await _dbRepository.Add(record);
             }
             else
             {
                 model.Id = record.Id;
-                return _dbRepository.Update(model);
+                return await _dbRepository.Update(model);
             }
         }
 
@@ -64,7 +81,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             string filePath = null;
             var files = Request.Form.Files;
-            var existingObj = _dbRepository.GetAll().FirstOrDefault();
+            var existingObj = await _dbRepository.GetSingle(x => x.Id != 0);
             if (existingObj == null) existingObj = new SystemConfiguration();
 
             if (files != null && files.Count > 0)
@@ -103,11 +120,11 @@ namespace Avalia.Urdal.API.Controllers
             }
             if (existingObj.Id > 0)
             {
-                return _dbRepository.Update(existingObj);
+                return await _dbRepository.Update(existingObj);
             }
             else
             {
-                return _dbRepository.Add(existingObj);
+                return await _dbRepository.Add(existingObj);
             }
         }
 

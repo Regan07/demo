@@ -6,6 +6,7 @@ using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
 using Avalia.Urdal.DTO.UserAccess;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using System;
@@ -16,7 +17,7 @@ using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
 {
-    [Authorize]
+    [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
     [Route("api/[controller]")]
     [ApiController]
     [ServiceFilter(typeof(WebVersionCheckingFilter))]
@@ -52,12 +53,12 @@ namespace Avalia.Urdal.API.Controllers
             return _userAccessService.GetUserMenusFor_MobileWeb(language);
         }
         [HttpPost]
-        public ActionResult<ResultBase> Post(UserAccessRequest request)
+        public async Task<ActionResult<ResultBase>> Post(UserAccessRequest request)
         {
 
             try
             {
-                var _extingAllAccess = _userAccessDb.GetMultiple(x => x.RoleId==request.role_Id);
+                var _extingAllAccess = await _userAccessDb.GetMultiple(x => x.RoleId==request.role_Id);
                 foreach (var item in request.userAccess)
                 {
                     UserAccess userAccess = new UserAccess();
@@ -66,20 +67,20 @@ namespace Avalia.Urdal.API.Controllers
                     userAccess.Privilege = item.Privilege;
                     userAccess.WebPageId = item.WebPageId;
                     userAccess.RoleId = request.role_Id;
-                  var _webPage=    _extingAllAccess.Where(x => x.RoleId == request.role_Id && x.WebPageId == item.WebPageId).FirstOrDefault();
+                  var _webPage = _extingAllAccess.Where(x => x.RoleId == request.role_Id && x.WebPageId == item.WebPageId).FirstOrDefault();
                     if (_webPage == null)
                     {
                         if (item.Id == 0)//insert
                         {
                             userAccess.CreatedBy = userId;
                             userAccess.CreatedOn = DateTime.Now;
-                            _userAccessDb.Add(userAccess);
+                            await _userAccessDb.Add(userAccess);
                         }
                         else
                         {
                             userAccess.UpdatedBy = userId;
                             userAccess.UpdatedOn = DateTime.Now;
-                            _userAccessDb.Update(userAccess);
+                            await _userAccessDb.Update(userAccess);
                         }
                     }
                     else
@@ -87,7 +88,7 @@ namespace Avalia.Urdal.API.Controllers
                         userAccess.ID = _webPage.ID;
                         userAccess.UpdatedBy = userId;
                         userAccess.UpdatedOn = DateTime.Now;
-                        _userAccessDb.Update(userAccess);
+                        await _userAccessDb.Update(userAccess);
                     }
                 }
                 return new ResultBase { status = true, errorCode = (int)HttpStatusCode.OK};

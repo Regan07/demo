@@ -8,4 +8,9 @@ namespace Avalia.Urdal.API.Models
         public Customer Customer { get; set; }
         public List<CustomerAddress> CustomerAddresses { get; set; }
     }
+
+    public class CustomerWithUniMicroAddresID : Customer
+    {
+        public int UniMicroAddresID { get; set; }
+    }
 }

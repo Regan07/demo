@@ -46,7 +46,7 @@ namespace Avalia.Urdal.DTO
     public class InvoiceResultEHF
     {
         public InvoiceEHF InvoiceEHF { get; set; }
-        public List<InvoiceItemEHF> ListOfInvoiceItemEHF { get; set; }
+        public IEnumerable<InvoiceItemEHF> ListOfInvoiceItemEHF { get; set; }
         public decimal? GetInvoiceSumExVat { get; set; }
         public decimal? GetInvoiceMVA { get; set; }
     }

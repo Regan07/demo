@@ -3,15 +3,17 @@ using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
 {
-    [Authorize]
+    [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
     [ServiceFilter(typeof(WebVersionCheckingFilter))]
     [Route("api/[controller]")]
     [ApiController]
@@ -24,15 +26,15 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet("{order_id}")]
-        public ActionResult<List<OrderPlanViewModel>> GetPlans(
+        public async Task<ActionResult<List<OrderPlanViewModel>>> GetPlans(
             [FromServices] IDBRepository<User> usersRepository,
             [FromServices] IMapper mapper,
             int order_id)
         {
             List<OrderPlanViewModel> result = new List<OrderPlanViewModel>();
 
-            var allUsers = usersRepository.GetAll();
-            var records = _dBRepository.GetMultiple(x => x.OrderId == order_id);
+            var allUsers = await usersRepository.GetAll();
+            var records = await _dBRepository.GetMultiple(x => x.OrderId == order_id);
             foreach (var item in records)
             {
                 var viewModel = mapper.Map<OrderPlanViewModel>(item);
@@ -50,22 +52,22 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("bulk_save")]
-        public ActionResult<List<OrderPlan>> BulkSave(
+        public async Task<ActionResult<List<OrderPlan>>> BulkSave(
             [FromServices] IDBRepository<ResourcePlanning> resourcesRepository,
             [FromBody] List<OrderPlanSaveModel> models)
         {
             List<OrderPlan> result = new List<OrderPlan>();
             if (models != null && models.Count > 0)
             {
-                var allRecords = _dBRepository.GetMultiple(x => x.OrderId == models.FirstOrDefault().OrderId);
+                var allRecords = await _dBRepository.GetMultiple(x => x.OrderId == models.FirstOrDefault().OrderId);
 
-                if (allRecords == null || allRecords.Count == 0)
+                if (allRecords == null || allRecords.Count() == 0)
                 {
                     //then this is the first time the plans are added, so check for already existing resourceplanning and delete them
-                    var resourcePlannings = resourcesRepository.GetMultiple(x => x.OrderId == models.FirstOrDefault().OrderId);
+                    var resourcePlannings = await resourcesRepository.GetMultiple(x => x.OrderId == models.FirstOrDefault().OrderId);
                     foreach (var resourcePlanning in resourcePlannings)
                     {
-                        resourcesRepository.Delete(resourcePlanning);
+                        await resourcesRepository.Delete(resourcePlanning);
                     }
                 }
 
@@ -79,12 +81,12 @@ namespace Avalia.Urdal.API.Controllers
                             var existingObj = allRecords.FirstOrDefault(x => x.OrderId == model.OrderId && x.EmployeeId != null && x.EmployeeId == employee && x.DateOn.Date == model.DateOn.Date);
                             if (existingObj == null)
                             {
-                                result.Add(_dBRepository.Add(model));
+                                result.Add(await _dBRepository.Add(model));
                             }
                             else
                             {
                                 model.Id = existingObj.Id;
-                                result.Add(_dBRepository.Update(model));
+                                result.Add(await _dBRepository.Update(model));
                             }
                         }
                     }
@@ -96,12 +98,12 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpDelete("{id}")]
-        public ActionResult<bool> Delete(int id)
+        public async Task<ActionResult<bool>> Delete(int id)
         {
-            var obj = _dBRepository.GetSingle(x => x.Id == id);
+            var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
-                return _dBRepository.Delete(obj);
+                return await _dBRepository.Delete(obj);
             }
             else
             {
@@ -111,11 +113,11 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpDelete]
         [Route("delete_multiple")]
-        public ActionResult<bool> DeleteMultiple(MultipleIntIds ids)
+        public async Task<ActionResult<bool>> DeleteMultiple(MultipleIntIds ids)
         {
             if (ids != null && ids.ids != null)
             {
-                return _dBRepository.DeleteMultiple(x => ids.ids.Contains(x.Id));
+                return await _dBRepository.DeleteMultiple(x => ids.ids.Contains(x.Id));
             }
             else
             {

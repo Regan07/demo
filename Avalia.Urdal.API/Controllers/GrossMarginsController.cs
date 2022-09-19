@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using System.Threading.Tasks;
 using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Models;
@@ -15,7 +16,7 @@ using ProcessDrive.Libs.PDOData.Models;
 
 namespace Avalia.Urdal.API.Controllers
 {
-    [Authorize]
+    [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
     [ServiceFilter(typeof(WebVersionCheckingFilter))]
     [Route("api/[controller]")]
     [ApiController]
@@ -28,15 +29,16 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
-        public ActionResult<List<GrossMargin>> Get()
+        public async Task<IEnumerable<GrossMargin>> Get()
         {
-            return _commonManipulations.GetAll().ToList();
+            var result = await _commonManipulations.GetAll();
+            return result.ToList();
         }
 
         [HttpGet("{id}")]
-        public ActionResult<GrossMargin> Get(int id)
+        public async Task<ActionResult<GrossMargin>> Get(int id)
         {
-            var obj = _commonManipulations.GetSingle(x => x.Id == id);
+            var obj = await _commonManipulations.GetById(id);
             if (obj != null)
             {
                 return obj;
@@ -49,34 +51,34 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("query")]
-        public ActionResult<dynamic> Query(
+        public async Task<ActionResult<dynamic>> Query(
             [FromServices] ITenantProvider tenantProvider,
             [FromServices] IPDOData<GrossMargin> pDOData, PDOQuery query)
         {
-            var result = pDOData.Run(tenantProvider.GetDBName(), query);
+            var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), query));
             return result;
         }
 
         [HttpPost]
-        public ActionResult<GrossMargin> Post(GrossMargin obj,
+        public async Task<ActionResult<GrossMargin>> Post(GrossMargin obj,
             [FromServices] IProductServices productsRepository)
         {
-            var existingObjs = _commonManipulations.GetAll();
+            var existingObjs = await _commonManipulations.GetAll();
             if(existingObjs.Any(x =>x.Group_Id == obj.Group_Id && x.Supplier_Id == obj.Supplier_Id))
             {
                 throw new Exception("This combination of group and supplier already exists!");
             }
-            var newObj = _commonManipulations.Add(obj);
+            var newObj = await _commonManipulations.Add(obj);
             // Calculate all the product prices
             productsRepository.RecalculateProductPrices(newObj);
             return newObj;
         }
 
         [HttpPut("{id}")]
-        public ActionResult<GrossMargin> Put(int id, GrossMargin obj,
+        public async Task<ActionResult<GrossMargin>> Put(int id, GrossMargin obj,
             [FromServices] IProductServices productsRepository)
         {
-            var existingObjs = _commonManipulations.GetAll();
+            var existingObjs = await _commonManipulations.GetAll();
             if (existingObjs.Any(x => x.Id != id && x.Group_Id == obj.Group_Id && x.Supplier_Id == obj.Supplier_Id))
             {
                 throw new Exception("This combination of group and supplier already exists!");
@@ -84,12 +86,12 @@ namespace Avalia.Urdal.API.Controllers
             // Recalculate all the product prices
             productsRepository.RecalculateProductPrices(obj);
 
-            var existingObj = _commonManipulations.GetSingle(x => x.Id == id);
+            var existingObj = await _commonManipulations.GetById(id);
             if (existingObj != null)
             {
                 existingObj = obj;
                 existingObj.Id = id;
-                var newObj = _commonManipulations.Update(existingObj);
+                var newObj = await _commonManipulations.Update(existingObj);
                 return newObj;
             }
             else
@@ -99,12 +101,12 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpDelete("{id}")]
-        public ActionResult<bool> Delete(int id)
+        public async Task<ActionResult<bool>> Delete(int id)
         {
-            var obj = _commonManipulations.GetSingle(x => x.Id == id);
+            var obj = await _commonManipulations.GetById(id);
             if (obj != null)
             {
-                return _commonManipulations.Delete(obj);
+                return await _commonManipulations.Delete(obj);
             }
             else
             {
@@ -114,11 +116,11 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpDelete]
         [Route("delete_multiple")]
-        public ActionResult<bool> DeleteMultiple(MultipleIntIds ids)
+        public async Task<ActionResult<bool>> DeleteMultiple(MultipleIntIds ids)
         {
             if (ids != null && ids.ids != null)
             {
-                return _commonManipulations.DeleteMultiple(x => ids.ids.Contains(x.Id));
+                return await _commonManipulations.DeleteMultiple(x => ids.ids.Contains(x.Id));
             }
             else
             {

@@ -28,7 +28,7 @@ namespace Avalia.Urdal.API.Services
             {
                 //if log type is  High and Severe then send an email to dev team, otherwise save log in the db
                 var domain = $"{_configuration["SystemName"]} ";//- {_authServices.GetDomain()}
-                MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, new List<string>() { _smtpConfiguration.Dev_Team_Emails }, null, null, domain+": "+errorTitle, mesage, null);
+                MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, new List<string>() { _smtpConfiguration.Dev_Team_Emails }, null, null, domain+": "+errorTitle, mesage, null);
             }
             catch (Exception)
             {
@@ -41,7 +41,7 @@ namespace Avalia.Urdal.API.Services
             try
             {
                 //if log type is  High and Severe then send an email to dev team, otherwise save log in the db
-                MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, new List<string>() { _smtpConfiguration.Dev_Team_Emails }, null, null,"Error On "+ errorTitle, ex.ToString(), null);
+                MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, new List<string>() { _smtpConfiguration.Dev_Team_Emails }, null, null,"Error On "+ errorTitle, ex.ToString(), null);
             }
             catch (Exception)
             {

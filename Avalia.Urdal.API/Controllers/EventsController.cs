@@ -5,6 +5,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
@@ -27,7 +28,7 @@ using Microsoft.AspNetCore.Authorization;
 
 namespace Avalia.Urdal.API.Controllers
 {
-    [Authorize]
+    [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
     [ServiceFilter(typeof(WebVersionCheckingFilter))]
     [Route("api/[controller]")]
     [ApiController]
@@ -42,7 +43,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly ISharePointFolderServices _sharePointFolderServices;
         private readonly IConfiguration _configuration;
         private readonly IErrorTrackerService _errorTrackerService;
-        private readonly IHostingEnvironment _env;
+        private readonly IWebHostEnvironment _env;
         public EventsController(IDBRepository<Event> dBRepository,
             IDBRepository<EventNotificationSetting> notificationSettingRepository,
             IDBRepository<Order> orderRepository,
@@ -52,7 +53,7 @@ namespace Avalia.Urdal.API.Controllers
             ISharePointGraphServices sharePointGraphServices,
             ISharePointFolderServices sharePointFolderServices,
             IErrorTrackerService errorTrackerService,
-            IHostingEnvironment env)
+            IWebHostEnvironment env)
         {
             _configuration = configuration;
             _eventLocationRepository = eventLocationRepository;
@@ -67,15 +68,16 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
-        public ActionResult<List<Event>> Get()
+        public async Task<IEnumerable<Event>> Get()
         {
-            return _dBRepository.GetAll().ToList();
+            var results = await _dBRepository.GetAll();
+            return results.ToList();
         }
 
         [HttpGet("{id}")]
-        public ActionResult<Event> Get(int id)
+        public async Task<ActionResult<Event>> Get(int id)
         {
-            var obj = _dBRepository.GetSingle(x => x.Id == id);
+            var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
                 return obj;
@@ -88,20 +90,20 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("query")]
-        public ActionResult<dynamic> Query(
+        public async Task<ActionResult<dynamic>> Query(
             [FromServices] ITenantProvider tenantProvider,
             [FromServices] IPDOData<Event> pDOData, PDOQuery query)//, Query query
         {
-            var result = pDOData.Run(tenantProvider.GetDBName(), query);
+            var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), query));
             return result;
         }
 
         [HttpPost]
         [Route("get_chart_data")]
-        public ActionResult<EventChartResult> GetChartData([FromServices] IEventServices deviationServices, EventChartFilter filter)
+        public async Task<ActionResult<EventChartResult>> GetChartData([FromServices] IEventServices deviationServices, EventChartFilter filter)
         {
-            var dataPerCategory = deviationServices.GetDeviationChartResultPerCategories(filter);
-            var dataPerLocation = deviationServices.GetDeviationChartResultPerLocations(filter);
+            var dataPerCategory = await deviationServices.GetDeviationChartResultPerCategories(filter);
+            var dataPerLocation = await deviationServices.GetDeviationChartResultPerLocations(filter);
             EventChartResult deviationChartResult = new EventChartResult();
             deviationChartResult.DeviationChartResultPerCategories = dataPerCategory;
             deviationChartResult.DeviationChartResultPerLocations = dataPerLocation;
@@ -110,23 +112,23 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("get_chart_data_per_category")]
-        public ActionResult<List<EventChartResultPerCategory>> GetChartDataPerCategory([FromServices] IEventServices deviationServices, EventChartFilter filter)
+        public async Task<IEnumerable<EventChartResultPerCategory>> GetChartDataPerCategory([FromServices] IEventServices deviationServices, EventChartFilter filter)
         {
-            var dataPerCategory = deviationServices.GetDeviationChartResultPerCategories(filter);
+            var dataPerCategory = await deviationServices.GetDeviationChartResultPerCategories(filter);
             return dataPerCategory;
         }
 
         [HttpPost]
         [Route("get_chart_data_per_location")]
-        public ActionResult<List<EventChartResultPerLocation>> GetChartDataPerLocation([FromServices] IEventServices deviationServices, EventChartFilter filter)
+        public async Task<IEnumerable<EventChartResultPerLocation>> GetChartDataPerLocation([FromServices] IEventServices deviationServices, EventChartFilter filter)
         {
-            var dataPerLocation = deviationServices.GetDeviationChartResultPerLocations(filter);
+            var dataPerLocation = await deviationServices.GetDeviationChartResultPerLocations(filter);
             return dataPerLocation;
         }
 
         [HttpPost]
         [Route("generate_report")]
-        public ActionResult<string> CreateReport([FromServices] IEventServices deviationServices, EventReportRequestModel requestModel)
+        public async Task<ActionResult<string>> CreateReport([FromServices] IEventServices deviationServices, EventReportRequestModel requestModel)
         {
             try
             {
@@ -136,11 +138,11 @@ namespace Avalia.Urdal.API.Controllers
                 }
                 if (requestModel.FileType == "excel")
                 {
-                    var events = new List<Event>();
-                    if (requestModel.Ids.Count == 0) events = _dBRepository.GetAll();
-                    else events = _dBRepository.GetMultiple(x => requestModel.Ids.Contains(x.Id));
-                    var locations = _eventLocationRepository.GetAll();
-                    var categories = _eventCategoryRepository.GetAll();
+                    IEnumerable<Event> events = new List<Event>();
+                    if (requestModel.Ids.Count == 0) events = await _dBRepository.GetAll();
+                    else events = await _dBRepository.GetMultiple(x => requestModel.Ids.Contains(x.Id));
+                    var locations = await _eventLocationRepository.GetAll();
+                    var categories = await _eventCategoryRepository.GetAll();
                     var tempPath = deviationServices.GenerateXlsx(events, categories, locations);
                     return Path.GetFileName(tempPath);
 
@@ -148,8 +150,8 @@ namespace Avalia.Urdal.API.Controllers
                 if (requestModel.FileType == "pdf_with_attachment")
                 {
                     string firstFilePath = GeneratePdfReport(requestModel.PdfContent.Content);
-                    var eventObj = _dBRepository.GetSingle(x => x.Id == requestModel.Ids[0]);
-                    var outputPath = deviationServices.CreateReport(eventObj, firstFilePath);
+                    var eventObj = await _dBRepository.GetById(requestModel.Ids[0]);
+                    var outputPath = await deviationServices.CreateReport(eventObj, firstFilePath);
                     return Path.GetFileName(outputPath);
                 }
                 return null;
@@ -180,11 +182,11 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("filter")]
-        public ActionResult<List<EventViewModel>> Filter([FromServices] IMapper mapper, 
+        public async Task<IEnumerable<EventViewModel>> Filter([FromServices] IMapper mapper, 
                                         EventFilterWrapper filter)
         {
             var result = new List<EventViewModel>();
-            var allEvents = _dBRepository.GetAll();
+            var allEvents = await _dBRepository.GetAll();
             if (filter != null)
             {
                 if (filter.Status != null && filter.Status.Count > 0)
@@ -225,18 +227,19 @@ namespace Avalia.Urdal.API.Controllers
                 }
 
             }
-            allEvents = allEvents.OrderBy(x => x.Sort_Order).ToList();
-            if (allEvents.Count > 0)
+            allEvents = allEvents.OrderBy(x => x.Sort_Order);
+            var allEventsList = allEvents.ToList();
+            if (allEventsList.Count() > 0)
             {
-                var orders = _orderRepository.GetAll();
-                var eventLocations = _eventLocationRepository.GetAll();
-                var eventCategories = _eventCategoryRepository.GetAll();
-                allEvents.ForEach(x =>
+                var orders = await _orderRepository.GetAll();
+                var eventLocations = await _eventLocationRepository.GetAll();
+                var eventCategories = await _eventCategoryRepository.GetAll();
+                allEventsList.ForEach(x =>
                 {
                     EventViewModel eventView = mapper.Map<EventViewModel>(x);
-                    eventView.Order_Number = orders.Find(y => y.Id == x.ProjectId)?.Number.ToString();
-                    eventView.EventCategory_Name = eventCategories.Find(y => y.Id == x.CategoryId)?.Name;
-                    eventView.Eventlocation_Name = eventLocations.Find(y => y.Id == x.LocationId)?.Name;
+                    eventView.Order_Number = orders.FirstOrDefault(y => y.Id == x.ProjectId)?.Number.ToString();
+                    eventView.EventCategory_Name = eventCategories.FirstOrDefault(y => y.Id == x.CategoryId)?.Name;
+                    eventView.Eventlocation_Name = eventLocations.FirstOrDefault(y => y.Id == x.LocationId)?.Name;
                     result.Add(eventView);
                 });
             }
@@ -244,24 +247,24 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
-        public ActionResult<Event> Post([FromServices] ISmtpMailboxServices smtpMailboxServices,
+        public async Task<ActionResult<Event>> Post([FromServices] ISmtpMailboxServices smtpMailboxServices,
                                         [FromServices] IDBRepository<User> userRepository,
                                         [FromServices] ISharePointFolderServices sharePointFolderServices, Event obj)
         {
             try
             {
-                var _smtpConfiguration = smtpMailboxServices.GetSmtpConfiguration();
+                var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
                 //sync to sharepoint
-                obj = sharePointFolderServices.SyncEventsFolder(obj);
+                obj = await sharePointFolderServices.SyncEventsFolder(obj);
                 obj.ModifiedAt = DateTime.Now;
-                var newObj = _dBRepository.Add(obj);
-                var notificationObj = _notificationSettingRepository.GetSingle(x => x.Id != 0);
-                var noti = _notificationSettingRepository.GetAll();
+                var newObj = await _dBRepository.Add(obj);
+                var notificationObj = await _notificationSettingRepository.GetSingle(x => x.Id != 0);
+                var noti = await _notificationSettingRepository.GetAll();
                 if (notificationObj != null)
                 {
                     if (notificationObj.SendReminderToResponsible != null && (bool)notificationObj.SendReminderToResponsible && (newObj.Responsible != null || newObj.Responsible != 0))
                     {
-                        var userObj = userRepository.GetSingle(x => x.Id == newObj.Responsible);
+                        var userObj = await userRepository.GetById(newObj.Responsible ?? 0);
                         if (userObj != null && !string.IsNullOrEmpty(userObj.Email))
                         {
                             var subject = "New Event Registered";
@@ -276,8 +279,8 @@ namespace Avalia.Urdal.API.Controllers
                         var to = JsonConvert.DeserializeObject<List<string>>(newObj.CopyTo);
                         if (to != null && to.Count > 0)
                         {
-                            var users = userRepository.GetMultiple(x => to.Contains(x.Email));
-                            if (users != null && users.Count > 0)
+                            var users = await userRepository.GetMultiple(x => to.Contains(x.Email));
+                            if (users != null && users.Count() > 0)
                             {
                                 var subject = "New Event Registered";
                                 var body = $"New Event is created";
@@ -298,30 +301,30 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPut("{id}")]
-        public ActionResult<Event> Put(int id, [FromServices] IAuthServices authServices, [FromBody] Dictionary<string, object> parameters)
+        public async Task<ActionResult<Event>> Put(int id, [FromServices] IAuthServices authServices, [FromBody] Dictionary<string, object> parameters)
         {
             try
             {
-                var obj = _dBRepository.GetSingle(x => x.Id == id);
+                var obj = await _dBRepository.GetById(id);
                 if (obj != null)
                 {
 
                     string oldTitle = obj.Title;
-                    var newObj = _dBRepository.Update(obj, parameters);
+                    var newObj = await _dBRepository.Update(obj, parameters);
                     if (obj.ReminderDate != newObj.ReminderDate || obj.Date != newObj.Date)
                     {
                         newObj.ModifiedAt = DateTime.Now;
-                        newObj = _dBRepository.Update(newObj);
+                        newObj = await _dBRepository.Update(newObj);
                     }
                     if (string.IsNullOrEmpty(newObj.SharePoint_Id))
                     {
-                        newObj = _sharePointFolderServices.SyncEventsFolder(newObj);
-                        newObj = _dBRepository.Update(newObj);
+                        newObj = await _sharePointFolderServices.SyncEventsFolder(newObj);
+                        newObj = await _dBRepository.Update(newObj);
                     }
                     else if (oldTitle != newObj.Title && !string.IsNullOrEmpty(newObj.SharePoint_Id))
                     {
                         var userId = authServices.GetUserId();
-                        _sharePointGraphServices.RenameFolder(newObj.SharePoint_Id, newObj.Title);
+                        await _sharePointGraphServices.RenameFolder(newObj.SharePoint_Id, newObj.Title);
                     }
 
 
@@ -340,12 +343,12 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpDelete("{id}")]
-        public ActionResult<bool> Delete(int id)
+        public async Task<ActionResult<bool>> Delete(int id)
         {
-            var obj = _dBRepository.GetSingle(x => x.Id == id);
+            var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
-                return _dBRepository.Delete(obj);
+                return await _dBRepository.Delete(obj);
             }
             else
             {
@@ -355,13 +358,13 @@ namespace Avalia.Urdal.API.Controllers
      [HttpPost, DisableRequestSizeLimit]
     [Route("signature_base64")]
     //this function is not more in the use
-    public ActionResult<string> Signature(Base64Image request)
+    public async Task<ActionResult<string>> Signature(Base64Image request)
     {
         try
         {
             //bool _result = false;
                 string filePath = string.Empty;
-            var _event = _dBRepository.GetSingle(x => x.Id == request.id);
+            var _event = await _dBRepository.GetById(request.id);
             if (_event != null)
             {
                     
@@ -378,9 +381,9 @@ namespace Avalia.Urdal.API.Controllers
                         //img.SaveAs(this._env.WebRootPath + ordImage.File_Path);
                         string fileNewName = _event.Id.ToString() + ".png";
                           filePath = this.GetPathAndFilename(_event.Id.ToString(), fileNewName);
-                        img.Save(this._env.WebRootPath + filePath);
+                         img.Save(this._env.WebRootPath + filePath);
                         _event.customer_signature = _configuration["WebAPIUrl"] + filePath;
-                        _dBRepository.Update(_event);
+                        await _dBRepository.Update(_event);
                        // _result = true;
                 }
 
@@ -407,7 +410,7 @@ namespace Avalia.Urdal.API.Controllers
         }
         [HttpPost]
         [Route("bulk_save")]
-        public ActionResult<bool> BulkUpdate([FromBody]List<Event> list)
+        public async Task<ActionResult<bool>> BulkUpdate([FromBody]List<Event> list)
         {
             if (list != null)
             {
@@ -415,11 +418,11 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     if (list[i].Id != 0)
                     {
-                        _dBRepository.Update(list[i]);
+                        await _dBRepository.Update(list[i]);
                     }
                     else
                     {
-                        _dBRepository.Add(list[i]);
+                        await _dBRepository.Add(list[i]);
                     }
                 }
             }
@@ -428,11 +431,11 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpDelete]
         [Route("delete_multiple")]
-        public ActionResult<bool> DeleteMultiple(MultipleIntIds ids)
+        public async Task<ActionResult<bool>> DeleteMultiple(MultipleIntIds ids)
         {
             if (ids != null && ids.ids != null)
             {
-                return _dBRepository.DeleteMultiple(x => ids.ids.Contains(x.Id));
+                return await _dBRepository.DeleteMultiple(x => ids.ids.Contains(x.Id));
             }
             else
             {

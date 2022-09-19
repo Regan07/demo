@@ -8,13 +8,14 @@ using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Mvc;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
 
 namespace Avalia.Urdal.API.Controllers
 {
-    [Authorize]
+    [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
     [ServiceFilter(typeof(WebVersionCheckingFilter))]
     [Route("api/[controller]")]
     [ApiController]
@@ -27,15 +28,16 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
-        public ActionResult<List<DiscountGroup>> Get()
+        public async Task<IEnumerable<DiscountGroup>> Get()
         {
-            return _commonManipulations.GetAll().ToList();
+            var result = await _commonManipulations.GetAll();
+            return result.ToList();
         }
 
         [HttpGet("{id}")]
-        public ActionResult<DiscountGroup> Get(int id)
+        public async Task<ActionResult<DiscountGroup>> Get(int id)
         {
-            var obj = _commonManipulations.GetSingle(x => x.Id == id);
+            var obj = await _commonManipulations.GetById(id);
             if (obj != null)
             {
                 return obj;
@@ -48,23 +50,23 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("get_by_product/{product_id}")]
-        public ActionResult<DiscountGroup> GetByProduct(
+        public async Task<ActionResult<DiscountGroup>> GetByProduct(
             [FromServices]IDBRepository<Product> productsRepository,
             [FromServices]IDBRepository<ProductSupplier> productSupplierRepository,
             [FromServices]IDBRepository<Customer> customersRepository,
             int product_id)
         {
             DiscountGroup discountGroup = new DiscountGroup();
-            var productObj = productsRepository.GetSingle(x => x.Id == product_id);
+            var productObj = await productsRepository.GetById(product_id);
             if (productObj != null)
             {
-                var mainSupplierObj = productSupplierRepository.GetSingle(x => x.ProductId == productObj.Id && x.IsMain);
+                var mainSupplierObj = await productSupplierRepository.GetSingle(x => x.ProductId == productObj.Id && x.IsMain);
                 if(mainSupplierObj != null)
                 {
-                    var supplier = customersRepository.GetSingle(x => x.Id == mainSupplierObj.SupplierId);
+                    var supplier = await customersRepository.GetById(mainSupplierObj.SupplierId);
                     if(supplier != null)
                     {
-                        discountGroup = _commonManipulations.GetSingle(x => x.Group_Id == productObj.Group_Id
+                        discountGroup = await _commonManipulations.GetSingle(x => x.Group_Id == productObj.Group_Id
                             && x.CustomerPriority_Id == supplier.Priority);
                     }
                     
@@ -79,23 +81,23 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("get_by_product_for_order/{product_id}")]
-        public ActionResult<DiscountGroup> GetByProductForOrder(
+        public async Task<ActionResult<DiscountGroup>> GetByProductForOrder(
             [FromServices]IDBRepository<Product> productsRepository,
             [FromServices]IDBRepository<Order> ordersRepository,
             [FromServices]IDBRepository<Customer> customersRepository,
             int product_id, int order_id)
         {
             DiscountGroup discountGroup = new DiscountGroup();
-            var productObj = productsRepository.GetSingle(x => x.Id == product_id);
+            var productObj = await productsRepository.GetById(product_id);
             if (productObj != null)
             {
-                var orderObj = ordersRepository.GetSingle(x => x.Id == order_id);
+                var orderObj = await ordersRepository.GetById(order_id);
                 if (orderObj != null)
                 {
-                    var supplier = customersRepository.GetSingle(x => x.Id == orderObj.CustomerId);
+                    var supplier = await customersRepository.GetById(orderObj.CustomerId);
                     if (supplier != null)
                     {
-                        discountGroup = _commonManipulations.GetSingle(x => x.Group_Id == productObj.Group_Id
+                        discountGroup = await _commonManipulations.GetSingle(x => x.Group_Id == productObj.Group_Id
                             && x.CustomerPriority_Id == supplier.Priority);
                     }
 
@@ -110,25 +112,25 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("query")]
-        public ActionResult<dynamic> Query(
+        public async Task<ActionResult<dynamic>> Query(
             [FromServices] ITenantProvider tenantProvider,
             [FromServices] IPDOData<DiscountGroup> pDOData, PDOQuery query)
         {
-            var result = pDOData.Run(tenantProvider.GetDBName(), query);
+            var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), query));
             return result;
         }
 
         [HttpPost]
-        public ActionResult<DiscountGroup> Post(DiscountGroup obj)
+        public async Task<ActionResult<DiscountGroup>> Post(DiscountGroup obj)
         {
-            var existingObjs = _commonManipulations.GetAll();
+            var existingObjs = await _commonManipulations.GetAll();
             if(obj.Id == 0)
             {
                 if (existingObjs.Any(x => x.Group_Id == obj.Group_Id && x.CustomerPriority_Id == obj.CustomerPriority_Id))
                 {
                     throw new Exception("This combination of group and customer already exists!");
                 }
-                var newObj = _commonManipulations.Add(obj);
+                var newObj = await _commonManipulations.Add(obj);
                 return newObj;
             }
             else
@@ -137,10 +139,10 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     throw new Exception("This combination of group and customer already exists!");
                 }
-                var existingObj = _commonManipulations.GetSingle(x => x.Id == obj.Id);
+                var existingObj = await _commonManipulations.GetById(obj.Id);
                 if (existingObj != null)
                 {
-                    var newObj = _commonManipulations.Update(obj);
+                    var newObj = await _commonManipulations.Update(obj);
                     return newObj;
                 }
                 else
@@ -151,18 +153,18 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPut("{id}")]
-        public ActionResult<DiscountGroup> Put(int id, DiscountGroup obj)
+        public async Task<ActionResult<DiscountGroup>> Put(int id, DiscountGroup obj)
         {
-            var existingObjs = _commonManipulations.GetAll();
+            var existingObjs = await _commonManipulations.GetAll();
             if (existingObjs.Any(x => x.Id != id && x.Group_Id == obj.Group_Id && x.CustomerPriority_Id == obj.CustomerPriority_Id))
             {
                 throw new Exception("This combination of group and customer already exists!");
             }
-            var existingObj = _commonManipulations.GetSingle(x => x.Id == id);
+            var existingObj = await _commonManipulations.GetById(id);
             if (existingObj != null)
             {
                 obj.Id = id;
-                var newObj = _commonManipulations.Update(existingObj);
+                var newObj = await _commonManipulations.Update(existingObj);
                 return newObj;
             }
             else
@@ -172,12 +174,12 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpDelete("{id}")]
-        public ActionResult<bool> Delete(int id)
+        public async Task<ActionResult<bool>> Delete(int id)
         {
-            var obj = _commonManipulations.GetSingle(x => x.Id == id);
+            var obj = await _commonManipulations.GetById(id);
             if (obj != null)
             {
-                return _commonManipulations.Delete(obj);
+                return await _commonManipulations.Delete(obj);
             }
             else
             {
@@ -187,11 +189,11 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpDelete]
         [Route("delete_multiple")]
-        public ActionResult<bool> DeleteMultiple(MultipleIntIds ids)
+        public async Task<ActionResult<bool>> DeleteMultiple(MultipleIntIds ids)
         {
             if (ids != null && ids.ids != null)
             {
-                return _commonManipulations.DeleteMultiple(x => ids.ids.Contains(x.Id));
+                return await _commonManipulations.DeleteMultiple(x => ids.ids.Contains(x.Id));
             }
             else
             {

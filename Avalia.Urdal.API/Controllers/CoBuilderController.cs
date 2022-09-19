@@ -9,10 +9,11 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 
 namespace Avalia.Urdal.API.Controllers
 {
-    [Authorize]
+    [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
     [Route("api/[controller]")]
     [ApiController]
     public class CoBuilderController : ControllerBase
@@ -33,7 +34,8 @@ namespace Avalia.Urdal.API.Controllers
             {
                 return false;
             }
-            string sharePointId = _orderRepository.GetSingle(x => x.Id == Convert.ToInt32(request.orderId)).CoBuilder_Folder_SharePoint_Id ?? "";
+            var orderObj = await _orderRepository.GetById(Convert.ToInt32(request.orderId));
+            string sharePointId = orderObj != null ? orderObj.CoBuilder_Folder_SharePoint_Id : "";
             if (!string.IsNullOrEmpty(sharePointId))
             {
                 foreach (var productNumber in request.productNumbers)

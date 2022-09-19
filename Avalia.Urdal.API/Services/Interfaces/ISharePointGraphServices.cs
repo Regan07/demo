@@ -9,44 +9,46 @@ namespace Avalia.Urdal.API.Services.Interfaces
 {
     public interface ISharePointGraphServices
     {
-        Microsoft.Graph.User GetCurrentUser();
-        void GetCurrentUserMemberOf();
+        Task<Microsoft.Graph.User> GetCurrentUser();
+        Task GetCurrentUserMemberOf();
 
-        SharePointFolder GetFolder(string id);
-        List<SharePointFolder> GetRootFolders();
-        List<SharePointFolder> GetChildrenFolders(string id);
-        SharePointMultiFolderItems GetMultiFoldersItems(string id, List<string> childrenIds);
-        SharePointFolder CreateFolder(string parent_id, string name);
-        void CopyFolder(string sourceFolderId, string destFolderId);
-        SharePointFolder FindOrCreateFolder(string parent_id, string name);
-        bool RenameFolder(string id, string name);
-        List<SharePointItem> GetFolderItems(string id);
-        List<SharePointDocument> UploadFile(string parent_id, List<string> filePaths,
+        Task<SharePointFolder> GetFolder(string id);
+        Task<List<SharePointFolder>> GetRootFolders();
+        Task<List<SharePointFolder>> GetChildrenFolders(string id);
+        Task<SharePointMultiFolderItems> GetMultiFoldersItems(string id, List<string> childrenIds);
+        Task<SharePointFolder> CreateFolder(string parent_id, string name);
+        Task CopyFolder(string sourceFolderId, string destFolderId);
+        Task<SharePointFolder> FindOrCreateFolder(string parent_id, string name);
+        Task<bool> RenameFolder(string id, string name);
+        Task<List<SharePointItem>> GetFolderItems(string id);
+        Task<List<SharePointDocument>> UploadFile(string parent_id, List<string> filePaths,
             Dictionary<string, object> properties);
-        SharePointDocument UploadFile_FromStream(string parent_id, MemoryStream fileStream, string fileName);
-        SharePointDocument UpdateDocumentMetaData(string id, Dictionary<string, object> properties);
-        SharePointDocument GetDocument(string id);
-        string GetFilePath(string id);
-        SharePointFolder FindFolder(string parent_id, string name);
-        SharePointFolder GetBaseFolder();
-        List<SharePointDocument> GetChildrenDocuments(string id);
-        SharePointFolder GetParentFolderOfDocument(string id);
-        List<SharePointDocumentVersion> GetDocumentVersions(string id);
-        string DownloadFile(string id, string downloadPath = null);
-        Stream DownloadFile_GetStream(string id, string downloadPath = null);
-       // SharePointDocument UploadFileVersion(string parent_id, string filePath, Dictionary<string, object> properties);
+        Task<SharePointDocument> UploadFile_FromStream(string parent_id, MemoryStream fileStream, string fileName);
+        Task<SharePointDocument> UpdateDocumentMetaData(string id, Dictionary<string, object> properties);
+        Task<SharePointDocument> GetDocument(string id);
+        Task<string> GetFilePath(string id);
+        Task<SharePointFolder> FindFolder(string parent_id, string name);
+        Task<SharePointFolder> GetBaseFolder();
+        Task<List<SharePointDocument>> GetChildrenDocuments(string id);
+        Task<SharePointFolder> GetParentFolderOfDocument(string id);
+        Task<List<SharePointDocumentVersion>> GetDocumentVersions(string id);
+        Task<string> DownloadFile(string id, string downloadPath = null);
+        Task<Stream> DownloadFile_GetStream(string id, string downloadPath = null);
+        Task<SharePointDocument> UploadFileVersion(string parent_id, string document_id, string filePath,
+             Dictionary<string, object> properties
+             );
 
-        void FindOrCreateFolders(string parent_id, List<string> names);//incomplete
+        Task FindOrCreateFolders(string parent_id, List<string> names);//incomplete
 
-        bool Delete(string id);
-        bool DeleteMultiple(List<string> ids);
+        Task<bool> Delete(string id);
+        Task<bool> DeleteMultiple(List<string> ids);
 
-        List<SharePointSearchResult> Search(string term, string id, bool onlyDocument);
-        List<SharePointSearchResult> GetRecentlyEditedDocuments(int limit);
-        List<SharePointIdAndNameModel> GetLists();
-        List<SharePointField> GetAllFields();
-        List<SharePointField> GetSelectedFields();
-        List<SharePointUser> GetUsers();
-        List<SharePointSite> GetSites();
+        Task<List<SharePointSearchResult>> Search(string term, string id, bool onlyDocument);
+        Task<List<SharePointSearchResult>> GetRecentlyEditedDocuments(int limit);
+        Task<List<SharePointIdAndNameModel>> GetLists();
+        Task<List<SharePointField>> GetAllFields();
+        Task<List<SharePointField>> GetSelectedFields();
+        Task<List<SharePointUser>> GetUsers();
+        Task<List<SharePointSite>> GetSites();
     }
 }

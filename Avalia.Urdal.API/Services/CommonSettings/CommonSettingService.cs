@@ -1,6 +1,6 @@
 ﻿using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
- 
+using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Services.CommonSettings
 {
@@ -12,9 +12,9 @@ namespace Avalia.Urdal.API.Services.CommonSettings
             _commonSetting = commonSetting;
         }
 
-        public CommonSetting Get()
+        public async Task<CommonSetting> Get()
         {
-            var obj = _commonSetting.GetSingle(x => x.Id != 0);
+            var obj = await _commonSetting.GetSingle(x => x.Id != 0);
             if (obj == null)
             {
                 obj = new CommonSetting();

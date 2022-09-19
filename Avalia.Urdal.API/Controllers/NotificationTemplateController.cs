@@ -5,15 +5,17 @@ using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Mvc;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
 using System.Linq;
 using System.Net;
+using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
 {
-    [Authorize]
+    [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
     [ServiceFilter(typeof(WebVersionCheckingFilter))]
     [Route("api/[controller]")]
     [ApiController]
@@ -34,22 +36,22 @@ namespace Avalia.Urdal.API.Controllers
         }
         [HttpPost]
         [Route("query")]
-        public ActionResult<dynamic> Query(
+        public async Task<ActionResult<dynamic>> Query(
             [FromServices] ITenantProvider tenantProvider,
             [FromServices] IPDOData<NotificationTemplate> pDOData, PDOQuery query)//, Query query
         {
-            var result = pDOData.Run(tenantProvider.GetDBName(), query);
+            var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), query));
             return result;
         }
         [HttpPost]
         public ActionResult<NotificationTemplate> Post(NotificationTemplate obj)
         {
-            //var newObj = _notificationTemplate.Add(obj);
+            //var newObj = await _notificationTemplate.Add(obj);
             return null;
         }
 
         [HttpPut("{id}")]
-        public ActionResult<ResultBase> Put(int id, NotificationTemplate request)
+        public async Task<ActionResult<ResultBase>> Put(int id, NotificationTemplate request)
         {
             string _erroMessage = string.Empty;
                 foreach (var item in _notificationTemplateService.GetNotificationTypes(request.TypeCode).notificationTypeKeyWords.Where(c=>c.IsMandatory))
@@ -64,14 +66,14 @@ namespace Avalia.Urdal.API.Controllers
             {
                 return new ResultBase { status = false, errorCode = (int)HttpStatusCode.BadRequest, errorMessage = _erroMessage };
             }
-            var obj = _notificationTemplate.GetSingle(x => x.Id == id);
+            var obj = await _notificationTemplate.GetById(id);
             if (obj != null)
             {
                 obj.EmailTemplate = request.EmailTemplate;
                 obj.SMSTemplate = request.SMSTemplate;
                 obj.Title = request.Title;
                 obj.IsActive = true;
-                var newObj = _notificationTemplate.Update(obj);
+                var newObj = await _notificationTemplate.Update(obj);
                  return new ResultBase { status = true, errorCode = (int)HttpStatusCode.OK, errorMessage = _erroMessage }; ;
             }
             else
@@ -80,9 +82,9 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
         [HttpGet("{id}")]
-        public ActionResult<NotificationTemplate> Get(int id)
+        public async Task<ActionResult<NotificationTemplate>> Get(int id)
         {
-            var obj = _notificationTemplate.GetSingle(x => x.Id == id);
+            var obj = await _notificationTemplate.GetById(id);
             if (obj != null)
             {
                 return obj;

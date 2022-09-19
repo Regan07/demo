@@ -17,6 +17,9 @@ namespace Avalia.Urdal.API.Models
         public static string FROM_PWA = "from_pwa";
         public const string DBNAME = "dbname";
         public const string DOMAIN = "domain";
+        public const string IS_SHAREPOINT_USER = "is_sharepoint_user";
+        public const string AVAILABLE_TENANTS = "available_tenants";
+        public const string IS_SHAREPOINT_USER_FROM_ANOTHER_DOMAIN = "is_sharepoint_user_from_another_domain";
 
         // checklist
         public const string CHECKLIST_PDF_TEMPALTE_LOCATION = "checklist_pdf_templates";
@@ -198,5 +201,9 @@ namespace Avalia.Urdal.API.Models
         //public static string CUSTOMER_ORDER_TYPE_REST_ORDER = "rest_order";
 
         /************** Warehouse part ends ***********/
+
+        public static int AUTH_METHOD_SHAREPOINT_LOGIN = 1;
+        public static int AUTH_METHOD_PASSWORD = 2;
+        public static int AUTH_METHOD_TWO_FACTOR = 3;
     }
 }
