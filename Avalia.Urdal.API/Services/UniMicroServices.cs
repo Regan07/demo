@@ -433,7 +433,7 @@ namespace Avalia.Urdal.API.Services
                 var unitObj = allUnits.FirstOrDefault(x => x.Id == productObj.UnitId);
                 uniMicroProductObj.Unit = unitObj != null ? unitObj.Name : "EA"; // EA - for temp
 
-                uniMicroProductObj.PriceExVat = (double)(invoiceItem.Base_Price ?? 0);
+                uniMicroProductObj.PriceExVat = (double)(invoiceItem.Sum_Ex_Vat ?? 0);
                 uniMicroProductObj.PriceExVatCurrency = uniMicroProductObj.PriceExVat;
 
                 uniMicroProductObj.VatPercent = (double)(invoiceItem.Vat ?? 0);
@@ -465,16 +465,18 @@ namespace Avalia.Urdal.API.Services
 
                 uniInvoice.Items.Add(uniMicroProductObj);
             }
-            string response = string.Empty;
-            if (invoice.UniMicro_Id == 0)
-            {
-                string url = $"api/biz/invoices";
-                response = await MakeAPIRequest("POST", url, uniInvoice);
-            }
+            string url = $"api/biz/invoices";
+            string response = await MakeAPIRequest("POST", url, uniInvoice);
 
             try
             {
-                return JsonConvert.DeserializeObject<UniMicroCustomerInvoice>(response);
+                var uniInvoiceObj = JsonConvert.DeserializeObject<UniMicroCustomerInvoice>(response);
+                if (uniInvoiceObj != null && uniInvoiceObj.ID > 0)
+                {
+                    invoice.UniMicro_Id = uniInvoiceObj.ID;
+                    invoice = await _invoicesRepository.Update(invoice);
+                }
+                return uniInvoiceObj;
             }
             catch
             {
