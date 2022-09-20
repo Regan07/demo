@@ -13,6 +13,9 @@ using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using Avalia.Urdal.DAL;
+using Avalia.Urdal.DAL.Models;
+using System.Linq;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -41,7 +44,9 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("create_new")]
-        public async Task<ActionResult<SystemUser>> CreateNew(SystemUser obj, string domain)
+        public async Task<ActionResult<SystemUser>> CreateNew(
+            [FromServices] IConfiguration configuration,
+            SystemUser obj, string domain)
         {
 
             if (string.IsNullOrEmpty(domain))
@@ -82,6 +87,26 @@ namespace Avalia.Urdal.API.Controllers
                 _passwordResetServices.SendPasswordSetLink(obj, false);
             }
             obj.Password = "*******";
+
+            //check for employee
+
+            DBRepository<User> usersRepository = new DBRepository<User>(configuration, tenant.DBName);
+            var allUsers = await usersRepository.GetAll();
+            if(allUsers == null || allUsers.Count() == 0)
+            {
+                //then add this user as first employee, so he can login
+                User user = new User();
+                user.UserName = obj.UserName;
+                user.Email = obj.Email;
+                user.Is_Employee = true;
+                user.IsAdmin = true;
+                user.Role_Id = 1;
+                user.Is_Active = true;
+                user.Mobile = obj.Phone;
+                user.Name = obj.Name;
+                await usersRepository.Add(user);
+            }
+
             return obj;
         }
 
