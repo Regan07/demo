@@ -409,8 +409,9 @@ namespace Avalia.Urdal.API.Services
         public async Task<UniMicroCustomerInvoice> SyncInvoice(Invoice invoice)
         {
             var uniInvoice = new UniMicroCustomerInvoice();
-            uniInvoice.InvoiceDate = invoice.Invoice_Date != null ? (DateTime)invoice.Invoice_Date : DateTime.Today;
-            uniInvoice.PaymentDueDate = invoice.Due_Date != null ? (DateTime)invoice.Due_Date : (invoice.Payment_Term != null && invoice.Payment_Term > 0 ? DateTime.Today.AddDays((int)invoice.Payment_Term) : DateTime.Today);
+            // Date should be "yyyy-MM-dd" this format otherwise, tax will saved as zero. don't know the reason
+            uniInvoice.InvoiceDate = invoice.Invoice_Date != null ? invoice.Invoice_Date.Value.ToString("yyyy-MM-dd") : DateTime.Today.ToString("yyyy-MM-dd");
+            uniInvoice.PaymentDueDate = invoice.Due_Date != null ? invoice.Due_Date.Value.ToString("yyyy-MM-dd") : (invoice.Payment_Term != null && invoice.Payment_Term > 0 ? DateTime.Today.AddDays((int)invoice.Payment_Term).ToString("yyyy-MM-dd") : DateTime.Today.ToString("yyyy-MM-dd"));
             uniInvoice.InvoiceNumber = invoice.Number.ToString();
             uniInvoice.OurReference = invoice.OurReferenceName;
             uniInvoice.YourReference = invoice.Your_Reference;
@@ -438,6 +439,14 @@ namespace Avalia.Urdal.API.Services
                 uniMicroProductObj.PriceExVatCurrency = uniMicroProductObj.PriceExVat;
 
                 uniMicroProductObj.VatPercent = (double)(invoiceItem.Vat ?? 0);
+                uniMicroProductObj.VatTypeID = 11; // 
+
+                /*   percent && id
+                    25 % - 11
+                    12 % - 14
+                    15 % - 12
+                    0 % - 15
+                */
 
                 uniMicroProductObj.PriceIncVat = ((uniMicroProductObj.VatPercent / 100) * uniMicroProductObj.PriceExVatCurrency) + uniMicroProductObj.PriceExVatCurrency;
                 uniMicroProductObj.PriceIncVatCurrency = uniMicroProductObj.PriceIncVat;
@@ -446,7 +455,7 @@ namespace Avalia.Urdal.API.Services
 
                 // overall calculation with qty
                 
-                uniMicroProductObj.Discount = (uniMicroProductObj.PriceExVat / uniMicroProductObj.DiscountPercent) * uniMicroProductObj.NumberOfItems;
+                uniMicroProductObj.Discount = uniMicroProductObj.DiscountPercent == 0 ? 0 : (uniMicroProductObj.PriceExVat / uniMicroProductObj.DiscountPercent) * uniMicroProductObj.NumberOfItems;
                 uniMicroProductObj.DiscountCurrency = uniMicroProductObj.Discount;
 
                 uniMicroProductObj.SumTotalExVat = (uniMicroProductObj.NumberOfItems * uniMicroProductObj.PriceExVat) - uniMicroProductObj.Discount;
@@ -467,6 +476,7 @@ namespace Avalia.Urdal.API.Services
                 uniInvoice.Items.Add(uniMicroProductObj);
             }
             string url = $"api/biz/invoices";
+            string obj = JsonConvert.SerializeObject(uniInvoice);
             string response = await MakeAPIRequest("POST", url, uniInvoice);
 
             try

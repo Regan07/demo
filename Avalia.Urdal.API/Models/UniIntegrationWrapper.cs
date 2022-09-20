@@ -208,7 +208,7 @@ namespace Avalia.Urdal.API.Models
 
     public class UniMicroCustomerInvoice
     {
-        public DateTime? PaymentDueDate { get; set; }
+        public string PaymentDueDate { get; set; }
         public int InvoiceType { get; set; }
         public int CreditDays { get; set; }
         public int ID { get; set; }
@@ -229,12 +229,12 @@ namespace Avalia.Urdal.API.Models
         public string ShippingPostalCode { get; set; }
         public double CostPriceAmount { get; set; }
         public int PrintStatus { get; set; }
-        public DateTime CreatedAt { get; set; }
+        public DateTime? CreatedAt { get; set; }
         public DateTime? LastPaymentDate { get; set; }
         public double ContributionMarginAmount { get; set; }
         public bool CreatedFromJournalEntry { get; set; }
         public int? InvoiceReferenceID { get; set; }
-        public DateTime InvoiceDate { get; set; }
+        public string InvoiceDate { get; set; }
         public string InvoiceAddressLine3 { get; set; }
         public bool Credited { get; set; }
         public string OurReference { get; set; }
