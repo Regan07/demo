@@ -439,14 +439,22 @@ namespace Avalia.Urdal.API.Services
                 uniMicroProductObj.PriceExVatCurrency = uniMicroProductObj.PriceExVat;
 
                 uniMicroProductObj.VatPercent = (double)(invoiceItem.Vat ?? 0);
-                uniMicroProductObj.VatTypeID = 11; // 
 
-                /*   percent && id
-                    25 % - 11
-                    12 % - 14
-                    15 % - 12
-                    0 % - 15
-                */
+                switch(uniMicroProductObj.VatPercent)
+                {
+                    case 0:
+                        uniMicroProductObj.VatTypeID = 15;
+                        break;
+                    case 12:
+                        uniMicroProductObj.VatTypeID = 14;
+                        break;
+                    case 15:
+                        uniMicroProductObj.VatTypeID = 12;
+                        break;
+                    case 25:
+                        uniMicroProductObj.VatTypeID = 11;
+                        break;
+                }
 
                 uniMicroProductObj.PriceIncVat = ((uniMicroProductObj.VatPercent / 100) * uniMicroProductObj.PriceExVatCurrency) + uniMicroProductObj.PriceExVatCurrency;
                 uniMicroProductObj.PriceIncVatCurrency = uniMicroProductObj.PriceIncVat;
