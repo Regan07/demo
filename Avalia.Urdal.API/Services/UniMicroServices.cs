@@ -413,6 +413,7 @@ namespace Avalia.Urdal.API.Services
             uniInvoice.PaymentDueDate = invoice.Due_Date != null ? (DateTime)invoice.Due_Date : (invoice.Payment_Term != null && invoice.Payment_Term > 0 ? DateTime.Today.AddDays((int)invoice.Payment_Term) : DateTime.Today);
             uniInvoice.InvoiceNumber = invoice.Number.ToString();
             uniInvoice.OurReference = invoice.OurReferenceName;
+            uniInvoice.YourReference = invoice.Your_Reference;
             uniInvoice.Items = new List<UniMicroCustomerInvoiceItem>();
             var invoiceItems = await _invoiceItemsRepository.GetMultiple(x => x.Invoice_Id == invoice.Id);
             var allProducts = await _productsRepository.GetAll();
