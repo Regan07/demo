@@ -51,7 +51,7 @@ namespace Avalia.Urdal.API.Services
             }
 
             var toTenant = await _tenantsRepository.GetSingle(x => x.Domain == model.ToTenantDomain);
-            if (toTenant != null)
+            if (toTenant == null)
             {
                 throw new Exception("TO Tenant is not found");
             }

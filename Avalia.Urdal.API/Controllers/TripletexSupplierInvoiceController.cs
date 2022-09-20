@@ -35,13 +35,14 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
-        [Route("update_as_imported/{id}")]
-        public async Task<ActionResult<bool>> UpdateSupplierInvoiceAsImported(int id)
+        [Route("update_as_imported/{id}/{order_id}")]
+        public async Task<ActionResult<bool>> UpdateSupplierInvoiceAsImported(int id, int order_id)
         {
             var supplierInvoiceObj = await _commonManipulations.GetById(id);
             if (supplierInvoiceObj != null)
             {
                 supplierInvoiceObj.IsImported = true;
+                supplierInvoiceObj.OrderId = order_id;
                 await _commonManipulations.Update(supplierInvoiceObj);
             }
             return true;
@@ -65,12 +66,14 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<List<TripletexSupplierInvoiceViewModel>>> GetAllProjectSupplierInvoices(
            [FromServices] IDBRepository<Project> projectRepo,
            [FromServices] IDBRepository<Customer> customerRepo,
+           [FromServices] IDBRepository<Order> ordersRepository,
            int projectid)
         {
             var result = new List<TripletexSupplierInvoiceViewModel>();
             if (projectid > 0)
             {
                 var allCustomers = await customerRepo.GetAll();
+                var allOrders = await ordersRepository.GetAll();
                 var supplierInvoices = await _commonManipulations.GetMultiple(x => x.ProjectId == projectid && x.IsDeleted != true);
                 if (supplierInvoices.Count() > 0)
                 {
@@ -79,6 +82,16 @@ namespace Avalia.Urdal.API.Controllers
                     foreach (var invoice in result)
                     {
                         invoice.SupplierName = allCustomers.FirstOrDefault(x => x.Id == invoice.SupplierId)?.Name;
+
+                        if(invoice.OrderId != null && invoice.OrderId != 0)
+                        {
+                            var orderObj = allOrders.FirstOrDefault(x => x.Id == invoice.OrderId);
+                            if(orderObj != null)
+                            {
+                                invoice.OrderNumber = orderObj.Number ?? 0;
+                                invoice.OrderName = orderObj.Name;
+                            }
+                        }
                     }
                 }
             }

@@ -495,6 +495,10 @@ namespace Avalia.Urdal.API.Controllers
 
                 IDBRepository<User> _commonManipulations = new DBRepository<User>(_configuration, dbName);
                 user = await _commonManipulations.GetSingle(x => x.UserName == currentUser.UserName);
+                if(user == null)
+                {
+                    return Unauthorized();
+                }
 
                 systemUser = await _systemUsersRepository.GetSingle(x => x.UserName != null && x.UserName.Trim() == user.UserName.Trim());
                 if (systemUser == null)
