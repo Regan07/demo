@@ -135,7 +135,7 @@ namespace Avalia.Urdal.API.Services
                     Order = 2
                 });
                 // Sale Price Calculation
-                var salePrice = invoices.Sum(x => x.Grand_Total ?? 0);
+                var salePrice = invoices.Sum(x => x.Total_Sum ?? 0);
                 result.Sales_Report.Add(new DashboardChartResult()
                 {
                     Name = "actualSale",
