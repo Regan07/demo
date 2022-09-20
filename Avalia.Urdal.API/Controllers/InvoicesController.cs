@@ -216,13 +216,13 @@ namespace Avalia.Urdal.API.Controllers
 
             return newObj;
         }
-        private void SaveInvoiceAttachments(List<InvoiceAttachments> invoiceAttachments, int Invoice_Id)
+        private async Task SaveInvoiceAttachments(List<InvoiceAttachments> invoiceAttachments, int Invoice_Id)
         {
-            _invoiceAttachmentFileRepository.DeleteMultiple(x => x.Invoice_Id == Invoice_Id);
+            await _invoiceAttachmentFileRepository.DeleteMultiple(x => x.Invoice_Id == Invoice_Id);
             int _position = 0;
             foreach (var item in invoiceAttachments)
             {
-                _invoiceAttachmentFileRepository.Add(new InvoiceAttachmentFile
+                await _invoiceAttachmentFileRepository.Add(new InvoiceAttachmentFile
                 {
                     FileName = item.FileName,
                     FilePath = item.FileId,
@@ -255,13 +255,13 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("invoice_attachments_files")]
-        public ActionResult<bool> InvoiceAttachmentsFiles(InvoiceAttachmentsRequest request)
+        public async Task<ActionResult<bool>> InvoiceAttachmentsFiles(InvoiceAttachmentsRequest request)
         {
             try
             {
                 if (request.InvoiceAttachments != null)
                 {
-                    SaveInvoiceAttachments(request.InvoiceAttachments, request.Invoice_Id);
+                    await SaveInvoiceAttachments(request.InvoiceAttachments, request.Invoice_Id);
                 }
 
                 return true;
