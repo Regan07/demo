@@ -23,13 +23,15 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Order> _orderRepository;
         private readonly IDBRepository<Project> _projectRepository;
         private readonly IDBRepository<OrderOverview> _orderOverviewRepository;
+        private readonly IDBRepository<Invoice> _invoiceRepository;
         public OrderDashboardServices(
             IAuthServices authServices,
             IDBRepository<Hour> hoursRepository,
             IDBRepository<HourAddition> houradditionRepository,
             IDBRepository<OrderOverview> orderOverviewRepository,
             IDBRepository<Project> projectRepository,
-            IDBRepository<Order> orderRepository)
+            IDBRepository<Order> orderRepository,
+            IDBRepository<Invoice> invoiceRepository)
         {
             _orderOverviewRepository = orderOverviewRepository;
             _authServices = authServices;
@@ -37,6 +39,7 @@ namespace Avalia.Urdal.API.Services
             _hoursRepository = hoursRepository;
             _houradditionRepository = houradditionRepository;
             _orderRepository = orderRepository;
+            _invoiceRepository = invoiceRepository;
         }
 
         public async Task<OrderDashboardWidgetChartResult> GetOrderWidgetChartResult(OrderDashboardRequest model)
@@ -107,6 +110,7 @@ namespace Avalia.Urdal.API.Services
             {
                 // order line logics
                 var orderOverviews = await _orderOverviewRepository.GetMultiple(x => orderIds.Contains(x.Order_Id) && x.Is_Excluded != true && x.Is_Excluded_From_Invoice != true);
+                var invoices = await _invoiceRepository.GetMultiple(x => orderIds.Contains(x.Order_Id));
                 if (orderOverviews.Count() > 0)
                 {
                     result.Orderlines_Invoiced = orderOverviews.Where(x => x.Invoice_Id != null).Count();
@@ -131,11 +135,11 @@ namespace Avalia.Urdal.API.Services
                     Order = 2
                 });
                 // Sale Price Calculation
-                var salePrice = orderOverviews.Sum(x => x.Sum_Ex_Vat ?? 0);
+                var salePrice = invoices.Sum(x => x.Grand_Total ?? 0);
                 result.Sales_Report.Add(new DashboardChartResult()
                 {
                     Name = "actualSale",
-                    Value = orderOverviews.Sum(x => x.Sum_Ex_Vat ?? 0),
+                    Value = salePrice,
                     Order = 4
                 });
                 // Earning Price Calculation
