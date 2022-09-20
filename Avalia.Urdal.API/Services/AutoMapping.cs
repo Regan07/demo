@@ -44,6 +44,7 @@ namespace Avalia.Urdal.API.Services
             CreateMap<WarehouseAdjustOrder, WarehouseAdjustOrderViewModel>();
             CreateMap<StockPaginationResult, StockWrapper>();
             CreateMap<SystemConfiguration, SystemConfigViewModel>();
+            CreateMap<AzureStorageSetting, AzureStorageSettingViewModel>();
         }
     }
 }

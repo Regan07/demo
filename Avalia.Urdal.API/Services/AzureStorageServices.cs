@@ -1,5 +1,9 @@
-﻿using Avalia.Urdal.API.Helpers;
+﻿using AutoMapper;
+using Avalia.Urdal.API.Helpers;
+using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.Models;
 using Azure;
 using Azure.Storage.Files.Shares;
 using Azure.Storage.Files.Shares.Models;
@@ -12,59 +16,108 @@ namespace Avalia.Urdal.API.Services
 {
     public class AzureStorageServices : IAzureStorageServices
     {
+        private readonly IDBRepository<AzureStorageSetting> _azureStorageSettingsRepository;
+        private readonly IAuthServices _authServices;
+        private readonly IMapper _mapper;
 
-        public AsyncPageable<ShareFileItem> GetItems()
+        public AzureStorageServices(IDBRepository<AzureStorageSetting> azureStorageSettingsRepository,
+            IAuthServices authServices,
+            IMapper mapper)
         {
-            string connectionString = "DefaultEndpointsProtocol=https;AccountName=stgavaliacrm;AccountKey=995V18eNegdMqpm+8gMHI6cvLwCZApskDgoAf8eM81GIwFRN0kyEMAeG05jut5aHsTe0IkRGDyMm+AStY3gl2g==;EndpointSuffix=core.windows.net";//"UseDevelopmentStorage=true"; //
+            _azureStorageSettingsRepository = azureStorageSettingsRepository;
+            _authServices = authServices;
+            _mapper = mapper;
+        }
 
-            string shareName = "sample-share";
-            string dirName = "sample-dir";
-            string fileName = "Salmosped_Reference.txt";
+        private async Task<AzureStorageSettingViewModel> getSetting()
+        {
+            var azureSetting = await _azureStorageSettingsRepository.GetSingle(x => x.Id != 0);
+            if (azureSetting == null)
+            {
+                throw new Exception("No azure storage settings found!");
+            }
+            var result = _mapper.Map<AzureStorageSettingViewModel>(azureSetting);
+            result.ShareName = getShareName();
+            return result;
+        }
 
-            ShareClient share = new ShareClient(connectionString, shareName);
-            share.CreateIfNotExists();
-            var rootDir = share.GetRootDirectoryClient();
+        private string getShareName()
+        {
+            string domain = _authServices.GetDomain();
+            string shareName = $"{domain}-share";
+            return shareName;
+        }
 
+        public async Task<AsyncPageable<ShareFileItem>> GetItems(string path)
+        {
+            //string connectionString = "DefaultEndpointsProtocol=https;AccountName=stgavaliacrm;AccountKey=995V18eNegdMqpm+8gMHI6cvLwCZApskDgoAf8eM81GIwFRN0kyEMAeG05jut5aHsTe0IkRGDyMm+AStY3gl2g==;EndpointSuffix=core.windows.net";//"UseDevelopmentStorage=true"; //
 
-           // var dir = share.g
+            var setting = await getSetting();
 
-            var items =  rootDir.GetFilesAndDirectoriesAsync();
+            if (string.IsNullOrEmpty(path))
+            {
+                path = string.Empty;
+            }
+
+            ShareDirectoryClient shareDirectoryClient = new ShareDirectoryClient(setting.ConnectionString, setting.ShareName, path);
+            var items = shareDirectoryClient.GetFilesAndDirectoriesAsync();
             return items;
         }
 
-        public async Task<string> UploadFile(string filePath)
+        public async Task<ShareDirectoryClient> CreateFolder(string path, string folderName)
         {
-            string connectionString = "DefaultEndpointsProtocol=https;AccountName=stgavaliacrm;AccountKey=995V18eNegdMqpm+8gMHI6cvLwCZApskDgoAf8eM81GIwFRN0kyEMAeG05jut5aHsTe0IkRGDyMm+AStY3gl2g==;EndpointSuffix=core.windows.net";//"UseDevelopmentStorage=true"; //
+            var setting = await getSetting();
 
-            string shareName = "sample-share";
-            string dirName = "sample-dir";
-            string fileName = "Salmosped_Reference.txt";
+            if(string.IsNullOrEmpty(path))
+            {
+                path = string.Empty;
+            }
 
-            //ShareClient share = new ShareClient(connectionString, shareName);
-            //share.CreateIfNotExists();
+            ShareDirectoryClient shareDirectoryClient = new ShareDirectoryClient(setting.ConnectionString, setting.ShareName, path);
+            shareDirectoryClient.CreateIfNotExists();
+            var newFolder = await shareDirectoryClient.CreateSubdirectoryAsync(folderName);
+            return newFolder.Value;
+        }
 
-            //BlobServiceClient blobServiceClient = new BlobServiceClient(connectionString);
-            //string containerName = "digitool-container";
-            //var container = blobServiceClient.GetBlobContainerClient(containerName);
-            //await container.CreateIfNotExistsAsync();
-            
-            //string fileName = Guid.NewGuid().ToString() + "_" + Path.GetFileName(filePath);
-            //var fileUpload = await container.UploadBlobAsync(fileName, File.OpenRead(filePath));
+        public async Task<string> UploadFile(string destPath, string filePath, Dictionary<string, string> properties)
+        {
+            //string connectionString = "DefaultEndpointsProtocol=https;AccountName=stgavaliacrm;AccountKey=995V18eNegdMqpm+8gMHI6cvLwCZApskDgoAf8eM81GIwFRN0kyEMAeG05jut5aHsTe0IkRGDyMm+AStY3gl2g==;EndpointSuffix=core.windows.net";//"UseDevelopmentStorage=true"; //
+
+            var setting = await getSetting();
+
+
+            ShareDirectoryClient shareDirectoryClient = new ShareDirectoryClient(setting.ConnectionString, setting.ShareName, destPath);
+            shareDirectoryClient.CreateIfNotExists();
+
+            // Get a reference to a file and upload it
+            string fileName = Path.GetFileName(filePath);
+            ShareFileClient file = shareDirectoryClient.GetFileClient(fileName);
+            using (FileStream stream = File.OpenRead(filePath))
+            {
+                file.Create(stream.Length);
+                file.UploadRange(
+                    new HttpRange(0, stream.Length),
+                    stream);
+            }
+            file.SetMetadata(properties);
             return fileName;
         }
 
-        public async Task<string> DownloadFile(string fileBlobName, string originalFileName)
+        public async Task<string> DownloadFile(string destPath, string fileName)
         {
-            string connectionString = "UseDevelopmentStorage=true";
+            var setting = await getSetting();
+            ShareDirectoryClient shareDirectoryClient = new ShareDirectoryClient(setting.ConnectionString, setting.ShareName, destPath);
+            shareDirectoryClient.CreateIfNotExists();
+            ShareFileClient file = shareDirectoryClient.GetFileClient(fileName);
 
-            //BlobServiceClient blobServiceClient = new BlobServiceClient(connectionString);
-            //string containerName = "digitool-container";
-            //var container = blobServiceClient.GetBlobContainerClient(containerName);
-            //await container.CreateIfNotExistsAsync();
-            //var blobClient = container.GetBlobClient(fileBlobName);
-            //var tempPath = Path.Combine(CommonHelper.GetTempFolderPath(), originalFileName);
-            //await blobClient.DownloadToAsync(tempPath);
-            return String.Empty;
+            string localFilePath = Path.Combine(CommonHelper.GetTempFolderPath(), fileName);
+            // Download the file
+            ShareFileDownloadInfo download = file.Download();
+            using (FileStream stream = File.OpenWrite(localFilePath))
+            {
+                download.Content.CopyTo(stream);
+            }
+            return localFilePath;
         }
     }
 }

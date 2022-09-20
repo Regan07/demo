@@ -33,4 +33,9 @@ namespace Avalia.Urdal.API.Models
         public int Equipment_Id { get; set; }
         public IEnumerable<AzureFolderItem> Items { get; set; }
     }
+
+    public class AzureStorageSettingViewModel : AzureStorageSetting
+    {
+        public string ShareName { get; set; }
+    }
 }
