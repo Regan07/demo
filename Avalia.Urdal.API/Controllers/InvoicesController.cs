@@ -709,7 +709,7 @@ namespace Avalia.Urdal.API.Controllers
                     }
 
 
-                    var deleted = _dBRepository.Delete(obj);
+                    var deleted = await _dBRepository.Delete(obj);
                     await _invoiceItemRepository.DeleteMultiple(x => x.Invoice_Id == obj.Id);
 
                     // _powerOfficeServices.DeleteInvoice(obj);

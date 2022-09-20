@@ -81,7 +81,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("bulk_save/{id}")]
-        public ActionResult<bool> BulkUpdate(int id, [FromBody] List<EquipmentPart> list)
+        public async Task<ActionResult<bool>> BulkUpdate(int id, [FromBody] List<EquipmentPart> list)
         {
             if (list != null)
             {
@@ -92,11 +92,11 @@ namespace Avalia.Urdal.API.Controllers
                         list[i].EquipmentId = id;
                         if (list[i].Id != 0)
                         {
-                            _commonManipulations.Update(list[i]);
+                            await _commonManipulations.Update(list[i]);
                         }
                         else
                         {
-                            _commonManipulations.Add(list[i]);
+                            await _commonManipulations.Add(list[i]);
                         }
                     }
                 }
