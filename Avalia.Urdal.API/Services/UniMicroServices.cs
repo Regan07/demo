@@ -30,6 +30,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<ProductUnit> _productUnitsRepository;
         private readonly IDBRepository<Invoice> _invoicesRepository;
         private readonly IDBRepository<Order> _orderRepository;
+        private readonly IDBRepository<OrderOverview> _orderOverviewRepository;
         private readonly IDBRepository<InvoiceItem> _invoiceItemsRepository;
         private readonly IDBRepository<Product> _productsRepository;
         private readonly string _uniMicroDateFormat = "yyyy-MM-dd";
@@ -43,6 +44,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Contact> contactRepository,
             IDBRepository<User> userRepository,
             IDBRepository<ProductUnit> productUnitsRepository,
+            IDBRepository<OrderOverview> orderOverviewRepository,
             IDBRepository<Invoice> invoicesRepository,
             IDBRepository<Order> orderRepository,
             IDBRepository<InvoiceItem> invoiceItemsRepository,
@@ -55,6 +57,7 @@ namespace Avalia.Urdal.API.Services
             _customerRepository = customerRepository;
             _userRepository = userRepository;
             _contactRepository = contactRepository;
+            _orderOverviewRepository = orderOverviewRepository;
             _productUnitsRepository = productUnitsRepository;
             _invoicesRepository = invoicesRepository;
             _orderRepository = orderRepository;
@@ -448,6 +451,7 @@ namespace Avalia.Urdal.API.Services
             uniInvoice.StatusCode = 10001; // for test w/o this value, it gives error
             uniInvoice.CurrencyExchangeRate = 1; // for test w/o this value, it gives error
 
+            var overViewItems = await _orderOverviewRepository.GetMultiple(x => x.Invoice_Id == invoice.Id);
 
             foreach (var invoiceItem in invoiceItems)
             {
@@ -467,8 +471,18 @@ namespace Avalia.Urdal.API.Services
                 }
                 uniMicroProductObj.NumberOfItems = (double)(invoiceItem.Qty ?? 0);
 
+                uniMicroProductObj.PriceExVat = (double)(invoiceItem.Base_Price ?? 0);
+                var overViewObj = overViewItems.FirstOrDefault(x => x.Invoice_Item_Id == invoiceItem.Id);
 
-                uniMicroProductObj.PriceExVat = (double)(invoiceItem.Sum_Ex_Vat ?? 0);
+                // need to check, is that calculated before or after discount calculation
+                if(overViewObj != null)
+                {
+                    if (overViewObj.Earning_Percentage != null && overViewObj.Earning_Percentage > 0)
+                    {
+                        uniMicroProductObj.PriceExVat = uniMicroProductObj.PriceExVat + ((uniMicroProductObj.PriceExVat * (double)(overViewObj.Earning_Percentage ?? 0)) / 100);
+                    }
+                }
+
                 uniMicroProductObj.PriceExVatCurrency = uniMicroProductObj.PriceExVat;
 
                 uniMicroProductObj.VatPercent = (double)(invoiceItem.Vat ?? 0);
