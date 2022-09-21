@@ -25,6 +25,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<UniMicroConfiguration> _uniMicroConfigRepository;
         private readonly IDBRepository<CustomerAddress> _customerAddressRepository;
         private readonly IDBRepository<Contact> _contactRepository;
+        private readonly IDBRepository<Customer> _customerRepository;
         private readonly IDBRepository<ProductUnit> _productUnitsRepository;
         private readonly IDBRepository<Invoice> _invoicesRepository;
         private readonly IDBRepository<Order> _orderRepository;
@@ -37,6 +38,7 @@ namespace Avalia.Urdal.API.Services
             IUniMicroAPIConfiguration uniMicroAPIConfiguration,
             IDBRepository<UniMicroConfiguration> uniMicroConfigRepository,
             IDBRepository<CustomerAddress> customerAddressRepository,
+            IDBRepository<Customer> customerRepository,
             IDBRepository<Contact> contactRepository,
             IDBRepository<ProductUnit> productUnitsRepository,
             IDBRepository<Invoice> invoicesRepository,
@@ -48,6 +50,7 @@ namespace Avalia.Urdal.API.Services
             _uniMicroAPIConfiguration = uniMicroAPIConfiguration;
             _uniMicroConfigRepository = uniMicroConfigRepository;
             _customerAddressRepository = customerAddressRepository;
+            _customerRepository = customerRepository;
             _contactRepository = contactRepository;
             _productUnitsRepository = productUnitsRepository;
             _invoicesRepository = invoicesRepository;
@@ -410,11 +413,21 @@ namespace Avalia.Urdal.API.Services
         {
             var uniInvoice = new UniMicroCustomerInvoice();
             // Date should be "yyyy-MM-dd" this format otherwise, tax will saved as zero. don't know the reason
-            uniInvoice.InvoiceDate = invoice.Invoice_Date != null ? invoice.Invoice_Date.Value.ToString("yyyy-MM-dd") : DateTime.Today.ToString("yyyy-MM-dd");
-            uniInvoice.PaymentDueDate = invoice.Due_Date != null ? invoice.Due_Date.Value.ToString("yyyy-MM-dd") : (invoice.Payment_Term != null && invoice.Payment_Term > 0 ? DateTime.Today.AddDays((int)invoice.Payment_Term).ToString("yyyy-MM-dd") : DateTime.Today.ToString("yyyy-MM-dd"));
+            uniInvoice.InvoiceDate = invoice.Invoice_Date != null ? invoice.Invoice_Date.Value.ToString(_uniMicroDateFormat) : DateTime.Today.ToString(_uniMicroDateFormat);
+            uniInvoice.PaymentDueDate = invoice.Due_Date != null ? invoice.Due_Date.Value.ToString(_uniMicroDateFormat) : (invoice.Payment_Term != null && invoice.Payment_Term > 0 ? DateTime.Today.AddDays((int)invoice.Payment_Term).ToString(_uniMicroDateFormat) : DateTime.Today.ToString(_uniMicroDateFormat));
             uniInvoice.InvoiceNumber = invoice.Number.ToString();
             uniInvoice.OurReference = invoice.OurReferenceName;
             uniInvoice.YourReference = invoice.Your_Reference;
+
+            if (invoice.Customer_Id > 0)
+            {
+                var customerObj = await _customerRepository.GetSingle(x => x.Id == invoice.Customer_Id);
+                if (customerObj != null && customerObj.UniMicro_Id > 0)
+                {
+                    uniInvoice.CustomerID = customerObj.UniMicro_Id;
+                }
+            }
+
             uniInvoice.Items = new List<UniMicroCustomerInvoiceItem>();
             var invoiceItems = await _invoiceItemsRepository.GetMultiple(x => x.Invoice_Id == invoice.Id);
             var allProducts = await _productsRepository.GetAll();
