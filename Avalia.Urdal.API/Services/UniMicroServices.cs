@@ -428,12 +428,20 @@ namespace Avalia.Urdal.API.Services
             {
                 var productObj = allProducts.FirstOrDefault(x => x.Id == invoiceItem.Product_Id);
                 var uniMicroProductObj = new UniMicroCustomerInvoiceItem();
-                uniMicroProductObj.ProductID = productObj.UniMicro_Id;
-                uniMicroProductObj.ItemText = productObj.Name;
+                uniMicroProductObj.ItemText = invoiceItem.Description;
+                uniMicroProductObj.Unit = "EA"; // for test
+                if (productObj != null)
+                {
+                    uniMicroProductObj.ProductID = productObj.UniMicro_Id;
+                    uniMicroProductObj.ItemText = productObj.Name;
+                    var unitObj = allUnits.FirstOrDefault(x => x.Id == productObj.UnitId);
+                    if (unitObj != null)
+                    {
+                        uniMicroProductObj.Unit = unitObj.Name;
+                    }
+                }
                 uniMicroProductObj.NumberOfItems = (double)(invoiceItem.Qty ?? 0);
 
-                var unitObj = allUnits.FirstOrDefault(x => x.Id == productObj.UnitId);
-                uniMicroProductObj.Unit = unitObj != null ? unitObj.Name : "EA"; // EA - for temp
 
                 uniMicroProductObj.PriceExVat = (double)(invoiceItem.Sum_Ex_Vat ?? 0);
                 uniMicroProductObj.PriceExVatCurrency = uniMicroProductObj.PriceExVat;
