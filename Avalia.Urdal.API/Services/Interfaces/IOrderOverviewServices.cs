@@ -15,7 +15,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<bool> UpdateOverViewItems(int orderId, int equipmentId, bool isFromEquipmentRental);
         void AddOrUpdateFromDrainFill(DrainFill orderProduct, string userInitial, int sysNr, string equipmentNumber, int orderId);
         void AdddOrUpdateFromHour(List<Hour> hours);
-        void AddFromInvoiceItems(List<InvoiceItem> invoiceItems);
+        void AddFromInvoiceItems(Invoice invoiceObj, List<InvoiceItem> invoiceItems);
         //void SetOrderIndex(List<OrderOverview> orderOverviews);
         void  SetOrderIndexForNewRows(OrderOverview orderOverview);
 

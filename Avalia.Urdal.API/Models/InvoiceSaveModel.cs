@@ -29,4 +29,10 @@ namespace Avalia.Urdal.API.Models
         public string Domain { get; set; }
         public string FileName { get; set; }
     }
+
+    public class InvoiceAndInvoiceItems
+    {
+        public Invoice Invoice { get; set; }
+        public IEnumerable<InvoiceItem> InvoiceItems { get; set; }
+    }
 }

@@ -253,7 +253,7 @@ namespace Avalia.Urdal.API.Services
                             InvoiceItem invoiceItem = new InvoiceItem();
                             invoiceItem.Is_Akonto = item.Is_Akonto;
                             invoiceItem.Invoice_Id = invoice.Id;
-                            invoiceItem.Qty = item.Qty;
+                            invoiceItem.Qty = item.Qty * -1;
                             invoiceItem.Entered_Qty = invoiceItem.Qty;
                             invoiceItem.Description = item.Description;
                             invoiceItem.Number = item.Number;
@@ -340,10 +340,17 @@ namespace Avalia.Urdal.API.Services
 
                         if (item.Product_Id != null && item.Product_Id != 0)
                         {
-                            var productObj = allProducts.FirstOrDefault(x => x.Id == item.Product_Id);
-                            if (productObj != null)
+                            if (item.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT)
                             {
-                                invoiceItem.ProductNumber = productObj.Number;
+                                var productObj = allProducts.FirstOrDefault(x => x.Id == item.Product_Id);
+                                if (productObj != null)
+                                {
+                                    invoiceItem.ProductNumber = productObj.Number;
+                                }
+                            }
+                            else
+                            {
+                                invoiceItem.Product_Id = null;//need to make this null for other type of entries than product since it is making conflicts with product id
                             }
                         }
 
@@ -874,7 +881,7 @@ namespace Avalia.Urdal.API.Services
                             worksheet.Cells[$"A{row}"].Value = invoice.Number;
                             worksheet.Cells[$"B{row}"].Value = invoice.CustomerName;
                             worksheet.Cells[$"C{row}"].Value = invoice.OrderCustomerName;
-                            worksheet.Cells[$"D{row}"].Value =  invoice.Type == 1 ? "Faktura" : invoice.Type == 2 ? "Kreditnota" : string.Empty; // invoice.P;
+                            worksheet.Cells[$"D{row}"].Value = invoice.Type == 1 ? "Faktura" : invoice.Type == 2 ? "Kreditnota" : string.Empty; // invoice.P;
                             string orderNumber = string.Empty;
                             var orderObj = allOrders.FirstOrDefault(x => x.Id == invoice.Order_Id);
                             if (orderObj != null)
@@ -887,7 +894,7 @@ namespace Avalia.Urdal.API.Services
                             worksheet.Cells[$"H{row}"].Value = invoice.Total_Sum == null ? string.Empty : CommonHelper.FormatNumberToNorwegianFormat((double)invoice.Total_Sum);
                             worksheet.Cells[$"I{row}"].Value = invoice.DG_Percentage == null ? string.Empty : CommonHelper.FormatNumberToNorwegianFormat((double)invoice.DG_Percentage);
                             string completionType = string.Empty;
-                            switch(invoice.Completion_Type)
+                            switch (invoice.Completion_Type)
                             {
                                 case 1:
                                     completionType = "Utkast";
