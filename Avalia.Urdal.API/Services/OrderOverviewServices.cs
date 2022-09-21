@@ -981,14 +981,12 @@ namespace Avalia.Urdal.API.Services
                 //SetOrderIndex(orderOverviews);
  
             }
-
         }
 
-        public async void AddFromInvoiceItems(List<InvoiceItem> invoiceItems)
+        public async void AddFromInvoiceItems(Invoice invoiceObj, List<InvoiceItem> invoiceItems)
         {
             if (invoiceItems != null && invoiceItems.Count > 0)
             {
-                var invoiceObj = await _invoicesRepository.GetById(invoiceItems.FirstOrDefault().Invoice_Id);
                 if (invoiceObj != null && invoiceObj.Type == Constants.INVOICE_TYPE_INVOICE
                     && invoiceObj.Is_Akonto != null && (bool)invoiceObj.Is_Akonto)
                 {

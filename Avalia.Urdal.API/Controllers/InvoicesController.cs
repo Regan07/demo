@@ -212,10 +212,10 @@ namespace Avalia.Urdal.API.Controllers
                 }
             }
 
-            newObj = await _syncForIntegrations.SyncInvoice(newObj);
 
             return newObj;
         }
+
         private async Task SaveInvoiceAttachments(List<InvoiceAttachments> invoiceAttachments, int Invoice_Id)
         {
             await _invoiceAttachmentFileRepository.DeleteMultiple(x => x.Invoice_Id == Invoice_Id);
@@ -363,20 +363,18 @@ namespace Avalia.Urdal.API.Controllers
                 }
 
                 // sync the journal to PowerOffice when the invoice is completed!
-                if (newObj.Status == Constants.INVOICE_STATUS_COMPLETED && !string.IsNullOrEmpty(fileName))
-                {
-                    string tempDir = CommonHelper.GetTempFolderPath();
-                    string filePath = tempDir + fileName;
-                    if (!System.IO.File.Exists(filePath))
-                    {
-                        return Content("File not exists!");
-                    }
-                    byte[] bytes = System.IO.File.ReadAllBytes(filePath);
-                    string base64Content = Convert.ToBase64String(bytes);
-                    // powerOfficeServices.AddJournal(newObj, base64Content);
-                }
-
-                newObj = await _syncForIntegrations.SyncInvoice(newObj);
+                //if (newObj.Status == Constants.INVOICE_STATUS_COMPLETED && !string.IsNullOrEmpty(fileName))
+                //{
+                //    string tempDir = CommonHelper.GetTempFolderPath();
+                //    string filePath = tempDir + fileName;
+                //    if (!System.IO.File.Exists(filePath))
+                //    {
+                //        return Content("File not exists!");
+                //    }
+                //    byte[] bytes = System.IO.File.ReadAllBytes(filePath);
+                //    string base64Content = Convert.ToBase64String(bytes);
+                //    // powerOfficeServices.AddJournal(newObj, base64Content);
+                //}
                 return newObj;
             }
             else
