@@ -209,7 +209,7 @@ namespace Avalia.Urdal.API.Services
                         )
                     ) : null,
                     //AddAttachments
-                    AddAttachments(invoiceParams.InvoiceAttachments, getInvoice.InvoiceEHF.Ref_Invoice_Number),
+                    await AddAttachments(invoiceParams.InvoiceAttachments, getInvoice.InvoiceEHF.Ref_Invoice_Number),
 
                     //ProjectReference
                     projectNumber != 0 ?
