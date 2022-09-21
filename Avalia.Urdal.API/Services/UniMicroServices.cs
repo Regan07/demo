@@ -539,7 +539,7 @@ namespace Avalia.Urdal.API.Services
                 var uniInvoiceObj = JsonConvert.DeserializeObject<UniMicroCustomerInvoice>(response);
                 if (uniInvoiceObj != null && uniInvoiceObj.ID > 0)
                 {
-                    // invoice.UniMicro_Id = uniInvoiceObj.ID;
+                    invoice.UniMicro_Id = uniInvoiceObj.ID;
                     invoice = await _invoicesRepository.Update(invoice);
                 }
                 return uniInvoiceObj;
