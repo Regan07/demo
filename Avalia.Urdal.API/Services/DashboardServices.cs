@@ -111,6 +111,7 @@ namespace Avalia.Urdal.API.Services
                 dashboardWidetResult.ThisYearSale = result.Where(c => c.RecordType == 1).FirstOrDefault().TotalValue;
                 dashboardWidetResult.ThisMonthSale = result.Where(c => c.RecordType == 2).FirstOrDefault().TotalValue;
                 dashboardWidetResult.TotalOfferValue = result.Where(c => c.RecordType == 3).FirstOrDefault().TotalValue;
+                dashboardWidetResult.TotalAcceptedOfferValue = result.Where(c => c.RecordType == 4).FirstOrDefault().TotalValue;
             }
             return dashboardWidetResult;
         }
