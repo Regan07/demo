@@ -94,8 +94,6 @@ namespace Avalia.Urdal.DAL.AllChartsDAL
         }
         public List<DashboardSaleModel> GetDashboardSaleData()
         {
-
-            //TODO : After test, following query will convert in proc
             string query = @"
 
                     SELECT 	ISNULL(SUM(Grand_Total), 0) AS TotalValue,
@@ -108,11 +106,17 @@ namespace Avalia.Urdal.DAL.AllChartsDAL
                         WHERE 
 		                    MONTH(inv.CreatedOn) = MONTH(GETDATE()) AND YEAR(inv.CreatedOn) = Year(GETDATE()) UNION ALL
                 
-                    SELECT  ISNULL(SUM(Price), 0) AS TotalValue,
+                    SELECT  ISNULL(SUM(Sum_Ex_Vat), 0) AS TotalValue,
 	                    3 AS RecordType FROM  [OfferOrderOverview] AS inv
 		                    WHERE 
 			                    Offer_Id in (SELECT Id FROM Offer 
-				                    WHERE MONTH(Offer.StartDate) = MONTH(GETDATE()) AND YEAR(Offer.StartDate) = Year(GETDATE()))";
+				                    WHERE MONTH(Offer.StartDate) = MONTH(GETDATE()) AND YEAR(Offer.StartDate) = Year(GETDATE()) AND Offer.Status != 5)
+                    
+                    SELECT  ISNULL(SUM(Sum_Ex_Vat), 0) AS TotalValue,
+	                    4 AS RecordType FROM  [OfferOrderOverview] AS inv
+		                    WHERE 
+			                    Offer_Id in (SELECT Id FROM Offer 
+				                    WHERE MONTH(Offer.StartDate) = MONTH(GETDATE()) AND YEAR(Offer.StartDate) = Year(GETDATE()) AND Offer.Status = 4)";
 
             DynamicParameters parameters = new DynamicParameters();
 
