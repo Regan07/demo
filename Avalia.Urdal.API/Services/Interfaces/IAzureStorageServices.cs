@@ -1,13 +1,14 @@
 ﻿using Azure;
 using Azure.Storage.Files.Shares.Models;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Services.Interfaces
 {
     public interface IAzureStorageServices
     {
-        AsyncPageable<ShareFileItem> GetItems();
-        Task<string> UploadFile(string filePath);
+        Task<AsyncPageable<ShareFileItem>> GetItems(string path);
+        Task<string> UploadFile(string destPath, string filePath, Dictionary<string, string> properties);
         Task<string> DownloadFile(string fileBlobName, string originalFileName);
     }
 }

@@ -68,9 +68,9 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("get_folderitems")]
-        public ActionResult<AsyncPageable<ShareFileItem>> GetFolderItems()
+        public async Task<ActionResult<AsyncPageable<ShareFileItem>>> GetFolderItems()
         {
-            return _azureStorageServices.GetItems();
+            return await _azureStorageServices.GetItems(string.Empty);
         }
 
         [HttpGet]
@@ -227,7 +227,7 @@ namespace Avalia.Urdal.API.Controllers
                             await file.CopyToAsync(stream);
                         }
 
-                        var blobFileName = await _azureStorageServices.UploadFile(fullPath);
+                        var blobFileName = await _azureStorageServices.UploadFile(string.Empty, fullPath, null);
                         AzureFolderItem azureFolderItem = new AzureFolderItem();
                         azureFolderItem.ParentId = current_folder_id;
                         azureFolderItem.BlobName = blobFileName;
