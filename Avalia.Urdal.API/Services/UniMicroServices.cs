@@ -26,6 +26,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<CustomerAddress> _customerAddressRepository;
         private readonly IDBRepository<Contact> _contactRepository;
         private readonly IDBRepository<Customer> _customerRepository;
+        private readonly IDBRepository<User> _userRepository;
         private readonly IDBRepository<ProductUnit> _productUnitsRepository;
         private readonly IDBRepository<Invoice> _invoicesRepository;
         private readonly IDBRepository<Order> _orderRepository;
@@ -40,6 +41,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<CustomerAddress> customerAddressRepository,
             IDBRepository<Customer> customerRepository,
             IDBRepository<Contact> contactRepository,
+            IDBRepository<User> userRepository,
             IDBRepository<ProductUnit> productUnitsRepository,
             IDBRepository<Invoice> invoicesRepository,
             IDBRepository<Order> orderRepository,
@@ -51,6 +53,7 @@ namespace Avalia.Urdal.API.Services
             _uniMicroConfigRepository = uniMicroConfigRepository;
             _customerAddressRepository = customerAddressRepository;
             _customerRepository = customerRepository;
+            _userRepository = userRepository;
             _contactRepository = contactRepository;
             _productUnitsRepository = productUnitsRepository;
             _invoicesRepository = invoicesRepository;
@@ -416,10 +419,19 @@ namespace Avalia.Urdal.API.Services
             uniInvoice.InvoiceDate = invoice.Invoice_Date != null ? invoice.Invoice_Date.Value.ToString(_uniMicroDateFormat) : DateTime.Today.ToString(_uniMicroDateFormat);
             uniInvoice.PaymentDueDate = invoice.Due_Date != null ? invoice.Due_Date.Value.ToString(_uniMicroDateFormat) : (invoice.Payment_Term != null && invoice.Payment_Term > 0 ? DateTime.Today.AddDays((int)invoice.Payment_Term).ToString(_uniMicroDateFormat) : DateTime.Today.ToString(_uniMicroDateFormat));
             uniInvoice.InvoiceNumber = invoice.Number.ToString();
-            uniInvoice.OurReference = invoice.OurReferenceName;
             uniInvoice.YourReference = invoice.Your_Reference;
+            uniInvoice.Comment = invoice.Comments;
 
-            if (invoice.Customer_Id > 0)
+            if (invoice.Our_Reference != null && invoice.Our_Reference > 0)
+            {
+                var ourReferenceObj = await _userRepository.GetSingle(x => x.Id == invoice.Our_Reference);
+                if (ourReferenceObj != null)
+                {
+                    uniInvoice.OurReference = ourReferenceObj.Name;
+                }
+            } 
+
+            if (invoice.Customer_Id != null && invoice.Customer_Id > 0)
             {
                 var customerObj = await _customerRepository.GetSingle(x => x.Id == invoice.Customer_Id);
                 if (customerObj != null && customerObj.UniMicro_Id > 0)
@@ -513,7 +525,7 @@ namespace Avalia.Urdal.API.Services
                 var uniInvoiceObj = JsonConvert.DeserializeObject<UniMicroCustomerInvoice>(response);
                 if (uniInvoiceObj != null && uniInvoiceObj.ID > 0)
                 {
-                    invoice.UniMicro_Id = uniInvoiceObj.ID;
+                    // invoice.UniMicro_Id = uniInvoiceObj.ID;
                     invoice = await _invoicesRepository.Update(invoice);
                 }
                 return uniInvoiceObj;
