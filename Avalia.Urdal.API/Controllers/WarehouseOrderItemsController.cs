@@ -84,7 +84,7 @@ namespace Avalia.Urdal.API.Controllers
             var allReceivedOrderItemsEnumList = await _receivedOrderManipulations.GetAll();
             var allReceivedOrderItems = allReceivedOrderItemsEnumList.ToList();
             var receivedItems = await _receivedOrderManipulations.GetMultiple(x => orderItemIds.Contains(x.OrderItemId));
-            var purchasedItems = purchaseOrdersRepo.GetMultiple(x => orderItemIds.Contains(x.OrderItemId));
+            var purchasedItems = await purchaseOrdersRepo.GetMultiple(x => orderItemIds.Contains(x.OrderItemId));
             var allAdjustedItems = await _adjustOrderManipulations.GetAll();
             var pickedItems = allAdjustedItems.Where(x => orderItemIds.Contains(x.OrderItemId));
             var allStocks = await _stockManipulations.GetMultiple(x => productIds.Contains(x.ProductId));
@@ -527,7 +527,7 @@ namespace Avalia.Urdal.API.Controllers
             int product_id)
         {
             List<ReceivedOrderWrapper> listOfBatches = new List<ReceivedOrderWrapper>();
-            var allOrderMaterials = _orderMaterialsRepository.GetMultiple(x => !string.IsNullOrEmpty(x.BatchNumber) && x.Product_Id == product_id);
+            var allOrderMaterials = await _orderMaterialsRepository.GetMultiple(x => !string.IsNullOrEmpty(x.BatchNumber) && x.Product_Id == product_id);
             var getBatchNumbers = await _receivedOrderManipulations.GetMultiple(x => !string.IsNullOrEmpty(x.BatchNumber) && x.ProductId == product_id);
 
             var groupedByBatchNumberList = getBatchNumbers.GroupBy(x => x.BatchNumber);

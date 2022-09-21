@@ -528,7 +528,7 @@ namespace Avalia.Urdal.API.Services
                     break;
                 case 15: //Internal Equipment
                     {
-                        var obj = _internalEquipmentRepository.GetById(recordId);
+                        var obj = await _internalEquipmentRepository.GetById(recordId);
                         if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
                     }
                     break;

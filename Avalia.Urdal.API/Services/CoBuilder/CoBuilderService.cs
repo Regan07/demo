@@ -54,7 +54,8 @@ namespace Avalia.Urdal.API.Services.CoBuilder
             try
             {
                 string coBuilder_ProductNumber = string.Empty;
-                string CoBuilder_GTIN = _productRepository.GetSingle(x => x.Number == productNumber).Result.CoBuilder_GTIN ?? "";
+                var productObj = await _productRepository.GetSingle(x => x.Number == productNumber);
+                string CoBuilder_GTIN = productObj.CoBuilder_GTIN ?? "";
                 if (!string.IsNullOrEmpty(CoBuilder_GTIN))
                 {
                     string token = await _coBuilderTokenService.GetTokenAsync(_cobuilderAPIConfiguration);

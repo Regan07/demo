@@ -103,9 +103,9 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("having_incomplete_sheet/{id}")]
-        public ActionResult<bool> HavingInCompleteSheet(int id)
+        public async Task<ActionResult<bool>> HavingInCompleteSheet(int id)
         {
-            var obj = _commonManipulations.GetSingle(x => x.WarehouseId == id && x.Status.Equals(Constants.CCSHEET_STATE_ON_GOING));
+            var obj = await _commonManipulations.GetSingle(x => x.WarehouseId == id && x.Status.Equals(Constants.CCSHEET_STATE_ON_GOING));
             if (obj != null)
             {
                 return true;
