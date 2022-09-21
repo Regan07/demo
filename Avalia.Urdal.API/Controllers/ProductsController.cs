@@ -386,11 +386,12 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<IEnumerable<ProductSearchModel>> SearchForProduct(
             [FromServices] IDBProcedureRepository dBProcedureRepository,
             int productId,
-            string term, bool excludeopenstructure = false)
+            string term, int product_id, bool excludeopenstructure = false)
         {
             DynamicParameters parameters = new DynamicParameters();
             parameters.Add("@id", productId);
             parameters.Add("@term", term);
+            parameters.Add("@productId", product_id);
             IEnumerable<ProductSearchModel> productSearchModels = new List<ProductSearchModel>();
             productSearchModels = await dBProcedureRepository.SearchForProduct(parameters);
             if (excludeopenstructure)
