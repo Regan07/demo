@@ -34,6 +34,7 @@ namespace Avalia.Urdal.API.Models
         public decimal ThisMonthSale { get; set; }
         public decimal ThisYearSale { get; set; }
         public decimal TotalOfferValue { get; set; }
+        public decimal TotalAcceptedOfferValue { get; set; }
     }
 
     public class BarChart

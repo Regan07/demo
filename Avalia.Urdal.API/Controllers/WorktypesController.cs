@@ -77,7 +77,7 @@ namespace Avalia.Urdal.API.Controllers
                 }
                 obj = await _syncForIntegrations.AddUpdateWorkType_As_ProductInPO(obj);
                 var newObj = await _commonManipulations.Add(obj);
-                UpdateDefaultListItem(newObj);
+                await UpdateDefaultListItem(newObj);
                 return newObj;
             }
             catch (Exception ex)
@@ -97,7 +97,7 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     throw new Exception("Arbeidstype med samme nummer eksisterer allerede!");
                 }
-                var existingObj = _commonManipulations.GetById(id);
+                var existingObj = await _commonManipulations.GetById(id);
                 if (obj != null)
                 {
                     obj.Id = existingObj.Id;
@@ -105,7 +105,7 @@ namespace Avalia.Urdal.API.Controllers
 
                     newObj = await _syncForIntegrations.AddUpdateWorkType_As_ProductInPO(newObj);
 
-                    UpdateDefaultListItem(newObj);
+                    await UpdateDefaultListItem(newObj);
                     return newObj;
                 }
                 else
@@ -152,7 +152,7 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
-        private async void UpdateDefaultListItem(WorkType obj)
+        private async Task UpdateDefaultListItem(WorkType obj)
         {
             if (obj.IsDefault != null && (bool)obj.IsDefault)
             {

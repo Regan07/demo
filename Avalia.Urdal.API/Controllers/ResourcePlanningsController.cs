@@ -516,7 +516,7 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             //check for same event 
-            var sameEventInDifferentDate = _dBRepository.GetSingle(x => x.Id != model.Id && x.OrderId == model.OrderId && x.DateOn.Date == model.DateOn.Date && x.EmployeeId == model.EmployeeId);
+            var sameEventInDifferentDate = await _dBRepository.GetSingle(x => x.Id != model.Id && x.OrderId == model.OrderId && x.DateOn.Date == model.DateOn.Date && x.EmployeeId == model.EmployeeId);
             if (sameEventInDifferentDate != null)
             {
                 result.StatusCode = 103;//same event already exists!
