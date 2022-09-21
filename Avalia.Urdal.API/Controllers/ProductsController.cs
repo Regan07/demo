@@ -390,6 +390,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             DynamicParameters parameters = new DynamicParameters();
             parameters.Add("@id", productId);
+            if (productId > 0) term = term ?? string.Empty;
             parameters.Add("@term", term);
             IEnumerable<ProductSearchModel> productSearchModels = new List<ProductSearchModel>();
             productSearchModels = await dBProcedureRepository.SearchForProduct(parameters);
