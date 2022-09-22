@@ -286,51 +286,9 @@ namespace Avalia.Urdal.API.Controllers
             start = paginationRequest.page;
             length = paginationRequest.rowsPerPage;
 
-            if (!string.IsNullOrEmpty(paginationRequest.search))
-            {
-                searchTerm = paginationRequest.search;
-            }
-
-            DynamicParameters parameters = new DynamicParameters();
-            parameters.Add("@customerid", paginationRequest.CustomerId);
-            string responsible = string.Empty;
-            if (paginationRequest.ResponsibleId != null && paginationRequest.ResponsibleId.Count > 0)
-            {
-                responsible = string.Join(",", paginationRequest.ResponsibleId);
-            }
-            parameters.Add("@responsibleid", responsible);
-            parameters.Add("@projectleadid", paginationRequest.ProjectLeadId);
-            parameters.Add("@typeid", paginationRequest.TypeId);
-            parameters.Add("@search", searchTerm);
-
-            //restrict controlled & invoiced status orders to technician
-            //var userObj = _usersRepository.GetById(userId);
-            if (paginationRequest.Status == null || paginationRequest.Status.Count == 0)
-            {
-                if (paginationRequest.Status == null)
-                {
-                    paginationRequest.Status = new List<int>();
-                }
-                paginationRequest.Status.Add(Constants.CUSTOMER_ORDER_STATE_TO_BE_ASSIGNED);
-                paginationRequest.Status.Add(Constants.CUSTOMER_ORDER_STATE_ONGOING);
-                //paginationRequest.Status.Add(Constants.CUSTOMER_ORDER_STATE_COMPLETED);
-            }
-
-            string status = string.Empty;
-            if (paginationRequest.Status != null && paginationRequest.Status.Count > 0)
-            {
-                status = string.Join(",", paginationRequest.Status.Select(x => x.ToString()));
-            }
-            parameters.Add("@status", status);
-
-            parameters.Add("@user_id", userId);
-
-            PaginationResponse<OrderPaginationModel> orderPaginationResult = new PaginationResponse<OrderPaginationModel>();
-            orderPaginationResult.total = await dBProcedureRepository.GetOrdersPaginationCountForPwa(parameters);
-
             if (length <= 0)
             {
-                length = orderPaginationResult.total;
+                length = Int32.MaxValue;
             }
 
             if (length == 0)
@@ -344,26 +302,63 @@ namespace Avalia.Urdal.API.Controllers
                 offset = 0;
             }
 
+            if (!string.IsNullOrEmpty(paginationRequest.search))
+            {
+                searchTerm = paginationRequest.search;
+            }
+
+            string responsible = string.Empty;
+            if (paginationRequest.ResponsibleId != null && paginationRequest.ResponsibleId.Count > 0)
+            {
+                responsible = string.Join(",", paginationRequest.ResponsibleId);
+            }
+
+            string status = string.Empty;
+            if (paginationRequest.Status == null || paginationRequest.Status.Count == 0)
+            {
+                if (paginationRequest.Status == null)
+                {
+                    paginationRequest.Status = new List<int>();
+                }
+                paginationRequest.Status.Add(Constants.CUSTOMER_ORDER_STATE_TO_BE_ASSIGNED);
+                paginationRequest.Status.Add(Constants.CUSTOMER_ORDER_STATE_ONGOING);
+            }
+            
+            if (paginationRequest.Status != null && paginationRequest.Status.Count > 0)
+            {
+                status = string.Join(",", paginationRequest.Status.Select(x => x.ToString()));
+            }
+
+            string ids = string.Empty;
+            if (paginationRequest.Ids != null && paginationRequest.Ids.Count > 0)
+            {
+                ids = string.Join(",", paginationRequest.Ids.Select(x => x.ToString()));
+            }
+
+            DynamicParameters parameters = new DynamicParameters();
             parameters.Add("@offset", offset);
             parameters.Add("@limit", length);
-
+            parameters.Add("@search", searchTerm);
             parameters.Add("@sortcolumn", paginationRequest.sortBy);
             parameters.Add("@order", sortOrder);
+            parameters.Add("@customerid", paginationRequest.CustomerId);
+            parameters.Add("@responsibleid", responsible);
+            parameters.Add("@projectleadid", paginationRequest.ProjectLeadId);
+            parameters.Add("@typeid", paginationRequest.TypeId);
+            parameters.Add("@status", status);
+            parameters.Add("@fromdate", paginationRequest.DateFrom != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.DateFrom) : "1950-01-01 00:00:00");//take last 20 years if date is null
+            parameters.Add("@tilldate", paginationRequest.DateTo != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.DateTo) : "9999-01-01 00:00:00");//"9999-01-01 00:00:00"//CommonHelper.GetSQLDateTime(DateTime.Now)
+            parameters.Add("@zipfrom", paginationRequest.ZipFrom != null && paginationRequest.ZipFrom > 0 ? paginationRequest.ZipFrom : 0);
+            parameters.Add("@zipto", paginationRequest.ZipTo != null && paginationRequest.ZipTo > 0 ? paginationRequest.ZipTo : 0);
+            parameters.Add("@ids", ids);
+            parameters.Add("@user_id", userId);
+
+            PaginationResponse<OrderPaginationModel> orderPaginationResult = new PaginationResponse<OrderPaginationModel>();
 
             orderPaginationResult.items = await dBProcedureRepository.PaginateOrdersForPwa(parameters);
+            orderPaginationResult.total = orderPaginationResult.items != null && orderPaginationResult.items.Count() > 0 ? (int)orderPaginationResult.items.FirstOrDefault().Total : 0;
             return orderPaginationResult;
         }
-
-        /* [HttpGet]
-         [Route("do_search/{term}")]
-         public ActionResult<List<OrdersInEquipment>> SearchForOrdersAndEquipment([FromServices] IDBProcedureRepository dBProcedureRepository,
-                string term)
-         {
-             DynamicParameters parameters = new DynamicParameters();
-             parameters.Add("@term", term);
-             var result = dBProcedureRepository.GetOrdersInEquipment(parameters);
-             return result;
-         }*/
 
         [HttpGet]
         [Route("get_my_orders")]
