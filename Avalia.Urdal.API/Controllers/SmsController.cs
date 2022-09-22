@@ -16,8 +16,8 @@ using ProcessDrive.Libs.PDOData.Models;
 
 namespace Avalia.Urdal.API.Controllers
 {
-    [ServiceFilter(typeof(WebVersionCheckingFilter))]
     [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+    [ServiceFilter(typeof(WebVersionCheckingFilter))]
     [Route("api/[controller]")]
     [ApiController]
     public class SmsController : ControllerBase

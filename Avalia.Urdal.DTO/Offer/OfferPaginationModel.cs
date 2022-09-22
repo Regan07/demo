@@ -17,5 +17,8 @@ namespace Avalia.Urdal.DTO.Offer
         public int? Status { get; set; }
         public string Description { get; set; }
         public bool IsActive { get; set; }
+        public float? Total_Ex_Vat { get; set; }
+        public float? Total_Incl_Vat { get; set; }
+        public int? Total { get; set; }
     }
 }

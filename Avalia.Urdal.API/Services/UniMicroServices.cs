@@ -25,9 +25,12 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<UniMicroConfiguration> _uniMicroConfigRepository;
         private readonly IDBRepository<CustomerAddress> _customerAddressRepository;
         private readonly IDBRepository<Contact> _contactRepository;
+        private readonly IDBRepository<Customer> _customerRepository;
+        private readonly IDBRepository<User> _userRepository;
         private readonly IDBRepository<ProductUnit> _productUnitsRepository;
         private readonly IDBRepository<Invoice> _invoicesRepository;
         private readonly IDBRepository<Order> _orderRepository;
+        private readonly IDBRepository<OrderOverview> _orderOverviewRepository;
         private readonly IDBRepository<InvoiceItem> _invoiceItemsRepository;
         private readonly IDBRepository<Product> _productsRepository;
         private readonly string _uniMicroDateFormat = "yyyy-MM-dd";
@@ -37,8 +40,11 @@ namespace Avalia.Urdal.API.Services
             IUniMicroAPIConfiguration uniMicroAPIConfiguration,
             IDBRepository<UniMicroConfiguration> uniMicroConfigRepository,
             IDBRepository<CustomerAddress> customerAddressRepository,
+            IDBRepository<Customer> customerRepository,
             IDBRepository<Contact> contactRepository,
+            IDBRepository<User> userRepository,
             IDBRepository<ProductUnit> productUnitsRepository,
+            IDBRepository<OrderOverview> orderOverviewRepository,
             IDBRepository<Invoice> invoicesRepository,
             IDBRepository<Order> orderRepository,
             IDBRepository<InvoiceItem> invoiceItemsRepository,
@@ -48,7 +54,10 @@ namespace Avalia.Urdal.API.Services
             _uniMicroAPIConfiguration = uniMicroAPIConfiguration;
             _uniMicroConfigRepository = uniMicroConfigRepository;
             _customerAddressRepository = customerAddressRepository;
+            _customerRepository = customerRepository;
+            _userRepository = userRepository;
             _contactRepository = contactRepository;
+            _orderOverviewRepository = orderOverviewRepository;
             _productUnitsRepository = productUnitsRepository;
             _invoicesRepository = invoicesRepository;
             _orderRepository = orderRepository;
@@ -410,11 +419,30 @@ namespace Avalia.Urdal.API.Services
         {
             var uniInvoice = new UniMicroCustomerInvoice();
             // Date should be "yyyy-MM-dd" this format otherwise, tax will saved as zero. don't know the reason
-            uniInvoice.InvoiceDate = invoice.Invoice_Date != null ? invoice.Invoice_Date.Value.ToString("yyyy-MM-dd") : DateTime.Today.ToString("yyyy-MM-dd");
-            uniInvoice.PaymentDueDate = invoice.Due_Date != null ? invoice.Due_Date.Value.ToString("yyyy-MM-dd") : (invoice.Payment_Term != null && invoice.Payment_Term > 0 ? DateTime.Today.AddDays((int)invoice.Payment_Term).ToString("yyyy-MM-dd") : DateTime.Today.ToString("yyyy-MM-dd"));
+            uniInvoice.InvoiceDate = invoice.Invoice_Date != null ? invoice.Invoice_Date.Value.ToString(_uniMicroDateFormat) : DateTime.Today.ToString(_uniMicroDateFormat);
+            uniInvoice.PaymentDueDate = invoice.Due_Date != null ? invoice.Due_Date.Value.ToString(_uniMicroDateFormat) : (invoice.Payment_Term != null && invoice.Payment_Term > 0 ? DateTime.Today.AddDays((int)invoice.Payment_Term).ToString(_uniMicroDateFormat) : DateTime.Today.ToString(_uniMicroDateFormat));
             uniInvoice.InvoiceNumber = invoice.Number.ToString();
-            uniInvoice.OurReference = invoice.OurReferenceName;
             uniInvoice.YourReference = invoice.Your_Reference;
+            uniInvoice.Comment = invoice.Comments;
+
+            if (invoice.Our_Reference != null && invoice.Our_Reference > 0)
+            {
+                var ourReferenceObj = await _userRepository.GetSingle(x => x.Id == invoice.Our_Reference);
+                if (ourReferenceObj != null)
+                {
+                    uniInvoice.OurReference = ourReferenceObj.Name;
+                }
+            } 
+
+            if (invoice.Customer_Id != null && invoice.Customer_Id > 0)
+            {
+                var customerObj = await _customerRepository.GetSingle(x => x.Id == invoice.Customer_Id);
+                if (customerObj != null && customerObj.UniMicro_Id > 0)
+                {
+                    uniInvoice.CustomerID = customerObj.UniMicro_Id;
+                }
+            }
+
             uniInvoice.Items = new List<UniMicroCustomerInvoiceItem>();
             var invoiceItems = await _invoiceItemsRepository.GetMultiple(x => x.Invoice_Id == invoice.Id);
             var allProducts = await _productsRepository.GetAll();
@@ -423,19 +451,38 @@ namespace Avalia.Urdal.API.Services
             uniInvoice.StatusCode = 10001; // for test w/o this value, it gives error
             uniInvoice.CurrencyExchangeRate = 1; // for test w/o this value, it gives error
 
+            var overViewItems = await _orderOverviewRepository.GetMultiple(x => x.Invoice_Id == invoice.Id);
 
             foreach (var invoiceItem in invoiceItems)
             {
                 var productObj = allProducts.FirstOrDefault(x => x.Id == invoiceItem.Product_Id);
                 var uniMicroProductObj = new UniMicroCustomerInvoiceItem();
-                uniMicroProductObj.ProductID = productObj.UniMicro_Id;
-                uniMicroProductObj.ItemText = productObj.Name;
+                uniMicroProductObj.ItemText = invoiceItem.Description;
+                uniMicroProductObj.Unit = "EA"; // for test
+                if (productObj != null)
+                {
+                    uniMicroProductObj.ProductID = productObj.UniMicro_Id;
+                    uniMicroProductObj.ItemText = productObj.Name;
+                    var unitObj = allUnits.FirstOrDefault(x => x.Id == productObj.UnitId);
+                    if (unitObj != null)
+                    {
+                        uniMicroProductObj.Unit = unitObj.Name;
+                    }
+                }
                 uniMicroProductObj.NumberOfItems = (double)(invoiceItem.Qty ?? 0);
 
-                var unitObj = allUnits.FirstOrDefault(x => x.Id == productObj.UnitId);
-                uniMicroProductObj.Unit = unitObj != null ? unitObj.Name : "EA"; // EA - for temp
+                uniMicroProductObj.PriceExVat = (double)(invoiceItem.Base_Price ?? 0);
+                var overViewObj = overViewItems.FirstOrDefault(x => x.Invoice_Item_Id == invoiceItem.Id);
 
-                uniMicroProductObj.PriceExVat = (double)(invoiceItem.Sum_Ex_Vat ?? 0);
+                // need to check, is that calculated before or after discount calculation
+                if(overViewObj != null)
+                {
+                    if (overViewObj.Earning_Percentage != null && overViewObj.Earning_Percentage > 0)
+                    {
+                        uniMicroProductObj.PriceExVat = uniMicroProductObj.PriceExVat + ((uniMicroProductObj.PriceExVat * (double)(overViewObj.Earning_Percentage ?? 0)) / 100);
+                    }
+                }
+
                 uniMicroProductObj.PriceExVatCurrency = uniMicroProductObj.PriceExVat;
 
                 uniMicroProductObj.VatPercent = (double)(invoiceItem.Vat ?? 0);

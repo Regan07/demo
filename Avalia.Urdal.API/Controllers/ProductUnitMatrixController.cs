@@ -9,10 +9,12 @@ using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using Avalia.Urdal.API.Filters;
 
 namespace Avalia.Urdal.API.Controllers
 {
     [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+    [ServiceFilter(typeof(WebVersionCheckingFilter))]
     [Route("api/[controller]")]
     [ApiController]
     public class ProductUnitMatrixController : ControllerBase

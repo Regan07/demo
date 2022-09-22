@@ -18,9 +18,9 @@ using System.Threading.Tasks;
 namespace Avalia.Urdal.API.Controllers
 {
     [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+    [ServiceFilter(typeof(WebVersionCheckingFilter))]
     [Route("api/[controller]")]
     [ApiController]
-    [ServiceFilter(typeof(WebVersionCheckingFilter))]
     public class UserAccessController : ControllerBase
     {
         private readonly IDBRepository<UserAccess> _userAccessDb;
