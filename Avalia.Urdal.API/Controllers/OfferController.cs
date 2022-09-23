@@ -175,6 +175,7 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@order", sortOrder);
 
             orderPaginationResult.items = dBProcedureRepository.GetList(parameters);
+            orderPaginationResult.total = orderPaginationResult.items != null && orderPaginationResult.items.Count() > 0 ? (int)orderPaginationResult.items.FirstOrDefault().Total : 0;
             return orderPaginationResult;
         }
 
