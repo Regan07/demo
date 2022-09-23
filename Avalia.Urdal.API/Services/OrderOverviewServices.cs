@@ -1011,10 +1011,10 @@ namespace Avalia.Urdal.API.Services
 
                             orderOverview.Vat = item.Vat;
                             orderOverview.Comments = item.Comments;
-                            orderOverview.Qty = (decimal)item.Qty;
-                            orderOverview.To_Invoice = (decimal)item.Qty;
+                            orderOverview.Qty = (decimal)item.Qty * -1;
+                            orderOverview.To_Invoice = (decimal)item.Qty * -1;
                             orderOverview.Net_Price = item.Net_Price;
-                            orderOverview.Base_Price = item.Base_Price * -1;
+                            orderOverview.Base_Price = item.Base_Price;
                             //if (item.Base_Price < 0)
                             //{
 
