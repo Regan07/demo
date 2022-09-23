@@ -24,6 +24,10 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Project> _projectRepository;
         private readonly IDBRepository<OrderOverview> _orderOverviewRepository;
         private readonly IDBRepository<Invoice> _invoiceRepository;
+        private readonly IDBRepository<TripletexSupplierInvoice> _tripletexSupplierInvoicesRepository;
+        private readonly IDBRepository<SystemConfiguration> _systemConfigRepository;
+        private readonly IDBRepository<User> _usersRepository;
+        private readonly IDBRepository<WorkType> _workTypeRepository;
         public OrderDashboardServices(
             IAuthServices authServices,
             IDBRepository<Hour> hoursRepository,
@@ -31,7 +35,11 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<OrderOverview> orderOverviewRepository,
             IDBRepository<Project> projectRepository,
             IDBRepository<Order> orderRepository,
-            IDBRepository<Invoice> invoiceRepository)
+            IDBRepository<Invoice> invoiceRepository,
+            IDBRepository<TripletexSupplierInvoice> tripletexSupplierInvoicesRepository,
+            IDBRepository<SystemConfiguration> systemConfigRepository,
+            IDBRepository<User> usersRepository,
+            IDBRepository<WorkType> workTypeRepository)
         {
             _orderOverviewRepository = orderOverviewRepository;
             _authServices = authServices;
@@ -40,10 +48,18 @@ namespace Avalia.Urdal.API.Services
             _houradditionRepository = houradditionRepository;
             _orderRepository = orderRepository;
             _invoiceRepository = invoiceRepository;
+            _tripletexSupplierInvoicesRepository = tripletexSupplierInvoicesRepository;
+            _systemConfigRepository = systemConfigRepository;
+            _usersRepository = usersRepository;
+            _workTypeRepository = workTypeRepository;
         }
 
         public async Task<OrderDashboardWidgetChartResult> GetOrderWidgetChartResult(OrderDashboardRequest model)
         {
+            var systemConfig = await _systemConfigRepository.GetSingle(x => x.Id > 0);
+            var allUsers = await _usersRepository.GetAll();
+            var allWorkTypes = await _workTypeRepository.GetAll();
+
             var result = new OrderDashboardWidgetChartResult();
             result.Sales_Report = new List<DashboardChartResult>();
             var orderIds = new List<int>();
@@ -111,6 +127,16 @@ namespace Avalia.Urdal.API.Services
                 // order line logics
                 var orderOverviews = await _orderOverviewRepository.GetMultiple(x => orderIds.Contains(x.Order_Id) && x.Is_Excluded != true && x.Is_Excluded_From_Invoice != true);
                 var invoices = await _invoiceRepository.GetMultiple(x => orderIds.Contains(x.Order_Id));
+                IEnumerable<TripletexSupplierInvoice> supplierInvoices = null;
+                if(model.ProjectId != 0)
+                {
+                    supplierInvoices = await _tripletexSupplierInvoicesRepository.GetMultiple(x => x.ProjectId != null && x.ProjectId == model.ProjectId);
+                }
+                else if(model.OrderId != 0)
+                {
+                    supplierInvoices = await _tripletexSupplierInvoicesRepository.GetMultiple(x => x.OrderId != null && x.OrderId == model.OrderId);
+                }
+                
                 if (orderOverviews.Count() > 0)
                 {
                     result.Orderlines_Invoiced = orderOverviews.Where(x => x.Invoice_Id != null).Count();
@@ -126,12 +152,61 @@ namespace Avalia.Urdal.API.Services
 
                 // orders sales data calculation
 
+                //actual cost price inc only supplier invoices and hours
+                
+                bool getHourCostFromEmployee = systemConfig != null ? systemConfig.Get_Hour_Cost_From_Employee : false;
+                var sumOfSupplierInvoices = supplierInvoices.Where(x => x.AmountExcludingVat != null && x.AmountExcludingVat != 0).Sum(x => x.AmountExcludingVat * -1);
+
+                double hoursCost = 0;
+                foreach (var order in ordersList)
+                {
+                    float orderHourCostPrice = 0;
+                    if (order.IsHourlyBased == true)
+                    {
+                        orderHourCostPrice = order.HourCostPrice != null ? (float)order.HourCostPrice : 0;
+                        hoursCost = hours.Where(x => x.Order_Id != null && x.Order_Id == order.Id && x.Amount != null && x.Amount != 0).Sum(x => (float)x.Amount * orderHourCostPrice);
+                    }
+                    else
+                    {
+                        var currentOrderHours = hours.Where(x => x.Order_Id != null && x.Order_Id == order.Id && x.Amount != null && x.Amount != 0);
+                        foreach (var hour in currentOrderHours)
+                        {
+                            if (getHourCostFromEmployee)
+                            {
+                                var userObj = allUsers.FirstOrDefault(x => x.Id == hour.User_Id);
+                                orderHourCostPrice = userObj != null && userObj.Cost_Per_Hour != null ? (float)userObj.Cost_Per_Hour : 0;
+                            }
+                            else
+                            {
+                                var workTypeObj = allWorkTypes.FirstOrDefault(x => x.Id == hour.Work_Id);
+                                if(workTypeObj != null)
+                                {
+                                    orderHourCostPrice = workTypeObj.Price != null ? (float)workTypeObj.Price : 0;
+                                }
+                            }
+
+                            if(orderHourCostPrice != 0)
+                            {
+                                hoursCost = hoursCost  + ((float)hour.Amount * orderHourCostPrice);
+                            }
+                        }
+                    }
+                }
+
                 // Cost Price Calculation
                 var costPrice = orderOverviews.Sum(x => x.Cost ?? 0);
                 result.Sales_Report.Add(new DashboardChartResult()
                 {
                     Name = "actualCost",
                     Value = costPrice,
+                    Order = 2
+                });
+                //actual cost (only from supplier inv and hours)
+                var actualCostFromSupplierInvoiceAndHours = sumOfSupplierInvoices + hoursCost;
+                result.Sales_Report.Add(new DashboardChartResult()
+                {
+                    Name = "actualCostOnlySupplierInvAndHours",
+                    Value = (decimal)actualCostFromSupplierInvoiceAndHours,
                     Order = 2
                 });
                 // Sale Price Calculation
