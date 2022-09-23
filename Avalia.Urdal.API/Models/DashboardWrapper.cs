@@ -55,8 +55,8 @@ namespace Avalia.Urdal.API.Models
     {
         public float Hours_To_Approve { get; set; }
         public float Hours_To_Invoice { get; set; }
-        public int Orderlines_To_Invoice { get; set; }
-        public int Orderlines_Invoiced { get; set; }
+        public decimal Orderlines_To_Invoice { get; set; }
+        public decimal Orderlines_Invoiced { get; set; }
         public List<DashboardChartResult> Sales_Report { get; set; }
     }
 

@@ -139,8 +139,8 @@ namespace Avalia.Urdal.API.Services
                 
                 if (orderOverviews.Count() > 0)
                 {
-                    result.Orderlines_Invoiced = orderOverviews.Where(x => x.Invoice_Id != null).Count();
-                    result.Orderlines_To_Invoice = orderOverviews.Count() - result.Orderlines_Invoiced;
+                    result.Orderlines_Invoiced = orderOverviews.Where(x => x.Invoice_Id != null && x.Base_Price != null).Sum(x => (decimal)x.Base_Price);
+                    result.Orderlines_To_Invoice = orderOverviews.Where(x => x.Base_Price != null).Sum(x => (decimal)x.Base_Price) - result.Orderlines_Invoiced;
                 }
                 // hors caluculation logics
                 var hours = await _hoursRepository.GetMultiple(x => x.Order_Id != null && orderIds.Contains(x.Order_Id ?? 0));
