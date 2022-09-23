@@ -24,7 +24,6 @@ namespace Avalia.Urdal.API.Controllers
     [ServiceFilter(typeof(WebVersionCheckingFilter))]
     [Route("api/[controller]")]
     [ApiController]
-    [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
     public class ExpertiseController : ControllerBase
     {
         private readonly IDBRepository<Expertise> _dBRepository;
