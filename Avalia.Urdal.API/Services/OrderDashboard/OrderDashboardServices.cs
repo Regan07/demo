@@ -198,7 +198,7 @@ namespace Avalia.Urdal.API.Services
                 result.Sales_Report.Add(new DashboardChartResult()
                 {
                     Name = "actualCost",
-                    Value = costPrice,
+                    Value = Math.Round(costPrice, 2),
                     Order = 2
                 });
                 //actual cost (only from supplier inv and hours)
@@ -206,7 +206,7 @@ namespace Avalia.Urdal.API.Services
                 result.Sales_Report.Add(new DashboardChartResult()
                 {
                     Name = "actualCostOnlySupplierInvAndHours",
-                    Value = (decimal)actualCostFromSupplierInvoiceAndHours,
+                    Value = Math.Round((decimal)actualCostFromSupplierInvoiceAndHours, 2),
                     Order = 2
                 });
                 // Sale Price Calculation
@@ -214,7 +214,7 @@ namespace Avalia.Urdal.API.Services
                 result.Sales_Report.Add(new DashboardChartResult()
                 {
                     Name = "actualSale",
-                    Value = salePrice,
+                    Value = Math.Round(salePrice, 2),
                     Order = 4
                 });
                 // Earning Price Calculation
@@ -222,7 +222,7 @@ namespace Avalia.Urdal.API.Services
                 result.Sales_Report.Add(new DashboardChartResult()
                 {
                     Name = "actualEarning",
-                    Value = earningPrice,
+                    Value = Math.Round(earningPrice, 2),
                     Order = 6
                 });
             }
