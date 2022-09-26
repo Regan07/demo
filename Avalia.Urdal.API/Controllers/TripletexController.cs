@@ -46,11 +46,11 @@ namespace Avalia.Urdal.API.Controllers
         [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
         [HttpGet]
         [Route("print_all_events")]
-        public ActionResult<bool> GetAllEvents(
+        public async Task<ActionResult<bool>> GetAllEvents(
            [FromServices] ITripletexServices _tripletexServices
             )
         {
-            var response = _tripletexServices.ListAllSubscribedEvents();
+            var response = await _tripletexServices.ListAllSubscribedEvents();
             _loggerManager.LogInfo("Subscribed events: " + response);
             return true;
         }
@@ -58,24 +58,24 @@ namespace Avalia.Urdal.API.Controllers
         [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
         [HttpPost]
         [Route("subscribe_to_all_events")]
-        public ActionResult<bool> SubscribeToAllEvents(
+        public async Task<ActionResult<bool>> SubscribeToAllEvents(
             [FromServices] ITripletexServices _tripletexServices,
             [FromServices] IAuthServices _authServices
             )
         {
             var domain = _authServices.GetDomain();
-            _tripletexServices.SubscribeToEvents(domain);
+            await _tripletexServices.SubscribeToEvents(domain);
             return true;
         }
 
         [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
         [HttpDelete]
         [Route("delete_subscription/{id}")]
-        public ActionResult<bool> DeleteSubscription(
+        public async Task<ActionResult<bool>> DeleteSubscription(
             [FromServices] ITripletexServices _tripletexServices,
             int id)
         {
-            _tripletexServices.DeleteASubscription(id);
+            await _tripletexServices.DeleteASubscription(id);
             return true;
         }
 
