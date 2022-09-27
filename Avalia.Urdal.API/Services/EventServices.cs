@@ -19,7 +19,7 @@ namespace Avalia.Urdal.API.Services
     public class EventServices : IEventServices
     {
         private readonly ISharePointGraphServices _sharePointGraphServices;
-        private readonly ISharePointFolderServices _sharePointFolderServices;
+        private readonly IModuleFolderServices _sharePointFolderServices;
         private readonly IDBRepository<Event> _deviationManipulations;
         private readonly IDBRepository<EventCategory> _categoriesManipulations;
         // private readonly IDBRepository<EventStatus> _statusManipulations;
@@ -31,7 +31,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<EventCategory> categoriesManipulations,
             IDBRepository<EventLocation> locationManipulations,
             ISharePointGraphServices sharePointGraphServices,
-            ISharePointFolderServices sharePointFolderServices,
+            IModuleFolderServices sharePointFolderServices,
             IConfiguration configuration)
         {
             _sharePointFolderServices = sharePointFolderServices;

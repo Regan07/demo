@@ -54,7 +54,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet("{id}")]
         public async Task<ActionResult<Building>> Get(
-            [FromServices] ISharePointFolderServices sharePointFolderServices,
+            [FromServices] IModuleFolderServices sharePointFolderServices,
             int id)
         {
             var obj = await _dBRepository.GetById(id);
@@ -243,7 +243,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         public async Task<ActionResult<Building>> Post(
-            [FromServices] ISharePointFolderServices sharePointFolderServices,
+            [FromServices] IModuleFolderServices sharePointFolderServices,
             Building obj)
         {
             var newObj = await _dBRepository.Add(obj);
@@ -270,7 +270,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPut("{id}")]
         public async Task<ActionResult<Building>> Put(
-            [FromServices] ISharePointFolderServices sharePointFolderServices,
+            [FromServices] IModuleFolderServices sharePointFolderServices,
             int id, [FromBody] Building model)
         {
             var obj = await _dBRepository.GetById(id);

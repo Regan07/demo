@@ -18,12 +18,12 @@ namespace Avalia.Urdal.API.Services
 {
     public class BuildingServices : IBuildingServices
     {
-        private readonly ISharePointFolderServices _sharePointFolderServices;
+        private readonly IModuleFolderServices _sharePointFolderServices;
         private readonly IDBRepository<Building> _buildingManipulations;
 
         public BuildingServices(IDBRepository<Building> buildingManipulations,
             ISharePointGraphServices sharePointGraphServices,
-            ISharePointFolderServices sharePointFolderServices,
+            IModuleFolderServices sharePointFolderServices,
             IConfiguration configuration)
         {
             _sharePointFolderServices = sharePointFolderServices;

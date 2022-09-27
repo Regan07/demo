@@ -40,7 +40,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<EventNotificationSetting> _notificationSettingRepository;
         private readonly IDBRepository<Order> _orderRepository;
         private readonly ISharePointGraphServices _sharePointGraphServices;
-        private readonly ISharePointFolderServices _sharePointFolderServices;
+        private readonly IModuleFolderServices _sharePointFolderServices;
         private readonly IConfiguration _configuration;
         private readonly IErrorTrackerService _errorTrackerService;
         private readonly IWebHostEnvironment _env;
@@ -51,7 +51,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<EventLocation> eventLocationRepository,
             IDBRepository<EventCategory> eventCategoryRepository,
             ISharePointGraphServices sharePointGraphServices,
-            ISharePointFolderServices sharePointFolderServices,
+            IModuleFolderServices sharePointFolderServices,
             IErrorTrackerService errorTrackerService,
             IWebHostEnvironment env)
         {
@@ -249,7 +249,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         public async Task<ActionResult<Event>> Post([FromServices] ISmtpMailboxServices smtpMailboxServices,
                                         [FromServices] IDBRepository<User> userRepository,
-                                        [FromServices] ISharePointFolderServices sharePointFolderServices, Event obj)
+                                        [FromServices] IModuleFolderServices sharePointFolderServices, Event obj)
         {
             try
             {

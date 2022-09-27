@@ -65,7 +65,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<SystemConfiguration> _systemConfigRepository;
         private readonly IOrderOverviewServices _orderOverviewServices;
         private readonly ISyncForIntegrations _syncForIntegrations;
-        private readonly ISharePointFolderServices _sharePointFolderServices;
+        private readonly IModuleFolderServices _sharePointFolderServices;
         private readonly ICommonSettingService _commonSettingService;
         private readonly ISmtpMailboxServices _smtpMailboxServices;
         private int userId = 0;
@@ -91,7 +91,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<OrderChecklist> orderChecklistRepository,
             IDBRepository<OrderParticipantStatu> orderParticipantStatusRepository,
             IDBRepository<SystemConfiguration> systemConfigRepository,
-            ISharePointFolderServices sharePointFolderServices,
+            IModuleFolderServices sharePointFolderServices,
             ISyncForIntegrations syncForIntegrations,
             ICommonSettingService commonSettingService,
             IOrderOverviewServices orderOverviewServices,

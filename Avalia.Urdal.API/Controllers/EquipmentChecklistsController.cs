@@ -304,7 +304,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<Equipment> equipmentRepository,
             [FromServices] IDBRepository<Order> orderRepository,
             [FromServices] IDBRepository<User> userRepository,
-            [FromServices] ISharePointFolderServices sharePointFolderServices,
+            [FromServices] IModuleFolderServices sharePointFolderServices,
             [FromServices] ISharePointGraphServices sharePointServices,
             [FromServices]IOrderOverviewServices orderOverviewServices,
             [FromServices] IChecklistApiServices checklistApiServices,

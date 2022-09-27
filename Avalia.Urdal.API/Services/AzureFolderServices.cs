@@ -1,4 +1,5 @@
-﻿using Avalia.Urdal.API.Helpers;
+﻿using AutoMapper;
+using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.AdminModels;
@@ -18,7 +19,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IAzureStorageServices _azureStorageServices;
         private readonly IAuthServices _authServices;
         private readonly ISharePointFolderNames _sharePointFolderNames;
-        private readonly IDBRepository<SharePointSetting> _sharePointSettingRepository;
+        private readonly IDBRepository<AzureStorageSetting> _azureSettingRepository;
         private readonly IDBRepository<Customer> _customerRepository;
         private readonly IDBRepository<CustomerAddress> _customerAddressRepository;
         private readonly IDBRepository<Contact> _contactRepository;
@@ -40,6 +41,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<WarehouseOrder> _warehouseOrderRepository;
         private readonly IDBRepository<EnabledIntegration> _enabledIntegrationsRepository;
         private readonly IAdminDBRepository<Tenant> _tenantsRepository;
+        private readonly IMapper _mapper;
 
         private int userId = 0;
 
@@ -47,7 +49,7 @@ namespace Avalia.Urdal.API.Services
             IAzureStorageServices azureStorageServices,
             IAuthServices authServices,
             ISharePointFolderNames sharePointFolderNames,
-            IDBRepository<SharePointSetting> sharePointSettingRepository,
+            IDBRepository<AzureStorageSetting> azureSettingRepository,
             IDBRepository<Customer> customerRepository,
             IDBRepository<CustomerAddress> customerAddressRepository,
             IDBRepository<Contact> contactRepository,
@@ -68,14 +70,15 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Product> productsRepository,
             IDBRepository<WarehouseOrder> warehouseOrderRepository,
             IDBRepository<EnabledIntegration> enabledIntegrationsRepository,
-            IAdminDBRepository<Tenant> tenantsRepository
+            IAdminDBRepository<Tenant> tenantsRepository,
+            IMapper mapper
             )
         {
             _sharePointGraphServices = sharePointGraphServices;
             _azureStorageServices = azureStorageServices;
             _authServices = authServices;
             _sharePointFolderNames = sharePointFolderNames;
-            _sharePointSettingRepository = sharePointSettingRepository;
+            _azureSettingRepository = azureSettingRepository;
 
             _customerRepository = customerRepository;
             _customerAddressRepository = customerAddressRepository;
@@ -98,6 +101,7 @@ namespace Avalia.Urdal.API.Services
             _warehouseOrderRepository = warehouseOrderRepository;
             _enabledIntegrationsRepository = enabledIntegrationsRepository;
             _tenantsRepository = tenantsRepository;
+            _mapper = mapper;
 
             userId = _authServices.GetUserId();
         }
@@ -113,7 +117,6 @@ namespace Avalia.Urdal.API.Services
                         if (obj != null)
                         {
                             obj = await SyncOrderFolder(obj);
-                            await _ordersRepository.Update(obj);
                             folderId = obj.SharePoint_Id;
                         }
                     }
@@ -124,7 +127,6 @@ namespace Avalia.Urdal.API.Services
                         if (obj != null)
                         {
                             obj = await SyncCustomerFolder(obj);
-                            await _customerRepository.Update(obj);
                             folderId = obj.SharePoint_Id;
                         }
                     }
@@ -135,7 +137,6 @@ namespace Avalia.Urdal.API.Services
                         if (obj != null)
                         {
                             obj = await SyncEquipmentFolder(obj);
-                            await _equipmentRepo.Update(obj);
                             folderId = obj.SharePoint_Id;
                         }
                     }
@@ -146,7 +147,6 @@ namespace Avalia.Urdal.API.Services
                         if (obj != null)
                         {
                             obj = await SyncOfferFolder(obj);
-                            await _offersRepo.Update(obj);
                             folderId = obj.SharePoint_Id;
                         }
                     }
@@ -157,7 +157,6 @@ namespace Avalia.Urdal.API.Services
                         if (obj != null)
                         {
                             obj = await SyncProjectFolder(obj);
-                            await _projectsRepo.Update(obj);
                             folderId = obj.SharePoint_Id;
                         }
                     }
@@ -168,7 +167,6 @@ namespace Avalia.Urdal.API.Services
                         if (obj != null)
                         {
                             obj = await SyncEmployeeFolder(obj);
-                            await _usersRepo.Update(obj);
                             folderId = obj.SharePoint_Id;
                         }
                     }
@@ -179,7 +177,6 @@ namespace Avalia.Urdal.API.Services
                         if (obj != null)
                         {
                             obj = await SyncBuildingFolder(obj);
-                            await _buildingsRepository.Update(obj);
                             folderId = obj.SharePoint_Id;
                         }
                     }
@@ -190,7 +187,6 @@ namespace Avalia.Urdal.API.Services
                         if (obj != null)
                         {
                             obj = await SyncEventsFolder(obj);
-                            await _eventsRepo.Update(obj);
                             folderId = obj.SharePoint_Id;
                         }
                     }
@@ -201,7 +197,6 @@ namespace Avalia.Urdal.API.Services
                         if (obj != null)
                         {
                             obj = await SyncChemicalListFolder(obj);
-                            await _chemicalListRepo.Update(obj);
                             folderId = obj.SharePoint_Id;
                         }
                     }
@@ -212,7 +207,6 @@ namespace Avalia.Urdal.API.Services
                         if (obj != null)
                         {
                             obj = await SyncExpertiseFolder(obj);
-                            await _expertiseRepo.Update(obj);
                             folderId = obj.SharePoint_Id;
                         }
                     }
@@ -228,7 +222,6 @@ namespace Avalia.Urdal.API.Services
                         if (obj != null)
                         {
                             obj = await SyncTodoFolder(obj);
-                            await _todoRepo.Update(obj);
                             folderId = obj.SharePoint_Id;
                         }
                     }
@@ -239,7 +232,6 @@ namespace Avalia.Urdal.API.Services
                         if (obj != null)
                         {
                             obj = await SyncProductFolder(obj);
-                            await _productsRepository.Update(obj);
                             folderId = obj.SharePoint_Id;
                         }
                     }
@@ -250,7 +242,6 @@ namespace Avalia.Urdal.API.Services
                         if (obj != null)
                         {
                             obj = await SyncSupplierOrderFolder(obj);
-                            await _warehouseOrderRepository.Update(obj);
                             folderId = obj.SharePoint_Id;
                         }
                     }
@@ -261,7 +252,6 @@ namespace Avalia.Urdal.API.Services
                         if (obj != null)
                         {
                             obj = await SyncInternalEquipmentFolder(obj);
-                            await _internalEquipmentRepository.Update(obj);
                             folderId = obj.SharePoint_Id;
                         }
                     }
@@ -269,311 +259,6 @@ namespace Avalia.Urdal.API.Services
 
             }
             return folderId;
-        }
-
-        public async Task<Dictionary<string, object>> GetSharepointModuleFieldValues(int module, int recordId, Dictionary<string, string> properties)
-        {
-            var moduleFieldValues = new Dictionary<string, object>();
-            switch (module)
-            {
-                case (int)ModuleIdConstants.ORDER: //Order
-                    {
-                        var obj = await _ordersRepository.GetById(recordId);
-
-                        if (obj != null)
-                        {
-                            moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
-
-                            // status
-                            moduleFieldValues["status"] = getOrderStatusTextById(obj.Status ?? 0);
-                            var allUsers = await _usersRepo.GetAll();
-
-                            // cusotmer
-                            string customerName = string.Empty;
-                            if (obj.CustomerId > 0)
-                            {
-                                var customerObj = await _customerRepository.GetById(obj.CustomerId);
-                                if (customerObj != null)
-                                {
-                                    customerName = customerObj.Name;
-                                    if (string.IsNullOrEmpty(customerObj.City))
-                                    {
-                                        var customerAddresses = await _customerAddressRepository.GetMultiple(x => x.Customer_Id == customerObj.Id);
-                                        if (customerAddresses != null && customerAddresses.Count() > 0)
-                                        {
-                                            var defaultAddress = customerAddresses.FirstOrDefault(x => x.IsDefault != null && (bool)x.IsDefault);
-                                            if (defaultAddress == null)
-                                            {
-                                                defaultAddress = customerAddresses.FirstOrDefault();
-                                            }
-                                            if (defaultAddress != null)
-                                            {
-                                                moduleFieldValues["customerzipcode"] = defaultAddress.PostCode;
-                                                moduleFieldValues["customerpostalplace"] = defaultAddress.City;
-                                                moduleFieldValues["customerzipandpostal"] = $"{defaultAddress.PostCode}, {defaultAddress.City}";
-                                            }
-                                        }
-                                    }
-                                    else
-                                    {
-                                        moduleFieldValues["customerzipcode"] = customerObj.PostCode;
-                                        moduleFieldValues["customerpostalplace"] = customerObj.City;
-                                        moduleFieldValues["customerzipandpostal"] = $"{customerObj.PostCode}, {customerObj.City}";
-                                    }
-                                }
-                            }
-                            moduleFieldValues["customer"] = customerName;
-
-                            // contact
-                            string contactName = string.Empty;
-                            if (obj.Contact_Id != null && obj.Contact_Id > 0)
-                            {
-                                var contactObj = await _contactRepository.GetById(obj.Contact_Id ?? 0);
-                                if (contactObj != null)
-                                {
-                                    contactName = $"{contactObj.FirstName} {contactObj.LastName}";
-                                }
-                            }
-                            moduleFieldValues["contact"] = contactName;
-
-                            // responsible
-                            string responsibleName = string.Empty;
-                            if (obj.Responsible_Id != null && obj.Responsible_Id > 0)
-                            {
-                                var responsibleObj = allUsers.FirstOrDefault(x => x.Id == obj.Responsible_Id);
-                                if (responsibleObj != null)
-                                {
-                                    responsibleName = responsibleObj.Name;
-                                }
-                            }
-                            moduleFieldValues["responsible"] = responsibleName;
-
-                            // participants
-                            var orderParticipants = new List<int>();
-                            string participantNamesString = string.Empty;
-                            if (!string.IsNullOrEmpty(obj.Participant))
-                            {
-                                try
-                                {
-                                    orderParticipants = JsonConvert.DeserializeObject<List<int>>(obj.Participant);
-                                }
-                                catch
-                                {
-                                    orderParticipants = new List<int>();
-                                }
-                                if (orderParticipants != null && orderParticipants.Count > 0)
-                                {
-                                    var participantList = allUsers.Where(x => orderParticipants.Contains(x.Id));
-                                    if (participantList.Count() > 0)
-                                    {
-                                        var participantNamesList = new List<string>();
-                                        foreach (var participant in participantList)
-                                        {
-                                            participantNamesList.Add(participant.Name);
-                                        }
-                                        participantNamesString = String.Join(", ", participantNamesList.ToArray());
-                                    }
-                                }
-                            }
-                            moduleFieldValues["participants"] = participantNamesString;
-
-                            if (obj.Project_Id != null && obj.Project_Id > 0)
-                            {
-                                var projectObj = await _projectsRepo.GetById(obj.Project_Id ?? 0);
-                                if (projectObj != null)
-                                {
-                                    // Project Number 
-                                    moduleFieldValues["projectnumber"] = projectObj.Number;
-
-                                    // Project Responsible
-                                    string projectResponsibleName = string.Empty;
-                                    if (projectObj.Responsible_Id != null && projectObj.Responsible_Id > 0)
-                                    {
-                                        var responsibleObj = allUsers.FirstOrDefault(x => x.Id == projectObj.Responsible_Id);
-                                        if (responsibleObj != null)
-                                        {
-                                            projectResponsibleName = responsibleObj.Name;
-                                        }
-                                    }
-                                    moduleFieldValues["projectresponsible"] = projectResponsibleName;
-
-                                    // Project Leader
-                                    string projectLeaderName = string.Empty;
-                                    if (projectObj.ProjectLead_Id != null && projectObj.ProjectLead_Id > 0)
-                                    {
-                                        var leadObj = allUsers.FirstOrDefault(x => x.Id == projectObj.ProjectLead_Id);
-                                        if (leadObj != null)
-                                        {
-                                            projectLeaderName = leadObj.Name;
-                                        }
-                                    }
-                                    moduleFieldValues["projectleader"] = projectLeaderName;
-                                }
-                            }
-
-                            var orderEquipmentObj = await _orderEquipmentRepository.GetSingle(x => x.Order_Id == obj.Id);
-                            if (orderEquipmentObj != null)
-                            {
-                                var equipmentObj = await _equipmentRepo.GetById(orderEquipmentObj.Equipment_Id);
-                                if (equipmentObj != null)
-                                {
-                                    // Equipment Number 
-                                    moduleFieldValues["equipmentnumber"] = equipmentObj.Number;
-
-                                    // Equipment Name 
-                                    moduleFieldValues["equipmentname"] = equipmentObj.Machine;
-
-                                    // Equipment Model
-                                    string fabricateName = string.Empty;
-                                    if (equipmentObj.Fabricate_Id != null && equipmentObj.Fabricate_Id > 0)
-                                    {
-                                        var fabriicateObj = await _equipmentFabricateRepository.GetById(equipmentObj.Fabricate_Id ?? 0);
-                                        if (fabriicateObj != null)
-                                        {
-                                            fabricateName = fabriicateObj.Name;
-                                        }
-                                    }
-                                    moduleFieldValues["equipmentfabricate"] = fabricateName;
-
-                                    // Equipment Model
-                                    string modelName = string.Empty;
-                                    if (equipmentObj.Model_Id != null && equipmentObj.Model_Id > 0)
-                                    {
-                                        var modelObj = await _equipmentModelRepository.GetById(equipmentObj.Model_Id ?? 0);
-                                        if (modelObj != null)
-                                        {
-                                            modelName = modelObj.Name;
-                                        }
-                                    }
-                                    moduleFieldValues["equipmentmodel"] = modelName;
-
-                                    // Equipment Serial Number 
-                                    moduleFieldValues["equipmentserialnumber"] = equipmentObj.Serial_Number;
-
-                                    // Equipment Year 
-                                    moduleFieldValues["equipmentyear"] = equipmentObj.Year;
-                                }
-                            }
-                        }
-                    }
-                    break;
-                case (int)ModuleIdConstants.CUSTOMER: //Customer
-                    {
-                        var obj = await _customerRepository.GetById(recordId);
-                        if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
-                    }
-                    break;
-                case (int)ModuleIdConstants.EQUIPMENT: //Equipment
-                    {
-                        var obj = await _equipmentRepo.GetById(recordId);
-                        if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
-                    }
-                    break;
-                case (int)ModuleIdConstants.OFFER://Offer
-                    {
-                        var obj = await _offersRepo.GetById(recordId);
-                        if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
-                    }
-                    break;
-                case (int)ModuleIdConstants.PROJECT://Project
-                    {
-                        var obj = await _projectsRepo.GetById(recordId);
-                        if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
-                    }
-                    break;
-                case (int)ModuleIdConstants.EMPLOYEE: //Employee
-                    {
-                        var obj = await _usersRepo.GetById(recordId);
-                        if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
-                    }
-                    break;
-                case (int)ModuleIdConstants.BUILDING: //Building
-                    {
-                        var obj = await _buildingsRepository.GetById(recordId);
-                        if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
-                    }
-                    break;
-                case (int)ModuleIdConstants.EVENT: //Event
-                    {
-                        var obj = await _eventsRepo.GetById(recordId);
-                        if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
-                    }
-                    break;
-                case (int)ModuleIdConstants.CHEMICALLIST: //ChemicalList
-                    {
-                        var obj = await _chemicalListRepo.GetById(recordId);
-                        if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
-                    }
-                    break;
-                case (int)ModuleIdConstants.EXPERTISE: //Expertise
-                    {
-                        var obj = await _expertiseRepo.GetById(recordId);
-                        if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
-                    }
-                    break;
-                case (int)ModuleIdConstants.HSE: // HSE
-                    {
-                    }
-                    break;
-                case (int)ModuleIdConstants.TASK: //Task
-                    {
-                        var obj = await _todoRepo.GetById(recordId);
-                        if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
-                    }
-                    break;
-                case (int)ModuleIdConstants.PRODUCT: //Product
-                    {
-                        var obj = await _productsRepository.GetById(recordId);
-                        if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
-                    }
-                    break;
-                case (int)ModuleIdConstants.WARHOUSE_SUPPLIER_ORDER: //SupplierOrder
-                    {
-                        var obj = await _warehouseOrderRepository.GetById(recordId);
-                        if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
-                    }
-                    break;
-                case 15: //Internal Equipment
-                    {
-                        var obj = await _internalEquipmentRepository.GetById(recordId);
-                        if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
-                    }
-                    break;
-            }
-
-            // do the template filling action here
-            foreach (var item in properties)
-            {
-                if (!moduleFieldValues.ContainsKey(item.Key))
-                {
-                    moduleFieldValues[item.Key] = item.Value;
-                }
-            }
-            return moduleFieldValues;
-        }
-
-        private string getOrderStatusTextById(int status)
-        {
-            switch (status)
-            {
-                case 1:
-                    return "Venter på tildeling"; // toBeAssigned
-                case 2:
-                    return "I gang"; // onGoing
-                case 3:
-                    return "Ferdig"; // completed
-                case 4:
-                    return "Kontrollert"; // controlled
-                case 5:
-                    return "Fakturert"; // invoiced
-                case 6:
-                    return "Maskinen er på service"; // onService
-                case 7:
-                    return "Pause"; // paused
-                default:
-                    return "";
-
-            }
         }
 
         public async Task<Order> SyncOrderFolder(Order obj)
@@ -680,27 +365,9 @@ namespace Avalia.Urdal.API.Services
             {
                 return obj;
             }
-            // Following logic added, to prevent issues while folder is deleted form sharepoint
-            if (!string.IsNullOrEmpty(obj.SharePoint_Id))
-            {
-                var customerFolderObj = await _sharePointGraphServices.GetFolder(obj.SharePoint_Id);
-                if (customerFolderObj == null)
-                {
-                    obj.SharePoint_Id = null;
-                }
-            }
-
-            if (string.IsNullOrEmpty(obj.SharePoint_Id))
-            {
-                string name = ModuleFolderNamingHelper.GetCustomerFolderName(obj);
-                var moduleFolderId = await getCustomerBaseFolder();
-                var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(moduleFolderId, name);
-                if (sPFolder != null)
-                {
-                    obj.SharePoint_Link = sPFolder.WebUrl;
-                    obj.SharePoint_Id = sPFolder.Id;
-                }
-            }
+            string name = ModuleFolderNamingHelper.GetCustomerFolderName(obj);
+            var setting = await getSetting();
+            var sPFolder = await _azureStorageServices.CreateFolder(setting.SharePointFolderNames.CustomerFolder, name);
             return obj;
         }
 
@@ -710,26 +377,7 @@ namespace Avalia.Urdal.API.Services
             {
                 return obj;
             }
-            // Following logic added, to prevent issues while folder is deleted form sharepoint
-            if (!string.IsNullOrEmpty(obj.SharePoint_Id))
-            {
-                var employeeFolderObj = await _sharePointGraphServices.GetFolder(obj.SharePoint_Id);
-                if (employeeFolderObj == null)
-                {
-                    obj.SharePoint_Id = null;
-                }
-            }
-
-            if (string.IsNullOrEmpty(obj.SharePoint_Id))
-            {
-                string name = ModuleFolderNamingHelper.GetEmployeeFolderName(obj);
-                var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(await getEmployeeBaseFolder(), name);
-                if (sPFolder != null)
-                {
-                    obj.SharePoint_Link = sPFolder.WebUrl;
-                    obj.SharePoint_Id = sPFolder.Id;
-                }
-            }
+            
             return obj;
         }
 
@@ -739,528 +387,131 @@ namespace Avalia.Urdal.API.Services
             {
                 return obj;
             }
-            // Following logic added, to prevent issues while folder is deleted form sharepoint
-            if (!string.IsNullOrEmpty(obj.SharePoint_Id))
-            {
-                var projectFolderObj = await _sharePointGraphServices.GetFolder(obj.SharePoint_Id);
-                if (projectFolderObj == null)
-                {
-                    obj.SharePoint_Id = null;
-                }
-            }
-
-            if (string.IsNullOrEmpty(obj.SharePoint_Id))
-            {
-                string name = ModuleFolderNamingHelper.GetProjectFolderName(obj);
-                var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(await getProjectBaseFolder(), name);
-                if (sPFolder != null)
-                {
-                    obj.SharePoint_Link = sPFolder.WebUrl;
-                    obj.SharePoint_Id = sPFolder.Id;
-                }
-            }
+            
             return obj;
         }
 
         public async Task<string> FindHseBaseFolderId()
         {
-            var moduleFolderId = await getHseBaseFolder();
-            return moduleFolderId;
+            var setting = await getSetting();
+            return setting.SharePointFolderNames.HseFolder;
         }
 
         public async Task<Event> SyncEventsFolder(Event obj)
         {
-            if (!string.IsNullOrEmpty(obj.SharePoint_Id))
-            {
-                var folderObj = await _sharePointGraphServices.GetFolder(obj.SharePoint_Id);
-                if (folderObj == null)
-                {
-                    obj.SharePoint_Id = null;
-                }
-            }
-            if (string.IsNullOrEmpty(obj.SharePoint_Id))
-            {
-                string name = ModuleFolderNamingHelper.GetEventFolderName(obj);
-                var moduleFolderId = await getEventsListFolder();
-                var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(moduleFolderId, name);
-                if (sPFolder != null)
-                {
-                    obj.SharePoint_Link = sPFolder.WebUrl;
-                    obj.SharePoint_Id = sPFolder.Id;
-                }
-            }
+            
             return obj;
         }
 
         public async Task<ChemicalList> SyncChemicalListFolder(ChemicalList obj)
         {
-            if (!string.IsNullOrEmpty(obj.SharePoint_Id))
-            {
-                var folderObj = await _sharePointGraphServices.GetFolder(obj.SharePoint_Id);
-                if (folderObj == null)
-                {
-                    obj.SharePoint_Id = null;
-                }
-            }
-
-            if (string.IsNullOrEmpty(obj.SharePoint_Id))
-            {
-                string name = ModuleFolderNamingHelper.GetChemicalListFolderName(obj);
-                var moduleFolderId = await getChemicalListFolder();
-                var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(moduleFolderId, name);
-                if (sPFolder != null)
-                {
-                    obj.SharePoint_Link = sPFolder.WebUrl;
-                    obj.SharePoint_Id = sPFolder.Id;
-                }
-            }
+            
             return obj;
         }
 
         public async Task<Expertise> SyncExpertiseFolder(Expertise obj)
         {
-            if (!string.IsNullOrEmpty(obj.SharePoint_Id))
-            {
-                var folderObj = await _sharePointGraphServices.GetFolder(obj.SharePoint_Id);
-                if (folderObj == null)
-                {
-                    obj.SharePoint_Id = null;
-                }
-            }
-            if (string.IsNullOrEmpty(obj.SharePoint_Id))
-            {
-                var moduleFolderId = await getExpertiseFolder();
-                string name = ModuleFolderNamingHelper.GetExpertiseFolderName(obj);
-                var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(moduleFolderId, name);
-                if (sPFolder != null)
-                {
-                    obj.SharePoint_Link = sPFolder.WebUrl;
-                    obj.SharePoint_Id = sPFolder.Id;
-                }
-            }
+            
             return obj;
         }
 
         public async Task<ToDo> SyncTodoFolder(ToDo obj)
         {
-            if (!string.IsNullOrEmpty(obj.SharePoint_Id))
-            {
-                var folderObj = await _sharePointGraphServices.GetFolder(obj.SharePoint_Id);
-                if (folderObj == null)
-                {
-                    obj.SharePoint_Id = null;
-                }
-            }
-            if (string.IsNullOrEmpty(obj.SharePoint_Id))
-            {
-                string name = ModuleFolderNamingHelper.GetTodoFolderName(obj);
-                var moduleFolderId = await getTodoFolder();
-                var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(moduleFolderId, name);
-                if (sPFolder != null)
-                {
-                    obj.SharePoint_Link = sPFolder.WebUrl;
-                    obj.SharePoint_Id = sPFolder.Id;
-                }
-            }
+            
             return obj;
         }
 
         public async Task<Product> SyncProductFolder(Product obj)
         {
-            var folderObj = await _sharePointGraphServices.GetFolder(obj.SharePoint_Id);
-            if (folderObj == null)
-            {
-                obj.SharePoint_Id = null;
-            }
-            if (string.IsNullOrEmpty(obj.SharePoint_Id))
-            {
-                var moduleFolderId = await getProductBaseFolder();
-                string name = ModuleFolderNamingHelper.GetProductFolderName(obj);
-                var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(moduleFolderId, name);
-                if (sPFolder != null)
-                {
-                    obj.SharePoint_Link = sPFolder.WebUrl;
-                    obj.SharePoint_Id = sPFolder.Id;
-                }
-            }
+            
             return obj;
         }
 
         public async Task<Equipment> SyncEquipmentFolder(Equipment obj)
         {
-            if (!string.IsNullOrEmpty(obj.SharePoint_Id))
-            {
-                var folderObj = await _sharePointGraphServices.GetFolder(obj.SharePoint_Id);
-                if (folderObj == null)
-                {
-                    obj.SharePoint_Id = null;
-                }
-            }
-            if (string.IsNullOrEmpty(obj.SharePoint_Id))
-            {
-
-                var moduleFolderId = await getEquipmentBaseFolder();
-                var modelObj = await _equipmentModelRepository.GetById(obj.Model_Id ?? 0);
-                string name = ModuleFolderNamingHelper.GetEquipmentFolderName(obj, modelObj);
-                var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(moduleFolderId, name);
-                if (sPFolder != null)
-                {
-                    obj.SharePoint_Link = sPFolder.WebUrl;
-                    obj.SharePoint_Id = sPFolder.Id;
-                }
-            }
+            
 
             return obj;
         }
 
         public async Task<InternalEquipment> SyncInternalEquipmentFolder(InternalEquipment obj)
         {
-            if (!string.IsNullOrEmpty(obj.SharePoint_Id))
-            {
-                var folderObj = _sharePointGraphServices.GetFolder(obj.SharePoint_Id);
-                if (folderObj == null)
-                {
-                    obj.SharePoint_Id = null;
-                }
-            }
-            if (string.IsNullOrEmpty(obj.SharePoint_Id))
-            {
-
-                var moduleFolderId = await getInternalEquipmentBaseFolder();
-                var modelObj = await _equipmentModelRepository.GetById(obj.Model_Id ?? 0);
-                var name = ModuleFolderNamingHelper.GetInternalEquipmentFolderName(obj, modelObj);
-                var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(moduleFolderId, name);
-                if (sPFolder != null)
-                {
-                    obj.SharePoint_Link = sPFolder.WebUrl;
-                    obj.SharePoint_Id = sPFolder.Id;
-                    await _internalEquipmentRepository.Update(obj);
-                }
-            }
+            
             return obj;
         }
 
         public async Task<Building> SyncBuildingFolder(Building obj)
         {
-            if (!string.IsNullOrEmpty(obj.SharePoint_Id))
-            {
-                var folderObj = await _sharePointGraphServices.GetFolder(obj.SharePoint_Id);
-                if (folderObj == null)
-                {
-                    obj.SharePoint_Id = null;
-                }
-            }
-            if (string.IsNullOrEmpty(obj.SharePoint_Id))
-            {
-                var moduleFolderId = await getEquipmentBaseFolder();
-                string name = ModuleFolderNamingHelper.GetBuildingFolderName(obj);
-                var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(moduleFolderId, name);
-                if (sPFolder != null)
-                {
-                    obj.SharePoint_Link = sPFolder.WebUrl;
-                    obj.SharePoint_Id = sPFolder.Id;
-                    await _buildingsRepository.Update(obj);
-                }
-            }
+            
             return obj;
         }
 
         public async Task BulkSyncBuildingFolders(List<Building> objs)
         {
-            if (objs != null && objs.Count > 0)
-            {
-                List<string> folderNames = new List<string>();
-                foreach (var obj in objs)
-                {
-                    if (string.IsNullOrEmpty(obj.SharePoint_Id))
-                    {
-                        string name = ModuleFolderNamingHelper.GetBuildingFolderName(obj);
-                        folderNames.Add(name);
-                    }
-                }
-                if (folderNames.Count > 0)
-                {
-                    var moduleFolderId = await getEquipmentBaseFolder();
-                    await _sharePointGraphServices.FindOrCreateFolders(moduleFolderId, folderNames);
-                }
-            }
+            //if (objs != null && objs.Count > 0)
+            //{
+            //    List<string> folderNames = new List<string>();
+            //    foreach (var obj in objs)
+            //    {
+            //        if (string.IsNullOrEmpty(obj.SharePoint_Id))
+            //        {
+            //            string name = ModuleFolderNamingHelper.GetBuildingFolderName(obj);
+            //            folderNames.Add(name);
+            //        }
+            //    }
+            //    if (folderNames.Count > 0)
+            //    {
+            //        var moduleFolderId = await getEquipmentBaseFolder();
+            //        await _sharePointGraphServices.FindOrCreateFolders(moduleFolderId, folderNames);
+            //    }
+            //}
         }
 
         public async Task BulkSyncProjectFolders(List<Project> objs)
         {
-            if (objs != null && objs.Count > 0)
-            {
-                List<string> folderNames = new List<string>();
-                foreach (var obj in objs)
-                {
-                    if (string.IsNullOrEmpty(obj.SharePoint_Id))
-                    {
-                        string name = ModuleFolderNamingHelper.GetProjectFolderName(obj);
-                        folderNames.Add(name);
-                    }
-                }
-                if (folderNames.Count > 0)
-                {
-                    var moduleFolderId = await getProjectBaseFolder();
-                    await _sharePointGraphServices.FindOrCreateFolders(moduleFolderId, folderNames);
-                }
-            }
+            //if (objs != null && objs.Count > 0)
+            //{
+            //    List<string> folderNames = new List<string>();
+            //    foreach (var obj in objs)
+            //    {
+            //        if (string.IsNullOrEmpty(obj.SharePoint_Id))
+            //        {
+            //            string name = ModuleFolderNamingHelper.GetProjectFolderName(obj);
+            //            folderNames.Add(name);
+            //        }
+            //    }
+            //    if (folderNames.Count > 0)
+            //    {
+            //        var moduleFolderId = await getProjectBaseFolder();
+            //        await _sharePointGraphServices.FindOrCreateFolders(moduleFolderId, folderNames);
+            //    }
+            //}
         }
 
 
-        private async Task<string> getCustomerBaseFolder()
-        {
-            var setting = await getSharepointSetting();
-
-            if (string.IsNullOrEmpty(setting.Customer_Base_Folder_Id))
-            {
-                var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(null, _sharePointFolderNames.CustomerFolder);
-                if (sPFolder != null)
-                {
-                    setting.Customer_Base_Folder_Id = sPFolder.Id;
-                    await _sharePointSettingRepository.Update(setting);
-                }
-            }
-            var moduleFolderId = setting.Customer_Base_Folder_Id;
-            return moduleFolderId;
-        }
-
-        private async Task<string> getEmployeeBaseFolder()
-        {
-            var setting = await getSharepointSetting();
-
-            if (string.IsNullOrEmpty(setting.Employee_Base_Folder_Id))
-            {
-                var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(null, _sharePointFolderNames.EmployeeFolder);
-                if (sPFolder != null)
-                {
-                    setting.Employee_Base_Folder_Id = sPFolder.Id;
-                    await _sharePointSettingRepository.Update(setting);
-                }
-            }
-            return setting.Employee_Base_Folder_Id;
-        }
-
-        private async Task<string> getProjectBaseFolder()
-        {
-            var setting = await getSharepointSetting();
-
-            if (string.IsNullOrEmpty(setting.Project_Base_Folder_Id))
-            {
-                var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(null, _sharePointFolderNames.ProjectFolder);
-                if (sPFolder != null)
-                {
-                    setting.Project_Base_Folder_Id = sPFolder.Id;
-                    await _sharePointSettingRepository.Update(setting);
-                }
-            }
-            return setting.Project_Base_Folder_Id;
-        }
 
         public async Task<WarehouseOrder> SyncSupplierOrderFolder(WarehouseOrder obj)
         {
-            if (string.IsNullOrEmpty(obj.SharePoint_Id))
-            {
-                var customerObj = await _customerRepository.GetById(obj.SupplierId);
-                if (customerObj != null)
-                {
-                    string name = ModuleFolderNamingHelper.GetSupplierOrderFolderName(obj);
-                    var parentModule = await SyncCustomerFolder(customerObj);//create it inside of Customer
-                    var moduleFolderId = parentModule.SharePoint_Id;
-                    var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(moduleFolderId, name);
-                    if (sPFolder != null)
-                    {
-                        obj.SharePoint_Link = sPFolder.WebUrl;
-                        obj.SharePoint_Id = sPFolder.Id;
-                    }
-                }
-
-            }
+           
             return obj;
         }
 
-        private async Task<string> getOfferBaseFolder()
+
+        private async Task<AzureStorageSettingViewModel> getSetting()
         {
-            var setting = await getSharepointSetting();
-
-            if (string.IsNullOrEmpty(setting.Offers_Base_Folder_Id))
-            {
-                var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(null, _sharePointFolderNames.OfferFolder);
-                if (sPFolder != null)
-                {
-                    setting.Offers_Base_Folder_Id = sPFolder.Id;
-                    await _sharePointSettingRepository.Update(setting);
-                }
-            }
-            return setting.Offers_Base_Folder_Id;
-        }
-
-        private async Task<string> getHseBaseFolder()
-        {
-            var setting = await getSharepointSetting();
-
-            if (string.IsNullOrEmpty(setting.Hse_Base_Folder_Id))
-            {
-                var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(null, _sharePointFolderNames.HseFolder);
-                if (sPFolder != null)
-                {
-                    setting.Hse_Base_Folder_Id = sPFolder.Id;
-                    await _sharePointSettingRepository.Update(setting);
-                }
-            }
-            var moduleFolderId = setting.Hse_Base_Folder_Id;
-            return moduleFolderId;
-        }
-
-        private async Task<string> getEventsListFolder()
-        {
-            var setting = await getSharepointSetting();
-
-            if (string.IsNullOrEmpty(setting.Events_Base_Folder_Id))
-            {
-                var parentId = await getHseBaseFolder();
-                var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(parentId, _sharePointFolderNames.EventsFolder);
-                if (sPFolder != null)
-                {
-                    setting.Events_Base_Folder_Id = sPFolder.Id;
-                    await _sharePointSettingRepository.Update(setting);
-                }
-            }
-            var moduleFolderId = setting.Events_Base_Folder_Id;
-            return moduleFolderId;
-        }
-
-        private async Task<string> getChemicalListFolder()
-        {
-            var setting = await getSharepointSetting();
-
-            if (string.IsNullOrEmpty(setting.ChemicalList_Base_Folder_Id))
-            {
-                var parentId = await getHseBaseFolder();
-                var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(parentId, _sharePointFolderNames.ChemicalListFolder);
-                if (sPFolder != null)
-                {
-                    setting.ChemicalList_Base_Folder_Id = sPFolder.Id;
-                    await _sharePointSettingRepository.Update(setting);
-                }
-            }
-            var moduleFolderId = setting.ChemicalList_Base_Folder_Id;
-            return moduleFolderId;
-        }
-
-        private async Task<string> getExpertiseFolder()
-        {
-            var setting = await getSharepointSetting();
-
-            if (string.IsNullOrEmpty(setting.Expertise_Base_Folder_Id))
-            {
-                var parentId = await getHseBaseFolder();
-                var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(parentId, _sharePointFolderNames.ExpertiseFolder);
-                if (sPFolder != null)
-                {
-                    setting.Expertise_Base_Folder_Id = sPFolder.Id;
-                    await _sharePointSettingRepository.Update(setting);
-                }
-            }
-            var moduleFolderId = setting.Expertise_Base_Folder_Id;
-            return moduleFolderId;
-        }
-
-        private async Task<string> getTodoFolder()
-        {
-            var setting = await getSharepointSetting();
-
-            if (string.IsNullOrEmpty(setting.Todo_Base_Folder_Id))
-            {
-                var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(null, _sharePointFolderNames.TodoFolder);
-                if (sPFolder != null)
-                {
-                    setting.Todo_Base_Folder_Id = sPFolder.Id;
-                    await _sharePointSettingRepository.Update(setting);
-                }
-            }
-            return setting.Todo_Base_Folder_Id;
-        }
-
-
-        private async Task<string> getEquipmentBaseFolder()
-        {
-            var setting = await getSharepointSetting();
-
-            if (string.IsNullOrEmpty(setting.Equipment_Base_Folder_Id))
-            {
-                var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(null, _sharePointFolderNames.EquipmentFolder);
-                if (sPFolder != null)
-                {
-                    setting.Equipment_Base_Folder_Id = sPFolder.Id;
-                    await _sharePointSettingRepository.Update(setting);
-                }
-            }
-            var moduleFolderId = setting.Equipment_Base_Folder_Id;
-            return moduleFolderId;
-        }
-
-        private async Task<string> getInternalEquipmentBaseFolder()
-        {
-            var setting = await getSharepointSetting();
-
-            if (string.IsNullOrEmpty(setting.InternalEquipment_Base_Folder_Id))
-            {
-                var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(null, _sharePointFolderNames.InternalEquipmentFolder);
-                if (sPFolder != null)
-                {
-                    setting.InternalEquipment_Base_Folder_Id = sPFolder.Id;
-                    await _sharePointSettingRepository.Update(setting);
-                }
-            }
-            var moduleFolderId = setting.InternalEquipment_Base_Folder_Id;
-            return moduleFolderId;
-        }
-
-        private async Task<string> getProductBaseFolder()
-        {
-            var setting = await getSharepointSetting();
-
-            if (string.IsNullOrEmpty(setting.Product_Base_Folder_Id))
-            {
-                var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(null, _sharePointFolderNames.ProductFolder);
-                if (sPFolder != null)
-                {
-                    setting.Product_Base_Folder_Id = sPFolder.Id;
-                    await _sharePointSettingRepository.Update(setting);
-                }
-            }
-            var moduleFolderId = setting.Product_Base_Folder_Id;
-            return moduleFolderId;
-        }
-
-        private async Task<string> getFacilityAddressBaseFolder()
-        {
-            var setting = await getSharepointSetting();
-
-            if (string.IsNullOrEmpty(setting.FacilityAddress_Base_Folder))
-            {
-                var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(null, _sharePointFolderNames.FacilityAddressFolder);
-                if (sPFolder != null)
-                {
-                    setting.FacilityAddress_Base_Folder = sPFolder.Id;
-                    await _sharePointSettingRepository.Update(setting);
-                }
-            }
-            var moduleFolderId = setting.FacilityAddress_Base_Folder;
-            return moduleFolderId;
-        }
-
-        private async Task<SharePointSetting> getSharepointSetting()
-        {
-            var setting = await _sharePointSettingRepository.GetSingle(x => x.Id != 0);
+            var setting = await _azureSettingRepository.GetSingle(x => x.Id != 0);
             if (setting == null)
             {
-                throw new Exception("SharePoint setting is missing!");
+                throw new Exception("Azure setting is missing!");
             }
             else
             {
-                return setting;
+                var result = _mapper.Map<AzureStorageSettingViewModel>(setting);
+                if(!string.IsNullOrEmpty(result.RootFolderNames))
+                {
+                    result.SharePointFolderNames = JsonConvert.DeserializeObject<SharePointFolderNames>(result.RootFolderNames);    
+                }
+                return result;
             }
         }
     }

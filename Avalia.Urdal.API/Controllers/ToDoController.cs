@@ -35,7 +35,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IAuthServices _authServices;
         private readonly IConfiguration _configuration;
         private readonly ISharePointGraphServices _sharePointGraphServices;
-        private readonly ISharePointFolderServices _sharePointFolderServices;
+        private readonly IModuleFolderServices _sharePointFolderServices;
         private readonly ISmtpMailboxServices _smtpMailboxServices;
         public ToDoController(
             IDBRepository<ToDo> toDoList,
@@ -44,7 +44,7 @@ namespace Avalia.Urdal.API.Controllers
             IAuthServices authServices,
             IConfiguration configuration,
             ISharePointGraphServices sharePointGraphServices,
-            ISharePointFolderServices sharePointFolderServices,
+            IModuleFolderServices sharePointFolderServices,
             ISmtpMailboxServices smtpMailboxServices)
         {
             _toDoList = toDoList;

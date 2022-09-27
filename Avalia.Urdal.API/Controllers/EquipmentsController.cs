@@ -423,7 +423,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         public async Task<ActionResult<EquipmentViewWithBuilding>> Post(
-            [FromServices] ISharePointFolderServices sharePointFolderServices,
+            [FromServices] IModuleFolderServices sharePointFolderServices,
             [FromServices]IDBRepository<CustomerBuilding> customerBuildingRepository,
             [FromServices]IDBRepository<User> userRepository,
             Equipment obj)
@@ -464,7 +464,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         [Route("copy_equipments")]
         public async Task<ActionResult<bool>> CopyEquipments(
-            [FromServices] ISharePointFolderServices sharePointFolderServices,
+            [FromServices] IModuleFolderServices sharePointFolderServices,
             [FromServices] IDBRepository<EquipmentProduct> equipmentProductRepository,
             [FromBody] List<int> equipmentIds)
         {
@@ -537,7 +537,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         [Route("clean_up_sharepoint_folders")]
         public async Task<ActionResult<bool>> CleanUpSharePointFolders(
-            [FromServices] ISharePointFolderServices sharePointFolderServices,
+            [FromServices] IModuleFolderServices sharePointFolderServices,
             [FromServices] IAuthServices authServices,
             [FromServices] ILoggerManager logger)
         {
@@ -637,7 +637,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPut("{id}")]
         public async Task<ActionResult<EquipmentViewWithBuilding>> Put(
-            [FromServices] ISharePointFolderServices sharePointFolderServices,
+            [FromServices] IModuleFolderServices sharePointFolderServices,
             [FromServices] IDBRepository<User> userRepository,
             [FromServices]IDBRepository<CustomerBuilding> customerBuildingRepository,
             int id, [FromBody] Dictionary<string, object> parameters)

@@ -94,7 +94,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<OrderEquipment> orderEquipmentRepository,
             [FromServices] IDBRepository<Equipment> eqiupmentRepository,
             [FromServices] IDBRepository<EquipmentModel> eqiupmentModelRepository,
-            [FromServices] ISharePointFolderServices sharePointFolderServices,
+            [FromServices] IModuleFolderServices sharePointFolderServices,
             int id)
         {
             AzureMultiFolderItems result = new AzureMultiFolderItems();
@@ -140,7 +140,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<Customer> customerRepository,
             [FromServices] IDBRepository<Equipment> eqiupmentRepository,
             [FromServices] IDBRepository<EquipmentModel> eqiupmentModelRepository,
-            [FromServices] ISharePointFolderServices sharePointFolderServices,
+            [FromServices] IModuleFolderServices sharePointFolderServices,
             int id)
         {
             AzureMultiFolderItems result = new AzureMultiFolderItems();

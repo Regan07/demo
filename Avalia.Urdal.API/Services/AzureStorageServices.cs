@@ -74,7 +74,7 @@ namespace Avalia.Urdal.API.Services
             }
 
             ShareDirectoryClient shareDirectoryClient = new ShareDirectoryClient(setting.ConnectionString, setting.ShareName, path);
-            shareDirectoryClient.CreateIfNotExists();
+            await shareDirectoryClient.CreateIfNotExistsAsync();
             var newFolder = await shareDirectoryClient.CreateSubdirectoryAsync(folderName);
             return newFolder.Value;
         }

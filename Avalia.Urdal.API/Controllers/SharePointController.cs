@@ -25,7 +25,7 @@ namespace Avalia.Urdal.API.Controllers
     public class SharePointController : ControllerBase
     {
         private readonly ISharePointGraphServices _sharePointGraphServices;
-        private readonly ISharePointFolderServices _sharePointFolderServices;
+        private readonly IModuleFolderServices _sharePointFolderServices;
         private readonly IDBRepository<DocumentTemplate> _documentTemplateRepository;
         private readonly IDBRepository<SharePointSetting> _sharepointSettingRepository;
         private readonly ISpireDocServices _spireDocServices;
@@ -33,7 +33,7 @@ namespace Avalia.Urdal.API.Controllers
         private int userId = 0;
 
         public SharePointController(ISharePointGraphServices sharePointGraphServices,
-            ISharePointFolderServices sharePointFolderServices,
+            IModuleFolderServices sharePointFolderServices,
             IDBRepository<DocumentTemplate> documentTemplateRepository,
             IDBRepository<SharePointSetting> sharepointSettingRepository,
             ISpireDocServices spireDocServices,

@@ -35,7 +35,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IWebHostEnvironment _hostingEnvironment;
         private readonly IConfiguration _configuration;
         private readonly IMapper _mapper;
-        private readonly ISharePointFolderServices _sharePointFolderServices;
+        private readonly IModuleFolderServices _sharePointFolderServices;
         private readonly IDBRepository<Permission> _permissionsRepository;
 
         private readonly List<string> TimerOthersPermissions = new List<string>
@@ -53,7 +53,7 @@ namespace Avalia.Urdal.API.Controllers
             IWebHostEnvironment hostingEnvironment,
             IConfiguration configuration,
             IMapper mapper,
-            ISharePointFolderServices sharePointFolderServices,
+            IModuleFolderServices sharePointFolderServices,
             IDBRepository<Permission> permissionsRepository
             )
         {
