@@ -110,6 +110,68 @@ namespace Avalia.Urdal.API.Controllers
             return obj;
         }
 
+        [HttpPost]
+        [Route("add_employee")]
+        public async Task<ActionResult<bool>> AddEmployee(
+            [FromServices] IConfiguration configuration,
+            SystemUser obj, string domain)
+        {
+
+            if (string.IsNullOrEmpty(domain))
+            {
+                domain = _authServices.GetDomain();
+            }
+
+            var tenant = await _tenantsRepository.GetSingle(x => x.Domain == domain);
+            if (tenant == null)
+            {
+                throw new Exception("No such domain found!");
+            }
+
+            var existingObj = await _dBRepository.GetSingle(x => x.UserName == obj.UserName);
+            if (existingObj != null)
+            {
+                DBRepository<User> usersRepository = new DBRepository<User>(configuration, tenant.DBName);
+                var allUsers = await usersRepository.GetAll();
+                if (!allUsers.Any(x =>x.UserName == obj.UserName))
+                {
+                    //then add this user as first employee, so he can login
+                    User user = new User();
+                    user.UserName = existingObj.UserName;
+                    user.Email = existingObj.Email;
+                    user.Is_Employee = true;
+                    user.IsAdmin = true;
+                    user.Role_Id = 1;
+                    user.Is_Active = true;
+                    user.Mobile = existingObj.Phone;
+                    user.Name = existingObj.Name;
+                    await usersRepository.Add(user);
+                }
+
+                List<string> availableTenants = new List<string>();
+                if (!string.IsNullOrEmpty(existingObj.Tenants))
+                {
+                    availableTenants = JsonConvert.DeserializeObject<List<string>>(existingObj.Tenants);
+                }
+
+                if(!availableTenants.Contains(tenant.CustomerDomain))
+                {
+                    availableTenants.Add(tenant.CustomerDomain);
+                }
+
+                existingObj.Tenants = JsonConvert.SerializeObject(availableTenants);
+                await _dBRepository.Update(existingObj);
+
+            }
+            else
+            {
+                throw new Exception("No such user found!");
+            }
+            
+
+            return true;
+        }
+
         [HttpGet]
         [Route("get_by_username/{username}")]
         public async Task<ActionResult<SystemUser>> GetByUsername(string username)
