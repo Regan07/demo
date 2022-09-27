@@ -167,13 +167,7 @@ namespace Avalia.Urdal.API.Controllers
                 model.Last_Visit = Last_Visit == null ? model.LastService : Last_Visit;
                 if (Next_Visit == null)
                 {
-                    if (Last_Visit != null)
-                    {
-                        model.Next_Visit = Last_Visit.Value.AddMonths(model.ServiceInterval ?? 0);
-                    } else
-                    {
-                        model.Next_Visit = Next_Visit;
-                    }
+                    model.Next_Visit = Last_Visit == null ? Next_Visit : Last_Visit.Value.AddMonths(model.ServiceInterval ?? 0);
                 } else
                 {
                     model.Next_Visit = Next_Visit;
