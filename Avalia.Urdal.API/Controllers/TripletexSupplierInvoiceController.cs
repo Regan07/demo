@@ -66,7 +66,7 @@ namespace Avalia.Urdal.API.Controllers
             if(invoice_ids != null && invoice_ids.Count > 0)
             {
                 var allOrderLines = await _orderOverviewRepository.GetAll();
-                var invoices = await _commonManipulations.GetMultiple(x => x.OrderId != null && x.OrderId != 0 && invoice_ids.Contains((int)x.OrderId));
+                var invoices = await _commonManipulations.GetMultiple(x => invoice_ids.Contains(x.SupplierInvoiceId));
                 foreach (var invoice in invoices)
                 {
                     invoice.OrderId = new_order_id;
