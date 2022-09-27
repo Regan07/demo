@@ -425,7 +425,6 @@ namespace Avalia.Urdal.API.Controllers
 
                 return userObj;
             }
-
         }
 
         private async Task<User> SyncEmployeeFolder(User userObj)
