@@ -93,6 +93,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<Order> orderRepository,
             [FromServices] IDBRepository<OrderEquipment> orderEquipmentRepository,
             [FromServices] IDBRepository<Equipment> eqiupmentRepository,
+            [FromServices] IDBRepository<EquipmentModel> eqiupmentModelRepository,
             [FromServices] ISharePointFolderServices sharePointFolderServices,
             int id)
         {
@@ -121,7 +122,8 @@ namespace Avalia.Urdal.API.Controllers
                             AzureFolderItemsWithParentFolder folderItemsWithParentFolder = new AzureFolderItemsWithParentFolder();
                             folderItemsWithParentFolder.Equipment_Id = equipment.Id;
                             folderItemsWithParentFolder.Folder_Id = equipmentFolder.Id;
-                            folderItemsWithParentFolder.Folder_Name = await sharePointFolderServices.GetEquipmentFolderName(equipment);
+                            var modelObj = await eqiupmentModelRepository.GetById(equipment.Model_Id ?? 0);
+                            folderItemsWithParentFolder.Folder_Name = ModuleFolderNamingHelper.GetEquipmentFolderName(equipment, modelObj);
                             folderItemsWithParentFolder.Items = equipmentFolderItems.OrderBy(x => x.Name);
                             result.ChildrenFolderItems.Add(folderItemsWithParentFolder);
                         }
@@ -137,6 +139,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<AzureMultiFolderItems>> GetCustomerDocumentsAndFields(
             [FromServices] IDBRepository<Customer> customerRepository,
             [FromServices] IDBRepository<Equipment> eqiupmentRepository,
+            [FromServices] IDBRepository<EquipmentModel> eqiupmentModelRepository,
             [FromServices] ISharePointFolderServices sharePointFolderServices,
             int id)
         {
@@ -161,7 +164,8 @@ namespace Avalia.Urdal.API.Controllers
                         AzureFolderItemsWithParentFolder folderItemsWithParentFolder = new AzureFolderItemsWithParentFolder();
                         folderItemsWithParentFolder.Equipment_Id = equipment.Id;
                         folderItemsWithParentFolder.Folder_Id = equipmentFolder.Id;
-                        folderItemsWithParentFolder.Folder_Name = await sharePointFolderServices.GetEquipmentFolderName(equipment);
+                        var modelObj = await eqiupmentModelRepository.GetById(equipment.Model_Id ?? 0);
+                        folderItemsWithParentFolder.Folder_Name = ModuleFolderNamingHelper.GetEquipmentFolderName(equipment, modelObj);
                         folderItemsWithParentFolder.Items = equipmentFolderItems.OrderBy(x => x.Name);
                         result.ChildrenFolderItems.Add(folderItemsWithParentFolder);
                     }

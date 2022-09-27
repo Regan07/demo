@@ -237,7 +237,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<string> GetHSeDocumentsAndFields()
         {
             List<SharePointItem> result = new List<SharePointItem>();
-            var baseFolderId = await _sharePointFolderServices.findHseBaseFolderId();
+            var baseFolderId = await _sharePointFolderServices.FindHseBaseFolderId();
             return baseFolderId;
         }
 
