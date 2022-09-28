@@ -100,6 +100,7 @@ namespace Avalia.Urdal.API.Models
     public class UniMicroAddressModel
     {
         public int ID { get; set; }
+        public int Digitool_ID { get; set; }
         public string AddressLine1 { get; set; }
         public string AddressLine2 { get; set; }
         public string AddressLine3 { get; set; }

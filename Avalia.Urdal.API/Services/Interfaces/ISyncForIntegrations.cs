@@ -12,6 +12,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<List<Customer>> On_CustomerDelete(List<Customer> customers);
 
         Task<CustomerAddress> On_CustomerAddressUpdate(Customer customer, CustomerAddress customerAddress);
+        Task<CustomerAddress> On_CustomerAddressDelete(CustomerAddress customerAddress);
 
         Task<Project> On_ProjectCreate(Project project);
         Task<Project> On_ProjectUpdate(Project project);

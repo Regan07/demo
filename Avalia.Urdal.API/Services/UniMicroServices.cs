@@ -206,6 +206,28 @@ namespace Avalia.Urdal.API.Services
                     }
                 }
 
+                // save Uni Reference for Address table
+                var postAddressList = postModel != null && postModel.ID != 0 && postModel.Info != null && postModel.Info.Addresses != null ? postModel.Info.Addresses.FindAll(x => x.ID == 0) : new List<dynamic>();
+                var newAddressList = uniMicroCustomer != null && uniMicroCustomer.ID != 0 && uniMicroCustomer.Info != null && uniMicroCustomer.Info.Addresses != null ? uniMicroCustomer.Info.Addresses : new List<dynamic>();
+
+                if (postAddressList.Count > 0 && newAddressList.Count > 0)
+                {
+                    var customerAddresses = await _customerAddressRepository.GetMultiple(x => x.Customer_Id == customer.Id);
+                    foreach (var address in postAddressList)
+                    {
+                        var newUniAddress = newAddressList.Find(x => x._createguid == address._createguid);
+                        if (newUniAddress != null)
+                        {
+                            var addressObj = customerAddresses.FirstOrDefault(x => x.Id == address.Digitool_ID);
+                            if (addressObj != null)
+                            {
+                                addressObj.UniMicro_Id = newUniAddress.ID;
+                                await _customerAddressRepository.Update(addressObj);
+                            }
+                        }
+                    }
+                }
+
                 return uniMicroCustomer;
 
             }
@@ -294,6 +316,7 @@ namespace Avalia.Urdal.API.Services
                 if (uniMicroAddressObj == null)
                 {
                     uniMicroAddressObj = new UniMicroAddressWithGuid();
+                    uniMicroAddressObj.Digitool_ID = address.Id;
                     uniMicroAddressObj.AddressLine1 = address.Address1;
                     uniMicroAddressObj.AddressLine2 = address.Address2;
                     uniMicroAddressObj._createguid = Guid.NewGuid().ToString();
@@ -368,7 +391,7 @@ namespace Avalia.Urdal.API.Services
                             uniMicroContactObj.Info.DefaultPhone = new UniMicroPhoneModelWithGuid();
                         }
                         uniMicroContactObj.Info.DefaultPhone.Number = contact.MobilePhone;
-                        uniMicroContactObj.Info.DefaultPhone.Type = 150102; //  150102 - for mobli
+                        uniMicroContactObj.Info.DefaultPhone.Type = 150102; //  150102 - for moblie
                     }
                     if (!string.IsNullOrEmpty(contact.Email))
                     {
