@@ -948,8 +948,8 @@ namespace Avalia.Urdal.API.Models
     {
         public string PlannedStartdate { get; set; }
         public int StatusCode { get; set; }
-        public int Total { get; set; }
-        public DateTime UpdatedAt { get; set; }
+        public decimal Total { get; set; }
+        public DateTime? UpdatedAt { get; set; }
         public string Description { get; set; }
         public int WorkPlaceAddressID { get; set; }
         public int ProjectNumberNumeric { get; set; }
@@ -958,18 +958,18 @@ namespace Avalia.Urdal.API.Models
         public string ProjectLeadName { get; set; }
         public string PlannedEnddate { get; set; }
         public string Name { get; set; }
-        public int Amount { get; set; }
+        public decimal Amount { get; set; }
         public string ProjectNumber { get; set; }
         public bool Deleted { get; set; }
         public int ID { get; set; }
         public int ProjectNumberSeriesID { get; set; }
         public int AGAZoneID { get; set; }
-        public int Price { get; set; }
-        public int CostPrice { get; set; }
-        public string EndDate { get; set; }
+        public decimal Price { get; set; }
+        public decimal CostPrice { get; set; }
+        public DateTime? EndDate { get; set; }
         public int DimensionsID { get; set; }
         public string CreatedBy { get; set; }
-        public DateTime CreatedAt { get; set; }
+        public DateTime? CreatedAt { get; set; }
         public int ProjectCustomerID { get; set; }
         // public ProjectCustomer ProjectCustomer { get; set; }
         // public WorkPlaceAddress WorkPlaceAddress { get; set; }

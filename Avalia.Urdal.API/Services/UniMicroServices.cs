@@ -618,6 +618,54 @@ namespace Avalia.Urdal.API.Services
 
         #endregion Invoice
 
+        #region Project
+
+        public async Task<UniMicroProject> SyncProject(Project project)
+        {
+            string url = "api/biz/projects";
+            string response = string.Empty;
+            if (project.UniMicro_Id == 0)
+            {
+                var uniMicroCustomer = await mapProjectToUniMicroProject(new UniMicroProject(), project);
+                response = await MakeAPIRequest("POST", url, uniMicroCustomer);
+            }
+            else
+            {
+                url = url + $"/{project.UniMicro_Id}";
+                var existUniMicroProductStr = await MakeAPIRequest("GET", url, null);
+                var existUniMicroProduct = JsonConvert.DeserializeObject<UniMicroProject>(existUniMicroProductStr);
+                var uniMicroProduct = await mapProjectToUniMicroProject(existUniMicroProduct, project);
+                response = await MakeAPIRequest("PUT", url, uniMicroProduct);
+            }
+
+            try
+            {
+                return JsonConvert.DeserializeObject<UniMicroProject>(response);
+            }
+            catch
+            {
+                throw new Exception("Something went wrong during UniMicro syncing!");
+            }
+        }
+
+        private async Task<UniMicroProject> mapProjectToUniMicroProject(UniMicroProject uniMicroProject, Project project)
+        {
+            uniMicroProject.Name = project.Name;
+            uniMicroProject.ProjectNumber = project.Number.ToString();
+            uniMicroProject.Description = project.Description;
+            return uniMicroProject;
+        }
+
+        public async void DeleteProject(Project project)
+        {
+            if (project.UniMicro_Id > 0)
+            {
+                string url = $"api/biz/projects/{project.UniMicro_Id}";
+                await MakeAPIRequest("DELETE", url, null);
+            }
+        }
+
+        #endregion Project
 
         private async Task<string> MakeAPIRequest(string method, string url, object formData)
         {

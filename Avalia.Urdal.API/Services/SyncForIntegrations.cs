@@ -305,6 +305,15 @@ namespace Avalia.Urdal.API.Services
             {
                
             }
+            if (_enabledIntegrations.Contains(Integrations.UNIMICRO))
+            {
+                var newProjectObj = await _uniMicroServices.SyncProject(project);
+                if (newProjectObj != null && newProjectObj.ID > 0)
+                {
+                    project.UniMicro_Id = newProjectObj.ID;
+                    await _projectsRepository.Update(project);
+                }
+            }
             return project;
         }
 
@@ -326,6 +335,16 @@ namespace Avalia.Urdal.API.Services
             {
 
             }
+
+            if (_enabledIntegrations.Contains(Integrations.UNIMICRO))
+            {
+                var newProjectObj = await _uniMicroServices.SyncProject(project);
+                if (newProjectObj != null && newProjectObj.ID > 0)
+                {
+                    project.UniMicro_Id = newProjectObj.ID;
+                    await _projectsRepository.Update(project);
+                }
+            }
             return project;
         }
 
@@ -341,7 +360,36 @@ namespace Avalia.Urdal.API.Services
             {
 
             }
+
+            if (_enabledIntegrations.Contains(Integrations.UNIMICRO))
+            {
+                _uniMicroServices.DeleteProject(project);
+            }
             return project;
+        }
+
+        public async Task<List<Project>> On_ProjectDelete(List<Project> projects)
+        {
+            var _enabledIntegrations = await getEnabledIntegrations();
+            if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
+            {
+                foreach (var project in projects)
+                {
+                    await _tripletexServices.DeleteProject(project);
+                }
+            }
+
+            if (_enabledIntegrations.Contains(Integrations.POWEROFFICE))
+            {
+            }
+            if (_enabledIntegrations.Contains(Integrations.UNIMICRO))
+            {
+                foreach (var project in projects)
+                {
+                    _uniMicroServices.DeleteProject(project);
+                }
+            }
+            return projects;
         }
 
         #endregion Project
