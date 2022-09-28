@@ -89,6 +89,7 @@ namespace Avalia.Urdal.API.Models
     {
         public int ID { get; set; }
         public string Name { get; set; }
+        public int DefaultEmailID { get; set; }
         public UniMicroAddressModel InvoiceAddress { get; set; }
         public UniMicroAddressModel ShippingAddress { get; set; }
         public dynamic DefaultPhone { get; set; }
