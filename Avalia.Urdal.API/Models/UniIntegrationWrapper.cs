@@ -79,7 +79,7 @@ namespace Avalia.Urdal.API.Models
         public int ID { get; set; }
         public int CustomerNumber { get; set; }
         public string OrgNumber { get; set; }
-        public bool IsPrivate { get; set; }
+        public bool? IsPrivate { get; set; }
         public UniMicroCustomerInfoModel Info { get; set; }
         public string ReminderEmailAddress { get; set; }
         public string WebUrl { get; set; }
@@ -91,8 +91,9 @@ namespace Avalia.Urdal.API.Models
         public string Name { get; set; }
         public UniMicroAddressModel InvoiceAddress { get; set; }
         public UniMicroAddressModel ShippingAddress { get; set; }
-        public UniMicroPhoneModel DefaultPhone { get; set; }
-        public UniMicroEmailModel DefaultEmail { get; set; }
+        public dynamic DefaultPhone { get; set; }
+        public dynamic DefaultEmail { get; set; }
+        public List<dynamic> Addresses { get; set; }
         public List<dynamic> Contacts { get; set; }
     }
 
@@ -106,6 +107,11 @@ namespace Avalia.Urdal.API.Models
         public string City { get; set; }
         public string Country { get; set; }
         public string CountryCode { get; set; }
+        public bool Deleted { get; set; }
+    }
+    public class UniMicroAddressWithGuid : UniMicroAddressModel
+    {
+        public string _createguid { get; set; }
     }
 
     public class UniMicroPhoneModel

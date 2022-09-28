@@ -1,4 +1,4 @@
-﻿using AutoMapper;
+﻿using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL;
@@ -9,11 +9,11 @@ using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
 using System.IdentityModel.Tokens.Jwt;
+using System.Linq;
 using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Text;
-using System.Linq;
 using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Services
@@ -74,7 +74,7 @@ namespace Avalia.Urdal.API.Services
             _configuration = configuration;
             _uniMicroAPIConfiguration = uniMicroAPIConfiguration;
             _customerAddressRepository = new DBRepository<CustomerAddress>(_configuration, dbName);
-            _uniMicroConfigRepository =  new DBRepository<UniMicroConfiguration>(_configuration, dbName);
+            _uniMicroConfigRepository = new DBRepository<UniMicroConfiguration>(_configuration, dbName);
             _contactRepository = new DBRepository<Contact>(_configuration, dbName);
         }
 
@@ -127,7 +127,8 @@ namespace Avalia.Urdal.API.Services
                 var resposnseText = await result.Content.ReadAsStringAsync();
                 var tokenObj = JsonConvert.DeserializeObject<UniMicroAccessTokenFromCodeModel>(resposnseText);
                 return await updateTokenValues(model, tokenObj);
-            } else
+            }
+            else
             {
                 return model;
             }
@@ -158,6 +159,7 @@ namespace Avalia.Urdal.API.Services
             var postModel = new UniMicroCustomerModel();
             if (customer.UniMicro_Id == 0)
             {
+                var customerObj = CommonHelper.Clone(customer);
                 postModel = await mapCustomerToUniMicroCustomer(new UniMicroCustomerModel(), customer);
                 response = await MakeAPIRequest("POST", url, postModel);
             }
@@ -171,7 +173,10 @@ namespace Avalia.Urdal.API.Services
                 {
                     return new UniMicroCustomerModel();
                 }
+                // var customerObj = CommonHelper.Clone(customer);
+                // postModel = await mapCustomerToUniMicroCustomer(postModel, customerObj);
                 postModel = await mapCustomerToUniMicroCustomer(postModel, customer);
+                // string refDataForRequestTest = JsonConvert.SerializeObject(postModel);
                 response = await MakeAPIRequest("PUT", url, postModel);
             }
 
@@ -182,11 +187,11 @@ namespace Avalia.Urdal.API.Services
                 // save uni reference to contact table
                 var postContactsList = postModel != null && postModel.ID != 0 && postModel.Info != null && postModel.Info.Contacts != null ? postModel.Info.Contacts.FindAll(x => x.ID == 0) : new List<dynamic>();
                 var newContactsList = uniMicroCustomer != null && uniMicroCustomer.ID != 0 && uniMicroCustomer.Info != null && uniMicroCustomer.Info.Contacts != null ? uniMicroCustomer.Info.Contacts : new List<dynamic>();
-                
+
                 if (postContactsList.Count > 0 && newContactsList.Count > 0)
                 {
                     var customerContacts = await _contactRepository.GetMultiple(x => x.Customer_Id == customer.Id);
-                    foreach(var contact in postContactsList)
+                    foreach (var contact in postContactsList)
                     {
                         var newUniContact = newContactsList.Find(x => x._createguid == contact._createguid);
                         if (newUniContact != null)
@@ -203,9 +208,10 @@ namespace Avalia.Urdal.API.Services
 
                 return uniMicroCustomer;
 
-            } catch
+            }
+            catch
             {
-               throw new Exception("Something went wrong during UniMicro syncing!");
+                throw new Exception("Something went wrong during UniMicro syncing!");
             }
         }
 
@@ -214,7 +220,7 @@ namespace Avalia.Urdal.API.Services
             if (uniMicroCustomer.ID == 0) // for create
             {
                 uniMicroCustomer.OrgNumber = customer.OrganizationNumber;
-                uniMicroCustomer.IsPrivate = customer.IsPrivateCustomer ?? false;
+                uniMicroCustomer.IsPrivate = customer.IsPrivateCustomer;
                 uniMicroCustomer.ReminderEmailAddress = customer.Email;
                 uniMicroCustomer.Info = new UniMicroCustomerInfoModel();
                 uniMicroCustomer.Info.Name = customer.Name;
@@ -242,26 +248,70 @@ namespace Avalia.Urdal.API.Services
                     uniMicroCustomer.Info.DefaultEmail.EmailAddress = customer.Email;
                 }
 
-            } else // for update
+            }
+            else // for update
             {
                 uniMicroCustomer.OrgNumber = customer.OrganizationNumber;
-                uniMicroCustomer.IsPrivate = (bool)customer.IsPrivateCustomer;
+                uniMicroCustomer.IsPrivate = customer.IsPrivateCustomer;
                 uniMicroCustomer.WebUrl = customer.Website;
                 uniMicroCustomer.ReminderEmailAddress = customer.Email;
                 uniMicroCustomer.Info.Name = customer.Name;
 
                 if (!string.IsNullOrEmpty(customer.Phone))
                 {
-                    if (uniMicroCustomer.Info.DefaultPhone == null) uniMicroCustomer.Info.DefaultPhone = new UniMicroPhoneModel();
+                    if (uniMicroCustomer.Info.DefaultPhone == null)
+                    {
+                        uniMicroCustomer.Info.DefaultPhone = new UniMicroPhoneModelWithGuid();
+                        uniMicroCustomer.Info.DefaultPhone._categoryguid = Guid.NewGuid().ToString();
+                    }
                     uniMicroCustomer.Info.DefaultPhone.Number = customer.Phone;
                 }
 
                 if (!string.IsNullOrEmpty(customer.Email))
                 {
-                    if (uniMicroCustomer.Info.DefaultEmail == null) uniMicroCustomer.Info.DefaultEmail = new UniMicroEmailModel();
+                    if (uniMicroCustomer.Info.DefaultEmail == null)
+                    {
+                        uniMicroCustomer.Info.DefaultEmail = new UniMicroEmailModelWithGuid();
+                        uniMicroCustomer.Info.DefaultEmail._createguid = Guid.NewGuid().ToString();
+                    }
                     uniMicroCustomer.Info.DefaultEmail.EmailAddress = customer.Email;
                 }
             }
+
+
+            var customerAddress = await _customerAddressRepository.GetMultiple(x => x.Customer_Id == customer.Id);
+            if (uniMicroCustomer.Info.Addresses == null) uniMicroCustomer.Info.Addresses = new List<dynamic>();
+
+            uniMicroCustomer.Info.Addresses = uniMicroCustomer.Info.Addresses.FindAll(x => x.ID > 0);
+            uniMicroCustomer.Info.Addresses.ForEach(x =>
+            {
+                x.Deleted = true;
+            });
+
+            foreach (var address in customerAddress)
+            {
+                var uniMicroAddressObj = uniMicroCustomer.Info.Addresses.Find(x => x.ID == address.Id);
+                if (uniMicroAddressObj == null)
+                {
+                    uniMicroAddressObj = new UniMicroAddressWithGuid();
+                    uniMicroAddressObj.AddressLine1 = address.Address1;
+                    uniMicroAddressObj.AddressLine2 = address.Address2;
+                    uniMicroAddressObj._createguid = Guid.NewGuid().ToString();
+                    uniMicroAddressObj.PostalCode = address.PostCode;
+                    uniMicroAddressObj.Country = address.Country;
+                    uniMicroAddressObj.City = address.City;
+
+                    uniMicroAddressObj.Deleted = false;
+                    if (uniMicroAddressObj.ID == 0)
+                    {
+                        uniMicroCustomer.Info.Addresses.Add(uniMicroAddressObj);
+                    }
+                } else
+                {
+
+                }
+            }
+
 
             var customerContacts = await _contactRepository.GetMultiple(x => x.Customer_Id == customer.Id);
             if (uniMicroCustomer.Info.Contacts == null) uniMicroCustomer.Info.Contacts = new List<dynamic>();
@@ -273,8 +323,8 @@ namespace Avalia.Urdal.API.Services
             });
             foreach (var contact in customerContacts)
             {
-                var uniMicroContactObj = uniMicroCustomer.Info.Contacts.Find(x => x.ID == contact.UniMicro_Id);
-                if (uniMicroContactObj == null)
+                var uniMicroContactObj = uniMicroCustomer.Info.Contacts.Find(x => x.ID == contact.Id);
+               if (uniMicroContactObj == null)
                 {
                     uniMicroContactObj = new UniMicroContactModelWithGuid();
                     uniMicroContactObj.Digitool_ID = contact.Id;
@@ -306,7 +356,8 @@ namespace Avalia.Urdal.API.Services
                     {
                         uniMicroCustomer.Info.Contacts.Add(uniMicroContactObj);
                     }
-                } else
+                }
+                else
                 {
                     uniMicroContactObj.Digitool_ID = contact.Id;
                     uniMicroContactObj.Info.Name = $"{contact.FirstName} {contact.LastName}";
@@ -314,7 +365,7 @@ namespace Avalia.Urdal.API.Services
                     {
                         if (uniMicroContactObj.Info.DefaultPhone == null)
                         {
-                            uniMicroContactObj.Info.DefaultPhone = new UniMicroPhoneModel();
+                            uniMicroContactObj.Info.DefaultPhone = new UniMicroPhoneModelWithGuid();
                         }
                         uniMicroContactObj.Info.DefaultPhone.Number = contact.MobilePhone;
                         uniMicroContactObj.Info.DefaultPhone.Type = 150102; //  150102 - for mobli
@@ -323,6 +374,7 @@ namespace Avalia.Urdal.API.Services
                     {
                         if (uniMicroContactObj.Info.DefaultEmail == null)
                         {
+                            uniMicroContactObj.Info.DefaultEmail._createguid = Guid.NewGuid().ToString();
                             uniMicroContactObj.Info.DefaultEmail = new UniMicroEmailModel();
                         }
                         uniMicroContactObj.Info.DefaultEmail.EmailAddress = contact.Email;
@@ -386,12 +438,12 @@ namespace Avalia.Urdal.API.Services
             uniMicroProduct.ExternalProductNumber = product.Number;
             uniMicroProduct.Dimensions = new UniMicroDimensions();
 
-            if(product.UnitId != null)
+            if (product.UnitId != null)
             {
                 if (product.UnitId != null)
                 {
                     var unitObj = await _productUnitsRepository.GetById(product.UnitId ?? 0);
-                    if(unitObj != null)
+                    if (unitObj != null)
                     {
                         uniMicroProduct.Unit = unitObj.Name;
                     }
@@ -432,7 +484,7 @@ namespace Avalia.Urdal.API.Services
                 {
                     uniInvoice.OurReference = ourReferenceObj.Name;
                 }
-            } 
+            }
 
             if (invoice.Customer_Id != null && invoice.Customer_Id > 0)
             {
@@ -475,7 +527,7 @@ namespace Avalia.Urdal.API.Services
                 var overViewObj = overViewItems.FirstOrDefault(x => x.Invoice_Item_Id == invoiceItem.Id);
 
                 // need to check, is that calculated before or after discount calculation
-                if(overViewObj != null)
+                if (overViewObj != null)
                 {
                     if (overViewObj.Earning_Percentage != null && overViewObj.Earning_Percentage > 0)
                     {
@@ -487,7 +539,7 @@ namespace Avalia.Urdal.API.Services
 
                 uniMicroProductObj.VatPercent = (double)(invoiceItem.Vat ?? 0);
 
-                switch(uniMicroProductObj.VatPercent)
+                switch (uniMicroProductObj.VatPercent)
                 {
                     case 0:
                         uniMicroProductObj.VatTypeID = 15;
@@ -509,7 +561,7 @@ namespace Avalia.Urdal.API.Services
                 uniMicroProductObj.DiscountPercent = (double)(invoiceItem.Discount ?? 0);
 
                 // overall calculation with qty
-                
+
                 uniMicroProductObj.Discount = uniMicroProductObj.DiscountPercent == 0 ? 0 : (uniMicroProductObj.PriceExVat / uniMicroProductObj.DiscountPercent) * uniMicroProductObj.NumberOfItems;
                 uniMicroProductObj.DiscountCurrency = uniMicroProductObj.Discount;
 

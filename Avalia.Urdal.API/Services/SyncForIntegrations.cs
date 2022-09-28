@@ -202,6 +202,10 @@ namespace Avalia.Urdal.API.Services
                 {
                     await _powerOfficeServices.UpdateCustomer(customer);
                 }
+                if (_enabledIntegrations.Contains(Integrations.UNIMICRO))
+                {
+                    await _uniMicroServices.SyncCustomer(customer);
+                }
             }
 
             return customerAddress;
