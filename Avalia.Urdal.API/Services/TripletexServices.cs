@@ -1317,6 +1317,7 @@ namespace Avalia.Urdal.API.Services
 
             // set default values
             productObj.Tax = 25;
+            productObj.VATId = 25;
 
             if (tripletexObj.productUnit != null)
             {
@@ -1666,11 +1667,12 @@ namespace Avalia.Urdal.API.Services
             else
             {
                 line.description = orderProduct.Description ?? string.Empty;
-                var vatType = tripletexVatIdAndPercentageMappings.FirstOrDefault(x => x.Percentage == (float)orderProduct.Vat);
-                if (vatType != null)
-                {
-                    line.vatType = new TripletexEntity() { id = vatType.Id };//3 -> 25 %
-                }
+            }
+
+            var vatType = tripletexVatIdAndPercentageMappings.FirstOrDefault(x => x.Percentage == (float)orderProduct.Vat);
+            if (vatType != null)
+            {
+                line.vatType = new TripletexEntity() { id = vatType.Id };//3 -> 25 %
             }
 
             line.discount = orderProduct.Discount != null ? (float)orderProduct.Discount : 0;

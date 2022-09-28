@@ -13,7 +13,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<Order> SyncOrderCoBuilderFolder(Order obj);
         Task<Customer> SyncCustomerFolder(Customer obj);
         Task<Equipment> SyncEquipmentFolder(Equipment obj);
-        Task<string> GetEquipmentFolderName(Equipment obj);
         Task<ToDo> SyncTodoFolder(ToDo obj);
         Task<Building> SyncBuildingFolder(Building obj);
         Task BulkSyncBuildingFolders(List<Building> objs);
@@ -24,8 +23,10 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<User> SyncEmployeeFolder(User obj);
         Task<Project> SyncProjectFolder(Project obj);
         Task<Offer> SyncOfferFolder(Offer obj);
-        Task<string> findHseBaseFolderId();
+        Task<Product> SyncProductFolder(Product obj);
+        Task<string> FindHseBaseFolderId();
 
+        Task<WarehouseOrder> SyncSupplierOrderFolder(WarehouseOrder obj);
         Task<InternalEquipment> SyncInternalEquipmentFolder(InternalEquipment obj);
     }
 }

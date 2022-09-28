@@ -44,6 +44,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string ConnectionString { get; set; }
         public virtual string ContainerName { get; set; }
         public virtual string Properties { get; set; }
+        public virtual string RootFolderNames { get; set; }
     }
 
     /// <summary>
@@ -2260,7 +2261,6 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string ReferenceComment { get; set; }
         public virtual string ProjectData { get; set; }
         public virtual int UniMicro_Id { get; set; }
-
     }
 
     /// <summary>

@@ -28,11 +28,11 @@ namespace Avalia.Urdal.API.Controllers
     {
         private readonly IDBRepository<Expertise> _dBRepository;
         private readonly IDBRepository<ExpertiseAttachment> _expertiseAttachmentRepository;
-        private readonly ISharePointFolderServices _sharePointFolderServices;
+        private readonly IModuleFolderServices _sharePointFolderServices;
         private readonly ISharePointGraphServices _sharePointGraphServices;
         private readonly IConfiguration _configuration;
         public ExpertiseController(IDBRepository<Expertise> dBRepository,
-            ISharePointFolderServices sharePointFolderServices,
+            IModuleFolderServices sharePointFolderServices,
             ISharePointGraphServices sharePointGraphServices,
             IDBRepository<ExpertiseAttachment> expertiseAttachmentRepository,
             IConfiguration configuration)
@@ -77,7 +77,7 @@ namespace Avalia.Urdal.API.Controllers
 
 
         [HttpPost]
-        public async Task<ActionResult<Expertise>> Post([FromServices] ISharePointFolderServices sharePointFolderServices, Expertise obj)
+        public async Task<ActionResult<Expertise>> Post([FromServices] IModuleFolderServices sharePointFolderServices, Expertise obj)
         {
             //sync to sharepoint
             obj =  await sharePointFolderServices.SyncExpertiseFolder(obj);

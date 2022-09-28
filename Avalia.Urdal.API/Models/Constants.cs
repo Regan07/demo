@@ -205,5 +205,8 @@ namespace Avalia.Urdal.API.Models
         public static int AUTH_METHOD_SHAREPOINT_LOGIN = 1;
         public static int AUTH_METHOD_PASSWORD = 2;
         public static int AUTH_METHOD_TWO_FACTOR = 3;
+
+        public static int DMS_TYPE_SHAREPOINT = 1;
+        public static int DMS_TYPE_AZURE_SHARE = 2;
     }
 }

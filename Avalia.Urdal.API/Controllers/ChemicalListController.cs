@@ -28,10 +28,10 @@ namespace Avalia.Urdal.API.Controllers
     {
         private readonly IDBRepository<ChemicalList> _dBRepository;
         private readonly ISharePointGraphServices _sharePointGraphServices;
-        private readonly ISharePointFolderServices _sharePointFolderServices;
+        private readonly IModuleFolderServices _sharePointFolderServices;
         public ChemicalListController(IDBRepository<ChemicalList> dBRepository,
             ISharePointGraphServices sharePointGraphServices,
-            ISharePointFolderServices sharePointFolderServices)
+            IModuleFolderServices sharePointFolderServices)
         {
             _dBRepository = dBRepository;
             _sharePointGraphServices = sharePointGraphServices;
@@ -46,7 +46,7 @@ namespace Avalia.Urdal.API.Controllers
 ;        }
 
         [HttpGet("{id}")]
-        public async Task<ActionResult<ChemicalList>> Get([FromServices] ISharePointFolderServices sharePointFolderServices, int id)
+        public async Task<ActionResult<ChemicalList>> Get([FromServices] IModuleFolderServices sharePointFolderServices, int id)
         {
             var obj = await _dBRepository.GetById(id);
             if (obj != null)
@@ -71,7 +71,7 @@ namespace Avalia.Urdal.API.Controllers
 
 
         [HttpPost]
-        public async Task<ActionResult<ChemicalList>> Post([FromServices] ISharePointFolderServices sharePointFolderServices, ChemicalList obj)
+        public async Task<ActionResult<ChemicalList>> Post([FromServices] IModuleFolderServices sharePointFolderServices, ChemicalList obj)
         {
             //sync to sharepoint
             obj = await sharePointFolderServices.SyncChemicalListFolder(obj);

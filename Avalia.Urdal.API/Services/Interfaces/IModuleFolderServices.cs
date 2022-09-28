@@ -1,0 +1,30 @@
+﻿using Avalia.Urdal.DAL.Models;
+using System.Collections.Generic;
+using System.Threading.Tasks;
+
+namespace Avalia.Urdal.API.Services.Interfaces
+{
+    public interface IModuleFolderServices
+    {
+        Task<string> GetRecordsSharePoinFoldertId(int module, int recordId);
+        Task<Dictionary<string, object>> GetSharepointModuleFieldValues(int module, int recordId, Dictionary<string, string> properties);
+        Task<Order> SyncOrderFolder(Order obj);
+        Task<Order> SyncOrderImagesFolder(Order obj);
+        Task<Order> SyncOrderCoBuilderFolder(Order obj);
+        Task<Customer> SyncCustomerFolder(Customer obj);
+        Task<Equipment> SyncEquipmentFolder(Equipment obj);
+        Task<ToDo> SyncTodoFolder(ToDo obj);
+        Task<Building> SyncBuildingFolder(Building obj);
+        Task BulkSyncBuildingFolders(List<Building> objs);
+        Task BulkSyncProjectFolders(List<Project> objs);
+        Task<ChemicalList> SyncChemicalListFolder(ChemicalList obj);
+        Task<Expertise> SyncExpertiseFolder(Expertise obj);
+        Task<Event> SyncEventsFolder(Event obj);
+        Task<User> SyncEmployeeFolder(User obj);
+        Task<Project> SyncProjectFolder(Project obj);
+        Task<Offer> SyncOfferFolder(Offer obj);
+        Task<string> FindHseBaseFolderId();
+
+        Task<InternalEquipment> SyncInternalEquipmentFolder(InternalEquipment obj);
+    }
+}
