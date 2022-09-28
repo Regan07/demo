@@ -369,10 +369,7 @@ namespace Avalia.Urdal.API.Services
                         uniMicroContactObj.Info.DefaultEmail.EmailAddress = contact.Email;
                     }
                     uniMicroContactObj.Deleted = false;
-                    if (uniMicroContactObj.ID == 0)
-                    {
-                        uniMicroCustomer.Info.Contacts.Add(uniMicroContactObj);
-                    }
+                    uniMicroCustomer.Info.Contacts.Add(uniMicroContactObj);
                 }
                 else
                 {
