@@ -168,13 +168,10 @@ namespace Avalia.Urdal.API.Services
                 url = url + $"/{customer.UniMicro_Id}";
                 var existUniMicroCustomerStr = await MakeAPIRequest("GET", $"{url}?expand=Info,Info.Phones,Info.DefaultPhone,Info.Addresses,Info.Emails,Info.DefaultEmail,Info.ShippingAddress,Info.InvoiceAddress,Dimensions,Info.DefaultBankAccount,Info.Contacts.Info,Info.Contacts.Info.DefaultEmail,Info.Contacts.Info.DefaultPhone", null);
                 postModel = JsonConvert.DeserializeObject<UniMicroCustomerModel>(existUniMicroCustomerStr);
+                var objFromGet = JsonConvert.SerializeObject(postModel);
                 // if customer not exists, reset the value
-                if (postModel == null || postModel.ID == 0)
-                {
-                    return new UniMicroCustomerModel();
-                }
-                // var customerObj = CommonHelper.Clone(customer);
-                // postModel = await mapCustomerToUniMicroCustomer(postModel, customerObj);
+                if (postModel == null || postModel.ID == 0) return new UniMicroCustomerModel();
+
                 postModel = await mapCustomerToUniMicroCustomer(postModel, customer);
                 // string refDataForRequestTest = JsonConvert.SerializeObject(postModel);
                 response = await MakeAPIRequest("PUT", url, postModel);
@@ -312,7 +309,7 @@ namespace Avalia.Urdal.API.Services
 
             foreach (var address in customerAddress)
             {
-                var uniMicroAddressObj = uniMicroCustomer.Info.Addresses.Find(x => x.ID == address.Id);
+                var uniMicroAddressObj = uniMicroCustomer.Info.Addresses.Find(x => x.ID == address.UniMicro_Id);
                 if (uniMicroAddressObj == null)
                 {
                     uniMicroAddressObj = new UniMicroAddressWithGuid();
@@ -325,10 +322,7 @@ namespace Avalia.Urdal.API.Services
                     uniMicroAddressObj.City = address.City;
 
                     uniMicroAddressObj.Deleted = false;
-                    if (uniMicroAddressObj.ID == 0)
-                    {
-                        uniMicroCustomer.Info.Addresses.Add(uniMicroAddressObj);
-                    }
+                    uniMicroCustomer.Info.Addresses.Add(uniMicroAddressObj);
                 } else
                 {
 
@@ -346,7 +340,7 @@ namespace Avalia.Urdal.API.Services
             });
             foreach (var contact in customerContacts)
             {
-                var uniMicroContactObj = uniMicroCustomer.Info.Contacts.Find(x => x.ID == contact.Id);
+               var uniMicroContactObj = uniMicroCustomer.Info.Contacts.Find(x => x.ID == contact.UniMicro_Id);
                if (uniMicroContactObj == null)
                 {
                     uniMicroContactObj = new UniMicroContactModelWithGuid();
@@ -375,10 +369,7 @@ namespace Avalia.Urdal.API.Services
                         uniMicroContactObj.Info.DefaultEmail.EmailAddress = contact.Email;
                     }
                     uniMicroContactObj.Deleted = false;
-                    if (uniMicroContactObj.ID == 0)
-                    {
-                        uniMicroCustomer.Info.Contacts.Add(uniMicroContactObj);
-                    }
+                    uniMicroCustomer.Info.Contacts.Add(uniMicroContactObj);
                 }
                 else
                 {
@@ -436,8 +427,8 @@ namespace Avalia.Urdal.API.Services
                 url = url + $"/{product.UniMicro_Id}";
                 var existUniMicroProductStr = await MakeAPIRequest("GET", url, null);
                 var existUniMicroProduct = JsonConvert.DeserializeObject<UniMicroProduct>(existUniMicroProductStr);
-                var uniMicroCustomer = await mapProductToUniMicroProduct(existUniMicroProduct, product);
-                response = await MakeAPIRequest("PUT", url, uniMicroCustomer);
+                var uniMicroProduct = await mapProductToUniMicroProduct(existUniMicroProduct, product);
+               response = await MakeAPIRequest("PUT", url, uniMicroProduct);
             }
 
             try
@@ -459,7 +450,7 @@ namespace Avalia.Urdal.API.Services
             uniMicroProduct.PriceExVat = (double)(product.SalesPrice ?? 0);
             uniMicroProduct.PriceIncVat = (double)(product.SalesPriceIncVat ?? 0);
             uniMicroProduct.ExternalProductNumber = product.Number;
-            uniMicroProduct.Dimensions = new UniMicroDimensions();
+            if (uniMicroProduct.ID == 0) uniMicroProduct.Dimensions = new UniMicroDimensions();
 
             if (product.UnitId != null)
             {
