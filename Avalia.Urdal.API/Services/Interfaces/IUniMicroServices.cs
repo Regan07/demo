@@ -17,7 +17,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<UniMicroProduct> SyncProduct(Product product);
         void DeleteProduct(Product product);
         // Invoice Service
-        Task<UniMicroCustomerInvoice> SyncInvoice(Invoice invoice);
+        Task SyncInvoice(Invoice invoice);
         // Project Services
         Task<UniMicroProject> SyncProject(Project project);
         void DeleteProject(Project project);
