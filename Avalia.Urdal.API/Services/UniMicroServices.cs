@@ -436,8 +436,8 @@ namespace Avalia.Urdal.API.Services
                 url = url + $"/{product.UniMicro_Id}";
                 var existUniMicroProductStr = await MakeAPIRequest("GET", url, null);
                 var existUniMicroProduct = JsonConvert.DeserializeObject<UniMicroProduct>(existUniMicroProductStr);
-                var uniMicroCustomer = await mapProductToUniMicroProduct(existUniMicroProduct, product);
-                response = await MakeAPIRequest("PUT", url, uniMicroCustomer);
+                var uniMicroProduct = await mapProductToUniMicroProduct(existUniMicroProduct, product);
+               response = await MakeAPIRequest("PUT", url, uniMicroProduct);
             }
 
             try
@@ -459,7 +459,7 @@ namespace Avalia.Urdal.API.Services
             uniMicroProduct.PriceExVat = (double)(product.SalesPrice ?? 0);
             uniMicroProduct.PriceIncVat = (double)(product.SalesPriceIncVat ?? 0);
             uniMicroProduct.ExternalProductNumber = product.Number;
-            uniMicroProduct.Dimensions = new UniMicroDimensions();
+            // uniMicroProduct.Dimensions = new UniMicroDimensions();
 
             if (product.UnitId != null)
             {

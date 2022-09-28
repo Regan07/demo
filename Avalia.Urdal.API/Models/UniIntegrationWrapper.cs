@@ -156,7 +156,7 @@ namespace Avalia.Urdal.API.Models
         public int? StatusCode { get; set; }
         public int DimensionsID { get; set; }
         public string PartName { get; set; }
-        public DateTime CreatedAt { get; set; }
+        public DateTime? CreatedAt { get; set; }
         public bool Deleted { get; set; }
         public double PriceExVat { get; set; }
         public int ID { get; set; }
