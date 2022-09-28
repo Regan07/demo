@@ -202,8 +202,38 @@ namespace Avalia.Urdal.API.Services
                 {
                     await _powerOfficeServices.UpdateCustomer(customer);
                 }
+                if (_enabledIntegrations.Contains(Integrations.UNIMICRO))
+                {
+                   var newAddressObj = await _uniMicroServices.SyncCustomer(customer);
+                    if (newAddressObj != null && newAddressObj.ID > 0)
+                    {
+                        customer.UniMicro_Id = newAddressObj.ID;
+                        await _customersRepository.Update(customer);
+                    }
+                }
             }
 
+            return customerAddress;
+        }
+        public async Task<CustomerAddress> On_CustomerAddressDelete(CustomerAddress customerAddress)
+        {
+            var _enabledIntegrations = await getEnabledIntegrations();
+            if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
+            {
+            }
+
+            if (_enabledIntegrations.Contains(Integrations.POWEROFFICE))
+            {
+
+            }
+            if (_enabledIntegrations.Contains(Integrations.UNIMICRO))
+            {
+                var addressObj = await _customersRepository.GetSingle(x => x.Id == customerAddress.Customer_Id);
+                if (addressObj != null)
+                {
+                    var newAddressObj = await _uniMicroServices.SyncCustomer(addressObj);
+                }
+            }
             return customerAddress;
         }
 
