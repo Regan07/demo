@@ -459,7 +459,7 @@ namespace Avalia.Urdal.API.Services
             uniMicroProduct.PriceExVat = (double)(product.SalesPrice ?? 0);
             uniMicroProduct.PriceIncVat = (double)(product.SalesPriceIncVat ?? 0);
             uniMicroProduct.ExternalProductNumber = product.Number;
-            // uniMicroProduct.Dimensions = new UniMicroDimensions();
+            if (uniMicroProduct.ID == 0) uniMicroProduct.Dimensions = new UniMicroDimensions();
 
             if (product.UnitId != null)
             {
