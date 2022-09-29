@@ -116,6 +116,7 @@ namespace Avalia.Urdal.API.Services
                         if (obj != null)
                         {
                             obj = await SyncOrderFolder(obj);
+                            await _ordersRepository.Update(obj);
                             folderId = obj.AzureSharePath;
                         }
                     }
@@ -126,6 +127,7 @@ namespace Avalia.Urdal.API.Services
                         if (obj != null)
                         {
                             obj = await SyncCustomerFolder(obj);
+                            await _customerRepository.Update(obj);
                             folderId = obj.AzureSharePath;
                         }
                     }
@@ -136,6 +138,7 @@ namespace Avalia.Urdal.API.Services
                         if (obj != null)
                         {
                             obj = await SyncEquipmentFolder(obj);
+                            await _equipmentRepo.Update(obj);
                             folderId = obj.AzureSharePath;
                         }
                     }
@@ -146,6 +149,7 @@ namespace Avalia.Urdal.API.Services
                         if (obj != null)
                         {
                             obj = await SyncOfferFolder(obj);
+                            await _offersRepo.Update(obj);
                             folderId = obj.AzureSharePath;
                         }
                     }
@@ -156,6 +160,7 @@ namespace Avalia.Urdal.API.Services
                         if (obj != null)
                         {
                             obj = await SyncProjectFolder(obj);
+                            await _projectsRepo.Update(obj);
                             folderId = obj.AzureSharePath;
                         }
                     }
@@ -166,6 +171,7 @@ namespace Avalia.Urdal.API.Services
                         if (obj != null)
                         {
                             obj = await SyncEmployeeFolder(obj);
+                            await _usersRepo.Update(obj);
                             folderId = obj.AzureSharePath;
                         }
                     }
@@ -176,6 +182,7 @@ namespace Avalia.Urdal.API.Services
                         if (obj != null)
                         {
                             obj = await SyncBuildingFolder(obj);
+                            await _buildingsRepository.Update(obj);
                             folderId = obj.AzureSharePath;
                         }
                     }
@@ -186,6 +193,7 @@ namespace Avalia.Urdal.API.Services
                         if (obj != null)
                         {
                             obj = await SyncEventsFolder(obj);
+                            await _eventsRepo.Update(obj);
                             folderId = obj.AzureSharePath;
                         }
                     }
@@ -196,6 +204,7 @@ namespace Avalia.Urdal.API.Services
                         if (obj != null)
                         {
                             obj = await SyncChemicalListFolder(obj);
+                            await _chemicalListRepo.Update(obj);
                             folderId = obj.AzureSharePath;
                         }
                     }
@@ -206,6 +215,7 @@ namespace Avalia.Urdal.API.Services
                         if (obj != null)
                         {
                             obj = await SyncExpertiseFolder(obj);
+                            await _expertiseRepo.Update(obj);
                             folderId = obj.AzureSharePath;
                         }
                     }
@@ -221,6 +231,7 @@ namespace Avalia.Urdal.API.Services
                         if (obj != null)
                         {
                             obj = await SyncTodoFolder(obj);
+                            await _todoRepo.Update(obj);
                             folderId = obj.AzureSharePath;
                         }
                     }
@@ -231,6 +242,7 @@ namespace Avalia.Urdal.API.Services
                         if (obj != null)
                         {
                             obj = await SyncProductFolder(obj);
+                            await _productsRepository.Update(obj);
                             folderId = obj.AzureSharePath;
                         }
                     }
@@ -241,6 +253,7 @@ namespace Avalia.Urdal.API.Services
                         if (obj != null)
                         {
                             obj = await SyncSupplierOrderFolder(obj);
+                            await _warehouseOrderRepository.Update(obj);
                             folderId = obj.AzureSharePath;
                         }
                     }
@@ -251,6 +264,7 @@ namespace Avalia.Urdal.API.Services
                         if (obj != null)
                         {
                             obj = await SyncInternalEquipmentFolder(obj);
+                            await _internalEquipmentRepository.Update(obj);
                             folderId = obj.AzureSharePath;
                         }
                     }

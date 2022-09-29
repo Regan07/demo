@@ -115,7 +115,7 @@ namespace Avalia.Urdal.API.Services
             var isFolderExists = await existingFolder.ExistsAsync();
             if (isFolderExists.Value)
             {
-                await existingFolder.RenameAsync(newFolderName);
+                await existingFolder.RenameAsync(Path.Combine(path, newFolderName));
                 return existingFolder;
             }
             else

@@ -17,7 +17,9 @@ namespace Avalia.Urdal.API.Models
 
     public class AzureRenameFolder
     {
+        public string Path { get; set; }
         public string Name { get; set; }
+        public string NewFolderName { get; set; }
     }
 
     public class AzureMultiFolderItems
