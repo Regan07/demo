@@ -70,7 +70,7 @@ namespace Avalia.Urdal.API.Services
             return items;
         }
 
-        public async Task<ShareDirectoryClient> FindOrCreateFolder(string path, string folderName)
+        public async Task<ShareDirectoryClient> FindOrCreateFolder(string path, string folderName, string oldNameInCaseToRename)
         {
             var setting = await getSetting();
 
@@ -79,11 +79,25 @@ namespace Avalia.Urdal.API.Services
                 path = string.Empty;
             }
 
+
             ShareDirectoryClient shareDirectoryClient = new ShareDirectoryClient(setting.ConnectionString, setting.ShareName, path);
             await shareDirectoryClient.CreateIfNotExistsAsync();
-            var existingFolder = shareDirectoryClient.GetSubdirectoryClient(folderName);
-            await existingFolder.CreateIfNotExistsAsync();
-            return existingFolder;
+
+            if (!string.IsNullOrEmpty(oldNameInCaseToRename))
+            {
+                //need to rename
+                var existingFolder = shareDirectoryClient.GetSubdirectoryClient(oldNameInCaseToRename);
+                var isFolderExists = await existingFolder.ExistsAsync();
+                if (isFolderExists.Value)
+                {
+                    existingFolder = await existingFolder.RenameAsync(Path.Combine(path, folderName));
+                    return existingFolder;
+                }
+            }
+
+            var newSubFolder = shareDirectoryClient.GetSubdirectoryClient(folderName);
+            await newSubFolder.CreateIfNotExistsAsync();
+            return newSubFolder;
         }
 
         public async Task<ShareDirectoryClient> RenameFolder(string path, string folderName, string newFolderName)

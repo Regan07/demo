@@ -50,10 +50,10 @@ namespace Avalia.Urdal.API.Controllers
                 current_folder_id = currentObjFolder.Id;
             }
 
-            if(current_folder_id != 0)
+            if (current_folder_id != 0)
             {
                 var folderObj = await _dBRepository.GetSingle(x => x.ParentId == current_folder_id && x.Name != null && x.Name.ToLower() == name && x.IsFolder != null && (bool)x.IsFolder);
-                if(folderObj == null)
+                if (folderObj == null)
                 {
                     folderObj = new AzureFolderItem();
                     folderObj.Name = name;
@@ -67,24 +67,19 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
-        [Route("get_folderitems")]
-        public async Task<ActionResult<AsyncPageable<ShareFileItem>>> GetFolderItems()
+        [Route("get_folder_items/{id}/{module_id}")]
+        public async Task<ActionResult<AsyncPageable<ShareFileItem>>> GetFolderItems(
+            [FromServices] IAzureFolderServices azureFolderServices,
+            int id, int module_id, string current_folder_path)
         {
-            return await _azureStorageServices.GetItems(string.Empty);
-        }
 
-        [HttpGet]
-        [Route("get_folder_items/{id}/{module_id}/{current_folder_id}")]
-        public async Task<IEnumerable<AzureFolderItem>> GetFolderItems(int id, int module_id, int current_folder_id)
-        {
-            if (current_folder_id == 0)
+            if (string.IsNullOrEmpty(current_folder_path))
             {
-                var currentObjFolder = await getCurrentRecordFolder(id, module_id);
-                current_folder_id = currentObjFolder.Id;
+                current_folder_path = await azureFolderServices.GetRecordsFoldertPath(module_id, id);
             }
 
-            var folderItems = await _dBRepository.GetMultiple(x => x.ParentId != null && x.ParentId == current_folder_id);
-            return folderItems.OrderBy(x => x.Name);
+            var folderItems = await _azureStorageServices.GetItems(current_folder_path);
+            return folderItems;
         }
 
         [HttpGet]
@@ -147,7 +142,7 @@ namespace Avalia.Urdal.API.Controllers
             var customerObj = await customerRepository.GetById(id);
             if (customerObj != null)
             {
-                var orderFolder = await getCurrentRecordFolder(customerObj.Id, module_id: (int)ModuleIdConstants.CUSTOMER); 
+                var orderFolder = await getCurrentRecordFolder(customerObj.Id, module_id: (int)ModuleIdConstants.CUSTOMER);
 
                 result.ParentFolderItems = await _dBRepository.GetMultiple(x => x.ParentId != null && x.ParentId == orderFolder.Id);
                 result.ParentFolderItems = result.ParentFolderItems.OrderBy(x => x.Name);
@@ -201,7 +196,7 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             var formProperties = parsePropertiesFromForm(Request);
-            
+
             //prepare sharepoint properties
             Dictionary<string, object> properties = new Dictionary<string, object>();
             foreach (var item in formProperties)
@@ -252,7 +247,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<string>> Download(int file_id)//file id
         {
             var obj = await _dBRepository.GetById(file_id);
-            if(obj != null)
+            if (obj != null)
             {
 
                 string filePath = await _azureStorageServices.DownloadFile(obj.BlobName, obj.Name);

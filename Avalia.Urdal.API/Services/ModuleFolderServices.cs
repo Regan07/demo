@@ -634,8 +634,8 @@ namespace Avalia.Urdal.API.Services
             }
             else if (dmsType == Constants.DMS_TYPE_AZURE_SHARE)
             {
-                var orderPath = await _azureFolderServices.SyncOrderFolder(obj);
-                await _azureFolderServices.SyncOrderCoBuilderFolder(orderPath);
+                var order = await _azureFolderServices.SyncOrderFolder(obj);
+                await _azureFolderServices.SyncOrderCoBuilderFolder(order.AzureSharePath);
             }
 
 

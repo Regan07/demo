@@ -8,6 +8,7 @@ using Avalia.Urdal.DAL.Models;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 
@@ -104,7 +105,7 @@ namespace Avalia.Urdal.API.Services
             userId = _authServices.GetUserId();
         }
 
-        public async Task<string> GetRecordsSharePoinFoldertId(int module, int recordId)
+        public async Task<string> GetRecordsFoldertPath(int module, int recordId)
         {
             string folderId = null;
             switch (module)
@@ -114,7 +115,8 @@ namespace Avalia.Urdal.API.Services
                         var obj = await _ordersRepository.GetById(recordId);
                         if (obj != null)
                         {
-                            folderId = await SyncOrderFolder(obj);
+                            obj = await SyncOrderFolder(obj);
+                            folderId = obj.AzureSharePath;
                         }
                     }
                     break;
@@ -123,7 +125,8 @@ namespace Avalia.Urdal.API.Services
                         var obj = await _customerRepository.GetById(recordId);
                         if (obj != null)
                         {
-                            folderId = await SyncCustomerFolder(obj);
+                            obj = await SyncCustomerFolder(obj);
+                            folderId = obj.AzureSharePath;
                         }
                     }
                     break;
@@ -133,7 +136,7 @@ namespace Avalia.Urdal.API.Services
                         if (obj != null)
                         {
                             obj = await SyncEquipmentFolder(obj);
-                            folderId = obj.SharePoint_Id;
+                            folderId = obj.AzureSharePath;
                         }
                     }
                     break;
@@ -143,7 +146,7 @@ namespace Avalia.Urdal.API.Services
                         if (obj != null)
                         {
                             obj = await SyncOfferFolder(obj);
-                            folderId = obj.SharePoint_Id;
+                            folderId = obj.AzureSharePath;
                         }
                     }
                     break;
@@ -153,7 +156,7 @@ namespace Avalia.Urdal.API.Services
                         if (obj != null)
                         {
                             obj = await SyncProjectFolder(obj);
-                            folderId = obj.SharePoint_Id;
+                            folderId = obj.AzureSharePath;
                         }
                     }
                     break;
@@ -163,7 +166,7 @@ namespace Avalia.Urdal.API.Services
                         if (obj != null)
                         {
                             obj = await SyncEmployeeFolder(obj);
-                            folderId = obj.SharePoint_Id;
+                            folderId = obj.AzureSharePath;
                         }
                     }
                     break;
@@ -173,7 +176,7 @@ namespace Avalia.Urdal.API.Services
                         if (obj != null)
                         {
                             obj = await SyncBuildingFolder(obj);
-                            folderId = obj.SharePoint_Id;
+                            folderId = obj.AzureSharePath;
                         }
                     }
                     break;
@@ -183,7 +186,7 @@ namespace Avalia.Urdal.API.Services
                         if (obj != null)
                         {
                             obj = await SyncEventsFolder(obj);
-                            folderId = obj.SharePoint_Id;
+                            folderId = obj.AzureSharePath;
                         }
                     }
                     break;
@@ -193,7 +196,7 @@ namespace Avalia.Urdal.API.Services
                         if (obj != null)
                         {
                             obj = await SyncChemicalListFolder(obj);
-                            folderId = obj.SharePoint_Id;
+                            folderId = obj.AzureSharePath;
                         }
                     }
                     break;
@@ -203,7 +206,7 @@ namespace Avalia.Urdal.API.Services
                         if (obj != null)
                         {
                             obj = await SyncExpertiseFolder(obj);
-                            folderId = obj.SharePoint_Id;
+                            folderId = obj.AzureSharePath;
                         }
                     }
                     break;
@@ -218,7 +221,7 @@ namespace Avalia.Urdal.API.Services
                         if (obj != null)
                         {
                             obj = await SyncTodoFolder(obj);
-                            folderId = obj.SharePoint_Id;
+                            folderId = obj.AzureSharePath;
                         }
                     }
                     break;
@@ -228,7 +231,7 @@ namespace Avalia.Urdal.API.Services
                         if (obj != null)
                         {
                             obj = await SyncProductFolder(obj);
-                            folderId = obj.SharePoint_Id;
+                            folderId = obj.AzureSharePath;
                         }
                     }
                     break;
@@ -238,7 +241,7 @@ namespace Avalia.Urdal.API.Services
                         if (obj != null)
                         {
                             obj = await SyncSupplierOrderFolder(obj);
-                            folderId = obj.SharePoint_Id;
+                            folderId = obj.AzureSharePath;
                         }
                     }
                     break;
@@ -248,7 +251,7 @@ namespace Avalia.Urdal.API.Services
                         if (obj != null)
                         {
                             obj = await SyncInternalEquipmentFolder(obj);
-                            folderId = obj.SharePoint_Id;
+                            folderId = obj.AzureSharePath;
                         }
                     }
                     break;
@@ -263,24 +266,25 @@ namespace Avalia.Urdal.API.Services
             var customerObj = await _customerRepository.GetById(obj.CustomerId);
             if (customerObj != null)
             {
-                string customerFolderPath = await SyncCustomerFolder(customerObj);
+                customerObj = await SyncCustomerFolder(customerObj);
                 string name = ModuleFolderNamingHelper.GetOrderFolderName(obj);
 
-                var orderFolder = await _azureStorageServices.FindOrCreateFolder(customerFolderPath, setting.SharePointFolderNames.OrderFolder);//create order folder inside of customer folder and create current order folder
+                var orderFolder = await _azureStorageServices.FindOrCreateFolder(customerObj.AzureSharePath, setting.SharePointFolderNames.OrderFolder, null);//create order folder inside of customer folder and create current order folder
                 var moduleFolderPath = orderFolder.Path;
 
-                var sPFolder = await _azureStorageServices.FindOrCreateFolder(moduleFolderPath, name);
+                string oldName = getOldNameIfItIsDifferent(obj.AzureSharePath, name);
 
+                var sPFolder = await _azureStorageServices.FindOrCreateFolder(moduleFolderPath, name, oldName);
 
                 //Create Images Folder on Share Point
                 // Now images will store on server 
                 await SyncOrderCoBuilderFolder(sPFolder.Path);
 
-                obj.SharePoint_Link = name;
-                return obj;
+                obj.AzureSharePath = sPFolder.Path;
             }
-            
-            return string.Empty;
+
+
+            return obj;
         }
 
         public async Task<Offer> SyncOfferFolder(Offer obj)
@@ -299,7 +303,7 @@ namespace Avalia.Urdal.API.Services
                 if (integrations != null && integrations.Contains(Integrations.COBUILDER))//if only co-builder is enabled then create the folder
                 {
 
-                    var sPFolder = await _azureStorageServices.FindOrCreateFolder(orderPath, "CoBuilderDocs");
+                    var sPFolder = await _azureStorageServices.FindOrCreateFolder(orderPath, "CoBuilderDocs", null);
                     return sPFolder.Path;
                 }
 
@@ -326,11 +330,13 @@ namespace Avalia.Urdal.API.Services
         {
             if (obj == null)
             {
-                return String.Empty;
+                return obj;
             }
             string name = ModuleFolderNamingHelper.GetCustomerFolderName(obj);
+            string oldName = getOldNameIfItIsDifferent(obj.AzureSharePath, name);
+
             var setting = await getSetting();
-            var sPFolder = await _azureStorageServices.FindOrCreateFolder(setting.SharePointFolderNames.CustomerFolder, name);
+            var sPFolder = await _azureStorageServices.FindOrCreateFolder(setting.SharePointFolderNames.CustomerFolder, name, oldName);
             obj.AzureSharePath = sPFolder.Path;
             return obj;
         }
@@ -477,6 +483,21 @@ namespace Avalia.Urdal.API.Services
                 }
                 return result;
             }
+        }
+
+        private string getOldNameIfItIsDifferent(string azureSharePath, string name)
+        {
+            string oldName = null;
+            if (!string.IsNullOrEmpty(azureSharePath))
+            {
+                string dirName = new DirectoryInfo(azureSharePath).Name;
+                if (dirName != name)
+                {
+                    //need to rename
+                    oldName = dirName;
+                }
+            }
+            return oldName;
         }
     }
 }
