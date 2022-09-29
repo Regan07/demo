@@ -614,6 +614,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual float? ExpectedCost { get; set; }
         public virtual float? ExpectedSale { get; set; }
         public virtual float? ExpectedEarning { get; set; }
+        public virtual int UniMicro_Id { get; set; }
     }
 
     /// <summary>

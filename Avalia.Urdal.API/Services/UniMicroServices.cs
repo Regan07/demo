@@ -523,10 +523,168 @@ namespace Avalia.Urdal.API.Services
         #endregion Product
 
 
-        #region Invoice
-        public async Task<UniMicroCustomerInvoice> SyncInvoice(Invoice invoice)
+        #region Project
+
+        public async Task<UniMicroProject> SyncProject(Project project)
         {
-            var uniInvoice = new UniMicroCustomerInvoice();
+            string url = "api/biz/projects";
+            string response = string.Empty;
+            if (project.UniMicro_Id == 0)
+            {
+                var uniMicroCustomer = await mapProjectToUniMicroProject(new UniMicroProject(), project);
+                response = await MakeAPIRequest("POST", url, uniMicroCustomer);
+            }
+            else
+            {
+                url = url + $"/{project.UniMicro_Id}";
+                var existUniMicroProductStr = await MakeAPIRequest("GET", url, null);
+                var existUniMicroProduct = JsonConvert.DeserializeObject<UniMicroProject>(existUniMicroProductStr);
+                var uniMicroProduct = await mapProjectToUniMicroProject(existUniMicroProduct, project);
+                response = await MakeAPIRequest("PUT", url, uniMicroProduct);
+            }
+
+            try
+            {
+                return JsonConvert.DeserializeObject<UniMicroProject>(response);
+            }
+            catch
+            {
+                throw new Exception("Something went wrong during UniMicro syncing!");
+            }
+        }
+
+        private async Task<UniMicroProject> mapProjectToUniMicroProject(UniMicroProject uniMicroProject, Project project)
+        {
+            uniMicroProject.Name = project.Name;
+            uniMicroProject.ProjectNumber = project.Number.ToString();
+            uniMicroProject.Description = project.Description;
+            return uniMicroProject;
+        }
+
+        public async void DeleteProject(Project project)
+        {
+            if (project.UniMicro_Id > 0)
+            {
+                string url = $"api/biz/projects/{project.UniMicro_Id}";
+                await MakeAPIRequest("DELETE", url, null);
+            }
+        }
+
+        #endregion Project
+
+
+        #region Invoice
+        public async Task SyncInvoice(Invoice invoice)
+        {
+            var uniOrder = new UniMicroCustomerOrder();
+            uniOrder.StatusCode = 10001;
+            uniOrder.ReadyToInvoice = false;
+            uniOrder.CurrencyExchangeRate = 1;
+            uniOrder.OrderDate = invoice.Invoice_Date != null ? invoice.Invoice_Date.Value.ToString(_uniMicroDateFormat) : DateTime.Today.ToString(_uniMicroDateFormat);
+            uniOrder.YourReference = invoice.Your_Reference;
+            if (invoice.Customer_Id != null && invoice.Customer_Id > 0)
+            {
+                var customerObj = await _customerRepository.GetSingle(x => x.Id == invoice.Customer_Id);
+                if (customerObj != null && customerObj.UniMicro_Id > 0)
+                {
+                    uniOrder.CustomerID = customerObj.UniMicro_Id;
+                    uniOrder.EmailAddress = customerObj.Invoice_Email;
+                }
+            }
+            if (invoice.Our_Reference != null && invoice.Our_Reference > 0)
+            {
+                var ourReferenceObj = await _userRepository.GetSingle(x => x.Id == invoice.Our_Reference);
+                if (ourReferenceObj != null)
+                {
+                    uniOrder.OurReference = ourReferenceObj.Name;
+                }
+            }
+            uniOrder.Items = new List<UniMicroCustomerOrderItem>();
+
+            var invoiceItems = await _invoiceItemsRepository.GetMultiple(x => x.Invoice_Id == invoice.Id);
+            var allProducts = await _productsRepository.GetAll();
+            var allUnits = await _productUnitsRepository.GetAll();
+            var overViewItems = await _orderOverviewRepository.GetMultiple(x => x.Invoice_Id == invoice.Id);
+
+            foreach (var invoiceItem in invoiceItems)
+            {
+                var productObj = allProducts.FirstOrDefault(x => x.Id == invoiceItem.Product_Id);
+                var uniMicroOrderItem = new UniMicroCustomerOrderItem();
+                uniMicroOrderItem.ItemText = invoiceItem.Description;
+                uniMicroOrderItem.Unit = "EA"; // for test
+                if (productObj != null)
+                {
+                    uniMicroOrderItem.ProductID = productObj.UniMicro_Id;
+                    uniMicroOrderItem.ItemText = productObj.Name;
+                    var unitObj = allUnits.FirstOrDefault(x => x.Id == productObj.UnitId);
+                    if (unitObj != null)
+                    {
+                        uniMicroOrderItem.Unit = unitObj.Name;
+                    }
+                }
+                uniMicroOrderItem.NumberOfItems = (double)(invoiceItem.Qty ?? 0);
+
+                uniMicroOrderItem.PriceExVat = (double)(invoiceItem.Base_Price ?? 0);
+                var overViewObj = overViewItems.FirstOrDefault(x => x.Invoice_Item_Id == invoiceItem.Id);
+
+                // need to check, is that calculated before or after discount calculation
+                if (overViewObj != null)
+                {
+                    if (overViewObj.Earning_Percentage != null && overViewObj.Earning_Percentage > 0)
+                    {
+                        uniMicroOrderItem.PriceExVat = uniMicroOrderItem.PriceExVat + ((uniMicroOrderItem.PriceExVat * (double)(overViewObj.Earning_Percentage ?? 0)) / 100);
+                    }
+                }
+
+                uniMicroOrderItem.PriceExVatCurrency = uniMicroOrderItem.PriceExVat;
+
+                uniMicroOrderItem.VatPercent = (double)(invoiceItem.Vat ?? 0);
+
+                switch (uniMicroOrderItem.VatPercent)
+                {
+                    case 0:
+                        uniMicroOrderItem.VatTypeID = 15;
+                        break;
+                    case 12:
+                        uniMicroOrderItem.VatTypeID = 14;
+                        break;
+                    case 15:
+                        uniMicroOrderItem.VatTypeID = 12;
+                        break;
+                    case 25:
+                        uniMicroOrderItem.VatTypeID = 11;
+                        break;
+                }
+
+                uniMicroOrderItem.PriceIncVat = ((uniMicroOrderItem.VatPercent / 100) * uniMicroOrderItem.PriceExVatCurrency) + uniMicroOrderItem.PriceExVatCurrency;
+                // uniMicroOrderItem.PriceIncVatCurrency = uniMicroOrderItem.PriceIncVat;
+
+                uniMicroOrderItem.DiscountPercent = (double)(invoiceItem.Discount ?? 0);
+
+                // overall calculation with qty
+
+                uniMicroOrderItem.Discount = uniMicroOrderItem.DiscountPercent == 0 ? 0 : (uniMicroOrderItem.PriceExVat / uniMicroOrderItem.DiscountPercent) * uniMicroOrderItem.NumberOfItems;
+                uniMicroOrderItem.DiscountCurrency = uniMicroOrderItem.Discount;
+
+                uniMicroOrderItem.SumTotalExVat = (uniMicroOrderItem.NumberOfItems * uniMicroOrderItem.PriceExVat) - uniMicroOrderItem.Discount;
+                uniMicroOrderItem.SumTotalExVatCurrency = uniMicroOrderItem.SumTotalExVat;
+
+                uniMicroOrderItem.SumVat = (uniMicroOrderItem.VatPercent / 100) * uniMicroOrderItem.SumTotalExVat; // sum vat = (vat % / 100) * (sale price)
+                uniMicroOrderItem.SumVatCurrency = uniMicroOrderItem.SumVat;
+
+                uniMicroOrderItem.SumTotalIncVat = uniMicroOrderItem.SumTotalExVat + uniMicroOrderItem.SumVat;
+                uniMicroOrderItem.SumTotalIncVatCurrency = uniMicroOrderItem.SumTotalIncVat;
+
+                uniMicroOrderItem.ContributionMargin = uniMicroOrderItem.SumTotalExVat; // set the sum excluding value
+                uniMicroOrderItem.ContributionPercent = 100; // for test
+
+                uniMicroOrderItem.PriceSetByUser = true;
+
+                uniOrder.Items.Add(uniMicroOrderItem);
+            }
+
+
+            /*var uniInvoice = new UniMicroCustomerInvoice();
             // Date should be "yyyy-MM-dd" this format otherwise, tax will saved as zero. don't know the reason
             uniInvoice.InvoiceDate = invoice.Invoice_Date != null ? invoice.Invoice_Date.Value.ToString(_uniMicroDateFormat) : DateTime.Today.ToString(_uniMicroDateFormat);
             uniInvoice.PaymentDueDate = invoice.Due_Date != null ? invoice.Due_Date.Value.ToString(_uniMicroDateFormat) : (invoice.Payment_Term != null && invoice.Payment_Term > 0 ? DateTime.Today.AddDays((int)invoice.Payment_Term).ToString(_uniMicroDateFormat) : DateTime.Today.ToString(_uniMicroDateFormat));
@@ -553,14 +711,8 @@ namespace Avalia.Urdal.API.Services
             }
 
             uniInvoice.Items = new List<UniMicroCustomerInvoiceItem>();
-            var invoiceItems = await _invoiceItemsRepository.GetMultiple(x => x.Invoice_Id == invoice.Id);
-            var allProducts = await _productsRepository.GetAll();
-            var allUnits = await _productUnitsRepository.GetAll();
-
             uniInvoice.StatusCode = 10001; // for test w/o this value, it gives error
             uniInvoice.CurrencyExchangeRate = 1; // for test w/o this value, it gives error
-
-            var overViewItems = await _orderOverviewRepository.GetMultiple(x => x.Invoice_Id == invoice.Id);
 
             foreach (var invoiceItem in invoiceItems)
             {
@@ -641,17 +793,20 @@ namespace Avalia.Urdal.API.Services
             }
             string url = $"api/biz/invoices";
             string obj = JsonConvert.SerializeObject(uniInvoice);
-            string response = await MakeAPIRequest("POST", url, uniInvoice);
+            string response = await MakeAPIRequest("POST", url, uniInvoice); */
+
+            string url = $"api/biz/orders";
+            string obj = JsonConvert.SerializeObject(uniOrder);
+            string response = await MakeAPIRequest("POST", url, uniOrder);
 
             try
             {
-                var uniInvoiceObj = JsonConvert.DeserializeObject<UniMicroCustomerInvoice>(response);
+                var uniInvoiceObj = JsonConvert.DeserializeObject<UniMicroCustomerOrder>(response);
                 if (uniInvoiceObj != null && uniInvoiceObj.ID > 0)
                 {
                     invoice.UniMicro_Id = uniInvoiceObj.ID;
                     invoice = await _invoicesRepository.Update(invoice);
                 }
-                return uniInvoiceObj;
             }
             catch
             {
@@ -660,7 +815,6 @@ namespace Avalia.Urdal.API.Services
         }
 
         #endregion Invoice
-
 
         private async Task<string> MakeAPIRequest(string method, string url, object formData)
         {
