@@ -48,9 +48,15 @@ namespace Avalia.Urdal.API.Services
             return shareName;
         }
 
+        public async Task MakeSureShare()
+        {
+            var setting = await getSetting();
+            ShareClient share = new ShareClient(setting.ConnectionString, setting.ShareName);
+            share.CreateIfNotExists();
+        }
+
         public async Task<AsyncPageable<ShareFileItem>> GetItems(string path)
         {
-            //string connectionString = "DefaultEndpointsProtocol=https;AccountName=stgavaliacrm;AccountKey=995V18eNegdMqpm+8gMHI6cvLwCZApskDgoAf8eM81GIwFRN0kyEMAeG05jut5aHsTe0IkRGDyMm+AStY3gl2g==;EndpointSuffix=core.windows.net";//"UseDevelopmentStorage=true"; //
 
             var setting = await getSetting();
 
@@ -80,9 +86,35 @@ namespace Avalia.Urdal.API.Services
             return existingFolder;
         }
 
+        public async Task<ShareDirectoryClient> RenameFolder(string path, string folderName, string newFolderName)
+        {
+            var setting = await getSetting();
+
+            if (string.IsNullOrEmpty(path))
+            {
+                path = string.Empty;
+            }
+
+            ShareDirectoryClient shareDirectoryClient = new ShareDirectoryClient(setting.ConnectionString, setting.ShareName, path);
+            await shareDirectoryClient.CreateIfNotExistsAsync();
+            var existingFolder = shareDirectoryClient.GetSubdirectoryClient(folderName);
+            var isFolderExists = await existingFolder.ExistsAsync();
+            if (isFolderExists.Value)
+            {
+                await existingFolder.RenameAsync(newFolderName);
+                return existingFolder;
+            }
+            else
+            {
+                //if the older folder is not found , just create the new folder
+                var newFolderObj = shareDirectoryClient.GetSubdirectoryClient(newFolderName);
+                await newFolderObj.CreateIfNotExistsAsync();
+                return newFolderObj;
+            }
+        }
+
         public async Task<string> UploadFile(string destPath, string filePath, Dictionary<string, string> properties)
         {
-            //string connectionString = "DefaultEndpointsProtocol=https;AccountName=stgavaliacrm;AccountKey=995V18eNegdMqpm+8gMHI6cvLwCZApskDgoAf8eM81GIwFRN0kyEMAeG05jut5aHsTe0IkRGDyMm+AStY3gl2g==;EndpointSuffix=core.windows.net";//"UseDevelopmentStorage=true"; //
 
             var setting = await getSetting();
 

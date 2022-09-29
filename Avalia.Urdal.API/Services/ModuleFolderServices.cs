@@ -634,27 +634,28 @@ namespace Avalia.Urdal.API.Services
             }
             else if (dmsType == Constants.DMS_TYPE_AZURE_SHARE)
             {
-                await _azureFolderServices.SyncOrderCoBuilderFolder(obj);
+                var orderPath = await _azureFolderServices.SyncOrderFolder(obj);
+                await _azureFolderServices.SyncOrderCoBuilderFolder(orderPath);
             }
 
 
             return obj;
         }
 
-        public async Task<Order> SyncOrderImagesFolder(Order obj)
-        {
-            int dmsType = await getDMSType();
+        //public async Task<Order> SyncOrderImagesFolder(Order obj)
+        //{
+        //    int dmsType = await getDMSType();
 
-            if (dmsType == Constants.DMS_TYPE_SHAREPOINT)
-            {
-                obj = await _sharePointFolderServices.SyncOrderImagesFolder(obj);
-            }
-            else if (dmsType == Constants.DMS_TYPE_AZURE_SHARE)
-            {
-                await _azureFolderServices.SyncOrderImagesFolder(obj);
-            }
-            return obj;
-        }
+        //    if (dmsType == Constants.DMS_TYPE_SHAREPOINT)
+        //    {
+        //        obj = await _sharePointFolderServices.SyncOrderImagesFolder(obj);
+        //    }
+        //    else if (dmsType == Constants.DMS_TYPE_AZURE_SHARE)
+        //    {
+        //        await _azureFolderServices.SyncOrderImagesFolder(obj);
+        //    }
+        //    return obj;
+        //}
 
 
         public async Task<Customer> SyncCustomerFolder(Customer obj)
