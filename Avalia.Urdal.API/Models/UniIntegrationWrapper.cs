@@ -96,6 +96,7 @@ namespace Avalia.Urdal.API.Models
         public dynamic DefaultEmail { get; set; }
         public List<dynamic> Addresses { get; set; }
         public List<dynamic> Contacts { get; set; }
+        // public  int? InvoiceAddressID { get; set; }
     }
 
     public class UniMicroAddressModel
