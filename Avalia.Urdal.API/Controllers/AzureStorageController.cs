@@ -57,7 +57,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("get_folder_items/{id}/{module_id}")]
-        public async Task<ActionResult<AsyncPageable<ShareFileItem>>> GetFolderItems(
+        public async Task<ActionResult<AzureItemsAndCurrentPath>> GetFolderItems(
             int id, int module_id, string current_folder_path)
         {
 
@@ -66,8 +66,10 @@ namespace Avalia.Urdal.API.Controllers
                 current_folder_path = await _azureFolderServices.GetRecordsFoldertPath(module_id, id);
             }
 
-            var folderItems = await _azureStorageServices.GetItems(current_folder_path);
-            return folderItems;
+            AzureItemsAndCurrentPath result = new AzureItemsAndCurrentPath();
+            result.CurrentPath = current_folder_path;
+            result.Items = await _azureStorageServices.GetItems(current_folder_path);
+            return result;
         }
 
         [HttpGet]

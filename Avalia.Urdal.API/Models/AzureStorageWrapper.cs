@@ -1,4 +1,6 @@
 ﻿using Avalia.Urdal.DAL.Models;
+using Azure;
+using Azure.Storage.Files.Shares.Models;
 using System.Collections.Generic;
 
 namespace Avalia.Urdal.API.Models
@@ -20,6 +22,12 @@ namespace Avalia.Urdal.API.Models
         public string Path { get; set; }
         public string Name { get; set; }
         public string NewFolderName { get; set; }
+    }
+
+    public class AzureItemsAndCurrentPath
+    {
+        public AsyncPageable<ShareFileItem> Items { get; set; }
+        public string CurrentPath { get; set; }
     }
 
     public class AzureMultiFolderItems
