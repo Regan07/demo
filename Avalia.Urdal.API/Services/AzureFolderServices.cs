@@ -342,13 +342,13 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<Customer> SyncCustomerFolder(Customer obj)
         {
-            //if (obj == null)
-            //{
-            //    return obj;
-            //}
-            //string name = ModuleFolderNamingHelper.GetCustomerFolderName(obj);
-            //var setting = await getSetting();
-            //var sPFolder = await _azureStorageServices.CreateFolder(setting.SharePointFolderNames.CustomerFolder, name);
+            if (obj == null)
+            {
+                return obj;
+            }
+            string name = ModuleFolderNamingHelper.GetCustomerFolderName(obj);
+            var setting = await getSetting();
+            var sPFolder = await _azureStorageServices.FindOrCreateFolder(setting.SharePointFolderNames.CustomerFolder, name);
             return obj;
         }
 

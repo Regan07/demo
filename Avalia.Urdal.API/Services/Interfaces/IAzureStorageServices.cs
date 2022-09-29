@@ -9,7 +9,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
     public interface IAzureStorageServices
     {
         Task<AsyncPageable<ShareFileItem>> GetItems(string path);
-        Task<ShareDirectoryClient> CreateFolder(string path, string folderName);
+        Task<ShareDirectoryClient> FindOrCreateFolder(string path, string folderName);
         Task<string> UploadFile(string destPath, string filePath, Dictionary<string, string> properties);
         Task<string> DownloadFile(string fileBlobName, string originalFileName);
     }

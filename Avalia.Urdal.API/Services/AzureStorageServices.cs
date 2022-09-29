@@ -64,7 +64,7 @@ namespace Avalia.Urdal.API.Services
             return items;
         }
 
-        public async Task<ShareDirectoryClient> CreateFolder(string path, string folderName)
+        public async Task<ShareDirectoryClient> FindOrCreateFolder(string path, string folderName)
         {
             var setting = await getSetting();
 
@@ -75,8 +75,9 @@ namespace Avalia.Urdal.API.Services
 
             ShareDirectoryClient shareDirectoryClient = new ShareDirectoryClient(setting.ConnectionString, setting.ShareName, path);
             await shareDirectoryClient.CreateIfNotExistsAsync();
-            var newFolder = await shareDirectoryClient.CreateSubdirectoryAsync(folderName);
-            return newFolder.Value;
+            var existingFolder = shareDirectoryClient.GetSubdirectoryClient(folderName);
+            await existingFolder.CreateIfNotExistsAsync();
+            return existingFolder;
         }
 
         public async Task<string> UploadFile(string destPath, string filePath, Dictionary<string, string> properties)

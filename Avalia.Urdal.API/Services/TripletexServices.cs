@@ -361,7 +361,10 @@ namespace Avalia.Urdal.API.Services
             
             //if (tripletexCustomer.isCustomer)
             // {
-            tripletexCustomer.customerNumber = customer.Custom_Number ?? 0;//setting only the customernumber to avoid validation issues
+            tripletexCustomer.customerNumber = customer.Custom_Number ?? 0;
+            //tripletexCustomer.supplierNumber = (int)customer.Custom_Number + 50000;
+            
+            //setting only the customernumber to avoid validation issues
                                                                            //  }
                                                                            //  if (tripletexCustomer.isSupplier )//setting only 
                                                                            //   {
@@ -1921,7 +1924,6 @@ namespace Avalia.Urdal.API.Services
 
             if (invoice.Type == Constants.INVOICE_TYPE_INVOICE)
             {
-
                 var section = _configuration.GetSection("TripletexVatIdAndPercentageMapping");
                 var vatIdAndPercentageMappings = section.Get<List<TripletexVatIdAndPercentageMapping>>();
 
