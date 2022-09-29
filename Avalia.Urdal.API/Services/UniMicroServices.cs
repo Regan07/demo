@@ -323,9 +323,52 @@ namespace Avalia.Urdal.API.Services
 
                     uniMicroAddressObj.Deleted = false;
                     uniMicroCustomer.Info.Addresses.Add(uniMicroAddressObj);
+
+                    /*if (address.IsDefault == true)
+                    {
+                        uniMicroCustomer.Info.InvoiceAddress = new UniMicroAddressWithGuid();
+                        uniMicroCustomer.Info.InvoiceAddress.AddressLine1 = address.Address1;
+                        uniMicroCustomer.Info.InvoiceAddress.AddressLine1 = address.Address2;
+                        uniMicroCustomer.Info.InvoiceAddress.PostalCode = address.PostCode;
+                        uniMicroCustomer.Info.InvoiceAddress.City = address.City;
+                        uniMicroCustomer.Info.InvoiceAddress.Deleted = false;
+                        uniMicroCustomer.Info.InvoiceAddress.Country = address.Country;
+                        uniMicroCustomer.Info.InvoiceAddress.ID = address.Id;
+                        uniMicroCustomer.Info.InvoiceAddress._createguid = Guid.NewGuid().ToString();
+
+                        uniMicroCustomer.Info.InvoiceAddressID = address.Id;
+                    }*/
                 } else
                 {
+                    uniMicroAddressObj.Digitool_ID = address.Id;
+                    uniMicroAddressObj.AddressLine1 = address.Address1;
+                    uniMicroAddressObj.AddressLine2 = address.Address2;
+                    uniMicroAddressObj.PostalCode = address.PostCode;
+                    uniMicroAddressObj.Country = address.Country;
+                    uniMicroAddressObj.City = address.City;
+/*
+                    if (address.IsDefault == true)
+                    {
+                        uniMicroCustomer.Info.InvoiceAddress = new UniMicroAddressWithGuid();
+                        uniMicroCustomer.Info.InvoiceAddress.AddressLine1 = address.Address1;
+                        uniMicroCustomer.Info.InvoiceAddress.AddressLine1 = address.Address2;
+                        uniMicroCustomer.Info.InvoiceAddress.PostalCode = address.PostCode;
+                        uniMicroCustomer.Info.InvoiceAddress.City = address.City;
+                        uniMicroCustomer.Info.InvoiceAddress.Deleted = false;
+                        uniMicroCustomer.Info.InvoiceAddress.Country = address.Country;
+                        uniMicroCustomer.Info.InvoiceAddress.ID = address.Id;
+                        uniMicroCustomer.Info.InvoiceAddress._createguid = Guid.NewGuid().ToString();
 
+                        uniMicroCustomer.Info.InvoiceAddressID = address.Id;
+                    }*/
+
+                    uniMicroAddressObj.Deleted = false;
+                    uniMicroCustomer.Info.Addresses.Add(uniMicroAddressObj);
+
+                   /* if (uniMicroCustomer.Info.Addresses != null && uniMicroCustomer.Info.Addresses.Count > 0)
+                    {
+                        // var invoiceAddressObj = uniMicroCustomer.Info.Addresses.Find(x => )
+                    }*/
                 }
             }
 
