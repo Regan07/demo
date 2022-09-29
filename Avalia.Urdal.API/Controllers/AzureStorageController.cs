@@ -5,6 +5,7 @@ using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Azure;
+using Azure.Storage.Files.Shares;
 using Azure.Storage.Files.Shares.Models;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
@@ -27,55 +28,42 @@ namespace Avalia.Urdal.API.Controllers
     {
         private readonly IDBRepository<AzureFolderItem> _dBRepository;
         private readonly IAzureStorageServices _azureStorageServices;
+        private readonly IAzureFolderServices _azureFolderServices;
 
         public AzureStorageController(IDBRepository<AzureFolderItem> dBRepository,
-            IAzureStorageServices azureStorageServices)
+            IAzureStorageServices azureStorageServices,
+            IAzureFolderServices azureFolderServices)
         {
             _dBRepository = dBRepository;
             _azureStorageServices = azureStorageServices;
+            _azureFolderServices = azureFolderServices;
         }
 
         [HttpPost]
         [Route("create_folder")]
-        public async Task<ActionResult<AzureFolderItem>> CreateFolder(AzureCreateFolder azureCreateFolder)
+        public async Task<ActionResult<ShareDirectoryClient>> CreateFolder(AzureCreateFolder azureCreateFolder)
         {
             int id = azureCreateFolder.id;
             int module_id = azureCreateFolder.module_id;
             string name = azureCreateFolder.Name;
-            int current_folder_id = azureCreateFolder.current_folder_id;
+            string current_folder_path = azureCreateFolder.current_folder_path;
 
-            if (current_folder_id == 0)
+            if (string.IsNullOrEmpty(current_folder_path))
             {
-                var currentObjFolder = await getCurrentRecordFolder(id, module_id);
-                current_folder_id = currentObjFolder.Id;
+                current_folder_path = await _azureFolderServices.GetRecordsFoldertPath(module_id, id);
             }
-
-            if (current_folder_id != 0)
-            {
-                var folderObj = await _dBRepository.GetSingle(x => x.ParentId == current_folder_id && x.Name != null && x.Name.ToLower() == name && x.IsFolder != null && (bool)x.IsFolder);
-                if (folderObj == null)
-                {
-                    folderObj = new AzureFolderItem();
-                    folderObj.Name = name;
-                    folderObj.ParentId = current_folder_id;
-                    folderObj.IsFolder = true;
-                    folderObj = await _dBRepository.Add(folderObj);
-                }
-                return folderObj;
-            }
-            return BadRequest();
+            return await _azureStorageServices.FindOrCreateFolder(current_folder_path, name, null);
         }
 
         [HttpGet]
         [Route("get_folder_items/{id}/{module_id}")]
         public async Task<ActionResult<AsyncPageable<ShareFileItem>>> GetFolderItems(
-            [FromServices] IAzureFolderServices azureFolderServices,
             int id, int module_id, string current_folder_path)
         {
 
             if (string.IsNullOrEmpty(current_folder_path))
             {
-                current_folder_path = await azureFolderServices.GetRecordsFoldertPath(module_id, id);
+                current_folder_path = await _azureFolderServices.GetRecordsFoldertPath(module_id, id);
             }
 
             var folderItems = await _azureStorageServices.GetItems(current_folder_path);

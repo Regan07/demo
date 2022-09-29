@@ -358,6 +358,12 @@ namespace Avalia.Urdal.API.Services
                 return obj;
             }
 
+            var setting = await getSetting();
+
+            string name = ModuleFolderNamingHelper.GetProjectFolderName(obj);
+            string oldName = getOldNameIfItIsDifferent(obj.AzureSharePath, name);
+            var sPFolder = await _azureStorageServices.FindOrCreateFolder(setting.SharePointFolderNames.ProjectFolder, name, oldName);
+            obj.AzureSharePath = sPFolder.Path;
             return obj;
         }
 

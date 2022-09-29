@@ -11,7 +11,7 @@ namespace Avalia.Urdal.API.Models
     {
         public int id { get; set; }
         public int module_id { get; set; }
-        public int current_folder_id { get; set; }
+        public string current_folder_path { get; set; }
         public string Name { get; set; }
     }
 
