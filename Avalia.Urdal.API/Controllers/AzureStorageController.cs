@@ -163,8 +163,8 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPut]
-        [Route("rename_folder/{folder_id}")]
-        public async Task<ShareDirectoryClient> RenameFolder(int folder_id, AzureRenameFolder azureRenameFolder)
+        [Route("rename_folder")]
+        public async Task<ShareDirectoryClient> RenameFolder(AzureRenameFolder azureRenameFolder)
         {
             return await _azureStorageServices.RenameFolder(azureRenameFolder.Path, azureRenameFolder.Name, azureRenameFolder.NewFolderName);
         }
