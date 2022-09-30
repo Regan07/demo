@@ -307,12 +307,23 @@ namespace Avalia.Urdal.API.Services
             {
                 return obj;
             }
-            string name = ModuleFolderNamingHelper.GetOfferFolderName(obj);
-            string oldName = getOldNameIfItIsDifferent(obj.AzureSharePath, name);
 
             var setting = await getSetting();
-            var sPFolder = await _azureStorageServices.FindOrCreateFolder(setting.SharePointFolderNames.OfferFolder, name, oldName);
-            obj.AzureSharePath = sPFolder.Path;
+            var customerObj = await _customerRepository.GetById(obj.Customer_Id ?? 0);
+            if (customerObj != null)
+            {
+                customerObj = await SyncCustomerFolder(customerObj);
+                string name = ModuleFolderNamingHelper.GetOfferFolderName(obj);
+
+                var orderFolder = await _azureStorageServices.FindOrCreateFolder(customerObj.AzureSharePath, setting.SharePointFolderNames.OfferFolder, null);//create order folder inside of customer folder and create current order folder
+                var moduleFolderPath = orderFolder.Path;
+
+                string oldName = getOldNameIfItIsDifferent(obj.AzureSharePath, name);
+
+                var sPFolder = await _azureStorageServices.FindOrCreateFolder(moduleFolderPath, name, oldName);
+
+                obj.AzureSharePath = sPFolder.Path;
+            }
             return obj;
         }
 
