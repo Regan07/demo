@@ -32,16 +32,14 @@ namespace Avalia.Urdal.API.Models
 
     public class AzureMultiFolderItems
     {
-        public IEnumerable<AzureFolderItem> ParentFolderItems { get; set; }
+        public AzureItemsAndCurrentPath ParentFolderItems { get; set; }
         public List<AzureFolderItemsWithParentFolder> ChildrenFolderItems { get; set; }
     }
 
-    public class AzureFolderItemsWithParentFolder
+    public class AzureFolderItemsWithParentFolder : AzureItemsAndCurrentPath
     {
         public string Folder_Name { get; set; }
-        public int Folder_Id { get; set; }
         public int Equipment_Id { get; set; }
-        public IEnumerable<AzureFolderItem> Items { get; set; }
     }
 
     public class AzureStorageSettingViewModel : AzureStorageSetting

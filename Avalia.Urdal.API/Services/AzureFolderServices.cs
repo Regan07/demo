@@ -105,7 +105,7 @@ namespace Avalia.Urdal.API.Services
             userId = _authServices.GetUserId();
         }
 
-        public async Task<string> GetRecordsFoldertPath(int module, int recordId)
+        public async Task<string> GetRecordsFolderPath(int module, int recordId)
         {
             string folderId = null;
             switch (module)

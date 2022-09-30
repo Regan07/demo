@@ -127,7 +127,7 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        public async Task<string> UploadFile(string destPath, string filePath, Dictionary<string, string> properties)
+        public async Task<ShareFileClient> UploadFile(string destPath, string filePath, Dictionary<string, string> properties)
         {
 
             var setting = await getSetting();
@@ -147,7 +147,7 @@ namespace Avalia.Urdal.API.Services
                     stream);
             }
             file.SetMetadata(properties);
-            return fileName;
+            return file;
         }
 
         public async Task<string> DownloadFile(string destPath, string fileName)
@@ -166,5 +166,23 @@ namespace Avalia.Urdal.API.Services
             }
             return localFilePath;
         }
+
+        public async Task<bool> Delete(string path, bool isDirectory)
+        {
+            var setting = await getSetting();
+            if(isDirectory)
+            {
+                ShareDirectoryClient shareDirectoryClient = new ShareDirectoryClient(setting.ConnectionString, setting.ShareName, path);
+                var deleted = await shareDirectoryClient.DeleteIfExistsAsync();
+                return deleted.Value;
+            }
+            else
+            {
+                ShareFileClient shareFileClient = new ShareFileClient(setting.ConnectionString, setting.ShareName, path);
+                var deleted = await shareFileClient.DeleteIfExistsAsync();
+                return deleted.Value;
+            }
+        }
+
     }
 }
