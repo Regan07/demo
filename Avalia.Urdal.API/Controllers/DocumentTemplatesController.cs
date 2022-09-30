@@ -190,51 +190,51 @@ namespace Avalia.Urdal.API.Controllers
 
             var placeHoldersPath = Path.Combine(hostingEnvironment.WebRootPath, "DocumentTemplatePlaceholders");
             string moduleName = string.Empty;
-            if (module == 1)//Orders
+            if (module == (int)ModuleIdConstants.ORDER)//Orders
             {
                 moduleName = nameof(Order);
             }
-            else if(module == 2)//Customer
+            else if(module == (int)ModuleIdConstants.CUSTOMER)//Customer
             {
                 moduleName = nameof(Customer);
             }
-            else if(module == 3)//Equipment
+            else if(module == (int)ModuleIdConstants.EQUIPMENT)//Equipment
             {
                 moduleName = nameof(Equipment);
             }
-            else if (module == 4)//Offer
+            else if (module == (int)ModuleIdConstants.OFFER)//Offer
             {
                 moduleName = nameof(Offer);
             }
-            else if (module == 5)//Project
+            else if (module == (int)ModuleIdConstants.PROJECT)//Project
             {
                 moduleName = nameof(Project);
             }
-            else if (module == 6)//Employee
+            else if (module == (int)ModuleIdConstants.EMPLOYEE)//Employee
             {
                 moduleName = nameof(DAL.Models.User);
             }
-            else if (module == 7)//Building
+            else if (module == (int)ModuleIdConstants.BUILDING)//Building
             {
                 moduleName = nameof(Building);
             }
-            else if (module == 8)//Event
+            else if (module == (int)ModuleIdConstants.EVENT)//Event
             {
                 moduleName = nameof(Event);
             }
-            else if (module == 9)//ChemicalList
+            else if (module == (int)ModuleIdConstants.CHEMICALLIST)//ChemicalList
             {
                 moduleName = nameof(ChemicalList);
             }
-            else if (module == 10)//Expertise
+            else if (module == (int)ModuleIdConstants.EXPERTISE)//Expertise
             {
                 moduleName = nameof(Expertise);
             }
-            else if (module == 12)//Todo
+            else if (module == (int)ModuleIdConstants.TASK)//Todo
             {
                 moduleName = nameof(ToDo);
             }
-            else if (module == 15)//Todo
+            else if (module == (int)ModuleIdConstants.INTERNAL_EQUIPMENT)//InternalEquipment
             {
                 moduleName = nameof(InternalEquipment);
             }

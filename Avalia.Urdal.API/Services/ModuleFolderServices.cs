@@ -17,8 +17,6 @@ namespace Avalia.Urdal.API.Services
         private readonly ISharePointFolderServices _sharePointFolderServices;
         private readonly IAzureFolderServices _azureFolderServices;
         private readonly IAuthServices _authServices;
-        private readonly ISharePointFolderNames _sharePointFolderNames;
-        private readonly IDBRepository<SharePointSetting> _sharePointSettingRepository;
         private readonly IDBRepository<Customer> _customerRepository;
         private readonly IDBRepository<CustomerAddress> _customerAddressRepository;
         private readonly IDBRepository<Contact> _contactRepository;
@@ -46,8 +44,6 @@ namespace Avalia.Urdal.API.Services
         public ModuleFolderServices(ISharePointFolderServices sharePointFolderServices,
             IAzureFolderServices azureFolderServices,
             IAuthServices authServices,
-            ISharePointFolderNames sharePointFolderNames,
-            IDBRepository<SharePointSetting> sharePointSettingRepository,
             IDBRepository<Customer> customerRepository,
             IDBRepository<CustomerAddress> customerAddressRepository,
             IDBRepository<Contact> contactRepository,
@@ -74,8 +70,6 @@ namespace Avalia.Urdal.API.Services
             _sharePointFolderServices = sharePointFolderServices;
             _azureFolderServices = azureFolderServices;
             _authServices = authServices;
-            _sharePointFolderNames = sharePointFolderNames;
-            _sharePointSettingRepository = sharePointSettingRepository;
 
             _customerRepository = customerRepository;
             _customerAddressRepository = customerAddressRepository;

@@ -30,7 +30,6 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Contact> contactRepo,
             IDBRepository<User> userRepo,
             IDBRepository<OrderCategory> orderCategoryRepo,
-            ISharePointGraphServices sharePointGraphServices,
             IModuleFolderServices sharePointFolderServices,
             ISyncForIntegrations syncForIntegrations,
             IConfiguration configuration)

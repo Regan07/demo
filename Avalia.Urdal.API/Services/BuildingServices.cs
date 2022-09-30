@@ -22,7 +22,6 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Building> _buildingManipulations;
 
         public BuildingServices(IDBRepository<Building> buildingManipulations,
-            ISharePointGraphServices sharePointGraphServices,
             IModuleFolderServices sharePointFolderServices,
             IConfiguration configuration)
         {

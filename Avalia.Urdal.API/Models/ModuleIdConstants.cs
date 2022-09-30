@@ -15,6 +15,7 @@
         HSE = 11,
         TASK = 12,
         PRODUCT = 13,
-        WARHOUSE_SUPPLIER_ORDER = 14
+        WARHOUSE_SUPPLIER_ORDER = 14,
+        INTERNAL_EQUIPMENT = 15
     }
 }
