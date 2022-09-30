@@ -55,7 +55,7 @@ namespace Avalia.Urdal.API.Services
             share.CreateIfNotExists();
         }
 
-        public async Task<AsyncPageable<ShareFileItem>> GetItems(string path)
+        public async Task<Pageable<ShareFileItem>> GetItems(string path)
         {
 
             var setting = await getSetting();
@@ -66,7 +66,7 @@ namespace Avalia.Urdal.API.Services
             }
 
             ShareDirectoryClient shareDirectoryClient = new ShareDirectoryClient(setting.ConnectionString, setting.ShareName, path);
-            var items = shareDirectoryClient.GetFilesAndDirectoriesAsync();
+            var items = shareDirectoryClient.GetFilesAndDirectories();
             return items;
         }
 

@@ -26,7 +26,7 @@ namespace Avalia.Urdal.API.Models
 
     public class AzureItemsAndCurrentPath
     {
-        public AsyncPageable<ShareFileItem> Items { get; set; }
+        public Pageable<ShareFileItem> Items { get; set; }
         public string CurrentPath { get; set; }
     }
 
