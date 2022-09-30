@@ -46,7 +46,7 @@ namespace Avalia.Urdal.API.Controllers
             int id = azureCreateFolder.id;
             int module_id = azureCreateFolder.module_id;
             string name = azureCreateFolder.Name;
-            string current_folder_path = azureCreateFolder.current_folder_path;
+            string current_folder_path = azureCreateFolder.Path;
 
             if (string.IsNullOrEmpty(current_folder_path))
             {
@@ -166,7 +166,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("rename_folder")]
         public async Task<ShareDirectoryClient> RenameFolder(AzureRenameFolder azureRenameFolder)
         {
-            return await _azureStorageServices.RenameFolder(azureRenameFolder.Path, azureRenameFolder.Name, azureRenameFolder.NewFolderName);
+            return await _azureStorageServices.RenameFolder(azureRenameFolder.Path, azureRenameFolder.OldName, azureRenameFolder.Name);
         }
 
         [HttpPost, DisableRequestSizeLimit]

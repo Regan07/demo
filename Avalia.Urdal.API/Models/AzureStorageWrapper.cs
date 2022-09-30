@@ -13,7 +13,7 @@ namespace Avalia.Urdal.API.Models
     {
         public int id { get; set; }
         public int module_id { get; set; }
-        public string current_folder_path { get; set; }
+        public string Path { get; set; }
         public string Name { get; set; }
     }
 
@@ -21,7 +21,7 @@ namespace Avalia.Urdal.API.Models
     {
         public string Path { get; set; }
         public string Name { get; set; }
-        public string NewFolderName { get; set; }
+        public string OldName { get; set; }
     }
 
     public class AzureItemsAndCurrentPath
