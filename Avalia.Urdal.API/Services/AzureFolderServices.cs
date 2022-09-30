@@ -303,8 +303,16 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<Offer> SyncOfferFolder(Offer obj)
         {
+            if (obj == null)
+            {
+                return obj;
+            }
+            string name = ModuleFolderNamingHelper.GetOfferFolderName(obj);
+            string oldName = getOldNameIfItIsDifferent(obj.AzureSharePath, name);
 
-
+            var setting = await getSetting();
+            var sPFolder = await _azureStorageServices.FindOrCreateFolder(setting.SharePointFolderNames.OfferFolder, name, oldName);
+            obj.AzureSharePath = sPFolder.Path;
             return obj;
         }
 
@@ -362,6 +370,12 @@ namespace Avalia.Urdal.API.Services
                 return obj;
             }
 
+            string name = ModuleFolderNamingHelper.GetEmployeeFolderName(obj);
+            string oldName = getOldNameIfItIsDifferent(obj.AzureSharePath, name);
+            var setting = await getSetting();
+            var sPFolder = await _azureStorageServices.FindOrCreateFolder(setting.SharePointFolderNames.EmployeeFolder, name, oldName);
+            obj.AzureSharePath = sPFolder.Path;
+
             return obj;
         }
 
@@ -389,50 +403,132 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<Event> SyncEventsFolder(Event obj)
         {
+            if (obj == null)
+            {
+                return obj;
+            }
 
+            var setting = await getSetting();
+
+            string name = ModuleFolderNamingHelper.GetEventFolderName(obj);
+            string oldName = getOldNameIfItIsDifferent(obj.AzureSharePath, name);
+            var sPFolder = await _azureStorageServices.FindOrCreateFolder(setting.SharePointFolderNames.EventsFolder, name, oldName);
+            obj.AzureSharePath = sPFolder.Path;
             return obj;
         }
 
         public async Task<ChemicalList> SyncChemicalListFolder(ChemicalList obj)
         {
+            if (obj == null)
+            {
+                return obj;
+            }
 
+            var setting = await getSetting();
+
+            string name = ModuleFolderNamingHelper.GetChemicalListFolderName(obj);
+            string oldName = getOldNameIfItIsDifferent(obj.AzureSharePath, name);
+            var sPFolder = await _azureStorageServices.FindOrCreateFolder(setting.SharePointFolderNames.ChemicalListFolder, name, oldName);
+            obj.AzureSharePath = sPFolder.Path;
             return obj;
         }
 
         public async Task<Expertise> SyncExpertiseFolder(Expertise obj)
         {
+            if (obj == null)
+            {
+                return obj;
+            }
+
+            var setting = await getSetting();
+
+            string name = ModuleFolderNamingHelper.GetExpertiseFolderName(obj);
+            string oldName = getOldNameIfItIsDifferent(obj.AzureSharePath, name);
+            var sPFolder = await _azureStorageServices.FindOrCreateFolder(setting.SharePointFolderNames.ExpertiseFolder, name, oldName);
+            obj.AzureSharePath = sPFolder.Path;
 
             return obj;
         }
 
         public async Task<ToDo> SyncTodoFolder(ToDo obj)
         {
+            if (obj == null)
+            {
+                return obj;
+            }
 
+            var setting = await getSetting();
+
+            string name = ModuleFolderNamingHelper.GetTodoFolderName(obj);
+            string oldName = getOldNameIfItIsDifferent(obj.AzureSharePath, name);
+            var sPFolder = await _azureStorageServices.FindOrCreateFolder(setting.SharePointFolderNames.TodoFolder, name, oldName);
+            obj.AzureSharePath = sPFolder.Path;
             return obj;
         }
 
         public async Task<Product> SyncProductFolder(Product obj)
         {
+            if (obj == null)
+            {
+                return obj;
+            }
 
+            var setting = await getSetting();
+
+            string name = ModuleFolderNamingHelper.GetProductFolderName(obj);
+            string oldName = getOldNameIfItIsDifferent(obj.AzureSharePath, name);
+            var sPFolder = await _azureStorageServices.FindOrCreateFolder(setting.SharePointFolderNames.ProductFolder, name, oldName);
+            obj.AzureSharePath = sPFolder.Path;
             return obj;
         }
 
         public async Task<Equipment> SyncEquipmentFolder(Equipment obj)
         {
+            if (obj == null)
+            {
+                return obj;
+            }
 
+            var setting = await getSetting();
+            var modelObj = await _equipmentModelRepository.GetById(obj.Model_Id ?? 0);
+            string name = ModuleFolderNamingHelper.GetEquipmentFolderName(obj, modelObj);
+            string oldName = getOldNameIfItIsDifferent(obj.AzureSharePath, name);
+            var sPFolder = await _azureStorageServices.FindOrCreateFolder(setting.SharePointFolderNames.EquipmentFolder, name, oldName);
+            obj.AzureSharePath = sPFolder.Path;
 
             return obj;
         }
 
         public async Task<InternalEquipment> SyncInternalEquipmentFolder(InternalEquipment obj)
         {
+            if (obj == null)
+            {
+                return obj;
+            }
+
+            var setting = await getSetting();
+            var modelObj = await _equipmentModelRepository.GetById(obj.Model_Id ?? 0);
+            string name = ModuleFolderNamingHelper.GetInternalEquipmentFolderName(obj, modelObj);
+            string oldName = getOldNameIfItIsDifferent(obj.AzureSharePath, name);
+            var sPFolder = await _azureStorageServices.FindOrCreateFolder(setting.SharePointFolderNames.InternalEquipmentFolder, name, oldName);
+            obj.AzureSharePath = sPFolder.Path;
 
             return obj;
         }
 
         public async Task<Building> SyncBuildingFolder(Building obj)
         {
+            if (obj == null)
+            {
+                return obj;
+            }
 
+            var setting = await getSetting();
+
+            string name = ModuleFolderNamingHelper.GetBuildingFolderName(obj);
+            string oldName = getOldNameIfItIsDifferent(obj.AzureSharePath, name);
+            var sPFolder = await _azureStorageServices.FindOrCreateFolder(setting.SharePointFolderNames.FacilityAddressFolder, name, oldName);
+            obj.AzureSharePath = sPFolder.Path;
             return obj;
         }
 
