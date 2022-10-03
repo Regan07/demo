@@ -812,9 +812,26 @@ namespace Avalia.Urdal.API.Services
                 if (uniOrderObj != null && uniOrderObj.ID > 0)
                 {
                     string registeredUniOrderObj = await MakeAPIRequest("POST", $"{url}/{uniOrderObj.ID}?action=register", uniOrderObj);
-                    // string uniInvoiceObj = await MakeAPIRequest("PUT", $"{url}/{uniOrderObj.ID}?action=transfer-to-invoice", uniOrderObj);
-                    // invoice.UniMicro_Id = uniOrderObj.ID;
-                    // invoice = await _invoicesRepository.Update(invoice);
+                    string newUniOrderObjStr = await MakeAPIRequest("GET", $"{url}/{uniOrderObj.ID}?hateoas=true&expand=DefaultDimensions,DefaultDimensions.Project,DefaultDimensions.Department,DefaultDimensions.Dimension5,DefaultDimensions.Dimension6,DefaultDimensions.Dimension7,DefaultDimensions.Dimension8,DefaultDimensions.Dimension9,DefaultDimensions.Dimension10,DeliveryTerms,PaymentTerms,Sellers,Sellers.Seller,DefaultSeller.Seller", null);
+                    var newUniOrderObj = JsonConvert.DeserializeObject<dynamic>(newUniOrderObjStr);
+                    string newUniOrderItemsStr = await MakeAPIRequest("GET", $"api/biz/orderitems?filter=CustomerOrderID eq {uniOrderObj.ID}&hateoas=false&expand=Product.VatType,VatType,Account,Dimensions.Info,Dimensions.Project.ProjectTasks,ItemSource.Details", null);
+                    newUniOrderObj.Items = JsonConvert.DeserializeObject<dynamic>(newUniOrderItemsStr);
+                    var asdfd = JsonConvert.SerializeObject(newUniOrderObj);
+                    newUniOrderObj.DefaultDimensionsID = 1; // for testing otherwise it will throws error
+                    string uniInvoiceObj = await MakeAPIRequest("PUT", $"{url}/{uniOrderObj.ID}?action=transfer-to-invoice", newUniOrderObj);
+                    
+                    try
+                    {
+                        var invoiceObj = JsonConvert.DeserializeObject<UniMicroCustomerInvoice>(uniInvoiceObj);
+                        if (invoiceObj != null && invoiceObj.ID > 0)
+                        {
+                            invoice.UniMicro_Id = invoiceObj.ID;
+                            invoice = await _invoicesRepository.Update(invoice);
+                        }
+                    } catch
+                    {
+
+                    }
                 }
             }
             catch
