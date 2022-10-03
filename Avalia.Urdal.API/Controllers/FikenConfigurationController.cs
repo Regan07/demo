@@ -72,6 +72,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 existingObj.ClientId = obj.ClientId;
                 existingObj.ClientSecret = obj.ClientSecret;
+                existingObj.Slug = obj.Slug;
                 existingObj = await _commonManipulations.Update(existingObj);
             }
             if (!string.IsNullOrEmpty(code))
