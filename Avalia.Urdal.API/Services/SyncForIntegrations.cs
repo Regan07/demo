@@ -114,6 +114,15 @@ namespace Avalia.Urdal.API.Services
                     }
                 }
 
+                if (_enabledIntegrations.Contains(Integrations.FIKEN))
+                {
+                    /*var newContactObj = await _uniMicroServices.SyncCustomer(customer);
+                    if (newContactObj != null && newContactObj.ID > 0)
+                    {
+                        customer.UniMicro_Id = newContactObj.ID;
+                    }*/
+                }
+
             }
 
             return customer;
@@ -154,6 +163,15 @@ namespace Avalia.Urdal.API.Services
                         customer.UniMicro_Id = newContactObj.ID;
                         updateNeeded = true;
                     }
+                }
+                if (_enabledIntegrations.Contains(Integrations.FIKEN))
+                {
+                    /*var newContactObj = await _uniMicroServices.SyncCustomer(customer);
+                    if (newContactObj != null && newContactObj.ID > 0)
+                    {
+                        customer.UniMicro_Id = newContactObj.ID;
+                        updateNeeded = true;
+                    }*/
                 }
             }
             if (updateNeeded)

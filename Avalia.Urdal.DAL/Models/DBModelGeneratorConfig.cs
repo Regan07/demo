@@ -1279,6 +1279,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual decimal? Products_Discount { get; set; }
         public virtual int UniMicro_Id { get; set; }
         public virtual string AzureSharePath { get; set; }
+        public virtual int Fiken_Id { get; set; }
     }
 
     /// <summary>
@@ -2290,6 +2291,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string ReferenceComment { get; set; }
         public virtual string ProjectData { get; set; }
         public virtual int UniMicro_Id { get; set; }
+        public virtual int Fiken_Id { get; set; }
     }
 
     /// <summary>
@@ -3004,6 +3006,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual decimal? InsuranceRate { get; set; }
         public virtual int UniMicro_Id { get; set; }
         public virtual string AzureSharePath { get; set; }
+        public virtual int Fiken_Id { get; set; }
     }
 
     /// <summary>
