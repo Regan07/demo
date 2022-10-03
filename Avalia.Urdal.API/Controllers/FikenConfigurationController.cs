@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 using System.Threading.Tasks;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
+using System.Collections.Generic;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -81,6 +82,12 @@ namespace Avalia.Urdal.API.Controllers
             existingObj = await _fikenServices.GetAccessTokenFromRefreshToken(existingObj);
             return existingObj;
         }
-        
+
+        [HttpGet]
+        [Route("get_companies")]
+        public async Task<List<FikenCompany>> GetListOfCompanies()
+        {
+            return await _fikenServices.GetListOfCompanies();
+        }
     }
 }

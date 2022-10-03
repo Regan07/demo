@@ -9,6 +9,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
     {
         Task<FikenConfiguration> GetAccessTokenFromCode(FikenConfiguration model, string code);
         Task<FikenConfiguration> GetAccessTokenFromRefreshToken(FikenConfiguration model);
+        Task<List<FikenCompany>> GetListOfCompanies();
 
     }
 }
