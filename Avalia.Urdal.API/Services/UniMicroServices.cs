@@ -812,7 +812,7 @@ namespace Avalia.Urdal.API.Services
                 if (uniOrderObj != null && uniOrderObj.ID > 0)
                 {
                     string registeredUniOrderObj = await MakeAPIRequest("POST", $"{url}/{uniOrderObj.ID}?action=register", uniOrderObj);
-                    string uniInvoiceObj = await MakeAPIRequest("PUT", $"{url}/{uniOrderObj.ID}?action=transfer-to-invoice", uniOrderObj);
+                    // string uniInvoiceObj = await MakeAPIRequest("PUT", $"{url}/{uniOrderObj.ID}?action=transfer-to-invoice", uniOrderObj);
                     // invoice.UniMicro_Id = uniOrderObj.ID;
                     // invoice = await _invoicesRepository.Update(invoice);
                 }
