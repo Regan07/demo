@@ -72,7 +72,7 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<FikenConfiguration> GetAccessTokenFromRefreshToken(FikenConfiguration model)
         {
-            if (model.ExpiresIn < DateTime.Now || true) // reduced 10 mins for safety
+            if (model.ExpiresIn < DateTime.Now)
             {
                 var httpClient = new HttpClient();
                 var pairs = new List<KeyValuePair<string, string>>
