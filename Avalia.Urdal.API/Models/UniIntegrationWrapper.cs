@@ -90,13 +90,13 @@ namespace Avalia.Urdal.API.Models
         public int ID { get; set; }
         public string Name { get; set; }
         public int? DefaultEmailID { get; set; }
-        public UniMicroAddressModel InvoiceAddress { get; set; }
+        public dynamic InvoiceAddress { get; set; }
         public UniMicroAddressModel ShippingAddress { get; set; }
         public dynamic DefaultPhone { get; set; }
         public dynamic DefaultEmail { get; set; }
         public List<dynamic> Addresses { get; set; }
         public List<dynamic> Contacts { get; set; }
-        // public  int? InvoiceAddressID { get; set; }
+        public  int? InvoiceAddressID { get; set; }
     }
 
     public class UniMicroAddressModel
@@ -967,7 +967,7 @@ namespace Avalia.Urdal.API.Models
         public int AGAZoneID { get; set; }
         public decimal Price { get; set; }
         public decimal CostPrice { get; set; }
-        public DateTime? EndDate { get; set; }
+        public string EndDate { get; set; }
         public int DimensionsID { get; set; }
         public string CreatedBy { get; set; }
         public DateTime? CreatedAt { get; set; }

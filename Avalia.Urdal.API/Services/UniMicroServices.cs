@@ -173,60 +173,64 @@ namespace Avalia.Urdal.API.Services
                 if (postModel == null || postModel.ID == 0) return new UniMicroCustomerModel();
 
                 postModel = await mapCustomerToUniMicroCustomer(postModel, customer);
-                // string refDataForRequestTest = JsonConvert.SerializeObject(postModel);
+                string refDataForRequestTest = JsonConvert.SerializeObject(postModel);
                 response = await MakeAPIRequest("PUT", url, postModel);
             }
 
             try
             {
                 var uniMicroCustomer = JsonConvert.DeserializeObject<UniMicroCustomerModel>(response);
-
-                // save uni reference to contact table
-                var postContactsList = postModel != null && postModel.ID != 0 && postModel.Info != null && postModel.Info.Contacts != null ? postModel.Info.Contacts.FindAll(x => x.ID == 0) : new List<dynamic>();
-                var newContactsList = uniMicroCustomer != null && uniMicroCustomer.ID != 0 && uniMicroCustomer.Info != null && uniMicroCustomer.Info.Contacts != null ? uniMicroCustomer.Info.Contacts : new List<dynamic>();
-
-                if (postContactsList.Count > 0 && newContactsList.Count > 0)
+                if (uniMicroCustomer != null && uniMicroCustomer.ID > 0)
                 {
-                    var customerContacts = await _contactRepository.GetMultiple(x => x.Customer_Id == customer.Id);
-                    foreach (var contact in postContactsList)
+                    // save uni reference to contact table
+                    var postContactsList = postModel != null && postModel.ID != 0 && postModel.Info != null && postModel.Info.Contacts != null ? postModel.Info.Contacts.FindAll(x => x.ID == 0) : new List<dynamic>();
+                    var newContactsList = uniMicroCustomer != null && uniMicroCustomer.ID != 0 && uniMicroCustomer.Info != null && uniMicroCustomer.Info.Contacts != null ? uniMicroCustomer.Info.Contacts : new List<dynamic>();
+
+                    if (postContactsList.Count > 0 && newContactsList.Count > 0)
                     {
-                        var newUniContact = newContactsList.Find(x => x._createguid == contact._createguid);
-                        if (newUniContact != null)
+                        var customerContacts = await _contactRepository.GetMultiple(x => x.Customer_Id == customer.Id);
+                        foreach (var contact in postContactsList)
                         {
-                            var contactObj = customerContacts.FirstOrDefault(x => x.Id == contact.Digitool_ID);
-                            if (contactObj != null)
+                            var newUniContact = newContactsList.Find(x => x._createguid == contact._createguid);
+                            if (newUniContact != null)
                             {
-                                contactObj.UniMicro_Id = newUniContact.ID;
-                                await _contactRepository.Update(contactObj);
+                                var contactObj = customerContacts.FirstOrDefault(x => x.Id == contact.Digitool_ID);
+                                if (contactObj != null)
+                                {
+                                    contactObj.UniMicro_Id = newUniContact.ID;
+                                    await _contactRepository.Update(contactObj);
+                                }
                             }
                         }
                     }
-                }
 
-                // save Uni Reference for Address table
-                var postAddressList = postModel != null && postModel.ID != 0 && postModel.Info != null && postModel.Info.Addresses != null ? postModel.Info.Addresses.FindAll(x => x.ID == 0) : new List<dynamic>();
-                var newAddressList = uniMicroCustomer != null && uniMicroCustomer.ID != 0 && uniMicroCustomer.Info != null && uniMicroCustomer.Info.Addresses != null ? uniMicroCustomer.Info.Addresses : new List<dynamic>();
+                    // save Uni Reference for Address table
+                    var postAddressList = postModel != null && postModel.ID != 0 && postModel.Info != null && postModel.Info.Addresses != null ? postModel.Info.Addresses.FindAll(x => x.ID == 0) : new List<dynamic>();
+                    var newAddressList = uniMicroCustomer != null && uniMicroCustomer.ID != 0 && uniMicroCustomer.Info != null && uniMicroCustomer.Info.Addresses != null ? uniMicroCustomer.Info.Addresses : new List<dynamic>();
 
-                if (postAddressList.Count > 0 && newAddressList.Count > 0)
-                {
-                    var customerAddresses = await _customerAddressRepository.GetMultiple(x => x.Customer_Id == customer.Id);
-                    foreach (var address in postAddressList)
+                    if (postAddressList.Count > 0 && newAddressList.Count > 0)
                     {
-                        var newUniAddress = newAddressList.Find(x => x._createguid == address._createguid);
-                        if (newUniAddress != null)
+                        var customerAddresses = await _customerAddressRepository.GetMultiple(x => x.Customer_Id == customer.Id);
+                        foreach (var address in postAddressList)
                         {
-                            var addressObj = customerAddresses.FirstOrDefault(x => x.Id == address.Digitool_ID);
-                            if (addressObj != null)
+                            var newUniAddress = newAddressList.Find(x => x._createguid == address._createguid);
+                            if (newUniAddress != null)
                             {
-                                addressObj.UniMicro_Id = newUniAddress.ID;
-                                await _customerAddressRepository.Update(addressObj);
+                                var addressObj = customerAddresses.FirstOrDefault(x => x.Id == address.Digitool_ID);
+                                if (addressObj != null)
+                                {
+                                    addressObj.UniMicro_Id = newUniAddress.ID;
+                                    await _customerAddressRepository.Update(addressObj);
+                                }
                             }
                         }
                     }
-                }
 
+                } else
+                {
+                    throw new Exception("Something went wrong during UniMicro syncing!");
+                }
                 return uniMicroCustomer;
-
             }
             catch
             {
@@ -302,10 +306,10 @@ namespace Avalia.Urdal.API.Services
             if (uniMicroCustomer.Info.Addresses == null) uniMicroCustomer.Info.Addresses = new List<dynamic>();
 
             uniMicroCustomer.Info.Addresses = uniMicroCustomer.Info.Addresses.FindAll(x => x.ID > 0);
-            uniMicroCustomer.Info.Addresses.ForEach(x =>
+         /* uniMicroCustomer.Info.Addresses.ForEach(x =>
             {
                 x.Deleted = true;
-            });
+            });*/ // Commented for avoiding delete records from softrig page
 
             foreach (var address in customerAddress)
             {
@@ -324,21 +328,20 @@ namespace Avalia.Urdal.API.Services
                     uniMicroAddressObj.Deleted = false;
                     uniMicroCustomer.Info.Addresses.Add(uniMicroAddressObj);
 
-                    /*if (address.IsDefault == true)
+                    if (address != null && address.IsDefault == true)
                     {
-                        uniMicroCustomer.Info.InvoiceAddress = new UniMicroAddressWithGuid();
-                        uniMicroCustomer.Info.InvoiceAddress.AddressLine1 = address.Address1;
-                        uniMicroCustomer.Info.InvoiceAddress.AddressLine1 = address.Address2;
-                        uniMicroCustomer.Info.InvoiceAddress.PostalCode = address.PostCode;
-                        uniMicroCustomer.Info.InvoiceAddress.City = address.City;
-                        uniMicroCustomer.Info.InvoiceAddress.Deleted = false;
-                        uniMicroCustomer.Info.InvoiceAddress.Country = address.Country;
-                        uniMicroCustomer.Info.InvoiceAddress.ID = address.Id;
-                        uniMicroCustomer.Info.InvoiceAddress._createguid = Guid.NewGuid().ToString();
+                        uniMicroCustomer.Info.InvoiceAddress = uniMicroAddressObj; 
 
-                        uniMicroCustomer.Info.InvoiceAddressID = address.Id;
-                    }*/
-                } else
+                        // CommonHelper.Clone<UniMicroAddressWithGuid>(uniMicroAddressObj);
+                        /*uniMicroCustomer.Info.InvoiceAddress = CommonHelper.Clone<UniMicroAddressWithGuid>(uniMicroAddressObj);
+                        uniMicroCustomer.Info.InvoiceAddress._createguid = Guid.NewGuid().ToString();*/
+                        
+                        uniMicroCustomer.Info.InvoiceAddress._createguid = Guid.NewGuid().ToString();
+                        uniMicroCustomer.Info.InvoiceAddressID = address.UniMicro_Id;
+                        uniMicroCustomer.Info.InvoiceAddress.ID = uniMicroCustomer.Info.InvoiceAddressID;
+                    }
+                } 
+                else
                 {
                     uniMicroAddressObj.Digitool_ID = address.Id;
                     uniMicroAddressObj.AddressLine1 = address.Address1;
@@ -346,29 +349,14 @@ namespace Avalia.Urdal.API.Services
                     uniMicroAddressObj.PostalCode = address.PostCode;
                     uniMicroAddressObj.Country = address.Country;
                     uniMicroAddressObj.City = address.City;
-/*
+                    uniMicroAddressObj.Deleted = false;
+
                     if (address.IsDefault == true)
                     {
-                        uniMicroCustomer.Info.InvoiceAddress = new UniMicroAddressWithGuid();
-                        uniMicroCustomer.Info.InvoiceAddress.AddressLine1 = address.Address1;
-                        uniMicroCustomer.Info.InvoiceAddress.AddressLine1 = address.Address2;
-                        uniMicroCustomer.Info.InvoiceAddress.PostalCode = address.PostCode;
-                        uniMicroCustomer.Info.InvoiceAddress.City = address.City;
-                        uniMicroCustomer.Info.InvoiceAddress.Deleted = false;
-                        uniMicroCustomer.Info.InvoiceAddress.Country = address.Country;
-                        uniMicroCustomer.Info.InvoiceAddress.ID = address.Id;
-                        uniMicroCustomer.Info.InvoiceAddress._createguid = Guid.NewGuid().ToString();
-
-                        uniMicroCustomer.Info.InvoiceAddressID = address.Id;
-                    }*/
-
-                    uniMicroAddressObj.Deleted = false;
-                    uniMicroCustomer.Info.Addresses.Add(uniMicroAddressObj);
-
-                   /* if (uniMicroCustomer.Info.Addresses != null && uniMicroCustomer.Info.Addresses.Count > 0)
-                    {
-                        // var invoiceAddressObj = uniMicroCustomer.Info.Addresses.Find(x => )
-                    }*/
+                        uniMicroCustomer.Info.InvoiceAddress = uniMicroAddressObj;
+                        uniMicroCustomer.Info.InvoiceAddressID = address.UniMicro_Id;
+                        uniMicroCustomer.Info.InvoiceAddress.ID = uniMicroCustomer.Info.InvoiceAddressID;
+                    }
                 }
             }
 
@@ -493,6 +481,7 @@ namespace Avalia.Urdal.API.Services
             uniMicroProduct.PriceExVat = (double)(product.SalesPrice ?? 0);
             uniMicroProduct.PriceIncVat = (double)(product.SalesPriceIncVat ?? 0);
             uniMicroProduct.ExternalProductNumber = product.Number;
+            uniMicroProduct.Type = "1"; // Default ID for now (1 -> LargerProdukt) in softrig producttype
             if (uniMicroProduct.ID == 0) uniMicroProduct.Dimensions = new UniMicroDimensions();
 
             if (product.UnitId != null)
@@ -558,6 +547,21 @@ namespace Avalia.Urdal.API.Services
             uniMicroProject.Name = project.Name;
             uniMicroProject.ProjectNumber = project.Number.ToString();
             uniMicroProject.Description = project.Description;
+            DateTime startDate = Convert.ToDateTime(project.StartDate);
+            uniMicroProject.StartDate = startDate.ToString("yyyy-MM-dd");
+            var endDate = Convert.ToDateTime(project.EndDate);
+            uniMicroProject.EndDate = endDate.ToString("yyyy-MM-dd");
+
+            var projectLead =  await _userRepository.GetSingle(x => x.Id == project.ProjectLead_Id);
+            if (projectLead != null) uniMicroProject.ProjectLeadName = projectLead.Name;
+            
+            var projectCustomer = await _customerRepository.GetSingle(x => x.Id == project.Customer_Id);
+            if (projectCustomer != null && projectCustomer.UniMicro_Id > 0)
+            {
+                uniMicroProject.ProjectCustomerID = projectCustomer.UniMicro_Id;
+            }
+            uniMicroProject.Description = project.Description;
+
             return uniMicroProject;
         }
 
@@ -652,6 +656,9 @@ namespace Avalia.Urdal.API.Services
                         uniMicroOrderItem.VatTypeID = 12;
                         break;
                     case 25:
+                        uniMicroOrderItem.VatTypeID = 11;
+                        break;
+                    default:
                         uniMicroOrderItem.VatTypeID = 11;
                         break;
                 }
