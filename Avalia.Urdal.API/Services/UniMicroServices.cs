@@ -808,11 +808,13 @@ namespace Avalia.Urdal.API.Services
 
             try
             {
-                var uniInvoiceObj = JsonConvert.DeserializeObject<UniMicroCustomerOrder>(response);
-                if (uniInvoiceObj != null && uniInvoiceObj.ID > 0)
+                var uniOrderObj = JsonConvert.DeserializeObject<UniMicroCustomerOrder>(response);
+                if (uniOrderObj != null && uniOrderObj.ID > 0)
                 {
-                    invoice.UniMicro_Id = uniInvoiceObj.ID;
-                    invoice = await _invoicesRepository.Update(invoice);
+                    string registeredUniOrderObj = await MakeAPIRequest("POST", $"{url}/{uniOrderObj.ID}?action=register", uniOrderObj);
+                    string uniInvoiceObj = await MakeAPIRequest("PUT", $"{url}/{uniOrderObj.ID}?action=transfer-to-invoice", uniOrderObj);
+                    // invoice.UniMicro_Id = uniOrderObj.ID;
+                    // invoice = await _invoicesRepository.Update(invoice);
                 }
             }
             catch
