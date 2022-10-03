@@ -176,6 +176,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? ProjectId { get; set; }
         public virtual string SharePoint_Link { get; set; }
         public virtual string SharePoint_Id { get; set; }
+        public virtual string AzureSharePath { get; set; }
     }
 
     /// <summary>
@@ -455,6 +456,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Tripletex_Url { get; set; }
         public virtual string Color { get; set; }
         public virtual double? Cost_Per_Hour { get; set; }
+        public virtual string AzureSharePath { get; set; }
     }
 
     /// <summary>
@@ -571,6 +573,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? UpdatedBy { get; set; }
         public virtual DateTime? FollowUp { get; set; }
         public virtual float? HourMeter { get; set; }
+        public virtual string AzureSharePath { get; set; }
     }
 
     /// <summary>
@@ -615,6 +618,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual float? ExpectedSale { get; set; }
         public virtual float? ExpectedEarning { get; set; }
         public virtual int UniMicro_Id { get; set; }
+        public virtual string AzureSharePath { get; set; }
     }
 
     /// <summary>
@@ -884,6 +888,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual float? HourCostPrice { get; set; }
         public virtual float? HourSalePrice { get; set; }
         public virtual int? RoundTrip_Km { get; set; }
+        public virtual string AzureSharePath { get; set; }
     }
 
     /// <summary>
@@ -1051,6 +1056,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? Responsible { get; set; }
         public virtual string SharePoint_Link { get; set; }
         public virtual string SharePoint_Id { get; set; }
+        public virtual string AzureSharePath { get; set; }
     }
 
     /// <summary>
@@ -1121,6 +1127,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? Payment_Term { get; set; }
         public virtual int? Our_Reference { get; set; }
         public virtual int? Project_Id { get; set; }
+        public virtual string AzureSharePath { get; set; }
     }
 
     /// <summary>
@@ -1254,6 +1261,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual decimal? Hours_Discount { get; set; }
         public virtual decimal? Products_Discount { get; set; }
         public virtual int UniMicro_Id { get; set; }
+        public virtual string AzureSharePath { get; set; }
     }
 
     /// <summary>
@@ -1498,6 +1506,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Note { get; set; }
         public virtual string SharePoint_Link { get; set; }
         public virtual string SharePoint_Id { get; set; }
+        public virtual string AzureSharePath { get; set; }
     }
 
     /// <summary>
@@ -1576,6 +1585,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string HourNr { get; set; }
         public virtual string SharePoint_Link { get; set; }
         public virtual string SharePoint_Id { get; set; }
+        public virtual string AzureSharePath { get; set; }
     }
 
     /// <summary>
@@ -1970,6 +1980,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool AvailableForRental { get; set; }
         public virtual DateTime? FollowUp { get; set; }
         public virtual float? HourMeter { get; set; }
+        public virtual string AzureSharePath { get; set; }
     }
 
     /// <summary>
@@ -2572,6 +2583,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual float? ExpectedCost { get; set; }
         public virtual float? ExpectedSale { get; set; }
         public virtual float? ExpectedEarning { get; set; }
+        public virtual string AzureSharePath { get; set; }
     }
 
     /// <summary>
@@ -2771,6 +2783,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string SharePoint_Link { get; set; }
         public virtual string SharePoint_Id { get; set; }
         public virtual string customer_signature { get; set; }
+        public virtual string AzureSharePath { get; set; }
     }
 
     /// <summary>
@@ -2973,6 +2986,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Type { get; set; }
         public virtual decimal? InsuranceRate { get; set; }
         public virtual int UniMicro_Id { get; set; }
+        public virtual string AzureSharePath { get; set; }
     }
 
     /// <summary>

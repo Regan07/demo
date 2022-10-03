@@ -61,15 +61,25 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("move_to_another_order/{new_order_id}")]
-        public async Task<bool> MoveToAnotherOrder(int new_order_id, [FromBody] List<int> invoice_ids)
+        public async Task<bool> MoveToAnotherOrder(
+            [FromServices]IDBRepository<Order> orderRepository,
+            int new_order_id, [FromBody] List<int> invoice_ids)
         {
+            
             if(invoice_ids != null && invoice_ids.Count > 0)
             {
                 var allOrderLines = await _orderOverviewRepository.GetAll();
                 var invoices = await _commonManipulations.GetMultiple(x => invoice_ids.Contains(x.SupplierInvoiceId));
+                var orderObj = await orderRepository.GetById(new_order_id);
+                if(orderObj == null)
+                {
+                    throw new Exception("No such order found!");
+                }
                 foreach (var invoice in invoices)
                 {
-                    invoice.OrderId = new_order_id;
+                    invoice.OrderId = orderObj.Id;
+
+                    invoice.ProjectId = orderObj.Project_Id;
 
                     await _commonManipulations.Update(invoice);
 

@@ -117,11 +117,6 @@ namespace Avalia.Urdal.API.Controllers
             SystemUser obj, string domain)
         {
 
-            if (string.IsNullOrEmpty(domain))
-            {
-                domain = _authServices.GetDomain();
-            }
-
             var tenant = await _tenantsRepository.GetSingle(x => x.Domain == domain);
             if (tenant == null)
             {

@@ -5,6 +5,7 @@ using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Azure;
+using Azure.Storage.Files.Shares;
 using Azure.Storage.Files.Shares.Models;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
@@ -27,64 +28,48 @@ namespace Avalia.Urdal.API.Controllers
     {
         private readonly IDBRepository<AzureFolderItem> _dBRepository;
         private readonly IAzureStorageServices _azureStorageServices;
+        private readonly IAzureFolderServices _azureFolderServices;
 
         public AzureStorageController(IDBRepository<AzureFolderItem> dBRepository,
-            IAzureStorageServices azureStorageServices)
+            IAzureStorageServices azureStorageServices,
+            IAzureFolderServices azureFolderServices)
         {
             _dBRepository = dBRepository;
             _azureStorageServices = azureStorageServices;
+            _azureFolderServices = azureFolderServices;
         }
 
         [HttpPost]
         [Route("create_folder")]
-        public async Task<ActionResult<AzureFolderItem>> CreateFolder(AzureCreateFolder azureCreateFolder)
+        public async Task<ActionResult<ShareDirectoryClient>> CreateFolder(AzureCreateFolder azureCreateFolder)
         {
             int id = azureCreateFolder.id;
             int module_id = azureCreateFolder.module_id;
             string name = azureCreateFolder.Name;
-            int current_folder_id = azureCreateFolder.current_folder_id;
+            string current_folder_path = azureCreateFolder.Path;
 
-            if (current_folder_id == 0)
+            if (string.IsNullOrEmpty(current_folder_path))
             {
-                var currentObjFolder = await getCurrentRecordFolder(id, module_id);
-                current_folder_id = currentObjFolder.Id;
+                current_folder_path = await _azureFolderServices.GetRecordsFolderPath(module_id, id);
             }
-
-            if(current_folder_id != 0)
-            {
-                var folderObj = await _dBRepository.GetSingle(x => x.ParentId == current_folder_id && x.Name != null && x.Name.ToLower() == name && x.IsFolder != null && (bool)x.IsFolder);
-                if(folderObj == null)
-                {
-                    folderObj = new AzureFolderItem();
-                    folderObj.Name = name;
-                    folderObj.ParentId = current_folder_id;
-                    folderObj.IsFolder = true;
-                    folderObj = await _dBRepository.Add(folderObj);
-                }
-                return folderObj;
-            }
-            return BadRequest();
+            return await _azureStorageServices.FindOrCreateFolder(current_folder_path, name, null);
         }
 
         [HttpGet]
-        [Route("get_folderitems")]
-        public async Task<ActionResult<AsyncPageable<ShareFileItem>>> GetFolderItems()
+        [Route("get_folder_items/{id}/{module_id}")]
+        public async Task<ActionResult<AzureItemsAndCurrentPath>> GetFolderItems(
+            int id, int module_id, string current_folder_path)
         {
-            return await _azureStorageServices.GetItems(string.Empty);
-        }
 
-        [HttpGet]
-        [Route("get_folder_items/{id}/{module_id}/{current_folder_id}")]
-        public async Task<IEnumerable<AzureFolderItem>> GetFolderItems(int id, int module_id, int current_folder_id)
-        {
-            if (current_folder_id == 0)
+            if (string.IsNullOrEmpty(current_folder_path))
             {
-                var currentObjFolder = await getCurrentRecordFolder(id, module_id);
-                current_folder_id = currentObjFolder.Id;
+                current_folder_path = await _azureFolderServices.GetRecordsFolderPath(module_id, id);
             }
 
-            var folderItems = await _dBRepository.GetMultiple(x => x.ParentId != null && x.ParentId == current_folder_id);
-            return folderItems.OrderBy(x => x.Name);
+            AzureItemsAndCurrentPath result = new AzureItemsAndCurrentPath();
+            result.CurrentPath = current_folder_path;
+            result.Items = await _azureStorageServices.GetItems(current_folder_path);
+            return result;
         }
 
         [HttpGet]
@@ -101,10 +86,13 @@ namespace Avalia.Urdal.API.Controllers
             var orderObj = await orderRepository.GetById(id);
             if (orderObj != null)
             {
-                var orderFolder = await getCurrentRecordFolder(orderObj.Id, module_id: (int)ModuleIdConstants.ORDER); //Order
+                var orderFolderPath = await _azureFolderServices.GetRecordsFolderPath(module: (int)ModuleIdConstants.ORDER, orderObj.Id); //Order
 
-                result.ParentFolderItems = await _dBRepository.GetMultiple(x => x.ParentId != null && x.ParentId == orderFolder.Id);
-                result.ParentFolderItems = result.ParentFolderItems.OrderBy(x => x.Name);
+                result.ParentFolderItems = new AzureItemsAndCurrentPath();
+                result.ParentFolderItems.CurrentPath = orderFolderPath;
+                result.ParentFolderItems.Items = await _azureStorageServices.GetItems(orderFolderPath);
+
+
                 result.ChildrenFolderItems = new List<AzureFolderItemsWithParentFolder>();
 
                 List<string> equipmentdSpIds = new List<string>();
@@ -117,14 +105,13 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         foreach (var equipment in equipments)
                         {
-                            var equipmentFolder = await getCurrentRecordFolder(equipment.Id, module_id: 3);//Equipment
-                            var equipmentFolderItems = await _dBRepository.GetMultiple(x => x.ParentId != null && x.ParentId == equipmentFolder.Id);
+                            var equipmentFolderPath = await _azureFolderServices.GetRecordsFolderPath(module: (int)ModuleIdConstants.EQUIPMENT, equipment.Id);//Equipment
                             AzureFolderItemsWithParentFolder folderItemsWithParentFolder = new AzureFolderItemsWithParentFolder();
                             folderItemsWithParentFolder.Equipment_Id = equipment.Id;
-                            folderItemsWithParentFolder.Folder_Id = equipmentFolder.Id;
+                            folderItemsWithParentFolder.CurrentPath = equipmentFolderPath;
                             var modelObj = await eqiupmentModelRepository.GetById(equipment.Model_Id ?? 0);
                             folderItemsWithParentFolder.Folder_Name = ModuleFolderNamingHelper.GetEquipmentFolderName(equipment, modelObj);
-                            folderItemsWithParentFolder.Items = equipmentFolderItems.OrderBy(x => x.Name);
+                            folderItemsWithParentFolder.Items = await _azureStorageServices.GetItems(equipmentFolderPath);
                             result.ChildrenFolderItems.Add(folderItemsWithParentFolder);
                         }
                     }
@@ -147,10 +134,12 @@ namespace Avalia.Urdal.API.Controllers
             var customerObj = await customerRepository.GetById(id);
             if (customerObj != null)
             {
-                var orderFolder = await getCurrentRecordFolder(customerObj.Id, module_id: (int)ModuleIdConstants.CUSTOMER); 
+                var orderFolderPath = await _azureFolderServices.GetRecordsFolderPath(module: (int)ModuleIdConstants.CUSTOMER, customerObj.Id);
 
-                result.ParentFolderItems = await _dBRepository.GetMultiple(x => x.ParentId != null && x.ParentId == orderFolder.Id);
-                result.ParentFolderItems = result.ParentFolderItems.OrderBy(x => x.Name);
+                result.ParentFolderItems = new AzureItemsAndCurrentPath();
+                result.ParentFolderItems.CurrentPath = orderFolderPath;
+                result.ParentFolderItems.Items = await _azureStorageServices.GetItems(orderFolderPath);
+
                 result.ChildrenFolderItems = new List<AzureFolderItemsWithParentFolder>();
 
                 List<string> equipmentdSpIds = new List<string>();
@@ -159,14 +148,13 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     foreach (var equipment in equipments)
                     {
-                        var equipmentFolder = await getCurrentRecordFolder(equipment.Id, module_id: (int)ModuleIdConstants.EQUIPMENT);//Equipment
-                        var equipmentFolderItems = await _dBRepository.GetMultiple(x => x.ParentId != null && x.ParentId == equipmentFolder.Id);
+                        var equipmentFolderPath = await _azureFolderServices.GetRecordsFolderPath(module: (int)ModuleIdConstants.EQUIPMENT, equipment.Id);//Equipment
                         AzureFolderItemsWithParentFolder folderItemsWithParentFolder = new AzureFolderItemsWithParentFolder();
                         folderItemsWithParentFolder.Equipment_Id = equipment.Id;
-                        folderItemsWithParentFolder.Folder_Id = equipmentFolder.Id;
+                        folderItemsWithParentFolder.CurrentPath = equipmentFolderPath;
                         var modelObj = await eqiupmentModelRepository.GetById(equipment.Model_Id ?? 0);
                         folderItemsWithParentFolder.Folder_Name = ModuleFolderNamingHelper.GetEquipmentFolderName(equipment, modelObj);
-                        folderItemsWithParentFolder.Items = equipmentFolderItems.OrderBy(x => x.Name);
+                        folderItemsWithParentFolder.Items = await _azureStorageServices.GetItems(equipmentFolderPath);
                         result.ChildrenFolderItems.Add(folderItemsWithParentFolder);
                     }
                 }
@@ -175,41 +163,31 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPut]
-        [Route("rename_folder/{folder_id}")]
-        public async Task<ActionResult<AzureFolderItem>> RenameFolder(int folder_id, AzureRenameFolder azureRenameFolder)
+        [Route("rename_folder")]
+        public async Task<ShareDirectoryClient> RenameFolder(AzureRenameFolder azureRenameFolder)
         {
-            var obj = await _dBRepository.GetById(folder_id);
-            if (obj != null)
-            {
-                obj.Name = azureRenameFolder.Name;
-                return await _dBRepository.Update(obj);
-            }
-            else
-            {
-                return NotFound();
-            }
+            return await _azureStorageServices.RenameFolder(azureRenameFolder.Path, azureRenameFolder.OldName, azureRenameFolder.Name);
         }
 
         [HttpPost, DisableRequestSizeLimit]
-        [Route("upload_document/{id}/{module_id}/{current_folder_id}")]
-        public async Task<ActionResult<List<AzureFolderItem>>> Upload(int id, int module_id, int current_folder_id)
+        [Route("upload_document/{id}/{module_id}")]
+        public async Task<ActionResult<List<ShareFileClient>>> Upload(int id, int module_id, string current_folder_path)
         {
-            if (current_folder_id == 0)
+            if (string.IsNullOrEmpty(current_folder_path))
             {
-                var currentObjFolder = await getCurrentRecordFolder(id, module_id);
-                current_folder_id = currentObjFolder.Id;
+                current_folder_path = await _azureFolderServices.GetRecordsFolderPath(id, module_id);
             }
 
             var formProperties = parsePropertiesFromForm(Request);
-            
+
             //prepare sharepoint properties
-            Dictionary<string, object> properties = new Dictionary<string, object>();
+            Dictionary<string, string> properties = new Dictionary<string, string>();
             foreach (var item in formProperties)
             {
                 properties.Add(item.Name, item.Value);
             }
 
-            List<AzureFolderItem> result = new List<AzureFolderItem>();
+            List<ShareFileClient> result = new List<ShareFileClient>();
             var files = Request.Form.Files;
 
             if (files != null && files.Count > 0)
@@ -231,15 +209,9 @@ namespace Avalia.Urdal.API.Controllers
                             await file.CopyToAsync(stream);
                         }
 
-                        var blobFileName = await _azureStorageServices.UploadFile(string.Empty, fullPath, null);
-                        AzureFolderItem azureFolderItem = new AzureFolderItem();
-                        azureFolderItem.ParentId = current_folder_id;
-                        azureFolderItem.BlobName = blobFileName;
-                        azureFolderItem.Name = fileName;
-                        azureFolderItem.IsFolder = false;
-                        azureFolderItem.Properties = JsonConvert.SerializeObject(properties);
-                        azureFolderItem = await _dBRepository.Add(azureFolderItem);
-                        result.Add(azureFolderItem);
+                        var uploadedFile = await _azureStorageServices.UploadFile(current_folder_path, fullPath, null);
+                        
+                        result.Add(uploadedFile);
                     }
                 }
             }
@@ -248,54 +220,18 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
-        [Route("download/{file_id}")]
-        public async Task<ActionResult<string>> Download(int file_id)//file id
+        [Route("download")]
+        public async Task<ActionResult<string>> Download(string current_folder_path, string file_name)//file id
         {
-            var obj = await _dBRepository.GetById(file_id);
-            if(obj != null)
-            {
-
-                string filePath = await _azureStorageServices.DownloadFile(obj.BlobName, obj.Name);
-                return Path.GetFileName(filePath);
-            }
-            else
-            {
-                return NotFound();
-            }
+            string filePath = await _azureStorageServices.DownloadFile(current_folder_path, file_name);
+            return Path.GetFileName(filePath);
         }
 
         [HttpDelete]
-        [Route("delete/{item_id}")]
-        public async Task<ActionResult<bool>> Delete(int item_id)//file id
+        [Route("delete")]
+        public async Task<ActionResult<bool>> Delete(string path, bool isdirectory)//file id
         {
-            var obj = await _dBRepository.GetById(item_id);
-            if (obj != null)
-            {
-                return await _dBRepository.Delete(obj);
-            }
-            else
-            {
-                return NotFound();
-            }
-        }
-
-        private async Task<AzureFolderItem> getCurrentRecordFolder(int id, int module_id)
-        {
-            var obj = await _dBRepository.GetSingle(x => x.ModuleId != null && x.RecordId != null && x.ModuleId == module_id && x.RecordId == id);
-            if (obj != null)
-            {
-                return obj;
-            }
-            else
-            {
-                obj = new AzureFolderItem();
-                obj.Name = string.Empty;
-                obj.ModuleId = module_id;
-                obj.IsFolder = true;
-                obj.RecordId = id;
-                obj = await _dBRepository.Add(obj);
-                return obj;
-            }
+            return await _azureStorageServices.Delete(path, isdirectory);
         }
 
         private List<SharePointPropertySaveModel> parsePropertiesFromForm(HttpRequest Request)

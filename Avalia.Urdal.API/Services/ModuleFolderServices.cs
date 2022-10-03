@@ -17,8 +17,6 @@ namespace Avalia.Urdal.API.Services
         private readonly ISharePointFolderServices _sharePointFolderServices;
         private readonly IAzureFolderServices _azureFolderServices;
         private readonly IAuthServices _authServices;
-        private readonly ISharePointFolderNames _sharePointFolderNames;
-        private readonly IDBRepository<SharePointSetting> _sharePointSettingRepository;
         private readonly IDBRepository<Customer> _customerRepository;
         private readonly IDBRepository<CustomerAddress> _customerAddressRepository;
         private readonly IDBRepository<Contact> _contactRepository;
@@ -46,8 +44,6 @@ namespace Avalia.Urdal.API.Services
         public ModuleFolderServices(ISharePointFolderServices sharePointFolderServices,
             IAzureFolderServices azureFolderServices,
             IAuthServices authServices,
-            ISharePointFolderNames sharePointFolderNames,
-            IDBRepository<SharePointSetting> sharePointSettingRepository,
             IDBRepository<Customer> customerRepository,
             IDBRepository<CustomerAddress> customerAddressRepository,
             IDBRepository<Contact> contactRepository,
@@ -74,8 +70,6 @@ namespace Avalia.Urdal.API.Services
             _sharePointFolderServices = sharePointFolderServices;
             _azureFolderServices = azureFolderServices;
             _authServices = authServices;
-            _sharePointFolderNames = sharePointFolderNames;
-            _sharePointSettingRepository = sharePointSettingRepository;
 
             _customerRepository = customerRepository;
             _customerAddressRepository = customerAddressRepository;
@@ -634,27 +628,28 @@ namespace Avalia.Urdal.API.Services
             }
             else if (dmsType == Constants.DMS_TYPE_AZURE_SHARE)
             {
-                await _azureFolderServices.SyncOrderCoBuilderFolder(obj);
+                var order = await _azureFolderServices.SyncOrderFolder(obj);
+                await _azureFolderServices.SyncOrderCoBuilderFolder(order.AzureSharePath);
             }
 
 
             return obj;
         }
 
-        public async Task<Order> SyncOrderImagesFolder(Order obj)
-        {
-            int dmsType = await getDMSType();
+        //public async Task<Order> SyncOrderImagesFolder(Order obj)
+        //{
+        //    int dmsType = await getDMSType();
 
-            if (dmsType == Constants.DMS_TYPE_SHAREPOINT)
-            {
-                obj = await _sharePointFolderServices.SyncOrderImagesFolder(obj);
-            }
-            else if (dmsType == Constants.DMS_TYPE_AZURE_SHARE)
-            {
-                await _azureFolderServices.SyncOrderImagesFolder(obj);
-            }
-            return obj;
-        }
+        //    if (dmsType == Constants.DMS_TYPE_SHAREPOINT)
+        //    {
+        //        obj = await _sharePointFolderServices.SyncOrderImagesFolder(obj);
+        //    }
+        //    else if (dmsType == Constants.DMS_TYPE_AZURE_SHARE)
+        //    {
+        //        await _azureFolderServices.SyncOrderImagesFolder(obj);
+        //    }
+        //    return obj;
+        //}
 
 
         public async Task<Customer> SyncCustomerFolder(Customer obj)

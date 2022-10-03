@@ -48,9 +48,15 @@ namespace Avalia.Urdal.API.Services
             return shareName;
         }
 
-        public async Task<AsyncPageable<ShareFileItem>> GetItems(string path)
+        public async Task MakeSureShare()
         {
-            //string connectionString = "DefaultEndpointsProtocol=https;AccountName=stgavaliacrm;AccountKey=995V18eNegdMqpm+8gMHI6cvLwCZApskDgoAf8eM81GIwFRN0kyEMAeG05jut5aHsTe0IkRGDyMm+AStY3gl2g==;EndpointSuffix=core.windows.net";//"UseDevelopmentStorage=true"; //
+            var setting = await getSetting();
+            ShareClient share = new ShareClient(setting.ConnectionString, setting.ShareName);
+            share.CreateIfNotExists();
+        }
+
+        public async Task<Pageable<ShareFileItem>> GetItems(string path)
+        {
 
             var setting = await getSetting();
 
@@ -60,11 +66,11 @@ namespace Avalia.Urdal.API.Services
             }
 
             ShareDirectoryClient shareDirectoryClient = new ShareDirectoryClient(setting.ConnectionString, setting.ShareName, path);
-            var items = shareDirectoryClient.GetFilesAndDirectoriesAsync();
+            var items = shareDirectoryClient.GetFilesAndDirectories();
             return items;
         }
 
-        public async Task<ShareDirectoryClient> CreateFolder(string path, string folderName)
+        public async Task<ShareDirectoryClient> FindOrCreateFolder(string path, string folderName, string oldNameInCaseToRename)
         {
             var setting = await getSetting();
 
@@ -73,15 +79,56 @@ namespace Avalia.Urdal.API.Services
                 path = string.Empty;
             }
 
+
             ShareDirectoryClient shareDirectoryClient = new ShareDirectoryClient(setting.ConnectionString, setting.ShareName, path);
             await shareDirectoryClient.CreateIfNotExistsAsync();
-            var newFolder = await shareDirectoryClient.CreateSubdirectoryAsync(folderName);
-            return newFolder.Value;
+
+            if (!string.IsNullOrEmpty(oldNameInCaseToRename))
+            {
+                //need to rename
+                var existingFolder = shareDirectoryClient.GetSubdirectoryClient(oldNameInCaseToRename);
+                var isFolderExists = await existingFolder.ExistsAsync();
+                if (isFolderExists.Value)
+                {
+                    existingFolder = await existingFolder.RenameAsync(Path.Combine(path, folderName));
+                    return existingFolder;
+                }
+            }
+
+            var newSubFolder = shareDirectoryClient.GetSubdirectoryClient(folderName);
+            await newSubFolder.CreateIfNotExistsAsync();
+            return newSubFolder;
         }
 
-        public async Task<string> UploadFile(string destPath, string filePath, Dictionary<string, string> properties)
+        public async Task<ShareDirectoryClient> RenameFolder(string path, string folderName, string newFolderName)
         {
-            //string connectionString = "DefaultEndpointsProtocol=https;AccountName=stgavaliacrm;AccountKey=995V18eNegdMqpm+8gMHI6cvLwCZApskDgoAf8eM81GIwFRN0kyEMAeG05jut5aHsTe0IkRGDyMm+AStY3gl2g==;EndpointSuffix=core.windows.net";//"UseDevelopmentStorage=true"; //
+            var setting = await getSetting();
+
+            if (string.IsNullOrEmpty(path))
+            {
+                path = string.Empty;
+            }
+
+            ShareDirectoryClient shareDirectoryClient = new ShareDirectoryClient(setting.ConnectionString, setting.ShareName, path);
+            await shareDirectoryClient.CreateIfNotExistsAsync();
+            var existingFolder = shareDirectoryClient.GetSubdirectoryClient(folderName);
+            var isFolderExists = await existingFolder.ExistsAsync();
+            if (isFolderExists.Value)
+            {
+                await existingFolder.RenameAsync(Path.Combine(path, newFolderName));
+                return existingFolder;
+            }
+            else
+            {
+                //if the older folder is not found , just create the new folder
+                var newFolderObj = shareDirectoryClient.GetSubdirectoryClient(newFolderName);
+                await newFolderObj.CreateIfNotExistsAsync();
+                return newFolderObj;
+            }
+        }
+
+        public async Task<ShareFileClient> UploadFile(string destPath, string filePath, Dictionary<string, string> properties)
+        {
 
             var setting = await getSetting();
 
@@ -100,7 +147,7 @@ namespace Avalia.Urdal.API.Services
                     stream);
             }
             file.SetMetadata(properties);
-            return fileName;
+            return file;
         }
 
         public async Task<string> DownloadFile(string destPath, string fileName)
@@ -119,5 +166,23 @@ namespace Avalia.Urdal.API.Services
             }
             return localFilePath;
         }
+
+        public async Task<bool> Delete(string path, bool isDirectory)
+        {
+            var setting = await getSetting();
+            if(isDirectory)
+            {
+                ShareDirectoryClient shareDirectoryClient = new ShareDirectoryClient(setting.ConnectionString, setting.ShareName, path);
+                var deleted = await shareDirectoryClient.DeleteIfExistsAsync();
+                return deleted.Value;
+            }
+            else
+            {
+                ShareFileClient shareFileClient = new ShareFileClient(setting.ConnectionString, setting.ShareName, path);
+                var deleted = await shareFileClient.DeleteIfExistsAsync();
+                return deleted.Value;
+            }
+        }
+
     }
 }

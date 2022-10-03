@@ -6,10 +6,10 @@ namespace Avalia.Urdal.API.Services.Interfaces
 {
     public interface IAzureFolderServices
     {
-        Task<string> GetRecordsSharePoinFoldertId(int module, int recordId);
+        Task<string> GetRecordsFolderPath(int module, int recordId);
         Task<Order> SyncOrderFolder(Order obj);
         Task<Order> SyncOrderImagesFolder(Order obj);
-        Task<Order> SyncOrderCoBuilderFolder(Order obj);
+        Task<string> SyncOrderCoBuilderFolder(string orderPath);
         Task<Customer> SyncCustomerFolder(Customer obj);
         Task<Equipment> SyncEquipmentFolder(Equipment obj);
         Task<ToDo> SyncTodoFolder(ToDo obj);

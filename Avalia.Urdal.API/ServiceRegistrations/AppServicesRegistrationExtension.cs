@@ -41,7 +41,6 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IProductServices, ProductServices>();
             services.AddScoped<ICustomerService, CustomerService>();
             services.AddScoped<IInvoiceServices, InvoiceServices>();
-            services.AddScoped<ISharePointFolderServices, SharePointFolderServices>();
             services.AddScoped<IEquipmentReportServices, EquipmentReportServices>();
             services.AddScoped<IEHFServices, EHFServices>();
             services.AddScoped<IPdfMergerServices, PdfMergerServices>();
@@ -51,7 +50,6 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IUserAccessService, UserAccessService>();
             services.AddScoped<IPowerOfficeServices, PowerOfficeServices>();
             services.AddScoped<ISharePointTokenServices, SharePointTokenServices>();
-            services.AddScoped<ISharePointGraphServices, SharePointGraphServices>();
             services.AddScoped<ISecondarySharePointGraphServices, SecondarySharePointGraphServices>();
             services.AddScoped<IOrderServices, OrderServices>();
             services.AddScoped<IHtmlToPdfConverter, HtmlToPdfConverter>();
@@ -75,7 +73,11 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<IUniMicroServices, UniMicroServices>();
 
+            //document management related
+            services.AddScoped<IDocumentManagementServices, DocumentManagementServices>();
+            services.AddScoped<ISharePointGraphServices, SharePointGraphServices>();
             services.AddScoped<IAzureStorageServices, AzureStorageServices>();
+            services.AddScoped<ISharePointFolderServices, SharePointFolderServices>();
             services.AddScoped<IModuleFolderServices, ModuleFolderServices>();
             services.AddScoped<IAzureFolderServices, AzureFolderServices>();
 
