@@ -112,6 +112,22 @@ namespace Avalia.Urdal.API.Services
             return companies;
         }
 
+        #region Customer
+
+        public async Task<FikenContact> SyncCustomer(Customer customer)
+        {
+            var result = new FikenContact();
+
+            return result;
+        }
+
+        private async Task<FikenContact> mapCustomerToFikenCustomer(FikenContact fikenCustomer, Customer customer)
+        {
+            return fikenCustomer;
+        }
+
+         #endregion Customer
+
         private async Task<string> MakeAPIRequest(string method, string url, object formData)
         {
             try
