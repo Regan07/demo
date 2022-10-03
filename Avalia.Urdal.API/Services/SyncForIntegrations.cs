@@ -748,7 +748,7 @@ namespace Avalia.Urdal.API.Services
             }
             if (_enabledIntegrations.Contains(Integrations.UNIMICRO))
             {
-                if (invoice.Status == Constants.INVOICE_STATUS_COMPLETED && invoice.UniMicro_Id == 0) 
+                if (invoice.Status == Constants.INVOICE_STATUS_DRAFT) 
                 {
                    await _uniMicroServices.SyncInvoice(invoice);
                 }
