@@ -27,14 +27,14 @@ namespace Avalia.Urdal.API.Controllers
     public class ChemicalListController : ControllerBase
     {
         private readonly IDBRepository<ChemicalList> _dBRepository;
-        private readonly ISharePointGraphServices _sharePointGraphServices;
+        private readonly IDocumentManagementServices _documentManagementServices;
         private readonly IModuleFolderServices _sharePointFolderServices;
         public ChemicalListController(IDBRepository<ChemicalList> dBRepository,
-            ISharePointGraphServices sharePointGraphServices,
+            IDocumentManagementServices documentManagementServices,
             IModuleFolderServices sharePointFolderServices)
         {
             _dBRepository = dBRepository;
-            _sharePointGraphServices = sharePointGraphServices;
+            _documentManagementServices = documentManagementServices;
             _sharePointFolderServices = sharePointFolderServices;
         }
 
@@ -81,24 +81,20 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPut("{id}")]
-        public async Task<ActionResult<ChemicalList>> Put(int id, [FromServices] IAuthServices authServices, [FromBody] Dictionary<string, object> parameters)
+        public async Task<ActionResult<ChemicalList>> Put(int id, [FromBody] Dictionary<string, object> parameters)
         {
             var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
                 string oldTitle = obj.Name;
                 var newObj = await _dBRepository.Update(obj, parameters);
-                if (string.IsNullOrEmpty(newObj.SharePoint_Id))
-                {
-                    newObj = await _sharePointFolderServices.SyncChemicalListFolder(newObj);
-                    newObj = await _dBRepository.Update(newObj);
-                }
-                else if (oldTitle != newObj.Name && !string.IsNullOrEmpty(newObj.SharePoint_Id))
-                {
-                    var userId = authServices.GetUserId();
-                    await _sharePointGraphServices.RenameFolder(newObj.SharePoint_Id, newObj.Name);
-                }
 
+                newObj = await _sharePointFolderServices.SyncChemicalListFolder(newObj);
+
+                if (oldTitle != newObj.Name)
+                {
+                    await _documentManagementServices.RenameFolder(newObj.SharePoint_Id, newObj.AzureSharePath, oldTitle, newObj.Name);
+                }
 
                 return newObj;
             }

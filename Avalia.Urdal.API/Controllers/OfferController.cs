@@ -333,7 +333,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<CommonSetting> commonSettingRepository,
             [FromServices] IAdminDBRepository<Tenant> tenantsRepository, 
             [FromServices] IDBRepository<SystemConfiguration> systemConfigurationRepository,
-            [FromServices] ISharePointGraphServices sharePointGraphServices,
+            [FromServices] IDocumentManagementServices documentManagementServices,
             OfferSendModel model)
         {
             var obj = await _offerRepository.GetById(model.OfferId);
@@ -421,12 +421,12 @@ namespace Avalia.Urdal.API.Controllers
                 //include the attachments from sharepoint
                 if (!string.IsNullOrEmpty(obj.SharePoint_Id))
                 {
-                    var documents = await sharePointGraphServices.GetChildrenDocuments(obj.SharePoint_Id);
+                    var documents = await documentManagementServices.GetOnlyChildrenDocumentPaths(obj.SharePoint_Id, obj.AzureSharePath);
                     if(documents != null && documents.Count > 0)
                     {
                         foreach (var document in documents)
                         {
-                            var docPath = await sharePointGraphServices.DownloadFile(document.Id);
+                            var docPath = await documentManagementServices.DownloadFile(document.SharePointId, document.AzurePath);
                             if (System.IO.File.Exists(docPath))
                             {
                                 AttachmentModel spAttachment = new AttachmentModel() { OriginalFileName = Path.GetFileName(docPath), PhysicalPath = docPath };

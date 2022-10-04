@@ -677,6 +677,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IncludeFillAndDrain { get; set; }
         public virtual int? Checklist_Template_Id { get; set; }
         public virtual bool? NameEdited { get; set; }
+        public virtual string AzureSharePath { get; set; }
     }
 
     /// <summary>
@@ -1044,6 +1045,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? Updated_By { get; set; }
         public virtual int? Status { get; set; }
         public virtual string SharePoint_Id { get; set; }
+        public virtual string AzureSharePath { get; set; }
     }
 
     /// <summary>
@@ -1793,6 +1795,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Module { get; set; }
         public virtual string SharePoint_Id { get; set; }
         public virtual string SharePoint_Link { get; set; }
+        public virtual string AzureSharePath { get; set; }
     }
 
     /// <summary>
@@ -2022,6 +2025,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IncludeFillAndDrain { get; set; }
         public virtual int? Checklist_Template_Id { get; set; }
         public virtual bool? NameEdited { get; set; }
+        public virtual string AzureSharePath { get; set; }
     }
 
     /// <summary>
@@ -2669,6 +2673,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IncludeFillAndDrain { get; set; }
         public virtual int? Checklist_Template_Id { get; set; }
         public virtual bool? NameEdited { get; set; }
+        public virtual string AzureSharePath { get; set; }
     }
 
     /// <summary>

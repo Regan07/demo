@@ -27,9 +27,6 @@ namespace Avalia.Urdal.API.Services
 
         private string _field_Name = "FileLeafRef";
 
-        private char[] invalidChars = new char[] { '~', '#', '%', '&', '*', '{', '}', ':', '<', '>', '?', '/', '|', '“', '\\' };
-
-
         public SharePointGraphServices(ILoggerManager logger,
             IAuthServices authServices,
             IGraphAPIConfiguration graphAPIConfiguration,
@@ -42,8 +39,6 @@ namespace Avalia.Urdal.API.Services
             _graphAPIConfiguration = graphAPIConfiguration;
             _sharePointCredentialsRepository = sharePointCredentialsRepository;
             _sharePointSettingRepository = sharePointSettingRepository;
-
-
         }
 
         private async Task<SharePointInitializeModel> initialize()
