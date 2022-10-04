@@ -306,10 +306,10 @@ namespace Avalia.Urdal.API.Services
             if (uniMicroCustomer.Info.Addresses == null) uniMicroCustomer.Info.Addresses = new List<dynamic>();
 
             uniMicroCustomer.Info.Addresses = uniMicroCustomer.Info.Addresses.FindAll(x => x.ID > 0);
-         /* uniMicroCustomer.Info.Addresses.ForEach(x =>
-            {
-                x.Deleted = true;
-            });*/ // Commented for avoiding delete records from softrig page
+            uniMicroCustomer.Info.Addresses.ForEach(x =>
+              {
+                  x.Deleted = true;
+              });
 
             foreach (var address in customerAddress)
             {
@@ -324,10 +324,8 @@ namespace Avalia.Urdal.API.Services
                     uniMicroAddressObj.PostalCode = address.PostCode;
                     uniMicroAddressObj.Country = address.Country;
                     uniMicroAddressObj.City = address.City;
-
                     uniMicroAddressObj.Deleted = false;
                     uniMicroCustomer.Info.Addresses.Add(uniMicroAddressObj);
-
                     if (address != null && address.IsDefault == true)
                     {
                         uniMicroCustomer.Info.InvoiceAddress = uniMicroAddressObj; 
@@ -337,8 +335,7 @@ namespace Avalia.Urdal.API.Services
                         uniMicroCustomer.Info.InvoiceAddress._createguid = Guid.NewGuid().ToString();*/
                         
                         uniMicroCustomer.Info.InvoiceAddress._createguid = Guid.NewGuid().ToString();
-                        uniMicroCustomer.Info.InvoiceAddressID = address.UniMicro_Id;
-                        uniMicroCustomer.Info.InvoiceAddress.ID = uniMicroCustomer.Info.InvoiceAddressID;
+                        uniMicroCustomer.Info.InvoiceAddressID = 0;
                     }
                 } 
                 else
@@ -355,7 +352,7 @@ namespace Avalia.Urdal.API.Services
                     {
                         uniMicroCustomer.Info.InvoiceAddress = uniMicroAddressObj;
                         uniMicroCustomer.Info.InvoiceAddressID = address.UniMicro_Id;
-                        uniMicroCustomer.Info.InvoiceAddress.ID = uniMicroCustomer.Info.InvoiceAddressID;
+                        uniMicroCustomer.Info.InvoiceAddress.ID = address.UniMicro_Id;
                     }
                 }
             }
