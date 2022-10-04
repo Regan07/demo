@@ -801,7 +801,6 @@ namespace Avalia.Urdal.API.Services
             string url = $"api/biz/invoices";
             string obj = JsonConvert.SerializeObject(uniInvoice);
             string response = await MakeAPIRequest("POST", url, uniInvoice); */
-
             string url = $"api/biz/orders";
             string obj = JsonConvert.SerializeObject(uniOrder);
             string response = await MakeAPIRequest("POST", url, uniOrder);
@@ -814,7 +813,7 @@ namespace Avalia.Urdal.API.Services
                     string registeredUniOrderObj = await MakeAPIRequest("POST", $"{url}/{uniOrderObj.ID}?action=register", uniOrderObj);
                     string getRequiredUniOrder = await MakeAPIRequest("GET", $"{url}/{uniOrderObj.ID}??hateoas=true&expand=DefaultDimensions,DefaultDimensions.Project,DefaultDimensions.Department,DefaultDimensions.Dimension5,DefaultDimensions.Dimension6,DefaultDimensions.Dimension7,DefaultDimensions.Dimension8,DefaultDimensions.Dimension9,DefaultDimensions.Dimension10,DeliveryTerms,PaymentTerms,Sellers,Sellers.Seller,DefaultSeller.Seller", null);
                     var getRequiredUniOrderObj = JsonConvert.DeserializeObject<dynamic>(getRequiredUniOrder);
-                    string filteredOrderObj = await MakeAPIRequest("GET", $"api/biz/orderitems?filter=CustomerOrderID%20eq%2040&hateoas=false&expand=Product.VatType,VatType,Account,Dimensions.Info,Dimensions.Project.ProjectTasks,ItemSource.Details", null);
+                    string filteredOrderObj = await MakeAPIRequest("GET", $"api/biz/orderitems?filter=CustomerOrderID eq {uniOrderObj.ID}&hateoas=false&expand=Product.VatType,VatType,Account,Dimensions.Info,Dimensions.Project.ProjectTasks,ItemSource.Details", null);
                     getRequiredUniOrderObj.Items = JsonConvert.DeserializeObject<dynamic>(filteredOrderObj);
                     getRequiredUniOrderObj.DefaultDimensionsID = 1;
                     string uniInvoiceObj = await MakeAPIRequest("PUT", $"{url}/{uniOrderObj.ID}?action=transfer-to-invoice", getRequiredUniOrderObj);
