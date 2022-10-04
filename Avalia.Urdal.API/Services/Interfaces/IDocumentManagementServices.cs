@@ -1,7 +1,18 @@
-﻿namespace Avalia.Urdal.API.Services.Interfaces
+﻿
+using Avalia.Urdal.API.Models;
+using System;
+using System.Collections.Generic;
+using System.Threading.Tasks;
+
+namespace Avalia.Urdal.API.Services.Interfaces
 {
     public interface IDocumentManagementServices
     {
-
+        Task<bool> RenameFolder(string sharePointId, string azurePath, string oldName, string newName);
+        Task<string> FindOrCreateFolder(string sharePointId, string azurePath, string name);
+        Task<SharePointIdAndAzurePath> UploadFile(string path, string filePath, Dictionary<string, object> properties);
+        Task<List<SharePointIdAndAzurePath>> GetOnlyChildrenDocumentPaths(string sharePointId, string azurePath);
+        Task<string> GetFilePath(string pathOrSharePointId);
+        Task<string> DownloadFile(string sharePointId, string azurePath);
     }
 }

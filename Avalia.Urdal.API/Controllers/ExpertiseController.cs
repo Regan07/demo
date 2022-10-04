@@ -29,17 +29,17 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<Expertise> _dBRepository;
         private readonly IDBRepository<ExpertiseAttachment> _expertiseAttachmentRepository;
         private readonly IModuleFolderServices _sharePointFolderServices;
-        private readonly ISharePointGraphServices _sharePointGraphServices;
+        private readonly IDocumentManagementServices _documentManagementServices;
         private readonly IConfiguration _configuration;
         public ExpertiseController(IDBRepository<Expertise> dBRepository,
             IModuleFolderServices sharePointFolderServices,
-            ISharePointGraphServices sharePointGraphServices,
+            IDocumentManagementServices documentManagementServices,
             IDBRepository<ExpertiseAttachment> expertiseAttachmentRepository,
             IConfiguration configuration)
         {
             _configuration = configuration;
             _sharePointFolderServices = sharePointFolderServices;
-            _sharePointGraphServices = sharePointGraphServices;
+            _documentManagementServices = documentManagementServices;
             _expertiseAttachmentRepository = expertiseAttachmentRepository;
             _dBRepository = dBRepository;
         }
@@ -95,15 +95,12 @@ namespace Avalia.Urdal.API.Controllers
             {
                 string oldTitle = obj.Title;
                 var newObj = await _dBRepository.Update(obj, parameters);
-                if (string.IsNullOrEmpty(newObj.SharePoint_Id))
+
+                newObj = await _sharePointFolderServices.SyncExpertiseFolder(newObj);
+
+                if (oldTitle != newObj.Title)
                 {
-                    newObj = await _sharePointFolderServices.SyncExpertiseFolder(newObj);
-                    newObj = await _dBRepository.Update(newObj);
-                }
-                else if (oldTitle != newObj.Title && !string.IsNullOrEmpty(newObj.SharePoint_Id))
-                {
-                    var userId = authServices.GetUserId();
-                    await _sharePointGraphServices.RenameFolder(newObj.SharePoint_Id, newObj.Title);
+                    await _documentManagementServices.RenameFolder(newObj.SharePoint_Id, newObj.AzureSharePath, oldTitle, newObj.Title);
                 }
                 return newObj;
             }

@@ -70,6 +70,30 @@ namespace Avalia.Urdal.API.Services
             return items;
         }
 
+        public async Task<List<ShareFileItem>> GetChildrenDocuments(string path)
+        {
+            var setting = await getSetting();
+
+            if (string.IsNullOrEmpty(path))
+            {
+                path = string.Empty;
+            }
+
+            List<ShareFileItem> result = new List<ShareFileItem>();
+            ShareDirectoryClient shareDirectoryClient = new ShareDirectoryClient(setting.ConnectionString, setting.ShareName, path);
+            var items = shareDirectoryClient.GetFilesAndDirectories();
+
+            foreach (var item in items)
+            {
+                if(!item.IsDirectory)
+                {
+                    result.Add(item);
+                }
+            }
+
+            return result;
+        }
+
         public async Task<ShareDirectoryClient> FindOrCreateFolder(string path, string folderName, string oldNameInCaseToRename)
         {
             var setting = await getSetting();
@@ -150,14 +174,29 @@ namespace Avalia.Urdal.API.Services
             return file;
         }
 
-        public async Task<string> DownloadFile(string destPath, string fileName)
+        public async Task<string> DownloadFile(string path, string fileName)
         {
             var setting = await getSetting();
-            ShareDirectoryClient shareDirectoryClient = new ShareDirectoryClient(setting.ConnectionString, setting.ShareName, destPath);
+            ShareDirectoryClient shareDirectoryClient = new ShareDirectoryClient(setting.ConnectionString, setting.ShareName, path);
             shareDirectoryClient.CreateIfNotExists();
             ShareFileClient file = shareDirectoryClient.GetFileClient(fileName);
 
             string localFilePath = Path.Combine(CommonHelper.GetTempFolderPath(), fileName);
+            // Download the file
+            ShareFileDownloadInfo download = file.Download();
+            using (FileStream stream = File.OpenWrite(localFilePath))
+            {
+                download.Content.CopyTo(stream);
+            }
+            return localFilePath;
+        }
+
+        public async Task<string> DownloadFile(string filePath)
+        {
+            var setting = await getSetting();
+            ShareFileClient file = new ShareFileClient(setting.ConnectionString, setting.ShareName, filePath);
+
+            string localFilePath = Path.Combine(CommonHelper.GetTempFolderPath(), Path.GetFileName(filePath));
             // Download the file
             ShareFileDownloadInfo download = file.Download();
             using (FileStream stream = File.OpenWrite(localFilePath))
