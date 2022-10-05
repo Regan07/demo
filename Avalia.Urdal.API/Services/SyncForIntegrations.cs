@@ -17,6 +17,7 @@ namespace Avalia.Urdal.API.Services
         private readonly ITripletexServices _tripletexServices;
         private readonly IPowerOfficeServices _powerOfficeServices;
         private readonly IUniMicroServices _uniMicroServices;
+        private readonly IFikenServices _fikenServices;
 
         private readonly IDBRepository<EnabledIntegration> _enabledIntegrationsRepository;
         private readonly IDBRepository<Customer> _customersRepository;
@@ -33,6 +34,7 @@ namespace Avalia.Urdal.API.Services
             ITripletexServices tripletexServices,
             IPowerOfficeServices powerOfficeServices,
             IUniMicroServices uniMicroServices,
+            IFikenServices fikenServices,
             IDBRepository<EnabledIntegration> enabledIntegrationsRepository,
             IDBRepository<Customer> customersRepository,
             IDBRepository<Product> productsRepository,
@@ -51,6 +53,7 @@ namespace Avalia.Urdal.API.Services
             _tripletexServices = tripletexServices;
             _powerOfficeServices = powerOfficeServices;
             _uniMicroServices = uniMicroServices;
+            _fikenServices = fikenServices;
 
             _customersRepository = customersRepository;
             _productsRepository = productsRepository;
@@ -114,6 +117,15 @@ namespace Avalia.Urdal.API.Services
                     }
                 }
 
+                if (_enabledIntegrations.Contains(Integrations.FIKEN))
+                {
+                    var newContactObjId = await _fikenServices.SyncCustomer(customer);
+                    if (!string.IsNullOrEmpty(newContactObjId))
+                    {
+                        customer.Fiken_Id = newContactObjId;
+                    }
+                }
+
             }
 
             return customer;
@@ -153,6 +165,15 @@ namespace Avalia.Urdal.API.Services
                     { 
                         customer.UniMicro_Id = newContactObj.ID;
                         updateNeeded = true;
+                    }
+                }
+                if (_enabledIntegrations.Contains(Integrations.FIKEN))
+                {
+                    var newContactObjId = await _fikenServices.SyncCustomer(customer);
+                    if (string.IsNullOrEmpty(customer.Fiken_Id) && !string.IsNullOrEmpty(newContactObjId))
+                    {
+                        customer.Fiken_Id = newContactObjId;
+                        updateNeeded=true;
                     }
                 }
             }
@@ -427,6 +448,15 @@ namespace Avalia.Urdal.API.Services
                     var newContactObj = await _uniMicroServices.SyncCustomer(customerObj);
                 }
             }
+
+            if(_enabledIntegrations.Contains(Integrations.FIKEN))
+            {
+                var contactId = await _fikenServices.SyncContact(contact);
+                if(!string.IsNullOrEmpty(contactId))
+                {
+                    contact.Fiken_Id = contactId;
+                }
+            }
             return contact;
         }
 
@@ -459,6 +489,14 @@ namespace Avalia.Urdal.API.Services
                 if (customerObj != null)
                 {
                     var newContactObj = await _uniMicroServices.SyncCustomer(customerObj);
+                }
+            }
+            if (_enabledIntegrations.Contains(Integrations.FIKEN))
+            {
+                var contactId = await _fikenServices.SyncContact(contact);
+                if (!string.IsNullOrEmpty(contactId))
+                {
+                    contact.Fiken_Id = contactId;
                 }
             }
             return contact;
@@ -521,9 +559,18 @@ namespace Avalia.Urdal.API.Services
             if (_enabledIntegrations.Contains(Integrations.UNIMICRO))
             {
                 var uniMicroProduct = await _uniMicroServices.SyncProduct(product);
-                if (uniMicroProduct != null)
+                if (uniMicroProduct != null && uniMicroProduct.ID > 0)
                 {
                     product.UniMicro_Id = uniMicroProduct.ID;
+                }
+            }
+
+            if(_enabledIntegrations.Contains(Integrations.FIKEN))
+            {
+                var productId = await _fikenServices.SyncProduct(product);
+                if(!string.IsNullOrEmpty(productId))
+                {
+                    product.Fiken_Id = productId;
                 }
             }
 
@@ -567,6 +614,16 @@ namespace Avalia.Urdal.API.Services
                 if (uniMicroProduct != null)
                 {
                     product.UniMicro_Id = uniMicroProduct.ID;
+                    updateNeeded = true;
+                }
+            }
+
+            if (_enabledIntegrations.Contains(Integrations.FIKEN))
+            {
+                var productId = await _fikenServices.SyncProduct(product);
+                if (string.IsNullOrEmpty(product.Fiken_Id) && !string.IsNullOrEmpty(productId))
+                {
+                    product.Fiken_Id = productId;
                     updateNeeded = true;
                 }
             }
@@ -751,6 +808,18 @@ namespace Avalia.Urdal.API.Services
                 if (invoice.Status == Constants.INVOICE_STATUS_COMPLETED && invoice.UniMicro_Id == 0) 
                 {
                    await _uniMicroServices.SyncInvoice(invoice);
+                }
+            }
+            if(_enabledIntegrations.Contains(Integrations.FIKEN))
+            {
+                if(invoice.Status == Constants.INVOICE_STATUS_COMPLETED)
+                {
+                    string invoiceId = await _fikenServices.SyncInvoice(invoice);
+                    if(!string.IsNullOrEmpty(invoiceId))
+                    {
+                        invoice.Fiken_Id = invoiceId;
+                        await _invoicesRepository.Update(invoice);
+                    }
                 }
             }
             return invoice;

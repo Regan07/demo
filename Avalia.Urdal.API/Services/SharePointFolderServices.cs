@@ -15,8 +15,6 @@ namespace Avalia.Urdal.API.Services
     public class SharePointFolderServices : ISharePointFolderServices
     {
         private readonly ISharePointGraphServices _sharePointGraphServices;
-        private readonly IAzureStorageServices _azureStorageServices;
-        private readonly IAuthServices _authServices;
         private readonly ISharePointFolderNames _sharePointFolderNames;
         private readonly IDBRepository<SharePointSetting> _sharePointSettingRepository;
         private readonly IDBRepository<Customer> _customerRepository;
@@ -39,13 +37,8 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Product> _productsRepository;
         private readonly IDBRepository<WarehouseOrder> _warehouseOrderRepository;
         private readonly IDBRepository<EnabledIntegration> _enabledIntegrationsRepository;
-        private readonly IAdminDBRepository<Tenant> _tenantsRepository;
-
-        private int userId = 0;
 
         public SharePointFolderServices(ISharePointGraphServices sharePointGraphServices,
-            IAzureStorageServices azureStorageServices,
-            IAuthServices authServices,
             ISharePointFolderNames sharePointFolderNames,
             IDBRepository<SharePointSetting> sharePointSettingRepository,
             IDBRepository<Customer> customerRepository,
@@ -67,13 +60,10 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Event> eventsRepo,
             IDBRepository<Product> productsRepository,
             IDBRepository<WarehouseOrder> warehouseOrderRepository,
-            IDBRepository<EnabledIntegration> enabledIntegrationsRepository,
-            IAdminDBRepository<Tenant> tenantsRepository
+            IDBRepository<EnabledIntegration> enabledIntegrationsRepository
             )
         {
             _sharePointGraphServices = sharePointGraphServices;
-            _azureStorageServices = azureStorageServices;
-            _authServices = authServices;
             _sharePointFolderNames = sharePointFolderNames;
             _sharePointSettingRepository = sharePointSettingRepository;
 
@@ -97,9 +87,6 @@ namespace Avalia.Urdal.API.Services
             _productsRepository = productsRepository;
             _warehouseOrderRepository = warehouseOrderRepository;
             _enabledIntegrationsRepository = enabledIntegrationsRepository;
-            _tenantsRepository = tenantsRepository;
-
-            userId = _authServices.GetUserId();
         }
 
         public async Task<string> GetRecordsSharePoinFoldertId(int module, int recordId)

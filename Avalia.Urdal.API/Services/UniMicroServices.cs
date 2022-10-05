@@ -219,7 +219,15 @@ namespace Avalia.Urdal.API.Services
                                 var addressObj = customerAddresses.FirstOrDefault(x => x.Id == address.Digitool_ID);
                                 if (addressObj != null)
                                 {
-                                    addressObj.UniMicro_Id = newUniAddress.ID;
+                                    // addressObj.UniMicro_Id = newUniAddress.ID; // * to handle InvoiceAddress
+                                    if (uniMicroCustomer.Info.InvoiceAddress != null && uniMicroCustomer.Info.InvoiceAddress._createguid == address._createguid && newUniAddress.ID == -1)
+                                    {
+                                        addressObj.UniMicro_Id = (int)uniMicroCustomer.Info.InvoiceAddressID;
+                                    } 
+                                    else
+                                    {
+                                        addressObj.UniMicro_Id = newUniAddress.ID;
+                                    }
                                     await _customerAddressRepository.Update(addressObj);
                                 }
                             }
@@ -306,10 +314,10 @@ namespace Avalia.Urdal.API.Services
             if (uniMicroCustomer.Info.Addresses == null) uniMicroCustomer.Info.Addresses = new List<dynamic>();
 
             uniMicroCustomer.Info.Addresses = uniMicroCustomer.Info.Addresses.FindAll(x => x.ID > 0);
-         /* uniMicroCustomer.Info.Addresses.ForEach(x =>
-            {
-                x.Deleted = true;
-            });*/ // Commented for avoiding delete records from softrig page
+            uniMicroCustomer.Info.Addresses.ForEach(x =>
+              {
+                  x.Deleted = true;
+              });
 
             foreach (var address in customerAddress)
             {
@@ -324,10 +332,8 @@ namespace Avalia.Urdal.API.Services
                     uniMicroAddressObj.PostalCode = address.PostCode;
                     uniMicroAddressObj.Country = address.Country;
                     uniMicroAddressObj.City = address.City;
-
                     uniMicroAddressObj.Deleted = false;
                     uniMicroCustomer.Info.Addresses.Add(uniMicroAddressObj);
-
                     if (address != null && address.IsDefault == true)
                     {
                         uniMicroCustomer.Info.InvoiceAddress = uniMicroAddressObj; 
@@ -337,8 +343,7 @@ namespace Avalia.Urdal.API.Services
                         uniMicroCustomer.Info.InvoiceAddress._createguid = Guid.NewGuid().ToString();*/
                         
                         uniMicroCustomer.Info.InvoiceAddress._createguid = Guid.NewGuid().ToString();
-                        uniMicroCustomer.Info.InvoiceAddressID = address.UniMicro_Id;
-                        uniMicroCustomer.Info.InvoiceAddress.ID = uniMicroCustomer.Info.InvoiceAddressID;
+                        uniMicroCustomer.Info.InvoiceAddressID = 0;
                     }
                 } 
                 else
@@ -355,7 +360,7 @@ namespace Avalia.Urdal.API.Services
                     {
                         uniMicroCustomer.Info.InvoiceAddress = uniMicroAddressObj;
                         uniMicroCustomer.Info.InvoiceAddressID = address.UniMicro_Id;
-                        uniMicroCustomer.Info.InvoiceAddress.ID = uniMicroCustomer.Info.InvoiceAddressID;
+                        uniMicroCustomer.Info.InvoiceAddress.ID = address.UniMicro_Id;
                     }
                 }
             }
@@ -446,29 +451,46 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<UniMicroProduct> SyncProduct(Product product)
         {
-            string url = "api/biz/products";
-            string response = string.Empty;
-            if (product.UniMicro_Id == 0)
-            {
-                var uniMicroCustomer = await mapProductToUniMicroProduct(new UniMicroProduct(), product);
-                response = await MakeAPIRequest("POST", url, uniMicroCustomer);
-            }
-            else
-            {
-                url = url + $"/{product.UniMicro_Id}";
-                var existUniMicroProductStr = await MakeAPIRequest("GET", url, null);
-                var existUniMicroProduct = JsonConvert.DeserializeObject<UniMicroProduct>(existUniMicroProductStr);
-                var uniMicroProduct = await mapProductToUniMicroProduct(existUniMicroProduct, product);
-               response = await MakeAPIRequest("PUT", url, uniMicroProduct);
-            }
 
             try
             {
-                return JsonConvert.DeserializeObject<UniMicroProduct>(response);
+                string url = "api/biz/products";
+                string response = string.Empty;
+                if (product.UniMicro_Id == 0)
+                {
+                        var uniMicroCustomer = await mapProductToUniMicroProduct(new UniMicroProduct(), product);
+                        response = await MakeAPIRequest("POST", url, uniMicroCustomer);
+                }
+                else
+                {
+                    url = url + $"/{product.UniMicro_Id}";
+                    var existUniMicroProductStr = await MakeAPIRequest("GET", url, null);
+                    var existUniMicroProduct = JsonConvert.DeserializeObject<UniMicroProduct>(existUniMicroProductStr);
+                    var uniMicroProduct = await mapProductToUniMicroProduct(existUniMicroProduct, product);
+                    response = await MakeAPIRequest("PUT", url, uniMicroProduct);
+                }
+
+
+                var productObj = JsonConvert.DeserializeObject<UniMicroProduct>(response);
+                if (productObj._validationResults != null)
+                {
+                    var results = productObj._validationResults.Values.First();
+                    var validationResults = JsonConvert.DeserializeObject<List<UniValidationResults>>(JsonConvert.SerializeObject(results));
+                    if (validationResults != null)
+                    {
+                        string validationMessage = string.Empty;
+                        foreach (var validationResult in validationResults)
+                        {
+                           validationMessage += validationResult.Message;
+                        }
+                        throw new Exception(validationMessage);
+                    }
+                }
+                return productObj;
             }
-            catch
+            catch (Exception ex)
             {
-                throw new Exception("Something went wrong during UniMicro syncing!");
+                throw new Exception($"Something went wrong during UniMicro syncing! {ex.Message.ToString()}");
             }
         }
 
@@ -494,6 +516,24 @@ namespace Avalia.Urdal.API.Services
                         uniMicroProduct.Unit = unitObj.Name;
                     }
                 }
+            }
+            switch (product.VATId)
+            {
+                case 0:
+                    uniMicroProduct.VatTypeID = 15;
+                    break;
+                case 12:
+                    uniMicroProduct.VatTypeID = 14;
+                    break;
+                case 15:
+                    uniMicroProduct.VatTypeID = 12;
+                    break;
+                case 25:
+                    uniMicroProduct.VatTypeID = 11;
+                    break;
+                default:
+                    uniMicroProduct.VatTypeID = 11;
+                    break;
             }
 
             return uniMicroProduct;
@@ -801,18 +841,34 @@ namespace Avalia.Urdal.API.Services
             string url = $"api/biz/invoices";
             string obj = JsonConvert.SerializeObject(uniInvoice);
             string response = await MakeAPIRequest("POST", url, uniInvoice); */
-
             string url = $"api/biz/orders";
             string obj = JsonConvert.SerializeObject(uniOrder);
             string response = await MakeAPIRequest("POST", url, uniOrder);
 
             try
             {
-                var uniInvoiceObj = JsonConvert.DeserializeObject<UniMicroCustomerOrder>(response);
-                if (uniInvoiceObj != null && uniInvoiceObj.ID > 0)
+                var uniOrderObj = JsonConvert.DeserializeObject<UniMicroCustomerOrder>(response);
+                if (uniOrderObj != null && uniOrderObj.ID > 0)
                 {
-                    invoice.UniMicro_Id = uniInvoiceObj.ID;
-                    invoice = await _invoicesRepository.Update(invoice);
+                    string registeredUniOrderObj = await MakeAPIRequest("POST", $"{url}/{uniOrderObj.ID}?action=register", uniOrderObj);
+                    string getRequiredUniOrder = await MakeAPIRequest("GET", $"{url}/{uniOrderObj.ID}??hateoas=true&expand=DefaultDimensions,DefaultDimensions.Project,DefaultDimensions.Department,DefaultDimensions.Dimension5,DefaultDimensions.Dimension6,DefaultDimensions.Dimension7,DefaultDimensions.Dimension8,DefaultDimensions.Dimension9,DefaultDimensions.Dimension10,DeliveryTerms,PaymentTerms,Sellers,Sellers.Seller,DefaultSeller.Seller", null);
+                    var getRequiredUniOrderObj = JsonConvert.DeserializeObject<dynamic>(getRequiredUniOrder);
+                    string filteredOrderObj = await MakeAPIRequest("GET", $"api/biz/orderitems?filter=CustomerOrderID eq {uniOrderObj.ID}&hateoas=false&expand=Product.VatType,VatType,Account,Dimensions.Info,Dimensions.Project.ProjectTasks,ItemSource.Details", null);
+                    getRequiredUniOrderObj.Items = JsonConvert.DeserializeObject<dynamic>(filteredOrderObj);
+                    getRequiredUniOrderObj.DefaultDimensionsID = 1;
+                    string uniInvoiceObj = await MakeAPIRequest("PUT", $"{url}/{uniOrderObj.ID}?action=transfer-to-invoice", getRequiredUniOrderObj);
+                    try
+                    {
+                        var invoiceObj = JsonConvert.DeserializeObject<UniMicroCustomerInvoice>(uniInvoiceObj);
+                        if (invoiceObj != null && invoiceObj.ID > 0)
+                        {
+                            invoice.UniMicro_Id = invoiceObj.ID;
+                            invoice = await _invoicesRepository.Update(invoice);
+                        }
+                    } catch
+                    {
+
+                    }
                 }
             }
             catch

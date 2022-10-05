@@ -75,6 +75,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IDBRepository<HourAddition>, DBRepository<HourAddition>>();
             services.AddScoped<IPDOData<HourAddition>, PDOData<HourAddition>>();
 
+            services.AddScoped<IDBRepository<FikenConfiguration>, DBRepository<FikenConfiguration>>();
+            services.AddScoped<IPDOData<FikenConfiguration>, PDOData<FikenConfiguration>>();
+
             services.AddScoped<IDBRepository<Customer>, DBRepository<Customer>>();
             services.AddScoped<IPDOData<Customer>, PDOData<Customer>>();
 
@@ -376,6 +379,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<IDBRepository<AzureStorageSetting>, DBRepository<AzureStorageSetting>>();
             services.AddScoped<IPDOData<AzureStorageSetting>, PDOData<AzureStorageSetting>>();
+
+            services.AddScoped<IDBRepository<Wiki>, DBRepository<Wiki>>();
+            services.AddScoped<IPDOData<Wiki>, PDOData<Wiki>>();
 
             #region warehouse_related
 

@@ -201,7 +201,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<string>> GenerateConfirmationOrderReportPdf(
            int id, HtmlContentModel model, bool include_checklists, bool? isOverview,
             [FromServices] IPdfMergerServices pdfMergerServices,
-            [FromServices] ISharePointGraphServices sharePointGraphServices)
+            [FromServices] IDocumentManagementServices documentManagementServices)
         {
             string tempDir = CommonHelper.GetTempFolderPath();
             string reportFileName = "Rapport_Ordre_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm") + ".pdf";
@@ -276,10 +276,11 @@ namespace Avalia.Urdal.API.Controllers
                     foreach (var item in orderChecklists)
                     {
                         string docSharePointId = item.SharePoint_Id;
+                        string azureFilePath = item.AzureSharePath;
 
-                        if (!string.IsNullOrEmpty(docSharePointId))
+                        if (!string.IsNullOrEmpty(docSharePointId) || !string.IsNullOrEmpty(azureFilePath))
                         {
-                            var filePath = await sharePointGraphServices.DownloadFile(docSharePointId);
+                            var filePath = await documentManagementServices.DownloadFile(docSharePointId, azureFilePath);
                             if (System.IO.File.Exists(filePath))
                             {
                                 string destFilePath = Path.Combine(filesLocation, Path.GetFileName(filePath));
@@ -295,10 +296,11 @@ namespace Avalia.Urdal.API.Controllers
                     foreach (var item in equipmentChecklists)
                     {
                         string docSharePointId = item.SharePoint_Id;
+                        string azureFilePath = item.AzureSharePath;
 
-                        if (!string.IsNullOrEmpty(docSharePointId))
+                        if (!string.IsNullOrEmpty(docSharePointId) || !string.IsNullOrEmpty(azureFilePath))
                         {
-                            var filePath = await sharePointGraphServices.DownloadFile(docSharePointId);
+                            var filePath = await documentManagementServices.DownloadFile(docSharePointId, azureFilePath);
                             if (System.IO.File.Exists(filePath))
                             {
                                 string destFilePath = Path.Combine(filesLocation, Path.GetFileName(filePath));

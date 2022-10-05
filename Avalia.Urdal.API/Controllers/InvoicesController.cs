@@ -725,14 +725,12 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
-
         [HttpPost]
         [Route("get_invoice_preview/{id}")]
         public async Task<ActionResult<InvoicePreviewModal>> GetInvoicePreview(int id, HtmlContentModel htmlContent,
-            [FromServices] IDBRepository<CommonSetting> settingsRepository,
             [FromServices] IDBRepository<OrderChecklist> orderChecklistRepository,
             [FromServices] IPdfMergerServices pdfMergerServices,
-            [FromServices] ISharePointGraphServices sharePointGraphServices,
+            [FromServices] IDocumentManagementServices documentManagementServices,
             [FromServices] IAuthServices authServices)
         {
             var invoiceObj = await _dBRepository.GetById(id);
@@ -764,11 +762,13 @@ namespace Avalia.Urdal.API.Controllers
                 foreach (var item in checklists)
                 {
                     string docSharePointId = null;
+                    string azureFilePath = null;
                     var equipmentChecklistObj = equipmentChecklists.FirstOrDefault(x => x.Form_Id == item.Form_Id && x.Checklist_Id == item.Checklist_Id);
 
                     if (equipmentChecklistObj != null && !string.IsNullOrEmpty(equipmentChecklistObj.SharePoint_Id))
                     {
                         docSharePointId = equipmentChecklistObj.SharePoint_Id;
+                        azureFilePath = equipmentChecklistObj.AzureSharePath;
                     }
                     else
                     {
@@ -776,11 +776,12 @@ namespace Avalia.Urdal.API.Controllers
                         if (orderChecklistObj != null && !string.IsNullOrEmpty(orderChecklistObj.SharePoint_Id))
                         {
                             docSharePointId = orderChecklistObj.SharePoint_Id;
+                            azureFilePath = orderChecklistObj.AzureSharePath;
                         }
                     }
-                    if (!string.IsNullOrEmpty(docSharePointId))
+                    if (!string.IsNullOrEmpty(docSharePointId) || !string.IsNullOrEmpty(azureFilePath))
                     {
-                        var filePath = await sharePointGraphServices.DownloadFile(docSharePointId);
+                        var filePath = await documentManagementServices.DownloadFile(docSharePointId, azureFilePath);
                         if (System.IO.File.Exists(filePath))
                         {
                             string destFilePath = Path.Combine(filesLocation, Path.GetFileName(filePath));
@@ -801,7 +802,7 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     if (!string.IsNullOrEmpty(item.FileId))
                     {
-                        var filePath = await sharePointGraphServices.DownloadFile(item.FileId);
+                        var filePath = await documentManagementServices.DownloadFile(item.FileId, item.FileId);
                         if (System.IO.File.Exists(filePath))
                         {
                             string destFilePath = Path.Combine(filesLocation, Path.GetFileName(filePath));
@@ -866,7 +867,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<CommonSetting> settingsRepository,
             [FromServices] IDBRepository<OrderChecklist> orderChecklistRepository,
             [FromServices] IPdfMergerServices pdfMergerServices,
-            [FromServices] ISharePointGraphServices sharePointGraphServices,
+            [FromServices] IDocumentManagementServices documentManagementServices,
             [FromServices] IAuthServices authServices)
         {
             var invoiceObj = await _dBRepository.GetById(id);
@@ -898,23 +899,26 @@ namespace Avalia.Urdal.API.Controllers
                 foreach (var item in checklists)
                 {
                     string docSharePointId = null;
+                    string azureFilePath = null;
                     var equipmentChecklistObj = equipmentChecklists.FirstOrDefault(x => x.Form_Id == item.Form_Id && x.Checklist_Id == item.Checklist_Id);
 
-                    if (equipmentChecklistObj != null && !string.IsNullOrEmpty(equipmentChecklistObj.SharePoint_Id))
+                    if (equipmentChecklistObj != null)
                     {
                         docSharePointId = equipmentChecklistObj.SharePoint_Id;
+                        azureFilePath = equipmentChecklistObj.AzureSharePath;
                     }
                     else
                     {
                         var orderChecklistObj = orderChecklists.FirstOrDefault(x => x.Form_Id == item.Form_Id && x.Checklist_Id == item.Checklist_Id);
-                        if (orderChecklistObj != null && !string.IsNullOrEmpty(orderChecklistObj.SharePoint_Id))
+                        if (orderChecklistObj != null)
                         {
                             docSharePointId = orderChecklistObj.SharePoint_Id;
+                            azureFilePath = orderChecklistObj.AzureSharePath;
                         }
                     }
-                    if (!string.IsNullOrEmpty(docSharePointId))
+                    if (!string.IsNullOrEmpty(docSharePointId) || !string.IsNullOrEmpty(azureFilePath))
                     {
-                        var filePath = await sharePointGraphServices.DownloadFile(docSharePointId);
+                        var filePath = await documentManagementServices.DownloadFile(docSharePointId, azureFilePath);
                         if (System.IO.File.Exists(filePath))
                         {
                             string destFilePath = Path.Combine(filesLocation, Path.GetFileName(filePath));
@@ -935,7 +939,7 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     if (!string.IsNullOrEmpty(item.FileId))
                     {
-                        var filePath = await sharePointGraphServices.DownloadFile(item.FileId);
+                        var filePath = await documentManagementServices.DownloadFile(item.FileId, item.FileId);
                         if (System.IO.File.Exists(filePath))
                         {
                             string destFilePath = Path.Combine(filesLocation, Path.GetFileName(filePath));

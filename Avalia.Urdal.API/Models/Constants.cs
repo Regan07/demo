@@ -128,6 +128,7 @@ namespace Avalia.Urdal.API.Models
         // customer address type
         public static int CUSTOMER_POSTAL_ADDRESS = 1;
         public static int CUSTOMER_VISITING_ADDRESS = 2;
+        public static int CUSTOMER_PROJECT_ADDRESS = 3;
 
         // customer order status
         public static int CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED = 1;
