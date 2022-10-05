@@ -173,8 +173,18 @@ namespace Avalia.Urdal.API.Models
         public string Description { get; set; }
         public double AverageCost { get; set; }
         public UniMicroDimensions Dimensions { get; set; }
+        public Dictionary<string, object> _validationResults { get; set; }
     }
-
+    public class UniValidationResults
+    {
+        public int ID { get; set; }
+        public int EntityID { get; set; }
+        public string PropertyName { get; set; }
+        public string EntityType { get; set; }
+        public string Message { get; set; }
+        public int Level { get; set; }
+        public object EntityValidationRule { get; set; }
+    }
     public class UniMicroDimensions
     {
     }
