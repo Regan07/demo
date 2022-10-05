@@ -74,6 +74,7 @@ BEGIN
 		Customer_Id,
 		Customer_Name,
 		Planned_Visit,
+		Order_Project_Lead_Name,
 		Next_Visit,
 		Machine,
 		count(Id) over() as Total
