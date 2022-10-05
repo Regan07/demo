@@ -121,6 +121,7 @@ namespace Avalia.Urdal.API.Controllers
                     checklist.IsMachineServiceChecklist = checklistTemplate.IsMachineServiceChecklist;
                     checklist.ChecklistHeader = checklistTemplate.ChecklistHeader;
                     checklist.ChecklistFooter = checklistTemplate.ChecklistFooter;
+                    checklist.IsBlikraComponent = checklistTemplate.IsBlikraComponent;
                 }
                 checklists.Add(checklist);
             }
@@ -201,6 +202,7 @@ namespace Avalia.Urdal.API.Controllers
                     checklist.IsMachineServiceChecklist = checklistTemplate.IsMachineServiceChecklist;
                     checklist.ChecklistHeader = checklistTemplate.ChecklistHeader;
                     checklist.ChecklistFooter = checklistTemplate.ChecklistFooter;
+                    checklist.IsBlikraComponent = checklistTemplate.IsBlikraComponent;
                 }
 
                 checklists.Add(checklist);
@@ -289,6 +291,7 @@ namespace Avalia.Urdal.API.Controllers
                     checklist.IsMachineServiceChecklist = checklistTemplate.IsMachineServiceChecklist;
                     checklist.ChecklistHeader = checklistTemplate.ChecklistHeader;
                     checklist.ChecklistFooter = checklistTemplate.ChecklistFooter;
+                    checklist.IsBlikraComponent = checklistTemplate.IsBlikraComponent;
                 }
                 checklists.Add(checklist);
             }
@@ -362,6 +365,7 @@ namespace Avalia.Urdal.API.Controllers
                             checklist.IsMachineServiceChecklist = checklistTemplate.IsMachineServiceChecklist;
                             checklist.ChecklistHeader = checklistTemplate.ChecklistHeader;
                             checklist.ChecklistFooter = checklistTemplate.ChecklistFooter;
+                            checklist.IsBlikraComponent = checklistTemplate.IsBlikraComponent;
                         }
 
                         checklists.Add(checklist);
