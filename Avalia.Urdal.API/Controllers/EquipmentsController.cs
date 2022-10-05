@@ -335,12 +335,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             string searchTerm = string.Empty;
 
-            int sortOrder = 0;//0 - ASC , 1 - DESC
-            if (paginationRequest.descending)
-            {
-                sortOrder = 1;
-            }
-
+            int sortOrder = paginationRequest.descending ? 1 : 0; //0 - ASC , 1 - DESC
             int start = paginationRequest.page;
             int length = paginationRequest.rowsPerPage;
 
@@ -350,63 +345,45 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             DynamicParameters parameters = new DynamicParameters();
-            parameters.Add("@search", searchTerm);
             PaginationResponse<EquipmentPaginationModel> productsPaginationResult = new PaginationResponse<EquipmentPaginationModel>();
-            if (paginationRequest.Order_Id != null && paginationRequest.Order_Id != 0)
-            {
-                parameters.Add("@order_id", paginationRequest.Order_Id);
-            }
-            else if (paginationRequest.Customer_Id != null && paginationRequest.Customer_Id != 0)
-            {
-                parameters.Add("@customer_id", paginationRequest.Customer_Id);
-            }
-            else
-            {
-                parameters.Add("@fromdate", paginationRequest.From_Date != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.From_Date) : "1950-01-01 00:00:00");//take last 20 years if date is null
-                parameters.Add("@tilldate", paginationRequest.To_Date != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.To_Date) : "9999-01-01 00:00:00");//"9999-01-01 00:00:00"
-                parameters.Add("@buildingid", paginationRequest.Building_Id != null ? (int)paginationRequest.Building_Id : 0);
-                parameters.Add("@plannedfilter", paginationRequest.PlannedFilter ?? 0);
-            }
-
-            if (length <= 0)
-            {
-                length = Int32.MaxValue;
-            }
-
-            if (length == 0)
-            {
-                length = 1;//for safety
-            }
+            if (length <= 0) length = Int32.MaxValue;
 
             int offset = (start * length) - length;
-            if (offset < 0)
-            {
-                offset = 0;
-            }
-
+            if (offset < 0) offset = 0;
+            
+            parameters.Add("@search", searchTerm);
             parameters.Add("@offset", offset);
             parameters.Add("@limit", length);
 
             parameters.Add("@sortcolumn", paginationRequest.sortBy);
             parameters.Add("@order", sortOrder);
+            
             if (paginationRequest.Order_Id != null && paginationRequest.Order_Id != 0)
             {
+                parameters.Add("@order_id", paginationRequest.Order_Id);
                 productsPaginationResult.items = await dBProcedureRepository.PaginateOrderEquipments(parameters);
             }
             else if (paginationRequest.Customer_Id != null && paginationRequest.Customer_Id != 0)
             {
+                parameters.Add("@customer_id", paginationRequest.Customer_Id);
                 productsPaginationResult.items = await dBProcedureRepository.PaginateCustomerEquipments(parameters);
             }
             else
             {
+                parameters.Add("@buildingid", paginationRequest.Building_Id != null ? (int)paginationRequest.Building_Id : 0);
+                parameters.Add("@plannedfilter", paginationRequest.PlannedFilter ?? 0);
+
+                parameters.Add("@fromdate", paginationRequest.From_Date != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.From_Date) : "1950-01-01 00:00:00");//take last 20 years if date is null
+                parameters.Add("@tilldate", paginationRequest.To_Date != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.To_Date) : "9999-01-01 00:00:00");//"9999-01-01 00:00:00"
+
+                parameters.Add("@followupFrom", paginationRequest.Followup_From != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.Followup_From) : "1950-01-01 00:00:00");//take last 20 years if date is null
+                parameters.Add("@followupTo", paginationRequest.Followup_To != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.Followup_To) : "9999-01-01 00:00:00");//"9999-01-01 00:00:00"
+
                 parameters.Add("@zipfrom", paginationRequest.ZipFrom != null && paginationRequest.ZipFrom > 0 ? paginationRequest.ZipFrom : 0);
                 parameters.Add("@zipto", paginationRequest.ZipTo != null && paginationRequest.ZipTo > 0 ? paginationRequest.ZipTo : 0);
 
                 bool filterServiceAgreement = (paginationRequest.ServiceAgreement != null && paginationRequest.ServiceAgreement == true);
                 parameters.Add("@serviceagreement", filterServiceAgreement); // for now it added only for paginate equipments alone
-
-                parameters.Add("@followupFrom", paginationRequest.Followup_From != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.Followup_From) : "1950-01-01 00:00:00");//take last 20 years if date is null
-                parameters.Add("@followupTo", paginationRequest.Followup_To != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.Followup_To) : "9999-01-01 00:00:00");//"9999-01-01 00:00:00"
 
                 productsPaginationResult.items = await dBProcedureRepository.PaginateEquipments(parameters);
 
