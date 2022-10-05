@@ -539,7 +539,7 @@ namespace Avalia.Urdal.API.Services
             if (_enabledIntegrations.Contains(Integrations.UNIMICRO))
             {
                 var uniMicroProduct = await _uniMicroServices.SyncProduct(product);
-                if (uniMicroProduct != null)
+                if (uniMicroProduct != null && uniMicroProduct.ID > 0)
                 {
                     product.UniMicro_Id = uniMicroProduct.ID;
                 }

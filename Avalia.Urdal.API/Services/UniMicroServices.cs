@@ -451,29 +451,46 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<UniMicroProduct> SyncProduct(Product product)
         {
-            string url = "api/biz/products";
-            string response = string.Empty;
-            if (product.UniMicro_Id == 0)
-            {
-                var uniMicroCustomer = await mapProductToUniMicroProduct(new UniMicroProduct(), product);
-                response = await MakeAPIRequest("POST", url, uniMicroCustomer);
-            }
-            else
-            {
-                url = url + $"/{product.UniMicro_Id}";
-                var existUniMicroProductStr = await MakeAPIRequest("GET", url, null);
-                var existUniMicroProduct = JsonConvert.DeserializeObject<UniMicroProduct>(existUniMicroProductStr);
-                var uniMicroProduct = await mapProductToUniMicroProduct(existUniMicroProduct, product);
-               response = await MakeAPIRequest("PUT", url, uniMicroProduct);
-            }
 
             try
             {
-                return JsonConvert.DeserializeObject<UniMicroProduct>(response);
+                string url = "api/biz/products";
+                string response = string.Empty;
+                if (product.UniMicro_Id == 0)
+                {
+                        var uniMicroCustomer = await mapProductToUniMicroProduct(new UniMicroProduct(), product);
+                        response = await MakeAPIRequest("POST", url, uniMicroCustomer);
+                }
+                else
+                {
+                    url = url + $"/{product.UniMicro_Id}";
+                    var existUniMicroProductStr = await MakeAPIRequest("GET", url, null);
+                    var existUniMicroProduct = JsonConvert.DeserializeObject<UniMicroProduct>(existUniMicroProductStr);
+                    var uniMicroProduct = await mapProductToUniMicroProduct(existUniMicroProduct, product);
+                    response = await MakeAPIRequest("PUT", url, uniMicroProduct);
+                }
+
+
+                var productObj = JsonConvert.DeserializeObject<UniMicroProduct>(response);
+                if (productObj._validationResults != null)
+                {
+                    var results = productObj._validationResults.Values.First();
+                    var validationResults = JsonConvert.DeserializeObject<List<UniValidationResults>>(JsonConvert.SerializeObject(results));
+                    if (validationResults != null)
+                    {
+                        string validationMessage = string.Empty;
+                        foreach (var validationResult in validationResults)
+                        {
+                           validationMessage += validationResult.Message;
+                        }
+                        throw new Exception(validationMessage);
+                    }
+                }
+                return productObj;
             }
-            catch
+            catch (Exception ex)
             {
-                throw new Exception("Something went wrong during UniMicro syncing!");
+                throw new Exception($"Something went wrong during UniMicro syncing! {ex.Message.ToString()}");
             }
         }
 
@@ -499,6 +516,24 @@ namespace Avalia.Urdal.API.Services
                         uniMicroProduct.Unit = unitObj.Name;
                     }
                 }
+            }
+            switch (product.VATId)
+            {
+                case 0:
+                    uniMicroProduct.VatTypeID = 15;
+                    break;
+                case 12:
+                    uniMicroProduct.VatTypeID = 14;
+                    break;
+                case 15:
+                    uniMicroProduct.VatTypeID = 12;
+                    break;
+                case 25:
+                    uniMicroProduct.VatTypeID = 11;
+                    break;
+                default:
+                    uniMicroProduct.VatTypeID = 11;
+                    break;
             }
 
             return uniMicroProduct;
