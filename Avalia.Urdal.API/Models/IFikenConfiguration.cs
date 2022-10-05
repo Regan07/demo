@@ -11,6 +11,7 @@ namespace Avalia.Urdal.API.Models
         string AuthUrl { get; set; }
         string Scope { get; set; }
         string RedirectUrl { get; set; }
+        List<FikenVatType> VatTypes { get; set; }
     }
 
     public class FikenAPIConfiguration : IFikenAPIConfiguration
@@ -19,5 +20,12 @@ namespace Avalia.Urdal.API.Models
         public string AuthUrl { get; set; }
         public string Scope { get; set; }
         public string RedirectUrl { get; set; }
+        public List<FikenVatType> VatTypes { get; set; }
+    }
+
+    public class FikenVatType
+    {
+        public int Vat { get; set; }
+        public string Value { get; set; }
     }
 }
