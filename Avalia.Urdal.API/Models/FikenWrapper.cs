@@ -1,6 +1,7 @@
 ﻿using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.Models;
 using System.Collections.Generic;
+using System;
 
 namespace Avalia.Urdal.API.Models
 {
@@ -21,24 +22,25 @@ namespace Avalia.Urdal.API.Models
 
     public class FikenContact
     {
-        public string Name { get; set; }
+        //public int customerNumber { get; set; }
+        public string name { get; set; }
         public string email { get; set; }
-        public int organizationNumber { get; set; }
-        public int contactId { get; set; }
-        public int phoneNumber { get; set; }
+        public int? organizationNumber { get; set; }
+        //public int contactId { get; set; }
+        public decimal phoneNumber { get; set; }
         public int memberNumber { get; set; }
         public bool customer { get; set; }
         public bool supplier { get; set; }
-        public long bankAccountNumber { get; set; }
-        public List<FikenContactPerson> contactPerson { get; set; }
-        public string currency { get; set; }
-        public string language { get; set; }
+        //public long bankAccountNumber { get; set; }
+        //public List<FikenContactPerson> contactPerson { get; set; }
+       // public string currency { get; set; }
+       // public string language { get; set; }
         public bool inactive { get; set; }
         public int daysUntilInvoicingDueDate { get; set; }
         public FikenAddress address { get; set; }
-        public List<string> groups { get; set; }
-        public List<FikenDocument> documents { get; set; }
-        public List<FikenNote> notes { get; set; }
+        //public List<string> groups { get; set; }
+        //public List<FikenDocument> documents { get; set; }
+        //public List<FikenNote> notes { get; set; }
     }
 
     public class FikenContactPerson
@@ -46,7 +48,7 @@ namespace Avalia.Urdal.API.Models
         public string name { get; set; }
         public string email { get; set; }
         public int phoneNumber { get; set; }
-        public FikenAddress address { get; set; }
+        //public FikenAddress address { get; set; }
     }
 
     public class FikenAddress
@@ -71,5 +73,56 @@ namespace Avalia.Urdal.API.Models
     {
         public string author { get; set; }
         public string note { get; set; }
+    }
+
+    public class FikenProduct
+    {
+        public string name { get; set; }
+        public float unitPrice { get; set; }
+        public string incomeAccount { get; set; }//sale account from our app
+        public bool active { get; set; }
+        public string productNumber { get; set; }
+        public float stock { get; set; }
+        public string note { get; set; }
+
+        public string vatType { get; set; } //high - 25%, low - 12% // One of {"HIGH", "MEDIUM", "LOW", "EXEMPT", "EXEMPT_IMPORT_EXPORT", "EXEMPT_REVERSE", "OUTSIDE", "NONE"}. "HIGH" is the most common
+    }
+
+    public class FikenInvoice
+    {
+        public string issueDate { get; set; }//yyyy-mm-dd
+        public string dueDate { get; set; }//yyyy-mm-dd
+        public List<FikenInvoiceLine> lines { get; set; }
+        public string ourReference { get; set; }
+        public string yourReference { get; set; }
+        public string orderReference { get; set; }
+        public Int64 customerId { get; set; }
+        public string bankAccountCode { get; set; }//need to clarify this
+        public string invoiceText { get; set; }
+        public bool cash { get; set; }
+    }
+
+    public class FikenInvoiceLine
+    {
+        public decimal net { get; set; } 
+        //public decimal vat { get; set; }
+        public string vatType { get; set; }
+       // public decimal gross { get; set; }
+        public decimal vatInPercent { get; set; }
+        public decimal unitPrice { get; set; }
+        public decimal quantity { get; set; }
+        public decimal discount { get; set; }
+        public string productName { get; set; }
+        public Int64? productId { get; set; }
+        public string description { get; set; }
+        public string comment { get; set; }
+        public string incomeAccount { get; set; }//1500
+    }
+
+    public class FikenCreditNote
+    {
+        public string issueDate { get; set; }
+        public Int64 invoiceId { get; set; }
+        public string creditNoteText { get; set; }
     }
 }
