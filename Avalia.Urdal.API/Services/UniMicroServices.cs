@@ -219,7 +219,15 @@ namespace Avalia.Urdal.API.Services
                                 var addressObj = customerAddresses.FirstOrDefault(x => x.Id == address.Digitool_ID);
                                 if (addressObj != null)
                                 {
-                                    addressObj.UniMicro_Id = newUniAddress.ID;
+                                    // addressObj.UniMicro_Id = newUniAddress.ID; // * to handle InvoiceAddress
+                                    if (uniMicroCustomer.Info.InvoiceAddress != null && uniMicroCustomer.Info.InvoiceAddress._createguid == address._createguid && newUniAddress.ID == -1)
+                                    {
+                                        addressObj.UniMicro_Id = (int)uniMicroCustomer.Info.InvoiceAddressID;
+                                    } 
+                                    else
+                                    {
+                                        addressObj.UniMicro_Id = newUniAddress.ID;
+                                    }
                                     await _customerAddressRepository.Update(addressObj);
                                 }
                             }
