@@ -995,6 +995,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool IsMachineServiceChecklist { get; set; }
         public virtual string ChecklistHeader { get; set; }
         public virtual string ChecklistFooter { get; set; }
+        public virtual bool IsBlikraComponent { get; set; }
     }
 
     /// <summary>

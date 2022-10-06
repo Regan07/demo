@@ -53,6 +53,7 @@ namespace Avalia.Urdal.API.Models
         public bool IsMachineServiceChecklist { get; set; }
         public string ChecklistHeader { get; set; }
         public string ChecklistFooter { get; set; }
+        public bool IsBlikraComponent { get; set; }
     }
 
 }

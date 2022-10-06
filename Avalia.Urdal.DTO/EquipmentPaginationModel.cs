@@ -35,6 +35,7 @@ namespace Avalia.Urdal.DTO
         public string Refrigerant_Name { get; set; }
         public bool IsChecklistCreated { get; set; }
         public int Total { get; set; }
+        public string Order_Project_Lead_Name { get; set; }
         public DateTime? FollowUp { get; set; }
     }
 }
