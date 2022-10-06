@@ -6,6 +6,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
 {
     public interface ISyncForIntegrations
     {
+        Task<List<string>> GetEnabledIntegrations();
         Task<Customer> On_CustomerCreate(Customer customer);
         Task<Customer> On_CustomerUpdate(Customer customer);
         Task<Customer> On_CustomerDelete(Customer customer);

@@ -220,7 +220,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             List<ProductInStockModel> productInStockModel = new List<ProductInStockModel>();
             var stockObj = await _commonManipulations.GetMultiple(x => x.WarehouseId == warehouse_id && x.ProductId == product_id);
-            var getAllOrderMaterials = await _orderMaterialsManipulations.GetMultiple(x => x.Product_Id == product_id && x.Invoice_Id == null);
+            //var getAllOrderMaterials = await _orderMaterialsManipulations.GetMultiple(x => x.Product_Id == product_id && x.Invoice_Id == null);
             var getAllLocationsEnumList = await _warehouseLocationManipulations.GetAll();
             var getAllLocations = getAllLocationsEnumList.OrderBy(x => x.Name).ToList();
             if (stockObj != null)
@@ -253,6 +253,68 @@ namespace Avalia.Urdal.API.Controllers
                     productInStockModel.Add(productInStock);
                 }
             }
+
+            return productInStockModel;
+        }
+
+        [HttpGet]
+        [Route("get_product_by_warehouse_for_orderoverview")]
+        public async Task<ActionResult<List<ProductInStockModel>>> GetByWarehouseForOrderOverview(int product_id, int warehouse_id)
+        {
+            List<ProductInStockModel> productInStockModel = new List<ProductInStockModel>();
+            var stockObj = await _commonManipulations.GetMultiple(x => x.WarehouseId == warehouse_id && x.ProductId == product_id);
+            var getAllLocationsEnumList = await _warehouseLocationManipulations.GetAll();
+            var getAllLocations = getAllLocationsEnumList.OrderBy(x => x.Name).ToList();
+            if (stockObj != null && stockObj.Count() > 0)
+            {
+                //var getAllOrderMaterials = await _orderMaterialsManipulations.GetMultiple(x => x.Product_Id == product_id && x.Invoice_Id == null);
+                
+                if (stockObj != null)
+                {
+                    foreach (var stock in stockObj)
+                    {
+                        ProductInStockModel productInStock = new ProductInStockModel();
+                        productInStock.Id = product_id;
+                        productInStock.Warehouse_Id = warehouse_id;
+                        productInStock.LocationId = stock.LocationId;
+                        var getLocation = getAllLocations.Find(x => x.Id == stock.LocationId);
+                        if (getLocation != null) productInStock.Location_Name = getLocation.Name;
+                        else productInStock.Location_Name = "";
+                        // Reduce picked qty from Customer Order
+                        //var getCustomerOrder = getOrderMaterials.Find(x => x.LocationId == stock.LocationId && (x.OrderIndex == null || x.OrderIndex <= 0));
+                        //if (getCustomerOrder != null)
+                        //{
+                        //    var onCustomerQty = getCustomerOrder.Qty ?? 0;
+                        //    decimal onMaterialPickedQty = 0;
+                        //    onMaterialPickedQty += getCustomerOrder.PickedQty ?? 0;
+                        //    var getSplittedItems = getAllOrderMaterials.Where(x => x.OrderIndex == getCustomerOrder.Id).ToList();
+                        //    onMaterialPickedQty += getSplittedItems.Sum(x => x.PickedQty ?? 0);
+
+                        //    var getOnCustomerOrderStock = onCustomerQty - onMaterialPickedQty;
+
+                        //    productInStock.On_Stock = (stock.OnStock - (float)getOnCustomerOrderStock);
+                        //} 
+                        //else productInStock.On_Stock = stock.OnStock;
+                        productInStock.On_Stock = stock.OnStock;
+                        productInStockModel.Add(productInStock);
+                    }
+                }
+            }
+            else
+            {
+                var allWarehouseLocations = getAllLocations.Where(x => x.WarehouseId == warehouse_id);
+                foreach (var location in allWarehouseLocations)
+                {
+                    ProductInStockModel productInStock = new ProductInStockModel();
+                    productInStock.Id = product_id;
+                    productInStock.Warehouse_Id = warehouse_id;
+                    productInStock.LocationId = location.Id;
+                    productInStock.Location_Name = location.Name;
+                    productInStock.On_Stock = 0;
+                    productInStockModel.Add(productInStock);
+                }
+            }
+            
 
             return productInStockModel;
         }

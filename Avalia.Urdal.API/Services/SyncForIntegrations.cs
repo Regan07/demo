@@ -66,7 +66,7 @@ namespace Avalia.Urdal.API.Services
             _ordersRepository = ordersRepository;
         }
 
-        private async Task<List<string>> getEnabledIntegrations()
+        public async Task<List<string>> GetEnabledIntegrations()
         {
             var integrationsObj = await _enabledIntegrationsRepository.GetSingle(x => x.Id != 0);
 
@@ -87,7 +87,7 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<Customer> On_CustomerCreate(Customer customer)
         {
-            var _enabledIntegrations = await getEnabledIntegrations();
+            var _enabledIntegrations = await GetEnabledIntegrations();
             if (_enabledIntegrations != null && _enabledIntegrations.Count > 0)
             {
                 if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
@@ -134,7 +134,7 @@ namespace Avalia.Urdal.API.Services
         public async Task<Customer> On_CustomerUpdate(Customer customer)
         {
             bool updateNeeded = false;
-            var _enabledIntegrations = await getEnabledIntegrations();
+            var _enabledIntegrations = await GetEnabledIntegrations();
             if (_enabledIntegrations != null && _enabledIntegrations.Count > 0)
             {
                 if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
@@ -187,7 +187,7 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<CustomerAddress> On_CustomerAddressUpdate(Customer customer, CustomerAddress customerAddress)
         {
-            var _enabledIntegrations = await getEnabledIntegrations();
+            var _enabledIntegrations = await GetEnabledIntegrations();
             if (_enabledIntegrations != null && _enabledIntegrations.Count > 0)
             {
                 if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
@@ -238,7 +238,7 @@ namespace Avalia.Urdal.API.Services
         }
         public async Task<CustomerAddress> On_CustomerAddressDelete(CustomerAddress customerAddress)
         {
-            var _enabledIntegrations = await getEnabledIntegrations();
+            var _enabledIntegrations = await GetEnabledIntegrations();
             if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
             {
             }
@@ -260,7 +260,7 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<Customer> On_CustomerDelete(Customer customer)
         {
-            var _enabledIntegrations = await getEnabledIntegrations();
+            var _enabledIntegrations = await GetEnabledIntegrations();
             if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
             {
                 await _tripletexServices.DeleteCustomer(customer);
@@ -281,7 +281,7 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<List<Customer>> On_CustomerDelete(List<Customer> customers)
         {
-            var _enabledIntegrations = await getEnabledIntegrations();
+            var _enabledIntegrations = await GetEnabledIntegrations();
             if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
             {
                 foreach (var customer in customers)
@@ -311,7 +311,7 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<Project> On_ProjectCreate(Project project)
         {
-            var _enabledIntegrations = await getEnabledIntegrations();
+            var _enabledIntegrations = await GetEnabledIntegrations();
             if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
             {
                 var newProjectObj = await _tripletexServices.SyncProject(project);
@@ -340,7 +340,7 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<Project> On_ProjectUpdate(Project project)
         {
-            var _enabledIntegrations = await getEnabledIntegrations();
+            var _enabledIntegrations = await GetEnabledIntegrations();
             if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
             {
                 var newProjectObj = await _tripletexServices.SyncProject(project);
@@ -371,7 +371,7 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<Project> On_ProjectDelete(Project project)
         {
-            var _enabledIntegrations = await getEnabledIntegrations();
+            var _enabledIntegrations = await GetEnabledIntegrations();
             if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
             {
                 await _tripletexServices.DeleteProject(project);
@@ -391,7 +391,7 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<List<Project>> On_ProjectDelete(List<Project> projects)
         {
-            var _enabledIntegrations = await getEnabledIntegrations();
+            var _enabledIntegrations = await GetEnabledIntegrations();
             if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
             {
                 foreach (var project in projects)
@@ -420,7 +420,7 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<Contact> On_ContactCreate(Contact contact)
         {
-            var _enabledIntegrations = await getEnabledIntegrations();
+            var _enabledIntegrations = await GetEnabledIntegrations();
             if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
             {
                 var newContactObj = await _tripletexServices.SyncContact(contact);
@@ -462,7 +462,7 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<Contact> On_ContactUpdate(Contact contact)
         {
-            var _enabledIntegrations = await getEnabledIntegrations();
+            var _enabledIntegrations = await GetEnabledIntegrations();
             if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
             {
                 var contactObj = await _tripletexServices.SyncContact(contact);
@@ -504,7 +504,7 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<Contact> On_ContactDelete(Contact contact)
         {
-            var _enabledIntegrations = await getEnabledIntegrations();
+            var _enabledIntegrations = await GetEnabledIntegrations();
             if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
             {
 
@@ -531,7 +531,7 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<Product> On_ProductCreate(Product product)
         {
-            var _enabledIntegrations = await getEnabledIntegrations();
+            var _enabledIntegrations = await GetEnabledIntegrations();
             if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
             {
                 var newTripletexProductId = await _tripletexServices.SyncProduct(product);
@@ -579,7 +579,7 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<Product> On_ProductUpdate(Product product)
         {
-            var _enabledIntegrations = await getEnabledIntegrations();
+            var _enabledIntegrations = await GetEnabledIntegrations();
             bool updateNeeded = false;
             if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
             {
@@ -638,7 +638,7 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<Product> On_ProductDelete(Product product)
         {
-            var _enabledIntegrations = await getEnabledIntegrations();
+            var _enabledIntegrations = await GetEnabledIntegrations();
             if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
             {
                 await _tripletexServices.DeleteProduct(product);
@@ -659,7 +659,7 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<List<Product>> On_ProductDelete(List<Product> products)
         {
-            var _enabledIntegrations = await getEnabledIntegrations();
+            var _enabledIntegrations = await GetEnabledIntegrations();
             if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
             {
                 foreach (var product in products)
@@ -689,7 +689,7 @@ namespace Avalia.Urdal.API.Services
         #region Order
         public async Task<Order> On_OrderCreate(Order order)
         {
-            var _enabledIntegrations = await getEnabledIntegrations();
+            var _enabledIntegrations = await GetEnabledIntegrations();
             if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
             {
                 //var tripletexOrder = _tripletexServices.SyncOrder(order, new List<OrderOverview>());
@@ -712,7 +712,7 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<Order> On_OrderUpdate(Order order)
         {
-            var _enabledIntegrations = await getEnabledIntegrations();
+            var _enabledIntegrations = await GetEnabledIntegrations();
             if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
             {
                 //var tripletexOrderUpdate = _tripletexServices.SyncOrder(order, new List<OrderOverview>());
@@ -740,7 +740,7 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<Order> On_OrderDelete(Order order)
         {
-            var _enabledIntegrations = await getEnabledIntegrations();
+            var _enabledIntegrations = await GetEnabledIntegrations();
             if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
             {
                 //_tripletexServices.DeleteOrder(order);
@@ -759,7 +759,7 @@ namespace Avalia.Urdal.API.Services
 
         public async Task SyncOrderProducts(int orderId, List<OrderOverview> items)
         {
-            var _enabledIntegrations = await getEnabledIntegrations();
+            var _enabledIntegrations = await GetEnabledIntegrations();
             if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
             {
                 //var orderObj = await _ordersRepository.GetById(orderId);
@@ -784,7 +784,7 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<Invoice> SyncInvoice(Invoice invoice)
         {
-            var _enabledIntegrations = await getEnabledIntegrations();
+            var _enabledIntegrations = await GetEnabledIntegrations();
             if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
             {
                 //sync to tripletex
@@ -827,7 +827,7 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<bool> NotSyncedInvoiceExists()
         {
-            var _enabledIntegrations = await getEnabledIntegrations();
+            var _enabledIntegrations = await GetEnabledIntegrations();
             if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
             {
                 var invoices = await _invoicesRepository.GetMultiple(x => x.Number != null && x.Number > 0 && string.IsNullOrEmpty(x.Tripletex_Id));
@@ -846,7 +846,7 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<WorkType> AddUpdateWorkType_As_ProductInPO(WorkType obj)
         {
-            var _enabledIntegrations = await getEnabledIntegrations();
+            var _enabledIntegrations = await GetEnabledIntegrations();
             if (_enabledIntegrations.Contains(Integrations.POWEROFFICE))
             {
                 if (String.IsNullOrEmpty(obj.External_Id))

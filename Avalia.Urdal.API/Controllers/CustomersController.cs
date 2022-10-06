@@ -437,6 +437,13 @@ namespace Avalia.Urdal.API.Controllers
         private async Task<int> getNumber()
         {
             int numStarts = 200000;
+
+            var enabledIntegrations = await _syncForIntegrations.GetEnabledIntegrations();
+            if (enabledIntegrations.Contains(Integrations.UNIMICRO))
+            {//if the uni integration is enabled the number can start from 100000
+                numStarts = 100000;
+            }
+
             int maxNumber = 0;
             var allRecords = await _dBRepository.GetAll();
             if (allRecords != null && allRecords.Count() > 0)

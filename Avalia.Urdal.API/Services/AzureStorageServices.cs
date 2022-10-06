@@ -44,6 +44,7 @@ namespace Avalia.Urdal.API.Services
         private string getShareName()
         {
             string domain = _authServices.GetDomain();
+            domain = domain.Replace("_", "-");
             string shareName = $"{domain}-share";
             return shareName;
         }
