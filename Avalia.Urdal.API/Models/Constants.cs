@@ -209,5 +209,8 @@ namespace Avalia.Urdal.API.Models
 
         public static int DMS_TYPE_SHAREPOINT = 1;
         public static int DMS_TYPE_AZURE_SHARE = 2;
+
+        public static string WIKI_STATUS_DRAFT = "draft";
+        public static string WIKI_STATUS_PUBLISHED = "published";
     }
 }
