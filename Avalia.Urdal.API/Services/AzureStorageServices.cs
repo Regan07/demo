@@ -108,6 +108,8 @@ namespace Avalia.Urdal.API.Services
             ShareDirectoryClient shareDirectoryClient = new ShareDirectoryClient(setting.ConnectionString, setting.ShareName, path);
             await shareDirectoryClient.CreateIfNotExistsAsync();
 
+            if (string.IsNullOrEmpty(folderName)) return shareDirectoryClient;
+
             if (!string.IsNullOrEmpty(oldNameInCaseToRename))
             {
                 //need to rename
