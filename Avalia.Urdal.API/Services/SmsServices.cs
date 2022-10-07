@@ -76,10 +76,20 @@ namespace Avalia.Urdal.API.Services
             messages.messages = new List<ClickSendComposeSms> { composeSms };
             var response = await MakeAPIRequest("POST", url, authToken, messages);
             var result = JsonConvert.DeserializeObject<ClickSendMessageSentResponse>(response);
-            if (result != null && result.data != null && result.data.messages != null && result.data.messages.Count > 0)
+            if (result != null)
             {
-                var message = result.data.messages[0];
-                smsView = mapSmsToView(message);
+
+                if (result.data != null)
+                {
+                    if (result.data.messages != null && result.data.messages.Count > 0)
+                    {
+                        var message = result.data.messages[0];
+                        smsView = mapSmsToView(message);
+                    }
+                } else if (!string.IsNullOrEmpty(result.response_msg))
+                {
+                    throw new Exception(result.response_msg);
+                }
             }
             return smsView;
         }
