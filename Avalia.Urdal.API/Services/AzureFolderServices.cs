@@ -421,10 +421,14 @@ namespace Avalia.Urdal.API.Services
             }
 
             var setting = await getSetting();
-
+            var hseBaseFolderPath = await FindHseBaseFolderId();
+            
+            var eventsFolder = await _azureStorageServices.FindOrCreateFolder(hseBaseFolderPath, setting.SharePointFolderNames.EventsFolder, null);//create order folder inside of customer folder and create current order folder
+            var moduleFolderPath = eventsFolder.Path;
+            
             string name = ModuleFolderNamingHelper.GetEventFolderName(obj);
             string oldName = getOldNameIfItIsDifferent(obj.AzureSharePath, name);
-            var sPFolder = await _azureStorageServices.FindOrCreateFolder(setting.SharePointFolderNames.EventsFolder, name, oldName);
+            var sPFolder = await _azureStorageServices.FindOrCreateFolder(moduleFolderPath, name, oldName);
             obj.AzureSharePath = sPFolder.Path;
             return obj;
         }
@@ -437,10 +441,14 @@ namespace Avalia.Urdal.API.Services
             }
 
             var setting = await getSetting();
+            var hseBaseFolderPath = await FindHseBaseFolderId();
+
+            var eventsFolder = await _azureStorageServices.FindOrCreateFolder(hseBaseFolderPath, setting.SharePointFolderNames.ChemicalListFolder, null);//create order folder inside of customer folder and create current order folder
+            var moduleFolderPath = eventsFolder.Path;
 
             string name = ModuleFolderNamingHelper.GetChemicalListFolderName(obj);
             string oldName = getOldNameIfItIsDifferent(obj.AzureSharePath, name);
-            var sPFolder = await _azureStorageServices.FindOrCreateFolder(setting.SharePointFolderNames.ChemicalListFolder, name, oldName);
+            var sPFolder = await _azureStorageServices.FindOrCreateFolder(moduleFolderPath, name, oldName);
             obj.AzureSharePath = sPFolder.Path;
             return obj;
         }
@@ -453,12 +461,15 @@ namespace Avalia.Urdal.API.Services
             }
 
             var setting = await getSetting();
+            var hseBaseFolderPath = await FindHseBaseFolderId();
+
+            var eventsFolder = await _azureStorageServices.FindOrCreateFolder(hseBaseFolderPath, setting.SharePointFolderNames.ExpertiseFolder, null);//create order folder inside of customer folder and create current order folder
+            var moduleFolderPath = eventsFolder.Path;
 
             string name = ModuleFolderNamingHelper.GetExpertiseFolderName(obj);
             string oldName = getOldNameIfItIsDifferent(obj.AzureSharePath, name);
-            var sPFolder = await _azureStorageServices.FindOrCreateFolder(setting.SharePointFolderNames.ExpertiseFolder, name, oldName);
+            var sPFolder = await _azureStorageServices.FindOrCreateFolder(moduleFolderPath, name, oldName);
             obj.AzureSharePath = sPFolder.Path;
-
             return obj;
         }
 
