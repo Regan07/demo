@@ -409,7 +409,8 @@ namespace Avalia.Urdal.API.Services
         public async Task<string> FindHseBaseFolderId()
         {
             var setting = await getSetting();
-            return setting.SharePointFolderNames.HseFolder;
+            var sPFolder = await _azureStorageServices.FindOrCreateFolder(setting.SharePointFolderNames.HseFolder, null, null);
+            return sPFolder.Path;
         }
 
         public async Task<Event> SyncEventsFolder(Event obj)
