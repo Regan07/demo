@@ -589,7 +589,23 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<WarehouseOrder> SyncSupplierOrderFolder(WarehouseOrder obj)
         {
+            if (obj == null)
+            {
+                return obj;
+            }
 
+            var setting = await getSetting();
+            var customerObj = await _customerRepository.GetById(obj.SupplierId);
+            if (customerObj != null)
+            {
+                var parentModule = await SyncCustomerFolder(customerObj);//create it inside of Customer
+                var moduleFolderId = parentModule.AzureSharePath;
+
+                string name = ModuleFolderNamingHelper.GetSupplierOrderFolderName(obj);
+                string oldName = getOldNameIfItIsDifferent(obj.AzureSharePath, name);
+                var sPFolder = await _azureStorageServices.FindOrCreateFolder(moduleFolderId, name, oldName);
+                obj.AzureSharePath = sPFolder.Path;
+            }
             return obj;
         }
 

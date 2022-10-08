@@ -321,6 +321,11 @@ namespace Avalia.Urdal.API.Services
             return sharePointDocuments;
         }
 
+        public async Task<List<SharePointDocument>> GetDocumentsFromAllFolderLayers(string parentId)
+        {
+            return null;
+        }
+
         public async Task<SharePointMultiFolderItems> GetMultiFoldersItems(string id, List<string> childrenIds)
         {
             var init = await initialize();
