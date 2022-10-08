@@ -413,6 +413,13 @@ namespace Avalia.Urdal.API.Services
             return sPFolder.Path;
         }
 
+        public async Task<string> FindDocumentTemplateFolderId()
+        {
+            var setting = await getSetting();
+            var sPFolder = await _azureStorageServices.FindOrCreateFolder(setting.SharePointFolderNames.DocumentTemplatesFolder, null, null);
+            return sPFolder.Path;
+        }
+
         public async Task<Event> SyncEventsFolder(Event obj)
         {
             if (obj == null)
