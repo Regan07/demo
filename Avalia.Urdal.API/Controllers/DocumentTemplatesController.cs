@@ -29,19 +29,16 @@ namespace Avalia.Urdal.API.Controllers
     {
         private readonly IDBRepository<DocumentTemplate> _dBRepository;
         private readonly IDBRepository<SharePointSetting> _sharePointSettingRepo;
-        private readonly ISharePointGraphServices _sharePointGraphServices;
         private readonly IDocumentManagementServices _documentManagementServices;
         private readonly IModuleFolderServices _moduleFolderServices;
 
         public DocumentTemplatesController(IDBRepository<DocumentTemplate> dBRepository,
             IDBRepository<SharePointSetting> sharePointSettingRepo,
-            ISharePointGraphServices sharePointGraphServices,
             IDocumentManagementServices documentManagementServices,
             IModuleFolderServices moduleFolderServices)
         {
             _dBRepository = dBRepository;
             _sharePointSettingRepo = sharePointSettingRepo;
-            _sharePointGraphServices = sharePointGraphServices;
             _documentManagementServices = documentManagementServices;
             _moduleFolderServices = moduleFolderServices;
         }
@@ -192,7 +189,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             TemplateVariablesView templateVariablesView = new TemplateVariablesView();
             int userId = authServices.GetUserId();
-            templateVariablesView.SharePointFields = await _sharePointGraphServices.GetAllFields();
+            templateVariablesView.SharePointFields = await _documentManagementServices.GetAllFields();
 
             var placeHoldersPath = Path.Combine(hostingEnvironment.WebRootPath, "DocumentTemplatePlaceholders");
             string moduleName = string.Empty;

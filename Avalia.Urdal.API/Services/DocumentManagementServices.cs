@@ -117,6 +117,20 @@ namespace Avalia.Urdal.API.Services
             return null;
         }
 
+        public async Task<List<SharePointField>> GetAllFields()
+        {
+            var result = new List<SharePointField>();
+            int dmsType = await getDMSType();
+            if (dmsType == Constants.DMS_TYPE_SHAREPOINT)
+            {
+                return await _sharePointGraphServices.GetAllFields();
+            }
+            else if (dmsType == Constants.DMS_TYPE_AZURE_SHARE)
+            { 
+            }
+            return result;
+        }
+
         public async Task<SharePointIdAndAzurePath> UploadFile(string path, string filePath, Dictionary<string, object> properties)
         {
             SharePointIdAndAzurePath result = new SharePointIdAndAzurePath();
