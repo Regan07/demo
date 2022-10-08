@@ -207,32 +207,47 @@ namespace Avalia.Urdal.API.Controllers
         [Route("bulk_save/{id}")]
         public async Task<IEnumerable<CustomerBuilding>> BulkUpdate(int id, [FromBody] List<CustomerBuilding> list)
         {
-            if (list != null)
+            try
             {
-                for (int i = 0; i < list.Count; i++)
+
+                if (list != null)
                 {
-                    list[i].Building_Id = id;
-                    if (list[i].Id != 0)
+                    for (int i = 0; i < list.Count; i++)
                     {
-                        await _dBRepository.Update(list[i]);
-                    }
-                    else
-                    {
-                        await _dBRepository.Add(list[i]);
+                        list[i].Building_Id = id;
+                        if (list[i].Id != 0)
+                        {
+                            await _dBRepository.Update(list[i]);
+                        }
+                        else
+                        {
+                            var obj = await _dBRepository.GetSingle(x => x.Customer_Id == list[i].Customer_Id && x.Building_Id == list[i].Building_Id);
+                            if (obj == null)
+                            {
+                                await _dBRepository.Add(list[i]);
+                            } else
+                            {
+                                throw new Exception("This Customer Already Added!!");
+                            }
+                        }
                     }
                 }
-            }
-            var objs = await _dBRepository.GetMultiple(x => x.Building_Id == id);
+                var objs = await _dBRepository.GetMultiple(x => x.Building_Id == id);
 
-            var _hasMainCustomer = objs.Where(x => x.IsMainContact == true);
-            if (_hasMainCustomer.Count() == 0)
+                var _hasMainCustomer = objs.Where(x => x.IsMainContact == true);
+                if (_hasMainCustomer.Count() == 0)
+                {
+                    var _record = objs.FirstOrDefault();
+                    _record.IsMainContact = true;
+                    await _dBRepository.Update(_record);
+                }
+                await addBuildingHistory(id, objs);
+                return objs;
+            } 
+            catch (Exception Ex)
             {
-                var _record = objs.FirstOrDefault();
-                _record.IsMainContact = true;
-                await _dBRepository.Update(_record);
+                throw new Exception(Ex.Message.ToString());
             }
-            await addBuildingHistory(id, objs);
-            return objs;
         }
 
         [HttpDelete("{id}")]
@@ -299,7 +314,6 @@ namespace Avalia.Urdal.API.Controllers
             }
             catch (Exception ex)
             {
-
                 return new ResultBase { status = false, errorCode = 1, errorMessage = ex.Message };
             }
         }
