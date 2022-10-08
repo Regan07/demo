@@ -225,7 +225,7 @@ namespace Avalia.Urdal.API.Controllers
                 await _invoiceAttachmentFileRepository.Add(new InvoiceAttachmentFile
                 {
                     FileName = item.FileName,
-                    FilePath = item.FileId,
+                    FilePath = item.FileId, // sharepoint - sharepoit id, azure - file path
                     Invoice_Id = Invoice_Id,
                     Position = _position,
                     Storage_Types = 0,//share point ,1 local,2 aws or etc
