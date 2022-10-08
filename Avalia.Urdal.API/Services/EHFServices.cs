@@ -506,7 +506,7 @@ namespace Avalia.Urdal.API.Services
             {
                 foreach (var item in InvoiceAttachments)
                 {
-                    string resposeContentType = CommonHelper.SetResposeContentType(item.FileName);
+                    string resposeContentType = CommonHelper.GetResposeContentTypeForEHF(item.FileName);
 
                     if (resposeContentType != null)
                     {

@@ -755,6 +755,12 @@ namespace Avalia.Urdal.API.Services
             return moduleFolderId;
         }
 
+        public async Task<string> FindDocumentTemplateFolderId()
+        {
+            var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(null, _sharePointFolderNames.DocumentTemplatesFolder);
+            return sPFolder.Id;
+        }
+
         public async Task<Event> SyncEventsFolder(Event obj)
         {
             if (!string.IsNullOrEmpty(obj.SharePoint_Id))

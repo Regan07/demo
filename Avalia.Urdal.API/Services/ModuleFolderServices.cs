@@ -733,6 +733,22 @@ namespace Avalia.Urdal.API.Services
             return null;
         }
 
+        public async Task<string> SyncDocumentTemplateFolder()
+        {
+            int dmsType = await getDMSType();
+
+            if (dmsType == Constants.DMS_TYPE_SHAREPOINT)
+            {
+                return await _sharePointFolderServices.FindDocumentTemplateFolderId();
+            }
+            else if (dmsType == Constants.DMS_TYPE_AZURE_SHARE)
+            {
+                return await _azureFolderServices.FindDocumentTemplateFolderId();
+            }
+
+            return null;
+        }
+
         public async Task<Event> SyncEventsFolder(Event obj)
         {
             int dmsType = await getDMSType();
@@ -831,8 +847,6 @@ namespace Avalia.Urdal.API.Services
 
             return obj;
         }
-
-
 
         public async Task<InternalEquipment> SyncInternalEquipmentFolder(InternalEquipment obj)
         {
