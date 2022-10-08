@@ -112,8 +112,7 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         await file.CopyToAsync(stream);
                     }
-                    int userId = autheServices.GetUserId();
-                    string sharePointId = await getSharePointId(userId);
+                    string sharePointId = await getSharePointId();
                     var spDoc = await _sharePointGraphServices.UploadFile(sharePointId, new List<string> { fullPath }, new Dictionary<string, object>());
                     if (spDoc != null && spDoc.Count > 0)
                     {
@@ -272,7 +271,7 @@ namespace Avalia.Urdal.API.Controllers
             return await sharePointFolderServices.GetSharepointModuleFieldValues(module, record_id, new Dictionary<string, string>());
         }
 
-        private async Task<string> getSharePointId(int userId)
+        private async Task<string> getSharePointId()
         {
             string sharepointId = null;
             var sharePointSetting = await _sharePointSettingRepo.GetSingle(x => x.Id != 0);
