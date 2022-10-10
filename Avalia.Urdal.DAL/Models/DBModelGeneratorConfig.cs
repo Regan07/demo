@@ -2611,6 +2611,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual float? ExpectedSale { get; set; }
         public virtual float? ExpectedEarning { get; set; }
         public virtual string AzureSharePath { get; set; }
+        public virtual int? ProjectAddressId { get; set; }
     }
 
     /// <summary>
