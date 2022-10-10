@@ -1170,6 +1170,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string PowerOffice_Id { get; set; }
         public virtual int UniMicro_Id { get; set; }
         public virtual string Fiken_Id { get; set; }
+        public virtual string Title { get; set; }
     }
 
     /// <summary>
