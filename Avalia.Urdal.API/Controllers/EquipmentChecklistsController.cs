@@ -304,8 +304,9 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<Equipment> equipmentRepository,
             [FromServices] IDBRepository<Order> orderRepository,
             [FromServices] IDBRepository<User> userRepository,
-            [FromServices] ISharePointFolderServices sharePointFolderServices,
-            [FromServices] ISharePointGraphServices sharePointServices,
+            [FromServices] IModuleFolderServices sharePointFolderServices,
+           // [FromServices] ISharePointGraphServices sharePointServices,
+            [FromServices] IDocumentManagementServices documentManagementServices,
             [FromServices]IOrderOverviewServices orderOverviewServices,
             [FromServices] IChecklistApiServices checklistApiServices,
             int id, ChecklistSaveModel<EquipmentChecklist> checklistSaveModel)
@@ -352,11 +353,11 @@ namespace Avalia.Urdal.API.Controllers
                                 filename = filename + "-" + userObj.Initial ?? string.Empty;
                             }
                             filename = filename + "-" + obj.Name;
-                            if (!string.IsNullOrEmpty(newObj.SharePoint_Id))
-                            {
-                                string filePath = await sharePointServices.GetFilePath(newObj.SharePoint_Id);
-                                filename = System.IO.Path.GetFileNameWithoutExtension(filePath);
-                            }
+                            //if (!string.IsNullOrEmpty(newObj.SharePoint_Id))
+                            //{
+                            //    string filePath = await sharePointServices.GetFilePath(newObj.SharePoint_Id);
+                            //    filename = System.IO.Path.GetFileNameWithoutExtension(filePath);
+                            //}
                             filename = CommonHelper.getSafeNameForSharepoint(filename);
                             filename = filename + ".pdf";
                             string pdfFile = System.IO.Path.Combine(CommonHelper.GetTempFolderPath(), filename);
@@ -367,19 +368,14 @@ namespace Avalia.Urdal.API.Controllers
                             {
                                 equipmentObj = await sharePointFolderServices.SyncEquipmentFolder(equipmentObj);
                                 string subFolderName = "Checklists";
-                                var checklistFolder = await sharePointServices.FindOrCreateFolder(equipmentObj.SharePoint_Id, subFolderName);
-                                if (!string.IsNullOrEmpty(newObj.SharePoint_Id))
+                                var checklistFolderPath = await documentManagementServices.FindOrCreateFolder(equipmentObj.SharePoint_Id, equipmentObj.AzureSharePath, subFolderName);
+                                
+                                var uploadedFile = await documentManagementServices.UploadFile(checklistFolderPath, pdfFile, new Dictionary<string, object>());
+                                if (uploadedFile != null)
                                 {
-                                    await sharePointServices.UploadFile(checklistFolder.Id, new List<string> { pdfFile }, new Dictionary<string, object>());
-                                }
-                                else
-                                {
-                                    var uploadedFile = await sharePointServices.UploadFile(checklistFolder.Id, new List<string> { pdfFile }, new Dictionary<string, object>());
-                                    if (uploadedFile != null && uploadedFile.Count > 0)
-                                    {
-                                        newObj.SharePoint_Id = uploadedFile[0].Id;
-                                        await _dBRepository.Update(newObj);
-                                    }
+                                    newObj.SharePoint_Id = uploadedFile.SharePointId;
+                                    newObj.AzureSharePath = uploadedFile.AzurePath;
+                                    await _dBRepository.Update(newObj);
                                 }
                             }
                             else

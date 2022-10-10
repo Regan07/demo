@@ -34,8 +34,8 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<User> _userRepo;
         private readonly IAuthServices _authServices;
         private readonly IConfiguration _configuration;
-        private readonly ISharePointGraphServices _sharePointGraphServices;
-        private readonly ISharePointFolderServices _sharePointFolderServices;
+        private readonly IDocumentManagementServices _documentManagementServices;
+        private readonly IModuleFolderServices _sharePointFolderServices;
         private readonly ISmtpMailboxServices _smtpMailboxServices;
         public ToDoController(
             IDBRepository<ToDo> toDoList,
@@ -43,8 +43,8 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<User> userRepo,
             IAuthServices authServices,
             IConfiguration configuration,
-            ISharePointGraphServices sharePointGraphServices,
-            ISharePointFolderServices sharePointFolderServices,
+            IDocumentManagementServices documentManagementServices,
+            IModuleFolderServices sharePointFolderServices,
             ISmtpMailboxServices smtpMailboxServices)
         {
             _toDoList = toDoList;
@@ -52,7 +52,7 @@ namespace Avalia.Urdal.API.Controllers
             _userRepo = userRepo;
             _authServices = authServices;
             _configuration = configuration;
-            _sharePointGraphServices = sharePointGraphServices;
+            _documentManagementServices = documentManagementServices;
             _sharePointFolderServices = sharePointFolderServices;
             _smtpMailboxServices = smtpMailboxServices;
         }
@@ -223,16 +223,12 @@ namespace Avalia.Urdal.API.Controllers
                 string oldTitle = obj.Title;
                 var newObj = await _toDoList.Update(obj);
 
-                if (string.IsNullOrEmpty(newObj.SharePoint_Id))
+                newObj = await _sharePointFolderServices.SyncTodoFolder(newObj);
+                    
+                if (oldTitle != newObj.Title)
                 {
-                    newObj = await _sharePointFolderServices.SyncTodoFolder(newObj);
-                    newObj = await _toDoList.Update(newObj);
+                    await _documentManagementServices.RenameFolder(newObj.SharePoint_Id, newObj.AzureSharePath, oldTitle, newObj.Title);
                 }
-                else if (oldTitle != newObj.Title && !string.IsNullOrEmpty(newObj.SharePoint_Id))
-                {
-                    await _sharePointGraphServices.RenameFolder(newObj.SharePoint_Id, newObj.Title);
-                }
-
 
                 return newObj;
             }

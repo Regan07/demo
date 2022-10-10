@@ -1,0 +1,1 @@
+﻿ALTER TABLE InvoiceAttachment_File ALTER COLUMN FilePath VARCHAR (2000);

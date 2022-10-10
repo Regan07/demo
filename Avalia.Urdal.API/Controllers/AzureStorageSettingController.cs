@@ -1,4 +1,5 @@
 ﻿using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -28,20 +29,27 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
-        public async Task<ActionResult<AzureStorageSetting>> Post(AzureStorageSetting model)
+        public async Task<ActionResult<AzureStorageSetting>> Post(
+            [FromServices]IAzureStorageServices azureStorageServices,
+            AzureStorageSetting model)
         {
             var record = await _dBRepository.GetSingle(x => x.Id != 0);
 
             if (record == null)
             {
                 record = model;
-                return await _dBRepository.Add(record);
+                record = await _dBRepository.Add(record);
             }
             else
             {
                 model.Id = record.Id;
-                return await _dBRepository.Update(model);
+                record = await _dBRepository.Update(model);
             }
+
+            //make sure share
+            await azureStorageServices.MakeSureShare();
+
+            return record;
         }
     }
 }

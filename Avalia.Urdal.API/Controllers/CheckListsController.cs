@@ -243,7 +243,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IAuthServices authServices,
             [FromServices] IPdfMergerServices pdfMergerServices,
             [FromServices] ISpireDocServices spireDocServices,
-            [FromServices] ISharePointFolderServices sharePointFolderServices,
+            [FromServices] IModuleFolderServices sharePointFolderServices,
             [FromServices] IChecklistApiServices checklistApiServices,
             [FromServices] IChecklistPdfMappingServices checklistPdfMappingServices,
             [FromServices] IDBRepository<OrderChecklist> orderChecklistRepository,

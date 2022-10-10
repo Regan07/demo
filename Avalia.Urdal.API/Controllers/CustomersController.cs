@@ -100,7 +100,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet("{id}")]
         public async Task<ActionResult<Customer>> Get(
-            [FromServices] ISharePointFolderServices sharePointFolderServices,
+            [FromServices] IModuleFolderServices sharePointFolderServices,
             int id)
         {
             var obj = await _dBRepository.GetById(id);
@@ -138,7 +138,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         public async Task<ActionResult<Customer>> Post(
-            [FromServices] ISharePointFolderServices sharePointFolderServices,
+            [FromServices] IModuleFolderServices sharePointFolderServices,
             [FromServices] ICustomerService customerServices,
             Customer obj)
         {
@@ -161,7 +161,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         [Route("bulksave_for_1881lookup")]
         public async Task<IEnumerable<CustomerWithAddress>> BulkSaveFor1881(
-            [FromServices] ISharePointFolderServices sharePointFolderServices,
+            [FromServices] IModuleFolderServices sharePointFolderServices,
             [FromServices] ISyncForIntegrations syncForIntegrations,
             [FromServices] IDBRepository<CustomerAddress> customerAddressRepository,
             [FromBody] List<CustomerWithAddress> contactWithAddresses)
@@ -207,7 +207,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPut("{id}")]
         public async Task<ActionResult<Customer>> Put(
-            [FromServices] ISharePointFolderServices sharePointFolderServices,
+            [FromServices] IModuleFolderServices sharePointFolderServices,
             int id, [FromBody] Dictionary<string, object> parameters)
         {
             var obj = await _dBRepository.GetById(id);
@@ -437,6 +437,13 @@ namespace Avalia.Urdal.API.Controllers
         private async Task<int> getNumber()
         {
             int numStarts = 200000;
+
+            var enabledIntegrations = await _syncForIntegrations.GetEnabledIntegrations();
+            if (enabledIntegrations.Contains(Integrations.UNIMICRO))
+            {//if the uni integration is enabled the number can start from 100000
+                numStarts = 100000;
+            }
+
             int maxNumber = 0;
             var allRecords = await _dBRepository.GetAll();
             if (allRecords != null && allRecords.Count() > 0)

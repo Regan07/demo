@@ -18,35 +18,28 @@ namespace Avalia.Urdal.API.Services
 {
     public class ProjectServices : IProjectServices
     {
-        private readonly ISharePointGraphServices _sharePointGraphServices;
-        private readonly ISharePointFolderServices _sharePointFolderServices;
+        private readonly IModuleFolderServices _sharePointFolderServices;
         private readonly IDBRepository<Project> _projectManipulations;
         private readonly IDBRepository<Customer> _customerRepo;
         private readonly IDBRepository<Contact> _contactRepo;
         private readonly IDBRepository<User> _userRepo;
         private readonly IDBRepository<OrderCategory> _orderCategoryRepo;
-        private readonly IConfiguration _configuration;
-        private readonly ISyncForIntegrations _syncForIntegrations;
 
         public ProjectServices(IDBRepository<Project> projectManipulations,
             IDBRepository<Customer> customerRepo,
             IDBRepository<Contact> contactRepo,
             IDBRepository<User> userRepo,
             IDBRepository<OrderCategory> orderCategoryRepo,
-            ISharePointGraphServices sharePointGraphServices,
-            ISharePointFolderServices sharePointFolderServices,
+            IModuleFolderServices sharePointFolderServices,
             ISyncForIntegrations syncForIntegrations,
             IConfiguration configuration)
         {
             _sharePointFolderServices = sharePointFolderServices;
-            _sharePointGraphServices = sharePointGraphServices;
             _projectManipulations = projectManipulations;
             _customerRepo = customerRepo;
             _contactRepo = contactRepo;
             _userRepo = userRepo;
             _orderCategoryRepo = orderCategoryRepo;
-            _configuration = configuration;
-            _syncForIntegrations = syncForIntegrations;
 
         }
 

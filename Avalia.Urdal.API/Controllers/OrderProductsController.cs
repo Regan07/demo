@@ -149,7 +149,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("bulk_save/{id}")]
         public async Task<ActionResult<bool>> BulkUpdate(
             [FromServices] IOrderOverviewServices orderOverviewServices,
-            [FromServices] ISharePointGraphServices sharePointGraphServices,
+            [FromServices] IDocumentManagementServices documentManagementServices,
             int id, [FromBody] List<OrderProduct> list)
         {
             string storagePath =  Path.Combine(_configuration["FilesStorageLocation"], "Product_Attachments");
@@ -170,6 +170,10 @@ namespace Avalia.Urdal.API.Controllers
                     }
                     var orderObj = await _orderRepository.GetById(list[i].OrderId);
                     string sharePointId = orderObj?.SharePoint_Id ?? "";
+                    if(string.IsNullOrEmpty(sharePointId))
+                    {
+                        sharePointId = orderObj?.AzureSharePath ?? "";
+                    }
                     shareCoBuilderIdPointId = orderObj?.CoBuilder_Folder_SharePoint_Id ?? "";
                     if (productObj != null && productObj.IsDatasheetIncluded != null
                         && (bool)productObj.IsDatasheetIncluded)
@@ -184,7 +188,7 @@ namespace Avalia.Urdal.API.Controllers
                             {
                                 System.IO.File.Copy(sourcefullPath, tempFilePath, true);
                                
-                                var spDoc = sharePointGraphServices.UploadFile(sharePointId, new List<string> { tempFilePath }, new Dictionary<string, object>());
+                                var spDoc = documentManagementServices.UploadFile(sharePointId, tempFilePath, new Dictionary<string, object>());
                             }
                         }
                     }

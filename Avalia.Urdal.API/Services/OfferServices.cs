@@ -20,7 +20,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Order> _ordersRepository;
         private readonly IDBRepository<OrderProduct> _orderProductsRepository;
         private readonly IDBRepository<OrderOverview> _orderOverviewRepository;
-        private readonly ISharePointFolderServices _sharePointFolderServices;
+        private readonly IModuleFolderServices _sharePointFolderServices;
 
         private readonly IMapper _mapper;
         private readonly IAuthServices _authServices;
@@ -33,7 +33,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<OrderOverview> orderOverviewRepository,
             IMapper mapper,
             IAuthServices authServices,
-            ISharePointFolderServices sharePointFolderServices)
+            IModuleFolderServices sharePointFolderServices)
         {
             _mapper = mapper;
             _offersRepository = offersRepository;

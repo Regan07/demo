@@ -10,6 +10,7 @@ using ProcessDrive.Libs.PDOData;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using ProcessDrive.Libs.PDOData.Models;
 using System.Threading.Tasks;
+using System.Linq;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -132,7 +133,8 @@ namespace Avalia.Urdal.API.Controllers
             var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
-                return await _dBRepository.Delete(obj);
+                await _dBRepository.Delete(obj);
+                return true;
             }
             else
             {
@@ -146,7 +148,16 @@ namespace Avalia.Urdal.API.Controllers
         {
             if (ids != null && ids.ids != null)
             {
-                return await _dBRepository.DeleteMultiple(x => ids.ids.Contains(x.Id));
+                var addresses = await _dBRepository.GetMultiple(x => ids.ids.Contains(x.Id));
+                if (addresses != null && addresses.Count() > 0)
+                {
+                    foreach(var address in addresses)
+                    {
+                        await _dBRepository.Delete(address);
+                        await _syncForIntegrations.On_CustomerAddressDelete(address);
+                    }
+                }
+                return true;
             }
             else
             {

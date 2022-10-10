@@ -65,7 +65,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<SystemConfiguration> _systemConfigRepository;
         private readonly IOrderOverviewServices _orderOverviewServices;
         private readonly ISyncForIntegrations _syncForIntegrations;
-        private readonly ISharePointFolderServices _sharePointFolderServices;
+        private readonly IModuleFolderServices _sharePointFolderServices;
         private readonly ICommonSettingService _commonSettingService;
         private readonly ISmtpMailboxServices _smtpMailboxServices;
         private int userId = 0;
@@ -91,7 +91,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<OrderChecklist> orderChecklistRepository,
             IDBRepository<OrderParticipantStatu> orderParticipantStatusRepository,
             IDBRepository<SystemConfiguration> systemConfigRepository,
-            ISharePointFolderServices sharePointFolderServices,
+            IModuleFolderServices sharePointFolderServices,
             ISyncForIntegrations syncForIntegrations,
             ICommonSettingService commonSettingService,
             IOrderOverviewServices orderOverviewServices,
@@ -864,7 +864,7 @@ namespace Avalia.Urdal.API.Controllers
                     obj.Name = String.Empty;
 
                     obj.StartDate = DateTime.Now;
-                    obj.EndDate = null;
+                    obj.EndDate = obj.StartDate;
                     obj.Status = Constants.CUSTOMER_ORDER_STATUS_ON_GOING;
                     obj.ProjectLead_Id = _authServices.GetUserId();
 
@@ -1881,13 +1881,20 @@ namespace Avalia.Urdal.API.Controllers
 
                         foreach (var checklist in allChecklists)
                         {
-                            if (!string.IsNullOrEmpty(checklist.ChecklistDefaultIds))
+                            try
                             {
-                                var parsedDefaultIds = JsonConvert.DeserializeObject<List<int>>(checklist.ChecklistDefaultIds);
-                                if (parsedDefaultIds != null && parsedDefaultIds.Count > 0 && parsedDefaultIds.Contains(order.ChecklistDefaultId ?? 0))
+                                if (!string.IsNullOrEmpty(checklist.ChecklistDefaultIds) && checklist.ChecklistDefaultIds != "[]")
                                 {
-                                    defaultChecklists.Add(checklist);
+                                    var parsedDefaultIds = JsonConvert.DeserializeObject<List<int>>(checklist.ChecklistDefaultIds);
+                                    if (parsedDefaultIds != null && parsedDefaultIds.Count > 0 && parsedDefaultIds.Contains(order.ChecklistDefaultId ?? 0))
+                                    {
+                                        defaultChecklists.Add(checklist);
+                                    }
                                 }
+                            }
+                            catch(Exception ex)
+                            {
+
                             }
                         }
 

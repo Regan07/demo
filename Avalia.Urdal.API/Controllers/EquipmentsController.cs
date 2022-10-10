@@ -167,13 +167,7 @@ namespace Avalia.Urdal.API.Controllers
                 model.Last_Visit = Last_Visit == null ? model.LastService : Last_Visit;
                 if (Next_Visit == null)
                 {
-                    if (Last_Visit != null)
-                    {
-                        model.Next_Visit = Last_Visit.Value.AddMonths(model.ServiceInterval ?? 0);
-                    } else
-                    {
-                        model.Next_Visit = Next_Visit;
-                    }
+                    model.Next_Visit = Last_Visit == null ? Next_Visit : Last_Visit.Value.AddMonths(model.ServiceInterval ?? 0);
                 } else
                 {
                     model.Next_Visit = Next_Visit;
@@ -247,10 +241,13 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices]IDBRepository<EquipmentChecklist> equipmentChecklistsRepo,
             [FromServices]IDBRepository<User> usersRepository,
             [FromServices] IDBProcedureRepository dBProcedureRepository,
+            [FromServices] IDBRepository<CheckList> checklistTemplatesRepository,
             int order_id, string search_term)
         {
             List<EquipmentViewWithChecklists> result = new List<EquipmentViewWithChecklists>();
             var users = await usersRepository.GetAll();
+            /*Take all checklist template items*/
+            var checklistTemplates = await checklistTemplatesRepository.GetAll();
             var orderChecklists = await equipmentChecklistsRepo.GetMultiple(x => x.Order_Id == order_id);
 
             int sortOrder = 0;//0 - ASC , 1 - DESC
@@ -302,6 +299,17 @@ namespace Avalia.Urdal.API.Controllers
                         checklist.Updated_By_Initial = userobj.Initial;
                     }
 
+                    /* Set template obj */
+                    var checklistTemplate = checklistTemplates.FirstOrDefault(x => x.Id == checklistItem.Checklist_Template_Id);
+                    if (checklistTemplate != null)
+                    {
+                        checklist.PdfTemplatePath = checklistTemplate.PdfTemplatePath;
+                        checklist.IsMachineServiceChecklist = checklistTemplate.IsMachineServiceChecklist;
+                        checklist.ChecklistHeader = checklistTemplate.ChecklistHeader;
+                        checklist.ChecklistFooter = checklistTemplate.ChecklistFooter;
+                        checklist.IsBlikraComponent = checklistTemplate.IsBlikraComponent;
+                    }
+
                     equipmentViewWithChecklists.Checklists.Add(checklist);
                 }
 
@@ -341,12 +349,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             string searchTerm = string.Empty;
 
-            int sortOrder = 0;//0 - ASC , 1 - DESC
-            if (paginationRequest.descending)
-            {
-                sortOrder = 1;
-            }
-
+            int sortOrder = paginationRequest.descending ? 1 : 0; //0 - ASC , 1 - DESC
             int start = paginationRequest.page;
             int length = paginationRequest.rowsPerPage;
 
@@ -356,63 +359,45 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             DynamicParameters parameters = new DynamicParameters();
-            parameters.Add("@search", searchTerm);
             PaginationResponse<EquipmentPaginationModel> productsPaginationResult = new PaginationResponse<EquipmentPaginationModel>();
-            if (paginationRequest.Order_Id != null && paginationRequest.Order_Id != 0)
-            {
-                parameters.Add("@order_id", paginationRequest.Order_Id);
-            }
-            else if (paginationRequest.Customer_Id != null && paginationRequest.Customer_Id != 0)
-            {
-                parameters.Add("@customer_id", paginationRequest.Customer_Id);
-            }
-            else
-            {
-                parameters.Add("@fromdate", paginationRequest.From_Date != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.From_Date) : "1950-01-01 00:00:00");//take last 20 years if date is null
-                parameters.Add("@tilldate", paginationRequest.To_Date != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.To_Date) : "9999-01-01 00:00:00");//"9999-01-01 00:00:00"
-                parameters.Add("@buildingid", paginationRequest.Building_Id != null ? (int)paginationRequest.Building_Id : 0);
-                parameters.Add("@plannedfilter", paginationRequest.PlannedFilter ?? 0);
-            }
-
-            if (length <= 0)
-            {
-                length = Int32.MaxValue;
-            }
-
-            if (length == 0)
-            {
-                length = 1;//for safety
-            }
+            if (length <= 0) length = Int32.MaxValue;
 
             int offset = (start * length) - length;
-            if (offset < 0)
-            {
-                offset = 0;
-            }
-
+            if (offset < 0) offset = 0;
+            
+            parameters.Add("@search", searchTerm);
             parameters.Add("@offset", offset);
             parameters.Add("@limit", length);
 
             parameters.Add("@sortcolumn", paginationRequest.sortBy);
             parameters.Add("@order", sortOrder);
+            
             if (paginationRequest.Order_Id != null && paginationRequest.Order_Id != 0)
             {
+                parameters.Add("@order_id", paginationRequest.Order_Id);
                 productsPaginationResult.items = await dBProcedureRepository.PaginateOrderEquipments(parameters);
             }
             else if (paginationRequest.Customer_Id != null && paginationRequest.Customer_Id != 0)
             {
+                parameters.Add("@customer_id", paginationRequest.Customer_Id);
                 productsPaginationResult.items = await dBProcedureRepository.PaginateCustomerEquipments(parameters);
             }
             else
             {
+                parameters.Add("@buildingid", paginationRequest.Building_Id != null ? (int)paginationRequest.Building_Id : 0);
+                parameters.Add("@plannedfilter", paginationRequest.PlannedFilter ?? 0);
+
+                parameters.Add("@fromdate", paginationRequest.From_Date != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.From_Date) : "1950-01-01 00:00:00");//take last 20 years if date is null
+                parameters.Add("@tilldate", paginationRequest.To_Date != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.To_Date) : "9999-01-01 00:00:00");//"9999-01-01 00:00:00"
+
+                parameters.Add("@followupFrom", paginationRequest.Followup_From != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.Followup_From) : "1950-01-01 00:00:00");//take last 20 years if date is null
+                parameters.Add("@followupTo", paginationRequest.Followup_To != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.Followup_To) : "9999-01-01 00:00:00");//"9999-01-01 00:00:00"
+
                 parameters.Add("@zipfrom", paginationRequest.ZipFrom != null && paginationRequest.ZipFrom > 0 ? paginationRequest.ZipFrom : 0);
                 parameters.Add("@zipto", paginationRequest.ZipTo != null && paginationRequest.ZipTo > 0 ? paginationRequest.ZipTo : 0);
 
                 bool filterServiceAgreement = (paginationRequest.ServiceAgreement != null && paginationRequest.ServiceAgreement == true);
                 parameters.Add("@serviceagreement", filterServiceAgreement); // for now it added only for paginate equipments alone
-
-                parameters.Add("@followupFrom", paginationRequest.Followup_From != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.Followup_From) : "1950-01-01 00:00:00");//take last 20 years if date is null
-                parameters.Add("@followupTo", paginationRequest.Followup_To != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.Followup_To) : "9999-01-01 00:00:00");//"9999-01-01 00:00:00"
 
                 productsPaginationResult.items = await dBProcedureRepository.PaginateEquipments(parameters);
 
@@ -423,7 +408,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         public async Task<ActionResult<EquipmentViewWithBuilding>> Post(
-            [FromServices] ISharePointFolderServices sharePointFolderServices,
+            [FromServices] IModuleFolderServices sharePointFolderServices,
             [FromServices]IDBRepository<CustomerBuilding> customerBuildingRepository,
             [FromServices]IDBRepository<User> userRepository,
             Equipment obj)
@@ -464,7 +449,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         [Route("copy_equipments")]
         public async Task<ActionResult<bool>> CopyEquipments(
-            [FromServices] ISharePointFolderServices sharePointFolderServices,
+            [FromServices] IModuleFolderServices sharePointFolderServices,
             [FromServices] IDBRepository<EquipmentProduct> equipmentProductRepository,
             [FromBody] List<int> equipmentIds)
         {
@@ -537,7 +522,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         [Route("clean_up_sharepoint_folders")]
         public async Task<ActionResult<bool>> CleanUpSharePointFolders(
-            [FromServices] ISharePointFolderServices sharePointFolderServices,
+            [FromServices] IModuleFolderServices sharePointFolderServices,
             [FromServices] IAuthServices authServices,
             [FromServices] ILoggerManager logger)
         {
@@ -637,7 +622,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPut("{id}")]
         public async Task<ActionResult<EquipmentViewWithBuilding>> Put(
-            [FromServices] ISharePointFolderServices sharePointFolderServices,
+            [FromServices] IModuleFolderServices sharePointFolderServices,
             [FromServices] IDBRepository<User> userRepository,
             [FromServices]IDBRepository<CustomerBuilding> customerBuildingRepository,
             int id, [FromBody] Dictionary<string, object> parameters)

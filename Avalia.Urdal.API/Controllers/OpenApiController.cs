@@ -50,6 +50,60 @@ namespace Avalia.Urdal.API.Controllers
             if (equipmentObj != null)
             {
                 result = JsonConvert.DeserializeObject<OpenApiEquipmentResponseModel>(JsonConvert.SerializeObject(equipmentObj));
+
+                // next visit and last visit calculation logic, later try to move in service
+                var validOrdersForLastVisit = new List<Order>();
+                var validOrdersForNextVisit = new List<Order>();
+                DateTime? Last_Visit = null;
+                DateTime? Next_Visit = null;
+                IDBRepository<OrderEquipment> orderEquipmentRepository = new DBRepository<OrderEquipment>(configuration, tenant.DBName);
+                var allOrderEquipments = await orderEquipmentRepository.GetMultiple(x => x.Equipment_Id == equipmentObj.Id);
+                if (allOrderEquipments != null && allOrderEquipments.Count() > 0)
+                {
+                    var allOrderEquipmentOrderIds = allOrderEquipments.Select(x => x.Order_Id).ToList();
+                    IDBRepository<OrderType> orderTypeRepository = new DBRepository<OrderType>(configuration, tenant.DBName);
+                    IDBRepository<Order> orderRepository = new DBRepository<Order>(configuration, tenant.DBName);
+                    var allOrderTypes = await orderTypeRepository.GetAll();
+                    var allOrders = await orderRepository.GetMultiple(x => allOrderEquipmentOrderIds.Contains(x.Id) && x.StartDate != null);
+                    foreach (var order in allOrders)
+                    {
+                        var currentOrderType = allOrderTypes.Where(x => x.Id == order.Type_Id && x.IsServiceType == true);
+                        if (currentOrderType != null)
+                        {
+                            if (order.Status == 3 || order.Status == 4 || order.Status == 5)
+                            {
+                                validOrdersForLastVisit.Add(order);
+                            }
+
+                            if (order.Status != 3 && order.Status != 4 && order.Status != 5)
+                            {
+                                validOrdersForNextVisit.Add(order);
+                            }
+                        }
+                    }
+                }
+
+                if (validOrdersForLastVisit.Count > 0)
+                {
+                    validOrdersForLastVisit = validOrdersForLastVisit.OrderByDescending(x => x.StartDate).ToList();
+                    Last_Visit = validOrdersForLastVisit.First().StartDate;
+                }
+
+                if (validOrdersForNextVisit.Count > 0)
+                {
+                    validOrdersForNextVisit = validOrdersForNextVisit.OrderBy(x => x.StartDate).ToList();
+                    Next_Visit = validOrdersForNextVisit.First().StartDate;
+                }
+
+                result.Last_Visit = Last_Visit == null ? result.LastService : Last_Visit;
+                if (Next_Visit == null)
+                {
+                    result.Next_Visit = Last_Visit == null ? Next_Visit : Last_Visit.Value.AddMonths(result.ServiceInterval ?? 0);
+                }
+                else
+                {
+                    result.Next_Visit = Next_Visit;
+                }
             } else 
             {
                 result = new OpenApiEquipmentResponseModel();

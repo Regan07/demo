@@ -14,6 +14,7 @@ namespace Avalia.Urdal.API.Models
         public string Warehouse_Name { get; set; }
         public float? On_Stock { get; set; }
         public string Location_Name { get; set; }
+        public bool? IsDefault { get; set; }
     }
 
     public class ProductWithLocations

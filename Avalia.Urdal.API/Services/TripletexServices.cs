@@ -361,7 +361,10 @@ namespace Avalia.Urdal.API.Services
             
             //if (tripletexCustomer.isCustomer)
             // {
-            tripletexCustomer.customerNumber = customer.Custom_Number ?? 0;//setting only the customernumber to avoid validation issues
+            tripletexCustomer.customerNumber = customer.Custom_Number ?? 0;
+            //tripletexCustomer.supplierNumber = (int)customer.Custom_Number + 50000;
+            
+            //setting only the customernumber to avoid validation issues
                                                                            //  }
                                                                            //  if (tripletexCustomer.isSupplier )//setting only 
                                                                            //   {
@@ -1317,6 +1320,7 @@ namespace Avalia.Urdal.API.Services
 
             // set default values
             productObj.Tax = 25;
+            productObj.VATId = 25;
 
             if (tripletexObj.productUnit != null)
             {
@@ -1666,11 +1670,12 @@ namespace Avalia.Urdal.API.Services
             else
             {
                 line.description = orderProduct.Description ?? string.Empty;
-                var vatType = tripletexVatIdAndPercentageMappings.FirstOrDefault(x => x.Percentage == (float)orderProduct.Vat);
-                if (vatType != null)
-                {
-                    line.vatType = new TripletexEntity() { id = vatType.Id };//3 -> 25 %
-                }
+            }
+
+            var vatType = tripletexVatIdAndPercentageMappings.FirstOrDefault(x => x.Percentage == (float)orderProduct.Vat);
+            if (vatType != null)
+            {
+                line.vatType = new TripletexEntity() { id = vatType.Id };//3 -> 25 %
             }
 
             line.discount = orderProduct.Discount != null ? (float)orderProduct.Discount : 0;
@@ -1919,7 +1924,6 @@ namespace Avalia.Urdal.API.Services
 
             if (invoice.Type == Constants.INVOICE_TYPE_INVOICE)
             {
-
                 var section = _configuration.GetSection("TripletexVatIdAndPercentageMapping");
                 var vatIdAndPercentageMappings = section.Get<List<TripletexVatIdAndPercentageMapping>>();
 

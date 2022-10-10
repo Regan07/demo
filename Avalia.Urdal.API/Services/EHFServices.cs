@@ -26,20 +26,20 @@ namespace Avalia.Urdal.API.Services
         private readonly ILoggerManager _logger;
         private readonly ISmtpConfiguration _smtpConfiguration;
         private readonly IConfiguration _configuration;
-        private readonly ISharePointGraphServices _sharePointGraphServices;
+        private readonly IDocumentManagementServices _documentManagementServices;
         private readonly IDBRepository<EhfConfiguration> _ehfConfigurationRepository;
         private readonly IAuthServices _authServices;
         public EHFServices(
             ILoggerManager logger,
             ISmtpConfiguration smtpConfiguration,
-            IConfiguration configuration, ISharePointGraphServices sharePointGraphServices,
+            IConfiguration configuration, IDocumentManagementServices documentManagementServices,
             IDBRepository<EhfConfiguration> ehfConfigurationRepository,
             IAuthServices authServices)
         {
             _logger = logger;
             _smtpConfiguration = smtpConfiguration;
             _configuration = configuration;
-            _sharePointGraphServices = sharePointGraphServices;
+            _documentManagementServices = documentManagementServices;
             _ehfConfigurationRepository = ehfConfigurationRepository;
             _authServices = authServices;
 
@@ -506,14 +506,14 @@ namespace Avalia.Urdal.API.Services
             {
                 foreach (var item in InvoiceAttachments)
                 {
-                    string resposeContentType = CommonHelper.SetResposeContentType(item.FileName);
+                    string resposeContentType = CommonHelper.GetResposeContentTypeForEHF(item.FileName);
 
                     if (resposeContentType != null)
                     {
-                        var _docPDF = await _sharePointGraphServices.GetFilePath(item.FileId);
+                        var _docPDF = await _documentManagementServices.GetFilePath(item.FileId);
                         if (_docPDF != null)
                         {
-                            var filePath = await _sharePointGraphServices.DownloadFile(item.FileId);
+                            var filePath = await _documentManagementServices.DownloadFile(item.FileId, item.FileId);
                             //if (System.IO.File.Exists(filePath))
                             //{
                             //    var tempPath = CommonHelper.GetTempFolderPath();

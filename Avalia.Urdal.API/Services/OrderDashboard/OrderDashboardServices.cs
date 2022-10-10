@@ -139,8 +139,8 @@ namespace Avalia.Urdal.API.Services
                 
                 if (orderOverviews.Count() > 0)
                 {
-                    result.Orderlines_Invoiced = orderOverviews.Where(x => x.Invoice_Id != null && x.Base_Price != null).Sum(x => (decimal)x.Base_Price);
-                    result.Orderlines_To_Invoice = orderOverviews.Where(x => x.Base_Price != null).Sum(x => (decimal)x.Base_Price) - result.Orderlines_Invoiced;
+                    result.Orderlines_Invoiced = orderOverviews.Where(x => x.Invoice_Id != null && x.Sum_Ex_Vat != null).Sum(x => (decimal)x.Sum_Ex_Vat);
+                    result.Orderlines_To_Invoice = orderOverviews.Where(x => x.Sum_Ex_Vat != null).Sum(x => (decimal)x.Sum_Ex_Vat) - result.Orderlines_Invoiced;
                 }
                 // hors caluculation logics
                 var hours = await _hoursRepository.GetMultiple(x => x.Order_Id != null && orderIds.Contains(x.Order_Id ?? 0));
@@ -153,10 +153,16 @@ namespace Avalia.Urdal.API.Services
                 // orders sales data calculation
 
                 //actual cost price inc only supplier invoices and hours
-                
-                bool getHourCostFromEmployee = systemConfig != null ? systemConfig.Get_Hour_Cost_From_Employee : false;
-                var sumOfSupplierInvoices = supplierInvoices.Where(x => x.AmountExcludingVat != null && x.AmountExcludingVat != 0).Sum(x => x.AmountExcludingVat * -1);
 
+                decimal sumOfSupplierInvoices = 0;
+                if(supplierInvoices != null && supplierInvoices.Count() > 0)
+                {
+                    var supplierInvoiceIds = supplierInvoices.Select(x => x.SupplierInvoiceId).ToList();
+                    sumOfSupplierInvoices = orderOverviews.Where(x => x.Supplier_InvoiceId != null && x.Supplier_InvoiceId != 0 && supplierInvoiceIds.Contains((int)x.Supplier_InvoiceId) && x.Cost != null).Sum(x => (decimal)x.Cost);
+                }
+
+
+                bool getHourCostFromEmployee = systemConfig != null ? systemConfig.Get_Hour_Cost_From_Employee : false;
                 double hoursCost = 0;
                 foreach (var order in ordersList)
                 {
@@ -202,11 +208,11 @@ namespace Avalia.Urdal.API.Services
                     Order = 2
                 });
                 //actual cost (only from supplier inv and hours)
-                var actualCostFromSupplierInvoiceAndHours = sumOfSupplierInvoices + hoursCost;
+                var actualCostFromSupplierInvoiceAndHours = sumOfSupplierInvoices + (decimal)hoursCost;
                 result.Sales_Report.Add(new DashboardChartResult()
                 {
                     Name = "actualCostOnlySupplierInvAndHours",
-                    Value = Math.Round((decimal)actualCostFromSupplierInvoiceAndHours, 2),
+                    Value = Math.Round(actualCostFromSupplierInvoiceAndHours, 2),
                     Order = 2
                 });
                 // Sale Price Calculation

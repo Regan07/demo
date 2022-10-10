@@ -31,7 +31,7 @@ namespace Avalia.Urdal.API.Controllers
     {
         private readonly IDBRepository<Project> _dBRepository;
         private readonly IErrorTrackerService _errorTrackerService;
-        private readonly ISharePointFolderServices _sharePointFolderServices;
+        private readonly IModuleFolderServices _sharePointFolderServices;
         private readonly ISyncForIntegrations _syncForIntegrations;
 
         IAuthServices _authServices;
@@ -40,7 +40,7 @@ namespace Avalia.Urdal.API.Controllers
         public ProjectsController(IDBRepository<Project> project
             , IPowerOfficeServices powerOfficeServices, 
             IAuthServices authServices, IErrorTrackerService errorTrackerService
-            , ISharePointFolderServices sharePointFolderServices,
+            , IModuleFolderServices sharePointFolderServices,
             ISyncForIntegrations syncForIntegrations
             , IDBRepository<User> usersRepository
             )
