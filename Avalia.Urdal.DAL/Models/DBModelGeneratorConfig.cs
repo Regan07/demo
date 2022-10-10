@@ -661,6 +661,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? Checklist_Template_Id { get; set; }
         public virtual bool? NameEdited { get; set; }
         public virtual string AzureSharePath { get; set; }
+        public virtual bool? Is_Approved { get; set; }
     }
 
     /// <summary>
@@ -2026,6 +2027,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? Checklist_Template_Id { get; set; }
         public virtual bool? NameEdited { get; set; }
         public virtual string AzureSharePath { get; set; }
+        public virtual bool? Is_Approved { get; set; }
     }
 
     /// <summary>
@@ -2692,6 +2694,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? Checklist_Template_Id { get; set; }
         public virtual bool? NameEdited { get; set; }
         public virtual string AzureSharePath { get; set; }
+        public virtual bool? Is_Approved { get; set; }
     }
 
     /// <summary>
