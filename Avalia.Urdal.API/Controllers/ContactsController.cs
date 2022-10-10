@@ -13,6 +13,8 @@ using Microsoft.AspNetCore.Mvc;
 using ProcessDrive.Libs.PDOData;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using ProcessDrive.Libs.PDOData.Models;
+using Dapper;
+using Avalia.Urdal.DAL.ViewModels;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -69,6 +71,34 @@ namespace Avalia.Urdal.API.Controllers
         {
             var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), query));
             return result;
+        }
+
+        [HttpPost]
+        [Route("paginate_filter")]
+        public async Task<PaginationResponse<ContactPaginationModel>> PaginateAndFilter(
+            [FromServices] IDBProcedureRepository dBProcedureRepository,
+            PaginationRequest paginationRequest)
+        {
+            int start = paginationRequest.page;
+            int length = paginationRequest.rowsPerPage;
+            int offset = (start * length) - length;
+            if (offset < 0)
+            {
+                offset = 0;
+            }
+
+            DynamicParameters parameters = new DynamicParameters();
+            parameters.Add("@search", paginationRequest.search);
+            parameters.Add("@offset", offset);
+            parameters.Add("@limit", paginationRequest.rowsPerPage);
+
+            parameters.Add("@sortcolumn", paginationRequest.sortBy);
+            parameters.Add("@order", paginationRequest.descending);
+
+            PaginationResponse<ContactPaginationModel> contactPaginationResult = new PaginationResponse<ContactPaginationModel>();
+            contactPaginationResult.items = dBProcedureRepository.PaginateContacts(parameters);
+            contactPaginationResult.total = contactPaginationResult.items != null && contactPaginationResult.items.Count() > 0 ? (int)contactPaginationResult.items.FirstOrDefault().Total : 0;
+            return contactPaginationResult;
         }
 
         [HttpPost]
