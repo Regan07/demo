@@ -42,19 +42,25 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             var obj = await _commonManipulations.GetSingle(x => x.Id != 0);
-            int number = 0;
-            if (obj != null)
+            if (obj == null) obj = new AutoGenerateNumber();
+            switch(module)
             {
-                switch(module)
-                {
-                    case "machinechecklistcontrolnumber":
-                        number = obj.MachineChecklistControlNumber != null ? obj.MachineChecklistControlNumber.Value : 0;
-                        break;
-                }
+                case "machinechecklistcontrolnumber":
+                    if (obj.MachineChecklistControlNumber == null) obj.MachineChecklistControlNumber = 0;
+                    obj.MachineChecklistControlNumber = obj.MachineChecklistControlNumber + 1;
+                    break;
             }
 
-            number++;
-            return number;
+            if (obj.Id > 0)
+            {
+                obj = await _commonManipulations.Update(obj);
+            }
+            else
+            {
+                obj = await _commonManipulations.Add(obj);
+            }
+
+            return obj.MachineChecklistControlNumber;
         }
     }
 }

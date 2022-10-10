@@ -104,6 +104,21 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     result.Next_Visit = Next_Visit;
                 }
+
+                // checklist is approved flag logics
+                IDBRepository<EquipmentChecklist> equipmentChecklistRepository = new DBRepository<EquipmentChecklist>(configuration, tenant.DBName);
+                var equipmentChecklists = await equipmentChecklistRepository.GetMultiple(x => x.Equipment_Id == result.Id && x.Is_Approved == true);
+                if (equipmentChecklists != null && equipmentChecklists.Count() > 0)
+                {
+                    var equipmentChecklistsTemplateIds = equipmentChecklists.Select(x => x.Checklist_Template_Id ?? 0).ToList().Distinct();
+                    IDBRepository<CheckList> checklistRepository = new DBRepository<CheckList>(configuration, tenant.DBName);
+                    var checklistObj = checklistRepository.GetSingle(x => equipmentChecklistsTemplateIds.Contains(x.Id) && x.IsMachineServiceChecklist == true);
+                    if (checklistObj != null)
+                    {
+                        result.IsApproved = true;
+                    }
+                }
+
             } else 
             {
                 result = new OpenApiEquipmentResponseModel();
