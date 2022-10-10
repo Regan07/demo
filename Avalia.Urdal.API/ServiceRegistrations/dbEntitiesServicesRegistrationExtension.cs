@@ -42,6 +42,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IDBRepository<InternalEquipment>, DBRepository<InternalEquipment>>();
             services.AddScoped<IPDOData<InternalEquipment>, PDOData<InternalEquipment>>();
 
+            services.AddScoped<IDBRepository<AutoGenerateNumber>, DBRepository<AutoGenerateNumber>>();
+            services.AddScoped<IPDOData<AutoGenerateNumber>, PDOData<AutoGenerateNumber>>();
+
             services.AddScoped<IDBRepository<InternalEquipmentChecklist>, DBRepository<InternalEquipmentChecklist>>();
             services.AddScoped<IPDOData<InternalEquipmentChecklist>, PDOData<InternalEquipmentChecklist>>();
 

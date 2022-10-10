@@ -1672,6 +1672,18 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the AutoGenerateNumber table.
+    /// </summary>
+    [Table("AutoGenerateNumber", Schema = "dbo")]
+    public partial class AutoGenerateNumber
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int? MachineChecklistControlNumber { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the SalesAccount table.
     /// </summary>
     [Table("SalesAccount", Schema = "dbo")]
