@@ -112,7 +112,7 @@ namespace Avalia.Urdal.API.Controllers
         {
 
             DynamicParameters parameters = new DynamicParameters();
-            parameters.Add("@barcode", null);
+            parameters.Add("@id", 0);
             var records = await dBProcedureRepository.GeEquipmentDetailView(parameters);
             // will later change this logic to proc
             if (ids != null && ids.ids != null && ids.ids.Count > 0)
