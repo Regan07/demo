@@ -293,7 +293,7 @@ namespace Avalia.Urdal.API.Controllers
                     checklist.Updated_By = checklistItem.Updated_By ?? 0;
                     checklist.Status = checklistItem.Status ?? 0;
                     checklist.SharePoint_Id = checklistItem.SharePoint_Id;
-                    checklist.Order_Id = checklistItem.Order_Id ?? 0;
+                    // checklist.Order_Id = checklistItem.Order_Id ?? 0;
                     checklist.IncludeFillAndDrain = checklistItem.IncludeFillAndDrain;
                     var userobj = users.FirstOrDefault(x => x.Id == checklistItem.Updated_By);
                     if (userobj != null)
