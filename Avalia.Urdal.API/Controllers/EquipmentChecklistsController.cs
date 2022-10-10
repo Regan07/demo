@@ -315,9 +315,10 @@ namespace Avalia.Urdal.API.Controllers
             if (obj != null)
             {
                 var checklistObj = checklistSaveModel.Checklist;
-                if (checklistObj != null && checklistObj.Status != null)
+                if (checklistObj != null)
                 {
-                    obj.Status = checklistObj.Status;
+                    if (checklistObj.Status != null) obj.Status = checklistObj.Status;
+                    obj.Is_Approved = checklistObj.Is_Approved;
                 }
                 obj.Updated_On = DateTime.Now;
                 var userId = authServices.GetUserId();
