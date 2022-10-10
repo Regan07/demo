@@ -7,6 +7,7 @@ using Avalia.Urdal.DAL.Interfaces;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
+using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 
@@ -34,7 +35,7 @@ namespace Avalia.Urdal.API.Controllers
             var userObj = await _dBRepository.GetSingle(x => x.Password == token);
             if(userObj == null)
             {
-                return NotFound();
+                throw new Exception("Link Expired!");
             }
 
             return userObj;
