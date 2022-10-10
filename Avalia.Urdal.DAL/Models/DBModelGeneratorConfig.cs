@@ -711,6 +711,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool HasEquipmentRentals { get; set; }
         public virtual string Certification_Logo { get; set; }
         public virtual string Membership_Logo { get; set; }
+        public virtual int? Invoice_Pdf_Template_File_Id { get; set; }
     }
 
     /// <summary>

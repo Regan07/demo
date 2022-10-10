@@ -115,7 +115,7 @@ namespace Avalia.Urdal.API.Controllers
                     var checklistObj = checklistRepository.GetSingle(x => equipmentChecklistsTemplateIds.Contains(x.Id) && x.IsMachineServiceChecklist == true);
                     if (checklistObj != null)
                     {
-                        result.IsApproved = true;
+                        result.Is_Approved = true;
                     }
                 }
 

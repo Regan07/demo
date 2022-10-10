@@ -1,0 +1,3 @@
+﻿Alter table SystemConfiguration
+Add
+	Invoice_Pdf_Template_File_Id int;
