@@ -74,6 +74,14 @@ namespace Avalia.Urdal.API.Controllers
             return results.ToList();
         }
 
+        [HttpGet]
+        [Route("get_next_number/{type}")]
+        public async Task<ActionResult<long>> GetNextNumber(int type)
+        {
+            return await getNextEventNumber(type);
+        }
+
+
         [HttpGet("{id}")]
         public async Task<ActionResult<Event>> Get(int id)
         {
@@ -253,6 +261,9 @@ namespace Avalia.Urdal.API.Controllers
         {
             try
             {
+                //set auto-incre number
+                obj.AutoNumber = await getNextEventNumber((int)obj.Type);
+
                 var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
                 //sync to sharepoint
                 obj = await sharePointFolderServices.SyncEventsFolder(obj);
@@ -436,6 +447,20 @@ namespace Avalia.Urdal.API.Controllers
             {
                 return NotFound();
             }
+        }
+
+        private async Task<long> getNextEventNumber(int type)
+        {
+            var allRecordsWithType = await _dBRepository.GetMultiple(x => x.Type != null && x.Type == type && x.AutoNumber != null);
+            long nextNumber = 1;
+
+            if (allRecordsWithType != null && allRecordsWithType.Count() > 0)
+            {
+                var lastNumber = allRecordsWithType.Max(x => x.AutoNumber ?? 0);
+                nextNumber = lastNumber + 1;
+            }
+
+            return nextNumber;
         }
     }
 }

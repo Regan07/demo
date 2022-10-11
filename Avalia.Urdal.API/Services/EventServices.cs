@@ -166,7 +166,7 @@ namespace Avalia.Urdal.API.Services
                     row++;
                     worksheet.Cells[$"A{row}"].Value = item.Title;
                     worksheet.Cells[$"B{row}"].Value = item.Type != null ? item.Type == 1 ? "Deviation" : item.Type == 2 ? "Change Request" : "Hse" : "";
-                    worksheet.Cells[$"C{row}"].Value = item.Number;
+                    worksheet.Cells[$"C{row}"].Value = item.AutoNumber;
                     worksheet.Cells[$"D{row}"].Value = eventLocations.FirstOrDefault(x => x.Id == item.LocationId)?.Name;
                     worksheet.Cells[$"E{row}"].Value = eventCategories.FirstOrDefault(x => x.Id == item.CategoryId)?.Name;
                     worksheet.Cells[$"F{row}"].Value = item.EstCost != null ? CommonHelper.FormatNumberToNorwegianFormat((double)Math.Round((decimal)item.EstCost, 2)) : string.Empty;
