@@ -46,8 +46,8 @@ namespace Avalia.Urdal.API.Controllers
             if (!string.IsNullOrEmpty(model.Barcode))
             {
                 IDBRepository<Equipment> equipmentRepository = new DBRepository<Equipment>(configuration, tenant.DBName);
-                var equipment = await equipmentRepository.GetSingle(x => (x.Barcode != null && x.Barcode.ToLower().Contains(model.Barcode)));
-                if (equipment == null) equipment = await equipmentRepository.GetSingle(x => (x.Serial_Number != null && x.Serial_Number.ToLower().Contains(model.Barcode)));
+                var equipment = await equipmentRepository.GetSingle(x => (x.Barcode != null && x.Barcode.ToLower() == model.Barcode.ToLower()));
+                if (equipment == null) equipment = await equipmentRepository.GetSingle(x => (x.Serial_Number != null && x.Serial_Number.ToLower() == model.Barcode.ToLower()));
 
                 if (equipment != null)
                 {
