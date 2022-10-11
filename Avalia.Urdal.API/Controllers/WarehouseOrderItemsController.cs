@@ -276,6 +276,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices]IDBRepository<ProductUnit> productUnitsRepo,
             [FromServices]IDBRepository<UnitMatrix> unitMatrixRepo,
             [FromServices]IDBRepository<ProductSupplier> productSuppliersRepo,
+            [FromServices] IDBRepository<WarehouseLocation> locationsRepo,
             [FromServices]IDBRepository<CurrencyList> currencyListRepo,
             [FromServices]IDBRepository<Customer> customersRepository,
             int id)//Order Id
@@ -294,6 +295,8 @@ namespace Avalia.Urdal.API.Controllers
             var allUnitMatrices = await unitMatrixRepo.GetAll();
             var allCurrencies = await currencyListRepo.GetAll();
             var allProductSuppliers = await productSuppliersRepo.GetAll();
+            var receivedItems = await _receivedOrderManipulations.GetMultiple(x => orderItemIds.Contains(x.OrderItemId));
+            var allLocations = await locationsRepo.GetAll();
             foreach (var item in orderItems)
             {
                 WarehouseOrderItemViewModel orderItemsModel = new WarehouseOrderItemViewModel();
@@ -352,6 +355,48 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     orderItemsModel.OnStock = null;
                     // orderItemsModel.LocationId = null;
+                }
+
+                orderItemsModel.LocationsView = new List<LocationViewModel>();
+
+                List<LocationViewModel> locationsView = new List<LocationViewModel>();
+                var stockObj = allStocks.Where(x => x.ProductId == item.ProductId && x.WarehouseId == orderObj.WarehouseId).GroupBy(x => x.LocationId).ToList();
+                if (stockObj != null && stockObj.Count > 0)
+                {
+                    foreach (var stock in stockObj)
+                    {
+                        var stockLocationObj = stock.FirstOrDefault();
+                        LocationViewModel location = new LocationViewModel();
+                        location.StockQty = stock.Sum(x => x.OnStock);
+                        var locationObj = allLocations.FirstOrDefault(x => x.Id == stockLocationObj.LocationId);
+                        if (locationObj != null)
+                        {
+                            location.Name = locationObj.Name;
+                        }
+                        locationsView.Add(location);
+                    }
+                }
+                orderItemsModel.LocationsView = locationsView;
+
+                orderItemsModel.ReceivedLocations = new List<WarehouseItemsReceivedAt>();
+
+                List<WarehouseReceivedOrder> receivedOrders = new List<WarehouseReceivedOrder>();
+                receivedOrders = receivedItems.Where(x => x.OrderItemId == item.Id).OrderBy(x => x.ReceivedOn).ToList();
+                foreach (var receivedOrder in receivedOrders)
+                {
+
+                    var viewModel = new WarehouseItemsReceivedAt();
+                    viewModel.ReceivedQty = receivedOrder.ReceivedQty;
+                    viewModel.UnitQty = receivedOrder.UnitQty;
+                    viewModel.LocationId = receivedOrder.LocationId;
+
+                    viewModel.ReceivedQty = (float)((float)viewModel.ReceivedQty > 0 ? (float)viewModel.ReceivedQty / (viewModel.UnitQty != null ? viewModel.UnitQty : 1) : 0);
+                    var locationObj = allLocations.FirstOrDefault(x => x.Id == viewModel.LocationId);
+                    if (locationObj != null)
+                    {
+                        viewModel.LocationName = locationObj.Name;
+                    }
+                    orderItemsModel.ReceivedLocations.Add(viewModel);
                 }
 
                 orderItemsModels.Add(orderItemsModel);
