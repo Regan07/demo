@@ -336,13 +336,15 @@ namespace Avalia.Urdal.API.Services
                         orderDashboardResult.HoursData = new OrderDashboardHoursResult();
 
                         orderDashboardResult.HoursData.Total_Hours = 0;
+                        orderDashboardResult.HoursData.Total_Break_Hours = 0;
                         var orderHours = hours.Where(x => x.Order_Id == order.Id);
                         orderDashboardResult.HoursData.HourAdditionsResult = new List<OrderDashboardHourAdditionsResult>();
                         if (orderHours.Count() > 0)
                         {
                             foreach(var orderHour in orderHours)
                             {
-                                orderDashboardResult.HoursData.Total_Hours += orderHour.Amount ?? 0;
+                                orderDashboardResult.HoursData.Total_Hours += orderHour.To_Invoice ?? 0;
+                                orderDashboardResult.HoursData.Total_Break_Hours += orderHour.Break_Hr ?? 0;
                                 if (!string.IsNullOrEmpty(orderHour.HourAdditions))
                                 {
                                     try
