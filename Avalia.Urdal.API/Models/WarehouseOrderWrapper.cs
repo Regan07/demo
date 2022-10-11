@@ -23,6 +23,8 @@ namespace Avalia.Urdal.API.Models
         public float DiscountedPrice { get; set; }
         public float TotalPrice { get; set; }
         public string Currency { get; set; }
+        public List<WarehouseItemsReceivedAt> ReceivedLocations { get; set; }
+        public List<LocationViewModel> LocationsView { get; set; }
     }
 
     public class WarehouseOrderItemsModel : WarehouseOrderItem
@@ -49,6 +51,11 @@ namespace Avalia.Urdal.API.Models
         public List<WarehouseAdjustOrderViewModel> PickedOrders { get; set; }
         public WarehouseAdjustOrderViewModel AdjustOrder { get; set; }
     }
+    public class LocationViewModel
+    {
+        public string Name { get; set; }
+        public float StockQty { get; set; }
+    }
 
     public class WarehouseOrderItemsModelForPwa : WarehouseOrderItemsModel
     {
@@ -62,6 +69,13 @@ namespace Avalia.Urdal.API.Models
         public string LocationName { get; set; }
         public float? AvailableStockQty { get; set; }
      }
+    public class WarehouseItemsReceivedAt
+    {
+        public int LocationId { get; set; }
+        public string LocationName { get; set; }
+        public float ReceivedQty { get; set; }
+        public float? UnitQty { get; set; }
+    }
 
     public class WarehouseAdjustOrderViewModel : WarehouseAdjustOrder
     {
