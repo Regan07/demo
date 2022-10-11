@@ -146,6 +146,19 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
+        [Route("get_children_documents_from_all_layers/{id}")]
+        public async Task<ActionResult<List<SharePointDocument>>> GetDocumentsFromAllLayers(
+            string id)
+        {
+            if (string.IsNullOrEmpty(id) || id == "null")
+            {
+                return new List<SharePointDocument>();
+            }
+            
+            return await _sharePointGraphServices.GetDocumentsFromAllFolderLayers(id, new List<SharePointDocument>());
+        }
+
+        [HttpGet]
         [Route("get_all_folder_items/{id}")]
         public async Task<ActionResult<List<SharePointItem>>> GetAllFolderItems(string id)
         {

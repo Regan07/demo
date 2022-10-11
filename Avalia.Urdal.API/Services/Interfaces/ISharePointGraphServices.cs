@@ -15,6 +15,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<SharePointFolder> GetFolder(string id);
         Task<List<SharePointFolder>> GetRootFolders();
         Task<List<SharePointFolder>> GetChildrenFolders(string id);
+        Task<List<SharePointDocument>> GetDocumentsFromAllFolderLayers(string parentId, List<SharePointDocument> sharePointDocuments);
         Task<SharePointMultiFolderItems> GetMultiFoldersItems(string id, List<string> childrenIds);
         Task<SharePointFolder> CreateFolder(string parent_id, string name);
         Task CopyFolder(string sourceFolderId, string destFolderId);
