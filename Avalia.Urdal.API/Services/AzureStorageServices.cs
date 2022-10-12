@@ -109,7 +109,10 @@ namespace Avalia.Urdal.API.Services
                 path = string.Empty;
             }
 
-            folderName = getSafeName(folderName);
+            if (!string.IsNullOrEmpty(folderName))
+            {
+                folderName = getSafeName(folderName);
+            }
 
             ShareDirectoryClient shareDirectoryClient = new ShareDirectoryClient(setting.ConnectionString, setting.ShareName, path);
             await shareDirectoryClient.CreateIfNotExistsAsync();
@@ -142,7 +145,10 @@ namespace Avalia.Urdal.API.Services
                 path = string.Empty;
             }
 
-            newFolderName = getSafeName(newFolderName);
+            if (!string.IsNullOrEmpty(newFolderName))
+            {
+                newFolderName = getSafeName(newFolderName);
+            }
 
             ShareDirectoryClient shareDirectoryClient = new ShareDirectoryClient(setting.ConnectionString, setting.ShareName, path);
             await shareDirectoryClient.CreateIfNotExistsAsync();
@@ -236,22 +242,26 @@ namespace Avalia.Urdal.API.Services
 
         private string getSafeName(string name)
         {
-            string invalidChars = new string(Path.GetInvalidFileNameChars()) + new string(Path.GetInvalidPathChars());
-            foreach (char c in invalidChars)
+            if(!string.IsNullOrEmpty(name))
             {
-                name = name.Replace(c.ToString(), "_");
-            }
-            char[] defInvalidChars = new char[] { '~', '#', '%', '&', '*', '{', '}', '\\', ':', '<', '>', '?', '+', '/', '|', '“' };
-            foreach (char c in defInvalidChars)
-            {
-                name = name.Replace(c.ToString(), "_");
-            }
-            while (new List<string> { ".", "/", "*", "|", ":" }.Contains(name.Last().ToString()))
-            {
-                name = name.Remove(name.Length - 1);
-            }
+                string invalidChars = new string(Path.GetInvalidFileNameChars()) + new string(Path.GetInvalidPathChars());
+                foreach (char c in invalidChars)
+                {
+                    name = name.Replace(c.ToString(), "_");
+                }
+                char[] defInvalidChars = new char[] { '~', '#', '%', '&', '*', '{', '}', '\\', ':', '<', '>', '?', '+', '/', '|', '“' };
+                foreach (char c in defInvalidChars)
+                {
+                    name = name.Replace(c.ToString(), "_");
+                }
+                while (new List<string> { ".", "/", "*", "|", ":" }.Contains(name.Last().ToString()))
+                {
+                    name = name.Remove(name.Length - 1);
+                }
 
-            name = name.Trim(); // if whitespaces exists on folder name end, throws error.
+                name = name.Trim(); // if whitespaces exists on folder name end, throws error.
+
+            }
 
             return name;
         }
