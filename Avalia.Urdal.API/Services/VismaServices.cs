@@ -169,11 +169,11 @@ namespace Avalia.Urdal.API.Services
 
             //upload to ftp
             //upload the csv
-           await Task.Run(() => UploadToFtp(vismaConfig, ediPath, null));
+            //await Task.Run(() => UploadToFtp(vismaConfig, ediPath, null));
             //upload the note file
             if(File.Exists(noteFilePath))
             {
-                await Task.Run(() => UploadToFtp(vismaConfig, noteFilePath, "Memo"));
+             //   await Task.Run(() => UploadToFtp(vismaConfig, noteFilePath, "Memo"));
             }
 
             invoice.Exported_For_Visma = true;
