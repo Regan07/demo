@@ -1,5 +1,4 @@
-﻿
-INSERT INTO [dbo].[WebPage]
+﻿INSERT INTO [dbo].[WebPage]
            ([Name_EN]
            ,[Name_NO]
            ,[IsEnabled]
@@ -13,7 +12,7 @@ INSERT INTO [dbo].[WebPage]
            ,[Is_Setting_Page])
      VALUES
            ('Contacts'
-           ,'Kontaker'
+           ,'Kontakter'
            ,1
            ,'/contacts'
            ,'contacts'

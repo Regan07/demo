@@ -634,6 +634,27 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the VismaConfiguration table.
+    /// </summary>
+    [Table("VismaConfiguration", Schema = "dbo")]
+    public partial class VismaConfiguration
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Department { get; set; }
+        public virtual string Label { get; set; }
+        public virtual string ContractType { get; set; }
+        public virtual string OrderType { get; set; }
+        public virtual string RentalNo { get; set; }
+        public virtual string AccountSet { get; set; }
+        public virtual string Username { get; set; }
+        public virtual string Password { get; set; }
+        public virtual string Address { get; set; }
+        public virtual bool? Is_Sftp { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the CCSheet table.
     /// </summary>
     [Table("CCSheet", Schema = "dbo")]
@@ -2299,6 +2320,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string ProjectData { get; set; }
         public virtual int UniMicro_Id { get; set; }
         public virtual string Fiken_Id { get; set; }
+        public virtual bool? Exported_For_Visma { get; set; }
     }
 
     /// <summary>
