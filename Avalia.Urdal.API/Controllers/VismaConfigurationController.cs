@@ -23,9 +23,14 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
-        public async Task<IEnumerable<VismaConfiguration>> Get()
+        public async Task<VismaConfiguration> Get()
         {
-            return await _commonManipulations.GetAll();
+            var obj = await _commonManipulations.GetSingle(x => x.Id != 0);
+            if (obj == null)
+            {
+                obj = new VismaConfiguration();
+            }
+            return obj;
         }
 
         [HttpGet("{id}")]
