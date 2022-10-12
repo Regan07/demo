@@ -18,6 +18,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IPowerOfficeServices _powerOfficeServices;
         private readonly IUniMicroServices _uniMicroServices;
         private readonly IFikenServices _fikenServices;
+        private readonly IVismaServices _vismaServices;
 
         private readonly IDBRepository<EnabledIntegration> _enabledIntegrationsRepository;
         private readonly IDBRepository<Customer> _customersRepository;
@@ -35,6 +36,7 @@ namespace Avalia.Urdal.API.Services
             IPowerOfficeServices powerOfficeServices,
             IUniMicroServices uniMicroServices,
             IFikenServices fikenServices,
+            IVismaServices vismaServices,
             IDBRepository<EnabledIntegration> enabledIntegrationsRepository,
             IDBRepository<Customer> customersRepository,
             IDBRepository<Product> productsRepository,
@@ -54,6 +56,7 @@ namespace Avalia.Urdal.API.Services
             _powerOfficeServices = powerOfficeServices;
             _uniMicroServices = uniMicroServices;
             _fikenServices = fikenServices;
+            _vismaServices = vismaServices;
 
             _customersRepository = customersRepository;
             _productsRepository = productsRepository;
@@ -820,6 +823,14 @@ namespace Avalia.Urdal.API.Services
                         invoice.Fiken_Id = invoiceId;
                         await _invoicesRepository.Update(invoice);
                     }
+                }
+            }
+
+            if(_enabledIntegrations.Contains(Integrations.VISMA))
+            {
+                if (invoice.Status == Constants.INVOICE_STATUS_COMPLETED)
+                {
+                    invoice = await _vismaServices.Export(invoice);
                 }
             }
             return invoice;
