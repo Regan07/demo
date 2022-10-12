@@ -99,6 +99,7 @@ namespace Avalia.Urdal.API.Models
         public static int INVOICE_COMPLETION_TYPE_SAVE_AND_EHF = 3;
         public static int INVOICE_COMPLETION_TYPE_SAVE_AND_SEND = 4;
         public static int INVOICE_COMPLETION_TYPE_REMINDER_SENT = 5;
+        public static int INVOICE_COMPLETION_TYPE_SAVE_AND_EXPORT_TO_VISMA = 6;
 
         public const int CUSTOMER_ORDER_STATE_TO_BE_ASSIGNED = 1;
         public const int CUSTOMER_ORDER_STATE_ONGOING = 2;
