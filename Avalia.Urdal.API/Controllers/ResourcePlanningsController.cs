@@ -180,11 +180,11 @@ namespace Avalia.Urdal.API.Controllers
 
             var allOrderTypes = await _orderTypesRepository.GetAll();
             var validOrderTypeIdsForRC = allOrderTypes.Where(x => x.ExcludeFromResourceCalendar == false).Select(x => x.Id).ToList();
-            var allOrders = await _ordersRepository.GetMultiple(x => (x.StartDate != null || x.EndDate != null) && validOrderTypeIdsForRC.Contains(x.Type_Id ?? 0));
+            var allOrders = await _ordersRepository.GetMultiple(x => validOrderTypeIdsForRC.Contains(x.Type_Id ?? 0)); // x.StartDate != null || x.EndDate != null) && 
 
             // var allOrders = _ordersRepository.GetMultiple(x => x.StartDate != null || x.EndDate != null);
             var unAssignedOrders = allOrders.Where(x => x.Status == Constants.CUSTOMER_ORDER_STATE_TO_BE_ASSIGNED).ToList();
-            List<Order> selectedOrders = new List<Order>();
+            /*List<Order> selectedOrders = new List<Order>();
             var ordersWithStartAndEndDates = unAssignedOrders.Where(x => x.StartDate != null && x.EndDate != null).ToList();
 
 
@@ -224,8 +224,8 @@ namespace Avalia.Urdal.API.Controllers
                     addedOrderIds = selectedOrders.Select(x => x.Id).ToList();
                 }
             }
-            selectedOrders = selectedOrders.Distinct().ToList();
-            return selectedOrders;
+            selectedOrders = selectedOrders.Distinct().ToList();*/
+            return unAssignedOrders;
         }
 
         private List<ResourcePlanningViewModel> constructUnAssignedOrders(ResourcePlanningFilter filter, List<Order> unassignedOrders, List<OrderType> allOrderTyes)
