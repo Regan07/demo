@@ -26,6 +26,8 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<User> _usersRepository;
         private readonly IDBRepository<OrderEquipment> _orderEquipmentsRepository;
         private readonly IDBRepository<Invoice> _invoicesRepository;
+        private readonly IDBRepository<InvoiceActivity> _invoiceActivitiesRepository;
+        private readonly IAuthServices _authServices;
 
         public VismaServices(IDBRepository<InvoiceItem> invoiceItemsRepository,
             IDBRepository<Order> ordersRepository,
@@ -33,7 +35,9 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Equipment> equipmentsRepository,
             IDBRepository<User> usersRepository,
             IDBRepository<OrderEquipment> orderEquipmentsRepository,
-            IDBRepository<Invoice> invoicesRepository)
+            IDBRepository<Invoice> invoicesRepository,
+            IDBRepository<InvoiceActivity> invoiceActivitiesRepository,
+            IAuthServices authServices)
         {
             _invoiceItemsRepository = invoiceItemsRepository;
             _ordersRepository = ordersRepository;
@@ -42,6 +46,8 @@ namespace Avalia.Urdal.API.Services
             _usersRepository = usersRepository;
             _orderEquipmentsRepository = orderEquipmentsRepository;
             _invoicesRepository = invoicesRepository;
+            _invoiceActivitiesRepository = invoiceActivitiesRepository;
+            _authServices = authServices;
         }
 
         public async Task<Invoice> Export(Invoice invoice)
@@ -178,6 +184,18 @@ namespace Avalia.Urdal.API.Services
 
             invoice.Exported_For_Visma = true;
             await _invoicesRepository.Update(invoice);
+
+
+            //add invoice activity
+            InvoiceActivity invoiceActivity = new InvoiceActivity();
+            invoiceActivity.Date_On = DateTime.Now;
+            invoiceActivity.Invoice_Id = invoice.Id;
+            invoiceActivity.Subject = $"Faktura {invoice.Number}";
+            invoiceActivity.Type = Constants.INVOICE_COMPLETION_TYPE_SAVE_AND_EXPORT_TO_VISMA;
+            invoiceActivity.UserId = _authServices.GetUserId();
+            invoiceActivity.Recepient = "Eksportert til Visma";
+
+            await _invoiceActivitiesRepository.Add(invoiceActivity);
 
             return invoice;
         }
