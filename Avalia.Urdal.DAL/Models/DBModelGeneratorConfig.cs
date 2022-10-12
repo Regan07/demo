@@ -2863,6 +2863,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Title { get; set; }
         public virtual string Status { get; set; }
         public virtual string Content { get; set; }
+        public virtual string Icon { get; set; }
     }
 
     /// <summary>

@@ -10,6 +10,7 @@ using Azure.Storage.Files.Shares.Models;
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Services
@@ -108,6 +109,10 @@ namespace Avalia.Urdal.API.Services
                 path = string.Empty;
             }
 
+            if (!string.IsNullOrEmpty(folderName))
+            {
+                folderName = getSafeName(folderName);
+            }
 
             ShareDirectoryClient shareDirectoryClient = new ShareDirectoryClient(setting.ConnectionString, setting.ShareName, path);
             await shareDirectoryClient.CreateIfNotExistsAsync();
@@ -138,6 +143,11 @@ namespace Avalia.Urdal.API.Services
             if (string.IsNullOrEmpty(path))
             {
                 path = string.Empty;
+            }
+
+            if (!string.IsNullOrEmpty(newFolderName))
+            {
+                newFolderName = getSafeName(newFolderName);
             }
 
             ShareDirectoryClient shareDirectoryClient = new ShareDirectoryClient(setting.ConnectionString, setting.ShareName, path);
@@ -230,5 +240,30 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
+        private string getSafeName(string name)
+        {
+            if(!string.IsNullOrEmpty(name))
+            {
+                string invalidChars = new string(Path.GetInvalidFileNameChars()) + new string(Path.GetInvalidPathChars());
+                foreach (char c in invalidChars)
+                {
+                    name = name.Replace(c.ToString(), "_");
+                }
+                char[] defInvalidChars = new char[] { '~', '#', '%', '&', '*', '{', '}', '\\', ':', '<', '>', '?', '+', '/', '|', '“' };
+                foreach (char c in defInvalidChars)
+                {
+                    name = name.Replace(c.ToString(), "_");
+                }
+                while (new List<string> { ".", "/", "*", "|", ":" }.Contains(name.Last().ToString()))
+                {
+                    name = name.Remove(name.Length - 1);
+                }
+
+                name = name.Trim(); // if whitespaces exists on folder name end, throws error.
+
+            }
+
+            return name;
+        }
     }
 }
