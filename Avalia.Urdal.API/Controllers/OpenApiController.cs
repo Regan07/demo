@@ -134,7 +134,11 @@ namespace Avalia.Urdal.API.Controllers
 
             IDBRepository<SystemConfiguration> systemConfigRepo = new DBRepository<SystemConfiguration>(configuration, tenant.DBName);
             var systemConfig = await systemConfigRepo.GetSingle(x => x.Id != 0);
-            if (systemConfig != null) result.Domain_Logo = systemConfig.Logo;
+            if (systemConfig != null)
+            {
+                result.Domain_Logo = systemConfig.Logo;
+                result.Equipment_As_Machine = systemConfig.Equipment_As_Machine;
+            }
 
             return result;
         }
