@@ -1167,6 +1167,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? Our_Reference { get; set; }
         public virtual int? Project_Id { get; set; }
         public virtual string AzureSharePath { get; set; }
+        public virtual string StandardOrderText { get; set; }
+        public virtual string StandardDeliveryTerms { get; set; }
     }
 
     /// <summary>
@@ -2654,6 +2656,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual float? BalanceCost { get; set; }
         public virtual float? BalanceSale { get; set; }
         public virtual string BalanceComment { get; set; }
+        public virtual string StandardOrderText { get; set; }
+        public virtual string StandardDeliveryTerms { get; set; }
     }
 
     /// <summary>
