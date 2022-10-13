@@ -1,0 +1,1 @@
+﻿Update WebPage Set Name_NO = 'Wikis', Name_EN = 'Wikis' where Path = '/wiki_pages'
