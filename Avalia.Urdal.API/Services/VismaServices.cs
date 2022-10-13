@@ -28,6 +28,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Invoice> _invoicesRepository;
         private readonly IDBRepository<InvoiceActivity> _invoiceActivitiesRepository;
         private readonly IAuthServices _authServices;
+        private readonly ILoggerManager _logger;
 
         public VismaServices(IDBRepository<InvoiceItem> invoiceItemsRepository,
             IDBRepository<Order> ordersRepository,
@@ -37,7 +38,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<OrderEquipment> orderEquipmentsRepository,
             IDBRepository<Invoice> invoicesRepository,
             IDBRepository<InvoiceActivity> invoiceActivitiesRepository,
-            IAuthServices authServices)
+            IAuthServices authServices,
+            ILoggerManager logger)
         {
             _invoiceItemsRepository = invoiceItemsRepository;
             _ordersRepository = ordersRepository;
@@ -48,6 +50,7 @@ namespace Avalia.Urdal.API.Services
             _invoicesRepository = invoicesRepository;
             _invoiceActivitiesRepository = invoiceActivitiesRepository;
             _authServices = authServices;
+            _logger = logger;
         }
 
         public async Task<Invoice> Export(Invoice invoice)
@@ -160,7 +163,7 @@ namespace Avalia.Urdal.API.Services
                 {
                     line.Column_13 = item.Discount.Value.ToString();
                 }
-                line.Column_72 = vismaConfig.AccountSet;//default
+                line.Column_72 = vismaConfig.AccountSetForLine;//default
 
                 vismaExportLines.Add(line);
             }
@@ -175,11 +178,11 @@ namespace Avalia.Urdal.API.Services
 
             //upload to ftp
             //upload the csv
-            //await Task.Run(() => UploadToFtp(vismaConfig, ediPath, null));
+            await Task.Run(() => UploadToFtp(vismaConfig, ediPath, null));
             //upload the note file
             if(File.Exists(noteFilePath))
             {
-             //   await Task.Run(() => UploadToFtp(vismaConfig, noteFilePath, "Memo"));
+                await Task.Run(() => UploadToFtp(vismaConfig, noteFilePath, "Memo"));
             }
 
             invoice.Exported_For_Visma = true;
@@ -202,37 +205,88 @@ namespace Avalia.Urdal.API.Services
 
         private bool UploadToFtp(VismaConfiguration vismaConfig, string filePath, string folderPath)
         {
-
-            string fileNameWithPath = Path.GetFileName(filePath);
-            if(!string.IsNullOrEmpty(folderPath))
+            try
             {
-                fileNameWithPath = Path.Combine(folderPath, Path.GetFileName(filePath));
-            }
-            if (vismaConfig.Is_Sftp != null && (bool)vismaConfig.Is_Sftp)
-            {
-                using (SftpClient sftp = new SftpClient(vismaConfig.Address, vismaConfig.Username, vismaConfig.Password))
+                string fileNameWithPath = Path.GetFileName(filePath);
+                if (!string.IsNullOrEmpty(folderPath))
                 {
-                    sftp.Connect();
-                    using (FileStream filestream = File.OpenRead(filePath))
-                    {
-                        sftp.UploadFile(filestream, fileNameWithPath);
-                        sftp.Disconnect();
-                    }
+                    //make sure directory
+                    fileNameWithPath = Path.Combine(folderPath, Path.GetFileName(filePath));
                 }
-                return true;
-            }
-            else
-            {
-                using (var client = new WebClient())
+                if (vismaConfig.Is_Sftp != null && (bool)vismaConfig.Is_Sftp)
                 {
-                    client.Credentials = new NetworkCredential(vismaConfig.Username, vismaConfig.Password);
-                    client.BaseAddress = vismaConfig.Address;
-                    client.UploadFile(fileNameWithPath, WebRequestMethods.Ftp.UploadFile, filePath); //since the baseaddress
+                    using (SftpClient sftp = new SftpClient(vismaConfig.Address, vismaConfig.Username, vismaConfig.Password))
+                    {
+                        sftp.Connect();
+
+                        //make sure directory
+                        if (!string.IsNullOrEmpty(folderPath))
+                        {
+                            try
+                            {
+                                sftp.CreateDirectory(folderPath);
+                            }
+                            catch (Exception ex)
+                            {
+
+                            }
+                        }
+
+                        using (FileStream filestream = File.OpenRead(filePath))
+                        {
+                            sftp.UploadFile(filestream, fileNameWithPath);
+                            sftp.Disconnect();
+                        }
+                    }
                     return true;
                 }
+                else
+                {
+                    try
+                    {
+                        if (!string.IsNullOrEmpty(folderPath))
+                        {
+                            string url = vismaConfig.Address;
+                            if (url.EndsWith("/"))
+                            {
+                                url = url + folderPath;
+                            }
+                            else
+                            {
+                                url = url + "/" + folderPath;
+                            }
+                            FtpWebRequest requestDir = (FtpWebRequest)FtpWebRequest.Create(new Uri(url));
+                            requestDir.Method = WebRequestMethods.Ftp.MakeDirectory;
+                            requestDir.Credentials = new NetworkCredential(vismaConfig.Username, vismaConfig.Password);
+                            requestDir.UsePassive = true;
+                            requestDir.UseBinary = true;
+                            requestDir.KeepAlive = false;
+                            FtpWebResponse response = (FtpWebResponse)requestDir.GetResponse();
+                            Stream ftpStream = response.GetResponseStream();
+
+                            ftpStream.Close();
+                            response.Close();
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+
+                    }
+
+                    using (var client = new WebClient())
+                    {
+                        client.Credentials = new NetworkCredential(vismaConfig.Username, vismaConfig.Password);
+                        client.BaseAddress = vismaConfig.Address;
+                        client.UploadFile(fileNameWithPath, WebRequestMethods.Ftp.UploadFile, filePath); //since the baseaddress
+                        return true;
+                    }
+                }
+            }
+            catch(Exception ex)
+            {
+                _logger.LogError(ex.ToString());
+                throw ex;
             }
         }
-
-
     }
 }

@@ -50,14 +50,22 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         public async Task<ActionResult<VismaConfiguration>> Post(VismaConfiguration obj)
         {
-            var newObj = await _commonManipulations.Add(obj);
-            return newObj;
+            var existingObj = await _commonManipulations.GetSingle(x => x.Id != 0);
+            if(existingObj == null)
+            {
+                return await _commonManipulations.Add(obj);
+            }
+            else
+            {
+                obj.Id = existingObj.Id;
+                return await _commonManipulations.Update(obj);
+            }
         }
 
         [HttpPut("{id}")]
         public async Task<ActionResult<VismaConfiguration>> Put(int id, [FromBody] Dictionary<string, object> parameters)
         {
-            var obj = await _commonManipulations.GetById(id);
+            var obj = await _commonManipulations.GetSingle(x =>x.Id != 0);
             if (obj != null)
             {
                 var newObj = await _commonManipulations.Update(obj, parameters);
