@@ -2894,6 +2894,20 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Icon { get; set; }
     }
 
+
+    /// <summary>
+    /// A class which represents the DuettConfiguration table.
+    /// </summary>
+    [Table("DuettConfiguration", Schema = "dbo")]
+    public partial class DuettConfiguration
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string IntegrationKey { get; set; }
+        public virtual string ClientKey { get; set; }
+    }
+
     /// <summary>
     /// A class which represents the EventNotificationSetting table.
     /// </summary>
