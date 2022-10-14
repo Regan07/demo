@@ -475,6 +475,8 @@ namespace Avalia.Urdal.API.Services
                         break;
                 }
 
+                if (url == "companies") return await response.Content.ReadAsStringAsync();
+
                 if (response.Headers != null && response.Headers.Contains("Location"))
                 {
                     var value = response.Headers.FirstOrDefault(x => x.Key == "Location").Value.FirstOrDefault();
@@ -483,8 +485,9 @@ namespace Avalia.Urdal.API.Services
                         return value;
                     }
                 }
-                return await response.Content.ReadAsStringAsync();
-                // throw new Exception(error);
+
+                var error = await response.Content.ReadAsStringAsync();
+                throw new Exception(error);
             }
             catch (WebException ex)
             {
