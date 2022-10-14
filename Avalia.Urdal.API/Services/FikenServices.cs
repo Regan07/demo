@@ -450,7 +450,9 @@ namespace Avalia.Urdal.API.Services
                 string accessToken = faikenCofigObj.AccessToken;
                 HttpClient httpClient = new HttpClient();
                 httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", $"{accessToken}");
-                string baseUrl = string.Format(_fikenAPIConfiguration.ApiUrl, faikenCofigObj.Slug) ;
+                string baseUrl = _fikenAPIConfiguration.ApiUrl;
+                if (url != "companies") baseUrl += $"companies/{faikenCofigObj.Slug}/";
+                
                 HttpResponseMessage response = new HttpResponseMessage();
                 var uri = new Uri(baseUrl + url);
 
@@ -481,8 +483,8 @@ namespace Avalia.Urdal.API.Services
                         return value;
                     }
                 }
-                string error = await response.Content.ReadAsStringAsync();
-                throw new Exception(error);
+                return await response.Content.ReadAsStringAsync();
+                // throw new Exception(error);
             }
             catch (WebException ex)
             {
