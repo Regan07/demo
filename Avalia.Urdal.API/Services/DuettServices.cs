@@ -5,9 +5,9 @@ using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Services
 {
-    public class DuettServices : IDuettServices
+    /*public class DuettServices : IDuettServices
     {
-       /* public async Task<DuettCustomerModel> SyncCustomer(Customer customer)
+       *//* public async Task<DuettCustomerModel> SyncCustomer(Customer customer)
         {
             string url = "/customer";
             string response = string.Empty;
@@ -32,6 +32,6 @@ namespace Avalia.Urdal.API.Services
             duettCustomerModel.Address.Address3 = customer.Address;
             duettCustomerModel.Address.ZipCodeKey = customer.PostCode;
 
-        }*/
-    }
+        }*//*
+    }*/
 }
