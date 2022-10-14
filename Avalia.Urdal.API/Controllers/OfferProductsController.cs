@@ -152,7 +152,6 @@ namespace Avalia.Urdal.API.Controllers
         [Route("bulk_save/{id}")]
         public async Task<ActionResult<bool>> BulkUpdate(
             [FromServices] IOfferOrderOverviewService orderOverviewServices,
-            [FromServices] ISharePointGraphServices sharePointGraphServices,
             int id, [FromBody] List<OfferProduct> list)
         {
             string storagePath = Path.Combine(_configuration["FilesStorageLocation"], "Offer_Product_Attachments");

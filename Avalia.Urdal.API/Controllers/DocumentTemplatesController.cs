@@ -29,15 +29,18 @@ namespace Avalia.Urdal.API.Controllers
     {
         private readonly IDBRepository<DocumentTemplate> _dBRepository;
         private readonly IDBRepository<SharePointSetting> _sharePointSettingRepo;
-        private readonly ISharePointGraphServices _sharePointGraphServices;
+        private readonly IDocumentManagementServices _documentManagementServices;
+        private readonly IModuleFolderServices _moduleFolderServices;
 
         public DocumentTemplatesController(IDBRepository<DocumentTemplate> dBRepository,
             IDBRepository<SharePointSetting> sharePointSettingRepo,
-            ISharePointGraphServices sharePointGraphServices)
+            IDocumentManagementServices documentManagementServices,
+            IModuleFolderServices moduleFolderServices)
         {
             _dBRepository = dBRepository;
             _sharePointSettingRepo = sharePointSettingRepo;
-            _sharePointGraphServices = sharePointGraphServices;
+            _documentManagementServices = documentManagementServices;
+            _moduleFolderServices = moduleFolderServices;
         }
 
         [HttpGet]
@@ -112,15 +115,15 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         await file.CopyToAsync(stream);
                     }
-                    int userId = autheServices.GetUserId();
-                    string sharePointId = await getSharePointId(userId);
-                    var spDoc = await _sharePointGraphServices.UploadFile(sharePointId, new List<string> { fullPath }, new Dictionary<string, object>());
-                    if (spDoc != null && spDoc.Count > 0)
+                    string sharePointIdOrPath = await _moduleFolderServices.SyncDocumentTemplateFolder();
+                    var spDoc = await _documentManagementServices.UploadFile(sharePointIdOrPath, fullPath, new Dictionary<string, object>());
+                    if (spDoc != null)
                     {
-                        obj.SharePoint_Id = spDoc[0].Id;
+                        obj.SharePoint_Id = spDoc.SharePointId;
                         obj.Module = module_id;
                         obj.Name = name;
-                        obj.SharePoint_Link = spDoc[0].WebUrl;
+                        obj.SharePoint_Link = ""; // spDoc[0].WebUrl;
+                        obj.AzureSharePath = spDoc.AzurePath;
                         var newObj = await _dBRepository.Add(obj);
                         return newObj;
                     }
@@ -186,55 +189,55 @@ namespace Avalia.Urdal.API.Controllers
         {
             TemplateVariablesView templateVariablesView = new TemplateVariablesView();
             int userId = authServices.GetUserId();
-            templateVariablesView.SharePointFields = await _sharePointGraphServices.GetAllFields();
+            templateVariablesView.SharePointFields = await _documentManagementServices.GetAllFields();
 
             var placeHoldersPath = Path.Combine(hostingEnvironment.WebRootPath, "DocumentTemplatePlaceholders");
             string moduleName = string.Empty;
-            if (module == 1)//Orders
+            if (module == (int)ModuleIdConstants.ORDER)//Orders
             {
                 moduleName = nameof(Order);
             }
-            else if(module == 2)//Customer
+            else if(module == (int)ModuleIdConstants.CUSTOMER)//Customer
             {
                 moduleName = nameof(Customer);
             }
-            else if(module == 3)//Equipment
+            else if(module == (int)ModuleIdConstants.EQUIPMENT)//Equipment
             {
                 moduleName = nameof(Equipment);
             }
-            else if (module == 4)//Offer
+            else if (module == (int)ModuleIdConstants.OFFER)//Offer
             {
                 moduleName = nameof(Offer);
             }
-            else if (module == 5)//Project
+            else if (module == (int)ModuleIdConstants.PROJECT)//Project
             {
                 moduleName = nameof(Project);
             }
-            else if (module == 6)//Employee
+            else if (module == (int)ModuleIdConstants.EMPLOYEE)//Employee
             {
                 moduleName = nameof(DAL.Models.User);
             }
-            else if (module == 7)//Building
+            else if (module == (int)ModuleIdConstants.BUILDING)//Building
             {
                 moduleName = nameof(Building);
             }
-            else if (module == 8)//Event
+            else if (module == (int)ModuleIdConstants.EVENT)//Event
             {
                 moduleName = nameof(Event);
             }
-            else if (module == 9)//ChemicalList
+            else if (module == (int)ModuleIdConstants.CHEMICALLIST)//ChemicalList
             {
                 moduleName = nameof(ChemicalList);
             }
-            else if (module == 10)//Expertise
+            else if (module == (int)ModuleIdConstants.EXPERTISE)//Expertise
             {
                 moduleName = nameof(Expertise);
             }
-            else if (module == 12)//Todo
+            else if (module == (int)ModuleIdConstants.TASK)//Todo
             {
                 moduleName = nameof(ToDo);
             }
-            else if (module == 15)//Todo
+            else if (module == (int)ModuleIdConstants.INTERNAL_EQUIPMENT)//InternalEquipment
             {
                 moduleName = nameof(InternalEquipment);
             }
@@ -266,36 +269,10 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet]
         [Route("get_module_field_values")]
         public async Task<Dictionary<string, object>> GetModuleFieldValues(
-            [FromServices] ISharePointFolderServices sharePointFolderServices,
+            [FromServices] IModuleFolderServices sharePointFolderServices,
             int module, int record_id)
         {
             return await sharePointFolderServices.GetSharepointModuleFieldValues(module, record_id, new Dictionary<string, string>());
-        }
-
-        private async Task<string> getSharePointId(int userId)
-        {
-            string sharepointId = null;
-            var sharePointSetting = await _sharePointSettingRepo.GetSingle(x => x.Id != 0);
-            
-            if (sharePointSetting != null)
-            {
-                if (string.IsNullOrEmpty(sharePointSetting.Document_Template_Folder_Id))
-                {
-                    var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(null, "DocumentTemplates");
-                    if (sPFolder != null)
-                    {
-                        sharePointSetting.Document_Template_Folder_Id = sPFolder.Id;
-                        await _sharePointSettingRepo.Update(sharePointSetting);
-                    }
-                }
-
-                sharepointId = sharePointSetting.Document_Template_Folder_Id;
-            }
-            if (string.IsNullOrEmpty(sharepointId))
-            {
-                throw new Exception("The module is not synced to SharePoint!");
-            }
-            return sharepointId;
         }
     }
 }

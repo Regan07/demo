@@ -201,7 +201,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<string>> GenerateConfirmationOrderReportPdf(
            int id, HtmlContentModel model, bool include_checklists, bool? isOverview,
             [FromServices] IPdfMergerServices pdfMergerServices,
-            [FromServices] ISharePointGraphServices sharePointGraphServices)
+            [FromServices] IDocumentManagementServices documentManagementServices)
         {
             string tempDir = CommonHelper.GetTempFolderPath();
             string reportFileName = "Rapport_Ordre_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm") + ".pdf";
@@ -246,13 +246,40 @@ namespace Avalia.Urdal.API.Controllers
             footerText = footerText.Replace("{{vat}}", generalSetting.VAT);
             footerText = footerText.Replace("{{organization_number}}", generalSetting.OrganizationNumber);
 
+            /*Adding Terms content header part*/
+            var headerTemplatepath = _hostingEnvironment.WebRootPath + "/HeaderTemplates/orderHeader.txt";
+            string headerString = string.Empty;
+            if (System.IO.File.Exists(headerTemplatepath))
+            {
+                headerString = System.IO.File.ReadAllText(headerTemplatepath);
+            }
+            var orderObj = await _ordersRepository.GetById(id);
+            if (!string.IsNullOrEmpty(headerString))
+            {
+                if (orderObj != null)
+                {
+                    string label = string.Empty;
+                    string customerName = string.Empty;
+                    var customerObj = await _customersRepository.GetById(orderObj.CustomerId);
+                    if (customerObj != null)
+                    {
+                        customerName = customerObj.Name;
+                    }
+                    headerString = headerString.Replace("{{number_label}}", "Ordrenummer");
+                    headerString = headerString.Replace("{{order_offer_number}}", orderObj.Number.ToString());
+                    headerString = headerString.Replace("{{customer_name}}", customerName);
+                }
+                headerString = headerString.Replace("{{Report_Logo}}", generalSetting.Report_Logo);
+            }
+
             PdfConvert.Convert(new PdfConversionSettings
             {
                 Title = $"{_configuration["SystemName"]} Rapport",
                 Content = htmlContent,
                 OutputPath = pdfPath,
                 PdfToolPath = _configuration["WkHtmlExePath"],
-                PageFooterHtml = footerText
+                PageFooterHtml = footerText,
+                PageHeaderHtml = headerString
             });
 
             if (include_checklists)
@@ -276,10 +303,11 @@ namespace Avalia.Urdal.API.Controllers
                     foreach (var item in orderChecklists)
                     {
                         string docSharePointId = item.SharePoint_Id;
+                        string azureFilePath = item.AzureSharePath;
 
-                        if (!string.IsNullOrEmpty(docSharePointId))
+                        if (!string.IsNullOrEmpty(docSharePointId) || !string.IsNullOrEmpty(azureFilePath))
                         {
-                            var filePath = await sharePointGraphServices.DownloadFile(docSharePointId);
+                            var filePath = await documentManagementServices.DownloadFile(docSharePointId, azureFilePath);
                             if (System.IO.File.Exists(filePath))
                             {
                                 string destFilePath = Path.Combine(filesLocation, Path.GetFileName(filePath));
@@ -295,10 +323,11 @@ namespace Avalia.Urdal.API.Controllers
                     foreach (var item in equipmentChecklists)
                     {
                         string docSharePointId = item.SharePoint_Id;
+                        string azureFilePath = item.AzureSharePath;
 
-                        if (!string.IsNullOrEmpty(docSharePointId))
+                        if (!string.IsNullOrEmpty(docSharePointId) || !string.IsNullOrEmpty(azureFilePath))
                         {
-                            var filePath = await sharePointGraphServices.DownloadFile(docSharePointId);
+                            var filePath = await documentManagementServices.DownloadFile(docSharePointId, azureFilePath);
                             if (System.IO.File.Exists(filePath))
                             {
                                 string destFilePath = Path.Combine(filesLocation, Path.GetFileName(filePath));

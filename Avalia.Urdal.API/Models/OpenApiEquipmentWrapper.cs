@@ -22,6 +22,9 @@ namespace Avalia.Urdal.API.Models
     public class OpenApiEquipmentResponseModel : EquipmentDetailViewModel
     {
         public string Domain_Logo { get; set; }
+        public DateTime? Next_Visit { get; set; }
+        public DateTime? Last_Visit { get; set; }
+        public bool? Equipment_As_Machine { get; set; }
     }
 
 }

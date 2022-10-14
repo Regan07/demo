@@ -87,6 +87,7 @@ namespace Avalia.Urdal.API.Controllers
             foreach (var item in orderChecklists)
             {
                 OrderEquipmentChecklist checklist = new OrderEquipmentChecklist();
+                checklist.ChecklistModule = (int)ModuleIdConstants.ORDER;
                 checklist.Checklist_Id = item.Checklist_Id;
                 checklist.Form_Id = item.Form_Id;
                 checklist.Status = item.Status ?? 0;
@@ -120,6 +121,7 @@ namespace Avalia.Urdal.API.Controllers
                     checklist.IsMachineServiceChecklist = checklistTemplate.IsMachineServiceChecklist;
                     checklist.ChecklistHeader = checklistTemplate.ChecklistHeader;
                     checklist.ChecklistFooter = checklistTemplate.ChecklistFooter;
+                    checklist.IsBlikraComponent = checklistTemplate.IsBlikraComponent;
                 }
                 checklists.Add(checklist);
             }
@@ -129,6 +131,7 @@ namespace Avalia.Urdal.API.Controllers
             foreach (var item in equipmentChecklists)
             {
                 OrderEquipmentChecklist checklist = new OrderEquipmentChecklist();
+                checklist.ChecklistModule = (int)ModuleIdConstants.EQUIPMENT;//equipment
                 checklist.Checklist_Id = item.Checklist_Id;
                 checklist.Form_Id = item.Form_Id;
                 checklist.Status = item.Status ?? 0;
@@ -199,6 +202,7 @@ namespace Avalia.Urdal.API.Controllers
                     checklist.IsMachineServiceChecklist = checklistTemplate.IsMachineServiceChecklist;
                     checklist.ChecklistHeader = checklistTemplate.ChecklistHeader;
                     checklist.ChecklistFooter = checklistTemplate.ChecklistFooter;
+                    checklist.IsBlikraComponent = checklistTemplate.IsBlikraComponent;
                 }
 
                 checklists.Add(checklist);
@@ -287,6 +291,7 @@ namespace Avalia.Urdal.API.Controllers
                     checklist.IsMachineServiceChecklist = checklistTemplate.IsMachineServiceChecklist;
                     checklist.ChecklistHeader = checklistTemplate.ChecklistHeader;
                     checklist.ChecklistFooter = checklistTemplate.ChecklistFooter;
+                    checklist.IsBlikraComponent = checklistTemplate.IsBlikraComponent;
                 }
                 checklists.Add(checklist);
             }
@@ -328,7 +333,7 @@ namespace Avalia.Urdal.API.Controllers
 
                         checklist.Updated_On = item.Updated_On;
                         checklist.Updated_By = item.Updated_By ?? 0;
-                        checklist.Order_Id = item.Order_Id ?? 0;
+                       // checklist.Order_Id = item.Order_Id ?? 0;
                         var userobj = users.FirstOrDefault(x => x.Id == item.Updated_By);
                         if (userobj != null)
                         {
@@ -360,6 +365,7 @@ namespace Avalia.Urdal.API.Controllers
                             checklist.IsMachineServiceChecklist = checklistTemplate.IsMachineServiceChecklist;
                             checklist.ChecklistHeader = checklistTemplate.ChecklistHeader;
                             checklist.ChecklistFooter = checklistTemplate.ChecklistFooter;
+                            checklist.IsBlikraComponent = checklistTemplate.IsBlikraComponent;
                         }
 
                         checklists.Add(checklist);
@@ -423,8 +429,9 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<Equipment> equipmentRepository,
             [FromServices] IDBRepository<Order> orderRepository,
             [FromServices] IDBRepository<User> userRepository,
-            [FromServices] ISharePointFolderServices sharePointFolderServices,
-            [FromServices] ISharePointGraphServices sharePointServices,
+            [FromServices] IModuleFolderServices sharePointFolderServices,
+            //[FromServices] ISharePointGraphServices sharePointServices,
+            [FromServices] IDocumentManagementServices documentManagementServices,
             [FromServices] IChecklistApiServices checklistApiServices,
             int id, ChecklistSaveModel<OrderChecklist> checklistSaveModel)
         {
@@ -458,18 +465,18 @@ namespace Avalia.Urdal.API.Controllers
                             filename = filename + "-" + userObj.Initial ?? string.Empty;
                         }
                         filename = filename + "-" + obj.Name;
-                        if (!string.IsNullOrEmpty(newObj.SharePoint_Id))
-                        {
-                            string filePath = await sharePointServices.GetFilePath(newObj.SharePoint_Id);
-                            if (!string.IsNullOrEmpty(filePath))
-                            {
-                                filename = System.IO.Path.GetFileNameWithoutExtension(filePath);
-                            } else
-                            {
-                                // Following condition added because that the file deleted from sharepoint, so that existing sharepoint id is invalid
-                                newObj.SharePoint_Id = null;
-                            }
-                        }
+                        //if (!string.IsNullOrEmpty(newObj.SharePoint_Id))
+                        //{
+                        //    string filePath = await sharePointServices.GetFilePath(newObj.SharePoint_Id);
+                        //    if (!string.IsNullOrEmpty(filePath))
+                        //    {
+                        //        filename = System.IO.Path.GetFileNameWithoutExtension(filePath);
+                        //    } else
+                        //    {
+                        //        // Following condition added because that the file deleted from sharepoint, so that existing sharepoint id is invalid
+                        //        newObj.SharePoint_Id = null;
+                        //    }
+                        //}
                         filename = CommonHelper.getSafeNameForSharepoint(filename);
                         filename = filename + ".pdf";
                         string pdfFile = System.IO.Path.Combine(CommonHelper.GetTempFolderPath(), filename);
@@ -478,37 +485,17 @@ namespace Avalia.Urdal.API.Controllers
 
                         if (System.IO.File.Exists(pdfFile))
                         {
-                            if (string.IsNullOrEmpty(orderObj.SharePoint_Id))
-                            {
-                                orderObj = await sharePointFolderServices.SyncOrderFolder(orderObj);
-                                await orderRepository.Update(orderObj);
-                            } else
-                            {
-                                // If folder deleted by customer in sharepoint to avoid issues -- added by akash -- 29.10.2021
-                                var orderFolderObj = sharePointServices.GetFolder(orderObj.SharePoint_Id);
-                                if (orderFolderObj == null)
-                                {
-                                    orderObj.SharePoint_Id = null;
-                                    orderObj = await sharePointFolderServices.SyncOrderFolder(orderObj);
-                                    await orderRepository.Update(orderObj);
-                                }
-                            }
+                            orderObj = await sharePointFolderServices.SyncOrderFolder(orderObj);
+                            await orderRepository.Update(orderObj);
 
                             string subFolderName = "Checklists";
-                            var checklistFolder = await sharePointServices.FindOrCreateFolder(orderObj.SharePoint_Id, subFolderName);
-                            if (!string.IsNullOrEmpty(newObj.SharePoint_Id))
+                            var checklistFolderPath = await documentManagementServices.FindOrCreateFolder(orderObj.SharePoint_Id, orderObj.AzureSharePath, subFolderName);
+                            var uploadedFile = await documentManagementServices.UploadFile(checklistFolderPath, pdfFile, new Dictionary<string, object>());
+                            if (uploadedFile != null)
                             {
-                                string filePath = await sharePointServices.GetFilePath(newObj.SharePoint_Id);
-                                await sharePointServices.UploadFile(checklistFolder.Id, new List<string> { pdfFile }, new Dictionary<string, object>());
-                            }
-                            else
-                            {
-                                var uploadedFile = await sharePointServices.UploadFile(checklistFolder.Id, new List<string> { pdfFile }, new Dictionary<string, object>());
-                                if (uploadedFile != null && uploadedFile.Count > 0)
-                                {
-                                    newObj.SharePoint_Id = uploadedFile[0].Id;
-                                    await _dBRepository.Update(newObj);
-                                }
+                                newObj.SharePoint_Id = uploadedFile.SharePointId;
+                                newObj.AzureSharePath = uploadedFile.AzurePath;
+                                await _dBRepository.Update(newObj);
                             }
                         }
                         else
@@ -569,22 +556,5 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
-        private string GeneratePdfReport(HtmlContentModel contentModel)
-        {
-            string tempDir = CommonHelper.GetTempFolderPath();
-            string fileNameWrapper = string.IsNullOrEmpty(contentModel.VisibleFileName) ? "Rapport_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm") : contentModel.VisibleFileName;
-            string filePath = tempDir + fileNameWrapper + ".pdf";
-
-            string htmlContent = CommonHelper.Base64Decode(contentModel.Content);
-            PdfConvert.Convert(new PdfConversionSettings
-            {
-                Title = $"{_configuration["SystemName"]} Rapport",
-                Content = htmlContent,
-                OutputPath = filePath,
-                PdfToolPath = _configuration["WkHtmlExePath"]
-            });
-
-            return filePath;
-        }
     }
 }

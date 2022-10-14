@@ -18,6 +18,7 @@ namespace Avalia.Urdal.API.Models
     {
         public int http_code { get; set; }
         public string response_code { get; set; }
+        public string response_msg { get; set; }
         public ClickSendCreatedResponse data { get; set; }
     }
 

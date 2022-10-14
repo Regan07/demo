@@ -12,7 +12,7 @@
            ,[Is_Setting_Page])
      VALUES
            ('System configuration'
-           ,'System configuration'
+           ,'System konfigurasjon'
            ,1
            ,'system_config'
            ,null

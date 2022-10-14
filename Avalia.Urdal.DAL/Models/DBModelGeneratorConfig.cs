@@ -44,6 +44,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string ConnectionString { get; set; }
         public virtual string ContainerName { get; set; }
         public virtual string Properties { get; set; }
+        public virtual string RootFolderNames { get; set; }
     }
 
     /// <summary>
@@ -144,6 +145,18 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the AutoGenerateNumber table.
+    /// </summary>
+    [Table("AutoGenerateNumber", Schema = "dbo")]
+    public partial class AutoGenerateNumber
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int? MachineChecklistControlNumber { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the ToDo table.
     /// </summary>
     [Table("ToDo", Schema = "dbo")]
@@ -175,6 +188,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? ProjectId { get; set; }
         public virtual string SharePoint_Link { get; set; }
         public virtual string SharePoint_Id { get; set; }
+        public virtual string AzureSharePath { get; set; }
     }
 
     /// <summary>
@@ -454,6 +468,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Tripletex_Url { get; set; }
         public virtual string Color { get; set; }
         public virtual double? Cost_Per_Hour { get; set; }
+        public virtual string AzureSharePath { get; set; }
     }
 
     /// <summary>
@@ -570,6 +585,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? UpdatedBy { get; set; }
         public virtual DateTime? FollowUp { get; set; }
         public virtual float? HourMeter { get; set; }
+        public virtual string AzureSharePath { get; set; }
     }
 
     /// <summary>
@@ -613,6 +629,30 @@ namespace Avalia.Urdal.DAL.Models
         public virtual float? ExpectedCost { get; set; }
         public virtual float? ExpectedSale { get; set; }
         public virtual float? ExpectedEarning { get; set; }
+        public virtual int UniMicro_Id { get; set; }
+        public virtual string AzureSharePath { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the VismaConfiguration table.
+    /// </summary>
+    [Table("VismaConfiguration", Schema = "dbo")]
+    public partial class VismaConfiguration
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Department { get; set; }
+        public virtual string Label { get; set; }
+        public virtual string ContractType { get; set; }
+        public virtual string OrderType { get; set; }
+        public virtual string RentalNo { get; set; }
+        public virtual string AccountSet { get; set; }
+        public virtual string Username { get; set; }
+        public virtual string Password { get; set; }
+        public virtual string Address { get; set; }
+        public virtual bool? Is_Sftp { get; set; }
+        public virtual string AccountSetForLine { get; set; }
     }
 
     /// <summary>
@@ -654,6 +694,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IncludeFillAndDrain { get; set; }
         public virtual int? Checklist_Template_Id { get; set; }
         public virtual bool? NameEdited { get; set; }
+        public virtual string AzureSharePath { get; set; }
+        public virtual bool? Is_Approved { get; set; }
     }
 
     /// <summary>
@@ -703,6 +745,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool HasEquipmentRentals { get; set; }
         public virtual string Certification_Logo { get; set; }
         public virtual string Membership_Logo { get; set; }
+        public virtual int? Invoice_Pdf_Template_File_Id { get; set; }
     }
 
     /// <summary>
@@ -882,6 +925,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual float? HourCostPrice { get; set; }
         public virtual float? HourSalePrice { get; set; }
         public virtual int? RoundTrip_Km { get; set; }
+        public virtual string AzureSharePath { get; set; }
     }
 
     /// <summary>
@@ -987,6 +1031,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool IsMachineServiceChecklist { get; set; }
         public virtual string ChecklistHeader { get; set; }
         public virtual string ChecklistFooter { get; set; }
+        public virtual bool IsBlikraComponent { get; set; }
     }
 
     /// <summary>
@@ -1020,6 +1065,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? Updated_By { get; set; }
         public virtual int? Status { get; set; }
         public virtual string SharePoint_Id { get; set; }
+        public virtual string AzureSharePath { get; set; }
     }
 
     /// <summary>
@@ -1049,6 +1095,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? Responsible { get; set; }
         public virtual string SharePoint_Link { get; set; }
         public virtual string SharePoint_Id { get; set; }
+        public virtual string AzureSharePath { get; set; }
     }
 
     /// <summary>
@@ -1119,6 +1166,9 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? Payment_Term { get; set; }
         public virtual int? Our_Reference { get; set; }
         public virtual int? Project_Id { get; set; }
+        public virtual string AzureSharePath { get; set; }
+        public virtual string StandardOrderText { get; set; }
+        public virtual string StandardDeliveryTerms { get; set; }
     }
 
     /// <summary>
@@ -1157,6 +1207,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Tripletex_Url { get; set; }
         public virtual string PowerOffice_Id { get; set; }
         public virtual int UniMicro_Id { get; set; }
+        public virtual string Fiken_Id { get; set; }
+        public virtual string Title { get; set; }
     }
 
     /// <summary>
@@ -1252,6 +1304,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual decimal? Hours_Discount { get; set; }
         public virtual decimal? Products_Discount { get; set; }
         public virtual int UniMicro_Id { get; set; }
+        public virtual string AzureSharePath { get; set; }
+        public virtual string Fiken_Id { get; set; }
     }
 
     /// <summary>
@@ -1496,6 +1550,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Note { get; set; }
         public virtual string SharePoint_Link { get; set; }
         public virtual string SharePoint_Id { get; set; }
+        public virtual string AzureSharePath { get; set; }
     }
 
     /// <summary>
@@ -1574,6 +1629,9 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string HourNr { get; set; }
         public virtual string SharePoint_Link { get; set; }
         public virtual string SharePoint_Id { get; set; }
+        public virtual string AzureSharePath { get; set; }
+        public virtual string CertificateNumber { get; set; }
+        public virtual DateTime? FGassCertified { get; set; }
     }
 
     /// <summary>
@@ -1763,6 +1821,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Module { get; set; }
         public virtual string SharePoint_Id { get; set; }
         public virtual string SharePoint_Link { get; set; }
+        public virtual string AzureSharePath { get; set; }
     }
 
     /// <summary>
@@ -1968,6 +2027,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool AvailableForRental { get; set; }
         public virtual DateTime? FollowUp { get; set; }
         public virtual float? HourMeter { get; set; }
+        public virtual string AzureSharePath { get; set; }
     }
 
     /// <summary>
@@ -1991,6 +2051,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IncludeFillAndDrain { get; set; }
         public virtual int? Checklist_Template_Id { get; set; }
         public virtual bool? NameEdited { get; set; }
+        public virtual string AzureSharePath { get; set; }
+        public virtual bool? Is_Approved { get; set; }
     }
 
     /// <summary>
@@ -2260,7 +2322,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string ReferenceComment { get; set; }
         public virtual string ProjectData { get; set; }
         public virtual int UniMicro_Id { get; set; }
-
+        public virtual string Fiken_Id { get; set; }
+        public virtual bool? Exported_For_Visma { get; set; }
     }
 
     /// <summary>
@@ -2404,6 +2467,23 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string External_Id { get; set; }
         public virtual string ProductNumber { get; set; }
         public virtual string ProductUnitName { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the FikenConfiguration table.
+    /// </summary>
+    [Table("FikenConfiguration", Schema = "dbo")]
+    public partial class FikenConfiguration
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string ClientId { get; set; }
+        public virtual string ClientSecret { get; set; }
+        public virtual string Slug { get; set; }
+        public virtual string AccessToken { get; set; }
+        public virtual string RefreshToken { get; set; }
+        public virtual DateTime? ExpiresIn { get; set; }
     }
 
     /// <summary>
@@ -2571,6 +2651,13 @@ namespace Avalia.Urdal.DAL.Models
         public virtual float? ExpectedCost { get; set; }
         public virtual float? ExpectedSale { get; set; }
         public virtual float? ExpectedEarning { get; set; }
+        public virtual string AzureSharePath { get; set; }
+        public virtual int? ProjectAddressId { get; set; }
+        public virtual float? BalanceCost { get; set; }
+        public virtual float? BalanceSale { get; set; }
+        public virtual string BalanceComment { get; set; }
+        public virtual string StandardOrderText { get; set; }
+        public virtual string StandardDeliveryTerms { get; set; }
     }
 
     /// <summary>
@@ -2637,6 +2724,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IncludeFillAndDrain { get; set; }
         public virtual int? Checklist_Template_Id { get; set; }
         public virtual bool? NameEdited { get; set; }
+        public virtual string AzureSharePath { get; set; }
+        public virtual bool? Is_Approved { get; set; }
     }
 
     /// <summary>
@@ -2770,6 +2859,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string SharePoint_Link { get; set; }
         public virtual string SharePoint_Id { get; set; }
         public virtual string customer_signature { get; set; }
+        public virtual string AzureSharePath { get; set; }
+        public virtual long? AutoNumber { get; set; }
     }
 
     /// <summary>
@@ -2784,6 +2875,22 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int OrderId { get; set; }
         public virtual int UserId { get; set; }
         public virtual int State { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the Wiki table.
+    /// </summary>
+    [Table("Wiki", Schema = "dbo")]
+    public partial class Wiki
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int OrderId { get; set; }
+        public virtual string Title { get; set; }
+        public virtual string Status { get; set; }
+        public virtual string Content { get; set; }
+        public virtual string Icon { get; set; }
     }
 
     /// <summary>
@@ -2972,6 +3079,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Type { get; set; }
         public virtual decimal? InsuranceRate { get; set; }
         public virtual int UniMicro_Id { get; set; }
+        public virtual string AzureSharePath { get; set; }
+        public virtual string Fiken_Id { get; set; }
     }
 
     /// <summary>

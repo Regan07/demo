@@ -25,7 +25,7 @@ namespace Avalia.Urdal.API.Controllers
     public class SharePointController : ControllerBase
     {
         private readonly ISharePointGraphServices _sharePointGraphServices;
-        private readonly ISharePointFolderServices _sharePointFolderServices;
+        private readonly IModuleFolderServices _sharePointFolderServices;
         private readonly IDBRepository<DocumentTemplate> _documentTemplateRepository;
         private readonly IDBRepository<SharePointSetting> _sharepointSettingRepository;
         private readonly ISpireDocServices _spireDocServices;
@@ -33,7 +33,7 @@ namespace Avalia.Urdal.API.Controllers
         private int userId = 0;
 
         public SharePointController(ISharePointGraphServices sharePointGraphServices,
-            ISharePointFolderServices sharePointFolderServices,
+            IModuleFolderServices sharePointFolderServices,
             IDBRepository<DocumentTemplate> documentTemplateRepository,
             IDBRepository<SharePointSetting> sharepointSettingRepository,
             ISpireDocServices spireDocServices,
@@ -146,6 +146,19 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
+        [Route("get_children_documents_from_all_layers/{id}")]
+        public async Task<ActionResult<List<SharePointDocument>>> GetDocumentsFromAllLayers(
+            string id)
+        {
+            if (string.IsNullOrEmpty(id) || id == "null")
+            {
+                return new List<SharePointDocument>();
+            }
+            
+            return await _sharePointGraphServices.GetDocumentsFromAllFolderLayers(id, new List<SharePointDocument>());
+        }
+
+        [HttpGet]
         [Route("get_all_folder_items/{id}")]
         public async Task<ActionResult<List<SharePointItem>>> GetAllFolderItems(string id)
         {
@@ -237,7 +250,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<string> GetHSeDocumentsAndFields()
         {
             List<SharePointItem> result = new List<SharePointItem>();
-            var baseFolderId = await _sharePointFolderServices.findHseBaseFolderId();
+            var baseFolderId = await _sharePointFolderServices.FindHseBaseFolderId();
             return baseFolderId;
         }
 

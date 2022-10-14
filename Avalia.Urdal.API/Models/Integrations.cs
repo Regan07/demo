@@ -6,5 +6,7 @@
         public const string POWEROFFICE = "poweroffice";
         public const string COBUILDER = "cobuilder";
         public const string UNIMICRO = "unimicro";
+        public const string FIKEN = "fiken";
+        public const string VISMA = "visma";
     }
 }

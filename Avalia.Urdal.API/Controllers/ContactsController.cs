@@ -13,6 +13,8 @@ using Microsoft.AspNetCore.Mvc;
 using ProcessDrive.Libs.PDOData;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using ProcessDrive.Libs.PDOData.Models;
+using Dapper;
+using Avalia.Urdal.DAL.ViewModels;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -72,12 +74,40 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
+        [Route("paginate_filter")]
+        public async Task<PaginationResponse<ContactPaginationModel>> PaginateAndFilter(
+            [FromServices] IDBProcedureRepository dBProcedureRepository,
+            PaginationRequest paginationRequest)
+        {
+            int start = paginationRequest.page;
+            int length = paginationRequest.rowsPerPage;
+            int offset = (start * length) - length;
+            if (offset < 0)
+            {
+                offset = 0;
+            }
+
+            DynamicParameters parameters = new DynamicParameters();
+            parameters.Add("@search", paginationRequest.search);
+            parameters.Add("@offset", offset);
+            parameters.Add("@limit", paginationRequest.rowsPerPage);
+
+            parameters.Add("@sortcolumn", paginationRequest.sortBy);
+            parameters.Add("@order", paginationRequest.descending);
+
+            PaginationResponse<ContactPaginationModel> contactPaginationResult = new PaginationResponse<ContactPaginationModel>();
+            contactPaginationResult.items = dBProcedureRepository.PaginateContacts(parameters);
+            contactPaginationResult.total = contactPaginationResult.items != null && contactPaginationResult.items.Count() > 0 ? (int)contactPaginationResult.items.FirstOrDefault().Total : 0;
+            return contactPaginationResult;
+        }
+
+        [HttpPost]
         public async Task<ActionResult<Contact>> Post(Contact obj)
         {
             var newObj = await _dBRepository.Add(obj);
             // for uni integration,doing save and update will change later - Akash
             newObj = await _syncForIntegrations.On_ContactCreate(newObj);
-            newObj = await _dBRepository.Update(newObj);
+            // newObj = await _dBRepository.Update(newObj); // * Commented,We already update conacttable in syncCustomer, (#again if we do this, its set the unimicroID to 0)
 
             return newObj;
         }

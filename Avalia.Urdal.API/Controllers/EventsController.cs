@@ -39,8 +39,8 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<EventCategory> _eventCategoryRepository;
         private readonly IDBRepository<EventNotificationSetting> _notificationSettingRepository;
         private readonly IDBRepository<Order> _orderRepository;
-        private readonly ISharePointGraphServices _sharePointGraphServices;
-        private readonly ISharePointFolderServices _sharePointFolderServices;
+        private readonly IDocumentManagementServices _documentManagementServices;
+        private readonly IModuleFolderServices _sharePointFolderServices;
         private readonly IConfiguration _configuration;
         private readonly IErrorTrackerService _errorTrackerService;
         private readonly IWebHostEnvironment _env;
@@ -50,8 +50,8 @@ namespace Avalia.Urdal.API.Controllers
             IConfiguration configuration,
             IDBRepository<EventLocation> eventLocationRepository,
             IDBRepository<EventCategory> eventCategoryRepository,
-            ISharePointGraphServices sharePointGraphServices,
-            ISharePointFolderServices sharePointFolderServices,
+            IDocumentManagementServices documentManagementServices,
+            IModuleFolderServices sharePointFolderServices,
             IErrorTrackerService errorTrackerService,
             IWebHostEnvironment env)
         {
@@ -61,7 +61,7 @@ namespace Avalia.Urdal.API.Controllers
             _orderRepository = orderRepository;
             _notificationSettingRepository = notificationSettingRepository;
             _dBRepository = dBRepository;
-            _sharePointGraphServices = sharePointGraphServices;
+            _documentManagementServices = documentManagementServices;
             _sharePointFolderServices = sharePointFolderServices;
             _errorTrackerService = errorTrackerService;
             _env = env;
@@ -73,6 +73,14 @@ namespace Avalia.Urdal.API.Controllers
             var results = await _dBRepository.GetAll();
             return results.ToList();
         }
+
+        [HttpGet]
+        [Route("get_next_number/{type}")]
+        public async Task<ActionResult<long>> GetNextNumber(int type)
+        {
+            return await getNextEventNumber(type);
+        }
+
 
         [HttpGet("{id}")]
         public async Task<ActionResult<Event>> Get(int id)
@@ -249,10 +257,13 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         public async Task<ActionResult<Event>> Post([FromServices] ISmtpMailboxServices smtpMailboxServices,
                                         [FromServices] IDBRepository<User> userRepository,
-                                        [FromServices] ISharePointFolderServices sharePointFolderServices, Event obj)
+                                        [FromServices] IModuleFolderServices sharePointFolderServices, Event obj)
         {
             try
             {
+                //set auto-incre number
+                obj.AutoNumber = await getNextEventNumber((int)obj.Type);
+
                 var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
                 //sync to sharepoint
                 obj = await sharePointFolderServices.SyncEventsFolder(obj);
@@ -301,7 +312,7 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPut("{id}")]
-        public async Task<ActionResult<Event>> Put(int id, [FromServices] IAuthServices authServices, [FromBody] Dictionary<string, object> parameters)
+        public async Task<ActionResult<Event>> Put(int id, [FromBody] Dictionary<string, object> parameters)
         {
             try
             {
@@ -316,17 +327,12 @@ namespace Avalia.Urdal.API.Controllers
                         newObj.ModifiedAt = DateTime.Now;
                         newObj = await _dBRepository.Update(newObj);
                     }
-                    if (string.IsNullOrEmpty(newObj.SharePoint_Id))
+                    
+                    newObj = await _sharePointFolderServices.SyncEventsFolder(newObj);
+                    if (oldTitle != newObj.Title)
                     {
-                        newObj = await _sharePointFolderServices.SyncEventsFolder(newObj);
-                        newObj = await _dBRepository.Update(newObj);
+                        await _documentManagementServices.RenameFolder(newObj.SharePoint_Id, newObj.AzureSharePath, oldTitle, newObj.Title);
                     }
-                    else if (oldTitle != newObj.Title && !string.IsNullOrEmpty(newObj.SharePoint_Id))
-                    {
-                        var userId = authServices.GetUserId();
-                        await _sharePointGraphServices.RenameFolder(newObj.SharePoint_Id, newObj.Title);
-                    }
-
 
                     return newObj;
                 }
@@ -441,6 +447,20 @@ namespace Avalia.Urdal.API.Controllers
             {
                 return NotFound();
             }
+        }
+
+        private async Task<long> getNextEventNumber(int type)
+        {
+            var allRecordsWithType = await _dBRepository.GetMultiple(x => x.Type != null && x.Type == type && x.AutoNumber != null);
+            long nextNumber = 1;
+
+            if (allRecordsWithType != null && allRecordsWithType.Count() > 0)
+            {
+                var lastNumber = allRecordsWithType.Max(x => x.AutoNumber ?? 0);
+                nextNumber = lastNumber + 1;
+            }
+
+            return nextNumber;
         }
     }
 }

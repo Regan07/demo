@@ -12,7 +12,7 @@
            ,[Is_Setting_Page])
      VALUES
            ('User roles'
-           ,'User roles'
+           ,'Bruker roller'
            ,1
            ,'/userrole'
            ,null

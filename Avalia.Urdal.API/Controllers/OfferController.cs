@@ -22,6 +22,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text;
 using System.Threading.Tasks;
 using static Avalia.Urdal.API.Models.PaginationWrapper;
 
@@ -35,7 +36,7 @@ namespace Avalia.Urdal.API.Controllers
     {
         private readonly IDBRepository<Offer> _offerRepository;
         private readonly IErrorTrackerService _errorTrackerService;
-        private readonly ISharePointFolderServices _sharePointFolderServices;
+        private readonly IModuleFolderServices _sharePointFolderServices;
         private readonly IOfferOrderOverviewService _offerOrderOverviewService;
         private readonly IAuthServices _authServices;
         private readonly IDBRepository<User> _usersRepository;
@@ -44,7 +45,7 @@ namespace Avalia.Urdal.API.Controllers
         private int userId = 0;
         public OfferController(IDBRepository<Offer> offerRepository,
             IAuthServices authServices, IErrorTrackerService errorTrackerService,
-              ISharePointFolderServices sharePointFolderServices,
+              IModuleFolderServices sharePointFolderServices,
               IOfferOrderOverviewService offerOrderOverviewService,
             IDBRepository<User> usersRepository,
             IConfiguration configuration,
@@ -333,7 +334,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<CommonSetting> commonSettingRepository,
             [FromServices] IAdminDBRepository<Tenant> tenantsRepository, 
             [FromServices] IDBRepository<SystemConfiguration> systemConfigurationRepository,
-            [FromServices] ISharePointGraphServices sharePointGraphServices,
+            [FromServices] IDocumentManagementServices documentManagementServices,
             OfferSendModel model)
         {
             var obj = await _offerRepository.GetById(model.OfferId);
@@ -421,12 +422,12 @@ namespace Avalia.Urdal.API.Controllers
                 //include the attachments from sharepoint
                 if (!string.IsNullOrEmpty(obj.SharePoint_Id))
                 {
-                    var documents = await sharePointGraphServices.GetChildrenDocuments(obj.SharePoint_Id);
+                    var documents = await documentManagementServices.GetOnlyChildrenDocumentPaths(obj.SharePoint_Id, obj.AzureSharePath);
                     if(documents != null && documents.Count > 0)
                     {
                         foreach (var document in documents)
                         {
-                            var docPath = await sharePointGraphServices.DownloadFile(document.Id);
+                            var docPath = await documentManagementServices.DownloadFile(document.SharePointId, document.AzurePath);
                             if (System.IO.File.Exists(docPath))
                             {
                                 AttachmentModel spAttachment = new AttachmentModel() { OriginalFileName = Path.GetFileName(docPath), PhysicalPath = docPath };
@@ -460,7 +461,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("generate_pdf/{id}")]
         public async Task<ActionResult<string>> GeneratePdf(
             [FromServices] IDBRepository<Customer> customerRepository,
-            //[FromServices] IDBRepository<CommonSetting> commonSettingRepository,
+            [FromServices] IDBRepository<CommonSetting> commonSettingRepository,
             int id,
             HtmlContentModel htmlContent)
         {
@@ -473,12 +474,33 @@ namespace Avalia.Urdal.API.Controllers
                     offerNumber = obj.Number.ToString();
                 }
 
-                //var commonSetting = commonSettingRepository.GetSingle(x => x.Id != 0);
-                //if (commonSetting == null)
-                //{
-                //    commonSetting = new CommonSetting();
-                //}
-                return Path.GetFileName(GeneratePdfReport(htmlContent.Content, offerNumber));
+                var commonSetting = await commonSettingRepository.GetSingle(x => x.Id != 0);
+                if (commonSetting == null)
+                {
+                    commonSetting = new CommonSetting();
+                }
+                /*Adding Terms content header part*/
+                var headerTemplatepath = _hostingEnvironment.WebRootPath + "/HeaderTemplates/orderHeader.txt";
+                string headerString = string.Empty;
+                if (System.IO.File.Exists(headerTemplatepath))
+                {
+                    headerString = System.IO.File.ReadAllText(headerTemplatepath);
+                }
+                if (!string.IsNullOrEmpty(headerString))
+                {
+                    string label = string.Empty;
+                    string customerName = string.Empty;
+                    var customerObj = await customerRepository.GetById((int)obj.Customer_Id);
+                    if (customerObj != null)
+                    {
+                        customerName = customerObj.Name;
+                    }
+                    headerString = headerString.Replace("{{number_label}}", "Tilbudsnummer");
+                    headerString = headerString.Replace("{{order_offer_number}}", offerNumber);
+                    headerString = headerString.Replace("{{customer_name}}", customerName);
+                    headerString = headerString.Replace("{{Report_Logo}}", commonSetting.Report_Logo);
+                }
+                return Path.GetFileName(GeneratePdfReport(htmlContent.Content, offerNumber, headerString));
             }
             else
             {
@@ -486,15 +508,20 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
-        private string GeneratePdfReport(string content, string offerNumber)//, CommonSetting commonSetting
+        private string GeneratePdfReport(string content, string offerNumber, string headerString="")//, CommonSetting commonSetting
         {
             string tempDir = CommonHelper.GetTempFolderPath();
-            string fileName = $"{offerNumber}.pdf";
+            string fileName = $"Tilbud_{offerNumber}.pdf";
             string filePath = tempDir + fileName;
 
 
-            //var footerTemplatePath = Path.Combine(_hostingEnvironment.WebRootPath, "OfferTemplates/OfferPdfFooter.txt");
-            //var footerHtml = System.IO.File.ReadAllText(footerTemplatePath);
+            var footerTemplateFile = _hostingEnvironment.WebRootPath + "/OfferTemplates/OfferPdfFooterPageInfo.txt";
+            var footerHtml = string.Empty;
+            //Read License template file 
+            using (var sr = new StreamReader(footerTemplateFile, Encoding.UTF8))
+            {
+                footerHtml = sr.ReadToEnd();
+            }
 
             //footerHtml = footerHtml.Replace("{{company_name}}", commonSetting.PartyName);
             //footerHtml = footerHtml.Replace("{{contact_telephone}}", commonSetting.ContactTelephone);
@@ -512,7 +539,8 @@ namespace Avalia.Urdal.API.Controllers
                 Content = htmlContent,
                 OutputPath = filePath,
                 PdfToolPath = _configuration["WkHtmlExePath"],
-                //PageFooterHtml = footerHtml
+                PageHeaderHtml = headerString,
+                PageFooterHtml = footerHtml
             });
 
             return filePath;
@@ -566,6 +594,24 @@ namespace Avalia.Urdal.API.Controllers
             }
             return _list;//ALL
             //return _orderOverviewServices.GetOverView(order_id);
+        }
+        private string GeneratePdfReport(HtmlContentModel contentModel, string headerString = "")
+        {
+            string tempDir = CommonHelper.GetTempFolderPath();
+            string fileNameWrapper = string.IsNullOrEmpty(contentModel.VisibleFileName) ? "Rapport_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm") : contentModel.VisibleFileName;
+            string filePath = tempDir + fileNameWrapper + ".pdf";
+
+            string htmlContent = CommonHelper.Base64Decode(contentModel.Content);
+            PdfConvert.Convert(new PdfConversionSettings
+            {
+                Title = $"{_configuration["SystemName"]} Rapport",
+                Content = htmlContent,
+                OutputPath = filePath,
+                PdfToolPath = _configuration["WkHtmlExePath"],
+                PageHeaderHtml = headerString,
+            });
+
+            return filePath;
         }
     }
 }

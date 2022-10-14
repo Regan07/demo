@@ -42,6 +42,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IDBRepository<InternalEquipment>, DBRepository<InternalEquipment>>();
             services.AddScoped<IPDOData<InternalEquipment>, PDOData<InternalEquipment>>();
 
+            services.AddScoped<IDBRepository<AutoGenerateNumber>, DBRepository<AutoGenerateNumber>>();
+            services.AddScoped<IPDOData<AutoGenerateNumber>, PDOData<AutoGenerateNumber>>();
+
             services.AddScoped<IDBRepository<InternalEquipmentChecklist>, DBRepository<InternalEquipmentChecklist>>();
             services.AddScoped<IPDOData<InternalEquipmentChecklist>, PDOData<InternalEquipmentChecklist>>();
 
@@ -74,6 +77,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<IDBRepository<HourAddition>, DBRepository<HourAddition>>();
             services.AddScoped<IPDOData<HourAddition>, PDOData<HourAddition>>();
+
+            services.AddScoped<IDBRepository<FikenConfiguration>, DBRepository<FikenConfiguration>>();
+            services.AddScoped<IPDOData<FikenConfiguration>, PDOData<FikenConfiguration>>();
 
             services.AddScoped<IDBRepository<Customer>, DBRepository<Customer>>();
             services.AddScoped<IPDOData<Customer>, PDOData<Customer>>();
@@ -376,6 +382,12 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<IDBRepository<AzureStorageSetting>, DBRepository<AzureStorageSetting>>();
             services.AddScoped<IPDOData<AzureStorageSetting>, PDOData<AzureStorageSetting>>();
+
+            services.AddScoped<IDBRepository<Wiki>, DBRepository<Wiki>>();
+            services.AddScoped<IPDOData<Wiki>, PDOData<Wiki>>();
+
+            services.AddScoped<IDBRepository<VismaConfiguration>, DBRepository<VismaConfiguration>>();
+            services.AddScoped<IPDOData<VismaConfiguration>, PDOData<VismaConfiguration>>();
 
             #region warehouse_related
 

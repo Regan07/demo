@@ -69,17 +69,17 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet]
         [Route("get_checklists/{equipment_id}")]
         public async Task<ActionResult<List<EquipmentChecklistViewModel>>> GetOrderAndEquipmentChecklists(
-            [FromServices]IDBRepository<User> usersRepository,
-            [FromServices]IDBRepository<Order> orderRepository,
-            [FromServices]IDBRepository<EquipmentModel> equipmentModelRepo,
-            [FromServices]IDBRepository<EquipmentFabricate> equipmentFabricateRepo,
-            [FromServices]IDBRepository<Equipment> equipmentsRepo,
+            [FromServices] IDBRepository<User> usersRepository,
+            [FromServices] IDBRepository<Order> orderRepository,
+            [FromServices] IDBRepository<EquipmentModel> equipmentModelRepo,
+            [FromServices] IDBRepository<EquipmentFabricate> equipmentFabricateRepo,
+            [FromServices] IDBRepository<Equipment> equipmentsRepo,
             [FromServices] IDBRepository<Product> productsRepository,
             [FromServices] IMapper mapper,
             int equipment_id, int order_id)
         {
             var models = await equipmentModelRepo.GetAll();
-            var fabricates = await equipmentFabricateRepo.GetAll(); 
+            var fabricates = await equipmentFabricateRepo.GetAll();
             var equipments = await equipmentsRepo.GetAll();
             var allProducts = await productsRepository.GetAll();
             List<EquipmentChecklistViewModel> checklists = new List<EquipmentChecklistViewModel>();
@@ -87,8 +87,8 @@ namespace Avalia.Urdal.API.Controllers
 
             var users = await usersRepository.GetAll();
             var orders = await orderRepository.GetAll();
-            
-            
+
+
             foreach (var item in orderChecklists)
             {
                 EquipmentChecklistViewModel checklist = new EquipmentChecklistViewModel();
@@ -99,7 +99,7 @@ namespace Avalia.Urdal.API.Controllers
                 checklist.Equipment_Id = item.InternalEquipment_Id;
                 checklist.IncludeFillAndDrain = item.IncludeFillAndDrain;
                 var equipmentObj = equipments.FirstOrDefault(x => x.Id == item.InternalEquipment_Id);
-                if(equipmentObj != null)
+                if (equipmentObj != null)
                 {
                     checklist.Equipment_Name = equipmentObj.Number;
                     checklist.Equipment_Serial_Number = equipmentObj.Serial_Number;
@@ -107,7 +107,7 @@ namespace Avalia.Urdal.API.Controllers
                     var modelObj = models.FirstOrDefault(x => x.Id == equipmentObj.Model_Id);
                     if (modelObj != null)
                     {
-                        checklist.Equipment_Model_Name= modelObj.Name;
+                        checklist.Equipment_Model_Name = modelObj.Name;
                     }
                     var fabObj = fabricates.FirstOrDefault(x => x.Id == equipmentObj.Fabricate_Id);
                     if (fabObj != null)
@@ -151,18 +151,18 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet]
         [Route("get_last_created_checklists/{equipment_id}")]
         public async Task<ActionResult<List<EquipmentChecklistViewModel>>> GetLastCreatedEquipmentChecklists(
-            [FromServices]IDBRepository<User> usersRepository,
-            [FromServices]IDBRepository<Order> orderRepository,
-            [FromServices]IDBRepository<EquipmentModel> equipmentModelRepo,
-            [FromServices]IDBRepository<EquipmentFabricate> equipmentFabricateRepo,
-            [FromServices]IDBRepository<Equipment> equipmentsRepo,
+            [FromServices] IDBRepository<User> usersRepository,
+            [FromServices] IDBRepository<Order> orderRepository,
+            [FromServices] IDBRepository<EquipmentModel> equipmentModelRepo,
+            [FromServices] IDBRepository<EquipmentFabricate> equipmentFabricateRepo,
+            [FromServices] IDBRepository<Equipment> equipmentsRepo,
             [FromServices] IDBRepository<Product> productsRepository,
             [FromServices] IMapper mapper,
             int equipment_id, int order_id)
         {
             List<EquipmentChecklistViewModel> checklists = new List<EquipmentChecklistViewModel>();
             var orderChecklistsResult = await _dBRepository.GetMultiple(x => x.InternalEquipment_Id == equipment_id);
-            var orderChecklists = orderChecklistsResult.ToList().OrderByDescending(x =>x.Updated_On).ToList();
+            var orderChecklists = orderChecklistsResult.ToList().OrderByDescending(x => x.Updated_On).ToList();
             var models = await equipmentModelRepo.GetAll();
             var fabricates = await equipmentFabricateRepo.GetAll();
             var equipments = await equipmentsRepo.GetAll();
@@ -206,7 +206,7 @@ namespace Avalia.Urdal.API.Controllers
                     checklist.Updated_By_Name = userobj.Name;
                     checklist.Updated_By_Initial = userobj.Initial;
                 }
-                
+
 
                 var drainAndFill = await _drainFillRepository.GetSingle(x => x.ChecklistId == checklist.Id);
                 if (drainAndFill != null)
@@ -285,9 +285,10 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<Equipment> equipmentRepository,
             [FromServices] IDBRepository<Order> orderRepository,
             [FromServices] IDBRepository<User> userRepository,
-            [FromServices] ISharePointFolderServices sharePointFolderServices,
-            [FromServices] ISharePointGraphServices sharePointServices,
-            [FromServices]IOrderOverviewServices orderOverviewServices,
+            [FromServices] IModuleFolderServices sharePointFolderServices,
+            //[FromServices] ISharePointGraphServices sharePointServices,
+            [FromServices] IDocumentManagementServices documentManagementServices,
+            [FromServices] IOrderOverviewServices orderOverviewServices,
             [FromServices] IChecklistApiServices checklistApiServices,
             int id, ChecklistSaveModel<InternalEquipmentChecklist> checklistSaveModel)
         {
@@ -310,21 +311,21 @@ namespace Avalia.Urdal.API.Controllers
                     var equipmentObj = await equipmentRepository.GetSingle(x => x.Id == obj.InternalEquipment_Id);
                     // var orderObj = orderRepository.GetSingle(x => x.Id == obj.Order_Id);
 
-                    if (equipmentObj != null )
+                    if (equipmentObj != null)
                     {
                         string filename = $"{equipmentObj.Number}-{DateTime.Now.ToString("dd.MM.yyyy HH:mm")}";
                         var userObj = await userRepository.GetSingle(x => x.Id == obj.Updated_By);
 
-                       /* //add to orderoverview
-                        var drainFillObj = _drainFillRepository.GetSingle(x => x.ChecklistId == newObj.Id);
-                        if (drainFillObj != null && newObj.Order_Id != null)
-                        {
-                            if (userObj == null)
-                            {
-                                userObj = new User();
-                            }
-                            orderOverviewServices.AddOrUpdateFromDrainFill(drainFillObj, userObj.Initial, equipmentObj.Id, equipmentObj.Number, newObj.Order_Id ?? 0);
-                        }*/
+                        /* //add to orderoverview
+                         var drainFillObj = _drainFillRepository.GetSingle(x => x.ChecklistId == newObj.Id);
+                         if (drainFillObj != null && newObj.Order_Id != null)
+                         {
+                             if (userObj == null)
+                             {
+                                 userObj = new User();
+                             }
+                             orderOverviewServices.AddOrUpdateFromDrainFill(drainFillObj, userObj.Initial, equipmentObj.Id, equipmentObj.Number, newObj.Order_Id ?? 0);
+                         }*/
 
                         if (!string.IsNullOrEmpty(checklistSaveModel.ReportFileName))
                         {
@@ -333,11 +334,11 @@ namespace Avalia.Urdal.API.Controllers
                                 filename = filename + "-" + userObj.Initial ?? string.Empty;
                             }
                             filename = filename + "-" + obj.Name;
-                            if (!string.IsNullOrEmpty(newObj.SharePoint_Id))
-                            {
-                                string filePath = await sharePointServices.GetFilePath(newObj.SharePoint_Id);
-                                filename = System.IO.Path.GetFileNameWithoutExtension(filePath);
-                            }
+                            //if (!string.IsNullOrEmpty(newObj.SharePoint_Id))
+                            //{
+                            //    string filePath = await sharePointServices.GetFilePath(newObj.SharePoint_Id);
+                            //    filename = System.IO.Path.GetFileNameWithoutExtension(filePath);
+                            //}
                             filename = CommonHelper.getSafeNameForSharepoint(filename);
                             filename = filename + ".pdf";
                             string pdfFile = System.IO.Path.Combine(CommonHelper.GetTempFolderPath(), filename);
@@ -348,19 +349,13 @@ namespace Avalia.Urdal.API.Controllers
                             {
                                 equipmentObj = await sharePointFolderServices.SyncEquipmentFolder(equipmentObj);
                                 string subFolderName = "Checklists";
-                                var checklistFolder = await sharePointServices.FindOrCreateFolder(equipmentObj.SharePoint_Id, subFolderName);
-                                if (!string.IsNullOrEmpty(newObj.SharePoint_Id))
+                                var checklistFolderPath = await documentManagementServices.FindOrCreateFolder(equipmentObj.SharePoint_Id, equipmentObj.AzureSharePath, subFolderName);
+                                var uploadedFile = await documentManagementServices.UploadFile(checklistFolderPath, pdfFile, new Dictionary<string, object>());
+                                if (uploadedFile != null)
                                 {
-                                    await sharePointServices.UploadFile(checklistFolder.Id, new List<string> { pdfFile }, new Dictionary<string, object>());
-                                }
-                                else
-                                {
-                                    var uploadedFile = await sharePointServices.UploadFile(checklistFolder.Id, new List<string> { pdfFile }, new Dictionary<string, object>());
-                                    if (uploadedFile != null && uploadedFile.Count > 0)
-                                    {
-                                        newObj.SharePoint_Id = uploadedFile[0].Id;
-                                        await _dBRepository.Update(newObj);
-                                    }
+                                    newObj.SharePoint_Id = uploadedFile.SharePointId;
+                                    newObj.AzureSharePath = uploadedFile.AzurePath;
+                                    await _dBRepository.Update(newObj);
                                 }
                             }
                             else

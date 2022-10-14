@@ -218,7 +218,14 @@ namespace Avalia.Urdal.API.Controllers
                     }
                     else
                     {
-                        await _dBRepository.Add(list[i]);
+                        var obj = await _dBRepository.GetSingle(x => x.Customer_Id == list[i].Customer_Id && x.Building_Id == list[i].Building_Id);
+                        if (obj == null)
+                        {
+                            await _dBRepository.Add(list[i]);
+                        } else
+                        {
+                            throw new Exception("This Customer Already Added!!");
+                        }
                     }
                 }
             }
@@ -299,7 +306,6 @@ namespace Avalia.Urdal.API.Controllers
             }
             catch (Exception ex)
             {
-
                 return new ResultBase { status = false, errorCode = 1, errorMessage = ex.Message };
             }
         }

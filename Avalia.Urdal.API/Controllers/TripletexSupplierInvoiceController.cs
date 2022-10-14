@@ -26,12 +26,74 @@ namespace Avalia.Urdal.API.Controllers
     {
 
         private readonly IDBRepository<TripletexSupplierInvoice> _commonManipulations;
+        private readonly IDBRepository<OrderOverview> _orderOverviewRepository;
         private readonly IWebHostEnvironment _hostingEnvironment;
         public TripletexSupplierInvoiceController(IDBRepository<TripletexSupplierInvoice> commonManipulations,
+            IDBRepository<OrderOverview> orderOverviewRepository,
             IWebHostEnvironment hostingEnvironment)
         {
             _hostingEnvironment = hostingEnvironment;
             _commonManipulations = commonManipulations;
+            _orderOverviewRepository = orderOverviewRepository;
+        }
+
+        [HttpGet]
+        [Route("get_imported_invoices_of_order_for_moving/{order_id}")]
+        public async Task<List<TripletexSupplierInvoice>> GetImportedInvoices(int order_id)
+        {
+            var invoices = await _commonManipulations.GetMultiple(x => x.IsImported && x.OrderId != null && x.OrderId == order_id);
+            var allOrderLines = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == order_id);
+            List<TripletexSupplierInvoice> invoicesCanBeMoved = new List<TripletexSupplierInvoice>();
+
+            foreach (var invoice in invoices)
+            {
+                if(allOrderLines.Any(x => x.Supplier_InvoiceId != null && x.Supplier_InvoiceId == invoice.SupplierInvoiceId && x.Invoice_Id != null && x.Invoice_Id != 0))
+                {
+                    //dont consider this invoice
+                }
+                else
+                {
+                    invoicesCanBeMoved.Add(invoice);
+                }
+            }
+            return invoicesCanBeMoved;
+        }
+
+        [HttpPost]
+        [Route("move_to_another_order/{new_order_id}")]
+        public async Task<bool> MoveToAnotherOrder(
+            [FromServices]IDBRepository<Order> orderRepository,
+            int new_order_id, [FromBody] List<int> invoice_ids)
+        {
+            
+            if(invoice_ids != null && invoice_ids.Count > 0)
+            {
+                var allOrderLines = await _orderOverviewRepository.GetAll();
+                var invoices = await _commonManipulations.GetMultiple(x => invoice_ids.Contains(x.SupplierInvoiceId));
+                var orderObj = await orderRepository.GetById(new_order_id);
+                if(orderObj == null)
+                {
+                    throw new Exception("No such order found!");
+                }
+                foreach (var invoice in invoices)
+                {
+                    invoice.OrderId = orderObj.Id;
+
+                    invoice.ProjectId = orderObj.Project_Id;
+
+                    await _commonManipulations.Update(invoice);
+
+                    var currentOrderLines = allOrderLines.Where(x => x.Supplier_InvoiceId != null && x.Supplier_InvoiceId == invoice.SupplierInvoiceId);
+                    foreach (var line in currentOrderLines)
+                    {
+                        line.Order_Id = new_order_id;
+                        await _orderOverviewRepository.Update(line);
+                    }
+
+                }
+            }
+
+            return true;
         }
 
         [HttpGet]

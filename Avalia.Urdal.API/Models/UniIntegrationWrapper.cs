@@ -79,7 +79,7 @@ namespace Avalia.Urdal.API.Models
         public int ID { get; set; }
         public int CustomerNumber { get; set; }
         public string OrgNumber { get; set; }
-        public bool IsPrivate { get; set; }
+        public bool? IsPrivate { get; set; }
         public UniMicroCustomerInfoModel Info { get; set; }
         public string ReminderEmailAddress { get; set; }
         public string WebUrl { get; set; }
@@ -89,16 +89,20 @@ namespace Avalia.Urdal.API.Models
     {
         public int ID { get; set; }
         public string Name { get; set; }
-        public UniMicroAddressModel InvoiceAddress { get; set; }
+        public int? DefaultEmailID { get; set; }
+        public dynamic InvoiceAddress { get; set; }
         public UniMicroAddressModel ShippingAddress { get; set; }
-        public UniMicroPhoneModel DefaultPhone { get; set; }
-        public UniMicroEmailModel DefaultEmail { get; set; }
+        public dynamic DefaultPhone { get; set; }
+        public dynamic DefaultEmail { get; set; }
+        public List<dynamic> Addresses { get; set; }
         public List<dynamic> Contacts { get; set; }
+        public  int? InvoiceAddressID { get; set; }
     }
 
     public class UniMicroAddressModel
     {
         public int ID { get; set; }
+        public int Digitool_ID { get; set; }
         public string AddressLine1 { get; set; }
         public string AddressLine2 { get; set; }
         public string AddressLine3 { get; set; }
@@ -106,6 +110,11 @@ namespace Avalia.Urdal.API.Models
         public string City { get; set; }
         public string Country { get; set; }
         public string CountryCode { get; set; }
+        public bool Deleted { get; set; }
+    }
+    public class UniMicroAddressWithGuid : UniMicroAddressModel
+    {
+        public string _createguid { get; set; }
     }
 
     public class UniMicroPhoneModel
@@ -149,7 +158,7 @@ namespace Avalia.Urdal.API.Models
         public int? StatusCode { get; set; }
         public int DimensionsID { get; set; }
         public string PartName { get; set; }
-        public DateTime CreatedAt { get; set; }
+        public DateTime? CreatedAt { get; set; }
         public bool Deleted { get; set; }
         public double PriceExVat { get; set; }
         public int ID { get; set; }
@@ -164,8 +173,18 @@ namespace Avalia.Urdal.API.Models
         public string Description { get; set; }
         public double AverageCost { get; set; }
         public UniMicroDimensions Dimensions { get; set; }
+        public Dictionary<string, object> _validationResults { get; set; }
     }
-
+    public class UniValidationResults
+    {
+        public int ID { get; set; }
+        public int EntityID { get; set; }
+        public string PropertyName { get; set; }
+        public string EntityType { get; set; }
+        public string Message { get; set; }
+        public int Level { get; set; }
+        public object EntityValidationRule { get; set; }
+    }
     public class UniMicroDimensions
     {
     }
@@ -195,7 +214,7 @@ namespace Avalia.Urdal.API.Models
         public string Name { get; set; }
         public int DefaultPhoneID { get; set; }
         public UniMicroPhoneModel DefaultPhone { get; set; }
-        public int DefaultEmailID { get; set; }
+        public int? DefaultEmailID { get; set; }
         public UniMicroEmailModel DefaultEmail { get; set; }
         public bool Deleted { get; set; }
     }
@@ -225,10 +244,10 @@ namespace Avalia.Urdal.API.Models
         public string FreeTxt { get; set; }
         public double VatTotalsAmount { get; set; }
         public string CustomerName { get; set; }
-        public int CurrencyCodeID { get; set; }
+        public int? CurrencyCodeID { get; set; }
         public string ShippingPostalCode { get; set; }
         public double CostPriceAmount { get; set; }
-        public int PrintStatus { get; set; }
+        public int? PrintStatus { get; set; }
         public DateTime? CreatedAt { get; set; }
         public DateTime? LastPaymentDate { get; set; }
         public double ContributionMarginAmount { get; set; }
@@ -381,21 +400,21 @@ namespace Avalia.Urdal.API.Models
 
     public class UniMicroSellerLink
     {
-        public int CustomerQuoteID { get; set; }
-        public int CustomerInvoiceID { get; set; }
+        public int? CustomerQuoteID { get; set; }
+        public int? CustomerInvoiceID { get; set; }
         public int ID { get; set; }
-        public int CustomerOrderID { get; set; }
-        public int Percent { get; set; }
+        public int? CustomerOrderID { get; set; }
+        public int? Percent { get; set; }
         public double Amount { get; set; }
-        public DateTime CreatedAt { get; set; }
-        public int SellerID { get; set; }
-        public int StatusCode { get; set; }
-        public int RecurringInvoiceID { get; set; }
+        public DateTime? CreatedAt { get; set; }
+        public int? SellerID { get; set; }
+        public int? StatusCode { get; set; }
+        public int? RecurringInvoiceID { get; set; }
         public string CreatedBy { get; set; }
         public string UpdatedBy { get; set; }
-        public DateTime UpdatedAt { get; set; }
+        public DateTime? UpdatedAt { get; set; }
         public bool Deleted { get; set; }
-        public int CustomerID { get; set; }
+        public int? CustomerID { get; set; }
     }
 
     public class UniMicroSupplier
@@ -430,11 +449,11 @@ namespace Avalia.Urdal.API.Models
     {
         public int ID { get; set; }
         public string Name { get; set; }
-        public DateTime CreatedAt { get; set; }
+        public DateTime? CreatedAt { get; set; }
         public int StatusCode { get; set; }
         public string CreatedBy { get; set; }
         public string UpdatedBy { get; set; }
-        public DateTime UpdatedAt { get; set; }
+        public DateTime? UpdatedAt { get; set; }
         public bool Deleted { get; set; }
         // public List<CostAllocationItem> Items { get; set; }
     }
@@ -442,7 +461,7 @@ namespace Avalia.Urdal.API.Models
     public class UniMicroSupplierInvoice
     {
         public int ReinvoicedStatusCode { get; set; }
-        public DateTime PaymentDueDate { get; set; }
+        public DateTime? PaymentDueDate { get; set; }
         public double RestAmount { get; set; }
         public int InvoiceType { get; set; }
         public int CreditDays { get; set; }
@@ -469,7 +488,7 @@ namespace Avalia.Urdal.API.Models
         public int CurrencyCodeID { get; set; }
         public string AmountRegards { get; set; }
         public string ShippingPostalCode { get; set; }
-        public int PrintStatus { get; set; }
+        public int? PrintStatus { get; set; }
         public bool IsSentToPayment { get; set; }
         public DateTime CreatedAt { get; set; }
         public int BankAccountID { get; set; }
@@ -505,10 +524,10 @@ namespace Avalia.Urdal.API.Models
         public string InvoiceCountryCode { get; set; }
         public double CreditedAmountCurrency { get; set; }
         public string ShippingCountryCode { get; set; }
-        public DateTime DeliveryDate { get; set; }
+        public DateTime? DeliveryDate { get; set; }
         public string UpdatedBy { get; set; }
         public int SupplierID { get; set; }
-        public DateTime UpdatedAt { get; set; }
+        public DateTime? UpdatedAt { get; set; }
         public double TaxExclusiveAmount { get; set; }
         public string InvoiceReceiverName { get; set; }
         public string InvoiceAddressLine1 { get; set; }
@@ -530,7 +549,7 @@ namespace Avalia.Urdal.API.Models
     public class UniMicroReInvoice
     {
         public int ID { get; set; }
-        public DateTime CreatedAt { get; set; }
+        public DateTime? CreatedAt { get; set; }
         public int ReInvoicingType { get; set; }
         public int StatusCode { get; set; }
         public int ProductID { get; set; }
@@ -538,7 +557,7 @@ namespace Avalia.Urdal.API.Models
         public int SupplierInvoiceID { get; set; }
         public string CreatedBy { get; set; }
         public string UpdatedBy { get; set; }
-        public DateTime UpdatedAt { get; set; }
+        public DateTime? UpdatedAt { get; set; }
         public double OwnCostShare { get; set; }
         public double TaxExclusiveAmount { get; set; }
         public double OwnCostAmount { get; set; }
@@ -562,7 +581,7 @@ namespace Avalia.Urdal.API.Models
         public int CurrencyCodeID { get; set; }
         public double DiscountCurrency { get; set; }
         public string ItemText { get; set; }
-        public DateTime CreatedAt { get; set; }
+        public DateTime? CreatedAt { get; set; }
         public DateTime? InvoicePeriodStartDate { get; set; }
         public string AccountingCost { get; set; }
         public int SortIndex { get; set; }
@@ -594,12 +613,12 @@ namespace Avalia.Urdal.API.Models
         public int CreditDays { get; set; }
         public int ID { get; set; }
         public string Name { get; set; }
-        public DateTime CreatedAt { get; set; }
+        public DateTime? CreatedAt { get; set; }
         public int StatusCode { get; set; }
         public string Description { get; set; }
         public string CreatedBy { get; set; }
         public string UpdatedBy { get; set; }
-        public DateTime UpdatedAt { get; set; }
+        public DateTime? UpdatedAt { get; set; }
         public string TermsType { get; set; }
         public bool Deleted { get; set; }
     }
@@ -612,23 +631,23 @@ namespace Avalia.Urdal.API.Models
         public int ID { get; set; }
         public bool IncludeOldPosts { get; set; }
         public string InstanceID { get; set; }
-        public DateTime CreatedAt { get; set; }
-        public DateTime DueDate { get; set; }
-        public DateTime ReportedDate { get; set; }
+        public DateTime? CreatedAt { get; set; }
+        public DateTime? DueDate { get; set; }
+        public DateTime? ReportedDate { get; set; }
         public bool CompletedManually { get; set; }
         public bool IsNewVatReport { get; set; }
-        public DateTime ExecutedDate { get; set; }
+        public DateTime? ExecutedDate { get; set; }
         public int TerminPeriodID { get; set; }
         public string Comment { get; set; }
         public int StatusCode { get; set; }
         public int VatReportArchivedSummaryID { get; set; }
-        public DateTime FeedbackReceivedAt { get; set; }
+        public DateTime? FeedbackReceivedAt { get; set; }
         public string ExternalRefNo { get; set; }
         public string CreatedBy { get; set; }
         public string ValidationResponse { get; set; }
         public int VatReportTypeID { get; set; }
         public string UpdatedBy { get; set; }
-        public DateTime UpdatedAt { get; set; }
+        public DateTime? UpdatedAt { get; set; }
         public int JournalEntryID { get; set; }
         public bool Deleted { get; set; }
         public UniMicroVatReportType VatReportType { get; set; }
@@ -642,7 +661,7 @@ namespace Avalia.Urdal.API.Models
         public int FinancialYearID { get; set; }
         public int NumberSeriesTaskID { get; set; }
         public string ExternalSource { get; set; }
-        public DateTime CreatedAt { get; set; }
+        public DateTime? CreatedAt { get; set; }
         public int JournalEntryAccrualID { get; set; }
         public int StatusCode { get; set; }
         public string Description { get; set; }
@@ -652,7 +671,7 @@ namespace Avalia.Urdal.API.Models
         public bool IsExternal { get; set; }
         public string JournalEntryNumber { get; set; }
         public string UpdatedBy { get; set; }
-        public DateTime UpdatedAt { get; set; }
+        public DateTime? UpdatedAt { get; set; }
         public string ExternalReference { get; set; }
         public bool Deleted { get; set; }
         public int NumberSeriesID { get; set; }
@@ -665,7 +684,7 @@ namespace Avalia.Urdal.API.Models
     {
         public string VatPostKey { get; set; }
         public double RestAmount { get; set; }
-        public DateTime VatDate { get; set; }
+        public DateTime? VatDate { get; set; }
         public double AmountCurrency { get; set; }
         public int CustomerInvoiceID { get; set; }
         public int ID { get; set; }
@@ -680,8 +699,8 @@ namespace Avalia.Urdal.API.Models
         public int ReferenceCreditPostID { get; set; }
         public int CurrencyCodeID { get; set; }
         public int ReferenceOriginalPostID { get; set; }
-        public DateTime CreatedAt { get; set; }
-        public DateTime DueDate { get; set; }
+        public DateTime? CreatedAt { get; set; }
+        public DateTime? DueDate { get; set; }
         public int OriginalReferencePostID { get; set; }
         public int VatPeriodID { get; set; }
         public int PaymentInfoTypeID { get; set; }
@@ -696,7 +715,7 @@ namespace Avalia.Urdal.API.Models
         public int PostPostJournalEntryLineID { get; set; }
         public int JournalEntryLineDraftID { get; set; }
         public double TaxBasisAmountCurrency { get; set; }
-        public DateTime RegisteredDate { get; set; }
+        public DateTime? RegisteredDate { get; set; }
         public double TaxBasisAmount { get; set; }
         public int SupplierInvoiceID { get; set; }
         public string CreatedBy { get; set; }
@@ -708,8 +727,8 @@ namespace Avalia.Urdal.API.Models
         public string JournalEntryNumber { get; set; }
         public string UpdatedBy { get; set; }
         public int SubAccountID { get; set; }
-        public DateTime UpdatedAt { get; set; }
-        public DateTime FinancialDate { get; set; }
+        public DateTime? UpdatedAt { get; set; }
+        public DateTime? FinancialDate { get; set; }
         public int DimensionsID { get; set; }
         public int JournalEntryID { get; set; }
         public double VatDeductionPercent { get; set; }
@@ -732,14 +751,14 @@ namespace Avalia.Urdal.API.Models
         public int ID { get; set; }
         public int AccrualJournalEntryMode { get; set; }
         public int ResultAccountID { get; set; }
-        public DateTime CreatedAt { get; set; }
+        public DateTime? CreatedAt { get; set; }
         public int BalanceAccountID { get; set; }
         public int StatusCode { get; set; }
         public int JournalEntryLineDraftID { get; set; }
         public double AccrualAmount { get; set; }
         public string CreatedBy { get; set; }
         public string UpdatedBy { get; set; }
-        public DateTime UpdatedAt { get; set; }
+        public DateTime? UpdatedAt { get; set; }
         public bool Deleted { get; set; }
         public UniMicroJournalEntryLineDraft JournalEntryLineDraft { get; set; }
         // public List<AccrualPeriod> Periods { get; set; }
@@ -759,7 +778,7 @@ namespace Avalia.Urdal.API.Models
         public int AccrualID { get; set; }
         public int? AccountID { get; set; }
         public int CurrencyCodeID { get; set; }
-        public DateTime CreatedAt { get; set; }
+        public DateTime? CreatedAt { get; set; }
         public DateTime DueDate { get; set; }
         public int VatPeriodID { get; set; }
         public int PaymentInfoTypeID { get; set; }
@@ -784,10 +803,10 @@ namespace Avalia.Urdal.API.Models
         public string JournalEntryNumber { get; set; }
         public string UpdatedBy { get; set; }
         public int SubAccountID { get; set; }
-        public DateTime UpdatedAt { get; set; }
-        public DateTime FinancialDate { get; set; }
-        public int DimensionsID { get; set; }
-        public int JournalEntryID { get; set; }
+        public DateTime? UpdatedAt { get; set; }
+        public DateTime? FinancialDate { get; set; }
+        public int? DimensionsID { get; set; }
+        public int? JournalEntryID { get; set; }
         public double VatDeductionPercent { get; set; }
         public string PaymentID { get; set; }
         public bool Deleted { get; set; }
@@ -802,7 +821,7 @@ namespace Avalia.Urdal.API.Models
         public int VatReportID { get; set; }
         public string StructuredNote { get; set; }
         public string Note { get; set; }
-        public DateTime CreatedAt { get; set; }
+        public DateTime? CreatedAt { get; set; }
         public double AmountVat { get; set; }
         public double AmountBasis { get; set; }
         public bool IsMultipleLines { get; set; }
@@ -813,7 +832,7 @@ namespace Avalia.Urdal.API.Models
         public string CreatedBy { get; set; }
         public string UpdatedBy { get; set; }
         public int VatCodeGroupID { get; set; }
-        public DateTime UpdatedAt { get; set; }
+        public DateTime? UpdatedAt { get; set; }
         public string Specification { get; set; }
         public string VatCodeInternal { get; set; }
         public bool Deleted { get; set; }
@@ -823,11 +842,11 @@ namespace Avalia.Urdal.API.Models
     {
         public int ID { get; set; }
         public string Name { get; set; }
-        public DateTime CreatedAt { get; set; }
+        public DateTime? CreatedAt { get; set; }
         public int StatusCode { get; set; }
         public string CreatedBy { get; set; }
         public string UpdatedBy { get; set; }
-        public DateTime UpdatedAt { get; set; }
+        public DateTime? UpdatedAt { get; set; }
         public bool Deleted { get; set; }
     }
 
@@ -847,14 +866,14 @@ namespace Avalia.Urdal.API.Models
         public bool ReconcilePayment { get; set; }
         public string Domain { get; set; }
         public int CurrencyCodeID { get; set; }
-        public DateTime CreatedAt { get; set; }
-        public DateTime DueDate { get; set; }
+        public DateTime? CreatedAt { get; set; }
+        public DateTime? DueDate { get; set; }
         public bool IsPaymentCancellationRequest { get; set; }
         public bool AutoJournal { get; set; }
         public string XmlTagPmtInfIdReference { get; set; }
         public string XmlTagEndToEndIdReference { get; set; }
         public int FromBankAccountID { get; set; }
-        public DateTime PaymentDate { get; set; }
+        public DateTime? PaymentDate { get; set; }
         public string TransactionID { get; set; }
         public bool IsPaymentClaim { get; set; }
         public double CurrencyExchangeRate { get; set; }
@@ -871,7 +890,7 @@ namespace Avalia.Urdal.API.Models
         public bool IsExternal { get; set; }
         public string UpdatedBy { get; set; }
         public string OcrPaymentStrings { get; set; }
-        public DateTime UpdatedAt { get; set; }
+        public DateTime? UpdatedAt { get; set; }
         public int PaymentCodeID { get; set; }
         public int JournalEntryID { get; set; }
         public string ExternalBankAccountNumber { get; set; }
@@ -887,53 +906,218 @@ namespace Avalia.Urdal.API.Models
 
     public class UniMicroCustomerInvoiceItem
     {
-        public double PriceExVatCurrency { get; set; }
-        public double PriceIncVatCurrency { get; set; }
-        public int CustomerInvoiceID { get; set; }
-        public double PriceIncVat { get; set; }
+        public double? PriceExVatCurrency { get; set; }
+        public double? PriceIncVatCurrency { get; set; }
+        public int? CustomerInvoiceID { get; set; }
+        public double? PriceIncVat { get; set; }
         public int? ItemSourceID { get; set; }
         public int ID { get; set; }
-        public double ContributionPercent { get; set; }
+        public double? ContributionPercent { get; set; }
         public string BuyersItemIdentification { get; set; }
         public DateTime? InvoicePeriodEndDate { get; set; }
-        public double Discount { get; set; }
-        public double ContributionMargin { get; set; }
+        public double? Discount { get; set; }
+        public double? ContributionMargin { get; set; }
         public bool CalculateGrossPriceBasedOnNetPrice { get; set; }
         public int? AccountID { get; set; }
-        public double SumTotalIncVat { get; set; }
-        public double SumTotalExVatCurrency { get; set; }
-        public double NumberOfItems { get; set; }
+        public double? SumTotalIncVat { get; set; }
+        public double? SumTotalExVatCurrency { get; set; }
+        public double? NumberOfItems { get; set; }
         public int? CurrencyCodeID { get; set; }
-        public double DiscountCurrency { get; set; }
+        public double? DiscountCurrency { get; set; }
         public string ItemText { get; set; }
         public DateTime? CreatedAt { get; set; }
         public DateTime? InvoicePeriodStartDate { get; set; }
-        public double SumCostPrice { get; set; }
+        public double? SumCostPrice { get; set; }
         public string AccountingCost { get; set; }
         public int SortIndex { get; set; }
-        public double DiscountPercent { get; set; }
+        public double? DiscountPercent { get; set; }
         public string OrderLineReference { get; set; }
         public string Comment { get; set; }
         public string Unit { get; set; }
-        public double CurrencyExchangeRate { get; set; }
+        public double? CurrencyExchangeRate { get; set; }
         public int StatusCode { get; set; }
         public int? ProductID { get; set; }
-        public double CostPrice { get; set; }
+        public double? CostPrice { get; set; }
         public string CreatedBy { get; set; }
         public int? VatTypeID { get; set; }
-        public double VatPercent { get; set; }
+        public double? VatPercent { get; set; }
         public string UpdatedBy { get; set; }
-        public double PriceExVat { get; set; }
+        public double? PriceExVat { get; set; }
         public DateTime? UpdatedAt { get; set; }
         public int? DimensionsID { get; set; }
-        public double SumTotalExVat { get; set; }
-        public double SumTotalIncVatCurrency { get; set; }
+        public double? SumTotalExVat { get; set; }
+        public double? SumTotalIncVatCurrency { get; set; }
         public bool Deleted { get; set; }
-        public double SumVat { get; set; }
-        public double SumVatCurrency { get; set; }
-        public bool PriceSetByUser { get; set; }
+        public double? SumVat { get; set; }
+        public double? SumVatCurrency { get; set; }
+        public bool? PriceSetByUser { get; set; }
         public UniMicroDimensions Dimensions { get; set; }
         // public ItemSource ItemSource { get; set; }
+    }
+
+    public class UniMicroProject
+    {
+        public string PlannedStartdate { get; set; }
+        public int StatusCode { get; set; }
+        public decimal Total { get; set; }
+        public DateTime? UpdatedAt { get; set; }
+        public string Description { get; set; }
+        public int WorkPlaceAddressID { get; set; }
+        public int ProjectNumberNumeric { get; set; }
+        public string StartDate { get; set; }
+        public string UpdatedBy { get; set; }
+        public string ProjectLeadName { get; set; }
+        public string PlannedEnddate { get; set; }
+        public string Name { get; set; }
+        public decimal Amount { get; set; }
+        public string ProjectNumber { get; set; }
+        public bool Deleted { get; set; }
+        public int ID { get; set; }
+        public int ProjectNumberSeriesID { get; set; }
+        public int AGAZoneID { get; set; }
+        public decimal Price { get; set; }
+        public decimal CostPrice { get; set; }
+        public string EndDate { get; set; }
+        public int DimensionsID { get; set; }
+        public string CreatedBy { get; set; }
+        public DateTime? CreatedAt { get; set; }
+        public int ProjectCustomerID { get; set; }
+        // public ProjectCustomer ProjectCustomer { get; set; }
+        // public WorkPlaceAddress WorkPlaceAddress { get; set; }
+        // public List<ProjectTask> ProjectTasks { get; set; }
+        // public List<ProjectResource> ProjectResources { get; set; }
+    }
+
+
+    public class UniMicroCustomerOrder
+    {
+        public string ShippingCountryCode { get; set; }
+        public int CreditDays { get; set; }
+        public string DeliveryMethod { get; set; }
+        public string ShippingCountry { get; set; }
+        public string SupplierOrgNumber { get; set; }
+        public int StatusCode { get; set; }
+        public DateTime? UpdatedAt { get; set; }
+        public string InvoiceAddressLine1 { get; set; }
+        public double? ContributionPercent { get; set; }
+        public double PayableRoundingCurrencyAmount { get; set; }
+        public string FreeTxt { get; set; }
+        public bool UpdateCurrencyOnToInvoice { get; set; }
+        public double TaxInclusiveAmount { get; set; }
+        public double CurrencyExchangeRate { get; set; }
+        public int PaymentTermsID { get; set; }
+        public string PaymentTerm { get; set; }
+        public string OrderDate { get; set; }
+        public string InvoiceAddressLine3 { get; set; }
+        public double TaxExclusiveAmountCurrency { get; set; }
+        public string CustomerPerson { get; set; }
+        public string InvoiceCity { get; set; }
+        public int PaymentInfoTypeID { get; set; }
+        public int DefaultSellerID { get; set; }
+        public string ShippingAddressLine2 { get; set; }
+        public string InvoiceReceiverName { get; set; }
+        public string InvoiceCountryCode { get; set; }
+        public int? PrintStatus { get; set; }
+        public string InvoiceCountry { get; set; }
+        public string InvoicePostalCode { get; set; }
+        public string CustomerName { get; set; }
+        public string InvoiceAddressLine2 { get; set; }
+        public bool ReadyToInvoice { get; set; }
+        public int CustomerID { get; set; }
+        public int OrderNumber { get; set; }
+        public string SalesPerson { get; set; }
+        public double TaxExclusiveAmount { get; set; }
+        public double RestAmountCurrency { get; set; }
+        public string DeliveryName { get; set; }
+        public double RestExclusiveAmountCurrency { get; set; }
+        public string UpdatedBy { get; set; }
+        public double VatTotalsAmount { get; set; }
+        public string Requisition { get; set; }
+        public string ShippingCity { get; set; }
+        public double VatTotalsAmountCurrency { get; set; }
+        public int AccrualID { get; set; }
+        public double PayableRoundingAmount { get; set; }
+        public int DistributionPlanID { get; set; }
+        public string ShippingPostalCode { get; set; }
+        public string DeliveryTerm { get; set; }
+        public string InternalNote { get; set; }
+        public string ShippingAddressLine1 { get; set; }
+        public bool Deleted { get; set; }
+        public int ID { get; set; }
+        public string EmailAddress { get; set; }
+        public string YourReference { get; set; }
+        public double TaxInclusiveAmountCurrency { get; set; }
+        public int DeliveryTermsID { get; set; }
+        public int DefaultDimensionsID { get; set; }
+        public string OurReference { get; set; }
+        public string ShippingAddressLine3 { get; set; }
+        public bool UpdateCurrencyAmountsOnDateChange { get; set; }
+        public double CostPriceAmount { get; set; }
+        public int OrderNumberSeriesID { get; set; }
+        public string Comment { get; set; }
+        public double ContributionMarginAmount { get; set; }
+        public int CurrencyCodeID { get; set; }
+        public string ContractDocumentReference { get; set; }
+        public string CreatedBy { get; set; }
+        public string CustomerOrgNumber { get; set; }
+        public DateTime? CreatedAt { get; set; }
+        public int UseReportID { get; set; }
+        public DateTime? DeliveryDate { get; set; }
+        public UniMicroAccrual Accrual { get; set; }
+        public UniMicroTerms PaymentTerms { get; set; }
+        public UniMicroTerms DeliveryTerms { get; set; }
+        public UniMicroDimensions DefaultDimensions { get; set; }
+        public List<UniMicroCustomerOrderItem> Items { get; set; }
+        public UniMicroSeller DefaultSeller { get; set; }
+        public List<UniMicroSellerLink> Sellers { get; set; }
+    }
+
+    public class UniMicroCustomerOrderItem
+    {
+        public int StatusCode { get; set; }
+        public string BuyersItemIdentification { get; set; }
+        public decimal DiscountPercent { get; set; }
+        public DateTime? UpdatedAt { get; set; }
+        public decimal ContributionPercent { get; set; }
+        public decimal SumVatCurrency { get; set; }
+        public int SortIndex { get; set; }
+        public decimal CurrencyExchangeRate { get; set; }
+        public string OrderLineReference { get; set; }
+        public decimal SumTotalIncVatCurrency { get; set; }
+        public int VatTypeID { get; set; }
+        public bool PriceSetByUser { get; set; }
+        public bool ReadyToInvoice { get; set; }
+        public string UpdatedBy { get; set; }
+        public bool CalculateGrossPriceBasedOnNetPrice { get; set; }
+        public int? AccountID { get; set; }
+        public decimal PriceExVat { get; set; }
+        public decimal SumTotalExVat { get; set; }
+        public decimal SumTotalExVatCurrency { get; set; }
+        public decimal SumVat { get; set; }
+        public decimal VatPercent { get; set; }
+        public int ProductID { get; set; }
+        public int? ItemSourceID { get; set; }
+        public bool Deleted { get; set; }
+        public int ID { get; set; }
+        public decimal PriceIncVat { get; set; }
+        public int CustomerOrderID { get; set; }
+        public decimal SumCostPrice { get; set; }
+        public decimal DiscountCurrency { get; set; }
+        public string ItemText { get; set; }
+        public string Comment { get; set; }
+        public decimal CostPrice { get; set; }
+        public decimal PriceExVatCurrency { get; set; }
+        public int? CurrencyCodeID { get; set; }
+        public string Unit { get; set; }
+        public decimal Discount { get; set; }
+        public int? DimensionsID { get; set; }
+        public double NumberOfItems { get; set; }
+        public string CreatedBy { get; set; }
+        public decimal ContributionMargin { get; set; }
+        public DateTime? CreatedAt { get; set; }
+        public decimal SumTotalIncVat { get; set; }
+        public UniMicroDimensions Dimensions { get; set; }
+        // public UniMicroIt ItemSource { get; set; }
     }
 
 

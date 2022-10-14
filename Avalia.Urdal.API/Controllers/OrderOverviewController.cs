@@ -136,6 +136,38 @@ namespace Avalia.Urdal.API.Controllers
             return true;
         }
 
+
+        [HttpPost]
+        [Route("move_overviews/{order_id}")]
+        public async Task<ActionResult<bool>> CopyOverView([FromBody] List<int> orderOverViewIds, int order_id)
+        {
+            if (orderOverViewIds != null && orderOverViewIds.Count > 0)
+            {
+                var targetOrderObj = await _ordersRepository.GetById(order_id);
+                if (targetOrderObj == null)
+                {
+                    throw new Exception("Order not found !");
+                }
+                var userId = _authServices.GetUserId();
+                var orderOverViews = await _dBRepository.GetMultiple(x => orderOverViewIds.Contains(x.Id));
+
+                if (orderOverViews != null && orderOverViews.Count() > 0)
+                {
+                    var newOrderOverViews = new List<OrderOverview>();
+                    foreach (var orderOverview in orderOverViews)
+                    {
+                        orderOverview.Order_Id = targetOrderObj.Id;
+                        orderOverview.Modified_By = userId;
+                        orderOverview.Modified_On = DateTime.Now;
+                        await _dBRepository.Update(orderOverview);
+                    }
+                }
+
+
+            }
+            return true;
+        }
+
         [HttpPost]
         [Route("bulk_save/{order_id}")]
         public async Task<ActionResult<List<OrderOverview>>> BulkSave(int order_id,

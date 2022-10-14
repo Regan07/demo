@@ -155,6 +155,12 @@ namespace Avalia.Urdal.API.Controllers
                             dbName = tenant.DBName;
                             domain = tenant.Domain;
 
+                            //if the tenant is not using sharepoint set sharepointconfigdone flag to true so that they will not get redirected to the sharepoint setting page after login
+                            if(tenant.NotUsingSharePoint != null && (bool)tenant.NotUsingSharePoint)
+                            {
+                                sharePointConfigDone = true;
+                            }
+
                             IDBRepository<User> _commonManipulations = new DBRepository<User>(_configuration, dbName);
                             IDBRepository<SharePointSetting> sharePointSettingRepository = new DBRepository<SharePointSetting>(_configuration, dbName);
 
@@ -255,6 +261,12 @@ namespace Avalia.Urdal.API.Controllers
                     dbName = tenant.DBName;
                     domain = tenant.Domain;
 
+                    //if the tenant is not using sharepoint set sharepointconfigdone flag to true so that they will not get redirected to the sharepoint setting page after login
+                    if (tenant.NotUsingSharePoint != null && (bool)tenant.NotUsingSharePoint)
+                    {
+                        sharePointConfigDone = true;
+                    }
+
                     IDBRepository<User> _commonManipulations = new DBRepository<User>(_configuration, dbName);
                     IDBRepository<SharePointSetting> sharePointSettingRepository = new DBRepository<SharePointSetting>(_configuration, dbName);
 
@@ -284,7 +296,6 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         isSharePointUserFromAnotherDomain = true;
                     }
-                    
 
                     //validate by password
                     if (sp_user != null)
@@ -492,6 +503,12 @@ namespace Avalia.Urdal.API.Controllers
 
                 dbName = tenant.DBName;
                 domain = tenant.Domain;
+
+                //if the tenant is not using sharepoint set sharepointconfigdone flag to true so that they will not get redirected to the sharepoint setting page after login
+                if (tenant.NotUsingSharePoint != null && (bool)tenant.NotUsingSharePoint)
+                {
+                    sharePointConfigDone = true;
+                }
 
                 IDBRepository<User> _commonManipulations = new DBRepository<User>(_configuration, dbName);
                 user = await _commonManipulations.GetSingle(x => x.UserName == currentUser.UserName);
