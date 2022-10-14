@@ -159,6 +159,19 @@ namespace Avalia.Urdal.API.Controllers
         {
             if ((bool)obj.IsDefault)
             {
+                var warehouseLocations = await _commonManipulations.GetMultiple(x => x.WarehouseId == obj.WarehouseId);
+                foreach (var item in warehouseLocations)
+                {
+                    if (item.Id != obj.Id)
+                    {
+                        var param = new Dictionary<string, object>();
+                        param.Add(nameof(item.IsDefault).ToLower(), false);
+                        await _commonManipulations.Update(item, param);
+                    }
+                }
+            }
+            /*if ((bool)obj.IsDefault)
+            {
                 var allRecords = await _commonManipulations.GetMultiple(x => (bool)x.IsDefault);
                 foreach (var item in allRecords)
                 {
@@ -169,7 +182,7 @@ namespace Avalia.Urdal.API.Controllers
                         await _commonManipulations.Update(item, param);
                     }
                 }
-            }
+            }*/
         }
     }
 }

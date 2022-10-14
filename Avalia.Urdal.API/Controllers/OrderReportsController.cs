@@ -246,13 +246,40 @@ namespace Avalia.Urdal.API.Controllers
             footerText = footerText.Replace("{{vat}}", generalSetting.VAT);
             footerText = footerText.Replace("{{organization_number}}", generalSetting.OrganizationNumber);
 
+            /*Adding Terms content header part*/
+            var headerTemplatepath = _hostingEnvironment.WebRootPath + "/HeaderTemplates/orderHeader.txt";
+            string headerString = string.Empty;
+            if (System.IO.File.Exists(headerTemplatepath))
+            {
+                headerString = System.IO.File.ReadAllText(headerTemplatepath);
+            }
+            var orderObj = await _ordersRepository.GetById(id);
+            if (!string.IsNullOrEmpty(headerString))
+            {
+                if (orderObj != null)
+                {
+                    string label = string.Empty;
+                    string customerName = string.Empty;
+                    var customerObj = await _customersRepository.GetById(orderObj.CustomerId);
+                    if (customerObj != null)
+                    {
+                        customerName = customerObj.Name;
+                    }
+                    headerString = headerString.Replace("{{number_label}}", "Ordrenummer");
+                    headerString = headerString.Replace("{{order_offer_number}}", orderObj.Number.ToString());
+                    headerString = headerString.Replace("{{customer_name}}", customerName);
+                }
+                headerString = headerString.Replace("{{Report_Logo}}", generalSetting.Report_Logo);
+            }
+
             PdfConvert.Convert(new PdfConversionSettings
             {
                 Title = $"{_configuration["SystemName"]} Rapport",
                 Content = htmlContent,
                 OutputPath = pdfPath,
                 PdfToolPath = _configuration["WkHtmlExePath"],
-                PageFooterHtml = footerText
+                PageFooterHtml = footerText,
+                PageHeaderHtml = headerString
             });
 
             if (include_checklists)

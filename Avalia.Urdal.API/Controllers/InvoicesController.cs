@@ -225,7 +225,7 @@ namespace Avalia.Urdal.API.Controllers
                 await _invoiceAttachmentFileRepository.Add(new InvoiceAttachmentFile
                 {
                     FileName = item.FileName,
-                    FilePath = item.FileId,
+                    FilePath = item.FileId, // sharepoint - sharepoit id, azure - file path
                     Invoice_Id = Invoice_Id,
                     Position = _position,
                     Storage_Types = 0,//share point ,1 local,2 aws or etc
@@ -501,11 +501,32 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("export_for_uni")]
-        public async Task<ActionResult<string>> ExportForVisma(MultipleIntIds ids)
+        public async Task<ActionResult<string>> ExportForUni(MultipleIntIds ids)
         {
             if (ids != null && ids.ids != null && ids.ids.Count > 0)
             {
                 return System.IO.Path.GetFileName(await _invoiceServices.ExportToUni(ids.ids));
+            }
+            return NotFound();
+        }
+
+        [HttpPost]
+        [Route("export_for_visma")]
+        public async Task<ActionResult<bool>> ExportForVisma(
+            [FromServices] IVismaServices vismaServices,
+            MultipleIntIds ids)
+        {
+            if (ids != null && ids.ids != null && ids.ids.Count > 0)
+            {
+                var invoices = await _dBRepository.GetMultiple(x => ids.ids.Contains(x.Id));
+                if (invoices != null && invoices.Count() > 0)
+                {
+                    foreach (var invoice in invoices)
+                    {
+                        await vismaServices.Export(invoice);
+                    }
+                }
+                return true;
             }
             return NotFound();
         }

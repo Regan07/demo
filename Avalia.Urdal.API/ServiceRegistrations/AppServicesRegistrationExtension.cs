@@ -13,10 +13,6 @@ using Avalia.Urdal.API.Services.DashbaordCalender;
 using Avalia.Urdal.API.Services.Charts;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.API.Services;
-using Avalia.Urdal.DAL.ReminderDAL;
-using Avalia.Urdal.API.Services.CronJobs.Services;
-using Avalia.Urdal.API.Services.CronJobs.Services.SendNotifications;
-using Avalia.Urdal.API.Services.NotificationServices.NotificationTypeServices;
 using Avalia.Urdal.DAL.AllChartsDAL;
 using Avalia.Urdal.DAL.Offer;
 using Avalia.Urdal.API.Services.OfferServcies.OfferOrderOverviewServices;
@@ -96,6 +92,8 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IStockServices, StockServices>();
             services.AddScoped<IWarehouseServices, WarehouseServices>();
             services.AddScoped<ICCSheetServices, CCSheetServices>();
+
+            services.AddScoped<IVismaServices, VismaServices>();
         }
  }
 }

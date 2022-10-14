@@ -60,6 +60,9 @@ namespace Avalia.Urdal.API.Services
             var allUsers = await _usersRepository.GetAll();
             var allWorkTypes = await _workTypeRepository.GetAll();
 
+            float totalBalanceCost = 0;
+            float totalBalanceSale = 0;
+
             var result = new OrderDashboardWidgetChartResult();
             result.Sales_Report = new List<DashboardChartResult>();
             var orderIds = new List<int>();
@@ -70,6 +73,9 @@ namespace Avalia.Urdal.API.Services
                 var orderObj = await _orderRepository.GetById(model.OrderId);
                 if (orderObj != null)
                 {
+                    totalBalanceCost = totalBalanceCost + (orderObj.BalanceCost ?? 0);
+                    totalBalanceSale = totalBalanceSale + (orderObj.BalanceSale ?? 0);
+
                     ordersList.Add(orderObj);
                     result.Sales_Report.Add(new DashboardChartResult()
                     {
@@ -97,7 +103,12 @@ namespace Avalia.Urdal.API.Services
                 ordersList = ordersResult.ToList();
                 if (ordersList.Count > 0)
                 {
-                    ordersList.ForEach(x => orderIds.Add(x.Id));
+                    foreach (var orderObj in ordersList)
+                    {
+                        orderIds.Add(orderObj.Id);
+                        totalBalanceCost = totalBalanceCost + (orderObj.BalanceCost ?? 0);
+                        totalBalanceSale = totalBalanceSale + (orderObj.BalanceSale ?? 0);
+                    }
                 }
                 var projectObj = await _projectRepository.GetById(model.ProjectId);
                 if (projectObj != null)
@@ -201,6 +212,7 @@ namespace Avalia.Urdal.API.Services
 
                 // Cost Price Calculation
                 var costPrice = orderOverviews.Sum(x => x.Cost ?? 0);
+                costPrice = costPrice + (decimal)totalBalanceCost;
                 result.Sales_Report.Add(new DashboardChartResult()
                 {
                     Name = "actualCost",
@@ -209,6 +221,7 @@ namespace Avalia.Urdal.API.Services
                 });
                 //actual cost (only from supplier inv and hours)
                 var actualCostFromSupplierInvoiceAndHours = sumOfSupplierInvoices + (decimal)hoursCost;
+                actualCostFromSupplierInvoiceAndHours = actualCostFromSupplierInvoiceAndHours + (decimal)totalBalanceCost;
                 result.Sales_Report.Add(new DashboardChartResult()
                 {
                     Name = "actualCostOnlySupplierInvAndHours",
@@ -217,6 +230,7 @@ namespace Avalia.Urdal.API.Services
                 });
                 // Sale Price Calculation
                 var salePrice = invoices.Sum(x => x.Total_Sum ?? 0);
+                salePrice = salePrice + (decimal)totalBalanceSale;
                 result.Sales_Report.Add(new DashboardChartResult()
                 {
                     Name = "actualSale",
@@ -322,13 +336,15 @@ namespace Avalia.Urdal.API.Services
                         orderDashboardResult.HoursData = new OrderDashboardHoursResult();
 
                         orderDashboardResult.HoursData.Total_Hours = 0;
+                        orderDashboardResult.HoursData.Total_Break_Hours = 0;
                         var orderHours = hours.Where(x => x.Order_Id == order.Id);
                         orderDashboardResult.HoursData.HourAdditionsResult = new List<OrderDashboardHourAdditionsResult>();
                         if (orderHours.Count() > 0)
                         {
                             foreach(var orderHour in orderHours)
                             {
-                                orderDashboardResult.HoursData.Total_Hours += orderHour.Amount ?? 0;
+                                orderDashboardResult.HoursData.Total_Hours += orderHour.To_Invoice ?? 0;
+                                orderDashboardResult.HoursData.Total_Break_Hours += orderHour.Break_Hr ?? 0;
                                 if (!string.IsNullOrEmpty(orderHour.HourAdditions))
                                 {
                                     try

@@ -86,13 +86,14 @@ namespace Avalia.Urdal.API.Controllers
             var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), query));
             return result;
         }
+
         [HttpPost]
         [Route("paginate_filter")]
         public async Task<ActionResult<ToDoResult>> PaginateAndFilter(
             [FromServices] IDBProcedureRepository dBProcedureRepository,
             ToDoSearchRequest paginationRequest)
         {
-         int   start = paginationRequest.page;
+            int start = paginationRequest.page;
             int length = paginationRequest.rowsPerPage;
             int offset = (start * length) - length;
             if (offset < 0)

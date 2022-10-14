@@ -1881,13 +1881,20 @@ namespace Avalia.Urdal.API.Controllers
 
                         foreach (var checklist in allChecklists)
                         {
-                            if (!string.IsNullOrEmpty(checklist.ChecklistDefaultIds))
+                            try
                             {
-                                var parsedDefaultIds = JsonConvert.DeserializeObject<List<int>>(checklist.ChecklistDefaultIds);
-                                if (parsedDefaultIds != null && parsedDefaultIds.Count > 0 && parsedDefaultIds.Contains(order.ChecklistDefaultId ?? 0))
+                                if (!string.IsNullOrEmpty(checklist.ChecklistDefaultIds) && checklist.ChecklistDefaultIds != "[]")
                                 {
-                                    defaultChecklists.Add(checklist);
+                                    var parsedDefaultIds = JsonConvert.DeserializeObject<List<int>>(checklist.ChecklistDefaultIds);
+                                    if (parsedDefaultIds != null && parsedDefaultIds.Count > 0 && parsedDefaultIds.Contains(order.ChecklistDefaultId ?? 0))
+                                    {
+                                        defaultChecklists.Add(checklist);
+                                    }
                                 }
+                            }
+                            catch(Exception ex)
+                            {
+
                             }
                         }
 

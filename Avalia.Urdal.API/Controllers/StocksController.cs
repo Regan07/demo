@@ -278,8 +278,11 @@ namespace Avalia.Urdal.API.Controllers
                         productInStock.Warehouse_Id = warehouse_id;
                         productInStock.LocationId = stock.LocationId;
                         var getLocation = getAllLocations.Find(x => x.Id == stock.LocationId);
-                        if (getLocation != null) productInStock.Location_Name = getLocation.Name;
-                        else productInStock.Location_Name = "";
+                        if (getLocation != null)
+                        {
+                            productInStock.Location_Name = getLocation.Name;
+                            productInStock.IsDefault = getLocation.IsDefault;
+                        } else productInStock.Location_Name = "";
                         // Reduce picked qty from Customer Order
                         //var getCustomerOrder = getOrderMaterials.Find(x => x.LocationId == stock.LocationId && (x.OrderIndex == null || x.OrderIndex <= 0));
                         //if (getCustomerOrder != null)
@@ -309,6 +312,7 @@ namespace Avalia.Urdal.API.Controllers
                     productInStock.Id = product_id;
                     productInStock.Warehouse_Id = warehouse_id;
                     productInStock.LocationId = location.Id;
+                    productInStock.IsDefault = location.IsDefault;
                     productInStock.Location_Name = location.Name;
                     productInStock.On_Stock = 0;
                     productInStockModel.Add(productInStock);
@@ -348,6 +352,7 @@ namespace Avalia.Urdal.API.Controllers
                 
                 stockModel.Warehouse_Name = warehouse.Name;
                 stockModel.Warehouse_Id = warehouse.Id;
+                stockModel.IsDefault = warehouse.IsDefault;
                 stockModel.Id = product_id;
                 var warehouseStocks = stocks.Where(x => x.WarehouseId == warehouse.Id).ToList();
                 if(warehouseStocks == null)

@@ -73,6 +73,7 @@ namespace Avalia.Urdal.API.Models
     public class OrderDashboardHoursResult
     {
         public float Total_Hours { get; set; }
+        public float Total_Break_Hours { get; set; }
         public List<OrderDashboardHourAdditionsResult> HourAdditionsResult { get; set; }
     }
     public class OrderDashboardHourAdditionsResult

@@ -321,6 +321,40 @@ namespace Avalia.Urdal.API.Services
             return sharePointDocuments;
         }
 
+        public async Task<List<SharePointDocument>> GetDocumentsFromAllFolderLayers(string parentId, List<SharePointDocument> sharePointDocuments)
+        {
+            var init = await initialize();
+            var items = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[parentId].Children.Request().GetAsync();
+            if (items != null)
+            {
+                foreach (var item in items)
+                {
+                    
+                    if (item.File != null)
+                    {
+                        SharePointDocument document = new SharePointDocument();
+
+                        document.Id = item.Id;
+                        if (item.File != null)
+                        {
+                            document.Mimetype = item.File.MimeType;
+                        }
+                        document.Name = item.Name;
+                        document.Path = item.WebUrl;
+                        document.WebUrl = item.WebUrl;
+                        document.Properties = new List<SharePointProperty>();
+                        sharePointDocuments.Add(document);
+                    }
+                    else
+                    {
+                        //if it is a folder, then call it in recursive
+                        await GetDocumentsFromAllFolderLayers(item.Id, sharePointDocuments);
+                    }
+                }
+            }
+            return sharePointDocuments;
+        }
+
         public async Task<SharePointMultiFolderItems> GetMultiFoldersItems(string id, List<string> childrenIds)
         {
             var init = await initialize();

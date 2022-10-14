@@ -351,7 +351,6 @@ namespace Avalia.Urdal.API.Services
 
         private async Task<bool> UploadToFtp(string filePath)
         {
-
             var _ftpServerConfiguration = await _ehfConfigurationRepository.GetSingle(x => x.Id != 0);
             if (_ftpServerConfiguration == null)
             {
@@ -506,7 +505,7 @@ namespace Avalia.Urdal.API.Services
             {
                 foreach (var item in InvoiceAttachments)
                 {
-                    string resposeContentType = CommonHelper.SetResposeContentType(item.FileName);
+                    string resposeContentType = CommonHelper.GetResposeContentTypeForEHF(item.FileName);
 
                     if (resposeContentType != null)
                     {

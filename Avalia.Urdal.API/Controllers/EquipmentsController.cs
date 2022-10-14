@@ -241,10 +241,13 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices]IDBRepository<EquipmentChecklist> equipmentChecklistsRepo,
             [FromServices]IDBRepository<User> usersRepository,
             [FromServices] IDBProcedureRepository dBProcedureRepository,
+            [FromServices] IDBRepository<CheckList> checklistTemplatesRepository,
             int order_id, string search_term)
         {
             List<EquipmentViewWithChecklists> result = new List<EquipmentViewWithChecklists>();
             var users = await usersRepository.GetAll();
+            /*Take all checklist template items*/
+            var checklistTemplates = await checklistTemplatesRepository.GetAll();
             var orderChecklists = await equipmentChecklistsRepo.GetMultiple(x => x.Order_Id == order_id);
 
             int sortOrder = 0;//0 - ASC , 1 - DESC
@@ -287,13 +290,24 @@ namespace Avalia.Urdal.API.Controllers
                     checklist.Updated_By = checklistItem.Updated_By ?? 0;
                     checklist.Status = checklistItem.Status ?? 0;
                     checklist.SharePoint_Id = checklistItem.SharePoint_Id;
-                    checklist.Order_Id = checklistItem.Order_Id ?? 0;
+                    // checklist.Order_Id = checklistItem.Order_Id ?? 0;
                     checklist.IncludeFillAndDrain = checklistItem.IncludeFillAndDrain;
                     var userobj = users.FirstOrDefault(x => x.Id == checklistItem.Updated_By);
                     if (userobj != null)
                     {
                         checklist.Updated_By_Name = userobj.Name;
                         checklist.Updated_By_Initial = userobj.Initial;
+                    }
+
+                    /* Set template obj */
+                    var checklistTemplate = checklistTemplates.FirstOrDefault(x => x.Id == checklistItem.Checklist_Template_Id);
+                    if (checklistTemplate != null)
+                    {
+                        checklist.PdfTemplatePath = checklistTemplate.PdfTemplatePath;
+                        checklist.IsMachineServiceChecklist = checklistTemplate.IsMachineServiceChecklist;
+                        checklist.ChecklistHeader = checklistTemplate.ChecklistHeader;
+                        checklist.ChecklistFooter = checklistTemplate.ChecklistFooter;
+                        checklist.IsBlikraComponent = checklistTemplate.IsBlikraComponent;
                     }
 
                     equipmentViewWithChecklists.Checklists.Add(checklist);

@@ -1,0 +1,2 @@
+﻿INSERT [dbo].[WebPage] ([Name_EN], [Name_NO], [IsEnabled], [Path], [ModuleId], [Url], [Icon], [Order_No], [Is_Mobile_Page], [Parent_Id], [Is_Setting_Page],[TranslationKey]) 
+				VALUES ('Wikies', 'Wikies', 1, '/wiki_pages', 'wikipages', NULL, 'mdi-wikipedia', 54, 0, 0, 1,'layout.wikiPages');
