@@ -80,7 +80,7 @@ namespace Avalia.Urdal.API.Controllers
                 existingObj = await _fikenServices.GetAccessTokenFromCode(existingObj, code);
             }
 
-            existingObj = await _fikenServices.GetAccessTokenFromRefreshToken(existingObj);
+            // existingObj = await _fikenServices.GetAccessTokenFromRefreshToken(existingObj);
             return existingObj;
         }
 

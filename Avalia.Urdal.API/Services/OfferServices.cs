@@ -72,6 +72,10 @@ namespace Avalia.Urdal.API.Services
             order.Project_Id = offerObj.Project_Id;
             order.Contact_Id = offerObj.Contact_Id;
 
+            //Order text and deliverty terms 
+            order.StandardOrderText = offerObj.StandardOrderText;
+            order.StandardDeliveryTerms = offerObj.StandardDeliveryTerms;
+
             //sync to sharepoint
             order = await _sharePointFolderServices.SyncOrderFolder(order); 
 
