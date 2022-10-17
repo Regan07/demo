@@ -1674,6 +1674,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpDelete("{id}")]
         public async Task<ActionResult<bool>> Delete(
             [FromServices] IDBRepository<OrderEquipment> orderEquipmentRepo,
+            [FromServices] IDBRepository<OrderBuilding> orderBuildingsRepo,
             int id)
         {
             var obj = await _dBRepository.GetById(id);
@@ -1685,6 +1686,8 @@ namespace Avalia.Urdal.API.Controllers
 
                 //delete relation
                 await orderEquipmentRepo.DeleteMultiple(x => x.Order_Id == obj.Id);
+                await orderBuildingsRepo.DeleteMultiple(x => x.Order_Id == obj.Id);
+
                 return true;
             }
             else
@@ -1697,6 +1700,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("delete_multiple")]
         public async Task<ActionResult<bool>> DeleteMultiple(
             [FromServices] IDBRepository<OrderEquipment> orderEquipmentRepo,
+            [FromServices] IDBRepository<OrderBuilding> orderBuildingsRepo,
             MultipleIntIds ids)
         {
             if (ids != null && ids.ids != null)
@@ -1706,6 +1710,8 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     //delete relation
                     await orderEquipmentRepo.DeleteMultiple(x => x.Order_Id == obj.Id);
+
+                    await orderBuildingsRepo.DeleteMultiple(x => x.Order_Id == obj.Id);
 
                     await _syncForIntegrations.On_OrderDelete(obj);
 

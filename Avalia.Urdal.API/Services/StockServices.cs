@@ -181,23 +181,23 @@ namespace Avalia.Urdal.API.Services
                                             var getListOnCustomerOrder = getAllOrderMaterials.Where(x => x.Product_Id == item.ProductId && x.WarehouseId == entry.WarehouseId && x.LocationId == entry.LocationId);
                                             var onCustomerQty = getListOnCustomerOrder.Sum(x => x.Qty ?? 0);
                                             
-                                            if (getOnStock > 0)
-                                            {
+                                            //if (getOnStock > 0)
+                                            //{
                                                 float OnCustomerOrderVal = 0;
                                                 OnCustomerOrderVal = (float)onCustomerQty;
                                                 receivedOrderWrappers.Add(new ReceivedOrderWrapper { BatchNumber = batch.Key, OnStock = getOnStock, OnCustomerOrder = OnCustomerOrderVal });
                                                 stockPerLocation.ReceivedOrderWithBatches = receivedOrderWrappers;
-                                            }
+                                           // }
                                         }
                                     }
                                     var getOnStockOnLocation = itemByWarehouse.Sum(x => x.OnStock);
-                                    if (getOnStockOnLocation > 0)
-                                    {
+                                   // if (getOnStockOnLocation > 0)
+                                  //  {
                                         stockPerLocation.OnStock = getOnStockOnLocation;
                                         stockPerLocation.OnCustomerOrder = 0;
                                         stockPerLocation.Available = getOnStockOnLocation;
                                         product.StocksPerLocation.Add(stockPerLocation);
-                                    }
+                                  //  }
                                 }
                             }
                         }

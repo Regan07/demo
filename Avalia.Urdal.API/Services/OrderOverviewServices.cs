@@ -1456,13 +1456,25 @@ namespace Avalia.Urdal.API.Services
             {
                 if(order.Product_Id != null && order.Product_Id != 0)
                 {
-                    if (order.Qty != null && order.Qty > 0)
+                    if (order.Qty != null)//&& order.Qty > 0
                     {
                         decimal receivedQty = order.Qty ?? 0;
                         var stockObj = await _stockRepository.GetSingle(x => x.ProductId == order.Product_Id
                         && x.LocationId == order.LocationId
                         && x.WarehouseId == order.WarehouseId);
                         var productObj = allProducts.FirstOrDefault(x => x.Id == order.Product_Id);
+
+                        //logic for allowing stock in negative
+                        if (stockObj == null)
+                        {
+                            stockObj = new Stock();
+                            stockObj.LocationId = (int)order.LocationId;
+                            stockObj.WarehouseId = (int)order.WarehouseId;
+                            stockObj.OnStock = 0;
+                            stockObj.ProductId = (int)order.Product_Id;
+                            stockObj = await _stockRepository.Add(stockObj);
+                        }
+
                         if (stockObj != null && productObj != null)
                         {
                             //down adjust using FIFO
@@ -1508,6 +1520,28 @@ namespace Avalia.Urdal.API.Services
                 var getExistingItemAsync = await _receivedOrderRepository.GetMultiple(x => x.WarehouseId == item.WarehouseId && x.ProductId == item.Product_Id
                                                             && x.LocationId == item.LocationId && (x.ReceivedQty + (x.AdjustedQty ?? 0)) > 0);
                 getExistingItem = getExistingItemAsync.OrderBy(x => x.ReceivedOn).FirstOrDefault();
+            }
+
+            //logic for allowing stock in negative
+            if(getExistingItem == null)
+            {
+                getExistingItem = new WarehouseReceivedOrder();
+                getExistingItem.ProductId = (int)item.Product_Id;
+                getExistingItem.LocationId = (int)item.LocationId;
+                getExistingItem.WarehouseId = (int)item.WarehouseId;
+                getExistingItem.AdjustedQty = qtyToAdjust;
+                getExistingItem.CostPrice = productObj.CostPrice ?? 0;
+                getExistingItem.CostPriceNOK = productObj.CostPrice ?? 0;
+                getExistingItem.ReceivedOn = DateTime.Now;
+                getExistingItem = await _receivedOrderRepository.Add(getExistingItem);
+
+                OrderMaterialStockPickTrack stockPickTrack = new OrderMaterialStockPickTrack();
+                stockPickTrack.OrderMaterialId = item.Id;
+                stockPickTrack.ReceivedOrderId = getExistingItem.Id;
+                stockPickTrack.DateOn = DateTime.Now;
+                stockPickTrack.QtyPicked = qtyToAdjust;
+                await _orderMaterialStockPickTrackRepository.Add(stockPickTrack);
+                return;
             }
 
             if (getExistingItem != null)
