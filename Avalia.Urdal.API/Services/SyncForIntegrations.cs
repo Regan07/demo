@@ -796,7 +796,6 @@ namespace Avalia.Urdal.API.Services
                     //then create the invoice
                     invoice = await _tripletexServices.SyncInvoice(invoice);
                 }
-
             }
             if (_enabledIntegrations.Contains(Integrations.POWEROFFICE))
             {
