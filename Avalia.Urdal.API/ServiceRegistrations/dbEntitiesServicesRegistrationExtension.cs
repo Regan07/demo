@@ -28,7 +28,7 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             //Admin DB entities
             services.AddScoped<IAdminDBRepository<Tenant>, AdminDBRepository<Tenant>>();
-
+            services.AddScoped<IAdminDBRepository<SystemUser>, AdminDBRepository<SystemUser>>();
 
 
             services.AddScoped<IDBProcedureRepository, DBProcedureRepository>();
@@ -39,8 +39,17 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IDBRepository<SharePointCredential>, DBRepository<SharePointCredential>>();
             services.AddScoped<IPDOData<SharePointCredential>, PDOData<SharePointCredential>>();
 
-            services.AddScoped<IDBRepository<DAL.Models.Contact>, DBRepository<DAL.Models.Contact>>();
-            services.AddScoped<IPDOData<DAL.Models.Contact>, PDOData<DAL.Models.Contact>>();
+            services.AddScoped<IDBRepository<InternalEquipment>, DBRepository<InternalEquipment>>();
+            services.AddScoped<IPDOData<InternalEquipment>, PDOData<InternalEquipment>>();
+
+            services.AddScoped<IDBRepository<AutoGenerateNumber>, DBRepository<AutoGenerateNumber>>();
+            services.AddScoped<IPDOData<AutoGenerateNumber>, PDOData<AutoGenerateNumber>>();
+
+            services.AddScoped<IDBRepository<InternalEquipmentChecklist>, DBRepository<InternalEquipmentChecklist>>();
+            services.AddScoped<IPDOData<InternalEquipmentChecklist>, PDOData<InternalEquipmentChecklist>>();
+
+            services.AddScoped<IDBRepository<Contact>, DBRepository<Contact>>();
+            services.AddScoped<IPDOData<Contact>, PDOData<Contact>>();
 
             services.AddScoped<IDBRepository<ContactAddress>, DBRepository<ContactAddress>>();
             services.AddScoped<IPDOData<ContactAddress>, PDOData<ContactAddress>>();
@@ -63,8 +72,14 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IDBRepository<Customer>, DBRepository<Customer>>();
             services.AddScoped<IPDOData<Customer>, PDOData<Customer>>();
 
+            services.AddScoped<IDBRepository<UniMicroConfiguration>, DBRepository<UniMicroConfiguration>>();
+            services.AddScoped<IPDOData<UniMicroConfiguration>, PDOData<UniMicroConfiguration>>();
+
             services.AddScoped<IDBRepository<HourAddition>, DBRepository<HourAddition>>();
             services.AddScoped<IPDOData<HourAddition>, PDOData<HourAddition>>();
+
+            services.AddScoped<IDBRepository<FikenConfiguration>, DBRepository<FikenConfiguration>>();
+            services.AddScoped<IPDOData<FikenConfiguration>, PDOData<FikenConfiguration>>();
 
             services.AddScoped<IDBRepository<Customer>, DBRepository<Customer>>();
             services.AddScoped<IPDOData<Customer>, PDOData<Customer>>();
@@ -361,6 +376,18 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<IDBRepository<OrderStatusList>, DBRepository<OrderStatusList>>();
             services.AddScoped<IPDOData<OrderStatusList>, PDOData<OrderStatusList>>();
+
+            services.AddScoped<IDBRepository<AzureFolderItem>, DBRepository<AzureFolderItem>>();
+            services.AddScoped<IPDOData<AzureFolderItem>, PDOData<AzureFolderItem>>();
+
+            services.AddScoped<IDBRepository<AzureStorageSetting>, DBRepository<AzureStorageSetting>>();
+            services.AddScoped<IPDOData<AzureStorageSetting>, PDOData<AzureStorageSetting>>();
+
+            services.AddScoped<IDBRepository<Wiki>, DBRepository<Wiki>>();
+            services.AddScoped<IPDOData<Wiki>, PDOData<Wiki>>();
+
+            services.AddScoped<IDBRepository<VismaConfiguration>, DBRepository<VismaConfiguration>>();
+            services.AddScoped<IPDOData<VismaConfiguration>, PDOData<VismaConfiguration>>();
 
             #region warehouse_related
 

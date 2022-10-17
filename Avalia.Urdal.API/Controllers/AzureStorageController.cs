@@ -1,0 +1,252 @@
+﻿using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.API.Helpers;
+using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.Models;
+using Azure;
+using Azure.Storage.Files.Shares;
+using Azure.Storage.Files.Shares.Models;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Newtonsoft.Json;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Net.Http.Headers;
+using System.Threading.Tasks;
+
+namespace Avalia.Urdal.API.Controllers
+{
+    [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+    [ServiceFilter(typeof(WebVersionCheckingFilter))]
+    [Route("api/[controller]")]
+    [ApiController]
+    public class AzureStorageController : ControllerBase
+    {
+        private readonly IDBRepository<AzureFolderItem> _dBRepository;
+        private readonly IAzureStorageServices _azureStorageServices;
+        private readonly IAzureFolderServices _azureFolderServices;
+
+        public AzureStorageController(IDBRepository<AzureFolderItem> dBRepository,
+            IAzureStorageServices azureStorageServices,
+            IAzureFolderServices azureFolderServices)
+        {
+            _dBRepository = dBRepository;
+            _azureStorageServices = azureStorageServices;
+            _azureFolderServices = azureFolderServices;
+        }
+
+        [HttpPost]
+        [Route("create_folder")]
+        public async Task<ActionResult<ShareDirectoryClient>> CreateFolder(AzureCreateFolder azureCreateFolder)
+        {
+            int id = azureCreateFolder.id;
+            int module_id = azureCreateFolder.module_id;
+            string name = azureCreateFolder.Name;
+            string current_folder_path = azureCreateFolder.Path;
+
+            if (string.IsNullOrEmpty(current_folder_path))
+            {
+                current_folder_path = await _azureFolderServices.GetRecordsFolderPath(module_id, id);
+            }
+            return await _azureStorageServices.FindOrCreateFolder(current_folder_path, name, null);
+        }
+
+        [HttpGet]
+        [Route("get_folder_items/{id}/{module_id}")]
+        public async Task<ActionResult<AzureItemsAndCurrentPath>> GetFolderItems(
+            int id, int module_id, string current_folder_path)
+        {
+
+            if (string.IsNullOrEmpty(current_folder_path))
+            {
+                current_folder_path = await _azureFolderServices.GetRecordsFolderPath(module_id, id);
+            }
+
+            AzureItemsAndCurrentPath result = new AzureItemsAndCurrentPath();
+            result.CurrentPath = current_folder_path;
+            result.Items = await _azureStorageServices.GetItems(current_folder_path);
+            return result;
+        }
+
+        [HttpGet]
+        [Route("get_order_documents_and_fields/{id}")]
+        public async Task<ActionResult<AzureMultiFolderItems>> GetOrderDocumentsAndFields(
+            [FromServices] IDBRepository<Order> orderRepository,
+            [FromServices] IDBRepository<OrderEquipment> orderEquipmentRepository,
+            [FromServices] IDBRepository<Equipment> eqiupmentRepository,
+            [FromServices] IDBRepository<EquipmentModel> eqiupmentModelRepository,
+            [FromServices] IModuleFolderServices sharePointFolderServices,
+            int id)
+        {
+            AzureMultiFolderItems result = new AzureMultiFolderItems();
+            var orderObj = await orderRepository.GetById(id);
+            if (orderObj != null)
+            {
+                var orderFolderPath = await _azureFolderServices.GetRecordsFolderPath(module: (int)ModuleIdConstants.ORDER, orderObj.Id); //Order
+
+                result.ParentFolderItems = new AzureItemsAndCurrentPath();
+                result.ParentFolderItems.CurrentPath = orderFolderPath;
+                result.ParentFolderItems.Items = await _azureStorageServices.GetItems(orderFolderPath);
+
+
+                result.ChildrenFolderItems = new List<AzureFolderItemsWithParentFolder>();
+
+                List<string> equipmentdSpIds = new List<string>();
+                var relatedEquipments = await orderEquipmentRepository.GetMultiple(x => x.Order_Id == orderObj.Id);
+                if (relatedEquipments != null && relatedEquipments.Count() > 0)
+                {
+                    var equipmentIds = relatedEquipments.Select(x => x.Equipment_Id).ToList();
+                    var equipments = await eqiupmentRepository.GetMultiple(x => equipmentIds.Contains(x.Id));
+                    if (equipments != null && equipments.Count() > 0)
+                    {
+                        foreach (var equipment in equipments)
+                        {
+                            var equipmentFolderPath = await _azureFolderServices.GetRecordsFolderPath(module: (int)ModuleIdConstants.EQUIPMENT, equipment.Id);//Equipment
+                            AzureFolderItemsWithParentFolder folderItemsWithParentFolder = new AzureFolderItemsWithParentFolder();
+                            folderItemsWithParentFolder.Equipment_Id = equipment.Id;
+                            folderItemsWithParentFolder.CurrentPath = equipmentFolderPath;
+                            var modelObj = await eqiupmentModelRepository.GetById(equipment.Model_Id ?? 0);
+                            folderItemsWithParentFolder.Folder_Name = ModuleFolderNamingHelper.GetEquipmentFolderName(equipment, modelObj);
+                            folderItemsWithParentFolder.Items = await _azureStorageServices.GetItems(equipmentFolderPath);
+                            result.ChildrenFolderItems.Add(folderItemsWithParentFolder);
+                        }
+                    }
+                }
+            }
+
+            return result;
+        }
+
+        [HttpGet]
+        [Route("get_customer_documents_and_fields/{id}")]
+        public async Task<ActionResult<AzureMultiFolderItems>> GetCustomerDocumentsAndFields(
+            [FromServices] IDBRepository<Customer> customerRepository,
+            [FromServices] IDBRepository<Equipment> eqiupmentRepository,
+            [FromServices] IDBRepository<EquipmentModel> eqiupmentModelRepository,
+            [FromServices] IModuleFolderServices sharePointFolderServices,
+            int id)
+        {
+            AzureMultiFolderItems result = new AzureMultiFolderItems();
+            var customerObj = await customerRepository.GetById(id);
+            if (customerObj != null)
+            {
+                var orderFolderPath = await _azureFolderServices.GetRecordsFolderPath(module: (int)ModuleIdConstants.CUSTOMER, customerObj.Id);
+
+                result.ParentFolderItems = new AzureItemsAndCurrentPath();
+                result.ParentFolderItems.CurrentPath = orderFolderPath;
+                result.ParentFolderItems.Items = await _azureStorageServices.GetItems(orderFolderPath);
+
+                result.ChildrenFolderItems = new List<AzureFolderItemsWithParentFolder>();
+
+                List<string> equipmentdSpIds = new List<string>();
+                var equipments = await eqiupmentRepository.GetMultiple(x => x.Customer_Id != null && x.Customer_Id == customerObj.Id);
+                if (equipments != null && equipments.Count() > 0)
+                {
+                    foreach (var equipment in equipments)
+                    {
+                        var equipmentFolderPath = await _azureFolderServices.GetRecordsFolderPath(module: (int)ModuleIdConstants.EQUIPMENT, equipment.Id);//Equipment
+                        AzureFolderItemsWithParentFolder folderItemsWithParentFolder = new AzureFolderItemsWithParentFolder();
+                        folderItemsWithParentFolder.Equipment_Id = equipment.Id;
+                        folderItemsWithParentFolder.CurrentPath = equipmentFolderPath;
+                        var modelObj = await eqiupmentModelRepository.GetById(equipment.Model_Id ?? 0);
+                        folderItemsWithParentFolder.Folder_Name = ModuleFolderNamingHelper.GetEquipmentFolderName(equipment, modelObj);
+                        folderItemsWithParentFolder.Items = await _azureStorageServices.GetItems(equipmentFolderPath);
+                        result.ChildrenFolderItems.Add(folderItemsWithParentFolder);
+                    }
+                }
+            }
+            return result;
+        }
+
+        [HttpPut]
+        [Route("rename_folder")]
+        public async Task<ShareDirectoryClient> RenameFolder(AzureRenameFolder azureRenameFolder)
+        {
+            return await _azureStorageServices.RenameFolder(azureRenameFolder.Path, azureRenameFolder.OldName, azureRenameFolder.Name);
+        }
+
+        [HttpPost, DisableRequestSizeLimit]
+        [Route("upload_document/{id}/{module_id}")]
+        public async Task<ActionResult<List<ShareFileClient>>> Upload(int id, int module_id, string current_folder_path)
+        {
+            if (string.IsNullOrEmpty(current_folder_path))
+            {
+                current_folder_path = await _azureFolderServices.GetRecordsFolderPath(id, module_id);
+            }
+
+            var formProperties = parsePropertiesFromForm(Request);
+
+            //prepare sharepoint properties
+            Dictionary<string, string> properties = new Dictionary<string, string>();
+            foreach (var item in formProperties)
+            {
+                properties.Add(item.Name, item.Value);
+            }
+
+            List<ShareFileClient> result = new List<ShareFileClient>();
+            var files = Request.Form.Files;
+
+            if (files != null && files.Count > 0)
+            {
+                for (int i = 0; i < files.Count; i++)
+                {
+                    var file = files[i];
+                    string storagePath = CommonHelper.GetTempFolderPath();
+                    if (!Directory.Exists(storagePath))
+                    {
+                        Directory.CreateDirectory(storagePath);
+                    }
+                    if (file.Length > 0)
+                    {
+                        string fileName = ContentDispositionHeaderValue.Parse(file.ContentDisposition).FileName.Trim('"');
+                        string fullPath = Path.Combine(storagePath, fileName);
+                        using (var stream = new FileStream(fullPath, FileMode.Create))
+                        {
+                            await file.CopyToAsync(stream);
+                        }
+
+                        var uploadedFile = await _azureStorageServices.UploadFile(current_folder_path, fullPath, null);
+                        
+                        result.Add(uploadedFile);
+                    }
+                }
+            }
+
+            return result;
+        }
+
+        [HttpGet]
+        [Route("download")]
+        public async Task<ActionResult<string>> Download(string current_folder_path, string file_name)//file id
+        {
+            string filePath = await _azureStorageServices.DownloadFile(current_folder_path, file_name);
+            return Path.GetFileName(filePath);
+        }
+
+        [HttpDelete]
+        [Route("delete")]
+        public async Task<ActionResult<bool>> Delete(string path, bool isdirectory)//file id
+        {
+            return await _azureStorageServices.Delete(path, isdirectory);
+        }
+
+        private List<SharePointPropertySaveModel> parsePropertiesFromForm(HttpRequest Request)
+        {
+            List<SharePointPropertySaveModel> result = new List<SharePointPropertySaveModel>();
+            if (Request.Form != null && Request.Form.ContainsKey("properties"))
+            {
+                var formPropertiesStr = Request.Form["properties"].ToString();
+                if (!string.IsNullOrEmpty(formPropertiesStr))
+                {
+                    result = JsonConvert.DeserializeObject<List<SharePointPropertySaveModel>>(formPropertiesStr);
+                }
+
+            }
+            return result;
+        }
+    }
+}

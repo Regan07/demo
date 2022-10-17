@@ -8,6 +8,7 @@ using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -16,7 +17,7 @@ using ProcessDrive.Libs.PDOData.Models;
 
 namespace Avalia.Urdal.API.Controllers
 {
-    [Authorize]
+    [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
     [ServiceFilter(typeof(WebVersionCheckingFilter))]
     [Route("api/[controller]")]
     [ApiController]
@@ -45,28 +46,28 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("get_last_or_default/{invoice_id}")]
-        public ActionResult<InvoiceActivity> GetFirstOrDefault(int invoice_id)
+        public async Task<ActionResult<InvoiceActivity>> GetFirstOrDefault(int invoice_id)
         {
-            var activities = _invoiceActivitiesRepository.GetMultiple(x => x.Invoice_Id == invoice_id);
+            var activities = await _invoiceActivitiesRepository.GetMultiple(x => x.Invoice_Id == invoice_id);
             return activities.OrderByDescending(x => x.Date_On).FirstOrDefault();
         }
 
         [HttpPost]
         [Route("query")]
-        public ActionResult<dynamic> Query(
+        public async Task<ActionResult<dynamic>> Query(
             [FromServices] ITenantProvider tenantProvider,
             [FromServices] IPDOData<InvoiceActivity> pDOData, PDOQuery query)//, Query query
         {
-            var result = pDOData.Run(tenantProvider.GetDBName(), query);
+            var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), query));
             return result;
         }
 
         [HttpPost]
         [Route("filter")]
-        public ActionResult<List<InvoiceActivityReportResult>> Filter(InvoiceActivityReportFilter filter)
+        public async Task<ActionResult<List<InvoiceActivityReportResult>>> Filter(InvoiceActivityReportFilter filter)
         {
             List<InvoiceActivityReportResult> result = new List<InvoiceActivityReportResult>();
-            var activities = _invoiceActivitiesRepository.GetAll();
+            var activities = await _invoiceActivitiesRepository.GetAll();
             if(filter != null)
             {
                 //if (!string.IsNullOrEmpty(filter.Search))
@@ -89,8 +90,8 @@ namespace Avalia.Urdal.API.Controllers
                     activities = activities.Where(x => x.Date_On.Date <= filter.End.Value.Date).ToList();
                 }
             }
-            var allUsers = _usersRepository.GetAll();
-            var allInvoices = _invoicesRepository.GetAll();
+            var allUsers = await _usersRepository.GetAll();
+            var allInvoices = await _invoicesRepository.GetAll();
             foreach (var item in activities)
             {
                var record = _mapper.Map<InvoiceActivityReportResult>(item);
@@ -105,7 +106,7 @@ namespace Avalia.Urdal.API.Controllers
                     record.InvoiceNumber = invoiceObj.Number;
                     record.InvoiceType = invoiceObj.Type;
                     record.OrderId = invoiceObj.Order_Id;
-                    var orderObj = _ordersRepository.GetById(invoiceObj.Order_Id);
+                    var orderObj = await _ordersRepository.GetById(invoiceObj.Order_Id);
                     if(orderObj != null)
                     {
                         record.OrderSharePointId = orderObj.SharePoint_Id;
@@ -134,9 +135,9 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("add_download_log/{invoice_id}")]
-        public ActionResult<bool> AddDownloadLog(int invoice_id)
+        public async Task<ActionResult<bool>> AddDownloadLog(int invoice_id)
         {
-            var invoiceObj = _invoicesRepository.GetById(invoice_id);
+            var invoiceObj = await _invoicesRepository.GetById(invoice_id);
             if(invoiceObj != null)
             {
                 InvoiceActivity invoiceActivity = new InvoiceActivity();
@@ -147,7 +148,7 @@ namespace Avalia.Urdal.API.Controllers
                 invoiceActivity.UserId = _authServices.GetUserId();
                 invoiceActivity.Recepient = "Lastet ned";
 
-            _invoiceActivitiesRepository.Add(invoiceActivity);
+            await _invoiceActivitiesRepository.Add(invoiceActivity);
             }
             return true;
         }

@@ -97,7 +97,7 @@ namespace Avalia.Urdal.API.Services
                     throw new Exception("SharePoint configuration is missing!");
                 }
 
-                var cred = _sharePointCredRepo.GetSingle(x => x.User_Id == userId);
+                var cred = _sharePointCredRepo.GetById(userId);
                 if (cred == null)
                 {
                     throw new Exception("SharePoint credential is missing!");
@@ -1471,7 +1471,7 @@ namespace Avalia.Urdal.API.Services
                             sharePointField.Name = Field_Editor;
                         }
                         sharePointField.Title = field.Title;
-                        sharePointField.Type = (int)field.FieldTypeKind;
+                        sharePointField.Type = field.FieldTypeKind ?? 0;
                         if (getLookupValues)
                         {
                             if (field.FieldTypeKind == FieldType.User)

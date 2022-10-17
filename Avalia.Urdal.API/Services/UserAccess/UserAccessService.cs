@@ -182,7 +182,7 @@ namespace Avalia.Urdal.API.Services.UserAccess
                 return userAccessResponse;
             
             }
-            catch (Exception ex)
+            catch
             {
                 return userAccessResponse;
             }
@@ -321,7 +321,7 @@ namespace Avalia.Urdal.API.Services.UserAccess
                 //return 
 
             }
-            catch (Exception ex)
+            catch
             {
                 return userMenusResponse;
             }
@@ -442,7 +442,7 @@ namespace Avalia.Urdal.API.Services.UserAccess
                 //return 
 
             }
-            catch (Exception ex)
+            catch
             {
                 return userMenusResponse;
             }

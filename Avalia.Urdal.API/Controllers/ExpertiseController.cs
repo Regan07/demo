@@ -6,6 +6,7 @@ using System.Linq;
 using System.Net.Http.Headers;
 using System.Threading.Tasks;
 using Avalia.Urdal.API.Filters;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
@@ -19,41 +20,41 @@ using ProcessDrive.Libs.PDOData.Models;
 
 namespace Avalia.Urdal.API.Controllers
 {
-    [Authorize]
+    [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
     [ServiceFilter(typeof(WebVersionCheckingFilter))]
     [Route("api/[controller]")]
     [ApiController]
-    [Authorize]
     public class ExpertiseController : ControllerBase
     {
         private readonly IDBRepository<Expertise> _dBRepository;
         private readonly IDBRepository<ExpertiseAttachment> _expertiseAttachmentRepository;
-        private readonly ISharePointFolderServices _sharePointFolderServices;
-        private readonly ISharePointGraphServices _sharePointGraphServices;
+        private readonly IModuleFolderServices _sharePointFolderServices;
+        private readonly IDocumentManagementServices _documentManagementServices;
         private readonly IConfiguration _configuration;
         public ExpertiseController(IDBRepository<Expertise> dBRepository,
-            ISharePointFolderServices sharePointFolderServices,
-            ISharePointGraphServices sharePointGraphServices,
+            IModuleFolderServices sharePointFolderServices,
+            IDocumentManagementServices documentManagementServices,
             IDBRepository<ExpertiseAttachment> expertiseAttachmentRepository,
             IConfiguration configuration)
         {
             _configuration = configuration;
             _sharePointFolderServices = sharePointFolderServices;
-            _sharePointGraphServices = sharePointGraphServices;
+            _documentManagementServices = documentManagementServices;
             _expertiseAttachmentRepository = expertiseAttachmentRepository;
             _dBRepository = dBRepository;
         }
 
         [HttpGet]
-        public ActionResult<List<Expertise>> Get()
+        public async Task<IEnumerable<Expertise>> Get()
         {
-            return _dBRepository.GetAll().ToList();
+            var result = await _dBRepository.GetAll();
+            return result.ToList();
         }
 
         [HttpGet("{id}")]
-        public ActionResult<Expertise> Get(int id)
+        public async Task<ActionResult<Expertise>> Get(int id)
         {
-            var obj = _dBRepository.GetSingle(x => x.Id == id);
+            var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
                 return obj;
@@ -66,43 +67,40 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("query")]
-        public ActionResult<dynamic> Query(
+        public async Task<ActionResult<dynamic>> Query(
             [FromServices] ITenantProvider tenantProvider,
             [FromServices] IPDOData<Expertise> pDOData, PDOQuery query)//, Query query
         {
-            var result = pDOData.Run(tenantProvider.GetDBName(), query);
+            var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), query));
             return result;
         }
 
 
         [HttpPost]
-        public ActionResult<Expertise> Post([FromServices] ISharePointFolderServices sharePointFolderServices, Expertise obj)
+        public async Task<ActionResult<Expertise>> Post([FromServices] IModuleFolderServices sharePointFolderServices, Expertise obj)
         {
             //sync to sharepoint
-            obj = sharePointFolderServices.SyncExpertiseFolder(obj);
+            obj =  await sharePointFolderServices.SyncExpertiseFolder(obj);
 
-            var newObj = _dBRepository.Add(obj);
+            var newObj = await _dBRepository.Add(obj);
             return newObj;
         }
 
         [HttpPut("{id}")]
-        public ActionResult<Expertise> Put(int id, [FromServices] IAuthServices authServices,
+        public async Task<ActionResult<Expertise>> Put(int id, [FromServices] IAuthServices authServices,
                  [FromBody] Dictionary<string, object> parameters)
         {
-            var obj = _dBRepository.GetSingle(x => x.Id == id);
+            var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
                 string oldTitle = obj.Title;
-                var newObj = _dBRepository.Update(obj, parameters);
-                if (string.IsNullOrEmpty(newObj.SharePoint_Id))
+                var newObj = await _dBRepository.Update(obj, parameters);
+
+                newObj = await _sharePointFolderServices.SyncExpertiseFolder(newObj);
+
+                if (oldTitle != newObj.Title)
                 {
-                    newObj = _sharePointFolderServices.SyncExpertiseFolder(newObj);
-                    newObj = _dBRepository.Update(newObj);
-                }
-                else if (oldTitle != newObj.Title && !string.IsNullOrEmpty(newObj.SharePoint_Id))
-                {
-                    var userId = authServices.GetUserId();
-                    _sharePointGraphServices.RenameFolder(newObj.SharePoint_Id, newObj.Title);
+                    await _documentManagementServices.RenameFolder(newObj.SharePoint_Id, newObj.AzureSharePath, oldTitle, newObj.Title);
                 }
                 return newObj;
             }
@@ -113,12 +111,12 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpDelete("{id}")]
-        public ActionResult<bool> Delete(int id)
+        public async Task<ActionResult<bool>> Delete(int id)
         {
-            var obj = _dBRepository.GetSingle(x => x.Id == id);
+            var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
-                return _dBRepository.Delete(obj);
+                return await _dBRepository.Delete(obj);
             }
             else
             {
@@ -128,11 +126,11 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpDelete]
         [Route("delete_multiple")]
-        public ActionResult<bool> DeleteMultiple(MultipleIntIds ids)
+        public async Task<ActionResult<bool>> DeleteMultiple(MultipleIntIds ids)
         {
             if (ids != null && ids.ids != null)
             {
-                return _dBRepository.DeleteMultiple(x => ids.ids.Contains(x.Id));
+                return await _dBRepository.DeleteMultiple(x => ids.ids.Contains(x.Id));
             }
             else
             {

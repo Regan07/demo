@@ -13,7 +13,7 @@ namespace Avalia.Urdal.API.Models
 
     public class PaginationResponse<T>
     {
-        public List<T> items { get; set; }
+        public IEnumerable<T> items { get; set; }
         public int total { get; set; }
     }
 
@@ -42,6 +42,7 @@ namespace Avalia.Urdal.API.Models
         public int TypeId { get; set; }
         public List<int> Status { get; set; }
         public int? ZipFrom { get; set; }
+        public bool OnlyHavingSupplierInvoices { get; set; }
         public int? ZipTo { get; set; }
         public DateTime? DateFrom { get; set; }
         public DateTime? DateTo { get; set; }
@@ -81,6 +82,12 @@ namespace Avalia.Urdal.API.Models
     {
         public int CustomerId { get; set; }
         public List<int> Status { get; set; }
+    }
+
+    public class CustomerPaginationRequest : PaginationRequest
+    {
+        public int ContactType { get; set; } // -1 - All, 1 - Customer, 2 - Supplier
+        public int Status { get; set; } // -1 - All, 0 - InActive, 1 - Active
     }
 
     public class ProductBatchHistoryPaginationRequest : PaginationRequest

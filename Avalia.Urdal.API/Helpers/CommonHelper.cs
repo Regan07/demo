@@ -161,7 +161,7 @@ namespace Avalia.Urdal.API.Helpers
                         fi.Delete();
                 }
             }
-            catch (Exception ex)
+            catch
             {
 
             }
@@ -175,7 +175,7 @@ namespace Avalia.Urdal.API.Helpers
                         File.Delete(specificFile);
                     }
                 }
-                catch (Exception ex)
+                catch
                 {
 
                 }
@@ -241,7 +241,7 @@ namespace Avalia.Urdal.API.Helpers
             var base64String = Convert.ToBase64String(bytes);
             return base64String;
         }
-        public static string SetResposeContentType(string fileName)
+        public static string GetResposeContentTypeForEHF(string fileName)
         {
             string fileType = fileName.Substring(fileName.LastIndexOf(".") + 1);
            
@@ -252,6 +252,18 @@ namespace Avalia.Urdal.API.Helpers
             if (fileType == "txt")
             {
                 return "text/" + fileType;
+            }
+            if(fileType == "csv")
+            {
+                return "text/csv";
+            }
+            if(fileType == "xlsx")
+            {
+                return "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+            }
+            if(fileType == "ods")
+            {
+                return "application/vnd.oasis.opendocument.spreadsheet";
             }
             string _type = SetContentTypeForImage(fileType).ToString();
             if (_type != "")
@@ -267,7 +279,7 @@ namespace Avalia.Urdal.API.Helpers
             {
                 case "jpeg":
                 case "jpg":
-                    return "Jpeg";
+                    return "jpeg";
                 case "gif":
                     return "gif";
                 case "png":

@@ -7,16 +7,18 @@ using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Avalia.Urdal.DAL.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
+using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
 {
     [ServiceFilter(typeof(WebVersionCheckingFilter))]
-    [Authorize]
+    [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
     [Route("api/[controller]")]
     [ApiController]
     public class ProductSuppliersController : ControllerBase
@@ -44,15 +46,15 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
-        public ActionResult<List<ProductSupplier>> Get()
+        public async Task<IEnumerable<ProductSupplier>> Get()
         {
-            return _dBRepository.GetAll();
+            return await _dBRepository.GetAll();
         }
 
         [HttpGet("{id}")]
-        public ActionResult<ProductSupplier> Get(int id)
+        public async Task<ActionResult<ProductSupplier>> Get(int id)
         {
-            var obj = _dBRepository.GetSingle(x => x.Id == id);
+            var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
                 return obj;
@@ -63,9 +65,9 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
         [HttpGet("{product_id}/{supplier_id}")]
-        public ActionResult<ProductSupplier> Get(int product_id, int supplier_id)
+        public async Task<ActionResult<ProductSupplier>> Get(int product_id, int supplier_id)
         {
-            var obj = _dBRepository.GetSingle(x => x.ProductId == product_id && x.SupplierId == supplier_id);
+            var obj = await _dBRepository.GetSingle(x => x.ProductId == product_id && x.SupplierId == supplier_id);
             if (obj != null)
             {
                 return obj;
@@ -77,29 +79,29 @@ namespace Avalia.Urdal.API.Controllers
         }
         [HttpPost]
         [Route("query")]
-        public ActionResult<dynamic> Query(
+        public async Task<ActionResult<dynamic>> Query(
             [FromServices] ITenantProvider tenantProvider,
             [FromServices] IPDOData<ProductSupplier> pDOData, PDOQuery query)//, Query query
         {
-            var result = pDOData.Run(tenantProvider.GetDBName(), query);
+            var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), query));
             return result;
         }
 
         [HttpGet]
         [Route("get_suppliers_for_orderbilling/{order_id}")]
-        public ActionResult<List<ProductSupplierViewModel>> GetSuppliersForOrderBilling(
+        public async Task<ActionResult<List<ProductSupplierViewModel>>> GetSuppliersForOrderBilling(
             [FromServices]IDBRepository<OrderOverview> orderMaterialsRepository,
             [FromServices]IDBRepository<Customer> customersRepository,
             [FromServices]IMapper mapper,
             int order_id)
         {
             List<ProductSupplierViewModel> result = new List<ProductSupplierViewModel>();
-            var materials = orderMaterialsRepository.GetMultiple(x => x.Order_Id == order_id);
-            if(materials != null && materials.Count > 0)
+            var materials = await orderMaterialsRepository.GetMultiple(x => x.Order_Id == order_id);
+            if(materials != null && materials.Count() > 0)
             {
                 var products = materials.Select(x => x.Product_Id).ToList();
-                var suppliers = _dBRepository.GetMultiple(x => x.ProductId != null && products.Contains(x.ProductId ?? 0));
-                var allCustomers = customersRepository.GetAll();
+                var suppliers = await _dBRepository.GetMultiple(x => x.ProductId != null && products.Contains(x.ProductId ?? 0));
+                var allCustomers = await customersRepository.GetAll();
                 foreach (var supplier in suppliers)
                 {
                     ProductSupplierViewModel supplierViewModel = mapper.Map<ProductSupplierViewModel>(supplier);
@@ -115,25 +117,25 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
-        public ActionResult<ProductSupplier> Post(ProductSupplier obj)
+        public async Task<ActionResult<ProductSupplier>> Post(ProductSupplier obj)
         {
-            bool isExists = checkIfSupplierExists(obj);
+            bool isExists = await checkIfSupplierExists(obj);
             if (isExists) throw new Exception("Supplier already exists!!!");
             else
             {
-                var newObj = _dBRepository.Add(obj);
+                var newObj = await _dBRepository.Add(obj);
                 UpdateMainSupplierItem(newObj);
                 return newObj;
             }
         }
 
         [HttpPut("{id}")]
-        public ActionResult<ProductSupplier> Put(int id, [FromBody] Dictionary<string, object> parameters)
+        public async Task<ActionResult<ProductSupplier>> Put(int id, [FromBody] Dictionary<string, object> parameters)
         {
-            var obj = _dBRepository.GetSingle(x => x.Id == id);
+            var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
-                var newObj = _dBRepository.Update(obj, parameters);
+                var newObj = await _dBRepository.Update(obj, parameters);
                 UpdateMainSupplierItem(newObj);
                 return newObj;
             }
@@ -144,12 +146,12 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpDelete("{id}")]
-        public ActionResult<bool> Delete(int id)
+        public async Task<ActionResult<bool>> Delete(int id)
         {
-            var obj = _dBRepository.GetSingle(x => x.Id == id);
+            var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
-                return _dBRepository.Delete(obj);
+                return await _dBRepository.Delete(obj);
             }
             else
             {
@@ -159,11 +161,11 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpDelete]
         [Route("delete_multiple")]
-        public ActionResult<bool> DeleteMultiple(MultipleIntIds ids)
+        public async Task<ActionResult<bool>> DeleteMultiple(MultipleIntIds ids)
         {
             if (ids != null && ids.ids != null)
             {
-                return _dBRepository.DeleteMultiple(x => ids.ids.Contains(x.Id));
+                return await _dBRepository.DeleteMultiple(x => ids.ids.Contains(x.Id));
             }
             else
             {
@@ -172,16 +174,16 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet("check_stock_used/{id}/{productid}")]
-        public ActionResult<bool> checkIfStockUsedBySupplier(int id, int productid)
+        public async Task<ActionResult<bool>> checkIfStockUsedBySupplier(int id, int productid)
         {
-            var getSupplier = _dBRepository.GetSingle(x => x.SupplierId == id);
+            var getSupplier = await _dBRepository.GetSingle(x => x.SupplierId == id);
             if (getSupplier != null)
             {
-                var supplierOnStockObj = _orderRepository.GetSingle(x => x.SupplierId == getSupplier.SupplierId);
+                var supplierOnStockObj = await _orderRepository.GetSingle(x => x.SupplierId == getSupplier.SupplierId);
                 if (supplierOnStockObj != null)
                 {
-                    var getAllItems = _orderItemsRepository.GetMultiple(x => x.OrderId == supplierOnStockObj.Id);
-                    var getItem = getAllItems.Find(x => x.ProductId == productid);
+                    var getAllItems = await _orderItemsRepository.GetMultiple(x => x.OrderId == supplierOnStockObj.Id);
+                    var getItem = getAllItems.ToList().Find(x => x.ProductId == productid);
                     if (supplierOnStockObj != null && getItem != null) return true;
                     else return false;
                 }
@@ -190,22 +192,22 @@ namespace Avalia.Urdal.API.Controllers
             else return false;
         }
 
-        private bool checkIfSupplierExists(ProductSupplier obj)
+        private async Task<bool> checkIfSupplierExists(ProductSupplier obj)
         {
-            var supplierList = _dBRepository.GetMultiple(x => x.ProductId == obj.ProductId && x.SupplierId == obj.SupplierId);
-            return supplierList.Count > 0;
+            var supplierList = await _dBRepository.GetMultiple(x => x.ProductId == obj.ProductId && x.SupplierId == obj.SupplierId);
+            return supplierList.Count() > 0;
         }
 
-        private void UpdateMainSupplierItem(ProductSupplier obj)
+        private async void UpdateMainSupplierItem(ProductSupplier obj)
         {
             if (obj.IsMain)
             {
-                var getProduct = _productRepository.GetSingle(x => x.Id == obj.ProductId && !x.IsPackage);
+                var getProduct = await _productRepository.GetSingle(x => x.Id == obj.ProductId && !x.IsPackage);
                 if (getProduct != null && getProduct.Group_Id != null) 
                 {
                     var oldObject = CommonHelper.Clone<Product>(getProduct);
 
-                    var grossMarginObj = _grossMarginRepository.GetSingle(x => x.Group_Id == getProduct.Group_Id
+                    var grossMarginObj = await _grossMarginRepository.GetSingle(x => x.Group_Id == getProduct.Group_Id
                                         && x.Supplier_Id == obj.SupplierId);
                     if(grossMarginObj != null)
                     {
@@ -223,19 +225,19 @@ namespace Avalia.Urdal.API.Controllers
                         getProduct.SalesPrice = (obj.RealCostNOK * (getProduct.GrosMargin / 100)) + (obj.RealCostNOK ?? 0);
                     }
                     else getProduct.SalesPrice = salesPrice;
-                    getProduct = _productRepository.Update(getProduct);
+                    getProduct = await _productRepository.Update(getProduct);
 
                     //need to update the price history
-                    _productServices.HandlePriceHistoryUpdateOnProductOrSupplierUpdate(oldObject, getProduct);
+                    await _productServices.HandlePriceHistoryUpdateOnProductOrSupplierUpdate(oldObject, getProduct);
                 }
-                var allRecords = _dBRepository.GetMultiple(x => x.IsMain && x.ProductId == obj.ProductId);
+                var allRecords = await _dBRepository.GetMultiple(x => x.IsMain && x.ProductId == obj.ProductId);
                 foreach (var item in allRecords)
                 {
                     if (item.Id != obj.Id)
                     {
                         var param = new Dictionary<string, object>();
                         param.Add(nameof(item.IsMain).ToLower(), false);
-                        _dBRepository.Update(item, param);
+                        await _dBRepository.Update(item, param);
                     }
                 }
             }

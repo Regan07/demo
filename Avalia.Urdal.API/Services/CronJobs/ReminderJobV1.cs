@@ -38,9 +38,9 @@ namespace Avalia.Urdal.API.Services.CronJobs
             _timer = new Timer(DoJob, null,0, (int)TimeSpanUtil.ConvertMinutesToMilliseconds(30));//the job will be called again after 30 mins
             return Task.CompletedTask;
         }
-        void DoJob(object state)
+        async void DoJob(object state)
         {
-            var allTenants = _tenantsRepository.GetMultiple(x =>x.IsActive != null && (bool)x.IsActive);
+            var allTenants = await _tenantsRepository.GetMultiple(x =>x.IsActive != null && (bool)x.IsActive);
 
             foreach (var tenant in allTenants)
             {
@@ -49,7 +49,7 @@ namespace Avalia.Urdal.API.Services.CronJobs
                 // Debug.WriteLine("Hello World");
                 //_errorTrackerService.LogError("Reminder Job is Working Fine", "Reminder Job is Working Fine", ErrorPriority.Log);
                 _manageNotificationsService.SetNotificationsInQueue();
-                Task.Factory.StartNew(() =>
+                await Task.Factory.StartNew(() =>
                 {
                     _manageNotificationsService.SendNotifications();
                 });

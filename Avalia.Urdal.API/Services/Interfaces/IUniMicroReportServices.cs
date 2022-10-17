@@ -9,13 +9,13 @@ namespace Avalia.Urdal.API.Services.Interfaces
 {
     public interface IUniMicroReportServices
     {
-        List<UniMicroReportResult> GetUniMicroReport(UniMicroReportFilter filter, int? reportId);
-        List<UniMicroReportResult> GetUniMicroReport(int reportId);
-        UniMicroReport CreateReport(UniMicroReportFilter filter);
-        UniMicroReport EditReport(int id, UniMicroReportFilter filter);
+        Task<List<UniMicroReportResult>> GetUniMicroReport(UniMicroReportFilter filter, int? reportId);
+        Task<List<UniMicroReportResult>> GetUniMicroReport(int reportId);
+        Task<UniMicroReport> CreateReport(UniMicroReportFilter filter);
+        Task<UniMicroReport> EditReport(int id, UniMicroReportFilter filter);
         string CreateXlsx(List<UniMicroReportResult> records);
-        string CreateCSV(List<UniMicroReportResult> records);
-        bool UploadViaFTP(string filePath);
-        bool DeleteReport(int reportId);
+        Task<string> CreateCSV(List<UniMicroReportResult> records);
+        Task<bool> UploadViaFTP(string filePath);
+        Task<bool> DeleteReport(int reportId);
     }
 }

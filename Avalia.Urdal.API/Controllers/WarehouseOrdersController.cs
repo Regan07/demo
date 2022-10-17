@@ -15,13 +15,14 @@ using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.API.Helpers;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using System.IO;
 using Avalia.Urdal.API.Services;
 using Microsoft.AspNetCore.Authorization;
 
 namespace Avalia.Urdal.API.Controllers
 {
-    [Authorize]
+    [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
     [ServiceFilter(typeof(WebVersionCheckingFilter))]
     [Route("api/[controller]")]
     [ApiController]
@@ -42,15 +43,16 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
-        public ActionResult<List<WarehouseOrder>> Get()
+        public async Task<ActionResult<List<WarehouseOrder>>> Get()
         {
-            return _commonManipulations.GetAll().OrderByDescending(x => x.OrderDate).ToList();
+            var result = await _commonManipulations.GetAll();
+            return result.OrderByDescending(x => x.OrderDate).ToList();
         }
 
         [HttpGet("{id}")]
-        public ActionResult<WarehouseOrder> Get(int id)
+        public async Task<ActionResult<WarehouseOrder>> Get(int id)
         {
-            var obj = _commonManipulations.GetSingle(x => x.Id == id);
+            var obj = await _commonManipulations.GetById(id);
             if (obj != null)
             {
                 return obj;
@@ -63,15 +65,15 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("query")]
-        public ActionResult<dynamic> Query([FromServices] ITenantProvider tenantProvider, [FromServices] IPDOData<WarehouseOrder> pDOData, PDOQuery query)
+        public async Task<ActionResult<dynamic>> Query([FromServices] ITenantProvider tenantProvider, [FromServices] IPDOData<WarehouseOrder> pDOData, PDOQuery query)
         {
-            var result = pDOData.Run(tenantProvider.GetDBName(), query);
+            var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), query));
             return result;
         }
 
         [HttpPost]
         [Route("paginate_filter")]
-        public ActionResult<WarehouseOrderPaginationResponse> PaginateAndFilter([FromServices]IDBProcedureRepository procedureRepo,
+        public async Task<ActionResult<WarehouseOrderPaginationResponse>> PaginateAndFilter([FromServices]IDBProcedureRepository procedureRepo,
             WarehouseOrderPaginationRequest paginationRequest)
         {
             int start = 0;
@@ -130,18 +132,18 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@sortcolumn", paginationRequest.sortBy);
             parameters.Add("@order", sortOrder);
 
-            var results = procedureRepo.PaginateWarehouseOrders(parameters);
+            var results = await procedureRepo.PaginateWarehouseOrders(parameters);
             var finalResult = new WarehouseOrderPaginationResponse
             {
-                Total = results == null || results.Count == 0 ? 0 : results.FirstOrDefault().Total, 
-                Items = results
+                Total = results == null || results.Count() == 0 ? 0 : results.FirstOrDefault().Total, 
+                Items = results.ToList()
             };
             return finalResult;
         }
 
         [HttpPost]
         [Route("get_supplierorder_with_qty")]
-        public ActionResult<PaginationResponse<SupplierOrderModel>> GetSupplierWithQty([FromServices] IDBProcedureRepository dBProcedureRepository,
+        public async Task<ActionResult<PaginationResponse<SupplierOrderModel>>> GetSupplierWithQty([FromServices] IDBProcedureRepository dBProcedureRepository,
             PaginationRequest pagination)//, Query query
         {
             PaginationResponse<SupplierOrderModel> paginationResponse = new PaginationResponse<SupplierOrderModel>();
@@ -151,7 +153,7 @@ namespace Avalia.Urdal.API.Controllers
             start = pagination.page;
             length = pagination.rowsPerPage;
 
-            var recordsCount = dBProcedureRepository.GetSupplierOrderCount();
+            var recordsCount = await dBProcedureRepository.GetSupplierOrderCount();
 
             if (length < 0)
             {
@@ -173,14 +175,14 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@offset", offset);
             parameters.Add("@limit", length);
 
-            paginationResponse.items = dBProcedureRepository.GetSupplierOrderWithQty(parameters);
+            paginationResponse.items = await dBProcedureRepository.GetSupplierOrderWithQty(parameters);
             paginationResponse.total = recordsCount;
             return paginationResponse;
         }
 
         [HttpPost]
         [Route("get_transfer_orders")]
-        public ActionResult<PaginationResponse<TransferOrderModel>> GetTransferOrder([FromServices] IDBProcedureRepository dBProcedureRepository,
+        public async Task<ActionResult<PaginationResponse<TransferOrderModel>>> GetTransferOrder([FromServices] IDBProcedureRepository dBProcedureRepository,
             PaginationRequest pagination)
         {
             PaginationResponse<TransferOrderModel> paginationResponse = new PaginationResponse<TransferOrderModel>();
@@ -190,7 +192,7 @@ namespace Avalia.Urdal.API.Controllers
             start = pagination.page;
             length = pagination.rowsPerPage;
 
-            var recordsCount = dBProcedureRepository.GetTransferOrderCount();
+            var recordsCount = await dBProcedureRepository.GetTransferOrderCount();
 
             if (length < 0)
             {
@@ -212,14 +214,14 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@offset", offset);
             parameters.Add("@limit", length);
 
-            paginationResponse.items = dBProcedureRepository.GetTransferOrderForPWA(parameters);
+            paginationResponse.items = await dBProcedureRepository.GetTransferOrderForPWA(parameters);
             paginationResponse.total = recordsCount;
             return paginationResponse;
         }
 
         [HttpPost]
         [Route("get_adjustment_orders")]
-        public ActionResult<PaginationResponse<AdjustmentOrderModel>> GetAdjustmentOrder([FromServices] IDBProcedureRepository dBProcedureRepository,
+        public async Task<ActionResult<PaginationResponse<AdjustmentOrderModel>>> GetAdjustmentOrder([FromServices] IDBProcedureRepository dBProcedureRepository,
             PaginationRequest pagination)
         {
             PaginationResponse<AdjustmentOrderModel> paginationResponse = new PaginationResponse<AdjustmentOrderModel>();
@@ -229,7 +231,7 @@ namespace Avalia.Urdal.API.Controllers
             start = pagination.page;
             length = pagination.rowsPerPage;
 
-            var recordsCount = dBProcedureRepository.GetAdjustmentOrderCount();
+            var recordsCount = await dBProcedureRepository.GetAdjustmentOrderCount();
 
             if (length < 0)
             {
@@ -251,22 +253,22 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@offset", offset);
             parameters.Add("@limit", length);
 
-            paginationResponse.items = dBProcedureRepository.GetAdjustmentOrderForPWA(parameters);
+            paginationResponse.items = await dBProcedureRepository.GetAdjustmentOrderForPWA(parameters);
             paginationResponse.total = recordsCount;
             return paginationResponse;
         }
 
         [HttpGet]
         [Route("get_products_by_order/{order_id}")]
-        public ActionResult<List<ProductByOrder>> GetProductByOrder([FromServices] IDBProcedureRepository dBProcedureRepository,
+        public async Task<ActionResult<List<ProductByOrder>>> GetProductByOrder([FromServices] IDBProcedureRepository dBProcedureRepository,
             int order_id)
         {
             if (order_id > 0)
             {
                 var parameters = new DynamicParameters();
                 parameters.Add("@order_id", order_id);
-                var result = dBProcedureRepository.GetProductByOrderWithQty(parameters);
-                return result;
+                var result = await dBProcedureRepository.GetProductByOrderWithQty(parameters);
+                return result.ToList();
             } else
             {
                 return new List<ProductByOrder>();
@@ -274,19 +276,19 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
-        public ActionResult<WarehouseOrder> Post(WarehouseOrder obj,
+        public async Task<ActionResult<WarehouseOrder>> Post(WarehouseOrder obj,
             [FromServices]IWarehouseServices warehouseServices)
         {
             obj.UpdatedBy = _authServices.GetUserId();
             obj.UpdatedOn = DateTime.Now;
-            obj.Number = warehouseServices.GetOrderNumber();
-            var newObj = _commonManipulations.Add(obj);
+            obj.Number = await warehouseServices.GetOrderNumber();
+            var newObj = await _commonManipulations.Add(obj);
             return newObj;
         }
 
         [HttpPost]
         [Route("create_bulk_supplier_orders")]
-        public ActionResult<bool> CreateBulkSupplierOrders(
+        public async Task<ActionResult<bool>> CreateBulkSupplierOrders(
             [FromServices] IStockServices stockServices,
             [FromServices] IWarehouseServices warehouseServices,
             WarehouseSupplierOrderBulkSaveModel model)
@@ -305,9 +307,9 @@ namespace Avalia.Urdal.API.Controllers
                     obj.SupplierId = groupedBySupplier.Key;
                     obj.UpdatedBy = _authServices.GetUserId();
                     obj.UpdatedOn = DateTime.Now;
-                    obj.Number = warehouseServices.GetOrderNumber();
+                    obj.Number = await warehouseServices.GetOrderNumber();
                     obj.Status = Constants.ORDER_STATE_ORDERED;//must be in ordered state as explained by Vitali
-                    var newObj = _commonManipulations.Add(obj);
+                    var newObj = await _commonManipulations.Add(obj);
 
                     warehouseOrders.Add(newObj);
 
@@ -320,13 +322,13 @@ namespace Avalia.Urdal.API.Controllers
                         warehouseOrderItems.Add(itemObj);
                     }
 
-                    var orderItems = stockServices.UpdateStockAndAddItems(newObj.Id, warehouseOrderItems, false, false);
+                    var orderItems = await stockServices.UpdateStockAndAddItems(newObj.Id, warehouseOrderItems, false, false);
                     orderItemsResult.AddRange(orderItems);
                 }
 
                 if (model.CreateAndSendMail)
                 {
-                    Task.Run(() => warehouseServices.SendMailToSuppliersOnBulkSupplierOrderCreation(warehouseOrders, orderItemsResult));
+                    await Task.Run(() => warehouseServices.SendMailToSuppliersOnBulkSupplierOrderCreation(warehouseOrders, orderItemsResult));
                 }
             }
             return true;
@@ -334,26 +336,26 @@ namespace Avalia.Urdal.API.Controllers
        
         [HttpPost]
         [Route("get_receivable_items_location/{supplier_order_id}")]
-        public ActionResult<List<Receivable_Order_Item>> GetReceivableItemsLocations([FromServices] IDBRepository<WarehouseOrderItem> orderItemRepository,
+        public async Task<ActionResult<List<Receivable_Order_Item>>> GetReceivableItemsLocations([FromServices] IDBRepository<WarehouseOrderItem> orderItemRepository,
                                                        [FromServices] IDBRepository<Stock> stockRepository,
                                                        [FromServices] IDBRepository<WarehouseLocation> warehouseLocationRepository,
                                                        [FromServices] IDBRepository<WarehouseOrder> warehouseorderRepository,
                                                         int supplier_order_id)
         {
             var result = new List<Receivable_Order_Item>();
-            var orderItems = orderItemRepository.GetMultiple(x => x.OrderId == supplier_order_id);
-            var orderObj = warehouseorderRepository.GetSingle(x => x.Id == supplier_order_id);
+            var orderItems = await orderItemRepository.GetMultiple(x => x.OrderId == supplier_order_id);
+            var orderObj = await warehouseorderRepository.GetById(supplier_order_id);
             if (orderObj != null && orderObj.WarehouseId > 0)
             {
-                var warehouseLocations = warehouseLocationRepository.GetAll();
-                if (orderItems.Count > 0)
+                var warehouseLocations = await warehouseLocationRepository.GetAll();
+                if (orderItems.Count() > 0)
                 {
                     List<int> orderProductItemIds = orderItems.Select(x => x.ProductId).ToList();
-                    var stocks = stockRepository.GetMultiple(x => orderProductItemIds.Contains(x.ProductId));
+                    var stocks = await stockRepository.GetMultiple(x => orderProductItemIds.Contains(x.ProductId));
                 
-                    orderItems.ForEach(x =>
+                    orderItems.ToList().ForEach(x =>
                     {
-                        var orderItemStocks = stocks.FindAll(y => y.WarehouseId == orderObj.WarehouseId && x.ProductId == y.ProductId).GroupBy(z => z.LocationId);
+                        var orderItemStocks = stocks.Where(y => y.WarehouseId == orderObj.WarehouseId && x.ProductId == y.ProductId).GroupBy(z => z.LocationId);
                         if (orderItemStocks.Count() == 1)
                         {
                             var value = new Receivable_Order_Item();
@@ -374,14 +376,14 @@ namespace Avalia.Urdal.API.Controllers
 
 
         [HttpPut("{id}")]
-        public ActionResult<WarehouseOrder> Put(int id, [FromBody] Dictionary<string, object> parameters)
+        public async Task<ActionResult<WarehouseOrder>> Put(int id, [FromBody] Dictionary<string, object> parameters)
         {
-            var obj = _commonManipulations.GetSingle(x => x.Id == id);
+            var obj = await _commonManipulations.GetById(id);
             if (obj != null)
             {
                 obj.UpdatedBy = _authServices.GetUserId();
                 obj.UpdatedOn = DateTime.Now;
-                var newObj = _commonManipulations.Update(obj, parameters);
+                var newObj = await _commonManipulations.Update(obj, parameters);
                 return newObj;
             }
             else
@@ -391,14 +393,14 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpDelete("{id}")]
-        public ActionResult<bool> Delete(int id)
+        public async Task<ActionResult<bool>> Delete(int id)
         {
-            var obj = _commonManipulations.GetSingle(x => x.Id == id);
+            var obj = await _commonManipulations.GetById(id);
             if (obj != null)
             {
-                if (_commonManipulations.Delete(obj))
+                if (await _commonManipulations.Delete(obj))
                 {
-                    _orderItemsManipulations.DeleteMultiple(x => x.OrderId == id);//delete all related elements
+                    await _orderItemsManipulations.DeleteMultiple(x => x.OrderId == id);//delete all related elements
                 }
                 return true;
             }
@@ -409,24 +411,27 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet("get_order_by_number/{number}/{type}")]
-        public ActionResult<int> GetOrderNumber(string number, int type)
+        public async Task<ActionResult<int>> GetOrderNumber(string number, int type)
         {
             if (!string.IsNullOrEmpty(number))
             {
                 var getOrders = new List<WarehouseOrder>();
                 if (type == 1)
                 {
-                    getOrders = _commonManipulations.GetMultiple(x => x.Type == Constants.ORDER_TYPE_SUPPLIER && (x.Status != Constants.ORDER_STATE_DRAFT && x.Status != Constants.ORDER_STATE_RECEIVED));
+                    var getOrdersList = await _commonManipulations.GetMultiple(x => x.Type == Constants.ORDER_TYPE_SUPPLIER && (x.Status != Constants.ORDER_STATE_DRAFT && x.Status != Constants.ORDER_STATE_RECEIVED));
+                    getOrders = getOrdersList.ToList();
                 }
                 else if (type == 2)
                 {
-                    getOrders = _commonManipulations.GetMultiple(x => x.Type == Constants.ORDER_TYPE_ADJUSTMENT && (x.Status != Constants.ORDER_STATE_RECEIVED));
+                    var getOrdersList = await _commonManipulations.GetMultiple(x => x.Type == Constants.ORDER_TYPE_ADJUSTMENT && (x.Status != Constants.ORDER_STATE_RECEIVED));
+                    getOrders = getOrdersList.ToList();
                 }
                 else if (type == 3)
                 {
-                    getOrders = _commonManipulations.GetMultiple(x => x.Type == Constants.ORDER_TYPE_TRANSFER && (x.Status != Constants.ORDER_STATE_DRAFT && x.Status != Constants.ORDER_STATE_RECEIVED));
+                    var getOrdersList = await _commonManipulations.GetMultiple(x => x.Type == Constants.ORDER_TYPE_TRANSFER && (x.Status != Constants.ORDER_STATE_DRAFT && x.Status != Constants.ORDER_STATE_RECEIVED));
+                    getOrders = getOrdersList.ToList();
                 }
-                var getObj = getOrders.Find(x => x.Number == number);
+                var getObj = getOrders.FirstOrDefault(x => x.Number == number);
                 if (getObj != null) return getObj.Id;
             }
             return 0;
@@ -434,12 +439,12 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpDelete]
         [Route("delete_multiple")]
-        public ActionResult<bool> DeleteMultiple(MultipleIntIds ids,
+        public async Task<ActionResult<bool>> DeleteMultiple(MultipleIntIds ids,
             [FromServices] IDBRepository<OrderOverview> _orderMaterialsManipulations)
         {
             if (ids != null && ids.ids != null)
             {
-                var orderMaterials = _orderMaterialsManipulations.GetAll();
+                var orderMaterials = await _orderMaterialsManipulations.GetAll();
                 foreach (var id in ids.ids)
                 {
                     var orderItems = orderMaterials.Where(x => x.SupplierOrderId == id);
@@ -449,12 +454,12 @@ namespace Avalia.Urdal.API.Controllers
                         {
                             item.SupplierId = 0;
                             item.SupplierOrderItemId = 0;
-                            _orderMaterialsManipulations.Update(item);
+                            await _orderMaterialsManipulations.Update(item);
                         }
                     }
                 }
                 
-                return _commonManipulations.DeleteMultiple(x => ids.ids.Contains(x.Id));
+                return await _commonManipulations.DeleteMultiple(x => ids.ids.Contains(x.Id));
             }
             else
             {
@@ -464,7 +469,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("share/{order_id}")]
-        public ActionResult<bool> Share([FromServices] ISmtpConfiguration _smtpConfiguration,
+        public async Task<ActionResult<bool>> Share([FromServices] ISmtpConfiguration _smtpConfiguration,
             int order_id,
             ShareAttachment share)
         {
@@ -493,11 +498,11 @@ namespace Avalia.Urdal.API.Controllers
 
             MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, share.To, share.Cc, share.Bcc, share.Subject, body, attachments);
             // Change the order status to ORDERED
-            var getOrder = _commonManipulations.GetSingle(x => x.Id == order_id);
+            var getOrder = await _commonManipulations.GetById(order_id);
             if (getOrder != null)
             {
                 getOrder.Status = Constants.ORDER_STATE_ORDERED;
-                _commonManipulations.Update(getOrder);
+                await _commonManipulations.Update(getOrder);
             }
 
             return true;

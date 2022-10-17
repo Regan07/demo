@@ -16,37 +16,39 @@ using System.Net.Http.Headers;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 
 namespace Avalia.Urdal.API.Controllers
 {
-    [Authorize]
+    [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
     [ServiceFilter(typeof(WebVersionCheckingFilter))]
     [Route("api/[controller]")]
     [ApiController]
     public class ChemicalListController : ControllerBase
     {
         private readonly IDBRepository<ChemicalList> _dBRepository;
-        private readonly ISharePointGraphServices _sharePointGraphServices;
-        private readonly ISharePointFolderServices _sharePointFolderServices;
+        private readonly IDocumentManagementServices _documentManagementServices;
+        private readonly IModuleFolderServices _sharePointFolderServices;
         public ChemicalListController(IDBRepository<ChemicalList> dBRepository,
-            ISharePointGraphServices sharePointGraphServices,
-            ISharePointFolderServices sharePointFolderServices)
+            IDocumentManagementServices documentManagementServices,
+            IModuleFolderServices sharePointFolderServices)
         {
             _dBRepository = dBRepository;
-            _sharePointGraphServices = sharePointGraphServices;
+            _documentManagementServices = documentManagementServices;
             _sharePointFolderServices = sharePointFolderServices;
         }
 
         [HttpGet]
-        public ActionResult<List<ChemicalList>> Get()
+        public async Task<IEnumerable<ChemicalList>> Get()
         {
-            return _dBRepository.GetAll().ToList();
-        }
+            var result = await _dBRepository.GetAll();
+            return result.ToList();
+;        }
 
         [HttpGet("{id}")]
-        public ActionResult<ChemicalList> Get([FromServices] ISharePointFolderServices sharePointFolderServices, int id)
+        public async Task<ActionResult<ChemicalList>> Get([FromServices] IModuleFolderServices sharePointFolderServices, int id)
         {
-            var obj = _dBRepository.GetSingle(x => x.Id == id);
+            var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
                 return obj;
@@ -59,44 +61,40 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("query")]
-        public ActionResult<dynamic> Query(
+        public async Task<ActionResult<dynamic>> Query(
             [FromServices] ITenantProvider tenantProvider,
             [FromServices] IPDOData<ChemicalList> pDOData, PDOQuery query)//, Query query
         {
-            var result = pDOData.Run(tenantProvider.GetDBName(), query);
+            var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), query));
             return result;
         }
 
 
         [HttpPost]
-        public ActionResult<ChemicalList> Post([FromServices] ISharePointFolderServices sharePointFolderServices, ChemicalList obj)
+        public async Task<ActionResult<ChemicalList>> Post([FromServices] IModuleFolderServices sharePointFolderServices, ChemicalList obj)
         {
             //sync to sharepoint
-            obj = sharePointFolderServices.SyncChemicalListFolder(obj);
+            obj = await sharePointFolderServices.SyncChemicalListFolder(obj);
 
-            var newObj = _dBRepository.Add(obj);
+            var newObj = await _dBRepository.Add(obj);
             return newObj;
         }
 
         [HttpPut("{id}")]
-        public ActionResult<ChemicalList> Put(int id, [FromServices] IAuthServices authServices, [FromBody] Dictionary<string, object> parameters)
+        public async Task<ActionResult<ChemicalList>> Put(int id, [FromBody] Dictionary<string, object> parameters)
         {
-            var obj = _dBRepository.GetSingle(x => x.Id == id);
+            var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
                 string oldTitle = obj.Name;
-                var newObj = _dBRepository.Update(obj, parameters);
-                if (string.IsNullOrEmpty(newObj.SharePoint_Id))
-                {
-                    newObj = _sharePointFolderServices.SyncChemicalListFolder(newObj);
-                    newObj = _dBRepository.Update(newObj);
-                }
-                else if (oldTitle != newObj.Name && !string.IsNullOrEmpty(newObj.SharePoint_Id))
-                {
-                    var userId = authServices.GetUserId();
-                    _sharePointGraphServices.RenameFolder(newObj.SharePoint_Id, newObj.Name);
-                }
+                var newObj = await _dBRepository.Update(obj, parameters);
 
+                newObj = await _sharePointFolderServices.SyncChemicalListFolder(newObj);
+
+                if (oldTitle != newObj.Name)
+                {
+                    await _documentManagementServices.RenameFolder(newObj.SharePoint_Id, newObj.AzureSharePath, oldTitle, newObj.Name);
+                }
 
                 return newObj;
             }
@@ -107,12 +105,12 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpDelete("{id}")]
-        public ActionResult<bool> Delete(int id)
+        public async Task<ActionResult<bool>> Delete(int id)
         {
-            var obj = _dBRepository.GetSingle(x => x.Id == id);
+            var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
-                return _dBRepository.Delete(obj);
+                return await _dBRepository.Delete(obj);
             }
             else
             {
@@ -122,11 +120,11 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpDelete]
         [Route("delete_multiple")]
-        public ActionResult<bool> DeleteMultiple(MultipleIntIds ids)
+        public async Task<ActionResult<bool>> DeleteMultiple(MultipleIntIds ids)
         {
             if (ids != null && ids.ids != null)
             {
-                return _dBRepository.DeleteMultiple(x => ids.ids.Contains(x.Id));
+                return await _dBRepository.DeleteMultiple(x => ids.ids.Contains(x.Id));
             }
             else
             {

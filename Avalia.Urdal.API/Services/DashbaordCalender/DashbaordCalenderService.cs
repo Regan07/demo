@@ -17,13 +17,13 @@ namespace Avalia.Urdal.API.Services.DashbaordCalender
             _dBProcedureRepository = dBProcedureRepository; 
             _authServices = authServices;
         }
-        public ProjectResourceCalendar ProjectResourceCalendarEvents(string startDate, string endDate)
+        public async Task<ProjectResourceCalendar> ProjectResourceCalendarEvents(string startDate, string endDate)
         {
             try
             {
                 ProjectResourceCalendar respons = new ProjectResourceCalendar();
                 List<ResourceEvent> resourceEvents = new List<ResourceEvent>();
-                List<ProjectResourceCalendar_dbresult> result= _dBProcedureRepository.ProjectResourceCalendarEvents(startDate, endDate);
+                var result= await _dBProcedureRepository.ProjectResourceCalendarEvents(startDate, endDate);
                 var _resources= result.GroupBy(x => new { x.resourceId,x.title }).Select(r => new ProjectResource
                 {
                     id = r.Key.resourceId.ToString(),
@@ -55,13 +55,13 @@ namespace Avalia.Urdal.API.Services.DashbaordCalender
             }
             throw new NotImplementedException();
         }
-        public ProjectResourceCalendar ProjectResourceCalendarEventsByUser(string startDate, string endDate)
+        public async Task<ProjectResourceCalendar> ProjectResourceCalendarEventsByUser(string startDate, string endDate)
         {
             try
             {
                 ProjectResourceCalendar respons = new ProjectResourceCalendar();
                 List<ResourceEvent> resourceEvents = new List<ResourceEvent>();
-                List<ProjectResourceCalendar_dbresult> result = _dBProcedureRepository.ProjectResourceCalendarEventsByUser(startDate, endDate,_authServices.GetUserId());
+                var result = await _dBProcedureRepository.ProjectResourceCalendarEventsByUser(startDate, endDate,_authServices.GetUserId());
                 var _resources = result.GroupBy(x => new { x.resourceId, x.title }).Select(r => new ProjectResource
                 {
                     id = r.Key.resourceId.ToString(),

@@ -25,7 +25,6 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<UniMicroReportHoursTrack> _uniMicroReportTrackManipulations;
         private readonly IDBRepository<EhfConfiguration> _ehfConfigurationRepository;
         private readonly IAuthServices _authServices;
-        private readonly EhfConfiguration _ftpConfiguration;
         public UniMicroReportServices(IDBRepository<User> userManipulations,
             IDBProcedureRepository dBProcedureManipulations,
             IDBRepository<UniMicroSetting> integrationSettings,
@@ -45,32 +44,38 @@ namespace Avalia.Urdal.API.Services
 
             _authServices = authServices;
 
-            _ftpConfiguration = _ehfConfigurationRepository.GetSingle(x => x.Id != 0);
+            
+        }
+
+        private async Task<EhfConfiguration> getConfiguration()
+        {
+            var _ftpConfiguration = await _ehfConfigurationRepository.GetSingle(x => x.Id != 0);
             if (_ftpConfiguration == null)
             {
                 _ftpConfiguration = new EhfConfiguration();
             }
+            return _ftpConfiguration;
         }
 
-        public List<UniMicroReportResult> GetUniMicroReport(int reportId)
+        public async Task<List<UniMicroReportResult>> GetUniMicroReport(int reportId)
         {
             List<UniMicroReportResult> result = new List<UniMicroReportResult>();
-            var reportObj = _uniMicroReportManipulations.GetSingle(x => x.Id == reportId);
+            var reportObj = await _uniMicroReportManipulations.GetById(reportId);
             if (reportObj != null)
             {
                 UniMicroReportFilter filter = new UniMicroReportFilter();
                 filter.Start = reportObj.From_Date;
                 filter.End = reportObj.Till_Date;
-                var hours = FilterHours(filter);
-                var allUsers = _userManipulations.GetAll();
-                var integrationSetting = _integrationSettings.GetSingle(x => x.Id > 0);
-                var workTypes = _workTypeManipulations.GetAll();
+                var hours = await FilterHours(filter);
+                var allUsers = await _userManipulations.GetAll();
+                var integrationSetting = await _integrationSettings.GetSingle(x => x.Id > 0);
+                var workTypes = await _workTypeManipulations.GetAll();
 
-                var allReportedHours = _uniMicroReportTrackManipulations.GetMultiple(x => x.Report_Id == reportObj.Id);
+                var allReportedHours = await _uniMicroReportTrackManipulations.GetMultiple(x => x.Report_Id == reportObj.Id);
                 var hourIds = new List<int>();
                 if (allReportedHours != null)
                 {
-                    hourIds = allReportedHours.Select(x => x.Hour_Id).ToList();
+                    hourIds = allReportedHours.ToList().Select(x => x.Hour_Id).ToList();
                 }
                 hours = hours.Where(x => hourIds.Contains(x.Id)).ToList();
                 foreach (var item in hours)
@@ -130,15 +135,15 @@ namespace Avalia.Urdal.API.Services
             return result;
         }
 
-        public List<UniMicroReportResult> GetUniMicroReport(UniMicroReportFilter filter, int? reportId)
+        public async Task<List<UniMicroReportResult>> GetUniMicroReport(UniMicroReportFilter filter, int? reportId)
         {
             List<UniMicroReportResult> result = new List<UniMicroReportResult>();
-            var hours = FilterHours(filter);
-            var allUsers = _userManipulations.GetAll();
-            var workTypes = _workTypeManipulations.GetAll();
+            var hours = await FilterHours(filter);
+            var allUsers = await _userManipulations.GetAll();
+            var workTypes = await _workTypeManipulations.GetAll();
 
-            var integrationSetting = _integrationSettings.GetSingle(x => x.Id > 0);
-            var allReportedHours = _uniMicroReportTrackManipulations.GetAll();
+            var integrationSetting = await _integrationSettings.GetSingle(x => x.Id > 0);
+            var allReportedHours = await _uniMicroReportTrackManipulations.GetAll();
             foreach (var item in hours)
             {
                 if (!allReportedHours.Any(x => x.Hour_Id == item.Id))
@@ -199,14 +204,14 @@ namespace Avalia.Urdal.API.Services
                         UniMicroReportHoursTrack reportHoursTrack = new UniMicroReportHoursTrack();
                         reportHoursTrack.Hour_Id = item.Id;
                         reportHoursTrack.Report_Id = (int)reportId;
-                        _uniMicroReportTrackManipulations.Add(reportHoursTrack);
+                        await _uniMicroReportTrackManipulations.Add(reportHoursTrack);
                     }
                 }
             }
             return result;
         }
 
-        public UniMicroReport CreateReport(UniMicroReportFilter filter)
+        public async Task<UniMicroReport> CreateReport(UniMicroReportFilter filter)
         {
 
             UniMicroReport uniMicroReport = new UniMicroReport();
@@ -215,22 +220,22 @@ namespace Avalia.Urdal.API.Services
             uniMicroReport.Updated_On = DateTime.Now;
             uniMicroReport.Updated_By = _authServices.GetUserId();
             uniMicroReport.Status = Constants.INTEGRATION_REPORT_STATUS_PENDING;
-            var newRecord = _uniMicroReportManipulations.Add(uniMicroReport);
+            var newRecord = await _uniMicroReportManipulations.Add(uniMicroReport);
 
             // var records = GetUniMicroReport(filter, newRecord.Id);
 
             return newRecord;
         }
 
-        public UniMicroReport EditReport(int id, UniMicroReportFilter filter)
+        public async Task<UniMicroReport> EditReport(int id, UniMicroReportFilter filter)
         {
-            UniMicroReport uniMicroReport = _uniMicroReportManipulations.GetSingle(x => x.Id == id);
+            UniMicroReport uniMicroReport = await _uniMicroReportManipulations.GetById(id);
             uniMicroReport.From_Date = filter.Start;
             uniMicroReport.Till_Date = filter.End;
             uniMicroReport.Updated_On = DateTime.Now;
             uniMicroReport.Updated_By = _authServices.GetUserId();
             uniMicroReport.Status = Constants.INTEGRATION_REPORT_STATUS_PENDING;
-            var newRecord = _uniMicroReportManipulations.Update(uniMicroReport, new Dictionary<string, object>());
+            var newRecord = await _uniMicroReportManipulations.Update(uniMicroReport, new Dictionary<string, object>());
 
             var records = GetUniMicroReport(filter, newRecord.Id);
 
@@ -246,14 +251,14 @@ namespace Avalia.Urdal.API.Services
             return filePath;
         }
 
-        public string CreateCSV(List<UniMicroReportResult> records)
+        public async Task<string> CreateCSV(List<UniMicroReportResult> records)
         {
             string tempDir = CommonHelper.GetTempFolderPath();
             string filePath = tempDir + "Rapport_Timeføring_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
             ExcelPackage package = GetExcelPackage(records, filePath);
             string csvFilePath = tempDir + "Rapport_Timeføring_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".csv";
 
-            var integrationSetting = _integrationSettings.GetSingle(x => x.Id > 0);
+            var integrationSetting = await _integrationSettings.GetSingle(x => x.Id > 0);
             
             string csvDelimiter = integrationSetting != null ? (string.IsNullOrEmpty(integrationSetting.CsvDelimiter) ? "," : integrationSetting.CsvDelimiter) : ",";
             csvFilePath = EpplusCsvConverter.ConvertToCsv(package, csvFilePath, csvDelimiter);
@@ -261,20 +266,21 @@ namespace Avalia.Urdal.API.Services
             return csvFilePath;
         }
 
-        public bool DeleteReport(int reportId)
+        public async Task<bool> DeleteReport(int reportId)
         {
-            var reportObj = _uniMicroReportManipulations.GetSingle(x => x.Id == reportId);
+            var reportObj = await _uniMicroReportManipulations.GetById(reportId);
             if (reportObj != null)
             {
                 //delete all recorded reports
-                _uniMicroReportTrackManipulations.DeleteMultiple(x => x.Report_Id == reportObj.Id);
-                _uniMicroReportManipulations.Delete(reportObj);
+                await _uniMicroReportTrackManipulations.DeleteMultiple(x => x.Report_Id == reportObj.Id);
+                await _uniMicroReportManipulations.Delete(reportObj);
             }
             return true;
         }
 
-        public bool UploadViaFTP(string filePath)
+        public async Task<bool> UploadViaFTP(string filePath)
         {
+            var _ftpConfiguration = await getConfiguration();
             using (var client = new WebClient())
             {
                 client.Credentials = new NetworkCredential(_ftpConfiguration.Username, _ftpConfiguration.Password);
@@ -357,11 +363,11 @@ namespace Avalia.Urdal.API.Services
             return package;
         }
 
-        private List<HoursInDetail> FilterHours(UniMicroReportFilter filter)
+        private async Task<IEnumerable<HoursInDetail>> FilterHours(UniMicroReportFilter filter)
         {
-            List<HoursInDetail> hours = new List<HoursInDetail>();
-            var paramStart = filter.Start != null ? CommonHelper.GetSQLDateTime((DateTime)filter.Start) : CommonHelper.GetSQLDateTime(DateTime.Now.AddYears(-20));//take last 20 years if date is null
-            var paramEnd = filter.End != null ? CommonHelper.GetSQLDateTime((DateTime)filter.End) : CommonHelper.GetSQLDateTime(DateTime.Now.AddYears(1));//add 1 year if date is null
+            IEnumerable<HoursInDetail> hours = Enumerable.Empty<HoursInDetail>();
+            var paramStart = filter.Start != DateTime.MinValue ? CommonHelper.GetSQLDateTime((DateTime)filter.Start) : CommonHelper.GetSQLDateTime(DateTime.Now.AddYears(-20));//take last 20 years if date is null
+            var paramEnd = filter.End != DateTime.MinValue ? CommonHelper.GetSQLDateTime((DateTime)filter.End) : CommonHelper.GetSQLDateTime(DateTime.Now.AddYears(1));//add 1 year if date is null
 
             DynamicParameters parameters = new DynamicParameters();
             parameters.Add("@type", Constants.HOUR_TYPE_WORKING);
@@ -371,7 +377,7 @@ namespace Avalia.Urdal.API.Services
             parameters.Add("@orders", string.Empty);
             parameters.Add("@employees", string.Empty);
 
-            hours = _dBProcedureManipulations.GetHoursWithFiltersInDetails(parameters);
+            hours = await _dBProcedureManipulations.GetHoursWithFiltersInDetails(parameters);
             return hours;
         }
     }

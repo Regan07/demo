@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Avalia.Urdal.API.Filters;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
@@ -16,7 +17,7 @@ using ProcessDrive.Libs.PDOData.Models;
 
 namespace Avalia.Urdal.API.Controllers
 {
-    [Authorize]
+    [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
     [ServiceFilter(typeof(WebVersionCheckingFilter))]
     [Route("api/[controller]")]
     [ApiController]
@@ -32,15 +33,15 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
-        public ActionResult<List<ProductPackage>> Get()
+        public async Task<IEnumerable<ProductPackage>> Get()
         {
-            return _dBRepository.GetAll();
+            return await _dBRepository.GetAll();
         }
 
         [HttpGet("{id}")]
-        public ActionResult<ProductPackage> Get(int id)
+        public async Task<ActionResult<ProductPackage>> Get(int id)
         {
-            var obj = _dBRepository.GetSingle(x => x.Id == id);
+            var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
                 return obj;
@@ -53,28 +54,28 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("query")]
-        public ActionResult<dynamic> Query(
+        public async Task<ActionResult<dynamic>> Query(
             [FromServices] ITenantProvider tenantProvider,
             [FromServices] IPDOData<ProductPackage> pDOData, PDOQuery query)//, Query query
         {
-            var result = pDOData.Run(tenantProvider.GetDBName(), query);
+            var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), query));
             return result;
         }
 
         [HttpPost]
-        public ActionResult<ProductPackage> Post(ProductPackage obj)
+        public async Task<ActionResult<ProductPackage>> Post(ProductPackage obj)
         {
-            var newObj = _dBRepository.Add(obj);
+            var newObj = await _dBRepository.Add(obj);
             return newObj;
         }
 
         [HttpPut("{id}")]
-        public ActionResult<ProductPackage> Put(int id, [FromBody] Dictionary<string, object> parameters)
+        public async Task<ActionResult<ProductPackage>> Put(int id, [FromBody] Dictionary<string, object> parameters)
         {
-            var obj = _dBRepository.GetSingle(x => x.Id == id);
+            var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
-                var newObj = _dBRepository.Update(obj, parameters);
+                var newObj = await _dBRepository.Update(obj, parameters);
                 return newObj;
             }
             else
@@ -84,15 +85,15 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet("get_contents_of_nested/{id}")]
-        public ActionResult<List<NestedPackageView>> GetPackageProducts(int id,
+        public async Task<ActionResult<List<NestedPackageView>>> GetPackageProducts(int id,
             [FromServices] IDBRepository<Customer> customerRepo)
         {
             List<NestedPackageView> listOfProducts = new List<NestedPackageView>();
-            var objs = _dBRepository.GetAll();
-            var customers = customerRepo.GetAll();
-            var products = _productsManipulation.GetAll();
+            var objs = await _dBRepository.GetAll();
+            var customers = await customerRepo.GetAll();
+            var products = await _productsManipulation.GetAll();
             int paddingIndex = 1;
-            NestedPackaeges(listOfProducts, customers, products, objs, id, paddingIndex, true);
+            NestedPackaeges(listOfProducts, customers.ToList(), products.ToList(), objs.ToList(), id, paddingIndex, true);
             return listOfProducts;
         }
 
@@ -139,15 +140,16 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet("get_package_products/{id}/{supplierId}")]
-        public ActionResult<List<PackageProduct>> GetPackageProducts(int id, int supplierId,
+        public async Task<ActionResult<List<PackageProduct>>> GetPackageProducts(int id, int supplierId,
             [FromServices] IDBRepository<ProductSupplier> productSuppliers,
             [FromServices] IDBRepository<CurrencyList> currencyList)
         {
             List<PackageProduct> listOfProducts = new List<PackageProduct>();
-            var objs = _dBRepository.GetMultiple(x => x.PackageId == id);
-            var products = _productsManipulation.GetAll();
-            var productSuppliersObj = productSuppliers.GetAll();
-            var currencyListsObj = currencyList.GetAll();
+            var objsEnum = await _dBRepository.GetMultiple(x => x.PackageId == id);
+            var objs = objsEnum.ToList();
+            var products = await _productsManipulation.GetAll();
+            var productSuppliersObj = await productSuppliers.GetAll();
+            var currencyListsObj = await currencyList.GetAll();
 
             for (int i = 0; i < objs.Count; i++)
             {
@@ -179,12 +181,12 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpDelete("{id}")]
-        public ActionResult<bool> Delete(int id)
+        public async Task<ActionResult<bool>> Delete(int id)
         {
-            var obj = _dBRepository.GetSingle(x => x.Id == id);
+            var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
-                return _dBRepository.Delete(obj);
+                return await _dBRepository.Delete(obj);
             }
             else
             {
@@ -194,11 +196,11 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpDelete]
         [Route("delete_multiple")]
-        public ActionResult<bool> DeleteMultiple(MultipleIntIds ids)
+        public async Task<ActionResult<bool>> DeleteMultiple(MultipleIntIds ids)
         {
             if (ids != null && ids.ids != null)
             {
-                return _dBRepository.DeleteMultiple(x => ids.ids.Contains(x.Id));
+                return await _dBRepository.DeleteMultiple(x => ids.ids.Contains(x.Id));
             }
             else
             {
@@ -208,13 +210,13 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("bulk_save/{id}")]
-        public ActionResult<bool> BulkUpdate(
+        public async Task<ActionResult<bool>> BulkUpdate(
             [FromServices] IDBRepository<Product> productsRepository,
             int id, [FromBody] List<ProductPackage> list)
         {
             if (list != null && list.Count > 0)
             {
-                var allProducts = productsRepository.GetAll();
+                var allProducts = await productsRepository.GetAll();
                 var package = allProducts.FirstOrDefault(x => x.Id == id);
                 if (package != null && package.IsPackage)
                 {
@@ -239,11 +241,11 @@ namespace Avalia.Urdal.API.Controllers
                             //salePrice = salePrice + (qty * salePerUnit);
                             if (list[i].Id != 0)
                             {
-                                _dBRepository.Update(list[i]);
+                                await _dBRepository.Update(list[i]);
                             }
                             else
                             {
-                                _dBRepository.Add(list[i]);
+                                await _dBRepository.Add(list[i]);
                             }
                         }
                     }
@@ -272,7 +274,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("get_supplierproducts_packages")]
-        public ActionResult<List<SupplierProductPackage>> GetSupplierProductsAndPackages(int supplierid,
+        public async Task<IEnumerable<SupplierProductPackage>> GetSupplierProductsAndPackages(int supplierid,
             string search_term,
             [FromServices] IDBProcedureRepository dBProcedureRepository
             //[FromServices] IDBRepository<ProductSupplier> productSuppliersRepository,
@@ -321,7 +323,7 @@ namespace Avalia.Urdal.API.Controllers
             DynamicParameters parameters = new DynamicParameters();
             parameters.Add("@supplierid", supplierid);
             parameters.Add("@search_term", search_term);
-            var supplierProductPackages = dBProcedureRepository.GetSupplierProductpakage(parameters);
+            var supplierProductPackages = await dBProcedureRepository.GetSupplierProductpakage(parameters);
             return supplierProductPackages;
         }
 

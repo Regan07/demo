@@ -34,6 +34,7 @@ namespace Avalia.Urdal.API.Models
         public decimal ThisMonthSale { get; set; }
         public decimal ThisYearSale { get; set; }
         public decimal TotalOfferValue { get; set; }
+        public decimal TotalAcceptedOfferValue { get; set; }
     }
 
     public class BarChart
@@ -54,8 +55,8 @@ namespace Avalia.Urdal.API.Models
     {
         public float Hours_To_Approve { get; set; }
         public float Hours_To_Invoice { get; set; }
-        public int Orderlines_To_Invoice { get; set; }
-        public int Orderlines_Invoiced { get; set; }
+        public decimal Orderlines_To_Invoice { get; set; }
+        public decimal Orderlines_Invoiced { get; set; }
         public List<DashboardChartResult> Sales_Report { get; set; }
     }
 
@@ -72,6 +73,7 @@ namespace Avalia.Urdal.API.Models
     public class OrderDashboardHoursResult
     {
         public float Total_Hours { get; set; }
+        public float Total_Break_Hours { get; set; }
         public List<OrderDashboardHourAdditionsResult> HourAdditionsResult { get; set; }
     }
     public class OrderDashboardHourAdditionsResult

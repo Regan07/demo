@@ -8,6 +8,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
 {
     public interface IChecklistPdfMappingServices
     {
-        string MapChecklistToPdf(string pdfTemplatePath, string destMappedPdfPath, List<ChecklistPdfTemplateFieldDataSet> fields);
+        Task<string> MapChecklistToPdf(string pdfTemplatePath, string destMappedPdfPath, List<ChecklistPdfTemplateFieldDataSet> fields);
     }
 }

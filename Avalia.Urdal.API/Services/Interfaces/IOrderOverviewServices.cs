@@ -9,17 +9,17 @@ namespace Avalia.Urdal.API.Services.Interfaces
 {
     public interface IOrderOverviewServices
     {
-        List<OrderOverview> GetOverView(int order_id);
+        Task<IEnumerable<OrderOverview>> GetOverView(int order_id);
         //List<ProductViewModel> GetView(int order_id);
-        List<OrderOverview> AddOrUpdateFromProduct(List<OrderProduct> orderProducts);
-        bool UpdateOverViewItems(int orderId, int equipmentId, bool isFromEquipmentRental);
+        Task<List<OrderOverview>> AddOrUpdateFromProduct(List<OrderProduct> orderProducts);
+        Task<bool> UpdateOverViewItems(int orderId, int equipmentId, bool isFromEquipmentRental);
         void AddOrUpdateFromDrainFill(DrainFill orderProduct, string userInitial, int sysNr, string equipmentNumber, int orderId);
         void AdddOrUpdateFromHour(List<Hour> hours);
-        void AddFromInvoiceItems(List<InvoiceItem> invoiceItems);
+        void AddFromInvoiceItems(Invoice invoiceObj, List<InvoiceItem> invoiceItems);
         //void SetOrderIndex(List<OrderOverview> orderOverviews);
         void  SetOrderIndexForNewRows(OrderOverview orderOverview);
 
-        bool ImportFromEHFXml(int orderId, string filePath, int userId);
+        Task<bool> ImportFromEHFXml(int orderId, string filePath, int userId);
        
         void CalculateTotalStockOfProduct(List<OrderOverview> orders);
         void HandleOrderMaterialDeletionAndAdjustStocks(List<OrderOverview> orderMaterials);

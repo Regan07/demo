@@ -10,9 +10,9 @@ namespace Avalia.Urdal.API.Services.Interfaces
 {
     public interface IOrderServices
     {
-        string ExportOrdersAsXlsx(OrderExportFilter filter);
+        Task<string> ExportOrdersAsXlsx(OrderExportFilter filter);
         void ImportOrders(string filePath);
-        ProductWrapper GetProductDetails(string barCode);
-        CustomerNetPrice GetCustomerNetPriceForSaleOrder(Order orderObj, int productid);
+        Task<ProductWrapper> GetProductDetails(string barCode);
+        Task<CustomerNetPrice> GetCustomerNetPriceForSaleOrder(Order orderObj, int productid);
     }
 }

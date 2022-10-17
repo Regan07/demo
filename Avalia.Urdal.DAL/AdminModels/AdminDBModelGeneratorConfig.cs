@@ -46,6 +46,27 @@ namespace Avalia.Urdal.DAL.AdminModels
         public virtual bool? IsActive { get; set; }
         public virtual string ThemeColor { get; set; }
         public virtual string Logo { get; set; }
+        public virtual bool? AllowAllUserUnderOrganizationToLogin { get; set; }
+        public virtual bool? NotUsingSharePoint { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the SystemUser table.
+    /// </summary>
+    [Table("SystemUser", Schema = "dbo")]
+    public partial class SystemUser
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual string UserName { get; set; }
+        public virtual string Password { get; set; }
+        public virtual string Phone { get; set; }
+        public virtual string Email { get; set; }
+        public virtual bool? IsSharePointUser { get; set; }
+        public virtual int? AuthenticationMethod { get; set; }
+        public virtual string Tenants { get; set; }
     }
 
 }

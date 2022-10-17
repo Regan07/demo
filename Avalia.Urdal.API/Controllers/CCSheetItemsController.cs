@@ -13,10 +13,11 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 
 namespace Avalia.Urdal.API.Controllers
 {
-    [Authorize]
+    [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
     [ServiceFilter(typeof(WebVersionCheckingFilter))]
     [Route("api/[controller]")]
     [ApiController]
@@ -29,15 +30,15 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
-        public ActionResult<List<CCSheetItem>> Get()
+        public async Task<IEnumerable<CCSheetItem>> Get()
         {
-            return _dBRepository.GetAll();
+            return await _dBRepository.GetAll();
         }
 
         [HttpGet("{id}")]
-        public ActionResult<CCSheetItem> Get(int id)
+        public async Task<ActionResult<CCSheetItem>> Get(int id)
         {
-            var obj = _dBRepository.GetSingle(x => x.Id == id);
+            var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
                 return obj;
@@ -50,17 +51,17 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("query")]
-        public ActionResult<dynamic> Query(
+        public async Task<ActionResult<dynamic>> Query(
             [FromServices] ITenantProvider tenantProvider,
             [FromServices] IPDOData<CCSheetItem> pDOData, PDOQuery query)//, Query query
         {
-            var result = pDOData.Run(tenantProvider.GetDBName(), query);
+            var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), query));
             return result;
         }
 
         [HttpPost]
         [Route("paginate_filter")]
-        public ActionResult<PaginationResponse<CCSheetItemPaginationModel>> PaginateAndFilter(
+        public async Task<ActionResult<PaginationResponse<CCSheetItemPaginationModel>>> PaginateAndFilter(
             [FromServices] IDBProcedureRepository dBProcedureRepository,
             CCSheetPaginationRequest paginationRequest)
         {
@@ -117,17 +118,17 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@sortcolumn", paginationRequest.sortBy);
             parameters.Add("@order", sortOrder);
 
-            paginationResult.items = dBProcedureRepository.PaginateCCSheetItem(parameters);
-            paginationResult.total = paginationResult.items == null || paginationResult.items.Count == 0 ? 0 : paginationResult.items.FirstOrDefault().Total;
+            paginationResult.items = await dBProcedureRepository.PaginateCCSheetItem(parameters);
+            paginationResult.total = paginationResult.items == null || paginationResult.items.Count() == 0 ? 0 : paginationResult.items.FirstOrDefault().Total;
             return paginationResult;
         }
 
         [HttpPost]
-        public ActionResult<CCSheetItem> Post(
+        public async Task<ActionResult<CCSheetItem>> Post(
             [FromServices]IDBRepository<Product> productsRepository,
             CCSheetItem obj)
         {
-            var ccsheetItems = _dBRepository.GetMultiple(x => x.CCSheetId == obj.CCSheetId && x.ProductId == obj.ProductId && x.LocationId == obj.LocationId);
+            var ccsheetItems = await _dBRepository.GetMultiple(x => x.CCSheetId == obj.CCSheetId && x.ProductId == obj.ProductId && x.LocationId == obj.LocationId);
             if (ccsheetItems != null)
             {
                 foreach (var item in ccsheetItems)
@@ -146,23 +147,23 @@ namespace Avalia.Urdal.API.Controllers
                 }
             }
 
-            var productObj = productsRepository.GetSingle(x => x.Id == obj.ProductId);
+            var productObj = await productsRepository.GetById(obj.ProductId);
             if (productObj != null)
             {
                 obj.SalesPrice = productObj.CostPrice ?? 0;
             }
-            var newObj = _dBRepository.Add(obj);
+            var newObj = await _dBRepository.Add(obj);
             
             return newObj;
         }
 
         [HttpPut("{id}")]
-        public ActionResult<CCSheetItem> Put(int id, [FromBody] Dictionary<string, object> parameters)
+        public async Task<ActionResult<CCSheetItem>> Put(int id, [FromBody] Dictionary<string, object> parameters)
         {
-            var obj = _dBRepository.GetSingle(x => x.Id == id);
+            var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
-                var newObj = _dBRepository.Update(obj, parameters);
+                var newObj = await _dBRepository.Update(obj, parameters);
                 return newObj;
             }
             else
@@ -172,12 +173,12 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpDelete("{id}")]
-        public ActionResult<bool> Delete(int id)
+        public async Task<ActionResult<bool>> Delete(int id)
         {
-            var obj = _dBRepository.GetSingle(x => x.Id == id);
+            var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
-                return _dBRepository.Delete(obj);
+                return await _dBRepository.Delete(obj);
             }
             else
             {
@@ -187,11 +188,11 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpDelete]
         [Route("delete_multiple")]
-        public ActionResult<bool> DeleteMultiple(MultipleIntIds ids)
+        public async Task<ActionResult<bool>> DeleteMultiple(MultipleIntIds ids)
         {
             if (ids != null && ids.ids != null)
             {
-                return _dBRepository.DeleteMultiple(x => ids.ids.Contains(x.Id));
+                return await _dBRepository.DeleteMultiple(x => ids.ids.Contains(x.Id));
             }
             else
             {

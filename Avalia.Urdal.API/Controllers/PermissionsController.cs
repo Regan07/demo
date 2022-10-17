@@ -4,14 +4,18 @@ using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Mvc;
 using Newtonsoft.Json;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
+using Avalia.Urdal.API.Filters;
 
 namespace Avalia.Urdal.API.Controllers
 {
-    [Authorize]
+    [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+    [ServiceFilter(typeof(WebVersionCheckingFilter))]
     [Route("api/[controller]")]
     [ApiController]
     public class PermissionsController : ControllerBase
@@ -24,19 +28,19 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("get_current_users_permission")]
-        public ActionResult<List<string>> GetCurrentUsersPermission(
+        public async Task<ActionResult<List<string>>> GetCurrentUsersPermission(
             [FromServices]IDBRepository<User> usersRepository,
             [FromServices]IAuthServices authServices
             )
         {
-            var user = usersRepository.GetById(authServices.GetUserId());
+            var user = await usersRepository.GetById(authServices.GetUserId());
             if(user == null)
             {
                 return NotFound();
             }
             List<string> permissions = new List<string>();
-            var permissionRecords = _dBRepository.GetMultiple(x => x.RoleId == user.Role_Id);
-            if (permissionRecords != null && permissionRecords.Count > 0)
+            var permissionRecords = await _dBRepository.GetMultiple(x => x.RoleId == user.Role_Id);
+            if (permissionRecords != null && permissionRecords.Count() > 0)
             {
                 permissions = permissionRecords.Select(x => x.Action).ToList();
             }
@@ -44,11 +48,11 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
-        public ActionResult<List<PermissionViewModel>> Get()
+        public async Task<IEnumerable<PermissionViewModel>> Get()
         {
             List<PermissionViewModel> viewModels = new List<PermissionViewModel>();
-            var records = _dBRepository.GetAll();
-            if(records != null && records.Count > 0)
+            var records = await _dBRepository.GetAll();
+            if (records != null && records.Count() > 0)
             {
                 var groupedByRoleId = records.GroupBy(x => x.RoleId);
                 foreach(var group in groupedByRoleId)
@@ -60,28 +64,28 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
-        public ActionResult<Permission> Post(Permission permission)
+        public async Task<ActionResult<Permission>> Post(Permission permission)
         {
-            var record = _dBRepository.GetSingle(x =>x.RoleId == permission.RoleId && x.Action == permission.Action);
+            var record = await _dBRepository.GetSingle(x =>x.RoleId == permission.RoleId && x.Action == permission.Action);
             if(record == null)
             {
-                return _dBRepository.Add(new Permission { Action = permission.Action, RoleId = permission.RoleId });
+                return await _dBRepository.Add(new Permission { Action = permission.Action, RoleId = permission.RoleId });
             }
             else
             {
                 record.Action = permission.Action;
                 record.RoleId = permission.RoleId;
-                return _dBRepository.Update(record);
+                return await _dBRepository.Update(record);
             }
         }
 
         [HttpDelete]
-        public ActionResult<bool> Delete(int roleid, string action)
+        public async Task<ActionResult<bool>> Delete(int roleid, string action)
         {
-            var record = _dBRepository.GetSingle(x => x.RoleId == roleid && x.Action == action);
+            var record = await _dBRepository.GetSingle(x => x.RoleId == roleid && x.Action == action);
             if (record != null)
             {
-                return _dBRepository.Delete(record);
+                return await _dBRepository.Delete(record);
             }
             return true;
         }

@@ -10,10 +10,11 @@ using Avalia.Urdal.DAL.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 
 namespace Avalia.Urdal.API.Controllers
 {
-    [Authorize]
+    [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
     [ServiceFilter(typeof(WebVersionCheckingFilter))]
     [Route("api/[controller]")]
     [ApiController]
@@ -28,15 +29,15 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
-        public ActionResult<CommonSetting> Get()
+        public async Task<ActionResult<CommonSetting>> Get()
         {
-            return _commonSettingService.Get();
+            return await _commonSettingService.Get();
         }
 
         [HttpGet("{id}")]
-        public ActionResult<CommonSetting> Get(int id)
+        public async Task<ActionResult<CommonSetting>> Get(int id)
         {
-            var obj = _commonManipulations.GetSingle(x => x.Id == id);
+            var obj = await _commonManipulations.GetById(id);
             if (obj != null)
             {
                 if (string.IsNullOrEmpty(obj.Company_Day_Start_Time))
@@ -60,9 +61,9 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
-        public ActionResult<CommonSetting> Post(CommonSetting obj)
+        public async Task<ActionResult<CommonSetting>> Post(CommonSetting obj)
         {
-            var existingObj = _commonManipulations.GetSingle(x => x.Id != 0);
+            var existingObj = await _commonManipulations.GetSingle(x => x.Id != 0);
             if(existingObj == null)
             {
                 if (string.IsNullOrEmpty(obj.Company_Day_Start_Time))
@@ -74,7 +75,7 @@ namespace Avalia.Urdal.API.Controllers
                     obj.Company_Day_End_Time = "15:00";
                 }
                 obj.HasProjectModule = false;
-                return _commonManipulations.Add(obj);
+                return await _commonManipulations.Add(obj);
             }
             else
             {
@@ -88,7 +89,7 @@ namespace Avalia.Urdal.API.Controllers
                     obj.Company_Day_End_Time = "15:00";
                 }
                 obj.HasProjectModule = existingObj.HasProjectModule;
-                return _commonManipulations.Update(obj);
+                return await _commonManipulations.Update(obj);
             }
         }
 

@@ -10,6 +10,7 @@ namespace Avalia.Urdal.API.Models
         public string CustomerFolder { get; set; }
         public string OrderFolder { get; set; }
         public string EquipmentFolder { get; set; }
+        public string InternalEquipmentFolder { get; set; }
         public string HseFolder { get; set; }
         public string ChemicalListFolder { get; set; }
         public string ExpertiseFolder { get; set; }
@@ -21,5 +22,6 @@ namespace Avalia.Urdal.API.Models
 
         public string TodoFolder { get; set; }
         public string ProductFolder { get; set; }
+        public string DocumentTemplatesFolder { get; set; }
     }
 }

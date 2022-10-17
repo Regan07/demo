@@ -12,6 +12,7 @@ using Microsoft.Extensions.Configuration;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Services.CronJobs.Services.SendNotifications
 {
@@ -37,52 +38,52 @@ namespace Avalia.Urdal.API.Services.CronJobs.Services.SendNotifications
             _reminderProcedure = new ReminderProcedureRepository(_configuration, dbName);
             _notificationTemplateService = new NotificationTypesService(_configuration, dbName);
         }
-        public void SetEmailNotification(NotificationsQueueEmailModel request)
+        public async Task SetEmailNotification(NotificationsQueueEmailModel request)
         {
-            var _data = _notificationsQueueEmail.GetById(request.Id);
+            var _data = await _notificationsQueueEmail.GetById(request.Id);
             //Bank_Guarantee
             if (request.notification_type.Trim() == Enum_NotificationCode.Bank_Guarantee.ToString())
             {
                 //send Bank Guarantee notifcation
-                UpdateNotificationStatus(_data, _in_process);
+                await UpdateNotificationStatus(_data, _in_process);
                 var result = Send_BankGuarantee_NotificationEmail(_data);
                 if (result.status)
                 {
-                    UpdateNotificationStatus(_data, _sent,result.errorMessage);
+                    await UpdateNotificationStatus(_data, _sent,result.errorMessage);
                 }
                 else
                 {
-                    UpdateNotificationStatus(_data, _failed, result.errorMessage);
+                    await UpdateNotificationStatus(_data, _failed, result.errorMessage);
                 }
             }
             //ToDo
             else if (request.notification_type.Trim() == Enum_NotificationCode.Due_Task_Reminder.ToString())
             {
                 //send Bank Guarantee notifcation
-                UpdateNotificationStatus(_data, _in_process);
+                await UpdateNotificationStatus(_data, _in_process);
                 var result = Send_ToDo_NotificationEmail(_data);
                 if (result.status)
                 {
-                    UpdateNotificationStatus(_data, _sent, result.errorMessage);
+                    await UpdateNotificationStatus(_data, _sent, result.errorMessage);
                 }
                 else
                 {
-                    UpdateNotificationStatus(_data, _failed, result.errorMessage);
+                    await UpdateNotificationStatus(_data, _failed, result.errorMessage);
                 }
             }
             //Send_Expertise_Expires_Reminder_NotificationEmail
             else if (request.notification_type.Trim() == Enum_NotificationCode.Expertise_Expires_Reminder.ToString())
             {
                 //send Bank Guarantee notifcation
-                UpdateNotificationStatus(_data, _in_process);
+                await UpdateNotificationStatus(_data, _in_process);
                 var result = Send_Expertise_Expires_Reminder_NotificationEmail(_data);
                 if (result.status)
                 {
-                    UpdateNotificationStatus(_data, _sent, result.errorMessage);
+                   await UpdateNotificationStatus(_data, _sent, result.errorMessage);
                 }
                 else
                 {
-                    UpdateNotificationStatus(_data, _failed, result.errorMessage);
+                   await UpdateNotificationStatus(_data, _failed, result.errorMessage);
                 }
             }
         }
@@ -206,7 +207,7 @@ namespace Avalia.Urdal.API.Services.CronJobs.Services.SendNotifications
 
 
         }
-        private void UpdateNotificationStatus(NotificationsQueueEmail model,string Notification_Status,string toEmailAddress=null)
+        private async Task UpdateNotificationStatus(NotificationsQueueEmail model,string Notification_Status,string toEmailAddress=null)
         {
             try
             {
@@ -225,7 +226,7 @@ namespace Avalia.Urdal.API.Services.CronJobs.Services.SendNotifications
                     model.ToEmailsAddress = toEmailAddress;
                 }
                 model.Notification_Status = Notification_Status;
-                _notificationsQueueEmail.Update(model);
+                await _notificationsQueueEmail.Update(model);
             }
             catch (System.Exception)
             {

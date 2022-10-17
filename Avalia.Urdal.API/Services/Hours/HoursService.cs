@@ -11,6 +11,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Services.Hours
 {
@@ -34,16 +35,15 @@ namespace Avalia.Urdal.API.Services.Hours
             _dBProcedureManipulations = dBProcedureManipulations;
             _authServices = authServices;
         }
-        public string ExportHoursReportAsXlsx(HoursFilter filter)
+        public async Task<string> ExportHoursReportAsXlsx(HoursFilter filter)
         {
-            var allAdditions = _hourAdditionRepo.GetAll();
+            var allAdditions = await _hourAdditionRepo.GetAll();
             bool havingProjectModule = false;
-            var systemConfigObj = _systemConfigRepo.GetSingle(x => x.Id > 0);
+            var systemConfigObj = await _systemConfigRepo.GetSingle(x => x.Id > 0);
             if (systemConfigObj != null && systemConfigObj.HasProjectModule != null && (bool)systemConfigObj.HasProjectModule)
             {
                 havingProjectModule = true;
             }
-            List<HourDetailModel> hours = new List<HourDetailModel>();
             var parameters = new DynamicParameters();
             parameters.Add("@type", filter.Type ?? string.Empty);
             if (filter.State != "invoiced")
@@ -72,22 +72,22 @@ namespace Avalia.Urdal.API.Services.Hours
             parameters.Add("@employees", employees);
 
             //_authServices.GetUserId();
-            hours = _dBProcedureManipulations.GetHoursReport(parameters);
+            IEnumerable<HourDetailModel>  hours = await _dBProcedureManipulations.GetHoursReport(parameters);
             if (filter.State == "invoiced")
             {
-                hours = hours.Where(x => x.Invoice_Id > 0 && x.State =="approved").ToList();
+                hours = hours.Where(x => x.Invoice_Id > 0 && x.State =="approved");
             }
             //var _checkPM= ordersRepository.GetById()
             if (!_authServices.IsAdmin())
             {
-                hours= hours.Where(x => x.User_Id == _authServices.GetUserId() || x.ProjectLead_Id == _authServices.GetUserId()).ToList();
+                hours= hours.Where(x => x.User_Id == _authServices.GetUserId() || x.ProjectLead_Id == _authServices.GetUserId());
             }
 
             string tempDir = CommonHelper.GetTempFolderPath();
             string fileName = "Hours_Report_";
             if (filter.Orders != null && filter.Orders.Count > 0)
             {
-                var orderObj = _orderRepo.GetSingle(x => x.Id == filter.Orders[0]);
+                var orderObj = await _orderRepo.GetById(filter.Orders[0]);
                 if (orderObj != null)
                 {
                     fileName = $"{orderObj.Number}_";
@@ -224,7 +224,7 @@ namespace Avalia.Urdal.API.Services.Hours
                                 var firstHourAddition = hourAdditionsList[0];
                                 if (firstHourAddition.Addition_Hours > 0 && firstHourAddition.Addition_Id > 0)
                                 {
-                                    var hourAdditionObj = allAdditions.Find(x => x.Id == firstHourAddition.Addition_Id);
+                                    var hourAdditionObj = allAdditions.FirstOrDefault(x => x.Id == firstHourAddition.Addition_Id);
                                     if (hourAdditionObj != null)
                                     {
                                         hourAdditionString = $"{hourAdditionObj.Name} - {CommonHelper.FormatNumberToNorwegianFormat(firstHourAddition.Addition_Hours)}";

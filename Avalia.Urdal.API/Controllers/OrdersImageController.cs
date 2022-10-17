@@ -10,6 +10,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Avalia.Urdal.API.Filters;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
@@ -23,7 +24,7 @@ using Microsoft.Extensions.Configuration;
 
 namespace Avalia.Urdal.API.Controllers
 {
-    [Authorize]
+    [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
     [ServiceFilter(typeof(WebVersionCheckingFilter))]
     [Route("api/[controller]")]
     [ApiController]
@@ -32,12 +33,12 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<OrderImage> _orderImage;
         private readonly IAuthServices _authServices;
         private readonly IErrorTrackerService _errorTrackerService;
-        private readonly IHostingEnvironment _env;
+        private readonly IWebHostEnvironment _env;
         private readonly IConfiguration _configuration;
         private readonly IDBProcedureRepository _dBProcedureRepository;
         private int userId = 0;
         public OrdersImageController(IDBProcedureRepository dBProcedureRepository, IErrorTrackerService errorTrackerService, IDBRepository<OrderImage> orderImage, IAuthServices authServices
-            , IHostingEnvironment env, IConfiguration configuration)
+            , IWebHostEnvironment env, IConfiguration configuration)
         {
             _dBProcedureRepository = dBProcedureRepository;
             _orderImage = orderImage;
@@ -48,19 +49,20 @@ namespace Avalia.Urdal.API.Controllers
             _configuration = configuration;
         }
         [HttpGet]
-        public ActionResult<List<OrderImage>> Get()
+        public async Task<IEnumerable<OrderImage>> Get()
         {
-            return _orderImage.GetAll().OrderBy(x => x.Id).ToList();
+            var result = await _orderImage.GetAll();
+            return result.OrderBy(x => x.Id);
         }
         [HttpPost]
         [Route("getorderimages")]
-        public ActionResult<List<OrderImageModel>> GetOrderImages(OrderImageSearchFilter filter)
+        public async Task<IEnumerable<OrderImageModel>> GetOrderImages(OrderImageSearchFilter filter)
         {
             try
             {
-                var result = _dBProcedureRepository.GetOrderImages(filter);
+                var result = await _dBProcedureRepository.GetOrderImages(filter);
 
-                if (result != null && result.Count > 0)
+                if (result != null && result.Count() > 0)
                 {
                     result = result.OrderByDescending(x => x.Id).ToList();
                 }
@@ -76,9 +78,9 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet("{id}")]
-        public ActionResult<OrderImage> Get(int id)
+        public async Task<ActionResult<OrderImage>> Get(int id)
         {
-            var obj = _orderImage.GetSingle(x => x.Id == id);
+            var obj = await _orderImage.GetById(id);
             if (obj != null)
             {
                 return obj;
@@ -90,17 +92,17 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPut("{id}")]
-        public ActionResult<OrderImage> Put(int id, OrderImage ordImages)
+        public async Task<ActionResult<OrderImage>> Put(int id, OrderImage ordImages)
         {
             try
             {
-                var obj = _orderImage.GetSingle(x => x.Id == id);
+                var obj = await _orderImage.GetById(id);
                 if (obj != null)
                 {
                     obj.File_Name = ordImages.File_Name;
                     obj.Comment = ordImages.Comment;
 
-                    var newObj = _orderImage.Update(obj);
+                    var newObj = await _orderImage.Update(obj);
                     return newObj;
                 }
                 else
@@ -116,14 +118,14 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpDelete("{id}")]
-        public ActionResult<bool> Delete(int id)
+        public async Task<ActionResult<bool>> Delete(int id)
         {
             try
             {
-                var obj = _orderImage.GetSingle(x => x.Id == id);
+                var obj = await _orderImage.GetById(id);
                 if (obj != null)
                 {
-                    if (_orderImage.Delete(obj))
+                    if (await _orderImage.Delete(obj))
                     {
                         if (System.IO.File.Exists(this._env.WebRootPath + obj.File_Path))
                         {
@@ -138,7 +140,7 @@ namespace Avalia.Urdal.API.Controllers
                     return NotFound();
                 }
             }
-            catch (Exception ex)
+            catch
             {
                 throw;
             }
@@ -146,7 +148,7 @@ namespace Avalia.Urdal.API.Controllers
         
         [HttpPost, DisableRequestSizeLimit]
         [Route("upload")]
-        public ActionResult<bool> Upload()
+        public async Task<ActionResult<bool>> Upload()
         {
             try
             {
@@ -168,20 +170,12 @@ namespace Avalia.Urdal.API.Controllers
                             {
                                 var scaleImage = Image.FromStream(stream);
 
-                                int exifOrientationID = 0x0112;
-                                int orientation = 0;
-                                if (scaleImage.PropertyIdList.Contains(exifOrientationID))
-                                {
-                                    orientation = scaleImage.GetPropertyItem(exifOrientationID).Value[0];
-                                }
-
                                 string taken_With = string.Empty;
                                 DateTime? dateTaken = null;
                                 ASCIIEncoding encoding = new ASCIIEncoding();
                                 PropertyItem[] propItems = scaleImage.PropertyItems;
                                 if (propItems.Count() >= 1)
                                 {
-
                                     taken_With = encoding.GetString(propItems[1].Value);
                                     try
                                     {
@@ -204,7 +198,7 @@ namespace Avalia.Urdal.API.Controllers
                                         if (System.IO.File.Exists(SourcePath)) System.IO.File.Delete(SourcePath);
                                         scaleImage.Save(SourcePath);
                                         string DestPath = this._env.WebRootPath + filePath;
-                                        Task.Run(() => CompressImage(SourcePath, DestPath));
+                                        await Task.Run(() => CompressImage(SourcePath, DestPath));
                                     }
                                     catch { }
                                 }
@@ -216,7 +210,6 @@ namespace Avalia.Urdal.API.Controllers
                                 }
 
                                 scaleImage.Dispose();
-
 
                                 //save in the database
                                 OrderImage ordImage = new OrderImage()
@@ -231,12 +224,7 @@ namespace Avalia.Urdal.API.Controllers
                                     Taken_With = Regex.Replace(taken_With, @"[^0-9a-zA-Z:,]+", " ")
                                 };
                                 if (dateTaken.HasValue) ordImage.Taken_Date = dateTaken;
-                                var newObj = _orderImage.Add(ordImage);
-
-                                /*if (scaleImage.HorizontalResolution == 72)
-                                {
-                                    CompressImageSizeClass.RotateFlipImage(this._env.WebRootPath + filePath, orientation);
-                                }*/
+                                var newObj = await _orderImage.Add(ordImage);
 
                                 _result = true;
                             }
@@ -285,12 +273,12 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost, DisableRequestSizeLimit]
         [Route("rotateimage")]
-        public ActionResult<bool> RotateImage(BaseModel request)
+        public async Task<ActionResult<bool>> RotateImage(BaseModel request)
         {
             try
             {
                 bool _result = false;
-                var ordImage = _orderImage.GetSingle(x => x.Id == request.id);
+                var ordImage = await _orderImage.GetById(request.id);
                 if (ordImage != null)
                 {
 

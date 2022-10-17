@@ -13,4 +13,10 @@ namespace Avalia.Urdal.API.Models
         public string Code { get; set; }
         public bool FromPwa { get; set; }
     }
+
+    public class SwithTenantRequest
+    {
+        public string Domain { get; set; }
+        public bool FromPwa { get; set; }
+    }
 }

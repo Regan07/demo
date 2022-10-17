@@ -300,9 +300,10 @@ namespace Avalia.Urdal.API.Models
 
     public class TripletexSupplierInvoiceViewModel : TripletexSupplierInvoice
     {
-        public string SupplierName { get; set; }
         public string ProjectName { get; set; }
         public List<Order> Orders { get; set; }
+        public int OrderNumber { get; set; }
+        public string OrderName { get; set; }
     }
     public class OrdersSupplierInvoicesCount
     {

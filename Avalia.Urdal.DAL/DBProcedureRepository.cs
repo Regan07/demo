@@ -13,12 +13,13 @@ using System.Data;
 using System.Data.SqlClient;
 using System.Linq;
 using System.Text;
+using System.Threading.Tasks;
 
 namespace Avalia.Urdal.DAL
 {
     public class DBProcedureRepository : IDBProcedureRepository
     {
-        private readonly IDbConnection _con;
+        private readonly string _connString;
         private readonly IConfiguration _configuration;
         private readonly ITenantProvider _tenantProvider;
         public DBProcedureRepository(IConfiguration configuration,
@@ -28,301 +29,493 @@ namespace Avalia.Urdal.DAL
             _tenantProvider = tenantProvider;
             string connString = _configuration.GetConnectionString("DatabaseConnString");
             string dbName = _tenantProvider.GetDBName();
-            connString = string.Format(connString, dbName);
-            _con = new SqlConnection(connString);
+            _connString = string.Format(connString, dbName);
+        }
+        public DBProcedureRepository(
+           IConfiguration configuration,
+           string dbName)
+        {
+            _configuration = configuration;
+            string connString = _configuration.GetConnectionString("DatabaseConnString");
+            _connString = string.Format(connString, dbName);
         }
 
-        public List<HourDetailModel> GetHoursWithFilters(DynamicParameters parameters)
+        public async Task<IEnumerable<HourDetailModel>> GetHoursWithFilters(DynamicParameters parameters)
         {
-            var result = _con.Query<HourDetailModel>($"P_GetHoursWithFiltersInDetails", parameters, commandType: CommandType.StoredProcedure).ToList();
-            return result;
-        }
-
-        public List<HourDetailModel> GetHoursReport(DynamicParameters parameters)
-        {
-            var result = _con.Query<HourDetailModel>($"P_GetHoursWithFiltersInDetails_Report", parameters, commandType: CommandType.StoredProcedure).ToList();
-            return result;
-        }
-        public List<OrderPaginationModel> PaginateOrders(DynamicParameters parameters)
-        {
-            return _con.Query<OrderPaginationModel>("P_PaginateOrders", parameters, commandType: CommandType.StoredProcedure).ToList();
-        }
-        public int GetProjectsPaginationCount(DynamicParameters parameters)
-        {
-            return _con.Query<int>("P_GetProjectPaginationTotalCount", parameters, commandType: CommandType.StoredProcedure).FirstOrDefault();
-        }
-
-        public List<ProjectPaginationModel> PaginateProjects(DynamicParameters parameters)
-        {
-            return _con.Query<ProjectPaginationModel>("P_PaginateProjects", parameters, commandType: CommandType.StoredProcedure).ToList();
-        }
-        public int GetOrdersPaginationCountForPwa(DynamicParameters parameters)
-        {
-            return _con.Query<int>("P_GetOrderPaginationTotalCountForPWA", parameters, commandType: CommandType.StoredProcedure).FirstOrDefault();
-        }
-
-        public List<OrderPaginationModel> PaginateOrdersForPwa(DynamicParameters parameters)
-        {
-            return _con.Query<OrderPaginationModel>("P_PaginateOrdersForPWA", parameters, commandType: CommandType.StoredProcedure).ToList();
-        }
-        public int GetProductsPaginationCount(DynamicParameters parameters)
-        {
-            return _con.Query<int>("P_GetProductPaginationTotalCount", parameters, commandType: CommandType.StoredProcedure).FirstOrDefault();
-        }
-
-        public List<ProductPaginationModel> PaginateProducts(DynamicParameters parameters)
-        {
-            return _con.Query<ProductPaginationModel>("P_PaginateProducts", parameters, commandType: CommandType.StoredProcedure).ToList();
-        }
-
-        public List<OrdersInEquipment> GetOrdersInEquipment(DynamicParameters parameters)
-        {
-            return _con.Query<OrdersInEquipment>("P_GetOrdersInEquipment", parameters, commandType: CommandType.StoredProcedure).ToList();
-        }
-
-        public List<HoursInDetail> GetHoursWithFiltersInDetails(DynamicParameters parameters)
-        {
-            return _con.Query<HoursInDetail>("P_GetHoursWithFiltersInDetails", parameters, commandType: CommandType.StoredProcedure).ToList();
-        }
-
-        public List<HoursInDetail> GetHoursWithFiltersForReport(DynamicParameters parameters)
-        {
-            return _con.Query<HoursInDetail>("P_GetHoursWithFiltersForReport", parameters, commandType: CommandType.StoredProcedure).ToList();
-        }
-
-        public decimal GetTotalHoursBetweenDates(DynamicParameters parameters)
-        {
-            var value = _con.Query<decimal>("P_GetTotalHoursBetweenDates", parameters, commandType: CommandType.StoredProcedure)?.FirstOrDefault();
-            if(value == null)
+            using (var _con = new SqlConnection(_connString))
             {
-                value = 0;
+                _con.Open();
+                return await _con.QueryAsync<HourDetailModel>($"P_GetHoursWithFiltersInDetails", parameters, commandType: CommandType.StoredProcedure);
             }
-            return (decimal)value;
         }
 
-        public List<UniMicroReportViewModel> GetExternalReportViewModels()
+        public async Task<IEnumerable<HourDetailModel>> GetHoursReport(DynamicParameters parameters)
         {
-            return _con.Query<UniMicroReportViewModel>("P_GetExternalReports", null, commandType: CommandType.StoredProcedure).ToList();
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                return await _con.QueryAsync<HourDetailModel>($"P_GetHoursWithFiltersInDetails_Report", parameters, commandType: CommandType.StoredProcedure);
+            }
+        }
+        public async Task<IEnumerable<OrderPaginationModel>> PaginateOrders(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                return await _con.QueryAsync<OrderPaginationModel>("P_PaginateOrders", parameters, commandType: CommandType.StoredProcedure);
+            }
+        }
+        public async Task<int> GetProjectsPaginationCount(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                var result = await _con.QueryAsync<int>("P_GetProjectPaginationTotalCount", parameters, commandType: CommandType.StoredProcedure);
+                return result.FirstOrDefault();
+            }
         }
 
-        public List<EquipmentPaginationModel> PaginateEquipments(DynamicParameters parameters)
+        public async Task<IEnumerable<ProjectPaginationModel>> PaginateProjects(DynamicParameters parameters)
         {
-            return _con.Query<EquipmentPaginationModel>("P_PaginateEquipments", parameters, commandType: CommandType.StoredProcedure).ToList();
+            using (var _con = new SqlConnection(_connString))
+            { 
+                _con.Open();
+                return await _con.QueryAsync<ProjectPaginationModel>("P_PaginateProjects", parameters, commandType: CommandType.StoredProcedure);
+            }
+        }
+        public async Task<int> GetOrdersPaginationCountForPwa(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                var result = await _con.QueryAsync<int>("P_GetOrderPaginationTotalCountForPWA", parameters, commandType: CommandType.StoredProcedure);
+                return result.FirstOrDefault();
+            }
         }
 
-        public List<EquipmentPaginationModel> PaginateCustomerEquipments(DynamicParameters parameters)
+        public async Task<IEnumerable<OrderPaginationModel>> PaginateOrdersForPwa(DynamicParameters parameters)
         {
-            return _con.Query<EquipmentPaginationModel>("P_PaginateCustomerEquipments", parameters, commandType: CommandType.StoredProcedure).ToList();
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                return await _con.QueryAsync<OrderPaginationModel>("P_PaginateOrdersForPWA", parameters, commandType: CommandType.StoredProcedure);
+            }
+        }
+        public async Task<int> GetProductsPaginationCount(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                var result = await _con.QueryAsync<int>("P_GetProductPaginationTotalCount", parameters, commandType: CommandType.StoredProcedure);
+                return result.FirstOrDefault();
+            }
         }
 
-        public List<EquipmentPaginationModel> PaginateOrderEquipments(DynamicParameters parameters)
+        public async Task<IEnumerable<ProductPaginationModel>> PaginateProducts(DynamicParameters parameters)
         {
-            return _con.Query<EquipmentPaginationModel>("P_PaginateOrderEquipments", parameters, commandType: CommandType.StoredProcedure).ToList();
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                return await _con.QueryAsync<ProductPaginationModel>("P_PaginateProducts", parameters, commandType: CommandType.StoredProcedure);
+            }
         }
 
-        public InvoiceResultEHF GetInvoiceEHFResult(DynamicParameters parameters)
+        public async Task<IEnumerable<OrdersInEquipment>> GetOrdersInEquipment(DynamicParameters parameters)
         {
-            var result = _con.QueryMultiple($"P_GetInvoiceEHFResult", parameters, commandType: CommandType.StoredProcedure);
-            var invoiceEHF = result.Read<InvoiceEHF>().ToList();
-            var invoiceItemEHF = result.Read<InvoiceItemEHF>().ToList();
-            var getInvoiceSumEx = result.Read<decimal?>().ToList();
-            var getInvoiceMVA = result.Read<decimal?>().ToList();
-            InvoiceResultEHF invoiceResultEHF = new InvoiceResultEHF();
-            invoiceResultEHF.InvoiceEHF = invoiceEHF[0];
-            invoiceResultEHF.ListOfInvoiceItemEHF = invoiceItemEHF;
-            invoiceResultEHF.GetInvoiceSumExVat = getInvoiceSumEx[0];
-            invoiceResultEHF.GetInvoiceMVA = getInvoiceMVA[0];
-            return invoiceResultEHF;
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                return await _con.QueryAsync<OrdersInEquipment>("P_GetOrdersInEquipment", parameters, commandType: CommandType.StoredProcedure);
+            }
         }
 
-        public int GetBuildingPaginationCount(DynamicParameters parameters)
+        public async Task<IEnumerable<HoursInDetail>> GetHoursWithFiltersInDetails(DynamicParameters parameters)
         {
-            return _con.Query<int>("P_GetBuildingPaginationTotalCount", parameters, commandType: CommandType.StoredProcedure).FirstOrDefault();
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                return await _con.QueryAsync<HoursInDetail>("P_GetHoursWithFiltersInDetails", parameters, commandType: CommandType.StoredProcedure);
+            }
         }
 
-        public List<BuildingPaginationModel> PaginateBuildings(DynamicParameters parameters)
+        public async Task<IEnumerable<HoursInDetail>> GetHoursWithFiltersForReport(DynamicParameters parameters)
         {
-            return _con.Query<BuildingPaginationModel>("P_PaginateBuildings", parameters, commandType: CommandType.StoredProcedure).ToList();
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                return await _con.QueryAsync<HoursInDetail>("P_GetHoursWithFiltersForReport", parameters, commandType: CommandType.StoredProcedure);
+            }
         }
 
-        public List<OrderPaginationModel> GetMyOrders(DynamicParameters parameters)
+        public async Task<decimal> GetTotalHoursBetweenDates(DynamicParameters parameters)
         {
-            return _con.Query<OrderPaginationModel>("P_GetMyOrders", parameters, commandType: CommandType.StoredProcedure).ToList();
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                var result = await _con.QueryAsync<decimal>("P_GetTotalHoursBetweenDates", parameters, commandType: CommandType.StoredProcedure);
+                var value = result?.FirstOrDefault();
+                if (value == null)
+                {
+                    value = 0;
+                }
+                return (decimal)value;
+            }
         }
 
-        public List<OrderPaginationModel> GetMyOrdersWithGlobalState(DynamicParameters parameters)
+        public async Task<IEnumerable<UniMicroReportViewModel>> GetExternalReportViewModels()
         {
-            return _con.Query<OrderPaginationModel>("P_GetMyOrdersWithGlobalState", parameters, commandType: CommandType.StoredProcedure).ToList();
-        }
-        public List<OrderPaginationModel> GetMyProjectsWithGlobalState(DynamicParameters parameters)
-        {
-            return _con.Query<OrderPaginationModel>("P_GetMyProjectsWithGlobalState", parameters, commandType: CommandType.StoredProcedure).ToList();
-        }
-
-        public List<OrderPaginationModel> GetOrders(DynamicParameters parameters)
-        {
-            return _con.Query<OrderPaginationModel>("P_GetOrders", parameters, commandType: CommandType.StoredProcedure).ToList();
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                return await _con.QueryAsync<UniMicroReportViewModel>("P_GetExternalReports", null, commandType: CommandType.StoredProcedure);
+            }
         }
 
-        public OrderDetailViewModel GetOrderDetailView(DynamicParameters parameters)
+        public List<CustomerPaginationModel> PaginateCustomers(DynamicParameters parameters)
         {
-            return _con.Query<OrderDetailViewModel>("P_GetOrderDetailView", parameters, commandType: CommandType.StoredProcedure).FirstOrDefault();
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                return  _con.Query<CustomerPaginationModel>("P_PaginateCustomers", parameters, commandType: CommandType.StoredProcedure).ToList();
+            }
         }
 
-        public List<OrderOverviewViewModel> GetOrderOverviewView(DynamicParameters parameters)
+        public List<ContactPaginationModel> PaginateContacts(DynamicParameters parameters)
         {
-            return _con.Query<OrderOverviewViewModel>("P_GetOrderOverview", parameters, commandType: CommandType.StoredProcedure).ToList();
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                return _con.Query<ContactPaginationModel>("P_PaginateContacts", parameters, commandType: CommandType.StoredProcedure).ToList();
+            }
         }
 
-        public List<OrderPaginationModelWithCompleted> GetMyOrdersIncludingCompleted(DynamicParameters parameters)
+        public async Task<IEnumerable<EquipmentPaginationModel>> PaginateEquipments(DynamicParameters parameters)
         {
-            return _con.Query<OrderPaginationModelWithCompleted>("P_GetMyOrdersIncludingCompletedOrders", parameters, commandType: CommandType.StoredProcedure).ToList();
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                return await _con.QueryAsync<EquipmentPaginationModel>("P_PaginateEquipments", parameters, commandType: CommandType.StoredProcedure);
+            }
         }
 
-        public List<CustomerRelateBuildingModel> GetCustomerRelateBuildings(DynamicParameters parameters)
+        public async Task<IEnumerable<EquipmentPaginationModel>> PaginateCustomerEquipments(DynamicParameters parameters)
         {
-            return _con.Query<CustomerRelateBuildingModel>("P_GetBuildingsForCustomerRelation", parameters, commandType: CommandType.StoredProcedure).ToList();
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                return await _con.QueryAsync<EquipmentPaginationModel>("P_PaginateCustomerEquipments", parameters, commandType: CommandType.StoredProcedure);
+            }
+        }
+
+        public async Task<IEnumerable<InternalEquipmentPaginationModel>> PaginateInternalEquipments(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                return _con.Query<InternalEquipmentPaginationModel>("P_PaginateInternalEquipments", parameters, commandType: CommandType.StoredProcedure);
+            }
+        }
+
+
+        public async Task<IEnumerable<EquipmentPaginationModel>> PaginateOrderEquipments(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                return await _con.QueryAsync<EquipmentPaginationModel>("P_PaginateOrderEquipments", parameters, commandType: CommandType.StoredProcedure);
+            }
+        }
+
+        public async Task<InvoiceResultEHF> GetInvoiceEHFResult(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                var result = await _con.QueryMultipleAsync($"P_GetInvoiceEHFResult", parameters, commandType: CommandType.StoredProcedure);
+                var invoiceEHF = await result.ReadAsync<InvoiceEHF>();
+                var invoiceItemEHF = await result.ReadAsync<InvoiceItemEHF>();
+                var getInvoiceSumEx = await result.ReadAsync<decimal?>();
+                var getInvoiceMVA = await result.ReadAsync<decimal?>();
+                InvoiceResultEHF invoiceResultEHF = new InvoiceResultEHF();
+                invoiceResultEHF.InvoiceEHF = invoiceEHF.FirstOrDefault();
+                invoiceResultEHF.ListOfInvoiceItemEHF = invoiceItemEHF;
+                invoiceResultEHF.GetInvoiceSumExVat = getInvoiceSumEx.FirstOrDefault();
+                invoiceResultEHF.GetInvoiceMVA = getInvoiceMVA.FirstOrDefault();
+                return invoiceResultEHF;
+            }
+        }
+
+        public async Task<int> GetBuildingPaginationCount(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                var result = await _con.QueryAsync<int>("P_GetBuildingPaginationTotalCount", parameters, commandType: CommandType.StoredProcedure);
+                return result.FirstOrDefault();
+            }
+        }
+
+        public async Task<IEnumerable<BuildingPaginationModel>> PaginateBuildings(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                return await _con.QueryAsync<BuildingPaginationModel>("P_PaginateBuildings", parameters, commandType: CommandType.StoredProcedure);
+            }
+        }
+
+        public async Task<IEnumerable<OrderPaginationModel>> GetMyOrders(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                return await _con.QueryAsync<OrderPaginationModel>("P_GetMyOrders", parameters, commandType: CommandType.StoredProcedure);
+            }
+        }
+
+        public async Task<IEnumerable<OrderPaginationModel>> GetMyOrdersWithGlobalState(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                return await _con.QueryAsync<OrderPaginationModel>("P_GetMyOrdersWithGlobalState", parameters, commandType: CommandType.StoredProcedure);
+            }
+        }
+        public async Task<IEnumerable<OrderPaginationModel>> GetMyProjectsWithGlobalState(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                return await _con.QueryAsync<OrderPaginationModel>("P_GetMyProjectsWithGlobalState", parameters, commandType: CommandType.StoredProcedure);
+            }
+        }
+
+        public async Task<IEnumerable<OrderPaginationModel>> GetOrders(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                return await _con.QueryAsync<OrderPaginationModel>("P_GetOrders", parameters, commandType: CommandType.StoredProcedure);
+            }
+        }
+
+        public async Task<OrderDetailViewModel> GetOrderDetailView(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                var result = await _con.QueryAsync<OrderDetailViewModel>("P_GetOrderDetailView", parameters, commandType: CommandType.StoredProcedure);
+                return result.FirstOrDefault();
+            }
+        }
+
+        public async Task<IEnumerable<EquipmentDetailViewModel>> GeEquipmentDetailView(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                var result = await _con.QueryAsync<EquipmentDetailViewModel>("P_GetEquipmentDetailView", parameters, commandType: CommandType.StoredProcedure);
+                return result;
+            }
+        }
+
+        public async Task<IEnumerable<OrderOverviewViewModel>> GetOrderOverviewView(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                return await _con.QueryAsync<OrderOverviewViewModel>("P_GetOrderOverview", parameters, commandType: CommandType.StoredProcedure);
+            }
+        }
+
+        public async Task<IEnumerable<OrderPaginationModelWithCompleted>> GetMyOrdersIncludingCompleted(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                return await _con.QueryAsync<OrderPaginationModelWithCompleted>("P_GetMyOrdersIncludingCompletedOrders", parameters, commandType: CommandType.StoredProcedure);
+            }
+        }
+
+        public async Task<IEnumerable<CustomerRelateBuildingModel>> GetCustomerRelateBuildings(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                return await _con.QueryAsync<CustomerRelateBuildingModel>("P_GetBuildingsForCustomerRelation", parameters, commandType: CommandType.StoredProcedure);
+            }
         }
         #region orderimage
-        public List<OrderImageModel> GetOrderImages(OrderImageSearchFilter filter)
+        public async Task<IEnumerable<OrderImageModel>> GetOrderImages(OrderImageSearchFilter filter)
         {
-            string _query = string.Empty;
-            _query = @"select ordImage.*,usr.Name  from OrderImage(nolock) as ordImage
-                inner join
-                [User](nolock) as usr on usr.Id = ordImage.Created_By ";
-            DynamicParameters parameters = new DynamicParameters();
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
 
-            _query = _query + " and Order_Id=@Order_Id ";
-            parameters.Add("@Order_Id", filter.Order_Id);
+                string _query = string.Empty;
+                _query = @"select ordImage.*,usr.Name  from OrderImage(nolock) as ordImage
+                    inner join
+                    [User](nolock) as usr on usr.Id = ordImage.Created_By ";
+                DynamicParameters parameters = new DynamicParameters();
 
-            if (!string.IsNullOrEmpty(filter.SearchText))
-            {
-                _query = _query + " and Comment like '%'+@SearchText+'%'";
-                parameters.Add("@SearchText", filter.SearchText);
+                _query = _query + " and Order_Id=@Order_Id ";
+                parameters.Add("@Order_Id", filter.Order_Id);
+
+                if (!string.IsNullOrEmpty(filter.SearchText))
+                {
+                    _query = _query + " and Comment like '%'+@SearchText+'%'";
+                    parameters.Add("@SearchText", filter.SearchText);
+                }
+                if (!string.IsNullOrEmpty(filter.FromDate) && !string.IsNullOrEmpty(filter.ToDate))
+                {
+                    _query = _query + " and Created_On  between @FromDate AND @ToDate ";
+                    parameters.Add("@FromDate", filter.FromDate);
+                    parameters.Add("@ToDate", filter.ToDate);
+                }
+                if (filter.Created_By > 0)
+                {
+                    _query = _query + " and Created_By=@Created_By ";
+                    parameters.Add("@Created_By", filter.Created_By);
+                }
+                return await _con.QueryAsync<OrderImageModel>(_query, parameters, commandType: CommandType.Text);
             }
-            if(!string.IsNullOrEmpty(filter.FromDate) && !string.IsNullOrEmpty(filter.ToDate))
-            {
-                _query=_query+ " and Created_On  between @FromDate AND @ToDate ";
-                parameters.Add("@FromDate", filter.FromDate);
-                parameters.Add("@ToDate", filter.ToDate);
-            }
-            if (filter.Created_By > 0)
-            {
-                _query = _query + " and Created_By=@Created_By ";
-                parameters.Add("@Created_By", filter.Created_By);
-            }
-            return _con.Query<OrderImageModel>(_query, parameters, commandType: CommandType.Text).ToList();
         }
         #endregion
         #region Notifications
-        public int SetNotificationsInQueue()
+        public async Task<int> SetNotificationsInQueue()
         {
-        
-            DynamicParameters parameters = new DynamicParameters();
-            return _con.Query<int>("P_SetNotificationsInQueueEmail", parameters, commandType: CommandType.StoredProcedure).FirstOrDefault();
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                DynamicParameters parameters = new DynamicParameters();
+                var result = await _con.QueryAsync<int>("P_SetNotificationsInQueueEmail", parameters, commandType: CommandType.StoredProcedure);
+                return result.FirstOrDefault();
+            }
         }
-        public List<NotificationsQueueEmailModel> GetNotificationsFromQueue()
+        public async Task<IEnumerable<NotificationsQueueEmailModel>> GetNotificationsFromQueue()
         {
-            string query = "select Id,rel_id,notification_type from NotificationsQueueEmail where notification_status='pending'";
-            DynamicParameters parameters = new DynamicParameters();
-            return _con.Query<NotificationsQueueEmailModel>(query, parameters, commandType: CommandType.Text).ToList();
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                string query = "select Id,rel_id,notification_type from NotificationsQueueEmail where notification_status='pending'";
+                DynamicParameters parameters = new DynamicParameters();
+                return await _con.QueryAsync<NotificationsQueueEmailModel>(query, parameters, commandType: CommandType.Text);
+            }
         }
         #endregion
         #region Todo
-        public ToDoResult GetToDoPaginationList(DynamicParameters parameters)
+        public async Task<ToDoResult> GetToDoPaginationList(DynamicParameters parameters)
         {
-            var results = _con.QueryMultiple("P_ToDoPaginate", parameters, commandType: CommandType.StoredProcedure);
-            IEnumerable<ToDoModel> response = results.Read<ToDoModel>();
-            int _totalRecord = results.Read<int>().FirstOrDefault();
-            if (response.Count() == 0)
+            using (var _con = new SqlConnection(_connString))
             {
-                _totalRecord = 0;
+                _con.Open();
+                var results = await _con.QueryMultipleAsync("P_ToDoPaginate", parameters, commandType: CommandType.StoredProcedure);
+                IEnumerable<ToDoModel> response = await results.ReadAsync<ToDoModel>();
+                int _totalRecord = results.Read<int>().FirstOrDefault();
+                if (response.Count() == 0)
+                {
+                    _totalRecord = 0;
+                }
+                return new ToDoResult { result = response, TotalRecords = _totalRecord };
             }
-            return new ToDoResult { result = response, TotalRecords = _totalRecord };
         }
 
         #endregion
         #region Dashbaord
-        public List<ProjectResourceCalendar_dbresult> ProjectResourceCalendarEvents(string startDate,string endDate)
+        public async Task<IEnumerable<ProjectResourceCalendar_dbresult>> ProjectResourceCalendarEvents(string startDate, string endDate)
         {
-            DynamicParameters parameters = new DynamicParameters();
-           
-            string query = @"Declare @MinYear int
-select @MinYear=year(isnull(min(StartDate),getdate())) from [Order];
-
-select ord.Id as eventId,ord.Number,ord.Name, responsible.Id as resourceId,responsible.Name as Title,  FORMAT(ord.StartDate,'dd.MM.yyyy HH.mm.ss') as StartDate,FORMAT(ISNULL(ord.EndDate,  getdate()),'dd.MM.yyyy HH.mm.ss') as EndDate from [Order]  ord
-            inner join
-            [User] as responsible on responsible.Id=ord.Responsible_Id and ord.Responsible_Id<>0 and ord.StartDate is not null {startDateQuery} 
-            union all
-            select ord.Id as eventId,ord.Number,ord.Name, participantUser.Id as resourceId,participantUser.Name as Title,  FORMAT(ord.StartDate,'dd.MM.yyyy HH.mm.ss') as StartDate,FORMAT(ISNULL(ord.EndDate,  getdate()),'dd.MM.yyyy HH.mm.ss') as EndDate from [Order]  ord
-            inner join
-			OrderParticipantStatus as ordParticipant on ordParticipant.OrderId=ord.Id
-			inner join
-            [User] as participantUser on participantUser.Id=ordParticipant.UserId 
-			and  ord.StartDate is not null  {startDateQuery}";
-            if (!string.IsNullOrEmpty(startDate) && !string.IsNullOrEmpty(endDate))
-            { 
-                string _filter = " and  year(ord.StartDate) >= @MinYear  ";
-                query = query.Replace("{startDateQuery}",_filter) ;
-
-                parameters.Add("@startDate", startDate);
-               // parameters.Add("@endDate", endDate);
-            }
-            else
+            using (var _con = new SqlConnection(_connString))
             {
-                query.Replace("{startDateQuery}", " ");
+                _con.Open();
+                DynamicParameters parameters = new DynamicParameters();
+
+                string query = @"Declare @MinYear int
+    select @MinYear=year(isnull(min(StartDate),getdate())) from [Order];
+
+    select ord.Id as eventId,ord.Number,ord.Name, responsible.Id as resourceId,responsible.Name as Title,  FORMAT(ord.StartDate,'dd.MM.yyyy HH.mm.ss') as StartDate,FORMAT(ISNULL(ord.EndDate,  getdate()),'dd.MM.yyyy HH.mm.ss') as EndDate from [Order]  ord
+                inner join
+                [User] as responsible on responsible.Id=ord.Responsible_Id and ord.Responsible_Id<>0 and ord.StartDate is not null {startDateQuery} 
+                union all
+                select ord.Id as eventId,ord.Number,ord.Name, participantUser.Id as resourceId,participantUser.Name as Title,  FORMAT(ord.StartDate,'dd.MM.yyyy HH.mm.ss') as StartDate,FORMAT(ISNULL(ord.EndDate,  getdate()),'dd.MM.yyyy HH.mm.ss') as EndDate from [Order]  ord
+                inner join
+			    OrderParticipantStatus as ordParticipant on ordParticipant.OrderId=ord.Id
+			    inner join
+                [User] as participantUser on participantUser.Id=ordParticipant.UserId 
+			    and  ord.StartDate is not null  {startDateQuery}";
+                if (!string.IsNullOrEmpty(startDate) && !string.IsNullOrEmpty(endDate))
+                {
+                    string _filter = " and  year(ord.StartDate) >= @MinYear  ";
+                    query = query.Replace("{startDateQuery}", _filter);
+
+                    parameters.Add("@startDate", startDate);
+                    // parameters.Add("@endDate", endDate);
+                }
+                else
+                {
+                    query.Replace("{startDateQuery}", " ");
+                }
+                query = query + " order by responsible.Name,StartDate asc";
+                return await _con.QueryAsync<ProjectResourceCalendar_dbresult>(query, parameters, commandType: CommandType.Text);
             }
-            query = query + " order by responsible.Name,StartDate asc";
-            return _con.Query<ProjectResourceCalendar_dbresult>(query, parameters, commandType: CommandType.Text).ToList();
         }
-        public List<ProjectResourceCalendar_dbresult> ProjectResourceCalendarEventsByUser(string startDate, string endDate, int userId)
-        {
-            if (userId == 0)
-            {
-                return null;
-            }
-            DynamicParameters parameters = new DynamicParameters();
 
-            string query = @"Declare @MinYear int
-select @MinYear=year(isnull(min(StartDate),getdate())) from [Order];
-select ord.Id as eventId,ord.Number,ord.Name, responsible.Id as resourceId,responsible.Name as Title, FORMAT(ord.StartDate,'dd.MM.yyyy HH.mm.ss') as StartDate,FORMAT(ISNULL(ord.EndDate,  getdate()),'dd.MM.yyyy HH.mm.ss') as EndDate from [Order]  ord
+        public async Task<IEnumerable<ProjectResourceCalendar_dbresult>> ProjectResourceCalendarEventsByUser(string startDate, string endDate, int userId)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                if (userId == 0)
+                {
+                    return null;
+                }
+                DynamicParameters parameters = new DynamicParameters();
+
+                string query = @"Declare @MinYear int
+    select @MinYear=year(isnull(min(StartDate),getdate())) from [Order];
+    select ord.Id as eventId,ord.Number,ord.Name, responsible.Id as resourceId,responsible.Name as Title, FORMAT(ord.StartDate,'dd.MM.yyyy HH.mm.ss') as StartDate,FORMAT(ISNULL(ord.EndDate,  getdate()),'dd.MM.yyyy HH.mm.ss') as EndDate from [Order]  ord
+                        inner join
+                        [User] as responsible on responsible.Id=ord.Responsible_Id  and ord.StartDate is not null  and ord.Responsible_Id=@UserId {startDateQuery} 
+                            union all
+                    select ord.Id as eventId,ord.Number,ord.Name, participantUser.Id as resourceId,participantUser.Name as Title,FORMAT(ord.StartDate,'dd.MM.yyyy HH.mm.ss') as StartDate,FORMAT(ISNULL(ord.EndDate,  getdate()),'dd.MM.yyyy HH.mm.ss') as EndDate from [Order]  ord
+                                inner join
+			                    OrderParticipantStatus as ordParticipant on ordParticipant.OrderId=ord.Id
+			                    inner join
+                                [User] as participantUser on participantUser.Id=ordParticipant.UserId 
+			                    and  ord.StartDate is not null and ordParticipant.UserId=@UserId {startDateQuery} ";
+                if (!string.IsNullOrEmpty(startDate) && !string.IsNullOrEmpty(endDate))
+                {
+                    string _filter = " and  year(ord.StartDate) >= @MinYear    ";
+                    query = query.Replace("{startDateQuery}", _filter);
+
+                    parameters.Add("@startDate", startDate);
+                    // parameters.Add("@endDate", endDate);
+                }
+                else
+                {
+                    query.Replace("{startDateQuery}", " ");
+                }
+                parameters.Add("@UserId", userId);
+                query = query + " order by responsible.Name,StartDate asc";
+                return await _con.QueryAsync<ProjectResourceCalendar_dbresult>(query, parameters, commandType: CommandType.Text);
+            }
+        }
+
+        public async Task<IEnumerable<LeaveList>> GetLeaveList()
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                string query = @"
+                    select _hour.Id,_hour.State,isnull(_hour.Break_Hr,0.0) as Break_Hr,isnull(_hour.Amount,0.0) as Amount, _hour.Start_Date,_hour.End_Date,DATEDIFF( DAY,_hour.Start_Date, _hour.End_Date) AS total_days,responsible.Name as FullName,aType.Name as AbsenceType from [Hour] as _hour
                     inner join
-                    [User] as responsible on responsible.Id=ord.Responsible_Id  and ord.StartDate is not null  and ord.Responsible_Id=@UserId {startDateQuery} 
-                        union all
-                select ord.Id as eventId,ord.Number,ord.Name, participantUser.Id as resourceId,participantUser.Name as Title,FORMAT(ord.StartDate,'dd.MM.yyyy HH.mm.ss') as StartDate,FORMAT(ISNULL(ord.EndDate,  getdate()),'dd.MM.yyyy HH.mm.ss') as EndDate from [Order]  ord
-                            inner join
-			                OrderParticipantStatus as ordParticipant on ordParticipant.OrderId=ord.Id
-			                inner join
-                            [User] as participantUser on participantUser.Id=ordParticipant.UserId 
-			                and  ord.StartDate is not null and ordParticipant.UserId=@UserId {startDateQuery} ";
-            if (!string.IsNullOrEmpty(startDate) && !string.IsNullOrEmpty(endDate))
-            {
-                string _filter = " and  year(ord.StartDate) >= @MinYear    ";
-                query = query.Replace("{startDateQuery}", _filter);
-
-                parameters.Add("@startDate", startDate);
-               // parameters.Add("@endDate", endDate);
+                    [User] as responsible on responsible.Id=_hour.User_Id 
+                    inner join
+                    AbsenceType as aType on aType.Id=_hour.AbsenceType_Id
+                    and AbsenceType_Id is not null and MONTH(_hour.Start_Date)=Month(getdate())
+                    order by _hour.Start_Date desc";
+                DynamicParameters parameters = new DynamicParameters();
+                return await _con.QueryAsync<LeaveList>(query, parameters, commandType: CommandType.Text);
             }
-            else
-            {
-                query.Replace("{startDateQuery}", " ");
-            }
-            parameters.Add("@UserId", userId);
-            query = query + " order by responsible.Name,StartDate asc";
-            return _con.Query<ProjectResourceCalendar_dbresult>(query, parameters, commandType: CommandType.Text).ToList();
-        }
-        public List<LeaveList> GetLeaveList()
-        {
-            string query = @"
-                select _hour.Id,_hour.State,isnull(_hour.Break_Hr,0.0) as Break_Hr,isnull(_hour.Amount,0.0) as Amount, _hour.Start_Date,_hour.End_Date,DATEDIFF( DAY,_hour.Start_Date, _hour.End_Date) AS total_days,responsible.Name as FullName,aType.Name as AbsenceType from [Hour] as _hour
-                inner join
-                [User] as responsible on responsible.Id=_hour.User_Id 
-                inner join
-                AbsenceType as aType on aType.Id=_hour.AbsenceType_Id
-                and AbsenceType_Id is not null and MONTH(_hour.Start_Date)=Month(getdate())
-                order by _hour.Start_Date desc";
-            DynamicParameters parameters = new DynamicParameters();
-            return _con.Query<LeaveList>(query, parameters, commandType: CommandType.Text).ToList();
         }
         #endregion
 
@@ -330,101 +523,170 @@ select ord.Id as eventId,ord.Number,ord.Name, responsible.Id as resourceId,respo
         #region WarehouseProcedures
 
 
-        public List<WarehouseOrderPaginationModel> PaginateWarehouseOrders(DynamicParameters parameters)
+        public async Task<IEnumerable<WarehouseOrderPaginationModel>> PaginateWarehouseOrders(DynamicParameters parameters)
         {
-            return _con.Query<WarehouseOrderPaginationModel>("P_PaginateWarehouseOrders", parameters, commandType: CommandType.StoredProcedure).ToList();
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                return await _con.QueryAsync<WarehouseOrderPaginationModel>("P_PaginateWarehouseOrders", parameters, commandType: CommandType.StoredProcedure);
+            }
         }
 
-        public List<SupplierOrderModel> GetSupplierOrderWithQty(DynamicParameters parameters)//added
+        public async Task<IEnumerable<SupplierOrderModel>> GetSupplierOrderWithQty(DynamicParameters parameters)//added
         {
-            var result = _con.Query<SupplierOrderModel>($"P_GetSupplierOrdersWithQty", parameters, commandType: CommandType.StoredProcedure).ToList();
-            return result;
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                var result = await _con.QueryAsync<SupplierOrderModel>($"P_GetSupplierOrdersWithQty", parameters, commandType: CommandType.StoredProcedure);
+                return result;
+            }
         }
 
-        public int GetSupplierOrderCount()//added
+        public async Task<int> GetSupplierOrderCount()//added
         {
-            return _con.Query<int>($"P_GetSupplierOrdersWithQtyCount", null, commandType: CommandType.StoredProcedure).FirstOrDefault();
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                var result = await _con.QueryAsync<int>($"P_GetSupplierOrdersWithQtyCount", null, commandType: CommandType.StoredProcedure);
+                return result.FirstOrDefault();
+            }
         }
 
-        public int GetTransferOrderCount()//added
+        public async Task<int> GetTransferOrderCount()//added
         {
-            return _con.Query<int>($"P_GetTransferOrdersCountForPWA", null, commandType: CommandType.StoredProcedure).FirstOrDefault();
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                var result = await _con.QueryAsync<int>($"P_GetTransferOrdersCountForPWA", null, commandType: CommandType.StoredProcedure);
+                return result.FirstOrDefault();
+            }
         }
 
-        public List<AdjustmentOrderModel> GetAdjustmentOrderForPWA(DynamicParameters parameters) //added
+        public async Task<IEnumerable<AdjustmentOrderModel>> GetAdjustmentOrderForPWA(DynamicParameters parameters) //added
         {
-            var result = _con.Query<AdjustmentOrderModel>($"P_GetAdjustmentOrdersForPWA", parameters, commandType: CommandType.StoredProcedure).ToList();
-            return result;
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                return await _con.QueryAsync<AdjustmentOrderModel>($"P_GetAdjustmentOrdersForPWA", parameters, commandType: CommandType.StoredProcedure);
+            }
         }
 
-        public int GetAdjustmentOrderCount()//added
+        public async Task<int> GetAdjustmentOrderCount()//added
         {
-            return _con.Query<int>($"P_GetAdjustmentOrdersCountForPWA", null, commandType: CommandType.StoredProcedure).FirstOrDefault();
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                var result = await _con.QueryAsync<int>($"P_GetAdjustmentOrdersCountForPWA", null, commandType: CommandType.StoredProcedure);
+                return result.FirstOrDefault();
+            }
         }
 
-        public List<TransferOrderModel> GetTransferOrderForPWA(DynamicParameters parameters)//added
+        public async Task<IEnumerable<TransferOrderModel>> GetTransferOrderForPWA(DynamicParameters parameters)//added
         {
-            var result = _con.Query<TransferOrderModel>($"P_GetTransferOrdersForPWA", parameters, commandType: CommandType.StoredProcedure).ToList();
-            return result;
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                return await _con.QueryAsync<TransferOrderModel>($"P_GetTransferOrdersForPWA", parameters, commandType: CommandType.StoredProcedure);
+            }
         }
 
-        public List<ProductByOrder> GetProductByOrderWithQty(DynamicParameters parameters)//added
+        public async Task<IEnumerable<ProductByOrder>> GetProductByOrderWithQty(DynamicParameters parameters)//added
         {
-            var result = _con.Query<ProductByOrder>($"P_GetProductByOrdersWithQty", parameters, commandType: CommandType.StoredProcedure).ToList();
-            return result;
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                return await _con.QueryAsync<ProductByOrder>($"P_GetProductByOrdersWithQty", parameters, commandType: CommandType.StoredProcedure);
+            }
         }
 
-        public List<StockPaginationResult> GetStocksPagination(DynamicParameters parameters)//added
+        public async Task<IEnumerable<StockPaginationResult>> GetStocksPagination(DynamicParameters parameters)//added
         {
-            return _con.Query<StockPaginationResult>("P_GetStocksPagination", parameters, commandTimeout: 60, commandType: CommandType.StoredProcedure).ToList();
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                return await _con.QueryAsync<StockPaginationResult>("P_GetStocksPagination", parameters, commandTimeout: 60, commandType: CommandType.StoredProcedure);
+            }
         }
 
-        public List<ProductSearchModel> SearchForProduct(DynamicParameters parameters)//added
+        public async Task<IEnumerable<ProductSearchModel>> SearchForProduct(DynamicParameters parameters)//added
         {
-            return _con.Query<ProductSearchModel>("P_SearchForProduct", parameters, commandType: CommandType.StoredProcedure).ToList();
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                return await _con.QueryAsync<ProductSearchModel>("P_SearchForProduct", parameters, commandType: CommandType.StoredProcedure);
+            }
         }
 
-        public List<ProductSearchModel> SearchForProductBySupplier(DynamicParameters parameters)//added
+        public async Task<IEnumerable<ProductSearchModel>> SearchForProductBySupplier(DynamicParameters parameters)//added
         {
-            return _con.Query<ProductSearchModel>("P_SearchForProductBySupplier", parameters, commandType: CommandType.StoredProcedure).ToList();
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                return await _con.QueryAsync<ProductSearchModel>("P_SearchForProductBySupplier", parameters, commandType: CommandType.StoredProcedure);
+            }
         }
 
-        public ProductWrapper GetProductInformation(DynamicParameters parameters)//added
+        public async Task<ProductWrapper> GetProductInformation(DynamicParameters parameters)//added
         {
-            var result = _con.QueryMultiple($"P_GetProductStockRecords", parameters, commandType: CommandType.StoredProcedure);
-            var productInfo = result.Read<ProductStockInfo>().ToList();
-            var customerOrders = result.Read<ProductCustomerOrder>().ToList();
-            var supplierOrders = result.Read<ProductSupplierOrder>().ToList();
-            ProductWrapper productWrapper = new ProductWrapper();
-            productWrapper.ProuductInfo = productInfo;
-            productWrapper.CustomerOrders = customerOrders;
-            productWrapper.SupplierOrders = supplierOrders;
-            return productWrapper;
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                var result = await _con.QueryMultipleAsync($"P_GetProductStockRecords", parameters, commandType: CommandType.StoredProcedure);
+                var productInfo = await result.ReadAsync<ProductStockInfo>();
+                var customerOrders = await result.ReadAsync<ProductCustomerOrder>();
+                var supplierOrders = await result.ReadAsync<ProductSupplierOrder>();
+                ProductWrapper productWrapper = new ProductWrapper();
+                productWrapper.ProuductInfo = productInfo;
+                productWrapper.CustomerOrders = customerOrders;
+                productWrapper.SupplierOrders = supplierOrders;
+                return productWrapper;
+            }
         }
 
-        public List<CCSheetItemPaginationModel> PaginateCCSheetItem(DynamicParameters parameters)
+        public async Task<IEnumerable<CCSheetItemPaginationModel>> PaginateCCSheetItem(DynamicParameters parameters)
         {
-            return _con.Query<CCSheetItemPaginationModel>("P_PaginateCCSheetItems", parameters, commandType: CommandType.StoredProcedure).ToList();
-        }
-        public List<CCSheetAddNewSearchResult> GetCCSheetAddNewSearchResult(DynamicParameters parameters)
-        {
-            var result = _con.Query<CCSheetAddNewSearchResult>($"P_SearchNewCCSheetProduct", parameters, commandType: CommandType.StoredProcedure).ToList();
-            return result;
-        }
-
-        public int GetProductBatchHistoryPaginationCount(DynamicParameters parameters)
-        {
-            return _con.Query<int>("P_GetBatchHistoryPaginationCount", parameters, commandType: CommandType.StoredProcedure).FirstOrDefault();
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                return await _con.QueryAsync<CCSheetItemPaginationModel>("P_PaginateCCSheetItems", parameters, commandType: CommandType.StoredProcedure);
+            }
         }
 
-        public List<ProductBatchHistoryPaginationModel> PaginateProductBatchHistory(DynamicParameters parameters)
+        public async Task<IEnumerable<CCSheetAddNewSearchResult>> GetCCSheetAddNewSearchResult(DynamicParameters parameters)
         {
-            return _con.Query<ProductBatchHistoryPaginationModel>("P_PaginateProductBatchHistories", parameters, commandType: CommandType.StoredProcedure).ToList();
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                return await _con.QueryAsync<CCSheetAddNewSearchResult>($"P_SearchNewCCSheetProduct", parameters, commandType: CommandType.StoredProcedure);
+            }
         }
 
-        public List<SupplierProductPackage> GetSupplierProductpakage(DynamicParameters parameters)
+        public async Task<int> GetProductBatchHistoryPaginationCount(DynamicParameters parameters)
         {
-            return _con.Query<SupplierProductPackage>("P_GetSupplierProductAndPackages", parameters, commandType: CommandType.StoredProcedure).ToList();
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                var result = await _con.QueryAsync<int>("P_GetBatchHistoryPaginationCount", parameters, commandType: CommandType.StoredProcedure);
+                return result.FirstOrDefault();
+            }
+        }
+
+        public async Task<IEnumerable<ProductBatchHistoryPaginationModel>> PaginateProductBatchHistory(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                return await _con.QueryAsync<ProductBatchHistoryPaginationModel>("P_PaginateProductBatchHistories", parameters, commandType: CommandType.StoredProcedure);
+            }
+        }
+
+        public async Task<IEnumerable<SupplierProductPackage>> GetSupplierProductpakage(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                return await _con.QueryAsync<SupplierProductPackage>("P_GetSupplierProductAndPackages", parameters, commandType: CommandType.StoredProcedure);
+            }
         }
 
         #endregion WarehouseProcedures

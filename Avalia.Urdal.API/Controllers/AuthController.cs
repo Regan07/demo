@@ -16,12 +16,14 @@ using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
 using Microsoft.IdentityModel.Clients.ActiveDirectory;
 using Microsoft.IdentityModel.Tokens;
+using Newtonsoft.Json;
 using Renci.SshNet;
 
 namespace Avalia.Urdal.API.Controllers
@@ -33,12 +35,15 @@ namespace Avalia.Urdal.API.Controllers
     {
         private readonly IConfiguration _configuration;
         private readonly ISecondarySharePointGraphServices _sharePointGraphServices;
+        private readonly IAdminDBRepository<SystemUser> _systemUsersRepository;
 
         public AuthController(IConfiguration configuration,
-            ISecondarySharePointGraphServices sharePointGraphServices)
+            ISecondarySharePointGraphServices sharePointGraphServices,
+            IAdminDBRepository<SystemUser> systemUsersRepository)
         {
             _configuration = configuration;
             _sharePointGraphServices = sharePointGraphServices;
+            _systemUsersRepository = systemUsersRepository;
         }
 
         [HttpGet]
@@ -59,21 +64,21 @@ namespace Avalia.Urdal.API.Controllers
             SharePointAuthUrlResponse response = new SharePointAuthUrlResponse();
 
             //var sharePointSetting = sharePointSettingRepository.GetSingle(x => x.Id != 0);
-           // if (sharePointSetting != null && !string.IsNullOrEmpty(sharePointSetting.BaseUrl))
-           // {
-                response.SharePointConfigDone = true;
-                string clientId = graphAPIConfiguration.ClientId;
-                string callBackUrl = graphAPIConfiguration.CallbackUrl;
-                if (fromPwa)
-                {
-                    callBackUrl = graphAPIConfiguration.CallbackUrlPWA;
-                }
-                string scopes = graphAPIConfiguration.Scopes;
-               // string sharepointUrl = sharePointSetting.BaseUrl;
-                string url = graphAPIConfiguration.MSLoginUrl;
-                var authUrl = $"{url}?client_id={clientId}&response_type=code&redirect_uri={callBackUrl}" +
-                    $"&response_mode=query&scope={scopes}&state={Guid.NewGuid().ToString()}";
-                response.Url = authUrl;
+            // if (sharePointSetting != null && !string.IsNullOrEmpty(sharePointSetting.BaseUrl))
+            // {
+            response.SharePointConfigDone = true;
+            string clientId = graphAPIConfiguration.ClientId;
+            string callBackUrl = graphAPIConfiguration.CallbackUrl;
+            if (fromPwa)
+            {
+                callBackUrl = graphAPIConfiguration.CallbackUrlPWA;
+            }
+            string scopes = graphAPIConfiguration.Scopes;
+            // string sharepointUrl = sharePointSetting.BaseUrl;
+            string url = graphAPIConfiguration.MSLoginUrl;
+            var authUrl = $"{url}?client_id={clientId}&response_type=code&redirect_uri={callBackUrl}" +
+                $"&response_mode=query&scope={scopes}&state={Guid.NewGuid().ToString()}";
+            response.Url = authUrl;
             //}
             //else
             //{
@@ -84,50 +89,122 @@ namespace Avalia.Urdal.API.Controllers
 
         [AllowAnonymous]
         [HttpPost]
-        public ActionResult Post(
+        public async Task<ActionResult> Post(
             [FromServices] IAdminDBRepository<Tenant> adminDBRepository,
             [FromServices] IHolidayAPIConfiguration holidayAPIConfiguration,
             [FromServices] IGraphAPIConfiguration graphAPIConfiguration,
             LoginModel login)
         {
 
-            string superAdminUsername = "superadmin";
-            string superAdminPassword = "Admin123!";
             int superAdminId = -100;
             if (ModelState.IsValid)
             {
                 User user = null;
+                SystemUser systemUser = null;
+                List<string> listOfDomains = null;
                 OAuthTokenResponse authResult = null;
                 List<int> permissionIds = new List<int>();
 
-                string dbName = "Urdal";//default for now
+                string dbName = string.Empty;//default for now
                 string domain = string.Empty;
                 var sharePointConfigDone = false;
+                bool isSharePointUser = false;
+                bool isSharePointUserFromAnotherDomain = false;
 
                 if (!string.IsNullOrEmpty(login.UserName) && !string.IsNullOrEmpty(login.Password))
                 {
 
                     user = CheckStaticUser(login);
-                    var tenant = adminDBRepository.GetSingle(x => x.CustomerDomain == login.CustomerDomain);
-                    if (tenant == null)
+                    if (user != null)
                     {
-                        throw new Exception("No tenant found!");
-                    }
+                        //he is a superadmin
+                        var tenant = await adminDBRepository.GetSingle(x => x.CustomerDomain == login.CustomerDomain);
+                        if (tenant == null)
+                        {
+                            throw new Exception("No tenant found!");
+                        }
 
-                    dbName = tenant.DBName;
-                    domain = tenant.Domain;
-                    //     Task.Run(() => AcquireSharePointToken(user, login));
-                    // user = new User();
-                    //user.Id = superAdminId;
-                    //user.Name = "SuperAdmin";
-                    //user.UserName = superAdminUsername;
-                    //user.IsAdmin = true;
-                    //user.Email = "";
-                    //user.Role_Id = 1;
+                        dbName = tenant.DBName;
+                        domain = tenant.Domain;
+                    }
+                    else
+                    {
+                        //password login
+                        string encryptedPassword = EncryptDecryptHelper.Encrypt(login.Password);
+                        systemUser = await _systemUsersRepository.GetSingle(x => x.UserName != null && x.UserName.Trim() == login.UserName.Trim() && x.Password == encryptedPassword);
+                        if (systemUser != null && !string.IsNullOrEmpty(systemUser.Tenants))
+                        {
+                            string customerDomain = string.Empty;
+                            listOfDomains = JsonConvert.DeserializeObject<List<string>>(systemUser.Tenants);
+                            if (listOfDomains != null && listOfDomains.Count > 0)
+                            {
+                                string ownDomain = systemUser.UserName.Split("@")[1];
+
+                                customerDomain = listOfDomains.FirstOrDefault(x => x.ToLower() == ownDomain.ToLower());
+                                if (string.IsNullOrEmpty(customerDomain))
+                                {
+                                    customerDomain = listOfDomains.FirstOrDefault();
+                                }
+                            }
+                            var tenant = await adminDBRepository.GetSingle(x => x.CustomerDomain.ToLower() == customerDomain.ToLower());
+                            if (tenant == null)
+                            {
+                                throw new Exception("No tenant found!");
+                            }
+
+                            dbName = tenant.DBName;
+                            domain = tenant.Domain;
+
+                            //if the tenant is not using sharepoint set sharepointconfigdone flag to true so that they will not get redirected to the sharepoint setting page after login
+                            if(tenant.NotUsingSharePoint != null && (bool)tenant.NotUsingSharePoint)
+                            {
+                                sharePointConfigDone = true;
+                            }
+
+                            IDBRepository<User> _commonManipulations = new DBRepository<User>(_configuration, dbName);
+                            IDBRepository<SharePointSetting> sharePointSettingRepository = new DBRepository<SharePointSetting>(_configuration, dbName);
+
+                            user = await _commonManipulations.GetSingle(x => x.UserName != null && x.UserName.Equals(systemUser.UserName));
+                            if (user == null)
+                            {
+                                var allUsers = await _commonManipulations.GetAll();
+                                if ((tenant.AllowAllUserUnderOrganizationToLogin == null || !(bool)tenant.AllowAllUserUnderOrganizationToLogin) && allUsers != null && allUsers.Count() > 0)//cannot perform this validation for first logging in user
+                                {
+                                    throw new Exception("New user login is restricted by your admin!");
+                                }
+
+                                user = new User();
+                                user.Email = systemUser.Email;
+                                user.Name = systemUser.Name;
+                                user.UserName = systemUser.UserName;
+                                bool isAdmin = false;
+
+                                if (allUsers == null || allUsers.Count() == 0)
+                                {
+                                    isAdmin = true;
+                                }
+                                user.IsAdmin = isAdmin;
+                                user.Password = null;
+                                if (user.IsAdmin != null && (bool)user.IsAdmin)
+                                {
+                                    user.Role_Id = 1;
+                                    user.Is_Employee = true;
+                                }
+
+                                user.Initial = CommonHelper.GetInitialFromName(user.Name);
+                                user.Is_Active = true;
+                                user = await _commonManipulations.Add(user);
+                            }
+                        }
+                        else
+                        {
+                            return Unauthorized();
+                        }
+                    }
                 }
                 else
                 {
-
+                    //sharepoint login
                     string clientId = graphAPIConfiguration.ClientId;
                     string secretKey = graphAPIConfiguration.SecretKey;
                     string callBackUrl = graphAPIConfiguration.CallbackUrl;
@@ -140,15 +217,16 @@ namespace Avalia.Urdal.API.Controllers
                     string scopes = graphAPIConfiguration.Scopes;
                     string url = graphAPIConfiguration.MSTokenCreationUrl;
 
-                    authResult = GraphTokenHelper.GetAccessTokenWithAuthorizationCode(url, clientId, secretKey, login.Code, callBackUrl, scopes);
+                    authResult = await GraphTokenHelper.GetAccessTokenWithAuthorizationCode(url, clientId, secretKey, login.Code, callBackUrl, scopes);
 
-                    var sp_user = _sharePointGraphServices.GetCurrentUser(authResult.AccessToken);
-                    if(sp_user == null)
+                    var sp_user = await _sharePointGraphServices.GetCurrentUser(authResult.AccessToken);
+                    if (sp_user == null)
                     {
                         return Unauthorized();
                     }
 
-                    string customerDomain = getCustomerDomain(authResult.AccessToken, sp_user.UserPrincipalName);
+                    string customerDomain = await getCustomerDomain(authResult.AccessToken, sp_user.UserPrincipalName);
+                    string originalDomain = customerDomain;
 
                     if (string.IsNullOrEmpty(customerDomain))
                     {
@@ -160,8 +238,22 @@ namespace Avalia.Urdal.API.Controllers
                         throw new Exception($"Domain '{customerDomain}' is not allowed, please use your organization's domain.");
                     }
 
-                    var tenant = adminDBRepository.GetSingle(x => x.CustomerDomain.ToLower() == customerDomain.ToLower());
-                    if(tenant == null)
+                    systemUser = await _systemUsersRepository.GetSingle(x => x.UserName != null && x.UserName.Trim() == sp_user.UserPrincipalName);
+                    if (systemUser != null)
+                    {
+                        listOfDomains = JsonConvert.DeserializeObject<List<string>>(systemUser.Tenants);
+                        if (listOfDomains != null && listOfDomains.Count > 0)
+                        {
+                            customerDomain = listOfDomains.FirstOrDefault(x => x.ToLower() == customerDomain.ToLower());
+                            if (string.IsNullOrEmpty(customerDomain))
+                            {
+                                customerDomain = listOfDomains.FirstOrDefault();
+                            }
+                        }
+                    }
+
+                    var tenant = await adminDBRepository.GetSingle(x => x.CustomerDomain.ToLower() == customerDomain.ToLower());
+                    if (tenant == null)
                     {
                         throw new Exception("No tenant found!");
                     }
@@ -169,67 +261,82 @@ namespace Avalia.Urdal.API.Controllers
                     dbName = tenant.DBName;
                     domain = tenant.Domain;
 
+                    //if the tenant is not using sharepoint set sharepointconfigdone flag to true so that they will not get redirected to the sharepoint setting page after login
+                    if (tenant.NotUsingSharePoint != null && (bool)tenant.NotUsingSharePoint)
+                    {
+                        sharePointConfigDone = true;
+                    }
+
                     IDBRepository<User> _commonManipulations = new DBRepository<User>(_configuration, dbName);
                     IDBRepository<SharePointSetting> sharePointSettingRepository = new DBRepository<SharePointSetting>(_configuration, dbName);
 
-                    //check for same site
-                    var sharePointSetting = sharePointSettingRepository.GetSingle(x => x.Id != 0);
-                    if (sharePointSetting != null && !string.IsNullOrEmpty(sharePointSetting.BaseUrl))
+                    if(originalDomain == customerDomain)
                     {
-                        sharePointConfigDone = true;
-                        try
+                        
+                        //check for same site if only the 
+                        var sharePointSetting = await sharePointSettingRepository.GetSingle(x => x.Id != 0);
+                        if (sharePointSetting != null && !string.IsNullOrEmpty(sharePointSetting.BaseUrl))
                         {
-                            var site = _sharePointGraphServices.GetSiteId(authResult.AccessToken, sharePointSetting.BaseUrl, sharePointSetting.SiteUrl);
-                            if (site != null && sharePointSetting.SiteId != site.id)
+                            sharePointConfigDone = true;
+                            try
+                            {
+                                var site = await _sharePointGraphServices.GetSiteId(authResult.AccessToken, sharePointSetting.BaseUrl, sharePointSetting.SiteUrl);
+                                if (site != null && sharePointSetting.SiteId != site.id)
+                                {
+                                    return Unauthorized();
+                                }
+                            }
+                            catch
                             {
                                 return Unauthorized();
                             }
                         }
-                        catch (Exception ex)
-                        {
-                            return Unauthorized();
-                        }
                     }
-                    
+                    else
+                    {
+                        isSharePointUserFromAnotherDomain = true;
+                    }
 
                     //validate by password
                     if (sp_user != null)
                     {
-                        user = _commonManipulations.GetSingle(x => x.UserName != null && x.UserName.Equals(sp_user.UserPrincipalName));
+                        user = await _commonManipulations.GetSingle(x => x.UserName != null && x.UserName.Equals(sp_user.UserPrincipalName));
                         if (user == null)
                         {
+                            var allUsers = await _commonManipulations.GetAll();
+                            if ((tenant.AllowAllUserUnderOrganizationToLogin == null || !(bool)tenant.AllowAllUserUnderOrganizationToLogin) && allUsers != null && allUsers.Count() > 0)//cannot perform this validation for the first user
+                            {
+                                throw new Exception("New user login is restricted by your admin!");
+                            }
+
                             user = new User();
                             user.Email = sp_user.Mail;
                             user.Name = sp_user.DisplayName;
                             user.UserName = sp_user.UserPrincipalName;
                             bool isAdmin = false;
-                            var allUsers = _commonManipulations.GetAll();
-                            if (allUsers == null || allUsers.Count == 0)
+
+                            if (allUsers == null || allUsers.Count() == 0)
                             {
                                 isAdmin = true;
                             }
                             user.IsAdmin = isAdmin;
                             user.Password = null;
-                            if (user.IsAdmin != null && (bool)user.IsAdmin)
-                            {
-                                user.Role_Id = 1;
-                                user.Is_Employee = true;
-                            }
+                            if (user.IsAdmin == true) user.Role_Id = 1;
 
+                            user.Is_Employee = true;
                             user.Initial = CommonHelper.GetInitialFromName(user.Name);
                             user.Is_Active = true;
-                            user = _commonManipulations.Add(user);
+                            user = await _commonManipulations.Add(user);
+
+                            if(!isSharePointUserFromAnotherDomain)
+                            {
+                                //need to make sure systemuser
+                                await makeSureSystemUserForNewSharePointUser(user, customerDomain);
+                            }
+                            
                         }
-                        else
-                        {
-                            // user.Email = sp_user.Email;
-                            // user.Name = sp_user.Title;
-                            //user.UserName = login.UserName;
-                            //user.Role_Id = 1;
-                            //user.IsAdmin = sp_user.IsSiteAdmin;
-                            user.Password = null;
-                            _commonManipulations.Update(user);
-                        }
+
+                        isSharePointUser = true;
                     }
                 }
 
@@ -247,7 +354,7 @@ namespace Avalia.Urdal.API.Controllers
 
                 if (!sharePointConfigDone)
                 {
-                    var _sharePointSetting = _sharePointSettingRepository.GetSingle(x => x.Id != 0);
+                    var _sharePointSetting = await _sharePointSettingRepository.GetSingle(x => x.Id != 0);
                     if (_sharePointSetting != null && !string.IsNullOrEmpty(_sharePointSetting.BaseUrl))
                     {
                         sharePointConfigDone = true;
@@ -255,10 +362,10 @@ namespace Avalia.Urdal.API.Controllers
                 }
 
                 //save or update sp creds to our db
-                if (user.Id != superAdminId && authResult != null)
+                if (user.Id != superAdminId && authResult != null && !isSharePointUserFromAnotherDomain)
                 {
                     var expiresIn = DateTime.Now.AddSeconds(authResult.ExpiresIn).AddMinutes(-5);//adding -5 mins for safety
-                    MakeSureSharePointCreds(_sharePointCredential, user, authResult.AccessToken, authResult.RefreshToken, expiresIn, login.FromPwa);
+                    await MakeSureSharePointCreds(_sharePointCredential, user, authResult.AccessToken, authResult.RefreshToken, expiresIn, login.FromPwa);
                 }
                 string roleid = string.Empty;
                 if (user.Role_Id != null)
@@ -274,6 +381,17 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
 
+                //get all available domains for the user
+                Dictionary<string, string> availableTenants = new Dictionary<string, string>();
+                if (listOfDomains != null && listOfDomains.Count > 0)
+                {
+                    var tenants = await adminDBRepository.GetMultiple(x => listOfDomains.Contains(x.CustomerDomain, StringComparer.OrdinalIgnoreCase));
+                    foreach (var tenant in tenants)
+                    {
+                        availableTenants.Add(tenant.Domain, tenant.Name);
+                    }
+                }
+
                 var claims = new[]
                 {
                     new Claim(Constants.USERNAME, user.UserName),
@@ -283,6 +401,9 @@ namespace Avalia.Urdal.API.Controllers
                     new Claim(Constants.FROM_PWA, login.FromPwa.ToString()),
                     new Claim(Constants.DOMAIN, domain),
                     new Claim(Constants.DBNAME, dbName),
+                    new Claim(Constants.IS_SHAREPOINT_USER, isSharePointUser.ToString()),
+                    new Claim(Constants.AVAILABLE_TENANTS, JsonConvert.SerializeObject(availableTenants)),
+                    new Claim(Constants.IS_SHAREPOINT_USER_FROM_ANOTHER_DOMAIN, isSharePointUserFromAnotherDomain.ToString()),
                     new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
                 };
 
@@ -297,8 +418,8 @@ namespace Avalia.Urdal.API.Controllers
                             SecurityAlgorithms.HmacSha256)
                 );
 
-                var commonSetting = _commonSettingRepo.GetSingle(x => x.Id != 0);
-                var modules = _modulesRepo.GetAll();
+                var commonSetting = await _commonSettingRepo.GetSingle(x => x.Id != 0);
+                var modules = await _modulesRepo.GetAll();
 
                 if (commonSetting == null)
                 {
@@ -306,7 +427,7 @@ namespace Avalia.Urdal.API.Controllers
                 }
 
                 //sync norwegian holidays 
-                Task.Run(() => holidaysServices.SyncHolidays("nor"));
+                await Task.Run(() => holidaysServices.SyncHolidays("nor"));
 
                 bool isSuperAdmin = false;
 
@@ -316,8 +437,8 @@ namespace Avalia.Urdal.API.Controllers
                 }
 
                 List<string> permissions = new List<string>();
-                var permissionRecords = permissionsRepository.GetMultiple(x => x.RoleId == user.Role_Id);
-                if(permissionRecords != null && permissionRecords.Count > 0)
+                var permissionRecords = await permissionsRepository.GetMultiple(x => x.RoleId == user.Role_Id);
+                if (permissionRecords != null && permissionRecords.Count() > 0)
                 {
                     permissions = permissionRecords.Select(x => x.Action).ToList();
                 }
@@ -325,6 +446,8 @@ namespace Avalia.Urdal.API.Controllers
                 return Ok(new
                 {
                     Token = new JwtSecurityTokenHandler().WriteToken(token),
+                    domain,
+                    availableTenants,
                     user.Name,
                     user.Id,
                     user.Email,
@@ -334,17 +457,267 @@ namespace Avalia.Urdal.API.Controllers
                     commonSetting,
                     modules,
                     isSuperAdmin,
+                    isSharePointUser,
                     sharePointConfigDone,
+                    isSharePointUserFromAnotherDomain,
                     permissions
                 });
             }
             return BadRequest();
         }
 
-        private string getCustomerDomain(string accessToken, string userEmail)
+        [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+        [HttpPost]
+        [Route("switch_tenant")]
+        public async Task<ActionResult> SwitchTenant(
+            [FromServices] IAuthServices authServices,
+            [FromServices] IGraphAPIConfiguration graphAPIConfiguration,
+            [FromServices] IAdminDBRepository<Tenant> adminDBRepository,
+            [FromServices] IDBRepository<User> userDBRepository,
+            SwithTenantRequest model)
+        {
+            if (ModelState.IsValid)
+            {
+                User user = null;
+                SystemUser systemUser = null;
+                OAuthTokenResponse authResult = null;
+                List<int> permissionIds = new List<int>();
+
+                string dbName = string.Empty;//default for now
+                string domain = string.Empty;
+                var sharePointConfigDone = false;
+                bool isSharePointUser = authServices.IsSharePointUser();
+                bool isSharePointUserFromAnotherDomain = false;
+                var tenant = await adminDBRepository.GetSingle(x => x.Domain == model.Domain);
+                if (tenant == null)
+                {
+                    throw new Exception("No tenant found!");
+                }
+
+                var userId = authServices.GetUserId();
+                var currentUser = await userDBRepository.GetById(userId);
+                if (currentUser == null)
+                {
+                    return Unauthorized();
+                }
+
+                dbName = tenant.DBName;
+                domain = tenant.Domain;
+
+                //if the tenant is not using sharepoint set sharepointconfigdone flag to true so that they will not get redirected to the sharepoint setting page after login
+                if (tenant.NotUsingSharePoint != null && (bool)tenant.NotUsingSharePoint)
+                {
+                    sharePointConfigDone = true;
+                }
+
+                IDBRepository<User> _commonManipulations = new DBRepository<User>(_configuration, dbName);
+                user = await _commonManipulations.GetSingle(x => x.UserName == currentUser.UserName);
+                if(user == null)
+                {
+                    return Unauthorized();
+                }
+
+                systemUser = await _systemUsersRepository.GetSingle(x => x.UserName != null && x.UserName.Trim() == user.UserName.Trim());
+                if (systemUser == null)
+                {
+                    return Unauthorized();
+                }
+
+                var listOfDomains = JsonConvert.DeserializeObject<List<string>>(systemUser.Tenants);
+                if (listOfDomains == null || listOfDomains.Count == 0)
+                {
+                    return Unauthorized();
+                }
+
+                if (!listOfDomains.Contains(tenant.CustomerDomain, StringComparer.OrdinalIgnoreCase))
+                {
+                    return Unauthorized();
+                }
+
+                IDBRepository<SharePointCredential> _sharePointCredential = new DBRepository<SharePointCredential>(_configuration, dbName);
+                IDBRepository<CommonSetting> _commonSettingRepo = new DBRepository<CommonSetting>(_configuration, dbName);
+                IDBRepository<Module> _modulesRepo = new DBRepository<Module>(_configuration, dbName);
+                IDBRepository<SharePointSetting> _sharePointSettingRepository = new DBRepository<SharePointSetting>(_configuration, dbName);
+                IDBRepository<Permission> permissionsRepository = new DBRepository<Permission>(_configuration, dbName);
+
+                if (systemUser.IsSharePointUser != null && (bool)systemUser.IsSharePointUser)
+                {
+                    string ownDomain = systemUser.UserName.Split("@")[1];
+                    if (ownDomain.ToLower() == tenant.CustomerDomain.ToLower())
+                    {
+                        string clientId = graphAPIConfiguration.ClientId;
+                        string secretKey = graphAPIConfiguration.SecretKey;
+                        string callBackUrl = graphAPIConfiguration.CallbackUrl;
+
+                        if (model.FromPwa)
+                        {
+                            callBackUrl = graphAPIConfiguration.CallbackUrlPWA;
+                        }
+
+                        string scopes = graphAPIConfiguration.Scopes;
+                        string url = graphAPIConfiguration.MSTokenCreationUrl;
+                        //if it is the own domain then do sharepoint auth
+                        var sharePointCred = await _sharePointCredential.GetSingle(x => x.User_Id == user.Id);
+                        if (sharePointCred == null)
+                        {
+                            return Unauthorized();
+                        }
+                        string refreshToken = sharePointCred.RefreshToken;
+                        if (model.FromPwa)
+                        {
+                            refreshToken = sharePointCred.RefreshToken;
+                        }
+                        authResult = await GraphTokenHelper.GetAccessTokenWithRefreshToken(url, clientId, secretKey, refreshToken, callBackUrl, scopes);
+
+                        if (authResult != null)
+                        {
+                            var sharePointSetting = await _sharePointSettingRepository.GetSingle(x => x.Id != 0);
+                            if (sharePointSetting != null && !string.IsNullOrEmpty(sharePointSetting.BaseUrl))
+                            {
+                                sharePointConfigDone = true;
+                                try
+                                {
+                                    var site = await _sharePointGraphServices.GetSiteId(authResult.AccessToken, sharePointSetting.BaseUrl, sharePointSetting.SiteUrl);
+                                    if (site != null && sharePointSetting.SiteId != site.id)
+                                    {
+                                        return Unauthorized();
+                                    }
+                                }
+                                catch
+                                {
+                                    return Unauthorized();
+                                }
+                            }
+                        }
+                        else
+                        {
+                            return Unauthorized();
+                        }
+                    }
+                    else
+                    {
+                        isSharePointUserFromAnotherDomain = true;
+                    }
+                }
+
+                if (!sharePointConfigDone)
+                {
+                    var _sharePointSetting = await _sharePointSettingRepository.GetSingle(x => x.Id != 0);
+                    if (_sharePointSetting != null && !string.IsNullOrEmpty(_sharePointSetting.BaseUrl))
+                    {
+                        sharePointConfigDone = true;
+                    }
+                }
+
+                //save or update sp creds to our db
+                if (authResult != null && !isSharePointUserFromAnotherDomain)
+                {
+                    var expiresIn = DateTime.Now.AddSeconds(authResult.ExpiresIn).AddMinutes(-5);//adding -5 mins for safety
+                    await MakeSureSharePointCreds(_sharePointCredential, user, authResult.AccessToken, authResult.RefreshToken, expiresIn, model.FromPwa);
+                }
+                string roleid = string.Empty;
+                if (user.Role_Id != null)
+                {
+                    roleid = Convert.ToInt32(user.Role_Id).ToString();
+                    if (user.Role_Id == 1)
+                    {
+                        user.IsAdmin = true;
+                    }
+                    else
+                    {
+                        user.IsAdmin = false;
+                    }
+                }
+
+                //get all available domains for the user
+                Dictionary<string, string> availableTenants = new Dictionary<string, string>();
+                if (systemUser != null)
+                {
+                    if (listOfDomains != null && listOfDomains.Count > 0)
+                    {
+                        var tenants = await adminDBRepository.GetMultiple(x => listOfDomains.Contains(x.CustomerDomain, StringComparer.OrdinalIgnoreCase));
+                        foreach (var tenantObj in tenants)
+                        {
+                            availableTenants.Add(tenantObj.Domain, tenantObj.Name);
+                        }
+                    }
+                }
+
+                var claims = new[]
+                {
+                    new Claim(Constants.USERNAME, user.UserName),
+                    new Claim(Constants.ID, user.Id.ToString()),
+                    new Claim(Constants.IS_ADMIN, user.IsAdmin.ToString()),
+                    new Claim(Constants.USER_ROLE, roleid),
+                    new Claim(Constants.FROM_PWA, model.FromPwa.ToString()),
+                    new Claim(Constants.DOMAIN, domain),
+                    new Claim(Constants.DBNAME, dbName),
+                    new Claim(Constants.IS_SHAREPOINT_USER, isSharePointUser.ToString()),
+                    new Claim(Constants.AVAILABLE_TENANTS, JsonConvert.SerializeObject(availableTenants)),
+                    new Claim(Constants.IS_SHAREPOINT_USER_FROM_ANOTHER_DOMAIN, isSharePointUserFromAnotherDomain.ToString()),
+                    new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
+                };
+
+                var token = new JwtSecurityToken
+                (
+                    issuer: _configuration["Issuer"],
+                    audience: _configuration["Audience"],
+                    claims: claims,
+                    expires: DateTime.UtcNow.AddDays(6),
+                    notBefore: DateTime.UtcNow,
+                    signingCredentials: new SigningCredentials(new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_configuration["SigningKey"])),
+                            SecurityAlgorithms.HmacSha256)
+                );
+
+                var commonSetting = await _commonSettingRepo.GetSingle(x => x.Id != 0);
+                var modules = await _modulesRepo.GetAll();
+
+                if (commonSetting == null)
+                {
+                    commonSetting = new CommonSetting();
+                }
+
+                bool isSuperAdmin = false;
+
+                if (Constants.SuperAdmins.Contains(user.UserName))
+                {
+                    isSuperAdmin = true;
+                }
+
+                List<string> permissions = new List<string>();
+                var permissionRecords = await permissionsRepository.GetMultiple(x => x.RoleId == user.Role_Id);
+                if (permissionRecords != null && permissionRecords.Count() > 0)
+                {
+                    permissions = permissionRecords.Select(x => x.Action).ToList();
+                }
+
+                return Ok(new
+                {
+                    Token = new JwtSecurityTokenHandler().WriteToken(token),
+                    domain,
+                    availableTenants,
+                    user.Name,
+                    user.Id,
+                    user.Email,
+                    user.UserName,
+                    user.IsAdmin,
+                    user.Role_Id,
+                    commonSetting,
+                    modules,
+                    isSuperAdmin,
+                    isSharePointUser,
+                    sharePointConfigDone,
+                    isSharePointUserFromAnotherDomain,
+                    permissions
+                });
+            }
+            return BadRequest();
+        }
+
+        private async Task<string> getCustomerDomain(string accessToken, string userEmail)
         {
             string customerDomain = string.Empty;
-            var domains = _sharePointGraphServices.GetDomains(accessToken);
+            var domains = await _sharePointGraphServices.GetDomains(accessToken);
             if (domains != null && domains.Any(x => x.IsDefault))
             {
                 var defaultDomainObj = domains.FirstOrDefault(x => x.IsDefault);
@@ -360,11 +733,27 @@ namespace Avalia.Urdal.API.Controllers
             return customerDomain;
         }
 
-        private void MakeSureSharePointCreds(
+        private async Task<SystemUser> makeSureSystemUserForNewSharePointUser(User user, string customerDomain)
+        {
+            var systemUser = await _systemUsersRepository.GetSingle(x => x.UserName == user.UserName);
+            if (systemUser == null)
+            {
+                systemUser = new SystemUser();
+                systemUser.UserName = user.UserName;
+                systemUser.Email = user.Email;
+                systemUser.AuthenticationMethod = Constants.AUTH_METHOD_SHAREPOINT_LOGIN;
+                systemUser.IsSharePointUser = true;
+                systemUser.Tenants = JsonConvert.SerializeObject(new List<string> { customerDomain });
+                systemUser = await _systemUsersRepository.Add(systemUser);
+            }
+            return systemUser;
+        }
+
+        private async Task MakeSureSharePointCreds(
             IDBRepository<SharePointCredential> _sharePointCredential,
             User user, string accessToken, string refreshToken, DateTime accessTokenExpiresAt, bool fromPwa)
         {
-            var obj = _sharePointCredential.GetSingle(x => x.User_Id == user.Id);
+            var obj = await _sharePointCredential.GetSingle(x => x.User_Id == user.Id);
             if (obj == null)
             {
                 obj = new SharePointCredential();
@@ -384,7 +773,7 @@ namespace Avalia.Urdal.API.Controllers
                     obj.AccessTokenExpiresAt = accessTokenExpiresAt;
                 }
 
-                _sharePointCredential.Add(obj);
+                await _sharePointCredential.Add(obj);
             }
             else
             {
@@ -403,7 +792,7 @@ namespace Avalia.Urdal.API.Controllers
                     obj.AccessTokenExpiresAt = accessTokenExpiresAt;
                 }
 
-                _sharePointCredential.Update(obj);
+                await _sharePointCredential.Update(obj);
             }
         }
 
@@ -428,16 +817,16 @@ namespace Avalia.Urdal.API.Controllers
                         user.IsAdmin = true;
                         user.Email = "";
                         user.Role_Id = 1;
+                        return user;
                     }
-
                 }
-                return user;
             }
             catch (Exception)
             {
 
-                return user;
+                return null;
             }
+            return null;
         }
     }
 }

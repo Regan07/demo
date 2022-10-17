@@ -9,13 +9,14 @@ using Avalia.Urdal.DAL.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
 
 namespace Avalia.Urdal.API.Controllers
 {
     [ServiceFilter(typeof(WebVersionCheckingFilter))]
-    [Authorize]
+    [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
     [Route("api/[controller]")]
     [ApiController]
     public class ProductPriceHistoryController : ControllerBase
@@ -27,25 +28,25 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
-        public ActionResult<List<ProductPriceHistory>> Get()
+        public async Task<IEnumerable<ProductPriceHistory>> Get()
         {
-            return _commonManipulations.GetAll();
+            return await _commonManipulations.GetAll();
         }
 
         [HttpGet]
         [Route("get_by_product/{product_id}")]
-        public ActionResult<List<ProductPriceHistory>> GetByProduct(int product_id)
+        public async Task<IEnumerable<ProductPriceHistory>> GetByProduct(int product_id)
         {
-            return _commonManipulations.GetMultiple(x => x.ProductId == product_id);
+            return await _commonManipulations.GetMultiple(x => x.ProductId == product_id);
         }
 
         [HttpPost]
         [Route("query")]
-        public ActionResult<dynamic> Query(
+        public async Task<ActionResult<dynamic>> Query(
             [FromServices] ITenantProvider tenantProvider,
             [FromServices] IPDOData<ProductPriceHistory> pDOData, PDOQuery query)//, Query query
         {
-            var result = pDOData.Run(tenantProvider.GetDBName(), query);
+            var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), query));
             return result;
         }
     }

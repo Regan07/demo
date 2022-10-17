@@ -8,10 +8,12 @@ using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.API.Filters;
 
 namespace Avalia.Urdal.API.Controllers
 {
     //no authorize should be added, it must be open
+    [ServiceFilter(typeof(WebVersionCheckingFilter))]
     [Route("api/[controller]")]
     [ApiController]
     public class SharePointTokenController : ControllerBase
@@ -37,7 +39,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("get_access_token_from_code")]
-        public ActionResult<SharePointSiteWithAccessToken> GetAccessTokenFromCode(
+        public async Task<ActionResult<SharePointSiteWithAccessToken>> GetAccessTokenFromCode(
             [FromServices] IGraphAPIConfiguration graphAPIConfiguration,
             [FromServices]ILoggerManager logger,
             [FromServices]ISecondarySharePointGraphServices secondarySharePointGraphServices,
@@ -50,11 +52,11 @@ namespace Avalia.Urdal.API.Controllers
             string callBackUrl = graphAPIConfiguration.CallbackSharePointConfig;
             string scopes = graphAPIConfiguration.Scopes;
             string url = graphAPIConfiguration.MSTokenCreationUrl;
-            var authResult = GraphTokenHelper.GetAccessTokenWithAuthorizationCode(url, clientId, secretKey, model.Code, callBackUrl, scopes);
+            var authResult = await GraphTokenHelper.GetAccessTokenWithAuthorizationCode(url, clientId, secretKey, model.Code, callBackUrl, scopes);
             if (authResult != null && !string.IsNullOrEmpty(authResult.AccessToken))
             {
                 siteWithAccessToken.AccessToken = authResult.AccessToken;
-                var site = secondarySharePointGraphServices.GetSiteId(authResult.AccessToken, model.BaseUrl, model.SiteUrl);
+                var site = await secondarySharePointGraphServices.GetSiteId(authResult.AccessToken, model.BaseUrl, model.SiteUrl);
                 siteWithAccessToken.Site = site;
             }
             else

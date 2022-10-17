@@ -17,6 +17,9 @@ namespace Avalia.Urdal.API.Models
         public static string FROM_PWA = "from_pwa";
         public const string DBNAME = "dbname";
         public const string DOMAIN = "domain";
+        public const string IS_SHAREPOINT_USER = "is_sharepoint_user";
+        public const string AVAILABLE_TENANTS = "available_tenants";
+        public const string IS_SHAREPOINT_USER_FROM_ANOTHER_DOMAIN = "is_sharepoint_user_from_another_domain";
 
         // checklist
         public const string CHECKLIST_PDF_TEMPALTE_LOCATION = "checklist_pdf_templates";
@@ -96,6 +99,7 @@ namespace Avalia.Urdal.API.Models
         public static int INVOICE_COMPLETION_TYPE_SAVE_AND_EHF = 3;
         public static int INVOICE_COMPLETION_TYPE_SAVE_AND_SEND = 4;
         public static int INVOICE_COMPLETION_TYPE_REMINDER_SENT = 5;
+        public static int INVOICE_COMPLETION_TYPE_SAVE_AND_EXPORT_TO_VISMA = 6;
 
         public const int CUSTOMER_ORDER_STATE_TO_BE_ASSIGNED = 1;
         public const int CUSTOMER_ORDER_STATE_ONGOING = 2;
@@ -125,6 +129,7 @@ namespace Avalia.Urdal.API.Models
         // customer address type
         public static int CUSTOMER_POSTAL_ADDRESS = 1;
         public static int CUSTOMER_VISITING_ADDRESS = 2;
+        public static int CUSTOMER_PROJECT_ADDRESS = 3;
 
         // customer order status
         public static int CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED = 1;
@@ -198,5 +203,15 @@ namespace Avalia.Urdal.API.Models
         //public static string CUSTOMER_ORDER_TYPE_REST_ORDER = "rest_order";
 
         /************** Warehouse part ends ***********/
+
+        public static int AUTH_METHOD_SHAREPOINT_LOGIN = 1;
+        public static int AUTH_METHOD_PASSWORD = 2;
+        public static int AUTH_METHOD_TWO_FACTOR = 3;
+
+        public static int DMS_TYPE_SHAREPOINT = 1;
+        public static int DMS_TYPE_AZURE_SHARE = 2;
+
+        public static string WIKI_STATUS_DRAFT = "draft";
+        public static string WIKI_STATUS_PUBLISHED = "published";
     }
 }
