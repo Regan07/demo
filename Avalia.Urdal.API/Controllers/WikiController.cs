@@ -1,13 +1,17 @@
 ﻿using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Newtonsoft.Json;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -62,6 +66,34 @@ namespace Avalia.Urdal.API.Controllers
             var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
+                return obj;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpGet]
+        [Route("generate_share_link/{id}")]
+        public async Task<ActionResult<Wiki>> GenerateShareLink(
+            [FromServices] IAuthServices authServices,
+            int id)
+        {
+            var obj = await _dBRepository.GetById(id);
+            if (obj != null)
+            {
+                WikiShareLinkEncodeModel encodeModel = new WikiShareLinkEncodeModel();
+                encodeModel.Domain = authServices.GetDomain();
+                encodeModel.WikiId = id;
+                encodeModel.State = Guid.NewGuid().ToString();
+
+                var jsonString = JsonConvert.SerializeObject(encodeModel);
+                var encodedString = CommonHelper.Base64Encode(jsonString);
+                obj.ShareLink = encodedString;
+
+                obj = await _dBRepository.Update(obj);
+
                 return obj;
             }
             else
