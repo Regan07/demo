@@ -881,6 +881,7 @@ namespace Avalia.Urdal.API.Services
             try
             {
                 var _uniMicroConfiguration = await getUniMicroConfiguration();
+                if (string.IsNullOrEmpty(_uniMicroConfiguration.AccessToken)) throw new Exception("Accesstoken missing in uni configuration");
                 var accessTokenResult = await GetAccessTokenFromRefreshToken(_uniMicroConfiguration);
                 string accessToken = accessTokenResult.AccessToken;
                 var jwtSecurityToken = new JwtSecurityToken(accessToken);
