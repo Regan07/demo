@@ -252,7 +252,7 @@ namespace Avalia.Urdal.API.Services
             if (uniMicroCustomer.ID == 0) // for create
             {
                 uniMicroCustomer.OrgNumber = customer.OrganizationNumber;
-                uniMicroCustomer.CustomerNumber = customer.Custom_Number ?? 0;
+                // uniMicroCustomer.CustomerNumber = customer.Custom_Number ?? 0; // commented by akash (because uni has different range)
                 uniMicroCustomer.IsPrivate = customer.IsPrivateCustomer;
                 uniMicroCustomer.ReminderEmailAddress = customer.Email;
                 uniMicroCustomer.Info = new UniMicroCustomerInfoModel();
@@ -342,8 +342,8 @@ namespace Avalia.Urdal.API.Services
                         uniMicroCustomer.Info.InvoiceAddress = uniMicroAddressObj;
 
                         // CommonHelper.Clone<UniMicroAddressWithGuid>(uniMicroAddressObj);
-                        /*uniMicroCustomer.Info.InvoiceAddress = CommonHelper.Clone<UniMicroAddressWithGuid>(uniMicroAddressObj);
-                        uniMicroCustomer.Info.InvoiceAddress._createguid = Guid.NewGuid().ToString();*/
+                        uniMicroCustomer.Info.InvoiceAddress = CommonHelper.Clone<UniMicroAddressWithGuid>(uniMicroAddressObj);
+                        uniMicroCustomer.Info.InvoiceAddress._createguid = Guid.NewGuid().ToString();
 
                         uniMicroCustomer.Info.InvoiceAddress._createguid = Guid.NewGuid().ToString();
                         uniMicroCustomer.Info.InvoiceAddressID = 0;
