@@ -252,7 +252,7 @@ namespace Avalia.Urdal.API.Services
             if (uniMicroCustomer.ID == 0) // for create
             {
                 uniMicroCustomer.OrgNumber = customer.OrganizationNumber;
-                // uniMicroCustomer.CustomerNumber = customer.Custom_Number ?? 0; // commented by akash (because uni has different range)
+                uniMicroCustomer.CustomerNumber = customer.Custom_Number ?? 0;
                 uniMicroCustomer.IsPrivate = customer.IsPrivateCustomer;
                 uniMicroCustomer.ReminderEmailAddress = customer.Email;
                 uniMicroCustomer.Info = new UniMicroCustomerInfoModel();
