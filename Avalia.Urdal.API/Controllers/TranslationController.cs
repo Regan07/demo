@@ -4,8 +4,6 @@ using Avalia.Urdal.DAL.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
-using ProcessDrive.Libs.PDOData;
-using ProcessDrive.Libs.PDOData.Models;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using System.Linq;
@@ -20,8 +18,8 @@ namespace Avalia.Urdal.API.Controllers
     
     public class TranslationController : ControllerBase
     {
-        private readonly IDBRepository<Translation> _dBRepository;
-        public TranslationController(IDBRepository<Translation> dBRepository)
+        private readonly IAdminDBRepository<Translation> _dBRepository;
+        public TranslationController(IAdminDBRepository<Translation> dBRepository)
         {
             _dBRepository = dBRepository;
         }
@@ -66,6 +64,27 @@ namespace Avalia.Urdal.API.Controllers
             {
                 return NotFound();
             }
+        }
+
+        [HttpPost]
+        [Route("bulk_save")]
+        public async Task<ActionResult<bool>> BulkUpdate([FromBody] List<Translation> list)
+        {
+            if (list != null)
+            {
+                for (int i = 0; i < list.Count; i++)
+                {
+                    if (list[i].Id != 0)
+                    {
+                        await _dBRepository.Update(list[i]);
+                    }
+                    else
+                    {
+                        await _dBRepository.Add(list[i]);
+                    }
+                }
+            }
+            return true;
         }
 
         [HttpDelete("{id}")]
