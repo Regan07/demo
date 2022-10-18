@@ -1,18 +1,4 @@
-﻿using Avalia.Urdal.API.Services.CommonSettings;
-using Microsoft.Extensions.DependencyInjection;
-using Avalia.Urdal.API.ReportServices.Interfaces;
-using Avalia.Urdal.API.ReportServices;
-using Avalia.Urdal.API.Services.Interface;
-using Avalia.Urdal.API.Services.CoBuilder;
-using Avalia.Urdal.API.Services.CoBuilder.CoBuilderToken;
-using Avalia.Urdal.API.Services.UserAccess;
-using Avalia.Urdal.API.Services.Hours;
-using Avalia.Urdal.API.Services.Customers;
-using Avalia.Urdal.API.Services.NotificationServices;
-using Avalia.Urdal.API.Services.DashbaordCalender;
-using Avalia.Urdal.API.Services.Charts;
-using Avalia.Urdal.API.Services.Interfaces;
-using Avalia.Urdal.API.Services;
+﻿using Microsoft.Extensions.DependencyInjection;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DAL.Interfaces;
 using ProcessDrive.Libs.PDOData;
@@ -29,8 +15,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             //Admin DB entities
             services.AddScoped<IAdminDBRepository<Tenant>, AdminDBRepository<Tenant>>();
             services.AddScoped<IAdminDBRepository<SystemUser>, AdminDBRepository<SystemUser>>();
+            services.AddScoped<IAdminDBRepository<Translation>, AdminDBRepository<Translation>>();
 
-
+            //Tenant DB entities
             services.AddScoped<IDBProcedureRepository, DBProcedureRepository>();
 
             services.AddScoped<IDBRepository<SharePointSetting>, DBRepository<SharePointSetting>>();
