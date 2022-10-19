@@ -99,7 +99,7 @@ namespace Avalia.Urdal.API.Models
         public decimal Total_Uninvoiced_Cost { get; set; }
         public decimal Total_Cost { get; set; }
         public decimal Total_Db { get; set; }
-        public List<ProductView> Products { get; set; }
+        //public List<ProductView> Products { get; set; }
 
         public int? CreatedBy { get; set; }
         public string CreatedByName { get; set; }

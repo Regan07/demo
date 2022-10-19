@@ -96,7 +96,7 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@order", paginationRequest.descending);
 
             PaginationResponse<ContactPaginationModel> contactPaginationResult = new PaginationResponse<ContactPaginationModel>();
-            contactPaginationResult.items = dBProcedureRepository.PaginateContacts(parameters);
+            contactPaginationResult.items = await dBProcedureRepository.PaginateContacts(parameters);
             contactPaginationResult.total = contactPaginationResult.items != null && contactPaginationResult.items.Count() > 0 ? (int)contactPaginationResult.items.FirstOrDefault().Total : 0;
             return contactPaginationResult;
         }

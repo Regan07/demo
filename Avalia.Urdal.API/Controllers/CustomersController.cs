@@ -245,7 +245,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("paginate_filter")]
-        public ActionResult<PaginationResponse<CustomerPaginationModel>> PaginateAndFilter(
+        public async Task<ActionResult<PaginationResponse<CustomerPaginationModel>>> PaginateAndFilter(
          [FromServices] IDBProcedureRepository dBProcedureRepository,
          CustomerPaginationRequest paginationRequest)
         {
@@ -283,7 +283,7 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@contacttype", paginationRequest.ContactType);
             parameters.Add("@status", paginationRequest.Status);
 
-            customerPaginationResult.items = dBProcedureRepository.PaginateCustomers(parameters);
+            customerPaginationResult.items = await dBProcedureRepository.PaginateCustomers(parameters);
             customerPaginationResult.total = customerPaginationResult.items != null && customerPaginationResult.items.Count() > 0 ? (int)customerPaginationResult.items.FirstOrDefault().Total : 0;
             return customerPaginationResult;
         }
