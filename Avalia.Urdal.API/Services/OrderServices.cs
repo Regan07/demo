@@ -161,14 +161,12 @@ namespace Avalia.Urdal.API.Services
                         reportItem.Customer_Name = customerObj.Name;
                     }
 
-                    
-
                     // reportItem.Products = new List<ProductView>();
-
+                    var currentOrders = allOrders.Where(x => x.Project_Id != null && x.Project_Id == project.Id);
                     
-                    foreach (var order in allOrders)
+                    foreach (var order in currentOrders)
                     {
-                        var orderCalculation = calculateReportForOrder(reportItem, order, orderOverviewItems, getAllHours, getHourCostFromEmployee, allUsers, workTypes, allSupplierInvoices, allInvoices);
+                        var orderCalculation = calculateReportForOrder(new OrderReportResult(), order, orderOverviewItems, getAllHours, getHourCostFromEmployee, allUsers, workTypes, allSupplierInvoices, allInvoices);
                         reportItem.TotalHours = reportItem.TotalHours + orderCalculation.TotalHours;
                         reportItem.HoursCost = reportItem.HoursCost + orderCalculation.HoursCost;
                         reportItem.MaterialCost = reportItem.MaterialCost + orderCalculation.MaterialCost;
@@ -450,7 +448,7 @@ namespace Avalia.Urdal.API.Services
                 int row = 0;
                 row++;
                 worksheet.Cells[$"A{row}"].Value = "Nummer";
-                worksheet.Cells[$"B{row}"].Value = "Navn";
+                worksheet.Cells[$"B{row}"].Value = "Kunde";
                 worksheet.Cells[$"C{row}"].Value = "Startdato";
                 worksheet.Cells[$"D{row}"].Value = "Sluttdato";
                 worksheet.Cells[$"E{row}"].Value = "Status";
