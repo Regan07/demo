@@ -2067,6 +2067,7 @@ namespace Avalia.Urdal.API.Controllers
 
         private string GeneratePdfReport(string content, bool isLandscape)
         {
+            isLandscape = true;
             string tempDir = CommonHelper.GetTempFolderPath();
             string filePath = tempDir + "Rapport_Ordre_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm") + ".pdf";
 
