@@ -35,7 +35,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<OrderOverview> _orderOverviewRepository;
         private readonly IDBRepository<SystemConfiguration> _systemConfigRepository;
         private readonly IDBRepository<Project> _projectsRepository;
-
+        private readonly IDBRepository<TripletexSupplierInvoice> _tripletexSupplierInvoicesRepository;
 
         public OrderServices(IDBRepository<Order> ordersRepository,
             IDBRepository<OrderCategory> orderCategoriesRepository,
@@ -53,7 +53,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Customer> customersRepository,
             IDBRepository<OrderOverview> orderOverviewRepository,
             IDBRepository<SystemConfiguration> systemConfigRepository,
-            IDBRepository<Project> projectsRepository)
+            IDBRepository<Project> projectsRepository,
+            IDBRepository<TripletexSupplierInvoice> tripletexSupplierInvoicesRepository)
         {
             _usersRepository = usersRepository;
             _orderCategoriesRepository = orderCategoriesRepository;
@@ -72,6 +73,7 @@ namespace Avalia.Urdal.API.Services
             _orderOverviewRepository = orderOverviewRepository;
             _systemConfigRepository = systemConfigRepository;
             _projectsRepository = projectsRepository;
+            _tripletexSupplierInvoicesRepository = tripletexSupplierInvoicesRepository;
         }
 
         public async Task<List<OrderReportResult>> GetProjectReportResult(OrderReportRequestModel request)
@@ -146,6 +148,7 @@ namespace Avalia.Urdal.API.Services
             var allUsers = await _usersRepository.GetAll();
             var systemConfig = await _systemConfigRepository.GetSingle(x => x.Id > 0);
             bool getHourCostFromEmployee = systemConfig != null ? systemConfig.Get_Hour_Cost_From_Employee : false;
+            var allSupplierInvoices = await _tripletexSupplierInvoicesRepository.GetAll();
 
             if (request != null)
             {
@@ -345,8 +348,22 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
 
+                    //calcualte from supplier invoice
+                    decimal sumOfSupplierInvoices = 0;
+                    var supplierInvoices = allSupplierInvoices.Where(x => x.OrderId == order.Id);
+                    if (supplierInvoices != null && supplierInvoices.Count() > 0)
+                    {
+                        var supplierInvoiceIds = supplierInvoices.Select(x => x.SupplierInvoiceId).ToList();
+                        sumOfSupplierInvoices = orderOverviewItems.Where(x => x.Supplier_InvoiceId != null && x.Supplier_InvoiceId != 0 && supplierInvoiceIds.Contains((int)x.Supplier_InvoiceId) && x.Cost != null).Sum(x => (decimal)x.Cost);
+                    }
 
-                    reportItem.Total_Cost = materialCost + reportItem.HoursCost;
+                    decimal orderBalanceCost = (decimal)(order.BalanceCost ?? 0);
+
+                    reportItem.Total_Cost = materialCost + reportItem.HoursCost + orderBalanceCost;
+
+                    var actualCostFromSupplierInvoiceAndHours = sumOfSupplierInvoices + (decimal)reportItem.HoursCost;
+                    actualCostFromSupplierInvoiceAndHours = actualCostFromSupplierInvoiceAndHours + orderBalanceCost;
+                    reportItem.TotalCostOnlySupplierInvoiceAndHours = actualCostFromSupplierInvoiceAndHours;
 
                     //total invoiced
                     var invoices = allInvoices.Where(x => x.Order_Id == order.Id && x.Status == Constants.INVOICE_STATUS_COMPLETED);

@@ -98,6 +98,7 @@ namespace Avalia.Urdal.API.Models
         public decimal Invoiced_Incl_Vat { get; set; }
         public decimal Total_Uninvoiced_Cost { get; set; }
         public decimal Total_Cost { get; set; }
+        public decimal TotalCostOnlySupplierInvoiceAndHours { get; set; }
         public decimal Total_Db { get; set; }
         //public List<ProductView> Products { get; set; }
 

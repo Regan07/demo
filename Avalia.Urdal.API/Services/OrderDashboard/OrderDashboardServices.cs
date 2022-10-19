@@ -175,17 +175,30 @@ namespace Avalia.Urdal.API.Services
 
                 bool getHourCostFromEmployee = systemConfig != null ? systemConfig.Get_Hour_Cost_From_Employee : false;
                 double hoursCost = 0;
+
                 foreach (var order in ordersList)
                 {
+
+                    List<int> overviewHoursIds = new List<int>();
+                    var getOverviewOrderHours = orderOverviews.Where(x => x.Order_Id == order.Id && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_HOUR).ToList();
+                    if (getOverviewOrderHours != null)
+                    {
+                        foreach (var hour in getOverviewOrderHours)
+                        {
+                            overviewHoursIds.Add(hour.Entry_Id);
+                            hoursCost = hoursCost + (float)(hour.Cost ?? 0);
+                        }
+                    }
+
                     float orderHourCostPrice = 0;
                     if (order.IsHourlyBased == true)
                     {
                         orderHourCostPrice = order.HourCostPrice != null ? (float)order.HourCostPrice : 0;
-                        hoursCost = hours.Where(x => x.Order_Id != null && x.Order_Id == order.Id && x.Amount != null && x.Amount != 0).Sum(x => (float)x.Amount * orderHourCostPrice);
+                        hoursCost = hours.Where(x => !overviewHoursIds.Contains(x.Id) && x.Order_Id != null && x.Order_Id == order.Id && x.Amount != null && x.Amount != 0).Sum(x => (float)x.Amount * orderHourCostPrice);
                     }
                     else
                     {
-                        var currentOrderHours = hours.Where(x => x.Order_Id != null && x.Order_Id == order.Id && x.Amount != null && x.Amount != 0);
+                        var currentOrderHours = hours.Where(x => !overviewHoursIds.Contains(x.Id) && x.Order_Id != null && x.Order_Id == order.Id && x.Amount != null && x.Amount != 0);
                         foreach (var hour in currentOrderHours)
                         {
                             if (getHourCostFromEmployee)

@@ -2065,8 +2065,6 @@ namespace Avalia.Urdal.API.Controllers
             return content;
         }
 
-        
-
         private string GenerateExcel(List<OrderReportResult> records)
         {
             string tempDir = CommonHelper.GetTempFolderPath();
@@ -2089,8 +2087,9 @@ namespace Avalia.Urdal.API.Controllers
                 worksheet.Cells[$"J{row}"].Value = "Faktura ink. MVA";
                 worksheet.Cells[$"K{row}"].Value = "Total ufakturert kostnad";
                 worksheet.Cells[$"L{row}"].Value = "Total kostnad";
-                worksheet.Cells[$"M{row}"].Value = "Total DB";
-                worksheet.Cells[$"N{row}"].Value = "Laget av";
+                worksheet.Cells[$"M{row}"].Value = "Faktisk kost (bare lev. faktura og timer)";
+                worksheet.Cells[$"N{row}"].Value = "Total DB";
+                worksheet.Cells[$"O{row}"].Value = "Laget av";
 
                 foreach (var item in records)
                 {
@@ -2172,7 +2171,7 @@ namespace Avalia.Urdal.API.Controllers
 
                     }
                     {
-                        var value = Math.Round(item.Total_Db, 2);
+                        var value = Math.Round(item.TotalCostOnlySupplierInvoiceAndHours, 2);
                         if (value != 0)
                         {
                             worksheet.Cells[$"M{row}"].Value = value;
@@ -2181,10 +2180,20 @@ namespace Avalia.Urdal.API.Controllers
                         }
 
                     }
-                    worksheet.Cells[$"N{row}"].Value = item.CreatedByInitial;
-                    worksheet.Cells[$"N{row}"].AutoFitColumns();
+                    {
+                        var value = Math.Round(item.Total_Db, 2);
+                        if (value != 0)
+                        {
+                            worksheet.Cells[$"N{row}"].Value = value;
+                            worksheet.Cells[$"N{row}"].AutoFitColumns();
+                            worksheet.Cells[$"N{row}"].Style.Numberformat.Format = "# ###.00";
+                        }
 
-                    var orderCell = worksheet.Cells[$"A{row}:M{row}"];
+                    }
+                    worksheet.Cells[$"O{row}"].Value = item.CreatedByInitial;
+                    worksheet.Cells[$"O{row}"].AutoFitColumns();
+
+                    var orderCell = worksheet.Cells[$"A{row}:O{row}"];
                     Color colFromHex = ColorTranslator.FromHtml("#ffbac0");
                     orderCell.Style.Fill.PatternType = ExcelFillStyle.Solid;
                     orderCell.Style.Fill.BackgroundColor.SetColor(colFromHex);
