@@ -98,13 +98,19 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("update_as_imported/{id}/{order_id}")]
-        public async Task<ActionResult<bool>> UpdateSupplierInvoiceAsImported(int id, int order_id)
+        public async Task<ActionResult<bool>> UpdateSupplierInvoiceAsImported(int id, int order_id,
+            [FromServices] IDBRepository<Order> orderRepository)
         {
             var supplierInvoiceObj = await _commonManipulations.GetById(id);
             if (supplierInvoiceObj != null)
             {
                 supplierInvoiceObj.IsImported = true;
-                supplierInvoiceObj.OrderId = order_id;
+                if (order_id != 0)
+                {
+                    var orderObj = await orderRepository.GetSingle(x => x.Id == order_id);
+                    if (orderObj != null && orderObj.Project_Id != null && orderObj.Project_Id != 0) supplierInvoiceObj.ProjectId = orderObj.Project_Id;
+                    supplierInvoiceObj.OrderId = order_id;
+                }
                 await _commonManipulations.Update(supplierInvoiceObj);
             }
             return true;

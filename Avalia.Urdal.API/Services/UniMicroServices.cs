@@ -342,8 +342,8 @@ namespace Avalia.Urdal.API.Services
                         uniMicroCustomer.Info.InvoiceAddress = uniMicroAddressObj;
 
                         // CommonHelper.Clone<UniMicroAddressWithGuid>(uniMicroAddressObj);
-                        /*uniMicroCustomer.Info.InvoiceAddress = CommonHelper.Clone<UniMicroAddressWithGuid>(uniMicroAddressObj);
-                        uniMicroCustomer.Info.InvoiceAddress._createguid = Guid.NewGuid().ToString();*/
+                        uniMicroCustomer.Info.InvoiceAddress = CommonHelper.Clone<UniMicroAddressWithGuid>(uniMicroAddressObj);
+                        uniMicroCustomer.Info.InvoiceAddress._createguid = Guid.NewGuid().ToString();
 
                         uniMicroCustomer.Info.InvoiceAddress._createguid = Guid.NewGuid().ToString();
                         uniMicroCustomer.Info.InvoiceAddressID = 0;
@@ -881,6 +881,7 @@ namespace Avalia.Urdal.API.Services
             try
             {
                 var _uniMicroConfiguration = await getUniMicroConfiguration();
+                if (string.IsNullOrEmpty(_uniMicroConfiguration.AccessToken)) throw new Exception("Accesstoken missing in uni configuration");
                 var accessTokenResult = await GetAccessTokenFromRefreshToken(_uniMicroConfiguration);
                 string accessToken = accessTokenResult.AccessToken;
                 var jwtSecurityToken = new JwtSecurityToken(accessToken);

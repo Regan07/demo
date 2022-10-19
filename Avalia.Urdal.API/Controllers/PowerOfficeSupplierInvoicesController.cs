@@ -34,31 +34,6 @@ namespace Avalia.Urdal.API.Controllers
             _commonManipulations = commonManipulations;
         }
 
-        [HttpGet]
-        [Route("update_as_imported/{id}")]
-        public async Task<ActionResult<bool>> UpdateSupplierInvoiceAsImported(int id)
-        {
-            var supplierInvoiceObj = await _commonManipulations.GetById(id);
-            if (supplierInvoiceObj != null)
-            {
-                supplierInvoiceObj.IsImported = true;
-                await _commonManipulations.Update(supplierInvoiceObj);
-            }
-            return true;
-        }
-
-        [HttpGet]
-        [Route("update_as_deleted/{id}")]
-        public async Task<ActionResult<bool>> UpdateSupplierInvoiceAsDeleted(int id)
-        {
-            var supplierInvoiceObj = await _commonManipulations.GetById(id);
-            if (supplierInvoiceObj != null)
-            {
-                supplierInvoiceObj.IsDeleted = true;
-                await _commonManipulations.Update(supplierInvoiceObj);
-            }
-            return true;
-        }
 
         [HttpGet]
         [Route("get_project_supplier_invoices/{orderid}")]
@@ -140,21 +115,6 @@ namespace Avalia.Urdal.API.Controllers
             invoicePreviewModal.Domain = domain;
             invoicePreviewModal.FileName = !string.IsNullOrEmpty(outputfile) ? Path.GetFileName(filePath) : string.Empty;
             return invoicePreviewModal;
-        }
-
-        [HttpDelete]
-        [Route("delete_supplier_invoice_preview/{filename}")]
-        public ActionResult<bool> DeleteInvoicePreview(string filename,
-            [FromServices] IAuthServices authServices)
-        {
-            var filePath = _hostingEnvironment.WebRootPath + "/SupplierInvoicePreview/" + authServices.GetDomain() + "/";
-            if (!Directory.Exists(filePath)) return true;
-            filePath = filePath + filename;
-            if (System.IO.File.Exists(filePath))
-            {
-                System.IO.File.Delete(filePath);
-            }
-            return true;
         }
 
     }

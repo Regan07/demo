@@ -1251,7 +1251,7 @@ namespace Avalia.Urdal.API.Services
                         if (item.Id == 0 && item.ProductId != 0)
                         {
                             item.OrderId = order.Id;
-                            var newObj = AddOrUpdateOrderItem(order, item);
+                            var newObj = await AddOrUpdateOrderItem(order, item);
                             item.Id = newObj.Id;
                         }
                     }
@@ -1616,7 +1616,11 @@ namespace Avalia.Urdal.API.Services
             List<WarehouseOrderItem> result = new List<WarehouseOrderItem>();
             orderItem.OrderId = order.Id;
             var newObj = await _orderItemsManipulations.Add(orderItem);
-            var getMaterialIds = JsonConvert.DeserializeObject<List<int>>(orderItem.CustmerOrderMaterialId);
+            var getMaterialIds = new List<int>();
+            if (!string.IsNullOrEmpty(orderItem.CustmerOrderMaterialId))
+            {
+                getMaterialIds = JsonConvert.DeserializeObject<List<int>>(orderItem.CustmerOrderMaterialId);
+            }
             if (orderItem.CustmerOrderMaterialId == null || getMaterialIds.Count <= 0) // add this for purchase order logic
             {
                 if (order.Type == Constants.ORDER_TYPE_ADJUSTMENT || order.Type == Constants.ORDER_TYPE_RETURN || order.Type == Constants.ORDER_TYPE_TRANSFER)
@@ -1633,6 +1637,7 @@ namespace Avalia.Urdal.API.Services
                     }
                 }
             }
+
             return newObj;
         }
 
