@@ -1830,7 +1830,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<string>> GenerateXlsxReport(OrderReportRequestModel filter)
         {
             var results = await _orderServices.GetReportResult(filter);
-            return Path.GetFileName(GenerateExcel(results));
+            return Path.GetFileName(_orderServices.GenerateReportExcel("Rapport_Ordreoversikt_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx", results));
         }
 
         [HttpPost]
@@ -1851,7 +1851,7 @@ namespace Avalia.Urdal.API.Controllers
             else if (shareReportModel.FileSendType == 2)//only xlsx
             {
                 var results = await _orderServices.GetReportResult(shareReportModel);
-                string xlsxFile = GenerateExcel(results);
+                string xlsxFile = _orderServices.GenerateReportExcel("Rapport_Ordreoversikt_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx", results);
                 AttachmentModel attachment = new AttachmentModel();
                 attachment.OriginalFileName = Path.GetFileName(xlsxFile);
                 attachment.PhysicalPath = xlsxFile;
@@ -1865,7 +1865,7 @@ namespace Avalia.Urdal.API.Controllers
                 attachment.PhysicalPath = pdfFile;
                 attachments.Add(attachment);
                 var results = await _orderServices.GetReportResult(shareReportModel);
-                string xlsxFile = GenerateExcel(results);
+                string xlsxFile = _orderServices.GenerateReportExcel("Rapport_Ordreoversikt_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx", results);
                 AttachmentModel attachment2 = new AttachmentModel();
                 attachment2.OriginalFileName = Path.GetFileName(xlsxFile);
                 attachment2.PhysicalPath = xlsxFile;
@@ -2063,171 +2063,6 @@ namespace Avalia.Urdal.API.Controllers
                 content = content.Replace("{" + item.Key + "}", replaceContent);
             }
             return content;
-        }
-
-        private string GenerateExcel(List<OrderReportResult> records)
-        {
-            string tempDir = CommonHelper.GetTempFolderPath();
-            string filePath = tempDir + "Rapport_Ordreoversikt_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
-            FileInfo file = new FileInfo(filePath);
-            using (ExcelPackage package = new ExcelPackage(file))
-            {
-                ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("Rapport");
-                int row = 0;
-                row++;
-                worksheet.Cells[$"A{row}"].Value = "Nummer";
-                worksheet.Cells[$"B{row}"].Value = "Navn";
-                worksheet.Cells[$"C{row}"].Value = "Startdato";
-                worksheet.Cells[$"D{row}"].Value = "Sluttdato";
-                worksheet.Cells[$"E{row}"].Value = "Status";
-                worksheet.Cells[$"F{row}"].Value = "Timer logget";
-                worksheet.Cells[$"G{row}"].Value = "Timekostnad";
-                worksheet.Cells[$"H{row}"].Value = "Materialkostnad";
-                worksheet.Cells[$"I{row}"].Value = "Faktura eks. MVA";
-                worksheet.Cells[$"J{row}"].Value = "Faktura ink. MVA";
-                worksheet.Cells[$"K{row}"].Value = "Total ufakturert kostnad";
-                worksheet.Cells[$"L{row}"].Value = "Total kostnad";
-                worksheet.Cells[$"M{row}"].Value = "Faktisk kost (bare lev. faktura og timer)";
-                worksheet.Cells[$"N{row}"].Value = "Total DB";
-                worksheet.Cells[$"O{row}"].Value = "Laget av";
-
-                foreach (var item in records)
-                {
-                    row++;
-                    worksheet.Cells[$"A{row}"].Value = item.Number;
-                    worksheet.Cells[$"A{row}"].AutoFitColumns();
-                    worksheet.Cells[$"B{row}"].Value = item.Customer_Name;
-                    worksheet.Cells[$"B{row}"].AutoFitColumns();
-                    worksheet.Cells[$"C{row}"].Value = item.StartDate != null ? Convert.ToDateTime(item.StartDate).ToString("dd.MM.yyyy") : string.Empty;
-                    worksheet.Cells[$"C{row}"].AutoFitColumns();
-                    worksheet.Cells[$"D{row}"].Value = item.EndDate != null ? Convert.ToDateTime(item.EndDate).ToString("dd.MM.yyyy") : string.Empty;
-                    worksheet.Cells[$"D{row}"].AutoFitColumns();
-                    worksheet.Cells[$"E{row}"].Value = CommonHelper.GetOrderStatus(item.Status ?? 0);
-                    worksheet.Cells[$"E{row}"].AutoFitColumns();
-                    {
-                        var value = Math.Round(item.TotalHours, 2);
-                        if (value != 0)
-                        {
-                            worksheet.Cells[$"F{row}"].Value = value;
-                            worksheet.Cells[$"F{row}"].AutoFitColumns();
-                            worksheet.Cells[$"F{row}"].Style.Numberformat.Format = "# ###.00";
-                        }
-
-                    }
-                    {
-                        var value = Math.Round(item.HoursCost, 2);
-                        if (value != 0)
-                        {
-                            worksheet.Cells[$"G{row}"].Value = value;
-                            worksheet.Cells[$"G{row}"].AutoFitColumns();
-                            worksheet.Cells[$"G{row}"].Style.Numberformat.Format = "# ###.00";
-                        }
-                    }
-                    {
-                        var value = Math.Round(item.MaterialCost, 2);
-                        if (value != 0)
-                        {
-                            worksheet.Cells[$"H{row}"].Value = value;
-                            worksheet.Cells[$"H{row}"].AutoFitColumns();
-                            worksheet.Cells[$"H{row}"].Style.Numberformat.Format = "# ###.00";
-                        }
-                    }
-                    {
-                        var value = Math.Round(item.Invoiced_Excl_Vat, 2);
-                        if (value != 0)
-                        {
-                            worksheet.Cells[$"I{row}"].Value = value;
-                            worksheet.Cells[$"I{row}"].AutoFitColumns();
-                            worksheet.Cells[$"I{row}"].Style.Numberformat.Format = "# ###.00";
-                        }
-
-                    }
-                    {
-                        var value = Math.Round(item.Invoiced_Incl_Vat, 2);
-                        if (value != 0)
-                        {
-                            worksheet.Cells[$"J{row}"].Value = value;
-                            worksheet.Cells[$"J{row}"].AutoFitColumns();
-                            worksheet.Cells[$"J{row}"].Style.Numberformat.Format = "# ###.00";
-                        }
-                    }
-                    {
-                        var value = Math.Round(item.Total_Uninvoiced_Cost, 2);
-                        if (value != 0)
-                        {
-                            worksheet.Cells[$"K{row}"].Value = value;
-                            worksheet.Cells[$"K{row}"].AutoFitColumns();
-                            worksheet.Cells[$"K{row}"].Style.Numberformat.Format = "# ###.00";
-                        }
-                    }
-                    {
-                        var value = Math.Round(item.Total_Cost, 2);
-                        if (value != 0)
-                        {
-                            worksheet.Cells[$"L{row}"].Value = value;
-                            worksheet.Cells[$"L{row}"].AutoFitColumns();
-                            worksheet.Cells[$"L{row}"].Style.Numberformat.Format = "# ###.00";
-                        }
-
-                    }
-                    {
-                        var value = Math.Round(item.TotalCostOnlySupplierInvoiceAndHours, 2);
-                        if (value != 0)
-                        {
-                            worksheet.Cells[$"M{row}"].Value = value;
-                            worksheet.Cells[$"M{row}"].AutoFitColumns();
-                            worksheet.Cells[$"M{row}"].Style.Numberformat.Format = "# ###.00";
-                        }
-
-                    }
-                    {
-                        var value = Math.Round(item.Total_Db, 2);
-                        if (value != 0)
-                        {
-                            worksheet.Cells[$"N{row}"].Value = value;
-                            worksheet.Cells[$"N{row}"].AutoFitColumns();
-                            worksheet.Cells[$"N{row}"].Style.Numberformat.Format = "# ###.00";
-                        }
-
-                    }
-                    worksheet.Cells[$"O{row}"].Value = item.CreatedByInitial;
-                    worksheet.Cells[$"O{row}"].AutoFitColumns();
-
-                    var orderCell = worksheet.Cells[$"A{row}:O{row}"];
-                    Color colFromHex = ColorTranslator.FromHtml("#ffbac0");
-                    orderCell.Style.Fill.PatternType = ExcelFillStyle.Solid;
-                    orderCell.Style.Fill.BackgroundColor.SetColor(colFromHex);
-
-                    /*row++;
-                    var productCell = worksheet.Cells[$"A{row}:B{row}"];
-                    productCell.Merge = true;
-                    worksheet.Cells[$"A{row}"].Value = "Product";
-                    var qtyCell = worksheet.Cells[$"C{row}:D{row}"];
-                    qtyCell.Merge = true;
-                    worksheet.Cells[$"C{row}"].Value = "Qty";
-                    var dateCell = worksheet.Cells[$"E{row}:F{row}"];
-                    dateCell.Merge = true;
-                    worksheet.Cells[$"E{row}"].Value = "Date Used";
-                    foreach (var product in item.Products)
-                    {
-                        row++;
-                        var productValue = worksheet.Cells[$"A{row}:B{row}"];
-                        productValue.Merge = true;
-                        worksheet.Cells[$"A{row}"].Value = product.Name;
-                        worksheet.Cells[$"A{row}"].AutoFitColumns();
-                        var qtyValue = worksheet.Cells[$"C{row}:D{row}"];
-                        qtyValue.Merge = true;
-                        worksheet.Cells[$"C{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(Math.Round(product.Qty, 2));
-                        worksheet.Cells[$"C{row}"].AutoFitColumns();
-                        var dateValue = worksheet.Cells[$"E{row}:F{row}"];
-                        dateValue.Merge = true;
-                        worksheet.Cells[$"E{row}"].Value = product.Used != null ? Convert.ToDateTime(product.Used).ToString("dd.MM.yyyy") : string.Empty;
-                        worksheet.Cells[$"E{row}"].AutoFitColumns();
-                    }*/
-                }
-                package.Save();
-            }
-            return filePath;
         }
 
         private string GeneratePdfReport(string content, bool isLandscape)

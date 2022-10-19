@@ -20,6 +20,8 @@ using Microsoft.AspNetCore.Mvc;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
 using static Avalia.Urdal.API.Models.PaginationWrapper;
+using Shark.PdfConvert;
+using Microsoft.Extensions.Configuration;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -33,8 +35,10 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IErrorTrackerService _errorTrackerService;
         private readonly IModuleFolderServices _sharePointFolderServices;
         private readonly ISyncForIntegrations _syncForIntegrations;
+        private readonly IOrderServices _orderServices;
+        private readonly IConfiguration _configuration;
 
-        IAuthServices _authServices;
+        private readonly IAuthServices _authServices;
         private readonly IDBRepository<User> _usersRepository;
         private int userId = 0;
         public ProjectsController(IDBRepository<Project> project
@@ -42,7 +46,9 @@ namespace Avalia.Urdal.API.Controllers
             IAuthServices authServices, IErrorTrackerService errorTrackerService
             , IModuleFolderServices sharePointFolderServices,
             ISyncForIntegrations syncForIntegrations
-            , IDBRepository<User> usersRepository
+            , IDBRepository<User> usersRepository,
+            IOrderServices orderServices,
+            IConfiguration configuration
             )
         {
             _dBRepository = project;
@@ -51,7 +57,9 @@ namespace Avalia.Urdal.API.Controllers
             _sharePointFolderServices = sharePointFolderServices;
             _usersRepository = usersRepository;
             _syncForIntegrations = syncForIntegrations;
+            _orderServices = orderServices;
             userId = _authServices.GetUserId();
+            _configuration = configuration;
         }
 
         [HttpGet]
@@ -362,6 +370,87 @@ namespace Avalia.Urdal.API.Controllers
             DynamicParameters parameters = new DynamicParameters();
             parameters.Add("@user_id", user_id);
             return await dBProcedureRepository.GetMyProjectsWithGlobalState(parameters);
+        }
+
+        [HttpPost]
+        [Route("generate_report")]
+        public async Task<IEnumerable<OrderReportResult>> GetReports(OrderReportRequestModel request)
+        {
+            return await _orderServices.GetProjectReportResult(request);
+        }
+
+        [HttpPost]
+        [Route("generate_xlsx")]
+        public async Task<ActionResult<string>> GenerateXlsxReport(OrderReportRequestModel filter)
+        {
+            var results = await _orderServices.GetProjectReportResult(filter);
+            return Path.GetFileName(_orderServices.GenerateReportExcel("Rapport_Prosjektoversikt_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx", results));
+        }
+
+        [HttpPost]
+        [Route("share")]
+        public async Task<ActionResult<bool>> ShareReport(
+            [FromServices] ISmtpMailboxServices smtpMailboxServices,
+            ShareOrderReportModel shareReportModel)
+        {
+            List<AttachmentModel> attachments = new List<AttachmentModel>();
+            if (shareReportModel.FileSendType == 1)//pdf only
+            {
+                string pdfFile = GeneratePdfReport(shareReportModel.Content, shareReportModel.IsLandscape);
+                AttachmentModel attachment = new AttachmentModel();
+                attachment.OriginalFileName = Path.GetFileName(pdfFile);
+                attachment.PhysicalPath = pdfFile;
+                attachments.Add(attachment);
+            }
+            else if (shareReportModel.FileSendType == 2)//only xlsx
+            {
+                var results = await _orderServices.GetProjectReportResult(shareReportModel);
+                string xlsxFile = _orderServices.GenerateReportExcel("Rapport_Prosjektoversikt_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx", results);
+                AttachmentModel attachment = new AttachmentModel();
+                attachment.OriginalFileName = Path.GetFileName(xlsxFile);
+                attachment.PhysicalPath = xlsxFile;
+                attachments.Add(attachment);
+            }
+            else if (shareReportModel.FileSendType == 3)//both
+            {
+                string pdfFile = GeneratePdfReport(shareReportModel.Content, shareReportModel.IsLandscape);
+                AttachmentModel attachment = new AttachmentModel();
+                attachment.OriginalFileName = Path.GetFileName(pdfFile);
+                attachment.PhysicalPath = pdfFile;
+                attachments.Add(attachment);
+                var results = await _orderServices.GetProjectReportResult(shareReportModel);
+                string xlsxFile = _orderServices.GenerateReportExcel("Rapport_Prosjektoversikt_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx", results);
+                AttachmentModel attachment2 = new AttachmentModel();
+                attachment2.OriginalFileName = Path.GetFileName(xlsxFile);
+                attachment2.PhysicalPath = xlsxFile;
+                attachments.Add(attachment2);
+            }
+            var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
+            MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, $"{_configuration["SystemName"]} Ordrerapport", string.Empty, attachments);
+            return true;
+        }
+
+        private string GeneratePdfReport(string content, bool isLandscape)
+        {
+            string tempDir = CommonHelper.GetTempFolderPath();
+            string filePath = tempDir + "Rapport_Prosjektoversikt_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm") + ".pdf";
+
+            string htmlContent = CommonHelper.Base64Decode(content);
+
+            var settings = new PdfConversionSettings
+            {
+                Title = $"{_configuration["SystemName"]} Rapport",
+                Content = htmlContent,
+                OutputPath = filePath,
+                PdfToolPath = _configuration["WkHtmlExePath"]
+            };
+            if (isLandscape)
+            {
+                settings.Orientation = PdfPageOrientation.Landscape;
+            }
+            PdfConvert.Convert(settings);
+
+            return filePath;
         }
     }
 }

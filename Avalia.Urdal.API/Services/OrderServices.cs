@@ -8,8 +8,10 @@ using Avalia.Urdal.DTO;
 using Dapper;
 using Newtonsoft.Json;
 using OfficeOpenXml;
+using OfficeOpenXml.Style;
 using System;
 using System.Collections.Generic;
+using System.Drawing;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
@@ -82,8 +84,6 @@ namespace Avalia.Urdal.API.Services
 
             var allProjects = await _projectsRepository.GetAll();
 
-            
-
             if (request != null)
             {
                 if (request.Project_Id != null && request.Project_Id != 0)
@@ -117,19 +117,72 @@ namespace Avalia.Urdal.API.Services
             }
             if(allProjects != null && allProjects.Count() > 0)
             {
+                var getAllHours = await _hoursRepository.GetAll();
+                var workTypes = await _workTypesRepository.GetAll();
+                var allInvoices = await _invoicesRepository.GetAll();
+                // var allInvoiceItems = await _invoiceItemsRepository.GetAll();
+                var allCustomers = await _customersRepository.GetAll();
+                var orderOverviewItems = await _orderOverviewRepository.GetAll();
+                var allUsers = await _usersRepository.GetAll();
+                var systemConfig = await _systemConfigRepository.GetSingle(x => x.Id > 0);
+                bool getHourCostFromEmployee = systemConfig != null ? systemConfig.Get_Hour_Cost_From_Employee : false;
+                var allSupplierInvoices = await _tripletexSupplierInvoicesRepository.GetAll();
+
                 var projectIds = allProjects.Select(x => x.Id).ToList();
                 var allOrders = await _ordersRepository.GetMultiple(x => x.Project_Id != null && projectIds.Contains((int)x.Project_Id));
 
+                foreach (var project in allProjects)
+                {
+                    OrderReportResult reportItem = new OrderReportResult();
+                    reportItem.Id = project.Id;
+
+                    reportItem.CreatedBy = project.Created_By;
+                    var createdByObj = allUsers.FirstOrDefault(x => x.Id == reportItem.CreatedBy);
+                    if (createdByObj != null)
+                    {
+                        reportItem.CreatedByName = createdByObj.Name;
+                        reportItem.CreatedByInitial = createdByObj.Initial;
+                    }
+
+                    reportItem.Name = project.Name;
+                    reportItem.Number = project.Number.ToString();
+                    reportItem.StartDate = project.StartDate;
+                    reportItem.EndDate = project.EndDate;
+
+                    reportItem.Status = project.Status ?? 0;
+                    reportItem.Responsible_Id = project.Responsible_Id;
+                    reportItem.SharePoint_Id = project.SharePoint_Id;
+                    reportItem.ProjectLead_Id = project.ProjectLead_Id;
+                    //reportItem.Participant = project.Participant;
+
+                    var customerObj = allCustomers.FirstOrDefault(x => x.Id == project.Customer_Id);
+                    if (customerObj != null)
+                    {
+                        reportItem.Customer_Name = customerObj.Name;
+                    }
+
+                    
+
+                    // reportItem.Products = new List<ProductView>();
+
+                    
+                    foreach (var order in allOrders)
+                    {
+                        var orderCalculation = calculateReportForOrder(reportItem, order, orderOverviewItems, getAllHours, getHourCostFromEmployee, allUsers, workTypes, allSupplierInvoices, allInvoices);
+                        reportItem.TotalHours = reportItem.TotalHours + orderCalculation.TotalHours;
+                        reportItem.HoursCost = reportItem.HoursCost + orderCalculation.HoursCost;
+                        reportItem.MaterialCost = reportItem.MaterialCost + orderCalculation.MaterialCost;
+                        reportItem.Invoiced_Excl_Vat = reportItem.Invoiced_Excl_Vat + orderCalculation.Invoiced_Excl_Vat;
+                        reportItem.Invoiced_Incl_Vat = reportItem.Invoiced_Incl_Vat + orderCalculation.Invoiced_Incl_Vat;
+                        reportItem.Total_Uninvoiced_Cost = reportItem.Total_Uninvoiced_Cost + orderCalculation.Total_Uninvoiced_Cost;
+                        reportItem.Total_Cost = reportItem.Total_Cost + orderCalculation.Total_Cost;
+                        reportItem.TotalCostOnlySupplierInvoiceAndHours = reportItem.TotalCostOnlySupplierInvoiceAndHours + orderCalculation.TotalCostOnlySupplierInvoiceAndHours;
+                        reportItem.Total_Db = reportItem.Total_Db + orderCalculation.Total_Db;
+                    }
+
+                    results.Add(reportItem);
+                }
             }
-            var getAllHours = await _hoursRepository.GetAll();
-            var workTypes = await _workTypesRepository.GetAll();
-            var allInvoices = await _invoicesRepository.GetAll();
-            // var allInvoiceItems = await _invoiceItemsRepository.GetAll();
-            var allCustomers = await _customersRepository.GetAll();
-            var orderOverviewItems = await _orderOverviewRepository.GetAll();
-            var allUsers = await _usersRepository.GetAll();
-            var systemConfig = await _systemConfigRepository.GetSingle(x => x.Id > 0);
-            bool getHourCostFromEmployee = systemConfig != null ? systemConfig.Get_Hour_Cost_From_Employee : false;
 
             return results;
         }
@@ -204,8 +257,6 @@ namespace Avalia.Urdal.API.Services
             {
                 foreach (var order in getAllOrders)
                 {
-                    decimal materialCost = 0;
-
                     OrderReportResult reportItem = new OrderReportResult();
                     reportItem.Id = order.Id;
 
@@ -234,149 +285,323 @@ namespace Avalia.Urdal.API.Services
                         reportItem.Customer_Name = customerObj.Name;
                     }
 
-                   // reportItem.Products = new List<ProductView>();
+                    reportItem = calculateReportForOrder(reportItem, order, orderOverviewItems, getAllHours, getHourCostFromEmployee, allUsers, workTypes, allSupplierInvoices, allInvoices);
 
+                    // reportItem.Products = new List<ProductView>();
 
-                    //get from orderoverview
-                    {
-                        var getOrderProducts = orderOverviewItems.Where(x => x.Order_Id == order.Id
-                        && x.Entry_Type != Constants.ORDER_OVERVIEW_ENTRY_TYPE_HOUR
-                        && x.Entry_Type != Constants.ORDER_OVERVIEW_ENTRY_TYPE_INVOICE).ToList();
-                        if (getOrderProducts != null)
-                        {
-
-                            foreach (var orderProduct in getOrderProducts)
-                            {
-                                //ProductView productView = new ProductView();
-
-                                //productView.Id = orderProduct.Product_Id ?? 0;
-                                //productView.Number = orderProduct.Number;
-                                //productView.Name = orderProduct.Description;
-                                //var qty = orderProduct.Qty ?? 0;
-                                //productView.Qty = (float)qty;
-                                //productView.Used = orderProduct.Created_On;
-                                //var prodPrice = orderProduct.Base_Price ?? 0;
-                                //productView.Price = (decimal)prodPrice;
-                                //var prodCost = orderProduct.Net_Price ?? 0;
-                                //productView.Cost = (decimal)prodCost;
-                                if (orderProduct.Parent_Row == null)
-                                {
-                                    materialCost = materialCost + (orderProduct.Cost ?? 0);
-                                }
-
-                               // reportItem.Products.Add(productView);
-
-                                decimal uninvoicedCost = 0;
-                                if (orderProduct.Invoice_Id == null && orderProduct.Invoice_Item_Id == null)
-                                {
-                                    uninvoicedCost = orderProduct.Cost ?? 0;
-                                }
-                                reportItem.Total_Uninvoiced_Cost = reportItem.Total_Uninvoiced_Cost + uninvoicedCost;
-                            }
-                        }
-                    }
-                    reportItem.MaterialCost = materialCost;
-                    // Get Total Hours Involved On An Order
-                    reportItem.TotalHours = 0;
-
-                    List<int> overviewHoursIds = new List<int>();
-                    var getOverviewOrderHours = orderOverviewItems.Where(x => x.Order_Id == order.Id && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_HOUR).ToList();
-                    if (getOverviewOrderHours != null)
-                    {
-                        foreach (var hour in getOverviewOrderHours)
-                        {
-                            overviewHoursIds.Add(hour.Entry_Id);
-
-                            var getHours = (decimal)hour.Qty;
-                            reportItem.TotalHours += getHours;
-
-                            reportItem.HoursCost += hour.Cost ?? 0;
-                            decimal uninvoicedCost = 0;
-                            if (hour.Invoice_Id == null && hour.Invoice_Item_Id == null)
-                            {
-                                uninvoicedCost = hour.Cost ?? 0;
-                            }
-                            reportItem.Total_Uninvoiced_Cost = reportItem.Total_Uninvoiced_Cost + uninvoicedCost;
-                        }
-                    }
-
-                    var getOrderHours = getAllHours.Where(x => x.Order_Id == order.Id && !overviewHoursIds.Contains(x.Id)).ToList();
-                    if (getOrderHours != null)
-                    {
-                        foreach (var hour in getOrderHours)
-                        {
-                            var getHours = (decimal)hour.Amount;
-                            reportItem.TotalHours += getHours;
-
-                            decimal workTypeCost = 0;
-                            if (order.IsHourlyBased == true)
-                            {
-                                workTypeCost = order.HourCostPrice != null ? (decimal)order.HourCostPrice : 0;
-                            }
-                            else
-                            {
-                                if (getHourCostFromEmployee)
-                                {
-                                    var hourUserObj = allUsers.FirstOrDefault(x => x.Id == hour.User_Id);
-                                    workTypeCost = hourUserObj != null && hourUserObj.Cost_Per_Hour != null ? (decimal)hourUserObj.Cost_Per_Hour : 0;
-                                }
-                                else
-                                {
-                                    if (hour.Work_Id != null)
-                                    {
-                                        var workTypeObj = workTypes.FirstOrDefault(x => x.Id == hour.Work_Id);
-                                        if (workTypeObj != null && workTypeObj.Price != null)
-                                        {
-                                            workTypeCost = (decimal)workTypeObj.Price;
-                                        }
-                                    }
-                                }
-                            }
-
-                            reportItem.HoursCost += getHours * workTypeCost;
-                            decimal uninvoicedCost = 0;
-                            decimal uninvoicedQty = 0;
-                            //var invoiceItemObj = allInvoiceItems.FirstOrDefault(x => x.Hour_Ref_Id == hour.Id);
-                            //if (invoiceItemObj == null)
-                            //{
-                                
-                            //}
-                            //the records we get here will always be uninvoiced, so the above is not needed
-                            uninvoicedQty = getHours;
-                            uninvoicedCost = getHours * workTypeCost;
-                            reportItem.Total_Uninvoiced_Cost = reportItem.Total_Uninvoiced_Cost + uninvoicedCost;
-                        }
-                    }
-
-                    //calcualte from supplier invoice
-                    decimal sumOfSupplierInvoices = 0;
-                    var supplierInvoices = allSupplierInvoices.Where(x => x.OrderId == order.Id);
-                    if (supplierInvoices != null && supplierInvoices.Count() > 0)
-                    {
-                        var supplierInvoiceIds = supplierInvoices.Select(x => x.SupplierInvoiceId).ToList();
-                        sumOfSupplierInvoices = orderOverviewItems.Where(x => x.Supplier_InvoiceId != null && x.Supplier_InvoiceId != 0 && supplierInvoiceIds.Contains((int)x.Supplier_InvoiceId) && x.Cost != null).Sum(x => (decimal)x.Cost);
-                    }
-
-                    decimal orderBalanceCost = (decimal)(order.BalanceCost ?? 0);
-
-                    reportItem.Total_Cost = materialCost + reportItem.HoursCost + orderBalanceCost;
-
-                    var actualCostFromSupplierInvoiceAndHours = sumOfSupplierInvoices + (decimal)reportItem.HoursCost;
-                    actualCostFromSupplierInvoiceAndHours = actualCostFromSupplierInvoiceAndHours + orderBalanceCost;
-                    reportItem.TotalCostOnlySupplierInvoiceAndHours = actualCostFromSupplierInvoiceAndHours;
-
-                    //total invoiced
-                    var invoices = allInvoices.Where(x => x.Order_Id == order.Id && x.Status == Constants.INVOICE_STATUS_COMPLETED);
-                    foreach (var invoice in invoices)
-                    {
-                        reportItem.Invoiced_Excl_Vat = reportItem.Invoiced_Excl_Vat + (invoice.Total_Sum.GetValueOrDefault());
-                        reportItem.Invoiced_Incl_Vat = reportItem.Invoiced_Incl_Vat + (invoice.Grand_Total.GetValueOrDefault());
-                    }
-                    reportItem.Total_Db = reportItem.Invoiced_Excl_Vat - reportItem.Total_Cost;
                     results.Add(reportItem);
                 }
             }
             return results;
+        }
+
+        private OrderReportResult calculateReportForOrder(OrderReportResult reportItem, Order order, IEnumerable<OrderOverview> orderOverviewItems, IEnumerable<Hour> getAllHours, bool getHourCostFromEmployee, IEnumerable<User> allUsers, 
+            IEnumerable<WorkType> workTypes, IEnumerable<TripletexSupplierInvoice> allSupplierInvoices, IEnumerable<Invoice> allInvoices)
+        {
+            decimal materialCost = 0;
+            //get from orderoverview
+            {
+                var getOrderProducts = orderOverviewItems.Where(x => x.Order_Id == order.Id
+                && x.Entry_Type != Constants.ORDER_OVERVIEW_ENTRY_TYPE_HOUR
+                && x.Entry_Type != Constants.ORDER_OVERVIEW_ENTRY_TYPE_INVOICE).ToList();
+                if (getOrderProducts != null)
+                {
+
+                    foreach (var orderProduct in getOrderProducts)
+                    {
+                        //ProductView productView = new ProductView();
+
+                        //productView.Id = orderProduct.Product_Id ?? 0;
+                        //productView.Number = orderProduct.Number;
+                        //productView.Name = orderProduct.Description;
+                        //var qty = orderProduct.Qty ?? 0;
+                        //productView.Qty = (float)qty;
+                        //productView.Used = orderProduct.Created_On;
+                        //var prodPrice = orderProduct.Base_Price ?? 0;
+                        //productView.Price = (decimal)prodPrice;
+                        //var prodCost = orderProduct.Net_Price ?? 0;
+                        //productView.Cost = (decimal)prodCost;
+                        if (orderProduct.Parent_Row == null)
+                        {
+                            materialCost = materialCost + (orderProduct.Cost ?? 0);
+                        }
+
+                        // reportItem.Products.Add(productView);
+
+                        decimal uninvoicedCost = 0;
+                        if (orderProduct.Invoice_Id == null && orderProduct.Invoice_Item_Id == null)
+                        {
+                            uninvoicedCost = orderProduct.Cost ?? 0;
+                        }
+                        reportItem.Total_Uninvoiced_Cost = reportItem.Total_Uninvoiced_Cost + uninvoicedCost;
+                    }
+                }
+            }
+            reportItem.MaterialCost = materialCost;
+            // Get Total Hours Involved On An Order
+            reportItem.TotalHours = 0;
+
+            List<int> overviewHoursIds = new List<int>();
+            var getOverviewOrderHours = orderOverviewItems.Where(x => x.Order_Id == order.Id && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_HOUR).ToList();
+            if (getOverviewOrderHours != null)
+            {
+                foreach (var hour in getOverviewOrderHours)
+                {
+                    overviewHoursIds.Add(hour.Entry_Id);
+
+                    var getHours = (decimal)hour.Qty;
+                    reportItem.TotalHours += getHours;
+
+                    reportItem.HoursCost += hour.Cost ?? 0;
+                    decimal uninvoicedCost = 0;
+                    if (hour.Invoice_Id == null && hour.Invoice_Item_Id == null)
+                    {
+                        uninvoicedCost = hour.Cost ?? 0;
+                    }
+                    reportItem.Total_Uninvoiced_Cost = reportItem.Total_Uninvoiced_Cost + uninvoicedCost;
+                }
+            }
+
+            var getOrderHours = getAllHours.Where(x => x.Order_Id == order.Id && !overviewHoursIds.Contains(x.Id)).ToList();
+            if (getOrderHours != null)
+            {
+                foreach (var hour in getOrderHours)
+                {
+                    var getHours = (decimal)hour.Amount;
+                    reportItem.TotalHours += getHours;
+
+                    decimal workTypeCost = 0;
+                    if (order.IsHourlyBased == true)
+                    {
+                        workTypeCost = order.HourCostPrice != null ? (decimal)order.HourCostPrice : 0;
+                    }
+                    else
+                    {
+                        if (getHourCostFromEmployee)
+                        {
+                            var hourUserObj = allUsers.FirstOrDefault(x => x.Id == hour.User_Id);
+                            workTypeCost = hourUserObj != null && hourUserObj.Cost_Per_Hour != null ? (decimal)hourUserObj.Cost_Per_Hour : 0;
+                        }
+                        else
+                        {
+                            if (hour.Work_Id != null)
+                            {
+                                var workTypeObj = workTypes.FirstOrDefault(x => x.Id == hour.Work_Id);
+                                if (workTypeObj != null && workTypeObj.Price != null)
+                                {
+                                    workTypeCost = (decimal)workTypeObj.Price;
+                                }
+                            }
+                        }
+                    }
+
+                    reportItem.HoursCost += getHours * workTypeCost;
+                    decimal uninvoicedCost = 0;
+                    decimal uninvoicedQty = 0;
+                    //var invoiceItemObj = allInvoiceItems.FirstOrDefault(x => x.Hour_Ref_Id == hour.Id);
+                    //if (invoiceItemObj == null)
+                    //{
+
+                    //}
+                    //the records we get here will always be uninvoiced, so the above is not needed
+                    uninvoicedQty = getHours;
+                    uninvoicedCost = getHours * workTypeCost;
+                    reportItem.Total_Uninvoiced_Cost = reportItem.Total_Uninvoiced_Cost + uninvoicedCost;
+                }
+            }
+
+            //calcualte from supplier invoice
+            decimal sumOfSupplierInvoices = 0;
+            var supplierInvoices = allSupplierInvoices.Where(x => x.OrderId == order.Id);
+            if (supplierInvoices != null && supplierInvoices.Count() > 0)
+            {
+                var supplierInvoiceIds = supplierInvoices.Select(x => x.SupplierInvoiceId).ToList();
+                sumOfSupplierInvoices = orderOverviewItems.Where(x => x.Supplier_InvoiceId != null && x.Supplier_InvoiceId != 0 && supplierInvoiceIds.Contains((int)x.Supplier_InvoiceId) && x.Cost != null).Sum(x => (decimal)x.Cost);
+            }
+
+            decimal orderBalanceCost = (decimal)(order.BalanceCost ?? 0);
+
+            reportItem.Total_Cost = materialCost + reportItem.HoursCost + orderBalanceCost;
+
+            var actualCostFromSupplierInvoiceAndHours = sumOfSupplierInvoices + (decimal)reportItem.HoursCost;
+            actualCostFromSupplierInvoiceAndHours = actualCostFromSupplierInvoiceAndHours + orderBalanceCost;
+            reportItem.TotalCostOnlySupplierInvoiceAndHours = actualCostFromSupplierInvoiceAndHours;
+
+            //total invoiced
+            var invoices = allInvoices.Where(x => x.Order_Id == order.Id && x.Status == Constants.INVOICE_STATUS_COMPLETED);
+            foreach (var invoice in invoices)
+            {
+                reportItem.Invoiced_Excl_Vat = reportItem.Invoiced_Excl_Vat + (invoice.Total_Sum.GetValueOrDefault());
+                reportItem.Invoiced_Incl_Vat = reportItem.Invoiced_Incl_Vat + (invoice.Grand_Total.GetValueOrDefault());
+            }
+            reportItem.Total_Db = reportItem.Invoiced_Excl_Vat - reportItem.Total_Cost;
+
+            return reportItem;
+        }
+
+        public string GenerateReportExcel(string reportName, List<OrderReportResult> records)
+        {
+            string tempDir = CommonHelper.GetTempFolderPath();
+            string filePath = tempDir + reportName;//
+            FileInfo file = new FileInfo(filePath);
+            using (ExcelPackage package = new ExcelPackage(file))
+            {
+                ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("Rapport");
+                int row = 0;
+                row++;
+                worksheet.Cells[$"A{row}"].Value = "Nummer";
+                worksheet.Cells[$"B{row}"].Value = "Navn";
+                worksheet.Cells[$"C{row}"].Value = "Startdato";
+                worksheet.Cells[$"D{row}"].Value = "Sluttdato";
+                worksheet.Cells[$"E{row}"].Value = "Status";
+                worksheet.Cells[$"F{row}"].Value = "Timer logget";
+                worksheet.Cells[$"G{row}"].Value = "Timekostnad";
+                worksheet.Cells[$"H{row}"].Value = "Materialkostnad";
+                worksheet.Cells[$"I{row}"].Value = "Faktura eks. MVA";
+                worksheet.Cells[$"J{row}"].Value = "Faktura ink. MVA";
+                worksheet.Cells[$"K{row}"].Value = "Total ufakturert kostnad";
+                worksheet.Cells[$"L{row}"].Value = "Total kostnad";
+                worksheet.Cells[$"M{row}"].Value = "Faktisk kost (bare lev. faktura og timer)";
+                worksheet.Cells[$"N{row}"].Value = "Total DB";
+                worksheet.Cells[$"O{row}"].Value = "Laget av";
+
+                foreach (var item in records)
+                {
+                    row++;
+                    worksheet.Cells[$"A{row}"].Value = item.Number;
+                    worksheet.Cells[$"A{row}"].AutoFitColumns();
+                    worksheet.Cells[$"B{row}"].Value = item.Customer_Name;
+                    worksheet.Cells[$"B{row}"].AutoFitColumns();
+                    worksheet.Cells[$"C{row}"].Value = item.StartDate != null ? Convert.ToDateTime(item.StartDate).ToString("dd.MM.yyyy") : string.Empty;
+                    worksheet.Cells[$"C{row}"].AutoFitColumns();
+                    worksheet.Cells[$"D{row}"].Value = item.EndDate != null ? Convert.ToDateTime(item.EndDate).ToString("dd.MM.yyyy") : string.Empty;
+                    worksheet.Cells[$"D{row}"].AutoFitColumns();
+                    worksheet.Cells[$"E{row}"].Value = CommonHelper.GetOrderStatus(item.Status ?? 0);
+                    worksheet.Cells[$"E{row}"].AutoFitColumns();
+                    {
+                        var value = Math.Round(item.TotalHours, 2);
+                        if (value != 0)
+                        {
+                            worksheet.Cells[$"F{row}"].Value = value;
+                            worksheet.Cells[$"F{row}"].AutoFitColumns();
+                            worksheet.Cells[$"F{row}"].Style.Numberformat.Format = "# ###.00";
+                        }
+
+                    }
+                    {
+                        var value = Math.Round(item.HoursCost, 2);
+                        if (value != 0)
+                        {
+                            worksheet.Cells[$"G{row}"].Value = value;
+                            worksheet.Cells[$"G{row}"].AutoFitColumns();
+                            worksheet.Cells[$"G{row}"].Style.Numberformat.Format = "# ###.00";
+                        }
+                    }
+                    {
+                        var value = Math.Round(item.MaterialCost, 2);
+                        if (value != 0)
+                        {
+                            worksheet.Cells[$"H{row}"].Value = value;
+                            worksheet.Cells[$"H{row}"].AutoFitColumns();
+                            worksheet.Cells[$"H{row}"].Style.Numberformat.Format = "# ###.00";
+                        }
+                    }
+                    {
+                        var value = Math.Round(item.Invoiced_Excl_Vat, 2);
+                        if (value != 0)
+                        {
+                            worksheet.Cells[$"I{row}"].Value = value;
+                            worksheet.Cells[$"I{row}"].AutoFitColumns();
+                            worksheet.Cells[$"I{row}"].Style.Numberformat.Format = "# ###.00";
+                        }
+
+                    }
+                    {
+                        var value = Math.Round(item.Invoiced_Incl_Vat, 2);
+                        if (value != 0)
+                        {
+                            worksheet.Cells[$"J{row}"].Value = value;
+                            worksheet.Cells[$"J{row}"].AutoFitColumns();
+                            worksheet.Cells[$"J{row}"].Style.Numberformat.Format = "# ###.00";
+                        }
+                    }
+                    {
+                        var value = Math.Round(item.Total_Uninvoiced_Cost, 2);
+                        if (value != 0)
+                        {
+                            worksheet.Cells[$"K{row}"].Value = value;
+                            worksheet.Cells[$"K{row}"].AutoFitColumns();
+                            worksheet.Cells[$"K{row}"].Style.Numberformat.Format = "# ###.00";
+                        }
+                    }
+                    {
+                        var value = Math.Round(item.Total_Cost, 2);
+                        if (value != 0)
+                        {
+                            worksheet.Cells[$"L{row}"].Value = value;
+                            worksheet.Cells[$"L{row}"].AutoFitColumns();
+                            worksheet.Cells[$"L{row}"].Style.Numberformat.Format = "# ###.00";
+                        }
+
+                    }
+                    {
+                        var value = Math.Round(item.TotalCostOnlySupplierInvoiceAndHours, 2);
+                        if (value != 0)
+                        {
+                            worksheet.Cells[$"M{row}"].Value = value;
+                            worksheet.Cells[$"M{row}"].AutoFitColumns();
+                            worksheet.Cells[$"M{row}"].Style.Numberformat.Format = "# ###.00";
+                        }
+
+                    }
+                    {
+                        var value = Math.Round(item.Total_Db, 2);
+                        if (value != 0)
+                        {
+                            worksheet.Cells[$"N{row}"].Value = value;
+                            worksheet.Cells[$"N{row}"].AutoFitColumns();
+                            worksheet.Cells[$"N{row}"].Style.Numberformat.Format = "# ###.00";
+                        }
+
+                    }
+                    worksheet.Cells[$"O{row}"].Value = item.CreatedByInitial;
+                    worksheet.Cells[$"O{row}"].AutoFitColumns();
+
+                    var orderCell = worksheet.Cells[$"A{row}:O{row}"];
+                    Color colFromHex = ColorTranslator.FromHtml("#ffbac0");
+                    orderCell.Style.Fill.PatternType = ExcelFillStyle.Solid;
+                    orderCell.Style.Fill.BackgroundColor.SetColor(colFromHex);
+
+                    /*row++;
+                    var productCell = worksheet.Cells[$"A{row}:B{row}"];
+                    productCell.Merge = true;
+                    worksheet.Cells[$"A{row}"].Value = "Product";
+                    var qtyCell = worksheet.Cells[$"C{row}:D{row}"];
+                    qtyCell.Merge = true;
+                    worksheet.Cells[$"C{row}"].Value = "Qty";
+                    var dateCell = worksheet.Cells[$"E{row}:F{row}"];
+                    dateCell.Merge = true;
+                    worksheet.Cells[$"E{row}"].Value = "Date Used";
+                    foreach (var product in item.Products)
+                    {
+                        row++;
+                        var productValue = worksheet.Cells[$"A{row}:B{row}"];
+                        productValue.Merge = true;
+                        worksheet.Cells[$"A{row}"].Value = product.Name;
+                        worksheet.Cells[$"A{row}"].AutoFitColumns();
+                        var qtyValue = worksheet.Cells[$"C{row}:D{row}"];
+                        qtyValue.Merge = true;
+                        worksheet.Cells[$"C{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(Math.Round(product.Qty, 2));
+                        worksheet.Cells[$"C{row}"].AutoFitColumns();
+                        var dateValue = worksheet.Cells[$"E{row}:F{row}"];
+                        dateValue.Merge = true;
+                        worksheet.Cells[$"E{row}"].Value = product.Used != null ? Convert.ToDateTime(product.Used).ToString("dd.MM.yyyy") : string.Empty;
+                        worksheet.Cells[$"E{row}"].AutoFitColumns();
+                    }*/
+                }
+                package.Save();
+            }
+            return filePath;
         }
 
         public async Task<string> ExportOrdersAsXlsx(OrderExportFilter filter)
