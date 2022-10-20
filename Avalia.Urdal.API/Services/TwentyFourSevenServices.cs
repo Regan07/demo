@@ -1,8 +1,10 @@
 ﻿using Avalia.Urdal.API._24SevenIntegration.AccountReference;
 using Avalia.Urdal.API._24SevenIntegration.AuthReference;
 using Avalia.Urdal.API._24SevenIntegration.CompanyReference;
+using Avalia.Urdal.API._24SevenIntegration.InvoiceReference;
 using Avalia.Urdal.API._24SevenIntegration.TransactionReference;
 using Avalia.Urdal.API.Models;
+using Avalia.Urdal.DAL.Models;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
@@ -34,23 +36,21 @@ namespace Avalia.Urdal.API.Services
          }
         */
 
-        public async Task<TwentyFourSevenAuthResult> Authenticate(TwentyFourSevenAuthModel authModel)
+        public async Task<TwentyFourSevenConfiguration> Authenticate(TwentyFourSevenConfiguration authModel)
         {
-            TwentyFourSevenAuthResult authResult = new TwentyFourSevenAuthResult();
-            AuthenticateSoap authServices = new AuthenticateSoapClient(AuthenticateSoapClient.EndpointConfiguration.AuthenticateSoap);
             Credential cred = new Credential();
             cred.Username = authModel.Username;
             cred.Password = authModel.Password;
             cred.ApplicationId = new Guid(authModel.ApplicationId);
             cred.IdentityId = new Guid(authModel.IdentityId);
 
-            authResult.SessionId = await authServices.LoginAsync(cred);
-            if (string.IsNullOrEmpty(authResult.SessionId))
-            {
-                throw new Exception("Error logging into WebService, Username/Password perhaps wrong?");
-            }
+            AuthenticateSoap authServices = new AuthenticateSoapClient(AuthenticateSoapClient.EndpointConfiguration.AuthenticateSoap);
+            
+            authModel.SessionId = await authServices.LoginAsync(cred);
+            
+            if (string.IsNullOrEmpty(authModel.SessionId)) throw new Exception("Error logging into WebService, Username/Password perhaps wrong?");
 
-            return authResult;
+            return authModel;
         }
 
         public async Task<Company[]> GetCompanies(string sessionId)
@@ -69,29 +69,27 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<Identity[]> GetIndentities(TwentyFourSevenAuthModel authModel)
         {
-            AuthenticateSoap authServices = new AuthenticateSoapClient(AuthenticateSoapClient.EndpointConfiguration.AuthenticateSoap);
             Credential cred = new Credential();
             cred.Username = authModel.Username;
             cred.Password = authModel.Password;
             cred.ApplicationId = new Guid(authModel.ApplicationId);
             cred.IdentityId = new Guid(authModel.IdentityId);
-            // authServices.GetIdentities();
+
+            AuthenticateSoap authServices = new AuthenticateSoapClient(AuthenticateSoapClient.EndpointConfiguration.AuthenticateSoap);
             return await authServices.GetIdentitiesWithCredentialAsync(cred);
         }
 
         public async Task<TaxCodeElement[]> GetTaxCodes(string sessionId)
         {
-            AccountServiceSoap accountServices = new AccountServiceSoapClient(AccountServiceSoapClient.EndpointConfiguration.AccountServiceSoap);
-            return await accountServices.GetTaxCodeListAsync();
-
-            /*AccountService accountServices = new AccountService() { CookieContainer = getCookie(sessionId) };
-            return accountServices.GetTaxCodeList();*/
+            var accountClient = new AccountServiceSoapClient(AccountServiceSoapClient.EndpointConfiguration.AccountServiceSoap);
+            accountClient.Endpoint.EndpointBehaviors.Add(new CookieBehavior(getCookie(sessionId, accountClient.Endpoint.Address.Uri)));
+            return await accountClient.GetTaxCodeListAsync();
         }
 
         public async Task<Company> CreateCompany(string sessionId, TwentyFourSevenCustomerWithAddresses customerWithAddresses)
         {
-            CompanyServiceSoap companyClient = new CompanyServiceSoapClient(CompanyServiceSoapClient.EndpointConfiguration.CompanyServiceSoap);
-            // var companyClient = new CompanyService() { CookieContainer = getCookie(sessionId) };
+            var companyClient = new CompanyServiceSoapClient(CompanyServiceSoapClient.EndpointConfiguration.CompanyServiceSoap);
+            companyClient.Endpoint.EndpointBehaviors.Add(new CookieBehavior(getCookie(sessionId, companyClient.Endpoint.Address.Uri)));
 
             var customer = customerWithAddresses.Customer;
 
@@ -197,26 +195,22 @@ namespace Avalia.Urdal.API.Services
 
         public async Task GetInvoices(string sessionId)
         {
-
-            //InvoiceService invoiceService = new InvoiceService();
-            //invoiceService.CookieContainer = getCookie(sessionId);
-
             //var sp = new InvoiceSearchParameters() { ChangedAfter = new DateTime(2000, 1, 1) };
             //var invoices = invoiceService.GetInvoices(sp, new string[] { "OrderId", "CustomerName", "OrderStatus" }, new string[] { "ProductName", "ProductId"});
 
-            AccountServiceSoap accountService = new AccountServiceSoapClient(AccountServiceSoapClient.EndpointConfiguration.AccountServiceSoap);
-            // accountService.CookieContainer = getCookie(sessionId);
-            TransactionServiceSoap transactionService = new TransactionServiceSoapClient(TransactionServiceSoapClient.EndpointConfiguration.TransactionServiceSoap);
-            // transactionService.CookieContainer = getCookie(sessionId);
+            var accountClient = new AccountServiceSoapClient(AccountServiceSoapClient.EndpointConfiguration.AccountServiceSoap);
+            accountClient.Endpoint.EndpointBehaviors.Add(new CookieBehavior(getCookie(sessionId, accountClient.Endpoint.Address.Uri)));
+            
+            var transactionClient = new TransactionServiceSoapClient(TransactionServiceSoapClient.EndpointConfiguration.TransactionServiceSoap);
+            transactionClient.Endpoint.EndpointBehaviors.Add(new CookieBehavior(getCookie(sessionId, transactionClient.Endpoint.Address.Uri)));
+
             TransactionSearchParameters transactionSearchParameters = new TransactionSearchParameters();
             transactionSearchParameters.DateStart = DateTime.Now.AddYears(-1);
             transactionSearchParameters.DateEnd = DateTime.Now.AddYears(1);
-            var transactions = await transactionService.GetTransactionsAsync(transactionSearchParameters);
+            var transactions = await transactionClient.GetTransactionsAsync(transactionSearchParameters);
             var str = JsonConvert.SerializeObject(transactions);
-            var types = await accountService.GetTypeListAsync();
+            var types = await accountClient.GetTypeListAsync();
             var typesStr = JsonConvert.SerializeObject(types);
-            //sampleTried(sessionId, new Invoice { });
-            //CreateInvoiceJournal(sessionId, null);
         }
 
         public async Task<int> CreateInvoiceJournal(string sessionId, List<TwentyFourSevenInvoice> invoices)
@@ -225,10 +219,11 @@ namespace Avalia.Urdal.API.Services
             {
                 if (invoices != null && invoices.Count > 0)
                 {
-                    AccountServiceSoap accountService = new AccountServiceSoapClient(AccountServiceSoapClient.EndpointConfiguration.AccountServiceSoap);
-                    // accountService.CookieContainer = getCookie(sessionId);
-                    TransactionServiceSoap transactionService = new TransactionServiceSoapClient(TransactionServiceSoapClient.EndpointConfiguration.TransactionServiceSoap);
-                    // transactionService.CookieContainer = getCookie(sessionId);
+                    var accountClient = new AccountServiceSoapClient(AccountServiceSoapClient.EndpointConfiguration.AccountServiceSoap);
+                    accountClient.Endpoint.EndpointBehaviors.Add(new CookieBehavior(getCookie(sessionId, accountClient.Endpoint.Address.Uri)));
+
+                    var transactionClient = new TransactionServiceSoapClient(TransactionServiceSoapClient.EndpointConfiguration.TransactionServiceSoap);
+                    transactionClient.Endpoint.EndpointBehaviors.Add(new CookieBehavior(getCookie(sessionId, transactionClient.Endpoint.Address.Uri)));
 
                     BundleList bundleList = new BundleList();
                     bundleList.AllowDifference = false;
@@ -353,7 +348,7 @@ namespace Avalia.Urdal.API.Services
                     }
                     bundleList.Bundles = bundlesList.ToArray();
 
-                    var saveReposponse = await accountService.SaveBundleListAsync(bundleList);
+                    var saveReposponse = await accountClient.SaveBundleListAsync(bundleList);
                     return (int)saveReposponse.Type;
                 }
             }
@@ -365,12 +360,12 @@ namespace Avalia.Urdal.API.Services
             return 500;
         }
 
-        /*public InvoiceOrder sampleTried(string sessionId, Invoice model)
+        public async Task<InvoiceOrder> sampleTried(string sessionId, TwentyFourSevenInvoice model)
         {
             try
             {
-                AccountService accountService = new AccountService();
-                accountService.CookieContainer = getCookie(sessionId);
+                var accountClient = new AccountServiceSoapClient(AccountServiceSoapClient.EndpointConfiguration.AccountServiceSoap);
+                accountClient.Endpoint.EndpointBehaviors.Add(new CookieBehavior(getCookie(sessionId, accountClient.Endpoint.Address.Uri)));
 
                 BundleList bundleList = new BundleList();
                 bundleList.AllowDifference = false;
@@ -444,7 +439,7 @@ namespace Avalia.Urdal.API.Services
 
                 bundleList.Bundles = bundlesList.ToArray();
 
-                var saveReposponse = accountService.SaveBundleList(bundleList);
+                var saveReposponse = await accountClient.SaveBundleListAsync(bundleList);
 
             }
             catch (Exception ex)
@@ -453,7 +448,7 @@ namespace Avalia.Urdal.API.Services
             }
 
             return null;
-        }*/
+        }
 
 
         private CookieContainer getCookie(string sessionId, Uri uri)
@@ -474,14 +469,14 @@ namespace Avalia.Urdal.API.Services
             _cookieCont = cookieCont;
         }
 
-        public void AddBindingParameters(ServiceEndpoint serviceEndpoint, System.ServiceModel.Channels.BindingParameterCollection bindingParameters) { }
+        public void AddBindingParameters(ServiceEndpoint serviceEndpoint, BindingParameterCollection bindingParameters) { }
 
-        public void ApplyClientBehavior(ServiceEndpoint serviceEndpoint, System.ServiceModel.Dispatcher.ClientRuntime behavior)
+        public void ApplyClientBehavior(ServiceEndpoint serviceEndpoint, ClientRuntime behavior)
         {
             behavior.ClientMessageInspectors.Add(new CookieMessageInspector(_cookieCont));
         }
 
-        public void ApplyDispatchBehavior(ServiceEndpoint serviceEndpoint, System.ServiceModel.Dispatcher.EndpointDispatcher endpointDispatcher) { }
+        public void ApplyDispatchBehavior(ServiceEndpoint serviceEndpoint, EndpointDispatcher endpointDispatcher) { }
 
         public void Validate(ServiceEndpoint serviceEndpoint) { }
     }
@@ -508,7 +503,7 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        public object BeforeSendRequest(ref Message request, System.ServiceModel.IClientChannel channel)
+        public object BeforeSendRequest(ref Message request, IClientChannel channel)
         {
             object obj;
             if (request.Properties.TryGetValue(HttpRequestMessageProperty.Name, out obj))
@@ -526,7 +521,7 @@ namespace Avalia.Urdal.API.Services
             return channel.RemoteAddress.Uri;
         }
 
-        private void SetRequestCookies(System.ServiceModel.IClientChannel channel, HttpRequestMessageProperty httpRequestMessage)
+        private void SetRequestCookies(IClientChannel channel, HttpRequestMessageProperty httpRequestMessage)
         {
             httpRequestMessage.Headers["Cookie"] = _cookieCont.GetCookieHeader(channel.RemoteAddress.Uri);
         }

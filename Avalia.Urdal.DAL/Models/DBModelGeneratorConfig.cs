@@ -318,6 +318,22 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the TwentyFourSevenConfiguration table.
+    /// </summary>
+    [Table("TwentyFourSevenConfiguration", Schema = "dbo")]
+    public partial class TwentyFourSevenConfiguration
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Username { get; set; }
+        public virtual string Password { get; set; }
+        public virtual string ApplicationId { get; set; }
+        public virtual string IdentityId { get; set; }
+        public virtual string SessionId { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the WebPage table.
     /// </summary>
     [Table("WebPage", Schema = "dbo")]
