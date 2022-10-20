@@ -36,6 +36,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("authenticate")]
         public async Task<TwentyFourSevenAuthResult> Auth(TwentyFourSevenAuthModel authModel)
         {
+            var identities = await _twentyFourSevenServices.GetIndentities(authModel);
             return await _twentyFourSevenServices.Authenticate(authModel);
         }
     }
