@@ -7,6 +7,8 @@ using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
 using System.Net;
+using System.ServiceModel;
+using System.ServiceModel.Channels;
 using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Services
@@ -47,10 +49,22 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<Company[]> GetCompanies(string sessionId)
         {
+            Company[] companies;
             // var companyClient = new CompanyService() { CookieContainer = getCookie(sessionId) };
             var companyClient = new CompanyServiceSoapClient(CompanyServiceSoapClient.EndpointConfiguration.CompanyServiceSoap);
-            var sp = new CompanySearchParameters() { ChangedAfter = new DateTime(2000, 1, 1) };
-            var companies = await companyClient.GetCompaniesAsync(sp, new string[] { "Name", "Type", "Id" });
+            using (new OperationContextScope(companyClient.InnerChannel))
+            {
+                // Embeds the extracted cookie in the next web service request
+                // Note that we manually have to create the request object since
+                // since it doesn't exist yet at this stage
+                HttpRequestMessageProperty request = new HttpRequestMessageProperty();
+                request.Headers["ASP.NET_SessionId"] = sessionId;
+                OperationContext.Current.OutgoingMessageProperties[HttpRequestMessageProperty.Name] = request;
+
+                var sp = new CompanySearchParameters() { ChangedAfter = new DateTime(2000, 1, 1) };
+                companies = await companyClient.GetCompaniesAsync(sp, new string[] { "Name", "Type", "Id" });
+            }
+
             return companies;
         }
 
