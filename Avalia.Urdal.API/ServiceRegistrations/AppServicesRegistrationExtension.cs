@@ -29,7 +29,7 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IPasswordResetServices, PasswordResetServices>();
 
             services.AddScoped<IAllChartsProcedureRepository, AllChartsProcedureRepository>();
-
+            services.AddScoped<ITwentyFourSevenServices, TwentyFourSevenServices>();
             services.AddScoped<IDashboardServices, DashboardServices>();
             services.AddScoped<IOrderDashboardServices, OrderDashboardServices>();
             services.AddScoped<IUniMicroReportServices, UniMicroReportServices>();

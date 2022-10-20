@@ -26,6 +26,7 @@ using Microsoft.AspNetCore.Http.Features;
 using Microsoft.OpenApi.Models;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Newtonsoft.Json;
 //using Quartz;
 
 namespace Avalia.Urdal.API
@@ -49,6 +50,7 @@ namespace Avalia.Urdal.API
             {
                 options.SerializerSettings.ContractResolver = new LowercaseContractResolver();
                 options.SerializerSettings.DateFormatString = "dd.MM.yyyyTHH.mm.ss";
+                options.SerializerSettings.ReferenceLoopHandling = ReferenceLoopHandling.Ignore;
             }).AddViewLocalization(LanguageViewLocationExpanderFormat.Suffix, opts => { opts.ResourcesPath = "Resources"; })
                .AddDataAnnotationsLocalization();
 
