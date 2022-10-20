@@ -4,6 +4,7 @@ using Avalia.Urdal.API._24SevenIntegration.CompanyReference;
 using Avalia.Urdal.API._24SevenIntegration.InvoiceReference;
 using Avalia.Urdal.API._24SevenIntegration.TransactionReference;
 using Avalia.Urdal.API.Models;
+using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Newtonsoft.Json;
 using System;
@@ -17,12 +18,13 @@ using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Services
 {
-
     public class TwentyFourSevenServices : ITwentyFourSevenServices
     {
+        private readonly IDBRepository<TwentyFourSevenConfiguration> _twenty4SevenConfigRepository;
 
         private const string SessionCookieName = "ASP.NET_SessionId";
         private const string DomainName = "api.24sevenoffice.com";
+        
         // Documentation Link
         // https://developer.24sevenoffice.com/docs/
 
@@ -35,6 +37,20 @@ namespace Avalia.Urdal.API.Services
             "IdentityId": "00000000-0000-0000-0000-000000000000"
          }
         */
+
+        public TwentyFourSevenServices(IDBRepository<TwentyFourSevenConfiguration> twenty4SevenConfigRepository)
+        {
+            _twenty4SevenConfigRepository = twenty4SevenConfigRepository;
+        }
+
+        private async Task<string> getTwenty4SevenSessionId()
+        {
+            var _twenty4SevenConfiguration = await _twenty4SevenConfigRepository.GetSingle(x => x.Id != 0);
+
+            if (_twenty4SevenConfiguration == null) throw new Exception("Twenty 4 Seven config not found !");
+
+            return _twenty4SevenConfiguration.SessionId;
+        }
 
         public async Task<TwentyFourSevenConfiguration> Authenticate(TwentyFourSevenConfiguration authModel)
         {
@@ -53,20 +69,6 @@ namespace Avalia.Urdal.API.Services
             return authModel;
         }
 
-        public async Task<Company[]> GetCompanies(string sessionId)
-        {
-            Company[] companies;
-            // var companyClient = new CompanyService() { CookieContainer = getCookie(sessionId) };
-            
-            var companyClient = new CompanyServiceSoapClient(CompanyServiceSoapClient.EndpointConfiguration.CompanyServiceSoap);
-            companyClient.Endpoint.EndpointBehaviors.Add(new CookieBehavior(getCookie(sessionId, companyClient.Endpoint.Address.Uri)));
-
-            var sp = new CompanySearchParameters() { ChangedAfter = new DateTime(2000, 1, 1) };
-            companies = await companyClient.GetCompaniesAsync(sp, new string[] { "Name", "Type", "Id" });
-
-            return companies;
-        }
-
         public async Task<Identity[]> GetIndentities(TwentyFourSevenAuthModel authModel)
         {
             Credential cred = new Credential();
@@ -79,15 +81,29 @@ namespace Avalia.Urdal.API.Services
             return await authServices.GetIdentitiesWithCredentialAsync(cred);
         }
 
-        public async Task<TaxCodeElement[]> GetTaxCodes(string sessionId)
+        public async Task<Company[]> GetCompanies()
         {
+            string sessionId = await getTwenty4SevenSessionId();
+            var companyClient = new CompanyServiceSoapClient(CompanyServiceSoapClient.EndpointConfiguration.CompanyServiceSoap);
+            companyClient.Endpoint.EndpointBehaviors.Add(new CookieBehavior(getCookie(sessionId, companyClient.Endpoint.Address.Uri)));
+
+            var sp = new CompanySearchParameters() { ChangedAfter = new DateTime(2000, 1, 1) };
+            var companies = await companyClient.GetCompaniesAsync(sp, new string[] { "Name", "Type", "Id" });
+
+            return companies;
+        }
+
+        public async Task<TaxCodeElement[]> GetTaxCodes()
+        {
+            string sessionId = await getTwenty4SevenSessionId();
             var accountClient = new AccountServiceSoapClient(AccountServiceSoapClient.EndpointConfiguration.AccountServiceSoap);
             accountClient.Endpoint.EndpointBehaviors.Add(new CookieBehavior(getCookie(sessionId, accountClient.Endpoint.Address.Uri)));
             return await accountClient.GetTaxCodeListAsync();
         }
 
-        public async Task<Company> CreateCompany(string sessionId, TwentyFourSevenCustomerWithAddresses customerWithAddresses)
+        public async Task<Company> CreateCompany(TwentyFourSevenCustomerWithAddresses customerWithAddresses)
         {
+            string sessionId = await getTwenty4SevenSessionId();
             var companyClient = new CompanyServiceSoapClient(CompanyServiceSoapClient.EndpointConfiguration.CompanyServiceSoap);
             companyClient.Endpoint.EndpointBehaviors.Add(new CookieBehavior(getCookie(sessionId, companyClient.Endpoint.Address.Uri)));
 
@@ -193,8 +209,10 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        public async Task GetInvoices(string sessionId)
+        public async Task GetInvoices()
         {
+            string sessionId = await getTwenty4SevenSessionId();
+
             //var sp = new InvoiceSearchParameters() { ChangedAfter = new DateTime(2000, 1, 1) };
             //var invoices = invoiceService.GetInvoices(sp, new string[] { "OrderId", "CustomerName", "OrderStatus" }, new string[] { "ProductName", "ProductId"});
 
@@ -213,8 +231,9 @@ namespace Avalia.Urdal.API.Services
             var typesStr = JsonConvert.SerializeObject(types);
         }
 
-        public async Task<int> CreateInvoiceJournal(string sessionId, List<TwentyFourSevenInvoice> invoices)
+        public async Task<int> CreateInvoiceJournal(List<TwentyFourSevenInvoice> invoices)
         {
+            string sessionId = await getTwenty4SevenSessionId();
             try
             {
                 if (invoices != null && invoices.Count > 0)
@@ -360,8 +379,10 @@ namespace Avalia.Urdal.API.Services
             return 500;
         }
 
-        public async Task<InvoiceOrder> sampleTried(string sessionId, TwentyFourSevenInvoice model)
+        public async Task<InvoiceOrder> sampleTried(TwentyFourSevenInvoice model)
         {
+            string sessionId = await getTwenty4SevenSessionId();
+
             try
             {
                 var accountClient = new AccountServiceSoapClient(AccountServiceSoapClient.EndpointConfiguration.AccountServiceSoap);

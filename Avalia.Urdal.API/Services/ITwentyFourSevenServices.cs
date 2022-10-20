@@ -11,11 +11,11 @@ namespace Avalia.Urdal.API.Services
     public interface ITwentyFourSevenServices
     {
         Task<TwentyFourSevenConfiguration> Authenticate(TwentyFourSevenConfiguration authModel);
-        Task<Company[]> GetCompanies(string sessionId);
         Task<Identity[]> GetIndentities(TwentyFourSevenAuthModel model);
-        Task<TaxCodeElement[]> GetTaxCodes(string sessionId);
-        Task<Company> CreateCompany(string sessionId, TwentyFourSevenCustomerWithAddresses customerWithAddresses);
-        Task GetInvoices(string sessionId);
-        Task<int> CreateInvoiceJournal(string sessionId, List<TwentyFourSevenInvoice> invoices);
+        Task<Company[]> GetCompanies();
+        Task<TaxCodeElement[]> GetTaxCodes();
+        Task<Company> CreateCompany(TwentyFourSevenCustomerWithAddresses customerWithAddresses);
+        Task GetInvoices();
+        Task<int> CreateInvoiceJournal(List<TwentyFourSevenInvoice> invoices);
     }
 }
