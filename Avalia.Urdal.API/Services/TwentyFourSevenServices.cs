@@ -13,6 +13,18 @@ namespace Avalia.Urdal.API.Services
 {
     public class TwentyFourSevenServices : ITwentyFourSevenServices
     {
+        // Documentation Link
+        // https://developer.24sevenoffice.com/docs/
+
+        /*
+         "TwentyFour7Configuaration": {
+            "ApiBaseUrl": "https://kilabapi24.apphouse.no/api/twentyfourseven/",
+            "Username": "vitali@avalia.no",
+            "Password": "hmklc7khpym3",
+            "ApplicationId": "6d33382e-e2e7-46cd-ad75-330700d29de8",
+            "IdentityId": "00000000-0000-0000-0000-000000000000"
+         }
+        */
 
         public async Task<TwentyFourSevenAuthResult> Authenticate(TwentyFourSevenAuthModel authModel)
         {
@@ -24,32 +36,32 @@ namespace Avalia.Urdal.API.Services
             cred.ApplicationId = new Guid(authModel.ApplicationId);
             cred.IdentityId = new Guid(authModel.IdentityId);
 
-            string sessionId = await authServices.LoginAsync(cred);
-            if (string.IsNullOrEmpty(sessionId))
+            authResult.SessionId = await authServices.LoginAsync(cred);
+            if (string.IsNullOrEmpty(authResult.SessionId))
             {
-                //Login returned empty string, login has failed.
                 throw new Exception("Error logging into WebService, Username/Password perhaps wrong?");
             }
-            authResult.SessionId = sessionId;
+
             return authResult;
         }
 
         public async Task<Company[]> GetCompanies(string sessionId)
         {
+            // var companyClient = new CompanyService() { CookieContainer = getCookie(sessionId) };
             var companyClient = new CompanyServiceSoapClient(CompanyServiceSoapClient.EndpointConfiguration.CompanyServiceSoap);
             var sp = new CompanySearchParameters() { ChangedAfter = new DateTime(2000, 1, 1) };
             var companies = await companyClient.GetCompaniesAsync(sp, new string[] { "Name", "Type", "Id" });
             return companies;
         }
 
-        public async Task<Identity[]> GetIndentities(TwentyFourSevenAuthModel model)
+        public async Task<Identity[]> GetIndentities(TwentyFourSevenAuthModel authModel)
         {
             AuthenticateSoap authServices = new AuthenticateSoapClient(AuthenticateSoapClient.EndpointConfiguration.AuthenticateSoap);
             Credential cred = new Credential();
-            cred.Username = model.Username;
-            cred.Password = model.Password;
-            cred.ApplicationId = new Guid(model.ApplicationId);
-            cred.IdentityId = new Guid(model.IdentityId);
+            cred.Username = authModel.Username;
+            cred.Password = authModel.Password;
+            cred.ApplicationId = new Guid(authModel.ApplicationId);
+            cred.IdentityId = new Guid(authModel.IdentityId);
             // authServices.GetIdentities();
             return await authServices.GetIdentitiesWithCredentialAsync(cred);
         }
