@@ -11,7 +11,6 @@ using Avalia.Urdal.DAL.AdminModels;
 
 namespace Avalia.Urdal.API.Controllers
 {
-    [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
     [ServiceFilter(typeof(WebVersionCheckingFilter))]
     [Route("api/[controller]")]
     [ApiController]
@@ -30,6 +29,7 @@ namespace Avalia.Urdal.API.Controllers
             return result.OrderBy(x => x.SectionKey);
         }
 
+        [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
         [HttpGet("{id}")]
         public async Task<ActionResult<Translation>> Get(int id)
         {
@@ -44,6 +44,7 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
+        [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
         [HttpPost]
         public async Task<ActionResult<Translation>> Post(Translation obj)
         {
@@ -51,6 +52,7 @@ namespace Avalia.Urdal.API.Controllers
             return newObj;
         }
 
+        [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
         [HttpPut("{id}")]
         public async Task<ActionResult<Translation>> Put(int id, [FromBody] Dictionary<string, object> parameters)
         {
@@ -66,6 +68,7 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
+        [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
         [HttpPost]
         [Route("bulk_save")]
         public async Task<ActionResult<bool>> BulkUpdate([FromBody] List<Translation> list)
@@ -85,20 +88,6 @@ namespace Avalia.Urdal.API.Controllers
                 }
             }
             return true;
-        }
-
-        [HttpDelete("{id}")]
-        public async Task<ActionResult<bool>> Delete(int id)
-        {
-            var obj = await _dBRepository.GetById(id);
-            if (obj != null)
-            {
-                return await _dBRepository.Delete(obj);
-            }
-            else
-            {
-                return NotFound();
-            }
         }
 
         [HttpDelete]
