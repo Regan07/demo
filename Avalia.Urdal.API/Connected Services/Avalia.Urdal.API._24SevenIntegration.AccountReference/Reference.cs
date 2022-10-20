@@ -7,38 +7,38 @@
 // </auto-generated>
 //------------------------------------------------------------------------------
 
-namespace AccountService
+namespace Avalia.Urdal.API._24SevenIntegration.AccountReference
 {
     
     
     [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "2.0.3")]
-    [System.ServiceModel.ServiceContractAttribute(Namespace="http://24sevenOffice.com/webservices", ConfigurationName="AccountService.AccountServiceSoap")]
+    [System.ServiceModel.ServiceContractAttribute(Namespace="http://24sevenOffice.com/webservices", ConfigurationName="Avalia.Urdal.API._24SevenIntegration.AccountReference.AccountServiceSoap")]
     public interface AccountServiceSoap
     {
         
         [System.ServiceModel.OperationContractAttribute(Action="http://24sevenOffice.com/webservices/SaveBundleList", ReplyAction="*")]
         [System.ServiceModel.XmlSerializerFormatAttribute(SupportFaults=true)]
-        System.Threading.Tasks.Task<AccountService.SaveResponse> SaveBundleListAsync(AccountService.BundleList bundlelist);
+        System.Threading.Tasks.Task<Avalia.Urdal.API._24SevenIntegration.AccountReference.SaveResponse> SaveBundleListAsync(Avalia.Urdal.API._24SevenIntegration.AccountReference.BundleList bundlelist);
         
         [System.ServiceModel.OperationContractAttribute(Action="http://24sevenOffice.com/webservices/GetEntryId", ReplyAction="*")]
         [System.ServiceModel.XmlSerializerFormatAttribute(SupportFaults=true)]
-        System.Threading.Tasks.Task<AccountService.EntryId> GetEntryIdAsync(AccountService.EntryId argEntryId);
+        System.Threading.Tasks.Task<Avalia.Urdal.API._24SevenIntegration.AccountReference.EntryId> GetEntryIdAsync(Avalia.Urdal.API._24SevenIntegration.AccountReference.EntryId argEntryId);
         
         [System.ServiceModel.OperationContractAttribute(Action="http://24sevenOffice.com/webservices/GetAccountList", ReplyAction="*")]
         [System.ServiceModel.XmlSerializerFormatAttribute(SupportFaults=true)]
-        System.Threading.Tasks.Task<AccountService.AccountData[]> GetAccountListAsync();
+        System.Threading.Tasks.Task<Avalia.Urdal.API._24SevenIntegration.AccountReference.AccountData[]> GetAccountListAsync();
         
         [System.ServiceModel.OperationContractAttribute(Action="http://24sevenOffice.com/webservices/GetTypeList", ReplyAction="*")]
         [System.ServiceModel.XmlSerializerFormatAttribute(SupportFaults=true)]
-        System.Threading.Tasks.Task<AccountService.TypeData[]> GetTypeListAsync();
+        System.Threading.Tasks.Task<Avalia.Urdal.API._24SevenIntegration.AccountReference.TypeData[]> GetTypeListAsync();
         
         [System.ServiceModel.OperationContractAttribute(Action="http://24sevenOffice.com/webservices/GetTaxCodeList", ReplyAction="*")]
         [System.ServiceModel.XmlSerializerFormatAttribute(SupportFaults=true)]
-        System.Threading.Tasks.Task<AccountService.TaxCodeElement[]> GetTaxCodeListAsync();
+        System.Threading.Tasks.Task<Avalia.Urdal.API._24SevenIntegration.AccountReference.TaxCodeElement[]> GetTaxCodeListAsync();
         
         [System.ServiceModel.OperationContractAttribute(Action="http://24sevenOffice.com/webservices/CheckAccountNo", ReplyAction="*")]
         [System.ServiceModel.XmlSerializerFormatAttribute(SupportFaults=true)]
-        System.Threading.Tasks.Task<AccountService.AccountDataErrors[]> CheckAccountNoAsync(AccountService.AccountData[] accountList);
+        System.Threading.Tasks.Task<Avalia.Urdal.API._24SevenIntegration.AccountReference.AccountDataErrors[]> CheckAccountNoAsync(Avalia.Urdal.API._24SevenIntegration.AccountReference.AccountData[] accountList);
     }
     
     /// <remarks/>
@@ -1481,13 +1481,13 @@ namespace AccountService
     }
     
     [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "2.0.3")]
-    public interface AccountServiceSoapChannel : AccountService.AccountServiceSoap, System.ServiceModel.IClientChannel
+    public interface AccountServiceSoapChannel : Avalia.Urdal.API._24SevenIntegration.AccountReference.AccountServiceSoap, System.ServiceModel.IClientChannel
     {
     }
     
     [System.Diagnostics.DebuggerStepThroughAttribute()]
     [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "2.0.3")]
-    public partial class AccountServiceSoapClient : System.ServiceModel.ClientBase<AccountService.AccountServiceSoap>, AccountService.AccountServiceSoap
+    public partial class AccountServiceSoapClient : System.ServiceModel.ClientBase<Avalia.Urdal.API._24SevenIntegration.AccountReference.AccountServiceSoap>, Avalia.Urdal.API._24SevenIntegration.AccountReference.AccountServiceSoap
     {
         
         /// <summary>
@@ -1523,32 +1523,32 @@ namespace AccountService
         {
         }
         
-        public System.Threading.Tasks.Task<AccountService.SaveResponse> SaveBundleListAsync(AccountService.BundleList bundlelist)
+        public System.Threading.Tasks.Task<Avalia.Urdal.API._24SevenIntegration.AccountReference.SaveResponse> SaveBundleListAsync(Avalia.Urdal.API._24SevenIntegration.AccountReference.BundleList bundlelist)
         {
             return base.Channel.SaveBundleListAsync(bundlelist);
         }
         
-        public System.Threading.Tasks.Task<AccountService.EntryId> GetEntryIdAsync(AccountService.EntryId argEntryId)
+        public System.Threading.Tasks.Task<Avalia.Urdal.API._24SevenIntegration.AccountReference.EntryId> GetEntryIdAsync(Avalia.Urdal.API._24SevenIntegration.AccountReference.EntryId argEntryId)
         {
             return base.Channel.GetEntryIdAsync(argEntryId);
         }
         
-        public System.Threading.Tasks.Task<AccountService.AccountData[]> GetAccountListAsync()
+        public System.Threading.Tasks.Task<Avalia.Urdal.API._24SevenIntegration.AccountReference.AccountData[]> GetAccountListAsync()
         {
             return base.Channel.GetAccountListAsync();
         }
         
-        public System.Threading.Tasks.Task<AccountService.TypeData[]> GetTypeListAsync()
+        public System.Threading.Tasks.Task<Avalia.Urdal.API._24SevenIntegration.AccountReference.TypeData[]> GetTypeListAsync()
         {
             return base.Channel.GetTypeListAsync();
         }
         
-        public System.Threading.Tasks.Task<AccountService.TaxCodeElement[]> GetTaxCodeListAsync()
+        public System.Threading.Tasks.Task<Avalia.Urdal.API._24SevenIntegration.AccountReference.TaxCodeElement[]> GetTaxCodeListAsync()
         {
             return base.Channel.GetTaxCodeListAsync();
         }
         
-        public System.Threading.Tasks.Task<AccountService.AccountDataErrors[]> CheckAccountNoAsync(AccountService.AccountData[] accountList)
+        public System.Threading.Tasks.Task<Avalia.Urdal.API._24SevenIntegration.AccountReference.AccountDataErrors[]> CheckAccountNoAsync(Avalia.Urdal.API._24SevenIntegration.AccountReference.AccountData[] accountList)
         {
             return base.Channel.CheckAccountNoAsync(accountList);
         }

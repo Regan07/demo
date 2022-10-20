@@ -213,5 +213,14 @@ namespace Avalia.Urdal.API.Models
 
         public static string WIKI_STATUS_DRAFT = "draft";
         public static string WIKI_STATUS_PUBLISHED = "published";
+
+        // TWENTY_FOUR_SEVEN Integration 
+        public const string TWENTY_FOUR_SEVEN_ADDRESS_TYPE_DELIVERY = "delivery";
+        public const string TWENTY_FOUR_SEVEN_ADDRESS_TYPE_VISIT = "visit";
+        public const string TWENTY_FOUR_SEVEN_ADDRESS_TYPE_INVOICE = "invoice";
+        public const string TWENTY_FOUR_SEVEN_ADDRESS_TYPE_POST = "post";
+        //Invoice type
+        public const int TWENTY_FOUR_SEVEN_INVOICE_TYPE_INVOICE = 1;
+        public const int TWENTY_FOUR_SEVEN_INVOICE_TYPE_CREDITNOTE = 2;
     }
 }
