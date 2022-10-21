@@ -74,6 +74,7 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     productWithDefault.LocationName = locationObj.Name;
                 }
+                productWithDefault.Locations = locations.Where(x => x.WarehouseId == defaultLocation.WarehouseId).ToList();
                 result.Add(productWithDefault);
             }
             return result;

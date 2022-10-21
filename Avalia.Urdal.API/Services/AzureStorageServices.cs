@@ -61,6 +61,24 @@ namespace Avalia.Urdal.API.Services
             share.CreateIfNotExists();
         }
 
+        public async Task<AzureStorageFolder> GetFolder(string path)
+        {
+            var setting = await getSetting();
+
+            if (string.IsNullOrEmpty(path))
+            {
+                path = string.Empty;
+            }
+
+            ShareDirectoryClient shareDirectoryClient = new ShareDirectoryClient(setting.ConnectionString, setting.ShareName, path);
+
+            AzureStorageFolder azureStorageFolder = new AzureStorageFolder();
+            azureStorageFolder.Name = shareDirectoryClient.Name;
+            azureStorageFolder.Path = shareDirectoryClient.Path;
+            azureStorageFolder.ChildCount = shareDirectoryClient.GetFilesAndDirectories().Count();
+            return azureStorageFolder;
+        }
+
         public async Task<Pageable<ShareFileItem>> GetItems(string path)
         {
 

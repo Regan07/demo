@@ -26,15 +26,13 @@ namespace Avalia.Urdal.API.Controllers
     [ApiController]
     public class AzureStorageController : ControllerBase
     {
-        private readonly IDBRepository<AzureFolderItem> _dBRepository;
         private readonly IAzureStorageServices _azureStorageServices;
         private readonly IAzureFolderServices _azureFolderServices;
 
-        public AzureStorageController(IDBRepository<AzureFolderItem> dBRepository,
+        public AzureStorageController(
             IAzureStorageServices azureStorageServices,
             IAzureFolderServices azureFolderServices)
         {
-            _dBRepository = dBRepository;
             _azureStorageServices = azureStorageServices;
             _azureFolderServices = azureFolderServices;
         }
@@ -56,6 +54,21 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
+        [Route("get_folder_path/{id}/{module_id}")]
+        public async Task<string> GetFolderPath(int id, int module_id)
+        {
+            return await _azureFolderServices.GetRecordsFolderPath(module_id, id);
+        }
+
+        [HttpGet]
+        [Route("get_folder/{id}/{module_id}")]
+        public async Task<AzureStorageFolder> GetFolder(int id, int module_id)
+        {
+            string path = await _azureFolderServices.GetRecordsFolderPath(module_id, id);
+            return await _azureStorageServices.GetFolder(path);
+        }
+
+        [HttpGet]
         [Route("get_folder_items/{id}/{module_id}")]
         public async Task<ActionResult<AzureItemsAndCurrentPath>> GetFolderItems(
             int id, int module_id, string current_folder_path)
@@ -70,6 +83,20 @@ namespace Avalia.Urdal.API.Controllers
             result.CurrentPath = current_folder_path;
             result.Items = await _azureStorageServices.GetItems(current_folder_path);
             return result;
+        }
+
+        [HttpGet]
+        [Route("get_children_documents/{id}/{module_id}")]
+        public async Task<List<ShareFileItem>> GetChildrenDocuments(
+            int id, int module_id, string current_folder_path)
+        {
+
+            if (string.IsNullOrEmpty(current_folder_path))
+            {
+                current_folder_path = await _azureFolderServices.GetRecordsFolderPath(module_id, id);
+            }
+
+            return await _azureStorageServices.GetChildrenDocuments(current_folder_path);
         }
 
         [HttpGet]

@@ -47,4 +47,11 @@ namespace Avalia.Urdal.API.Models
         public string ShareName { get; set; }
         public SharePointFolderNames SharePointFolderNames { get; set; }
     }
+
+    public class AzureStorageFolder
+    {
+        public string Name { get; set; }
+        public string Path { get; set; }
+        public int ChildCount { get; set; }
+    }
 }
