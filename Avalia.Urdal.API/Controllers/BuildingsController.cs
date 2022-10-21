@@ -33,16 +33,19 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<BuildingHistory> _buildingHistoriesRepository;
         private readonly IDBRepository<Equipment> _equipmentRepository;
         private readonly IDBRepository<OrderBuilding> _orderBuildingsRepository;
+        private readonly IDBRepository<CustomerBuilding> _customerBuildingsRepository;
 
         public BuildingsController(IDBRepository<Building> dBRepository,
             IDBRepository<BuildingHistory> buildingHistoriesRepository,
             IDBRepository<Equipment> equipmentRepository,
-            IDBRepository<OrderBuilding> orderBuildingsRepository)
+            IDBRepository<OrderBuilding> orderBuildingsRepository,
+            IDBRepository<CustomerBuilding> customerBuildingsRepository)
         {
             _dBRepository = dBRepository;
             _buildingHistoriesRepository = buildingHistoriesRepository;
             _equipmentRepository = equipmentRepository;
             _orderBuildingsRepository = orderBuildingsRepository;
+            _customerBuildingsRepository = customerBuildingsRepository;
         }
 
         [HttpGet]
@@ -75,10 +78,13 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices]IDBRepository<CustomerBuilding> customerBuildingRepo,
             int customer_id)
         {
+            var buildings = await customerBuildingRepo.GetSingle(x => x.Customer_Id == customer_id);
             var customerBuildings = await customerBuildingRepo.GetMultiple(x => x.Customer_Id == customer_id);
+            var buildingsFromMul = customerBuildings.ToList();
             var buildingIds = customerBuildings.Select(x => x.Building_Id);
             var result = await _dBRepository.GetMultiple(x => buildingIds.Contains(x.Id));
-            return result.OrderBy(x => x.Short_Name).ToList();
+            result = result.OrderBy(x => x.Short_Name);
+            return result;
         }
 
         [HttpGet]
@@ -377,17 +383,24 @@ namespace Avalia.Urdal.API.Controllers
 
         private async Task<bool> canDeleteBuilding(Building building)
         {
-            var equipments = await _equipmentRepository.GetMultiple(x => x.Building_Id != null && x.Building_Id == building.Id);
-            if(equipments != null && equipments.Count() > 0)
+            var equipments = await _equipmentRepository.GetSingle(x => x.Building_Id != null && x.Building_Id == building.Id);
+            if(equipments != null)
             {
                 throw new Exception("Building is in use!");
             }
 
-            var orders = await _orderBuildingsRepository.GetMultiple(x => x.Building_Id == building.Id);
-            if(orders != null && orders.Count() > 0)
+            var orders = await _orderBuildingsRepository.GetSingle(x => x.Building_Id == building.Id);
+            if(orders != null)
             {
                 throw new Exception("Building is in use!");
             }
+
+            var customers = await _customerBuildingsRepository.GetSingle(x => x.Building_Id == building.Id);
+            if (customers != null)
+            {
+                throw new Exception("Building is in use!");
+            }
+
             return true;
         }
 
