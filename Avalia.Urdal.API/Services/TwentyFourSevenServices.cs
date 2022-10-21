@@ -214,6 +214,27 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
+        public async Task DeleteCustomer(List<Customer> customers)
+        {
+            customers = customers.FindAll(x => x.TwentyFour7Id != null && x.TwentyFour7Id > 0);
+            if (customers.Count > 0)
+            {
+                var companies = new List<Company>();
+                foreach (var customer in customers)
+                {
+                    var company = new Company();
+                    company.Id = (int)customer.TwentyFour7Id;
+                    companies.Add(new Company() { Id = (int)customer.TwentyFour7Id });
+                }
+
+                string sessionId = await getTwenty4SevenSessionId();
+                var companyClient = new CompanyServiceSoapClient(CompanyServiceSoapClient.EndpointConfiguration.CompanyServiceSoap);
+                companyClient.Endpoint.EndpointBehaviors.Add(new CookieBehavior(getCookie(sessionId, companyClient.Endpoint.Address.Uri)));
+
+                var result = await companyClient.DeleteCompaniesAsync(companies.ToArray());
+            }
+        }
+
         public async Task GetInvoices()
         {
             string sessionId = await getTwenty4SevenSessionId();
@@ -245,9 +266,6 @@ namespace Avalia.Urdal.API.Services
                 {
                     var accountClient = new AccountServiceSoapClient(AccountServiceSoapClient.EndpointConfiguration.AccountServiceSoap);
                     accountClient.Endpoint.EndpointBehaviors.Add(new CookieBehavior(getCookie(sessionId, accountClient.Endpoint.Address.Uri)));
-
-                    var transactionClient = new TransactionServiceSoapClient(TransactionServiceSoapClient.EndpointConfiguration.TransactionServiceSoap);
-                    transactionClient.Endpoint.EndpointBehaviors.Add(new CookieBehavior(getCookie(sessionId, transactionClient.Endpoint.Address.Uri)));
 
                     BundleList bundleList = new BundleList();
                     bundleList.AllowDifference = false;
