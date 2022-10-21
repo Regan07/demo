@@ -220,7 +220,6 @@ namespace Avalia.Urdal.API.Controllers
                                     File_Path = filePath,
                                     Created_By = userId,
                                     Created_On = DateTime.Now.Date,
-                                    Image_Url = _configuration["WebAPIUrl"] + filePath,
                                     Taken_With = Regex.Replace(taken_With, @"[^0-9a-zA-Z:,]+", " ")
                                 };
                                 if (dateTaken.HasValue) ordImage.Taken_Date = dateTaken;
