@@ -694,7 +694,9 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost, DisableRequestSizeLimit]
         [Route("attachment_upload/{orderId}/{type}")]
-        public async Task<ActionResult<bool>> Upload(int orderId, string type)//order id
+        public async Task<ActionResult<bool>> Upload(
+            [FromServices] IModuleFolderServices moduleFolderServices,
+            int orderId, string type)//order id
         {
             var files = Request.Form.Files;
             var sharepointFiles = Request.Form.Keys != null && Request.Form.Keys.Count > 0 ? Request.Form.Keys.ToList() : new List<string>();
@@ -753,9 +755,10 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     Directory.CreateDirectory(storagePathSP);
                 }
+                var azureFolderPath = await moduleFolderServices.GetRecordsSharePoinFoldertId((int)ModuleIdConstants.WARHOUSE_SUPPLIER_ORDER, orderId);//for azure
                 foreach (var sharepointFile in sharepointFiles)
                 {
-                    await _documentManagementServices.DownloadFile(sharepointFile, sharepointFile, storagePathSP);
+                    await _documentManagementServices.DownloadFile(sharepointFile, Path.Combine(azureFolderPath, sharepointFile), storagePathSP);
                 }
             }
             return true;
