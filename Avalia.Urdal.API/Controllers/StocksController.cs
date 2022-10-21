@@ -170,6 +170,13 @@ namespace Avalia.Urdal.API.Controllers
             return Path.GetFileName(filePath);
         }
 
+        //[HttpGet]
+        //[Route("update_existing_available_for_product")]
+        //public ActionResult<bool> UpdateAvailableValueOnProduct()
+        //{
+        //    return _stockServices.UpdateAvailableQtyOnExistingProducts(new List<int>(0), new List<Product>());
+        //}
+
         [HttpPost]
         [Route("generate_excel_monthusage")]
         public async Task<string> GenerateMonthUsageReport([FromBody] List<int> productGroupIds)
@@ -430,6 +437,24 @@ namespace Avalia.Urdal.API.Controllers
             return productInStockModel;
         }
 
+        [HttpGet]
+        [Route("check_if_valid_location")]
+        public async Task<ActionResult<int>> CheckIfWarehouseHasLocation(int warehouseid,
+            string locationName)
+        {
+            var locations = await _warehouseLocationManipulations.GetMultiple(x => x.WarehouseId == warehouseid);
+            if (locations != null)
+            {
+                var locationObj = locations.FirstOrDefault(x => x.Name == locationName);
+                if (locationObj != null)
+                {
+                    return locationObj.Id;
+                }
+                else return 0;
+            }
+            else return 0;
+        }
+
         [HttpPost]
         [Route("generate_xlsx_report")]
         public async Task<ActionResult<string>> GenerateXslxReport([FromServices] IDBProcedureRepository dBProcedureRepository, StockListFilter filter)
@@ -567,6 +592,7 @@ namespace Avalia.Urdal.API.Controllers
             return getProductWithMinStock;
         }
 
+
         [HttpPost]
         [Route("get_available_products_for_low_stock_proposal/")]
         public async Task<ActionResult<List<PackageProductWithSupplierName>>> GetAvailableProducts(
@@ -579,7 +605,9 @@ namespace Avalia.Urdal.API.Controllers
             [FromBody] List<int> supplierIds)
         {
             var currencyListObj = await currencyListRepository.GetAll();
+            var allCustomerOrders = await _ordersRepository.GetAll();
             var getProductSuppliers = await productSuppliersRepository.GetMultiple(x => x.IsMain);
+            var getAllProductSuppliers = CommonHelper.Clone(getProductSuppliers);
             var allCustomers = await customerRepository.GetAll();
             if (supplierIds != null && supplierIds.Count > 0)
             {
@@ -588,41 +616,49 @@ namespace Avalia.Urdal.API.Controllers
 
             var allProducts = await productsRepository.GetAll();
             List<int> allProductIds = new List<int>();
+            List<int> totalProductIds = new List<int>();
+
+            totalProductIds = allProducts.Select(x => x.Id).ToList(); // getProductSuppliers.Select(x => x.ProductId ?? 0).ToList();
 
             if (getProductSuppliers != null && getProductSuppliers.Count() > 0)
             {
                 allProductIds = getProductSuppliers.Select(x => x.ProductId ?? 0).ToList();
             }
 
-            List<OrderOverview> orderMaterials = new List<OrderOverview>();
-            if (allProductIds.Count > 0)
+            List<int> productsWithNoSupplier = new List<int>();
+            if (((supplierIds != null && supplierIds.Count > 0 && supplierIds.Contains(-100)) || (supplierIds == null || supplierIds != null && supplierIds.Count == 0)))
             {
-                var orderMaterialsEnumList = await orderMaterialsRepository.GetMultiple(x => x.Product_Id != null && allProductIds.Contains(x.Product_Id ?? 0));
-                orderMaterials = orderMaterialsEnumList.ToList();
+                var suppliersIds = getAllProductSuppliers.Select(x => (int)x.ProductId).ToList();
+                productsWithNoSupplier = totalProductIds.Where(x => !suppliersIds.Contains(x)).ToList();
             }
-            var productUnitMatices = new List<UnitMatrix>();
-            if (allProductIds.Count > 0)
+            IEnumerable<OrderOverview> orderMaterials = new List<OrderOverview>();
+            if (allProductIds.Count > 0 || productsWithNoSupplier.Count > 0)
             {
-                var productUnitMaticesEnumList = await unitmatricesRepository.GetMultiple(x => allProductIds.Contains((int)x.ProductId));
-                productUnitMatices = productUnitMaticesEnumList.ToList();
+                orderMaterials = await orderMaterialsRepository.GetMultiple(x => x.Product_Id != null && (allProductIds.Contains((int)x.Product_Id) || productsWithNoSupplier.Contains((int)x.Product_Id)));
+            }
+            IEnumerable<UnitMatrix> productUnitMatices = new List<UnitMatrix>();
+            if (allProductIds.Count > 0 || productsWithNoSupplier.Count > 0)
+            {
+                productUnitMatices = await unitmatricesRepository.GetMultiple(x => (allProductIds.Contains((int)x.ProductId) || productsWithNoSupplier.Contains((int)x.ProductId)));
             }
 
             var getAllSupplierProducts = new List<Product>();
-            if (allProductIds != null && allProductIds.Count > 0)
+            if ((allProductIds != null && allProductIds.Count > 0) || (productsWithNoSupplier != null && productsWithNoSupplier.Count > 0))
             {
-                getAllSupplierProducts = allProducts.Where(x => (x.StockItem != null && (bool)x.StockItem) && allProductIds.Contains(x.Id) && !x.IsPackage).ToList();
+                getAllSupplierProducts = allProducts.Where(x => (x.StockItem != null && (bool)x.StockItem)
+                    && (allProductIds.Contains(x.Id) || productsWithNoSupplier.Contains(x.Id)) && ((x.IsPackage) || !x.IsPackage)).ToList();
             }
 
             var allWarehouseOrders = await _warehouseOrdersRepository.GetMultiple(x => x.Type.Equals(Constants.ORDER_TYPE_SUPPLIER) &&
-           (x.Status.Equals(Constants.ORDER_STATE_ORDERED) || x.Status.Equals(Constants.ORDER_STATE_IN_PROGRESS) || x.Status.Equals(Constants.ORDER_STATE_PARTIALLY_RECEIVED)));
+               (x.Status.Equals(Constants.ORDER_STATE_ORDERED) || x.Status.Equals(Constants.ORDER_STATE_READY) ||
+               x.Status.Equals(Constants.ORDER_STATE_IN_PROGRESS) || x.Status.Equals(Constants.ORDER_STATE_PARTIALLY_RECEIVED)));
 
             List<int> allOrderIds = new List<int>();
             if (allWarehouseOrders != null)
             {
                 allOrderIds = allWarehouseOrders.Select(x => x.Id).ToList();
             }
-            var allOrderItemsEnumList = await _warehouseOrderItemsRepository.GetMultiple(x => allOrderIds.Contains(x.OrderId));
-            var allOrderItems = allOrderItemsEnumList.ToList();
+            var allOrderItems = await _warehouseOrderItemsRepository.GetMultiple(x => allOrderIds.Contains(x.OrderId));
 
             var getStockData = await _commonManipulations.GetAll();
             List<PackageProductWithSupplierName> getProductWithMinStock = new List<PackageProductWithSupplierName>();
@@ -648,8 +684,9 @@ namespace Avalia.Urdal.API.Controllers
                     availableStockCount = availableStockCount - (float)onCustomerOrderQty;
                     finalStockValue = (finalStockValue + onOrderQty) - (float)onCustomerOrderQty;
                 }
-                if (minStock != 0 && finalStockValue <= minStock)
+                if (minStock != 0 && finalStockValue < minStock)
                 {
+                    packageProduct.OnCustomerOrder = (float)onCustomerOrderQty;
                     packageProduct.Product = getAllSupplierProducts[i];
                     packageProduct.Product.Available = availableStockCount;
 
@@ -670,6 +707,10 @@ namespace Avalia.Urdal.API.Controllers
                             packageProduct.SupplierName = supplierObj.Name;
                         }
                     }
+                    else
+                    {
+                        packageProduct.SupplierName = "No supplier";
+                    }
 
 
                     getProductWithMinStock.Add(packageProduct);
@@ -679,7 +720,8 @@ namespace Avalia.Urdal.API.Controllers
             return getProductWithMinStock;
         }
 
-        private decimal getOnCustomerStockValuePerProduct(int productId, List<OrderOverview> orderMaterials)
+
+        private decimal getOnCustomerStockValuePerProduct(int productId, IEnumerable<OrderOverview> orderMaterials)
         {
             //logic is taken from stockservices.cs
             var getCustomerOrderMaterials = orderMaterials.Where(x => x.Product_Id != null && x.Product_Id == productId && x.Invoice_Id == null);
@@ -689,7 +731,7 @@ namespace Avalia.Urdal.API.Controllers
             return onCustomerOrder;
         }
 
-        private float getOnOrderedStockValuesPerProduct(int productId, List<WarehouseOrderItem> warehouseOrderItems)
+        private float getOnOrderedStockValuesPerProduct(int productId, IEnumerable<WarehouseOrderItem> warehouseOrderItems)
         {
             var currentProductItems = warehouseOrderItems.Where(x => x.ProductId == productId).ToList();
             if (currentProductItems != null && currentProductItems.Count > 0)

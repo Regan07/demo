@@ -31,7 +31,6 @@ namespace Avalia.Urdal.API.Models
     {
         public int? LocationId { get; set; }
         public string LocationName { get; set; }
-        public string ProductNumber { get; set; }
         public string ProductName { get; set; }
         public string Barcode { get; set; }
         public string UnitName { get; set; }
@@ -43,6 +42,7 @@ namespace Avalia.Urdal.API.Models
         public bool IsBatch { get; set; }
         public string SupplierCurrency { get; set; }
         public float? SalesPrice { get; set; }
+        public int SupplierCurrencyId { get; set; }
     }
 
     public class WarehouseOrderItemsModelForWeb : WarehouseOrderItemsModel 
@@ -89,6 +89,15 @@ namespace Avalia.Urdal.API.Models
         public List<WarehouseReceivedOrder> ReceivedOrders { get; set; }
         public List<WarehouseAdjustOrder> PickedOrders { get; set; }
         public WarehouseAdjustOrder AdjustOrder { get; set; }
+    }
+
+    public class QuickLocationChange
+    {
+        public int WarehouseId { get; set; }
+        public int FromLocationId { get; set; }
+        public int ToLocationId { get; set; }
+        public int ProductId { get; set; }
+        public float Qty { get; set; }
     }
 
     public class ReceivedOrderWrapper

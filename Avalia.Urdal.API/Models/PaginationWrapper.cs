@@ -97,7 +97,7 @@ namespace Avalia.Urdal.API.Models
 
     public class WarehouseOrderPaginationResponse
     {
-        public List<WarehouseOrderPaginationModel> Items { get; set; }
+        public IEnumerable<WarehouseOrderPaginationModel> Items { get; set; }
         public int Total { get; set; }
     }
 

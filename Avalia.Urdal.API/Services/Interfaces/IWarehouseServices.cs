@@ -1,4 +1,5 @@
 ﻿using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -12,5 +13,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<bool> ImportLocations(string filePath);
         Task<string> GetOrderNumber();
         void SendMailToSuppliersOnBulkSupplierOrderCreation(List<WarehouseOrder> orders, List<WarehouseOrderItem> warehouseOrderItems);
+        string GenerateXlsx(List<WarehouseOrderPaginationModel> orders);
     }
 }

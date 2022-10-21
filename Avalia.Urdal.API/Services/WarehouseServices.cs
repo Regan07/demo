@@ -3,6 +3,7 @@ using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
 using OfficeOpenXml;
@@ -409,6 +410,148 @@ namespace Avalia.Urdal.API.Services
                 }
             }
         }
+
+
+        public string GenerateXlsx(List<WarehouseOrderPaginationModel> orders)
+        {
+            string tempDir = CommonHelper.GetTempFolderPath();
+            string filePath = tempDir + "Warehouseorders_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
+            if (File.Exists(filePath))
+            {
+                File.Delete(filePath);
+            }
+            FileInfo file = new FileInfo(filePath);
+            using (ExcelPackage package = new ExcelPackage(file))
+            {
+                // add a new worksheet to the empty workbook
+                ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("WarehouseOrders");
+                int row = 0;
+                //Headers
+                row++;
+                worksheet.Cells[$"A{row}"].Value = "Nummer";
+                worksheet.Cells[$"A{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"B{row}"].Value = "Ordretype";
+                worksheet.Cells[$"B{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"C{row}"].Value = "Saksnummer";
+                worksheet.Cells[$"C{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"D{row}"].Value = "Fra";
+                worksheet.Cells[$"D{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"E{row}"].Value = "Til";
+                worksheet.Cells[$"E{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"F{row}"].Value = "Bestillingsdato";
+                worksheet.Cells[$"F{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"G{row}"].Value = "Ønsket lev.dato";
+                worksheet.Cells[$"G{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"H{row}"].Value = "Bekreftet dato";
+                worksheet.Cells[$"H{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"I{row}"].Value = "Prioritet";
+                worksheet.Cells[$"I{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"J{row}"].Value = "Status";
+                worksheet.Cells[$"J{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"K{row}"].Value = "Vår kontakt";
+                worksheet.Cells[$"K{row}"].Style.Font.Bold = true;
+
+                // store product meta data 
+                for (int i = 0; i < orders.Count; i++)
+                {
+                    row++;
+                    worksheet.Cells[$"A{row}"].Value = orders[i].Number;
+                    worksheet.Cells[$"B{row}"].Value = getOrderType(orders[i].Type);
+                    worksheet.Cells[$"C{row}"].Value = orders[i].SalesReference;
+                    worksheet.Cells[$"D{row}"].Value = orders[i].Supplier_Name;
+                    worksheet.Cells[$"E{row}"].Value = orders[i].Warehouse_Name;
+                    worksheet.Cells[$"F{row}"].Value = orders[i].OrderDate != null ? orders[i].OrderDate.ToString("dd.MM.yyyy") : string.Empty;
+                    worksheet.Cells[$"G{row}"].Value = orders[i].Estimated_Date != null ? orders[i].Estimated_Date.Value.ToString("dd.MM.yyyy") : string.Empty;
+                    worksheet.Cells[$"H{row}"].Value = orders[i].Confirmed_Date != null ? orders[i].Confirmed_Date.Value.ToString("dd.MM.yyyy") : string.Empty;
+                    worksheet.Cells[$"I{row}"].Value = getOrderPriority(orders[i].Priority);
+                    worksheet.Cells[$"J{row}"].Value = getOrderStatus(orders[i].Status);
+                    worksheet.Cells[$"K{row}"].Value = orders[i].Responsible;
+
+                }
+                for (int i = 1; i <= 11; i++)
+                {
+                    worksheet.Column(i).AutoFit();
+                }
+                package.Save(); //Save the workbook.
+            }
+            return Path.GetFileName(filePath);
+        }
+
+        private string getOrderType(string type)
+        {
+            string typeVal = string.Empty;
+            switch (type)
+            {
+                case Constants.ORDER_TYPE_SUPPLIER:
+                    typeVal = "Innkjøpsordre";
+                    break;
+                case Constants.ORDER_TYPE_ADJUSTMENT:
+                    typeVal = "Justeringsordre";
+                    break;
+                case Constants.ORDER_TYPE_RETURN:
+                    typeVal = "Returordre";
+                    break;
+                case Constants.ORDER_TYPE_TRANSFER:
+                    typeVal = "Overføringsordre";
+                    break;
+            }
+            return typeVal;
+        }
+
+        private string getOrderPriority(string priority)
+        {
+            string priorityVal = string.Empty;
+            switch (priority)
+            {
+                case Constants.ORDER_PRIORITY_LOW:
+                    priorityVal = "Lav";
+                    break;
+                case Constants.ORDER_PRIORITY_MEDIUM:
+                    priorityVal = "Medium";
+                    break;
+                case Constants.ORDER_PRIORITY_HIGH:
+                    priorityVal = "Høy";
+                    break;
+            }
+            return priorityVal;
+        }
+
+        private string getOrderStatus(string status)
+        {
+            string statusVal = string.Empty;
+            switch (status)
+            {
+                case Constants.ORDER_STATE_DRAFT:
+                    statusVal = "Kladd";
+                    break;
+                case Constants.ORDER_STATE_READY:
+                    statusVal = "Klar";
+                    break;
+                case Constants.ORDER_STATE_IN_PROGRESS:
+                    statusVal = "Pågår";
+                    break;
+                case Constants.ORDER_STATE_ORDERED:
+                    statusVal = "Bestilt";
+                    break;
+                case Constants.ORDER_STATE_RECEIVED:
+                    statusVal = "Mottat";
+                    break;
+                case Constants.ORDER_STATE_PARTIALLY_RECEIVED:
+                    statusVal = "Delvis mottat";
+                    break;
+                case Constants.ORDER_STATE_REQUEST:
+                    statusVal = "Forespørsel";
+                    break;
+                case Constants.ORDER_STATE_PARTIALLY_PICKED:
+                    statusVal = "Delvis hentet";
+                    break;
+                case Constants.ORDER_STATE_PICKED:
+                    statusVal = "Hentet";
+                    break;
+            }
+            return statusVal;
+        }
+
 
         private string generatePdfReport(string htmlContent, string fileName)
         {

@@ -2,6 +2,7 @@
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -20,6 +21,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Product> _productManipulations;
         private readonly IDBRepository<ProductUnit> _productUnitManipulations;
         private readonly IDBRepository<User> _userManipulations;
+        private readonly IDBRepository<ProductGroup> _productGroupRepo;
         private readonly IAuthServices _authServices;
 
         public CCSheetServices(IDBRepository<CCSheet> cCSheetManipulations,
@@ -30,6 +32,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Product> productManipulations,
             IDBRepository<ProductUnit> productUnitManipulations,
             IDBRepository<User> userManipulations,
+            IDBRepository<ProductGroup> productGroupRepo,
             IDBRepository<WarehouseReceivedOrder> receivedOrdersManipulations,
             IAuthServices authServices)
         {
@@ -41,6 +44,7 @@ namespace Avalia.Urdal.API.Services
             _productManipulations = productManipulations;
             _productUnitManipulations = productUnitManipulations;
             _userManipulations = userManipulations;
+            _productGroupRepo = productGroupRepo;
             _receivedOrdersManipulations = receivedOrdersManipulations;
             _authServices = authServices;
         }
@@ -53,8 +57,11 @@ namespace Avalia.Urdal.API.Services
             sheet.Status = Constants.CCSHEET_STATE_ON_GOING;
 
             var newObj = await _cCSheetManipulations.Add(sheet);
-            //copy all stock items
-            await CreateAllCCItems(newObj);
+            if (newObj.IsQuickCount == null || (newObj.IsQuickCount != null && !(bool)newObj.IsQuickCount))
+            {
+                //copy all stock items
+                await CreateAllCCItems(newObj);
+            }
             return newObj;
         }
 
@@ -86,6 +93,21 @@ namespace Avalia.Urdal.API.Services
                     listModel.Total_Counted = totalOfCounted;
                 }
 
+                // CCSheet type => partial/full/quick
+                listModel.Type = Constants.CCSHEET_TYPE_FULL;
+                if (item.ProductGroupIds != null)
+                {
+                    var groups = JsonConvert.DeserializeObject<List<int>>(item.ProductGroupIds);
+                    if (groups.Count > 0)
+                    {
+                        listModel.Type = Constants.CCSHEET_TYPE_PARTIAL;
+                    }
+                }
+                if (item.IsQuickCount != null && (bool)item.IsQuickCount)
+                {
+                    listModel.Type = Constants.CCSHEET_TYPE_QUICK;
+                }
+
                 //warehouse
                 var warehouseObj = warehouses.FirstOrDefault(x => x.Id == item.WarehouseId);
                 if (warehouseObj != null)
@@ -100,6 +122,7 @@ namespace Avalia.Urdal.API.Services
         public async Task<CCSheetWrapper> GetSheetStocks(int sheetId)
         {
             CCSheetWrapper wrapper = new CCSheetWrapper();
+            var allProductGroups = await _productGroupRepo.GetAll();
             var sheetObj = await _cCSheetManipulations.GetById(sheetId);
             if (sheetObj != null)
             {
@@ -120,6 +143,36 @@ namespace Avalia.Urdal.API.Services
                 if (warehouseObj != null)
                 {
                     wrapper.WarehouseName = warehouseObj.Name;
+                }
+
+                wrapper.ProductGroupNames = new List<string>();
+                if (sheetObj.ProductGroupIds != null)
+                {
+                    List<string> groupNames = new List<string>();
+                    var groups = JsonConvert.DeserializeObject<List<int>>(sheetObj.ProductGroupIds);
+                    foreach (var group in groups)
+                    {
+                        var groupItem = allProductGroups.FirstOrDefault(x => x.Id == group);
+                        if (groupItem != null)
+                        {
+                            groupNames.Add(groupItem.Name);
+                        }
+                    }
+                    wrapper.ProductGroupNames = groupNames;
+                }
+                // CCSheet type => partial/full/quick
+                wrapper.Type = Constants.CCSHEET_TYPE_FULL;
+                if (sheetObj.ProductGroupIds != null)
+                {
+                    var groups = JsonConvert.DeserializeObject<List<int>>(sheetObj.ProductGroupIds);
+                    if (groups.Count > 0)
+                    {
+                        wrapper.Type = Constants.CCSHEET_TYPE_PARTIAL;
+                    }
+                }
+                if (sheetObj.IsQuickCount != null && (bool)sheetObj.IsQuickCount)
+                {
+                    wrapper.Type = Constants.CCSHEET_TYPE_QUICK;
                 }
 
                 wrapper.Stocks = new List<CCSheetItemModel>();
@@ -186,6 +239,43 @@ namespace Avalia.Urdal.API.Services
             return wrapper;
         }
 
+        public async Task<bool> CheckIfWeHaveAnOpenCCSheet(int productId, int warehouseId)
+        {
+            {
+                var openSheets = await _cCSheetManipulations.GetMultiple(x => x.WarehouseId == warehouseId && x.Status.Equals(Constants.CCSHEET_STATE_ON_GOING));
+                if (openSheets != null && openSheets.Count() > 0)
+                {
+                    bool checkIfValueTrue = false;
+                    foreach (var ccsheet in openSheets)
+                    {
+                        if (!checkIfValueTrue)
+                        {
+                            var productObj = await _productManipulations.GetById(productId);
+                            if (productObj != null)
+                            {
+                                if (!string.IsNullOrEmpty(ccsheet.ProductGroupIds))
+                                {
+                                    var groupIds = JsonConvert.DeserializeObject<List<int>>(ccsheet.ProductGroupIds);
+                                    var isUsedGroup = groupIds.Contains(productObj.Group_Id ?? 0);
+                                    checkIfValueTrue = isUsedGroup;
+                                }
+                                else
+                                {
+                                    checkIfValueTrue = true;
+                                }
+                            }
+                            else
+                            {
+                                checkIfValueTrue = true;
+                            }
+                        }
+                    }
+                    return checkIfValueTrue;
+                }
+                else return false;
+            }
+        }
+
         public async Task<bool> SaveCCSheet(CCSheetSaveModel model, string status, bool increaseEditCount)
         {
             var sheetObj = await _cCSheetManipulations.GetById(model.SheetId);
@@ -197,7 +287,8 @@ namespace Avalia.Urdal.API.Services
                 foreach (var item in model.Stocks)
                 {
                     if (item.OnStock.Equals(null)) item.OnStock = 0;
-                    if (item.ProductId != 0 && item.LocationId != 0)
+                    bool condition = (status == Constants.CCSHEET_STATE_ON_GOING) ? true : item.LocationId != 0;
+                    if (item.ProductId != 0 && condition)
                     {
                         item.CCSheetId = sheetObj.Id;
                         if (item.OnStock != item.Counted)
@@ -225,14 +316,23 @@ namespace Avalia.Urdal.API.Services
                 {
                     sheetObj.EditCount++;
                 }
-                if (sheetObj.EditCount == 1)
+                if (increaseEditCount && sheetObj.IsQuickCount != null && (bool)sheetObj.IsQuickCount)
                 {
-                    sheetObj.Status = Constants.CCSHEET_STATE_COUNTED;
-                }
-                else if (sheetObj.EditCount == 2)
-                {
+                    sheetObj.EditCount = 2;
                     sheetObj.Status = Constants.CCSHEET_STATE_COMPLETED;
                 }
+                else
+                {
+                    if (sheetObj.EditCount == 1)
+                    {
+                        sheetObj.Status = Constants.CCSHEET_STATE_COUNTED;
+                    }
+                    else if (sheetObj.EditCount == 2)
+                    {
+                        sheetObj.Status = Constants.CCSHEET_STATE_COMPLETED;
+                    }
+                }
+
                 sheetObj.ModifiedOn = DateTime.Now;
                 await _cCSheetManipulations.Update(sheetObj, new Dictionary<string, object>());
             }
@@ -310,8 +410,20 @@ namespace Avalia.Urdal.API.Services
 
         private async Task CreateAllCCItems(CCSheet sheet)
         {
-            var allStocks = await _receivedOrdersManipulations.GetMultiple(x => x.WarehouseId == sheet.WarehouseId && (x.ReceivedQty + x.AdjustedQty ?? 0) > 0);
             var allProducts = await _productManipulations.GetAll();
+            var checkProductGroupCondition = false;
+            var allStocks = await _receivedOrdersManipulations.GetMultiple(x => x.WarehouseId == sheet.WarehouseId && (x.ReceivedQty + x.AdjustedQty ?? 0) > 0);
+            var allProductsByGroup = new List<Product>();
+            if (sheet != null && sheet.ProductGroupIds != null)
+            {
+                var productGroups = JsonConvert.DeserializeObject<List<int>>(sheet.ProductGroupIds);
+                if (productGroups != null && productGroups.Count > 0)
+                {
+                    var allProductsByGroupResult = await _productManipulations.GetMultiple(x => productGroups.Contains(x.Group_Id ?? 0));
+                    allProductsByGroup = allProductsByGroupResult.ToList();
+                    checkProductGroupCondition = true;
+                }
+            }
             var allCCSheetItemsResult = await _cCSheetItemManipulations.GetMultiple(x => x.CCSheetId == sheet.Id);
             var allCCSheetItems = allCCSheetItemsResult.ToList();
 
@@ -327,34 +439,50 @@ namespace Avalia.Urdal.API.Services
             var groupedList = allStocks.GroupBy(x => new { x.ProductId, x.LocationId, x.BatchNumber });
             foreach (var item in groupedList)
             {
-                float costValue = 0;
-                float productStock = 0;
-                foreach (var currentReceivedItem in item)
+                var getProductObj = allProducts.FirstOrDefault(x => x.Id == item.Key.ProductId);
+                if (getProductObj != null)
                 {
-                    float receivedQties = currentReceivedItem.ReceivedQty;
-                    float adjustedQties = currentReceivedItem.AdjustedQty != null ? (float)currentReceivedItem.AdjustedQty : 0;
-                    var stock = receivedQties + adjustedQties;
-                    if (stock > 0)
+                    float costValue = 0;
+                    float productStock = 0;
+                    foreach (var currentReceivedItem in item)
                     {
-                        float costPrice = currentReceivedItem.CostPriceNOK ?? 0; // getProduct.CostPrice ?? 0;//for updating on live //  
-                        costValue = costValue + (stock * costPrice);
-                        productStock = productStock + stock;
+                        float receivedQties = currentReceivedItem.ReceivedQty;
+                        float adjustedQties = currentReceivedItem.AdjustedQty != null ? (float)currentReceivedItem.AdjustedQty : 0;
+                        var stock = receivedQties + adjustedQties;
+                        if (stock > 0)
+                        {
+                            float costPrice = currentReceivedItem.CostPriceNOK ?? 0; // getProduct.CostPrice ?? 0;//for updating on live //  
+                            costValue = costValue + (stock * costPrice);
+                            productStock = productStock + stock;
+                        }
                     }
-                }
-                if(productStock > 0)
-                {
-                    CCSheetItem sheetItem = new CCSheetItem();
-                    sheetItem.CCSheetId = sheet.Id;
-                    sheetItem.LocationId = item.Key.LocationId;
-                    sheetItem.OnStock = productStock;
-                    sheetItem.ProductId = item.Key.ProductId;
-                    sheetItem.BatchNumber = item.Key.BatchNumber;
-                    sheetItem.Counted = null;
+                    if (productStock > 0)
+                    {
+                        CCSheetItem sheetItem = new CCSheetItem();
+                        sheetItem.CCSheetId = sheet.Id;
+                        sheetItem.LocationId = item.Key.LocationId;
+                        sheetItem.OnStock = productStock;
+                        sheetItem.ProductId = item.Key.ProductId;
+                        sheetItem.BatchNumber = item.Key.BatchNumber;
+                        sheetItem.Counted = null;
 
-                    sheetItem.SalesPrice = (float)Math.Round(costValue / (productStock == 0 ? 1 : productStock), 2);
+                        sheetItem.SalesPrice = (float)Math.Round(costValue / (productStock == 0 ? 1 : productStock), 2);
 
-                    var newItem = await _cCSheetItemManipulations.Add(sheetItem);
-                    allCCSheetItems.Add(newItem);
+                        if (checkProductGroupCondition)
+                        {
+                            var productObj = allProductsByGroup.Find(x => x.Id == item.Key.ProductId);
+                            if (productObj != null)
+                            {
+                                var newItem = await _cCSheetItemManipulations.Add(sheetItem);
+                                allCCSheetItems.Add(newItem);
+                            }
+                        }
+                        else
+                        {
+                            var newItem = await _cCSheetItemManipulations.Add(sheetItem);
+                            allCCSheetItems.Add(newItem);
+                        }
+                    }
                 }
             }
 

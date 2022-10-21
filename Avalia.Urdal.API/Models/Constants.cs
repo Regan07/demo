@@ -168,30 +168,36 @@ namespace Avalia.Urdal.API.Models
         public static string CCSHEET_STATE_RECOUNT = "recount";
         public static string CCSHEET_STATE_COMPLETED_AND_ADJUSTED = "completed_and_adjusted";
 
+        //CCSheet type
+        public static string CCSHEET_TYPE_PARTIAL = "partial";
+        public static string CCSHEET_TYPE_FULL = "full";
+        public static string CCSHEET_TYPE_QUICK = "quick";
+
         public static string CURRENCY_NOK = "NOK";
 
         public static string PRODUCT_PRICE_IMPORT_BY_MASS_ADJUSTMENT = "by_mass_adjust";
         public static string PRODUCT_PRICE_IMPORT_BY_IMPORT = "by_import";
         public static string PRODUCT_PRICE_IMPORT_BY_DIRECT_UPDATE = "by_direct_update";
 
-        public static string ORDER_STATE_DRAFT = "draft";
-        public static string ORDER_STATE_ORDERED = "ordered";
-        public static string ORDER_STATE_IN_PROGRESS = "inprogress";
-        public static string ORDER_STATE_PARTIALLY_RECEIVED = "partiallyreceived";
-        public static string ORDER_STATE_REQUEST = "request";
-        public static string ORDER_STATE_PARTIALLY_PICKED = "partiallypicked";
-        public static string ORDER_STATE_PICKED = "picked";
-        public static string ORDER_STATE_RECEIVED = "received";
-        public static string ORDER_STATE_ARCHIVED = "archived";
+        public const string ORDER_STATE_DRAFT = "draft";
+        public const string ORDER_STATE_ORDERED = "ordered";
+        public const string ORDER_STATE_READY = "ready";
+        public const string ORDER_STATE_IN_PROGRESS = "inprogress";
+        public const string ORDER_STATE_PARTIALLY_RECEIVED = "partiallyreceived";
+        public const string ORDER_STATE_REQUEST = "request";
+        public const string ORDER_STATE_PARTIALLY_PICKED = "partiallypicked";
+        public const string ORDER_STATE_PICKED = "picked";
+        public const string ORDER_STATE_RECEIVED = "received";
+        public const string ORDER_STATE_ARCHIVED = "archived";
 
-        public static string ORDER_TYPE_SUPPLIER = "supplier";
-        public static string ORDER_TYPE_ADJUSTMENT = "adjustment";
-        public static string ORDER_TYPE_RETURN = "return";
-        public static string ORDER_TYPE_TRANSFER = "transfer";
+        public const string ORDER_TYPE_SUPPLIER = "supplier";
+        public const string ORDER_TYPE_ADJUSTMENT = "adjustment";
+        public const string ORDER_TYPE_RETURN = "return";
+        public const string ORDER_TYPE_TRANSFER = "transfer";
 
-        public static string ORDER_PRIORITY_MEDIUM = "medium";
-        public static string ORDER_PRIORITY_LOW = "low";
-        public static string ORDER_PRIORITY_HIGH = "high";
+        public const string ORDER_PRIORITY_MEDIUM = "medium";
+        public const string ORDER_PRIORITY_LOW = "low";
+        public const string ORDER_PRIORITY_HIGH = "high";
 
         public static string CUSTOMER_ORDER_TYPE_OFFER = "offer";
         public static string CUSTOMER_ORDER_TYPE_ORDER = "order";

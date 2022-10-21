@@ -672,6 +672,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime CreatedOn { get; set; }
         public virtual DateTime ModifiedOn { get; set; }
         public virtual int? ModifiedBy { get; set; }
+        public virtual string ProductGroupIds { get; set; }
+        public virtual bool? IsQuickCount { get; set; }
     }
 
     /// <summary>
@@ -992,6 +994,20 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the ProductWarehouseLocation table.
+    /// </summary>
+    [Table("ProductWarehouseLocation", Schema = "dbo")]
+    public partial class ProductWarehouseLocation
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int ProductId { get; set; }
+        public virtual int WarehouseId { get; set; }
+        public virtual int LocationId { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the WarehouseAdjustOrder table.
     /// </summary>
     [Table("WarehouseAdjustOrder", Schema = "dbo")]
@@ -1096,6 +1112,16 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string SharePoint_Link { get; set; }
         public virtual string SharePoint_Id { get; set; }
         public virtual string AzureSharePath { get; set; }
+        public virtual string SalesReference { get; set; }
+        public virtual DateTime? Confirmed_Date { get; set; }
+        public virtual string Internal_Comments { get; set; }
+        public virtual int? DeliverTo { get; set; }
+        public virtual int? DeliveryAddress { get; set; }
+        public virtual string SharedEmailAddress { get; set; }
+        public virtual int? SharedBy { get; set; }
+        public virtual DateTime? SharedOn { get; set; }
+        public virtual int? SupplierContactId { get; set; }
+        public virtual string Labeled { get; set; }
     }
 
     /// <summary>
@@ -1254,6 +1280,10 @@ namespace Avalia.Urdal.DAL.Models
         public virtual float? UnitQty { get; set; }
         public virtual float? CostPrice { get; set; }
         public virtual float? CostPriceNOK { get; set; }
+        public virtual string ProductNumber { get; set; }
+        public virtual string ProductText { get; set; }
+        public virtual decimal? Discount { get; set; }
+        public virtual decimal? Discounted { get; set; }
     }
 
     /// <summary>
