@@ -19,6 +19,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IUniMicroServices _uniMicroServices;
         private readonly IFikenServices _fikenServices;
         private readonly IVismaServices _vismaServices;
+        private readonly ITwentyFourSevenServices _twentyFourSevenServices;
 
         private readonly IDBRepository<EnabledIntegration> _enabledIntegrationsRepository;
         private readonly IDBRepository<Customer> _customersRepository;
@@ -37,6 +38,7 @@ namespace Avalia.Urdal.API.Services
             IUniMicroServices uniMicroServices,
             IFikenServices fikenServices,
             IVismaServices vismaServices,
+            ITwentyFourSevenServices twentyFourSevenServices,
             IDBRepository<EnabledIntegration> enabledIntegrationsRepository,
             IDBRepository<Customer> customersRepository,
             IDBRepository<Product> productsRepository,
@@ -57,6 +59,7 @@ namespace Avalia.Urdal.API.Services
             _uniMicroServices = uniMicroServices;
             _fikenServices = fikenServices;
             _vismaServices = vismaServices;
+            _twentyFourSevenServices = twentyFourSevenServices;
 
             _customersRepository = customersRepository;
             _productsRepository = productsRepository;
@@ -129,6 +132,15 @@ namespace Avalia.Urdal.API.Services
                     }
                 }
 
+                if (_enabledIntegrations.Contains(Integrations.TWENTY_FOUR_SEVEN))
+                {
+                    var newContactObj = await _twentyFourSevenServices.SyncCustomer(customer);
+                    if (newContactObj.Id > 0)
+                    {
+                        customer.TwentyFour7Id = newContactObj.Id;
+                    }
+                }
+
             }
 
             return customer;
@@ -177,6 +189,16 @@ namespace Avalia.Urdal.API.Services
                     {
                         customer.Fiken_Id = newContactObjId;
                         updateNeeded=true;
+                    }
+                }
+
+                if (_enabledIntegrations.Contains(Integrations.TWENTY_FOUR_SEVEN))
+                {
+                    var newContactObj = await _twentyFourSevenServices.SyncCustomer(customer);
+                    if (newContactObj.Id > 0)
+                    {
+                        customer.TwentyFour7Id = newContactObj.Id;
+                        updateNeeded = true;
                     }
                 }
             }
