@@ -1322,7 +1322,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int UniMicro_Id { get; set; }
         public virtual string AzureSharePath { get; set; }
         public virtual string Fiken_Id { get; set; }
-        public virtual int? TwentyFour7Id { get; set; }
+        public virtual long? TwentyFour7Id { get; set; }
 
     }
 

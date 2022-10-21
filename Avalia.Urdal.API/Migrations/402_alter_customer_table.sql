@@ -1,2 +1,2 @@
 ﻿Alter table [Customer] 
-	Add [TwentyFour7Id] int;
+	Add [TwentyFour7Id] BIGINT;
