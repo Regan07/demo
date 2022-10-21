@@ -32,6 +32,7 @@ namespace Avalia.Urdal.API.Models
     {
         public string WarehouseName { get; set; }
         public string LocationName { get; set; }
+        public List<WarehouseLocation> Locations { get; set; }
     }
 
     public class NestedPackageView : ProductPackage
