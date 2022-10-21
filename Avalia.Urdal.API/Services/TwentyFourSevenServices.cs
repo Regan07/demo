@@ -23,9 +23,10 @@ namespace Avalia.Urdal.API.Services
     {
         private readonly IDBRepository<TwentyFourSevenConfiguration> _twenty4SevenConfigRepository;
         private readonly IDBRepository<CustomerAddress> _customerAddressRepository;
+        private readonly IDBRepository<Customer> _customerRepository;
 
         private const string SessionCookieName = "ASP.NET_SessionId";
-        private const string DomainName = "api.24sevenoffice.com";
+        private const string DomainName = "24sevenoffice.com";
         
         // Documentation Link
         // https://developer.24sevenoffice.com/docs/
@@ -41,8 +42,10 @@ namespace Avalia.Urdal.API.Services
         */
 
         public TwentyFourSevenServices(IDBRepository<TwentyFourSevenConfiguration> twenty4SevenConfigRepository,
-            IDBRepository<CustomerAddress> customerAddressRepository)
+            IDBRepository<CustomerAddress> customerAddressRepository,
+            IDBRepository<Customer> customerRepository)
         {
+            _customerRepository = customerRepository;
             _customerAddressRepository = customerAddressRepository;
             _twenty4SevenConfigRepository = twenty4SevenConfigRepository;
         }
@@ -316,7 +319,10 @@ namespace Avalia.Urdal.API.Services
                         Entry debitEntry = new Entry();
                         debitEntry.Date = invoice.Invoice_Date.Value;
                         debitEntry.AccountId = 1500;
-                        debitEntry.CustomerId = invoice.Customer_Id ?? 0;
+
+                        var customerObj = await _customerRepository.GetSingle(x => x.Id == (invoice.Customer_Id ?? 0));
+                        var customerTwenty4SevenId = customerObj != null && customerObj.TwentyFour7Id != null && customerObj.TwentyFour7Id > 0 ? customerObj.TwentyFour7Id : 0;
+                        debitEntry.CustomerId = (int)customerTwenty4SevenId;
                         debitEntry.Comment = string.Empty;
                         debitEntry.Amount = invoiceAmount;
                         debitEntry.CurrencyRate = 1;
@@ -330,7 +336,7 @@ namespace Avalia.Urdal.API.Services
                         Entry creditEntry = new Entry();
                         creditEntry.Date = invoice.Invoice_Date.Value;
                         creditEntry.AccountId = 3010;
-                        creditEntry.CustomerId = invoice.Customer_Id ?? 0;
+                        creditEntry.CustomerId = (int)customerTwenty4SevenId;
                         creditEntry.Comment = string.Empty;
                         creditEntry.Amount = invoiceSumWithoutVat * -1;
                         creditEntry.CurrencyRate = 1;
@@ -346,7 +352,7 @@ namespace Avalia.Urdal.API.Services
                             Entry taxEntry = new Entry();
                             taxEntry.Date = invoice.Invoice_Date.Value;
                             taxEntry.AccountId = 2700;
-                            taxEntry.CustomerId = invoice.Customer_Id ?? 0;
+                            taxEntry.CustomerId = (int)customerTwenty4SevenId;
                             taxEntry.Comment = string.Empty;
                             taxEntry.Amount = (vat ?? 0) * -1;
                             taxEntry.CurrencyRate = 1;

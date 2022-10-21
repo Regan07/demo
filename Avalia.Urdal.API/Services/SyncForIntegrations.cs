@@ -832,33 +832,26 @@ namespace Avalia.Urdal.API.Services
         public async Task<Invoice> SyncInvoice(Invoice invoice)
         {
             var _enabledIntegrations = await GetEnabledIntegrations();
-            if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
+            if (invoice.Status == Constants.INVOICE_STATUS_COMPLETED)
             {
-                //sync to tripletex
-                if (invoice.Status == Constants.INVOICE_STATUS_COMPLETED && string.IsNullOrEmpty(invoice.Tripletex_Id))
+                if (_enabledIntegrations.Contains(Integrations.TRIPLETEX) && string.IsNullOrEmpty(invoice.Tripletex_Id))
                 {
-                    //then create the invoice
+                    //sync to tripletex
                     invoice = await _tripletexServices.SyncInvoice(invoice);
                 }
-            }
-            if (_enabledIntegrations.Contains(Integrations.POWEROFFICE))
-            {
-                if (invoice.Status == Constants.INVOICE_STATUS_COMPLETED && string.IsNullOrEmpty(invoice.External_Id))
+                
+                if (_enabledIntegrations.Contains(Integrations.POWEROFFICE) && string.IsNullOrEmpty(invoice.External_Id))
                 {
-                    var invoiceItems = await _invoiceItemsRepository.GetMultiple(x => x.Invoice_Id == invoice.Id);
-                    await _powerOfficeServices.AddOutgoingInvoiceVoucher(invoice, invoiceItems.ToList()); //commenting out for testing tripletex invoice
+                        var invoiceItems = await _invoiceItemsRepository.GetMultiple(x => x.Invoice_Id == invoice.Id);
+                        await _powerOfficeServices.AddOutgoingInvoiceVoucher(invoice, invoiceItems.ToList()); //commenting out for testing tripletex invoice
                 }
-            }
-            if (_enabledIntegrations.Contains(Integrations.UNIMICRO))
-            {
-                if (invoice.Status == Constants.INVOICE_STATUS_COMPLETED && invoice.UniMicro_Id == 0) 
+
+                if (_enabledIntegrations.Contains(Integrations.UNIMICRO) && invoice.UniMicro_Id == 0)
                 {
-                   await _uniMicroServices.SyncInvoice(invoice);
+                       await _uniMicroServices.SyncInvoice(invoice);
                 }
-            }
-            if(_enabledIntegrations.Contains(Integrations.FIKEN))
-            {
-                if(invoice.Status == Constants.INVOICE_STATUS_COMPLETED)
+
+                if(_enabledIntegrations.Contains(Integrations.FIKEN))
                 {
                     string invoiceId = await _fikenServices.SyncInvoice(invoice);
                     if(!string.IsNullOrEmpty(invoiceId))
@@ -867,15 +860,22 @@ namespace Avalia.Urdal.API.Services
                         await _invoicesRepository.Update(invoice);
                     }
                 }
-            }
 
-            if(_enabledIntegrations.Contains(Integrations.VISMA))
-            {
-                if (invoice.Status == Constants.INVOICE_STATUS_COMPLETED)
+                if(_enabledIntegrations.Contains(Integrations.VISMA))
                 {
                     invoice = await _vismaServices.Export(invoice);
                 }
+
+                if (_enabledIntegrations.Contains(Integrations.TWENTY_FOUR_SEVEN))
+                {
+                    var invoiceId = await _twentyFourSevenServices.CreateInvoiceJournal(new List<Invoice>() { invoice });
+
+                    // create invoice journal didn't return any references
+                }
             }
+
+
+
             return invoice;
         }
 
