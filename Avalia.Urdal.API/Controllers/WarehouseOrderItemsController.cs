@@ -284,6 +284,7 @@ namespace Avalia.Urdal.API.Controllers
                     orderItemsModel.MinStock = product.MinStock != null ? product.MinStock : 0;
                     orderItemsModel.IsBatch = product.BatchRequired;
                     orderItemsModel.Barcode = product.Barcode;
+                    orderItemsModel.SalesPrice = product.SalesPrice;
                 }
 
                 var productObj = allStocks.FirstOrDefault(x => x.ProductId == item.ProductId && x.WarehouseId == orderObj.WarehouseId);
