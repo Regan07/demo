@@ -103,7 +103,7 @@ namespace Avalia.Urdal.API.Controllers
             return await _dBProcedureManipulations.GetCCSheetAddNewSearchResult(parameters);
         }
 
-        [HttpGet]
+        [HttpPost]
         [Route("having_incomplete_sheet/{id}")]
         public async Task<ActionResult<bool>> HavingInCompleteSheet(int id, [FromBody] List<int> productGroupIds)
         {
