@@ -576,7 +576,6 @@ namespace Avalia.Urdal.API.Controllers
              ShareAttachment share)
         {
             var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
-            var files = Request.Form.Files;
             string tempDir = CommonHelper.GetTempFolderPath();
             string filePath = tempDir + share.FileName;
             if (!System.IO.File.Exists(filePath))
