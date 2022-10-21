@@ -9,6 +9,7 @@ using Avalia.Urdal.DAL.Models;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Net;
 using System.ServiceModel;
 using System.ServiceModel.Channels;
@@ -21,6 +22,7 @@ namespace Avalia.Urdal.API.Services
     public class TwentyFourSevenServices : ITwentyFourSevenServices
     {
         private readonly IDBRepository<TwentyFourSevenConfiguration> _twenty4SevenConfigRepository;
+        private readonly IDBRepository<CustomerAddress> _customerAddressRepository;
 
         private const string SessionCookieName = "ASP.NET_SessionId";
         private const string DomainName = "api.24sevenoffice.com";
@@ -38,8 +40,10 @@ namespace Avalia.Urdal.API.Services
          }
         */
 
-        public TwentyFourSevenServices(IDBRepository<TwentyFourSevenConfiguration> twenty4SevenConfigRepository)
+        public TwentyFourSevenServices(IDBRepository<TwentyFourSevenConfiguration> twenty4SevenConfigRepository,
+            IDBRepository<CustomerAddress> customerAddressRepository)
         {
+            _customerAddressRepository = customerAddressRepository;
             _twenty4SevenConfigRepository = twenty4SevenConfigRepository;
         }
 
@@ -69,7 +73,7 @@ namespace Avalia.Urdal.API.Services
             return authModel;
         }
 
-        public async Task<Identity[]> GetIndentities(TwentyFourSevenAuthModel authModel)
+        public async Task<Identity[]> GetIndentities(TwentyFourSevenConfiguration authModel)
         {
             Credential cred = new Credential();
             cred.Username = authModel.Username;
@@ -101,18 +105,16 @@ namespace Avalia.Urdal.API.Services
             return await accountClient.GetTaxCodeListAsync();
         }
 
-        public async Task<Company> CreateCompany(TwentyFourSevenCustomerWithAddresses customerWithAddresses)
+        public async Task<Company> SyncCustomer(Customer customer)
         {
             string sessionId = await getTwenty4SevenSessionId();
             var companyClient = new CompanyServiceSoapClient(CompanyServiceSoapClient.EndpointConfiguration.CompanyServiceSoap);
             companyClient.Endpoint.EndpointBehaviors.Add(new CookieBehavior(getCookie(sessionId, companyClient.Endpoint.Address.Uri)));
 
-            var customer = customerWithAddresses.Customer;
-
             var company = new Company();
-            if (customer.TwentyFour4Id != null && customer.TwentyFour4Id != 0)
+            if (customer.TwentyFour7Id != null && customer.TwentyFour7Id != 0)
             {
-                company.Id = (int)customer.TwentyFour4Id;
+                company.Id = (int)customer.TwentyFour7Id;
                 company.ExplicitlySpecifyNewCompanyIdSpecified = false;
             }
             else
@@ -125,68 +127,70 @@ namespace Avalia.Urdal.API.Services
             company.Name = customer.Name;
             company.FirstName = "";
             company.NickName = "";
-            if (!string.IsNullOrEmpty(customer.Email) || !string.IsNullOrEmpty(customer.InvoiceEmail))
+            if (!string.IsNullOrEmpty(customer.Email) || !string.IsNullOrEmpty(customer.Invoice_Email))
             {
                 company.EmailAddresses = new EmailAddresses();
                 if (!string.IsNullOrEmpty(customer.Email))
                 {
                     company.EmailAddresses.Work = new EmailAddress() { Value = customer.Email };
                 }
-                if (!string.IsNullOrEmpty(customer.InvoiceEmail))
+                if (!string.IsNullOrEmpty(customer.Invoice_Email))
                 {
-                    company.EmailAddresses.Invoice = new EmailAddress() { Value = customer.InvoiceEmail };
+                    company.EmailAddresses.Invoice = new EmailAddress() { Value = customer.Invoice_Email };
                 }
             }
-            if (!string.IsNullOrEmpty(customer.Telephone1))
+            if (!string.IsNullOrEmpty(customer.Phone))
             {
-                company.PhoneNumbers = new PhoneNumbers() { Work = new PhoneNumber() { Value = customer.Telephone1 } };
+                company.PhoneNumbers = new PhoneNumbers() { Work = new PhoneNumber() { Value = customer.Phone } };
             }
             if (customer.IsCustomer != null && (bool)customer.IsCustomer)
             {
                 company.Type = CompanyType.Consumer;
             }
-            if (!string.IsNullOrEmpty(customer.VAT))
+            /*if (!string.IsNullOrEmpty(customer.VAT))
             {
                 company.Type = CompanyType.Business;
-            }
+            }*/
             if (customer.IsSupplier != null && (bool)customer.IsSupplier)
             {
                 company.Type = CompanyType.Supplier;
             }
-            company.OrganizationNumber = customer.VAT;
+            company.OrganizationNumber = customer.OrganizationNumber;
 
-            if (customerWithAddresses.Addresses != null && customerWithAddresses.Addresses.Count > 0)
+            var addresses = await _customerAddressRepository.GetMultiple(x => x.Customer_Id == customer.Id);
+
+            if (addresses.Count() > 0)
             {
                 company.Addresses = new _24SevenIntegration.CompanyReference.Addresses();
-                foreach (var item in customerWithAddresses.Addresses)
+                foreach (var item in addresses)
                 {
                     _24SevenIntegration.CompanyReference.Address address = new _24SevenIntegration.CompanyReference.Address();
-                    if (!string.IsNullOrEmpty(item.CountryName))
+                    if (!string.IsNullOrEmpty(item.Country))
                     {
-                        address.Country = item.CountryName.Substring(0, 2);
+                        address.Country = item.Country.Substring(0, 2);
                     }
-                    address.Name = item.Address;
+                    address.Name = item.Address1;
                     address.Street = item.Address2;
                     address.PostalCode = item.PostCode;
                     address.PostalArea = item.City;
-                    if (!string.IsNullOrEmpty(item.Type))
+                    if (item.Type != null && item.Type > 0)
                     {
-                        if (item.Type == Constants.TWENTY_FOUR_SEVEN_ADDRESS_TYPE_DELIVERY)//delivery
+                        if (item.Type ==  Constants.CUSTOMER_POSTAL_ADDRESS)//delivery Constants.TWENTY_FOUR_SEVEN_ADDRESS_TYPE_DELIVERY
                         {
                             company.Addresses.Delivery = address;
                         }
-                        else if (item.Type == Constants.TWENTY_FOUR_SEVEN_ADDRESS_TYPE_INVOICE)//invoice
+                        else if (item.Type == Constants.CUSTOMER_PROJECT_ADDRESS)//invoice Constants.TWENTY_FOUR_SEVEN_ADDRESS_TYPE_INVOICE
                         {
                             company.Addresses.Invoice = address;
                         }
-                        else if (item.Type == Constants.TWENTY_FOUR_SEVEN_ADDRESS_TYPE_VISIT)//visiting
+                        else if (item.Type == Constants.CUSTOMER_VISITING_ADDRESS)//visiting
                         {
-                            address.Street = item.Address;
+                            address.Street = item.Address1;
                             company.Addresses.Visit = address;
                         }
-                        else if (item.Type == Constants.TWENTY_FOUR_SEVEN_ADDRESS_TYPE_POST)//post
+                        else if (item.Type == Constants.CUSTOMER_POSTAL_ADDRESS)//post
                         {
-                            address.Street = item.Address;
+                            address.Street = item.Address1;
                             company.Addresses.Post = address;
                         }
                     }
@@ -201,6 +205,7 @@ namespace Avalia.Urdal.API.Services
                 {
                     throw new Exception(resultObj.APIException.Message);
                 }
+
                 return resultObj;
             }
             else
