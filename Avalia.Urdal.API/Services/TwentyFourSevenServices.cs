@@ -236,7 +236,7 @@ namespace Avalia.Urdal.API.Services
             var typesStr = JsonConvert.SerializeObject(types);
         }
 
-        public async Task<int> CreateInvoiceJournal(List<TwentyFourSevenInvoice> invoices)
+        public async Task<int> CreateInvoiceJournal(List<Invoice> invoices)
         {
             string sessionId = await getTwenty4SevenSessionId();
             try
@@ -258,9 +258,8 @@ namespace Avalia.Urdal.API.Services
 
                     List<Bundle> bundlesList = new List<Bundle>();
 
-                    foreach (var invoiceView in invoices)
+                    foreach (var invoice in invoices)
                     {
-                        var invoice = invoiceView.Invoice;
                         if (invoice.Invoice_Date == null)
                         {
                             invoice.Invoice_Date = DateTime.Now;
@@ -299,7 +298,7 @@ namespace Avalia.Urdal.API.Services
                         Entry debitEntry = new Entry();
                         debitEntry.Date = invoice.Invoice_Date.Value;
                         debitEntry.AccountId = 1500;
-                        debitEntry.CustomerId = invoice.Customer_Id;
+                        debitEntry.CustomerId = invoice.Customer_Id ?? 0;
                         debitEntry.Comment = string.Empty;
                         debitEntry.Amount = invoiceAmount;
                         debitEntry.CurrencyRate = 1;
@@ -313,7 +312,7 @@ namespace Avalia.Urdal.API.Services
                         Entry creditEntry = new Entry();
                         creditEntry.Date = invoice.Invoice_Date.Value;
                         creditEntry.AccountId = 3010;
-                        creditEntry.CustomerId = invoice.Customer_Id;
+                        creditEntry.CustomerId = invoice.Customer_Id ?? 0;
                         creditEntry.Comment = string.Empty;
                         creditEntry.Amount = invoiceSumWithoutVat * -1;
                         creditEntry.CurrencyRate = 1;
@@ -329,7 +328,7 @@ namespace Avalia.Urdal.API.Services
                             Entry taxEntry = new Entry();
                             taxEntry.Date = invoice.Invoice_Date.Value;
                             taxEntry.AccountId = 2700;
-                            taxEntry.CustomerId = invoice.Customer_Id;
+                            taxEntry.CustomerId = invoice.Customer_Id ?? 0;
                             taxEntry.Comment = string.Empty;
                             taxEntry.Amount = (vat ?? 0) * -1;
                             taxEntry.CurrencyRate = 1;
@@ -340,11 +339,11 @@ namespace Avalia.Urdal.API.Services
                         }
                         if (vat == 0)
                         {
-                            if (invoiceView.IsForeignCustomer)
+                            /*if (invoiceView.IsForeignCustomer)
                             {
                                 creditEntry.TaxNo = "52";
                             }
-                            else
+                            else*/
                             {
                                 creditEntry.TaxNo = "5";
                             }
@@ -384,7 +383,7 @@ namespace Avalia.Urdal.API.Services
             return 500;
         }
 
-        public async Task<InvoiceOrder> sampleTried(TwentyFourSevenInvoice model)
+        public async Task<InvoiceOrder> sampleTried(Invoice model)
         {
             string sessionId = await getTwenty4SevenSessionId();
 

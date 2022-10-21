@@ -16,6 +16,6 @@ namespace Avalia.Urdal.API.Services
         Task<TaxCodeElement[]> GetTaxCodes();
         Task<Company> SyncCustomer(Customer customer);
         Task GetInvoices();
-        Task<int> CreateInvoiceJournal(List<TwentyFourSevenInvoice> invoices);
+        Task<int> CreateInvoiceJournal(List<Invoice> invoices);
     }
 }
