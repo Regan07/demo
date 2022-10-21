@@ -157,17 +157,17 @@ namespace Avalia.Urdal.API.Services
             return result;
         }
 
-        public async Task<string> DownloadFile(string sharePointId, string azurePath)
+        public async Task<string> DownloadFile(string sharePointId, string azurePath, string downloadPath = null)
         {
             SharePointIdAndAzurePath result = new SharePointIdAndAzurePath();
             int dmsType = await getDMSType();
             if (dmsType == Constants.DMS_TYPE_SHAREPOINT)
             {
-                return await _sharePointGraphServices.DownloadFile(sharePointId);
+                return await _sharePointGraphServices.DownloadFile(sharePointId, downloadPath);
             }
             else if (dmsType == Constants.DMS_TYPE_AZURE_SHARE)
             {
-                return await _azureStorageServices.DownloadFile(azurePath);
+                return await _azureStorageServices.DownloadFileWithOptionalDownloadPath(azurePath, downloadPath);
             }
             return null;
         }

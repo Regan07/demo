@@ -14,6 +14,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<List<SharePointField>> GetAllFields();
         Task<List<SharePointIdAndAzurePath>> GetOnlyChildrenDocumentPaths(string sharePointId, string azurePath);
         Task<string> GetFilePath(string pathOrSharePointId);
-        Task<string> DownloadFile(string sharePointId, string azurePath);
+        Task<string> DownloadFile(string sharePointId, string azurePath, string downloadPath = null);
     }
 }

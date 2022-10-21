@@ -80,7 +80,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("paginate_filter")]
-        public async Task<ActionResult<WarehouseOrderPaginationResponse>> PaginateAndFilter([FromServices]IDBProcedureRepository procedureRepo,
+        public async Task<ActionResult<WarehouseOrderPaginationResponse>> PaginateAndFilter([FromServices] IDBProcedureRepository procedureRepo,
             WarehouseOrderPaginationRequest paginationRequest)
         {
             int start = 0;
@@ -142,7 +142,7 @@ namespace Avalia.Urdal.API.Controllers
             var results = await procedureRepo.PaginateWarehouseOrders(parameters);
             var finalResult = new WarehouseOrderPaginationResponse
             {
-                Total = results == null || results.Count() == 0 ? 0 : results.FirstOrDefault().Total, 
+                Total = results == null || results.Count() == 0 ? 0 : results.FirstOrDefault().Total,
                 Items = results.ToList()
             };
             return finalResult;
@@ -336,7 +336,8 @@ namespace Avalia.Urdal.API.Controllers
                 parameters.Add("@order_id", order_id);
                 var result = await dBProcedureRepository.GetProductByOrderWithQty(parameters);
                 return result.ToList();
-            } else
+            }
+            else
             {
                 return new List<ProductByOrder>();
             }
@@ -344,7 +345,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         public async Task<ActionResult<WarehouseOrder>> Post(WarehouseOrder obj,
-            [FromServices]IWarehouseServices warehouseServices)
+            [FromServices] IWarehouseServices warehouseServices)
         {
             obj.UpdatedBy = _authServices.GetUserId();
             obj.UpdatedOn = DateTime.Now;
@@ -360,7 +361,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IWarehouseServices warehouseServices,
             WarehouseSupplierOrderBulkSaveModel model)
         {
-            if(model != null && model.Items != null && model.Items.Count > 0)
+            if (model != null && model.Items != null && model.Items.Count > 0)
             {
                 List<WarehouseOrder> warehouseOrders = new List<WarehouseOrder>();
                 List<WarehouseOrderItem> orderItemsResult = new List<WarehouseOrderItem>();
@@ -400,7 +401,7 @@ namespace Avalia.Urdal.API.Controllers
             }
             return true;
         }
-       
+
         [HttpPost]
         [Route("get_receivable_items_location/{supplier_order_id}")]
         public async Task<ActionResult<List<Receivable_Order_Item>>> GetReceivableItemsLocations(
@@ -454,7 +455,7 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
             }
-            
+
             return result;
         }
 
@@ -542,7 +543,7 @@ namespace Avalia.Urdal.API.Controllers
                         }
                     }
                 }
-                
+
                 return await _commonManipulations.DeleteMultiple(x => ids.ids.Contains(x.Id));
             }
             else
@@ -566,184 +567,209 @@ namespace Avalia.Urdal.API.Controllers
             return saleOrder;
         }
 
-        //[HttpPost]
-        //[Route("share/{order_id}")]
-        //public async Task<ActionResult<bool>> Share([FromServices] ISmtpConfiguration _smtpConfiguration,
-        //     [FromServices] ISharePointFolderServices sharePointFolderServices,
-        //     int order_id,
-        //     ShareAttachment share)
-        //{
+        [HttpPost]
+        [Route("share/{order_id}")]
+        public async Task<ActionResult<bool>> Share([FromServices] ISmtpMailboxServices smtpMailboxServices,
+             [FromServices] IModuleFolderServices moduleFolderServices,
+             [FromServices] IDocumentManagementServices documentManagementServices,
+             int order_id,
+             ShareAttachment share)
+        {
+            var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
+            var files = Request.Form.Files;
+            string tempDir = CommonHelper.GetTempFolderPath();
+            string filePath = tempDir + share.FileName;
+            if (!System.IO.File.Exists(filePath))
+            {
+                return false;
+            }
+            List<AttachmentModel> attachments = new List<AttachmentModel>();
+            AttachmentModel attachment = new AttachmentModel();
+            attachment.OriginalFileName = Path.GetFileName(filePath);
+            if (!string.IsNullOrEmpty(share.VisibleFileName))
+            {
+                attachment.OriginalFileName = share.VisibleFileName;
+            }
 
-        //    string tempDir = CommonHelper.GetTempFolderPath();
-        //    string filePath = tempDir + share.FileName;
-        //    if (!System.IO.File.Exists(filePath))
-        //    {
-        //        return false;
-        //    }
-        //    List<AttachmentModel> attachments = new List<AttachmentModel>();
-        //    AttachmentModel attachment = new AttachmentModel();
-        //    attachment.OriginalFileName = Path.GetFileName(filePath);
-        //    if (!string.IsNullOrEmpty(share.VisibleFileName))
-        //    {
-        //        attachment.OriginalFileName = share.VisibleFileName;
-        //    }
+            attachment.PhysicalPath = filePath;
+            attachments.Add(attachment);
+            // add attached files to mail
+            string storagePath = getSupplierOrderTempLocation(order_id, Constants.ATTACHMENT_SUPPLIER);
+            string storagePathSP = Path.Combine(storagePath + Constants.ATTACHMENT_SHAREPOINT);
+            // to be included on mail attachment
+            if (Directory.Exists(storagePathSP))
+            {
+                foreach (string file in Directory.EnumerateFiles(storagePathSP))
+                {
+                    AttachmentModel attachmentSub = new AttachmentModel();
+                    attachmentSub.OriginalFileName = Path.GetFileName(file);
+                    attachmentSub.PhysicalPath = file;
+                    attachments.Add(attachmentSub);
+                }
+            }
+            // to be included on sharepoint while sync
+            List<string> filePaths = new List<string>();
+            if (Directory.Exists(storagePath))
+            {
+                foreach (string file in Directory.EnumerateFiles(storagePath))
+                {
+                    filePaths.Add(file);
+                }
+            }
 
-        //    attachment.PhysicalPath = filePath;
-        //    attachments.Add(attachment);
-        //    // add attached files to mail
-        //    string storagePath = Path.Combine(_configuration["FilesStorageLocation"], Constants.ATTACHMENT_SUPPLIER + order_id.ToString());
-        //    string storagePathSP = Path.Combine(storagePath + Constants.ATTACHMENT_SHAREPOINT);
-        //    // to be included on mail attachment
-        //    if (Directory.Exists(storagePathSP))
-        //    {
-        //        foreach (string file in Directory.EnumerateFiles(storagePathSP))
-        //        {
-        //            AttachmentModel attachmentSub = new AttachmentModel();
-        //            attachmentSub.OriginalFileName = Path.GetFileName(file);
-        //            attachmentSub.PhysicalPath = file;
-        //            attachments.Add(attachmentSub);
-        //        }
-        //    }
-        //    // to be included on sharepoint while sync
-        //    List<string> filePaths = new List<string>();
-        //    if (Directory.Exists(storagePath))
-        //    {
-        //        foreach (string file in Directory.EnumerateFiles(storagePath))
-        //        {
-        //            filePaths.Add(file);
-        //        }
-        //    }
+            string body = string.Empty;
+            if (!string.IsNullOrEmpty(share.Body))
+            {
+                body = share.Body;
+            }
 
-        //    string body = string.Empty;
-        //    if (!string.IsNullOrEmpty(share.Body))
-        //    {
-        //        body = share.Body;
-        //    }
+            //var fromUser = _authServices.GetUserEmail();
+            //if (string.IsNullOrEmpty(fromUser))
+            //{
+            var fromUser = _smtpConfiguration.From;
+            //}
 
-        //    var fromUser = _authServices.GetUserEmail();
-        //    if (string.IsNullOrEmpty(fromUser))
-        //    {
-        //        fromUser = _smtpConfiguration.From;
-        //    }
+            MailSender.SendMail(_smtpConfiguration, fromUser, share.To, share.Cc, share.Bcc, share.Subject, body, attachments);
+            var getOrder = await _commonManipulations.GetSingle(x => x.Id == order_id);
 
-        //    MailSender.SendMail(_smtpConfiguration, fromUser, share.To, share.Cc, share.Bcc, share.Subject, body, attachments);
-        //    var getOrder = await _commonManipulations.GetSingle(x => x.Id == order_id);
+            if (getOrder != null)
+            {
+                // Change the order status to ORDERED
+                getOrder.Status = Constants.ORDER_STATE_ORDERED;
+                getOrder.OrderDate = DateTime.Now;
+                getOrder.SharedEmailAddress = string.Join(",", share.To);
+                getOrder.SharedOn = DateTime.Now;
+                getOrder.SharedBy = _authServices.GetUserId();
+                await _commonManipulations.Update(getOrder);
+                if (filePaths != null && filePaths.Count() > 0)
+                {
+                    var userId = _authServices.GetUserId();
+                    Dictionary<string, object> props = new Dictionary<string, object>();
+                    props.Add("Name", "FileLeafRef");
+                    //props.Add("Type", "18");
+                    //props.Add("Label", "");
+                    //props.Add("Value", "Files from attachments");
 
-        //    if (getOrder != null)
-        //    {
-        //        // Change the order status to ORDERED
-        //        getOrder.Status = Constants.ORDER_STATE_ORDERED;
-        //        getOrder.OrderDate = DateTime.Now;
-        //        getOrder.SharedEmailAddress = string.Join(",", share.To);
-        //        getOrder.SharedOn = DateTime.Now;
-        //        getOrder.SharedBy = _authServices.GetUserId();
-        //        await _commonManipulations.Update(getOrder);
-        //        if (filePaths != null && filePaths.Count() > 0)
-        //        {
-        //            Task.Run(() =>
-        //            {
-        //                // Upload files to order sharepoint folder
-        //                var userId = _authServices.GetUserId();
-        //                Dictionary<string, string> props = new Dictionary<string, string>();
-        //                props.Add("Name", "FileLeafRef");
-        //                props.Add("Type", "18");
-        //                props.Add("Label", "");
-        //                props.Add("Value", "Files from attachments");
+                    // If not already folder created
+                    getOrder = await moduleFolderServices.SyncSupplierOrderFolder(getOrder);
+                    getOrder = await _commonManipulations.Update(getOrder);
+                    // Task.Run(() =>
+                    //{
+                    // Upload files to order sharepoint folder
+                    string parentId = null;
+                    if (!string.IsNullOrEmpty(getOrder.SharePoint_Id))
+                    {
+                        parentId = getOrder.SharePoint_Id;
+                    }
+                    else if (!string.IsNullOrEmpty(getOrder.AzureSharePath))
+                    {
+                        parentId = getOrder.AzureSharePath;
+                    }
+                    // Sync files to sharepoint/azure
+                    foreach (var currentFilePath in filePaths)
+                    {
+                        await documentManagementServices.UploadFile(parentId, currentFilePath, props);
+                    }
 
-        //                // If not already folder created
-        //                getOrder = sharePointFolderServices.SyncSupplierOrderFolder(getOrder);
-        //                _commonManipulations.Update(getOrder);
+                    // delete files from order after uploading them to sharepoint
+                    DirectoryInfo di = new DirectoryInfo(storagePath);
 
-        //                // Sync files to sharepoint
-        //                _sharePointServices.UploadFile(userId, getOrder.SharePoint_Id, filePaths, props);
+                    foreach (FileInfo file in di.GetFiles())
+                    {
+                        file.Delete();
+                    }
 
-        //                // delete files from order after uploading them to sharepoint
-        //                DirectoryInfo di = new DirectoryInfo(storagePath);
+                    Directory.Delete(storagePath, true);
 
-        //                foreach (FileInfo file in di.GetFiles())
-        //                {
-        //                    file.Delete();
-        //                }
+                    DirectoryInfo diSP = new DirectoryInfo(storagePathSP);
+                    foreach (FileInfo file in diSP.GetFiles())
+                    {
+                        file.Delete();
+                    }
+                    Directory.Delete(storagePathSP, true);
+                    //});
+                }
+            }
+            return true;
+        }
 
-        //                Directory.Delete(storagePath, true);
+        [HttpPost, DisableRequestSizeLimit]
+        [Route("attachment_upload/{orderId}/{type}")]
+        public async Task<ActionResult<bool>> Upload(int orderId, string type)//order id
+        {
+            var files = Request.Form.Files;
+            var sharepointFiles = Request.Form.Keys != null && Request.Form.Keys.Count > 0 ? Request.Form.Keys.ToList() : new List<string>();
+            string storagePath = getSupplierOrderTempLocation(orderId, type);
+            string storagePathSP = Path.Combine(storagePath + Constants.ATTACHMENT_SHAREPOINT); // this is to store attached file with sharepoint files, when share get it from SHAREPOINT folder, when sync get from storagePath folder
+            // before adding files to order folder (delete all the existing files)
+            if (Directory.Exists(storagePath))
+            {
+                DirectoryInfo dir = new DirectoryInfo(storagePath);
+                foreach (FileInfo fi in dir.GetFiles())
+                {
+                    fi.Delete();
+                }
+            }
+            if (Directory.Exists(storagePathSP))
+            {
+                DirectoryInfo dir = new DirectoryInfo(storagePathSP);
+                foreach (FileInfo fi in dir.GetFiles())
+                {
+                    fi.Delete();
+                }
+            }
+            if (files != null && files.Count > 0)
+            {
+                if (!Directory.Exists(storagePath))
+                {
+                    Directory.CreateDirectory(storagePath);
+                }
+                if (!Directory.Exists(storagePathSP))
+                {
+                    Directory.CreateDirectory(storagePathSP);
+                }
+                for (int i = 0; i < files.Count; i++)
+                {
+                    var file = files[i];
+                    if (file.Length > 0)
+                    {
+                        string fileName = ContentDispositionHeaderValue.Parse(file.ContentDisposition).FileName.Trim('"');
+                        string fullPath = Path.Combine(storagePath, fileName);
+                        string fullPathSP = Path.Combine(storagePathSP, fileName);
+                        using (var stream = new FileStream(fullPath, FileMode.Create))
+                        {
+                            await file.CopyToAsync(stream);
+                        }
+                        using (var stream = new FileStream(fullPathSP, FileMode.Create))
+                        {
+                            await file.CopyToAsync(stream);
+                        }
+                    }
+                }
+            }
+            // Download files from sharepoint and save it on local to be added on attachment
+            if (sharepointFiles != null && sharepointFiles.Count > 0)
+            {
+                if (!Directory.Exists(storagePathSP))
+                {
+                    Directory.CreateDirectory(storagePathSP);
+                }
+                foreach (var sharepointFile in sharepointFiles)
+                {
+                    await _documentManagementServices.DownloadFile(sharepointFile, sharepointFile, storagePathSP);
+                }
+            }
+            return true;
+        }
 
-        //                DirectoryInfo diSP = new DirectoryInfo(storagePathSP);
-        //                foreach (FileInfo file in diSP.GetFiles())
-        //                {
-        //                    file.Delete();
-        //                }
-        //                Directory.Delete(storagePathSP, true);
-        //            });
-        //        }
-        //    }
-        //    return true;
-        //}
-
-        //[HttpPost, DisableRequestSizeLimit]
-        //[Route("attachment_upload/{orderId}/{type}")]
-        //public async Task<ActionResult<bool>> Upload(int orderId, string type)//order id
-        //{
-        //    var files = Request.Form.Files;
-        //    var sharepointFiles = Request.Form.Keys != null && Request.Form.Keys.Count > 0 ? Request.Form.Keys.ToList() : new List<string>();
-        //    string storagePath = Path.Combine(_configuration["FilesStorageLocation"], type + orderId.ToString());
-        //    string storagePathSP = Path.Combine(storagePath + Constants.ATTACHMENT_SHAREPOINT); // this is to store attached file with sharepoint files, when share get it from SHAREPOINT folder, when sync get from storagePath folder
-        //    // before adding files to order folder (delete all the existing files)
-        //    if (Directory.Exists(storagePath))
-        //    {
-        //        DirectoryInfo dir = new DirectoryInfo(storagePath);
-        //        foreach (FileInfo fi in dir.GetFiles())
-        //        {
-        //            fi.Delete();
-        //        }
-        //    }
-        //    if (Directory.Exists(storagePathSP))
-        //    {
-        //        DirectoryInfo dir = new DirectoryInfo(storagePathSP);
-        //        foreach (FileInfo fi in dir.GetFiles())
-        //        {
-        //            fi.Delete();
-        //        }
-        //    }
-        //    if (files != null && files.Count > 0)
-        //    {
-        //        if (!Directory.Exists(storagePath))
-        //        {
-        //            Directory.CreateDirectory(storagePath);
-        //        }
-        //        if (!Directory.Exists(storagePathSP))
-        //        {
-        //            Directory.CreateDirectory(storagePathSP);
-        //        }
-        //        for (int i = 0; i < files.Count; i++)
-        //        {
-        //            var file = files[i];
-        //            if (file.Length > 0)
-        //            {
-        //                string fileName = ContentDispositionHeaderValue.Parse(file.ContentDisposition).FileName.Trim('"');
-        //                string fullPath = Path.Combine(storagePath, fileName);
-        //                string fullPathSP = Path.Combine(storagePathSP, fileName);
-        //                using (var stream = new FileStream(fullPath, FileMode.Create))
-        //                {
-        //                    await file.CopyToAsync(stream);
-        //                }
-        //                using (var stream = new FileStream(fullPathSP, FileMode.Create))
-        //                {
-        //                    await file.CopyToAsync(stream);
-        //                }
-        //            }
-        //        }
-        //    }
-        //    // Download files from sharepoint and save it on local to be added on attachment
-        //    if (sharepointFiles != null && sharepointFiles.Count > 0)
-        //    {
-        //        if (!Directory.Exists(storagePathSP))
-        //        {
-        //            Directory.CreateDirectory(storagePathSP);
-        //        }
-        //        var userId = _authServices.GetUserId();
-        //        _sharePointServices.DownloadFileForEmailAttachment(userId, sharepointFiles, storagePathSP);
-        //    }
-        //    return true;
-        //}
+        private string getSupplierOrderTempLocation(int orderId, string type)
+        {
+            string storagePath = Path.Combine(_configuration["FilesStorageLocation"], _authServices.GetDomain(), type, orderId.ToString());
+            if (!Directory.Exists(storagePath))
+            {
+                Directory.CreateDirectory(storagePath);
+            }
+            return storagePath;
+        }
     }
 }

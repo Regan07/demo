@@ -94,13 +94,19 @@ namespace Avalia.Urdal.API.Controllers
             string filePath = tempDir + fileNameWrapper + ".pdf";
 
             string htmlContent = CommonHelper.Base64Decode(contentModel.Content);
-            PdfConvert.Convert(new PdfConversionSettings
+
+            var pdfSetting = new PdfConversionSettings
             {
                 Title = $"{_configuration["SystemName"]} Rapport",
                 Content = htmlContent,
                 OutputPath = filePath,
                 PdfToolPath = _configuration["WkHtmlExePath"]
-            });
+            };
+            if(contentModel.IsLandscape)
+            {
+                pdfSetting.Orientation = PdfPageOrientation.Landscape;
+            }
+            PdfConvert.Convert(pdfSetting);
 
             return filePath;
         }

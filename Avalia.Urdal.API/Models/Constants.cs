@@ -156,6 +156,9 @@ namespace Avalia.Urdal.API.Models
         public static int INVALID_TOKEN_STATUS_CODE = 410;
 
 
+        public const string ATTACHMENT_SUPPLIER = "SUPPLIER";
+        public const string ATTACHMENT_SHAREPOINT = "_SHAREPOINT";
+
         /*************** Warehouse part ***************/
 
         public static string WAREHOUSE = "warehouse";
