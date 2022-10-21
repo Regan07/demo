@@ -28,6 +28,12 @@ namespace Avalia.Urdal.API.Models
         public string SupplierName { get; set; }
     }
 
+    public class ProductWithDefaultLocation : ProductWarehouseLocation
+    {
+        public string WarehouseName { get; set; }
+        public string LocationName { get; set; }
+    }
+
     public class NestedPackageView : ProductPackage
     {
         public string ProductName { get; set; }
