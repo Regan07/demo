@@ -755,10 +755,25 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     Directory.CreateDirectory(storagePathSP);
                 }
-                var azureFolderPath = await moduleFolderServices.GetRecordsSharePoinFoldertId((int)ModuleIdConstants.WARHOUSE_SUPPLIER_ORDER, orderId);//for azure
+                string folderAzurePath = string.Empty;
+                var getOrder = await _commonManipulations.GetSingle(x => x.Id == orderId);
+                if(getOrder != null)
+                {
+                    if(!string.IsNullOrEmpty(getOrder.AzureSharePath))
+                    {
+                        folderAzurePath = getOrder.AzureSharePath;
+                    }
+                    else
+                    {
+                        getOrder = await moduleFolderServices.SyncSupplierOrderFolder(getOrder);
+                        getOrder = await _commonManipulations.Update(getOrder);
+                        folderAzurePath = getOrder.AzureSharePath;
+                    }
+                }
+
                 foreach (var sharepointFile in sharepointFiles)
                 {
-                    await _documentManagementServices.DownloadFile(sharepointFile, Path.Combine(azureFolderPath, sharepointFile), storagePathSP);
+                    await _documentManagementServices.DownloadFile(sharepointFile, Path.Combine(folderAzurePath ?? string.Empty, sharepointFile), storagePathSP);
                 }
             }
             return true;
