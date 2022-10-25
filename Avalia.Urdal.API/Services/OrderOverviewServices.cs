@@ -1469,9 +1469,9 @@ namespace Avalia.Urdal.API.Services
                         {
                             stockObj = new Stock();
                             stockObj.LocationId = order.LocationId != null ? (int)order.LocationId : 0;
-                            stockObj.WarehouseId = (int)order.WarehouseId;
+                            stockObj.WarehouseId = order.WarehouseId != null ? (int)order.WarehouseId : 0;
                             stockObj.OnStock = 0;
-                            stockObj.ProductId = (int)order.Product_Id;
+                            stockObj.ProductId = order.Product_Id != null ? (int)order.Product_Id : 0;
                             stockObj = await _stockRepository.Add(stockObj);
                         }
 
