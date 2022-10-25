@@ -1468,7 +1468,7 @@ namespace Avalia.Urdal.API.Services
                         if (stockObj == null)
                         {
                             stockObj = new Stock();
-                            stockObj.LocationId = (int)order.LocationId;
+                            stockObj.LocationId = order.LocationId != null ? (int)order.LocationId : 0;
                             stockObj.WarehouseId = (int)order.WarehouseId;
                             stockObj.OnStock = 0;
                             stockObj.ProductId = (int)order.Product_Id;
