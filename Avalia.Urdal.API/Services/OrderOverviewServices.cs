@@ -1526,9 +1526,9 @@ namespace Avalia.Urdal.API.Services
             if(getExistingItem == null)
             {
                 getExistingItem = new WarehouseReceivedOrder();
-                getExistingItem.ProductId = (int)item.Product_Id;
-                getExistingItem.LocationId = (int)item.LocationId;
-                getExistingItem.WarehouseId = (int)item.WarehouseId;
+                getExistingItem.ProductId = item.Product_Id != null ? (int)item.Product_Id : 0;
+                getExistingItem.LocationId = item.LocationId != null ? (int)item.LocationId : 0;
+                getExistingItem.WarehouseId = item.WarehouseId != null ? (int)item.WarehouseId : 0;
                 getExistingItem.AdjustedQty = qtyToAdjust;
                 getExistingItem.CostPrice = productObj.CostPrice ?? 0;
                 getExistingItem.CostPriceNOK = productObj.CostPrice ?? 0;
