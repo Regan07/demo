@@ -399,7 +399,7 @@ namespace Avalia.Urdal.API.Controllers
                     else
                     {
                         HourReportsByCustomer singleRecord = new HourReportsByCustomer();
-                        singleRecord.CustomerId = (int)orderObj.CustomerId;
+                        singleRecord.CustomerId = orderObj.CustomerId != null ? (int)orderObj.CustomerId : 0;
                         singleRecord.CustomerName = orderObj.CustomerName;
                         singleRecord.Orders = new List<HourReportsByWorkType>();
 
