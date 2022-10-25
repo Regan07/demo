@@ -365,7 +365,7 @@ namespace Avalia.Urdal.API.Services
             {
                 foreach (var hour in getOrderHours)
                 {
-                    var getHours = (decimal)hour.Amount;
+                    var getHours = (decimal)hour.To_Invoice;
                     reportItem.TotalHours += getHours;
 
                     decimal workTypeCost = 0;
