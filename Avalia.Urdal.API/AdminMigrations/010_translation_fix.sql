@@ -1,0 +1,1 @@
+﻿Update [Translation] SET No_Value = 'Inkluder i faktura' Where [Key] = 'includeInInvoice' and SectionKey = 'order'
