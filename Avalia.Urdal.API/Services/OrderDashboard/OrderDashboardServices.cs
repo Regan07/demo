@@ -194,11 +194,11 @@ namespace Avalia.Urdal.API.Services
                     if (order.IsHourlyBased == true)
                     {
                         orderHourCostPrice = order.HourCostPrice != null ? (float)order.HourCostPrice : 0;
-                        hoursCost = hours.Where(x => !overviewHoursIds.Contains(x.Id) && x.Order_Id != null && x.Order_Id == order.Id && x.Amount != null && x.Amount != 0).Sum(x => (float)x.Amount * orderHourCostPrice);
+                        hoursCost = hours.Where(x => !overviewHoursIds.Contains(x.Id) && x.Order_Id != null && x.Order_Id == order.Id && x.To_Invoice != null && x.To_Invoice != 0).Sum(x => (float)x.To_Invoice * orderHourCostPrice);
                     }
                     else
                     {
-                        var currentOrderHours = hours.Where(x => !overviewHoursIds.Contains(x.Id) && x.Order_Id != null && x.Order_Id == order.Id && x.Amount != null && x.Amount != 0);
+                        var currentOrderHours = hours.Where(x => !overviewHoursIds.Contains(x.Id) && x.Order_Id != null && x.Order_Id == order.Id && x.To_Invoice != null && x.To_Invoice != 0);
                         foreach (var hour in currentOrderHours)
                         {
                             if (getHourCostFromEmployee)
@@ -217,7 +217,7 @@ namespace Avalia.Urdal.API.Services
 
                             if(orderHourCostPrice != 0)
                             {
-                                hoursCost = hoursCost  + ((float)hour.Amount * orderHourCostPrice);
+                                hoursCost = hoursCost  + ((float)hour.To_Invoice * orderHourCostPrice);
                             }
                         }
                     }

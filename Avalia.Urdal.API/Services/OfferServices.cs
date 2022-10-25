@@ -17,9 +17,13 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<OfferOrderOverview> _offerOverviewRepository;
         private readonly IDBRepository<OfferProduct> _offerProductsRepository;
 
+        private readonly IDBRepository<Project> _projectRepository;
         private readonly IDBRepository<Order> _ordersRepository;
         private readonly IDBRepository<OrderProduct> _orderProductsRepository;
+        private readonly IDBRepository<OrderCategory> _orderCategoryRepository;
+        private readonly IDBRepository<OrderType> _orderTypeRepository;
         private readonly IDBRepository<OrderOverview> _orderOverviewRepository;
+        private readonly IDBRepository<CustomerAddress> _customerAddressRepository;
         private readonly IModuleFolderServices _sharePointFolderServices;
 
         private readonly IMapper _mapper;
@@ -28,9 +32,13 @@ namespace Avalia.Urdal.API.Services
         public OfferServices(IDBRepository<Offer> offersRepository,
             IDBRepository<OfferOrderOverview> offerOverviewRepository,
             IDBRepository<OfferProduct> offerProductsRepository,
+            IDBRepository<Project> projectRepository,
             IDBRepository<Order> ordersRepository,
             IDBRepository<OrderProduct> orderProductsRepository,
             IDBRepository<OrderOverview> orderOverviewRepository,
+            IDBRepository<CustomerAddress> customerAddressRepository,
+            IDBRepository<OrderCategory> orderCategoryRepository,
+            IDBRepository<OrderType> orderTypeRepository,
             IMapper mapper,
             IAuthServices authServices,
             IModuleFolderServices sharePointFolderServices)
@@ -39,11 +47,14 @@ namespace Avalia.Urdal.API.Services
             _offersRepository = offersRepository;
             _offerOverviewRepository = offerOverviewRepository;
             _offerProductsRepository = offerProductsRepository;
+            _projectRepository = projectRepository;
 
             _ordersRepository = ordersRepository;
             _orderProductsRepository = orderProductsRepository;
             _orderOverviewRepository = orderOverviewRepository;
-
+            _orderCategoryRepository = orderCategoryRepository;
+            _orderTypeRepository = orderTypeRepository;
+            _customerAddressRepository = customerAddressRepository;
             _sharePointFolderServices = sharePointFolderServices;
 
             _authServices = authServices;
@@ -63,14 +74,64 @@ namespace Avalia.Urdal.API.Services
             if(offerObj.Customer_Id != null)
             {
                 order.CustomerId = offerObj.Customer_Id ?? 0;
+                if (order.CustomerId > 0)
+                {
+                    // setting a customer default address
+                    var customerAdresses = await _customerAddressRepository.GetMultiple(x => x.Customer_Id == order.CustomerId);
+                    if (customerAdresses.Count() > 0)
+                    {
+                        var customerAddressObj = customerAdresses.FirstOrDefault(x => x.IsDefault == true);
+                        if (customerAddressObj != null)
+                        {
+                            order.DeliveryAddress = customerAddressObj.Id;
+                            order.ProjectAddressId = customerAddressObj.Id;
+                        }
+                        
+                    }
+                }
             }
+
+            // setting a defualt order category
+            var orderCategory = await _orderCategoryRepository.GetSingle(x => x.IsDefault == true);
+            if (orderCategory != null)
+            {
+                order.Category_Id = orderCategory.Id;
+            }
+
+            // setting a defualt order type
+            var orderType = await _orderTypeRepository.GetSingle(x => x.IsDefault == true);
+            if (orderType != null)
+            {
+                order.Type_Id = orderType.Id;
+            }
+
+            // setting a project lead id
+            // From active User
+            if (order.ProjectLead_Id == null || order.ProjectLead_Id <= 0)
+            {
+                order.ProjectLead_Id = _authServices.GetUserId();
+            }
+            // From Selected Project
+            order.Project_Id = offerObj.Project_Id;
+            if (order.Project_Id != null && order.Project_Id > 0)
+            {
+                var projectObj = await _projectRepository.GetSingle(x => x.Id == order.Project_Id);
+                if (projectObj != null)
+                {
+                    order.ProjectLead_Id = projectObj.ProjectLead_Id;
+                }
+            }
+            
+
+
             order.Created_On = DateTime.Now;
             order.Created_By = _authServices.GetUserId();
             order.Your_Reference = offerObj.Your_Reference;
             order.Description = offerObj.Description;
             order.OfferId = offerObj.Id;
-            order.Project_Id = offerObj.Project_Id;
             order.Contact_Id = offerObj.Contact_Id;
+
+
 
             //Order text and deliverty terms 
             order.StandardOrderText = offerObj.StandardOrderText;
