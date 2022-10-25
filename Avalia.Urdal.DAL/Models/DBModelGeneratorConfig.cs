@@ -1402,6 +1402,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string VoucherNo { get; set; }
         public virtual string SupplierName { get; set; }
         public virtual bool? IsDeleted { get; set; }
+        public virtual int? ClarificationStatus { get; set; }
     }
 
     /// <summary>
