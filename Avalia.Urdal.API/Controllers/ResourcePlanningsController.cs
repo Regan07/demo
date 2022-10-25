@@ -175,7 +175,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("get_unassigned_orders")]
-        public async Task<ActionResult<List<Order>>> GetUnassignedOrders(ResourcePlanningFilter filter)
+        public async Task<ActionResult<List<OrderWithEquipments>>> GetUnassignedOrders()
         {
 
             var allOrderTypes = await _orderTypesRepository.GetAll();
@@ -184,6 +184,22 @@ namespace Avalia.Urdal.API.Controllers
 
             // var allOrders = _ordersRepository.GetMultiple(x => x.StartDate != null || x.EndDate != null);
             var unAssignedOrders = allOrders.Where(x => x.Status == Constants.CUSTOMER_ORDER_STATE_TO_BE_ASSIGNED).ToList();
+
+            var result = JsonConvert.DeserializeObject<List<OrderWithEquipments>>(JsonConvert.SerializeObject(unAssignedOrders));
+            if (result.Count > 0)
+            {
+                var allCustomers = await _customersRepository.GetAll();
+                foreach(var order in result)
+                {
+                    var customerObj = allCustomers.FirstOrDefault(x => x.Id == order.CustomerId);
+                    if (customerObj != null)
+                    {
+                        order.OrderCustomerName = customerObj.Name;
+                    }
+                }
+            }
+            
+            return result;
             /*List<Order> selectedOrders = new List<Order>();
             var ordersWithStartAndEndDates = unAssignedOrders.Where(x => x.StartDate != null && x.EndDate != null).ToList();
 
@@ -224,8 +240,9 @@ namespace Avalia.Urdal.API.Controllers
                     addedOrderIds = selectedOrders.Select(x => x.Id).ToList();
                 }
             }
-            selectedOrders = selectedOrders.Distinct().ToList();*/
-            return unAssignedOrders;
+            selectedOrders = selectedOrders.Distinct().ToList();
+            
+            return unAssignedOrders;*/
         }
 
         private List<ResourcePlanningViewModel> constructUnAssignedOrders(ResourcePlanningFilter filter, List<Order> unassignedOrders, List<OrderType> allOrderTyes)
