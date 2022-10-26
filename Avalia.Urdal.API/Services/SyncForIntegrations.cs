@@ -19,6 +19,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IUniMicroServices _uniMicroServices;
         private readonly IFikenServices _fikenServices;
         private readonly IVismaServices _vismaServices;
+        private readonly IDuettServices _duettServices;
 
         private readonly IDBRepository<EnabledIntegration> _enabledIntegrationsRepository;
         private readonly IDBRepository<Customer> _customersRepository;
@@ -37,6 +38,7 @@ namespace Avalia.Urdal.API.Services
             IUniMicroServices uniMicroServices,
             IFikenServices fikenServices,
             IVismaServices vismaServices,
+            IDuettServices duettServices,
             IDBRepository<EnabledIntegration> enabledIntegrationsRepository,
             IDBRepository<Customer> customersRepository,
             IDBRepository<Product> productsRepository,
@@ -57,6 +59,7 @@ namespace Avalia.Urdal.API.Services
             _uniMicroServices = uniMicroServices;
             _fikenServices = fikenServices;
             _vismaServices = vismaServices;
+            _duettServices = duettServices;
 
             _customersRepository = customersRepository;
             _productsRepository = productsRepository;
@@ -128,6 +131,14 @@ namespace Avalia.Urdal.API.Services
                         customer.Fiken_Id = newContactObjId;
                     }
                 }
+                if (_enabledIntegrations.Contains(Integrations.DUETT))
+                {
+                    var newContactObj = await _duettServices.SyncCustomer(customer);
+                    if (newContactObj != null && newContactObj.id > 0)
+                    {
+                        customer.Duett_Id = newContactObj.id;
+                    }
+                }
 
             }
 
@@ -178,6 +189,11 @@ namespace Avalia.Urdal.API.Services
                         customer.Fiken_Id = newContactObjId;
                         updateNeeded=true;
                     }
+                }
+                if (_enabledIntegrations.Contains(Integrations.DUETT))
+                {
+                    var newContactObj = await _duettServices.SyncCustomer(customer);
+                    updateNeeded = true;
                 }
             }
             if (updateNeeded)
@@ -258,6 +274,14 @@ namespace Avalia.Urdal.API.Services
                     var newAddressObj = await _uniMicroServices.SyncCustomer(addressObj);
                 }
             }
+            if (_enabledIntegrations.Contains(Integrations.DUETT))
+            {
+                var customerObj = await _customersRepository.GetSingle(x => x.Id == customerAddress.Customer_Id);
+                if (customerObj != null)
+                {
+                    var newAddressObj = await _duettServices.SyncCustomer(customerObj);
+                }
+            }
             return customerAddress;
         }
 
@@ -278,7 +302,10 @@ namespace Avalia.Urdal.API.Services
             {
                 _uniMicroServices.DeleteCustomer(customer);
             }
-
+            if (_enabledIntegrations.Contains(Integrations.DUETT))
+            {
+                _duettServices.DeleteCustomer(customer);
+            }
             return customer;
         }
 
@@ -302,6 +329,13 @@ namespace Avalia.Urdal.API.Services
                 foreach (var customer in customers)
                 {
                     _uniMicroServices.DeleteCustomer(customer);
+                }
+            }
+            if (_enabledIntegrations.Contains(Integrations.DUETT))
+            {
+                foreach (var customer in customers)
+                {
+                    _duettServices.DeleteCustomer(customer);
                 }
             }
             return customers;
@@ -460,6 +494,15 @@ namespace Avalia.Urdal.API.Services
                     contact.Fiken_Id = contactId;
                 }
             }
+
+            if (_enabledIntegrations.Contains(Integrations.DUETT))
+            {
+                var customerObj = await _customersRepository.GetSingle(x => x.Id == contact.Customer_Id);
+                if (customerObj != null)
+                {
+                    var newContactObj = await _duettServices.SyncCustomer(customerObj);
+                }
+            }
             return contact;
         }
 
@@ -502,6 +545,11 @@ namespace Avalia.Urdal.API.Services
                     contact.Fiken_Id = contactId;
                 }
             }
+            if (_enabledIntegrations.Contains(Integrations.DUETT))
+            {
+                var customerObj = await _customersRepository.GetSingle(x => x.Id == contact.Customer_Id);
+                var newContactObj = await _duettServices.SyncCustomer(customerObj);
+            }
             return contact;
         }
 
@@ -523,6 +571,14 @@ namespace Avalia.Urdal.API.Services
                 if (customerObj != null)
                 {
                     var newContactObj = await _uniMicroServices.SyncCustomer(customerObj);
+                }
+            }
+            if (_enabledIntegrations.Contains(Integrations.DUETT))
+            {
+                var customerObj = await _customersRepository.GetSingle(x => x.Id == contact.Customer_Id);
+                if (customerObj != null)
+                {
+                    var contactObj = await _duettServices.SyncCustomer(customerObj);
                 }
             }
             return contact;
@@ -574,6 +630,14 @@ namespace Avalia.Urdal.API.Services
                 if(!string.IsNullOrEmpty(productId))
                 {
                     product.Fiken_Id = productId;
+                }
+            }
+            if(_enabledIntegrations.Contains(Integrations.DUETT))
+            {
+                var duettProduct = await _duettServices.SyncProduct(product);
+                if (duettProduct != null && duettProduct.id > 0)
+                {
+                    product.Duett_Id = duettProduct.id;
                 }
             }
 
@@ -629,6 +693,11 @@ namespace Avalia.Urdal.API.Services
                     product.Fiken_Id = productId;
                     updateNeeded = true;
                 }
+            }
+            if(_enabledIntegrations.Contains(Integrations.DUETT))
+            {
+                var duettProduct = await _duettServices.SyncProduct(product);
+                updateNeeded = true;
             }
 
             if (updateNeeded)
@@ -831,6 +900,23 @@ namespace Avalia.Urdal.API.Services
                 if (invoice.Status == Constants.INVOICE_STATUS_COMPLETED)
                 {
                     invoice = await _vismaServices.Export(invoice);
+                }
+            }
+
+            if(_enabledIntegrations.Contains(Integrations.DUETT))
+            {
+                if (invoice.Status == Constants.INVOICE_STATUS_DRAFT)
+                {
+                   var overAllVoucher = await _duettServices.SyncVoucher(invoice);
+                   if (overAllVoucher.Count > 0)
+                    {
+                        var validVoucherListItem = overAllVoucher[0].voucherList.Find(x => !string.IsNullOrEmpty(x.customerNumber));
+                        if (validVoucherListItem != null)
+                        {
+                            invoice.Duett_Voucher_Id = validVoucherListItem.id;
+                            await _invoicesRepository.Update(invoice);
+                        }
+                    }
                 }
             }
             return invoice;

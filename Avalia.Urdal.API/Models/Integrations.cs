@@ -8,5 +8,6 @@
         public const string UNIMICRO = "unimicro";
         public const string FIKEN = "fiken";
         public const string VISMA = "visma";
+        public const string DUETT = "duett";
     }
 }

@@ -1306,7 +1306,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int UniMicro_Id { get; set; }
         public virtual string AzureSharePath { get; set; }
         public virtual string Fiken_Id { get; set; }
-        public virtual int Duett_Id { get; set; }
+        public virtual long? Duett_Id { get; set; }
     }
 
     /// <summary>
@@ -2325,6 +2325,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int UniMicro_Id { get; set; }
         public virtual string Fiken_Id { get; set; }
         public virtual bool? Exported_For_Visma { get; set; }
+        public virtual long? Duett_Voucher_Id { get; set; }
     }
 
     /// <summary>
@@ -3096,6 +3097,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int UniMicro_Id { get; set; }
         public virtual string AzureSharePath { get; set; }
         public virtual string Fiken_Id { get; set; }
+        public virtual long? Duett_Id { get; set; }
     }
 
     /// <summary>
