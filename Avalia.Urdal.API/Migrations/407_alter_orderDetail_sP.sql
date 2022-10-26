@@ -34,7 +34,7 @@ BEGIN
 	LEFT JOIN [Customer] On Customer.Id = [Order].CustomerId
 	LEFT JOIN [Contact] on Contact.Id = [Order].Contact_Id
 	LEFT JOIN [CustomerAddress] on CustomerAddress.Id =  [Order].DeliveryAddress
-	LEFT JOIN [CustomerAddress] AS PA on CustomerAddress.Id =  [Order].ProjectAddressId
+	LEFT JOIN [CustomerAddress] AS PA on PA.Id =  [Order].ProjectAddressId
 	LEFT JOIN [Customer] InvCus On InvCus.Id = [Order].InvoiceTo
 	LEFT JOIN OrderCategory ON OrderCategory.Id = [Order].Category_Id
 	LEFT JOIN OrderType ON OrderType.Id = [Order].Type_Id
