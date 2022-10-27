@@ -97,7 +97,8 @@ namespace Avalia.Urdal.API
             services.AddSwaggerGen(option =>
             {
                 option.SwaggerDoc("v1", new OpenApiInfo { Title = "Digitool API", Version = "v1" });
-
+                option.CustomSchemaIds(x => x.FullName);
+                option.SchemaFilter<NamespaceSchemaFilter>();
                 option.DocumentFilter<LowercaseDocumentFilter>();
                 option.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
                 {

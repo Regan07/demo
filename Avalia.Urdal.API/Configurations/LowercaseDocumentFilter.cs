@@ -9,9 +9,9 @@ namespace Avalia.Urdal.API.Configurations
         public void Apply(OpenApiDocument swaggerDoc, DocumentFilterContext context)
         {
             ////////	PATHS
+           
 
             var paths = swaggerDoc.Paths;
-
             //	generate the new keys
             var newPaths = new Dictionary<string, OpenApiPathItem>();
             var removeKeys = new List<string>();

@@ -10,6 +10,8 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Newtonsoft.Json;
+using ProcessDrive.Libs.PDOData;
+using ProcessDrive.Libs.PDOData.Models;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -36,6 +38,13 @@ namespace Avalia.Urdal.API.Controllers
             _commonManipulations = commonManipulations;
             _orderOverviewRepository = orderOverviewRepository;
         }
+
+        [HttpGet]
+        public async Task<IEnumerable<TripletexSupplierInvoice>> Get()
+        {
+            return await _commonManipulations.GetAll();
+        }
+
 
         [HttpGet]
         [Route("get_imported_invoices_of_order_for_moving/{order_id}")]
@@ -105,12 +114,30 @@ namespace Avalia.Urdal.API.Controllers
             if (supplierInvoiceObj != null)
             {
                 supplierInvoiceObj.IsImported = true;
+                supplierInvoiceObj.ClarificationStatus = null;
                 if (order_id != 0)
                 {
                     var orderObj = await orderRepository.GetSingle(x => x.Id == order_id);
-                    if (orderObj != null && orderObj.Project_Id != null && orderObj.Project_Id != 0) supplierInvoiceObj.ProjectId = orderObj.Project_Id;
+                    if (orderObj != null) supplierInvoiceObj.ProjectId = orderObj.Project_Id;
                     supplierInvoiceObj.OrderId = order_id;
                 }
+                await _commonManipulations.Update(supplierInvoiceObj);
+            }
+            return true;
+        }
+        [HttpGet]
+        [Route("change_order_to_clarify/{id}/{order_id}")]
+        public async Task<ActionResult<bool>> ChangeSupplierInvoiceOrderId(int id, int order_id,
+            [FromServices] IDBRepository<Order> orderRepository)
+        {
+            var supplierInvoiceObj = await _commonManipulations.GetById(id);
+            if (supplierInvoiceObj != null && order_id != 0)
+            {
+                supplierInvoiceObj.OrderId = order_id;
+                supplierInvoiceObj.ClarificationStatus = Constants.SUPPLIER_INVOICE_STATUS_CLARIFIED;
+
+                var orderObj = await orderRepository.GetSingle(x => x.Id == order_id);
+                if (orderObj != null) supplierInvoiceObj.ProjectId = orderObj.Project_Id;
                 await _commonManipulations.Update(supplierInvoiceObj);
             }
             return true;
@@ -121,12 +148,12 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<bool>> UpdateClarificationStatus(int id, int status)
         {
             var supplierInvoiceObj = await _commonManipulations.GetById(id);
-            if (status == Constants.SUPPLIER_INVOICE_CLARIFICATION_STATUS_INCOMPLETE)
+            if (status == Constants.SUPPLIER_INVOICE_STATUS_WAITING_FOR_CLARIFICATION)
             {
-                supplierInvoiceObj.ClarificationStatus = Constants.SUPPLIER_INVOICE_CLARIFICATION_STATUS_INCOMPLETE;
-            } else if (status == Constants.SUPPLIER_INVOICE_CLARIFICATION_STATUS_COMPLETED)
+                supplierInvoiceObj.ClarificationStatus = Constants.SUPPLIER_INVOICE_STATUS_WAITING_FOR_CLARIFICATION;
+            } else if (status == Constants.SUPPLIER_INVOICE_STATUS_CLARIFIED)
             {
-                supplierInvoiceObj.ClarificationStatus = Constants.SUPPLIER_INVOICE_CLARIFICATION_STATUS_COMPLETED;
+                supplierInvoiceObj.ClarificationStatus = Constants.SUPPLIER_INVOICE_STATUS_CLARIFIED;
             }
             await _commonManipulations.Update(supplierInvoiceObj);
             return true;
@@ -328,6 +355,16 @@ namespace Avalia.Urdal.API.Controllers
                 System.IO.File.Delete(filePath);
             }
             return true;
+        }
+
+        [HttpPost]
+        [Route("query")]
+        public async Task<ActionResult<dynamic>> Query(
+            [FromServices] ITenantProvider tenantProvider,
+            [FromServices] IPDOData<TripletexSupplierInvoice> pDOData, PDOQuery query)//, Query query
+        {
+            var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), query));
+            return result;
         }
 
     }

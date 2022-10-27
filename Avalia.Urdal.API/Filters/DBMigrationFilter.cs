@@ -34,26 +34,50 @@ namespace Avalia.Urdal.API.Filters
 
         public Action<IApplicationBuilder> Configure(Action<IApplicationBuilder> next)
         {
+            string languageMigrationsPath = Path.Combine(Directory.GetParent(_hostingEnvironment.WebRootPath).FullName, "LanguageMigrations");
             {
                 //do migration for the admin table
                 string scriptsPath = Path.Combine(Directory.GetParent(_hostingEnvironment.WebRootPath).FullName, "AdminMigrations");
                 string connectionString = _configuration.GetConnectionString("AdminConnString");
                 //do DB migration here
-                EnsureDatabase.For.SqlDatabase(connectionString);
-                var upgrader =
-                    DeployChanges.To
-                        .SqlDatabase(connectionString)
-                        .WithScriptsFromFileSystem(scriptsPath)
-                        .LogToAutodetectedLog()
-                        .Build();
-                if (upgrader.IsUpgradeRequired())
                 {
-                    var result = upgrader.PerformUpgrade();
-                    if (!result.Successful)
+
+                    EnsureDatabase.For.SqlDatabase(connectionString);
+                    var upgrader =
+                        DeployChanges.To
+                            .SqlDatabase(connectionString)
+                            .WithScriptsFromFileSystem(scriptsPath)
+                            .LogToAutodetectedLog()
+                            .Build();
+                    if (upgrader.IsUpgradeRequired())
                     {
-                        _errorTrackerService.LogError(result.Error.Message, "IsUpgradeRequired", ErrorPriority.Severe);
-                        //check error
-                        //result.Error
+                        var result = upgrader.PerformUpgrade();
+                        if (!result.Successful)
+                        {
+                            _errorTrackerService.LogError(result.Error.Message, "IsUpgradeRequired", ErrorPriority.Severe);
+                            //check error
+                            //result.Error
+                        }
+                    }
+                }
+                //do language migration
+                {
+                    EnsureDatabase.For.SqlDatabase(connectionString);
+                    var upgrader =
+                        DeployChanges.To
+                            .SqlDatabase(connectionString)
+                            .WithScriptsFromFileSystem(languageMigrationsPath)
+                            .LogToAutodetectedLog()
+                            .Build();
+                    if (upgrader.IsUpgradeRequired())
+                    {
+                        var result = upgrader.PerformUpgrade();
+                        if (!result.Successful)
+                        {
+                            _errorTrackerService.LogError(result.Error.Message, "IsUpgradeRequired - Lang", ErrorPriority.Severe);
+                            //check error
+                            //result.Error
+                        }
                     }
                 }
             }
@@ -73,21 +97,44 @@ namespace Avalia.Urdal.API.Filters
                         string connectionString = _configuration.GetConnectionString("DatabaseConnString");
                         connectionString = String.Format(connectionString, tenant.DBName);
                         //do DB migration here
-                        EnsureDatabase.For.SqlDatabase(connectionString);
-                        var upgrader =
-                            DeployChanges.To
-                                .SqlDatabase(connectionString)
-                                .WithScriptsFromFileSystem(scriptsPath)
-                                .LogToAutodetectedLog()
-                                .Build();
-                        if (upgrader.IsUpgradeRequired())
                         {
-                            var result = upgrader.PerformUpgrade();
-                            if (!result.Successful)
+                            EnsureDatabase.For.SqlDatabase(connectionString);
+                            var upgrader =
+                                DeployChanges.To
+                                    .SqlDatabase(connectionString)
+                                    .WithScriptsFromFileSystem(scriptsPath)
+                                    .LogToAutodetectedLog()
+                                    .Build();
+                            if (upgrader.IsUpgradeRequired())
                             {
-                                _errorTrackerService.LogError(result.Error.Message, $"IsUpgradeRequired - Tenant : {tenant.Domain}", ErrorPriority.Severe);
-                                //check error
-                                //result.Error
+                                var result = upgrader.PerformUpgrade();
+                                if (!result.Successful)
+                                {
+                                    _errorTrackerService.LogError(result.Error.Message, $"IsUpgradeRequired - Tenant : {tenant.Domain}", ErrorPriority.Severe);
+                                    //check error
+                                    //result.Error
+                                }
+                            }
+                        }
+
+                        //do language migration
+                        {
+                            EnsureDatabase.For.SqlDatabase(connectionString);
+                            var upgrader =
+                                DeployChanges.To
+                                    .SqlDatabase(connectionString)
+                                    .WithScriptsFromFileSystem(languageMigrationsPath)
+                                    .LogToAutodetectedLog()
+                                    .Build();
+                            if (upgrader.IsUpgradeRequired())
+                            {
+                                var result = upgrader.PerformUpgrade();
+                                if (!result.Successful)
+                                {
+                                    _errorTrackerService.LogError(result.Error.Message, $"IsUpgradeRequired - Lang - Tenant : {tenant.Domain}", ErrorPriority.Severe);
+                                    //check error
+                                    //result.Error
+                                }
                             }
                         }
                     }
