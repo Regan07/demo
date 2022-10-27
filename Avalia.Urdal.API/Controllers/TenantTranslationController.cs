@@ -18,21 +18,21 @@ namespace Avalia.Urdal.API.Controllers
     [ApiController]
     public class TenantTranslationController : ControllerBase
     {
-        private readonly IDBRepository<Translation> _dBRepository;
-        public TenantTranslationController(IDBRepository<Translation> dBRepository)
+        private readonly IDBRepository<Avalia.Urdal.DAL.Models.Translation> _dBRepository;
+        public TenantTranslationController(IDBRepository<Avalia.Urdal.DAL.Models.Translation> dBRepository)
         {
             _dBRepository = dBRepository;
         }
 
         [HttpGet]
-        public async Task<IEnumerable<Translation>> Get()
+        public async Task<IEnumerable<Avalia.Urdal.DAL.Models.Translation>> Get()
         {
             var result = await _dBRepository.GetAll();
             return result.OrderBy(x => x.SectionKey);
         }
 
         [HttpGet("{id}")]
-        public async Task<ActionResult<Translation>> Get(int id)
+        public async Task<ActionResult<Avalia.Urdal.DAL.Models.Translation>> Get(int id)
         {
             var obj = await _dBRepository.GetById(id);
             if (obj != null)
@@ -69,7 +69,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("bulk_save")]
-        public async Task<ActionResult<bool>> BulkUpdate([FromBody] List<Translation> list)
+        public async Task<ActionResult<bool>> BulkUpdate([FromBody] List<Avalia.Urdal.DAL.Models.Translation> list)
         {
             if (list != null)
             {

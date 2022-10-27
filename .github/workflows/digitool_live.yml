@@ -28,9 +28,11 @@ jobs:
         $buildPath = '.\Avalia.Urdal.API\bin\Release\net6.0\publish\'
         $migrationFilesPath = '.\Avalia.Urdal.API\Migrations\'
         $adminMigrationFilesPath = '.\Avalia.Urdal.API\AdminMigrations\'
+        $languageMigrationFilesPath = '.\Avalia.Urdal.API\LanguageMigrations\'
         $pathToApp = 'C:\inetpub\wwwroot\digitool-live-api'
         $pathToAppMigrations = 'C:\inetpub\wwwroot\digitool-live-api\Migrations'
         $pathToAppAdminMigrations = 'C:\inetpub\wwwroot\digitool-live-api\AdminMigrations'
+        $pathToAppLanguageMigrations = 'C:\inetpub\wwwroot\digitool-live-api\LanguageMigrations'
         $exclude = @('*.json','*.config','*.sql')
         Remove-Item -Path $pathToApp\app_offline.htm -ErrorAction Ignore
         New-Item -Path $pathToApp -Name "app_offline.htm" -ItemType "file"
@@ -38,5 +40,6 @@ jobs:
         Copy-Item -Path $buildPath\* -Destination $pathToApp -Exclude $exclude -Recurse -Force
         Copy-Item -Path $migrationFilesPath\* -Destination $pathToAppMigrations -Recurse -Force
         Copy-Item -Path $adminMigrationFilesPath\* -Destination $pathToAppAdminMigrations -Recurse -Force
+        Copy-Item -Path $languageMigrationFilesPath\* -Destination $pathToAppLanguageMigrations -Recurse -Force
         Copy-Item -Path $buildPath\$envFile -Destination $pathToApp\appsettings.json -Recurse -Force
         Remove-Item -Path $pathToApp\app_offline.htm
