@@ -427,6 +427,7 @@ namespace Avalia.Urdal.API.Services
                         {
                             orderOverview.Vat = 25;
                         }
+
                     }
                     else
                     {
@@ -521,6 +522,10 @@ namespace Avalia.Urdal.API.Services
                     {
                         orderOverview = await _orderOverviewRepository.Update(orderOverview);
                     }
+
+                    //make sure the product exists in stock
+                    await makeSureTheProductExistsInStock(orderOverview);
+
                     results.Add(orderOverview);
                     
 
@@ -536,6 +541,24 @@ namespace Avalia.Urdal.API.Services
                 //SetOrderIndex(orderOverviews);
             }
             return results;
+        }
+
+        private async Task makeSureTheProductExistsInStock(OrderOverview orderOverview)
+        {
+            if(orderOverview.Product_Id != null && orderOverview.Product_Id != 0 && orderOverview.WarehouseId != null && orderOverview.LocationId != null)
+            {
+                var stockObj = await _stockRepository.GetSingle(x => x.ProductId == orderOverview.Product_Id && x.WarehouseId == orderOverview.WarehouseId && x.LocationId == orderOverview.LocationId);
+                if(stockObj == null)
+                {
+                    stockObj = new Stock();
+                    stockObj.ProductId = (int)orderOverview.Product_Id;
+                    stockObj.WarehouseId = (int)orderOverview.WarehouseId;
+                    stockObj.LocationId = (int)orderOverview.LocationId;
+                    stockObj.OnStock = 0;
+                    await _stockRepository.Add(stockObj);
+                }
+            }
+            
         }
 
         public async Task<bool> UpdateOverViewItems(int orderId, int equipmentId, bool isFromEquipmentRental)
