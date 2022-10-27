@@ -905,7 +905,7 @@ namespace Avalia.Urdal.API.Services
 
             if(_enabledIntegrations.Contains(Integrations.DUETT))
             {
-                if (invoice.Status == Constants.INVOICE_STATUS_DRAFT)
+                if (invoice.Status == Constants.INVOICE_STATUS_COMPLETED)
                 {
                    var overAllVoucher = await _duettServices.SyncVoucher(invoice);
                    if (overAllVoucher.Count > 0)
