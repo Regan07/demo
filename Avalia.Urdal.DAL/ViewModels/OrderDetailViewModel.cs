@@ -10,6 +10,7 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string CustomerName { get; set; }
         public string ContactName { get; set; }
         public string DeliveryAddressValue { get; set; }
+        public string ProjectAddressValue { get; set; }
         public string InvoiceToName { get; set; }
         public string CategoryName { get; set; }
         public string TypeName { get; set; }

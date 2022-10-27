@@ -427,6 +427,7 @@ namespace Avalia.Urdal.API.Services
                         {
                             orderOverview.Vat = 25;
                         }
+
                     }
                     else
                     {
@@ -521,6 +522,10 @@ namespace Avalia.Urdal.API.Services
                     {
                         orderOverview = await _orderOverviewRepository.Update(orderOverview);
                     }
+
+                    //make sure the product exists in stock
+                    await makeSureTheProductExistsInStock(orderOverview);
+
                     results.Add(orderOverview);
                     
 
@@ -536,6 +541,24 @@ namespace Avalia.Urdal.API.Services
                 //SetOrderIndex(orderOverviews);
             }
             return results;
+        }
+
+        private async Task makeSureTheProductExistsInStock(OrderOverview orderOverview)
+        {
+            if(orderOverview.Product_Id != null && orderOverview.Product_Id != 0 && orderOverview.WarehouseId != null && orderOverview.LocationId != null)
+            {
+                var stockObj = await _stockRepository.GetSingle(x => x.ProductId == orderOverview.Product_Id && x.WarehouseId == orderOverview.WarehouseId && x.LocationId == orderOverview.LocationId);
+                if(stockObj == null)
+                {
+                    stockObj = new Stock();
+                    stockObj.ProductId = (int)orderOverview.Product_Id;
+                    stockObj.WarehouseId = (int)orderOverview.WarehouseId;
+                    stockObj.LocationId = (int)orderOverview.LocationId;
+                    stockObj.OnStock = 0;
+                    await _stockRepository.Add(stockObj);
+                }
+            }
+            
         }
 
         public async Task<bool> UpdateOverViewItems(int orderId, int equipmentId, bool isFromEquipmentRental)
@@ -1468,10 +1491,10 @@ namespace Avalia.Urdal.API.Services
                         if (stockObj == null)
                         {
                             stockObj = new Stock();
-                            stockObj.LocationId = (int)order.LocationId;
-                            stockObj.WarehouseId = (int)order.WarehouseId;
+                            stockObj.LocationId = order.LocationId != null ? (int)order.LocationId : 0;
+                            stockObj.WarehouseId = order.WarehouseId != null ? (int)order.WarehouseId : 0;
                             stockObj.OnStock = 0;
-                            stockObj.ProductId = (int)order.Product_Id;
+                            stockObj.ProductId = order.Product_Id != null ? (int)order.Product_Id : 0;
                             stockObj = await _stockRepository.Add(stockObj);
                         }
 
@@ -1526,9 +1549,9 @@ namespace Avalia.Urdal.API.Services
             if(getExistingItem == null)
             {
                 getExistingItem = new WarehouseReceivedOrder();
-                getExistingItem.ProductId = (int)item.Product_Id;
-                getExistingItem.LocationId = (int)item.LocationId;
-                getExistingItem.WarehouseId = (int)item.WarehouseId;
+                getExistingItem.ProductId = item.Product_Id != null ? (int)item.Product_Id : 0;
+                getExistingItem.LocationId = item.LocationId != null ? (int)item.LocationId : 0;
+                getExistingItem.WarehouseId = item.WarehouseId != null ? (int)item.WarehouseId : 0;
                 getExistingItem.AdjustedQty = qtyToAdjust;
                 getExistingItem.CostPrice = productObj.CostPrice ?? 0;
                 getExistingItem.CostPriceNOK = productObj.CostPrice ?? 0;

@@ -117,6 +117,22 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
+        [Route("update_clarification_status/{id}")]
+        public async Task<ActionResult<bool>> UpdateClarificationStatus(int id, int status)
+        {
+            var supplierInvoiceObj = await _commonManipulations.GetById(id);
+            if (status == Constants.SUPPLIER_INVOICE_CLARIFICATION_STATUS_INCOMPLETE)
+            {
+                supplierInvoiceObj.ClarificationStatus = Constants.SUPPLIER_INVOICE_CLARIFICATION_STATUS_INCOMPLETE;
+            } else if (status == Constants.SUPPLIER_INVOICE_CLARIFICATION_STATUS_COMPLETED)
+            {
+                supplierInvoiceObj.ClarificationStatus = Constants.SUPPLIER_INVOICE_CLARIFICATION_STATUS_COMPLETED;
+            }
+            await _commonManipulations.Update(supplierInvoiceObj);
+            return true;
+        }
+
+        [HttpGet]
         [Route("update_as_deleted/{id}")]
         public async Task<ActionResult<bool>> UpdateSupplierInvoiceAsDeleted(int id)
         {
