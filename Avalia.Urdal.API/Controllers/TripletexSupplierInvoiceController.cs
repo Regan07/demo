@@ -38,6 +38,13 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
+        public async Task<IEnumerable<TripletexSupplierInvoice>> Get()
+        {
+            return await _commonManipulations.GetAll();
+        }
+
+
+        [HttpGet]
         [Route("get_imported_invoices_of_order_for_moving/{order_id}")]
         public async Task<List<TripletexSupplierInvoice>> GetImportedInvoices(int order_id)
         {
