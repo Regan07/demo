@@ -431,9 +431,21 @@ namespace Avalia.Urdal.API.Helpers
 
         public static string GetInitialFromName(string nameString)
         {
-            Regex initials = new Regex(@"(\b[a-zA-Z])[a-zA-Z]* ?");
-            string init = initials.Replace(nameString, "$1");
-            return init;
+            string initial = string.Empty;
+            if (nameString.Length == 0)
+                return initial;
+
+            // Since toupper() returns int,
+            // we do typecasting
+            initial = initial + Char.ToUpper(nameString[0]);
+
+            // Traverse rest of the string and
+            // print the characters after spaces.
+            for (int i = 1; i < nameString.Length - 1; i++)
+                if (nameString[i] == ' ')
+                    initial = initial + Char.ToUpper(nameString[i + 1]);
+
+            return initial;
         }
 
         public static int CountWorkingDays(DateTime firstDay, DateTime lastDay, params DateTime[] bankHolidays)

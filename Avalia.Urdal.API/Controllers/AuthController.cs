@@ -50,7 +50,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("test")]
         public ActionResult<bool> Test()
         {
-            string kidNum = InvoiceHelper.CreateInvoiceKIDNumber("15024", "0000");
+            string test = CommonHelper.GetInitialFromName("Simon Aldal Sætre - Damsgård Digital AS");
             return true;
         }
 
