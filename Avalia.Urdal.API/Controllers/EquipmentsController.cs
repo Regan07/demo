@@ -17,6 +17,7 @@ using Microsoft.AspNetCore.Mvc;
 using Newtonsoft.Json;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
+using Avalia.Urdal.DAL.ViewModels;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -398,6 +399,7 @@ namespace Avalia.Urdal.API.Controllers
 
                 bool filterServiceAgreement = (paginationRequest.ServiceAgreement != null && paginationRequest.ServiceAgreement == true);
                 parameters.Add("@serviceagreement", filterServiceAgreement); // for now it added only for paginate equipments alone
+                parameters.Add("@districtSearchTerm", paginationRequest.DistrictSearchTerm ?? string.Empty);
 
                 productsPaginationResult.items = await dBProcedureRepository.PaginateEquipments(parameters);
 
