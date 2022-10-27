@@ -15,10 +15,13 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             //Admin DB entities
             services.AddScoped<IAdminDBRepository<Tenant>, AdminDBRepository<Tenant>>();
             services.AddScoped<IAdminDBRepository<SystemUser>, AdminDBRepository<SystemUser>>();
-            services.AddScoped<IAdminDBRepository<Translation>, AdminDBRepository<Translation>>();
+            services.AddScoped<IAdminDBRepository<DAL.AdminModels.Translation>, AdminDBRepository<DAL.AdminModels.Translation>>();
 
             //Tenant DB entities
             services.AddScoped<IDBProcedureRepository, DBProcedureRepository>();
+
+            services.AddScoped<IDBRepository<DAL.Models.Translation>, DBRepository<DAL.Models.Translation>>();
+            services.AddScoped<IPDOData<DAL.Models.Translation>, PDOData<DAL.Models.Translation>>();
 
             services.AddScoped<IDBRepository<SharePointSetting>, DBRepository<SharePointSetting>>();
             services.AddScoped<IPDOData<SharePointSetting>, PDOData<SharePointSetting>>();

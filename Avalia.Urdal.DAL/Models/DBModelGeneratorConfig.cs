@@ -318,22 +318,6 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
-    /// A class which represents the TwentyFourSevenConfiguration table.
-    /// </summary>
-    [Table("TwentyFourSevenConfiguration", Schema = "dbo")]
-    public partial class TwentyFourSevenConfiguration
-    {
-        [Key]
-        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-        public virtual int Id { get; set; }
-        public virtual string Username { get; set; }
-        public virtual string Password { get; set; }
-        public virtual string ApplicationId { get; set; }
-        public virtual string IdentityId { get; set; }
-        public virtual string SessionId { get; set; }
-    }
-
-    /// <summary>
     /// A class which represents the WebPage table.
     /// </summary>
     [Table("WebPage", Schema = "dbo")]
@@ -1353,7 +1337,6 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string AzureSharePath { get; set; }
         public virtual string Fiken_Id { get; set; }
         public virtual long? TwentyFour7Id { get; set; }
-
     }
 
     /// <summary>
@@ -1756,6 +1739,22 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? Position { get; set; }
         public virtual bool? IsActive { get; set; }
         public virtual bool? IsDefault { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the TwentyFourSevenConfiguration table.
+    /// </summary>
+    [Table("TwentyFourSevenConfiguration", Schema = "dbo")]
+    public partial class TwentyFourSevenConfiguration
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Username { get; set; }
+        public virtual string Password { get; set; }
+        public virtual string ApplicationId { get; set; }
+        public virtual string IdentityId { get; set; }
+        public virtual string SessionId { get; set; }
     }
 
     /// <summary>
@@ -2266,6 +2265,21 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string En_Name { get; set; }
         public virtual string No_Name { get; set; }
         public virtual DateTime Date { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the Translation table.
+    /// </summary>
+    [Table("Translation", Schema = "dbo")]
+    public partial class Translation
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string SectionKey { get; set; }
+        public virtual string Key { get; set; }
+        public virtual string En_Value { get; set; }
+        public virtual string No_Value { get; set; }
     }
 
     /// <summary>
