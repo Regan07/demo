@@ -31,41 +31,6 @@ namespace Avalia.Urdal.API.Controllers
             return result.OrderBy(x => x.SectionKey);
         }
 
-        [HttpGet("{id}")]
-        public async Task<ActionResult<Translation>> Get(int id)
-        {
-            var obj = await _dBRepository.GetById(id);
-            if (obj != null)
-            {
-                return obj;
-            }
-            else
-            {
-                return NotFound();
-            }
-        }
-
-        //[HttpPost]
-        //public async Task<ActionResult<Translation>> Post(Translation obj)
-        //{
-        //    var newObj = await _dBRepository.Add(obj);
-        //    return newObj;
-        //}
-
-        //[HttpPut("{id}")]
-        //public async Task<ActionResult<Translation>> Put(int id, [FromBody] Dictionary<string, object> parameters)
-        //{
-        //    var obj = await _dBRepository.GetById(id);
-        //    if (obj != null)
-        //    {
-        //        var newObj = await _dBRepository.Update(obj, parameters);
-        //        return newObj;
-        //    }
-        //    else
-        //    {
-        //        return NotFound();
-        //    }
-        //}
 
         [HttpPost]
         [Route("bulk_save")]
@@ -86,20 +51,6 @@ namespace Avalia.Urdal.API.Controllers
                 }
             }
             return true;
-        }
-
-        [HttpDelete]
-        [Route("delete_multiple")]
-        public async Task<ActionResult<bool>> DeleteMultiple(MultipleIntIds ids)
-        {
-            if (ids != null && ids.ids != null)
-            {
-                return await _dBRepository.DeleteMultiple(x => ids.ids.Contains(x.Id));
-            }
-            else
-            {
-                return NotFound();
-            }
         }
     }
 }
