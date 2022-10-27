@@ -1491,10 +1491,10 @@ namespace Avalia.Urdal.API.Services
                         if (stockObj == null)
                         {
                             stockObj = new Stock();
-                            stockObj.LocationId = (int)order.LocationId;
-                            stockObj.WarehouseId = (int)order.WarehouseId;
+                            stockObj.LocationId = order.LocationId != null ? (int)order.LocationId : 0;
+                            stockObj.WarehouseId = order.WarehouseId != null ? (int)order.WarehouseId : 0;
                             stockObj.OnStock = 0;
-                            stockObj.ProductId = (int)order.Product_Id;
+                            stockObj.ProductId = order.Product_Id != null ? (int)order.Product_Id : 0;
                             stockObj = await _stockRepository.Add(stockObj);
                         }
 
@@ -1549,9 +1549,9 @@ namespace Avalia.Urdal.API.Services
             if(getExistingItem == null)
             {
                 getExistingItem = new WarehouseReceivedOrder();
-                getExistingItem.ProductId = (int)item.Product_Id;
-                getExistingItem.LocationId = (int)item.LocationId;
-                getExistingItem.WarehouseId = (int)item.WarehouseId;
+                getExistingItem.ProductId = item.Product_Id != null ? (int)item.Product_Id : 0;
+                getExistingItem.LocationId = item.LocationId != null ? (int)item.LocationId : 0;
+                getExistingItem.WarehouseId = item.WarehouseId != null ? (int)item.WarehouseId : 0;
                 getExistingItem.AdjustedQty = qtyToAdjust;
                 getExistingItem.CostPrice = productObj.CostPrice ?? 0;
                 getExistingItem.CostPriceNOK = productObj.CostPrice ?? 0;

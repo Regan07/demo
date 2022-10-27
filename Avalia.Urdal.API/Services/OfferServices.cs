@@ -91,6 +91,8 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
+            var userId = _authServices.GetUserId();
+
             // setting a defualt order category
             var orderCategory = await _orderCategoryRepository.GetSingle(x => x.IsDefault == true);
             if (orderCategory != null)
@@ -109,7 +111,7 @@ namespace Avalia.Urdal.API.Services
             // From active User
             if (order.ProjectLead_Id == null || order.ProjectLead_Id <= 0)
             {
-                order.ProjectLead_Id = _authServices.GetUserId();
+                order.ProjectLead_Id = userId;
             }
             // From Selected Project
             order.Project_Id = offerObj.Project_Id;
@@ -125,7 +127,7 @@ namespace Avalia.Urdal.API.Services
 
 
             order.Created_On = DateTime.Now;
-            order.Created_By = _authServices.GetUserId();
+            order.Created_By = userId;
             order.Your_Reference = offerObj.Your_Reference;
             order.Description = offerObj.Description;
             order.OfferId = offerObj.Id;
@@ -163,7 +165,6 @@ namespace Avalia.Urdal.API.Services
                     orderOverview.Tripletex_Id = null;
                     orderOverview.Tripletex_Url = null;
                     orderOverview.Created_On = DateTime.Now;
-                    var userId = _authServices.GetUserId();
                     orderOverview.Created_By = userId;
                     orderOverview.Modified_By = userId;
                     orderOverview.Modified_On = DateTime.Now;

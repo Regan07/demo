@@ -222,9 +222,6 @@ namespace Avalia.Urdal.API.Controllers
                         if (obj == null)
                         {
                             await _dBRepository.Add(list[i]);
-                        } else
-                        {
-                            throw new Exception("This Customer Already Added!!");
                         }
                     }
                 }
