@@ -234,7 +234,7 @@ namespace Avalia.Urdal.API.Models
         public const int TWENTY_FOUR_SEVEN_INVOICE_TYPE_CREDITNOTE = 2;
 
         //Supplier Invoice Clarification Staus
-        public static int SUPPLIER_INVOICE_CLARIFICATION_STATUS_INCOMPLETE = 1;
-        public static int SUPPLIER_INVOICE_CLARIFICATION_STATUS_COMPLETED = 2;
+        public static int SUPPLIER_INVOICE_STATUS_WAITING_FOR_CLARIFICATION = 1;
+        public static int SUPPLIER_INVOICE_STATUS_CLARIFIED = 2;
     }
 }

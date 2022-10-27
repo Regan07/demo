@@ -87,19 +87,5 @@ namespace Avalia.Urdal.API.Controllers
             }
             return true;
         }
-
-        [HttpDelete]
-        [Route("delete_multiple")]
-        public async Task<ActionResult<bool>> DeleteMultiple(MultipleIntIds ids)
-        {
-            if (ids != null && ids.ids != null)
-            {
-                return await _dBRepository.DeleteMultiple(x => ids.ids.Contains(x.Id));
-            }
-            else
-            {
-                return NotFound();
-            }
-        }
     }
 }
