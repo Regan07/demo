@@ -52,6 +52,42 @@ namespace Avalia.Urdal.API.Controllers
             return users.OrderBy(x => x.Name);
         }
 
+        [HttpGet]
+        [Route("get_checklist_form_id/{id}/{module_id}")]
+        public async Task<ActionResult<string>> GetChecklistFormForm(int id, int module_id)
+        {
+            var wikiInfo = getWikiInfo();
+            var dbName = await getDbName(wikiInfo);
+
+            if(module_id == (int)ModuleIdConstants.ORDER)
+            {
+                IDBRepository<OrderChecklist> dbRepository = new DBRepository<OrderChecklist>(_configuration, dbName);
+                var obj = await dbRepository.GetById(id);
+                if(obj == null)
+                {
+                    return NotFound();
+                }
+                else
+                {
+                    return obj.Form_Id;
+                }
+            }
+            else if(module_id == (int)ModuleIdConstants.EQUIPMENT)
+            {
+                IDBRepository<EquipmentChecklist> dbRepository = new DBRepository<EquipmentChecklist>(_configuration, dbName);
+                var obj = await dbRepository.GetById(id);
+                if (obj == null)
+                {
+                    return NotFound();
+                }
+                else
+                {
+                    return obj.Form_Id;
+                }
+            }
+            return null;
+        }
+
         [HttpPut]
         [Route("update_order_checklist/{id}")]
         public async Task<ActionResult<OrderChecklist>> UpdateOrderChecklist(int id, ChecklistSaveModel<OrderChecklist> checklistSaveModel)
