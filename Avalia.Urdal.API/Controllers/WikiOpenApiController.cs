@@ -13,6 +13,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using System.Web;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -154,7 +155,9 @@ namespace Avalia.Urdal.API.Controllers
                 if (Request.Headers != null && Request.Headers.ContainsKey(Constants.OPEN_API_HEADER))
                 {
                     var headerStr = Request.Headers[Constants.OPEN_API_HEADER];
-                    var decryptedStr = EncryptDecryptHelper.Decrypt(headerStr);
+                    var decryptedStr = HttpUtility.HtmlDecode(headerStr);
+                    decryptedStr = EncryptDecryptHelper.Decrypt(decryptedStr);
+                    
                     model = JsonConvert.DeserializeObject<WikiShareLinkEncodeModel>(decryptedStr);
                 }
             }

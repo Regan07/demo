@@ -15,6 +15,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using System.Web;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -90,7 +91,7 @@ namespace Avalia.Urdal.API.Controllers
 
                 var jsonString = JsonConvert.SerializeObject(encodeModel);
                 var encodedString = EncryptDecryptHelper.Encrypt(jsonString);
-                obj.ShareLink = encodedString;
+                obj.ShareLink = HttpUtility.UrlEncode(encodedString);
 
                 obj = await _dBRepository.Update(obj);
 
