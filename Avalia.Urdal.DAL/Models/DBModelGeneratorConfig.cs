@@ -2955,6 +2955,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Content { get; set; }
         public virtual string Icon { get; set; }
         public virtual string ShareLink { get; set; }
+        public virtual bool? ShowInMainMenu { get; set; }
+        public virtual bool? UseAsTemplate { get; set; }
     }
 
     /// <summary>

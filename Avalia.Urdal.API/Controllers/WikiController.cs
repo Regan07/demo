@@ -110,6 +110,23 @@ namespace Avalia.Urdal.API.Controllers
             return newObj;
         }
 
+        [HttpPost]
+        [Route("create_from_template/{id}")]
+        public async Task<ActionResult<Wiki>> CreateFromtemplate(int id, int order_id)
+        {
+            var obj = await _dBRepository.GetById(id);
+            if(obj == null)
+            {
+                return NotFound();
+            }
+            var clonedObj = CommonHelper.Clone<Wiki>(obj);
+            clonedObj.OrderId = (int)order_id;
+            clonedObj.ShareLink = null;
+            clonedObj.UseAsTemplate = false;
+            clonedObj.Status = "draft";
+            return await _dBRepository.Add(clonedObj);
+        }
+
         [HttpPut("{id}")]
         public async Task<ActionResult<Wiki>> Put(int id, Wiki model)
         {
