@@ -24,6 +24,8 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<OrderType> _orderTypeRepository;
         private readonly IDBRepository<OrderOverview> _orderOverviewRepository;
         private readonly IDBRepository<CustomerAddress> _customerAddressRepository;
+        private readonly IDBRepository<WarehouseLocation> _warehouseLocationRepository;
+        private readonly IDBRepository<Warehouse> _warehousesRepository;
         private readonly IModuleFolderServices _sharePointFolderServices;
 
         private readonly IMapper _mapper;
@@ -41,7 +43,9 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<OrderType> orderTypeRepository,
             IMapper mapper,
             IAuthServices authServices,
-            IModuleFolderServices sharePointFolderServices)
+            IModuleFolderServices sharePointFolderServices,
+            IDBRepository<WarehouseLocation> warehouseLocationRepository,
+            IDBRepository<Warehouse> warehousesRepository)
         {
             _mapper = mapper;
             _offersRepository = offersRepository;
@@ -56,6 +60,9 @@ namespace Avalia.Urdal.API.Services
             _orderTypeRepository = orderTypeRepository;
             _customerAddressRepository = customerAddressRepository;
             _sharePointFolderServices = sharePointFolderServices;
+
+            _warehouseLocationRepository = warehouseLocationRepository;
+            _warehousesRepository = warehousesRepository;
 
             _authServices = authServices;
         }
@@ -123,8 +130,6 @@ namespace Avalia.Urdal.API.Services
                     order.ProjectLead_Id = projectObj.ProjectLead_Id;
                 }
             }
-            
-
 
             order.Created_On = DateTime.Now;
             order.Created_By = userId;
@@ -132,8 +137,6 @@ namespace Avalia.Urdal.API.Services
             order.Description = offerObj.Description;
             order.OfferId = offerObj.Id;
             order.Contact_Id = offerObj.Contact_Id;
-
-
 
             //Order text and deliverty terms 
             order.StandardOrderText = offerObj.StandardOrderText;
@@ -143,6 +146,9 @@ namespace Avalia.Urdal.API.Services
             order = await _sharePointFolderServices.SyncOrderFolder(order); 
 
             order = await _ordersRepository.Add(order);
+
+            var allWarehouses = await _warehousesRepository.GetAll();
+            var allWarehouseLocations = await _warehouseLocationRepository.GetAll();
 
             //need to copy the orderproducts && orderoverviews
             var offerProducts = await _offerProductsRepository.GetMultiple(x => x.OrderId == offerId);
@@ -155,6 +161,39 @@ namespace Avalia.Urdal.API.Services
                     var orderProduct = _mapper.Map<OrderProduct>(item);
                     orderProduct.Id = 0;
                     orderProduct.OrderId = order.Id;
+
+                    if (orderProduct.ProductId != null && orderProduct.ProductId != 0)
+                    {
+                        Warehouse defaultWarehouse = null;
+                        //set default warehouse and location
+                        if (allWarehouses != null && allWarehouses.Count() == 1)
+                        {
+                            defaultWarehouse = allWarehouses.FirstOrDefault();
+                        }
+                        else
+                        {
+                            defaultWarehouse = allWarehouses.FirstOrDefault(x => x.IsDefault != null && (bool)x.IsDefault);
+                        }
+                        if (defaultWarehouse != null)
+                        {
+                            WarehouseLocation warehouseLocation = null;
+                            var currentWarehouseLocations = allWarehouseLocations.Where(x => x.WarehouseId == defaultWarehouse.Id);
+                            if (currentWarehouseLocations != null && currentWarehouseLocations.Count() == 1)
+                            {
+                                warehouseLocation = currentWarehouseLocations.FirstOrDefault();
+                            }
+                            else if (currentWarehouseLocations != null)
+                            {
+                                warehouseLocation = currentWarehouseLocations.FirstOrDefault(x => (bool)x.IsDefault);
+                            }
+                            if (warehouseLocation != null)
+                            {
+                                orderProduct.WarehouseId = defaultWarehouse.Id;
+                                orderProduct.LocationId = warehouseLocation.Id;
+                            }
+                        }
+                    }
+
                     orderProduct = await _orderProductsRepository.Add(orderProduct);
 
                     //add overview
@@ -168,6 +207,9 @@ namespace Avalia.Urdal.API.Services
                     orderOverview.Created_By = userId;
                     orderOverview.Modified_By = userId;
                     orderOverview.Modified_On = DateTime.Now;
+                    orderOverview.WarehouseId = orderProduct.WarehouseId;
+                    orderOverview.LocationId = orderProduct.LocationId;
+                    
                     orderOverview = await _orderOverviewRepository.Add(orderOverview);
                 }
             }
