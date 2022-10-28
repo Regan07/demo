@@ -236,5 +236,8 @@ namespace Avalia.Urdal.API.Models
         //Supplier Invoice Clarification Staus
         public static int SUPPLIER_INVOICE_STATUS_WAITING_FOR_CLARIFICATION = 1;
         public static int SUPPLIER_INVOICE_STATUS_CLARIFIED = 2;
+
+        //custom headers
+        public static string OPEN_API_HEADER = "x-digitool-open-api";
     }
 }

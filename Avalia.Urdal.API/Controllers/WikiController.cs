@@ -89,7 +89,7 @@ namespace Avalia.Urdal.API.Controllers
                 encodeModel.State = Guid.NewGuid().ToString();
 
                 var jsonString = JsonConvert.SerializeObject(encodeModel);
-                var encodedString = CommonHelper.Base64Encode(jsonString);
+                var encodedString = EncryptDecryptHelper.Encrypt(jsonString);
                 obj.ShareLink = encodedString;
 
                 obj = await _dBRepository.Update(obj);
