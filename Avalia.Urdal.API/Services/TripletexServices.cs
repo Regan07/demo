@@ -506,11 +506,11 @@ namespace Avalia.Urdal.API.Services
             }
             customerObj.IsCustomer = tripletexObj.isCustomer;
             customerObj.Name = tripletexObj.name;
-            if (tripletexObj.isCustomer)
-            {
-                customerObj.Custom_Number = tripletexObj.customerNumber;
-            }
-            else if (tripletexObj.isSupplier)
+            // if (tripletexObj.isCustomer)
+            // {
+            customerObj.Custom_Number = tripletexObj.customerNumber;
+            // }
+            if (tripletexObj.isSupplier && (customerObj.Custom_Number == null || customerObj.Custom_Number == 0))//had to change this logic to solve the numbering issue
             {
                 customerObj.Custom_Number = tripletexObj.supplierNumber;
             }
