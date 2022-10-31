@@ -210,61 +210,53 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPut]
-        [Route("update_order_checklist/{id}")]
-        public async Task<ActionResult<OrderChecklist>> UpdateOrderChecklist(int id, ChecklistSaveModel<OrderChecklist> checklistSaveModel)
+        [Route("update_checklist/{module}/{id}")]
+        public async Task<ActionResult<bool>> UpdateChecklist(int id, int module, ChecklistSaveModel<OrderChecklist> checklistSaveModel)
         {
             var wikiInfo = getWikiInfo();
             var dbName = await getDbName(wikiInfo);
-            IDBRepository<OrderChecklist> _dBRepository = new DBRepository<OrderChecklist>(_configuration, dbName);
-            var obj = await _dBRepository.GetById(id);
-            if (obj != null)
-            {
 
-                var checklistObj = checklistSaveModel.Checklist;
-                if (checklistObj != null && checklistObj.Status != null)
+            if ((int)ModuleIdConstants.ORDER == module)
+            {
+                IDBRepository<OrderChecklist> _dBRepository = new DBRepository<OrderChecklist>(_configuration, dbName);
+                var obj = await _dBRepository.GetById(id);
+                if (obj != null)
                 {
-                    obj.Status = checklistObj.Status;
-                    obj.Name = checklistObj.Name;
+
+                    var checklistObj = checklistSaveModel.Checklist;
+                    if (checklistObj != null && checklistObj.Status != null)
+                    {
+                        obj.Status = checklistObj.Status;
+                        obj.Name = checklistObj.Name;
+                    }
+                    obj.Updated_On = DateTime.Now;
+                    var userId = -1;
+                    obj.Updated_By = userId;
+                    var newObj = await _dBRepository.Update(obj);
+                    return true;
                 }
-                obj.Updated_On = DateTime.Now;
-                var userId = -1;
-                obj.Updated_By = userId;
-                var newObj = await _dBRepository.Update(obj);
-                return newObj;
-            }
-            else
+            } else if ((int)ModuleIdConstants.EQUIPMENT == module)
             {
-                return NotFound();
-            }
-        }
-
-        [HttpPut]
-        [Route("update_equipment_checklist/{id}")]
-        public async Task<ActionResult<EquipmentChecklist>> UpdateEquipmentChecklist(int id, ChecklistSaveModel<EquipmentChecklist> checklistSaveModel)
-        {
-            var wikiInfo = getWikiInfo();
-            var dbName = await getDbName(wikiInfo);
-            IDBRepository<EquipmentChecklist> _dBRepository = new DBRepository<EquipmentChecklist>(_configuration, dbName);
-            var obj = await _dBRepository.GetById(id);
-            if (obj != null)
-            {
-
-                var checklistObj = checklistSaveModel.Checklist;
-                if (checklistObj != null && checklistObj.Status != null)
+                IDBRepository<EquipmentChecklist> _dBRepository = new DBRepository<EquipmentChecklist>(_configuration, dbName);
+                var obj = await _dBRepository.GetById(id);
+                if (obj != null)
                 {
-                    obj.Status = checklistObj.Status;
-                    obj.Name = checklistObj.Name;
+
+                    var checklistObj = checklistSaveModel.Checklist;
+                    if (checklistObj != null && checklistObj.Status != null)
+                    {
+                        obj.Status = checklistObj.Status;
+                        obj.Name = checklistObj.Name;
+                    }
+                    obj.Updated_On = DateTime.Now;
+                    var userId = -1;
+                    obj.Updated_By = userId;
+                    var newObj = await _dBRepository.Update(obj);
+                    return true;
                 }
-                obj.Updated_On = DateTime.Now;
-                var userId = -1;
-                obj.Updated_By = userId;
-                var newObj = await _dBRepository.Update(obj);
-                return newObj;
             }
-            else
-            {
-                return NotFound();
-            }
+            
+            return NotFound();
         }
 
         private WikiShareLinkEncodeModel getWikiInfo()
