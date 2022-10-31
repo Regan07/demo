@@ -27,3 +27,8 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'wiki'
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'wiki', N'createFromTemplate', N'Create from template', N'Create from template')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'gotoMobileApp')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'common', N'gotoMobileApp', N'Go to mobile app', N'Go to mobile app')
+END;
