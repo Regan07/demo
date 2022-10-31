@@ -79,28 +79,11 @@ namespace Avalia.Urdal.API.Controllers
                     checklist.Name = obj.Name;
                     checklist.Order_Id = obj.Order_Id;
 
-                    /*IDBRepository<Order> orderRepository = new DBRepository<Order>(_configuration, dbName);
-
-                    var orderObj = await orderRepository.GetSingle(x => x.Id == obj.Order_Id);
-                    if (orderObj != null)
-                    {
-                        checklist.Order_Number = orderObj.Number;
-                        checklist.Order_Name = orderObj.Name;
-                        checklist.Is_User_Included_In_Order = false; // checkUserIncludedInOrder(orderObj, userId);
-                    }*/
-
                     checklist.Updated_On = obj.Updated_On;
                     checklist.Updated_By = obj.Updated_By ?? 0;
                     checklist.IncludeFillAndDrain = obj.IncludeFillAndDrain;
                     checklist.NameEdited = obj.NameEdited;
-                    /*IDBRepository<User> userRepository = new DBRepository<User>(_configuration, dbName);
-
-                    var userobj = await userRepository.GetSingle(x => x.Id == obj.Updated_By);
-                    if (userobj != null)
-                    {
-                        checklist.Updated_By_Name = userobj.Name;
-                        checklist.Updated_By_Initial = userobj.Initial;
-                    }*/
+                    
                     /* Set template obj */
                     IDBRepository<CheckList> checklistRepository = new DBRepository<CheckList>(_configuration, dbName);
 
@@ -135,64 +118,10 @@ namespace Avalia.Urdal.API.Controllers
                     checklist.Equipment_Id = obj.Equipment_Id;
                     checklist.IncludeFillAndDrain = obj.IncludeFillAndDrain;
 
-                    /*IDBRepository<Equipment> equipmentRepository = new DBRepository<Equipment>(_configuration, dbName);
-                    var equipmentObj = await equipmentRepository.GetSingle(x => x.Id == obj.Equipment_Id);
-                    if (equipmentObj != null)
-                    {
-                        checklist.Equipment_Name = equipmentObj.Machine;
-                        checklist.Equipment_Number = equipmentObj.Number;
-                        checklist.Equipment_Serial_Number = equipmentObj.Serial_Number;
-                        checklist.Equipment_Barcode = equipmentObj.Barcode;
-                        checklist.Equipment_SharePoint_Id = equipmentObj.SharePoint_Id;
-
-                        *//*IDBRepository<Order> orderRepository = new DBRepository<Order>(_configuration, dbName);
-                        var orderObj = await orderRepository.GetSingle(x => x.Id == obj.Order_Id);
-                        // dont set order id, equipment id both value, because in web, they using the difference
-                        if (orderObj != null)
-                        {
-                            checklist.Is_User_Included_In_Order = false; // checkUserIncludedInOrder(orderObj, userId);
-                        }*/
-
-
-                        /*var modelObj = models.FirstOrDefault(x => x.Id == equipmentObj.Model_Id);
-                        if (modelObj != null)
-                        {
-                            checklist.Equipment_Model_Name = modelObj.Name;
-                        }
-                        var fabObj = fabricates.FirstOrDefault(x => x.Id == equipmentObj.Fabricate_Id);
-                        if (fabObj != null)
-                        {
-                            checklist.Equipment_Fabricate_Name = fabObj.Name;
-                        }*//*
-                    }*/
-
                     checklist.Updated_On = obj.Updated_On;
                     checklist.Updated_By = obj.Updated_By ?? 0;
                     checklist.Order_Id = obj.Order_Id ?? 0;
-                    /*IDBRepository<User> userRepository = new DBRepository<User>(_configuration, dbName);
-
-                    var userobj = await userRepository.GetSingle(x => x.Id == obj.Updated_By);
-                    if (userobj != null)
-                    {
-                        checklist.Updated_By_Name = userobj.Name;
-                        checklist.Updated_By_Initial = userobj.Initial;
-                    }*/
-                    /*var drainAndFill = await drainFillRepository.GetSingle(x => x.ChecklistId == checklist.Id);
-                    if (drainAndFill != null)
-                    {
-                        var drainAndFillView = mapper.Map<DrainFillViewModel>(drainAndFill);
-                        var drainProduct = allProducts.FirstOrDefault(x => x.Id == drainAndFill.DrainProductId);
-                        if (drainProduct != null)
-                        {
-                            drainAndFillView.DrainProductNumber = drainProduct.Number;
-                        }
-                        var fillProduct = allProducts.FirstOrDefault(x => x.Id == drainAndFill.FillProductId);
-                        if (fillProduct != null)
-                        {
-                            drainAndFillView.FillProductNumber = fillProduct.Number;
-                        }
-                        checklist.DrainFill = drainAndFillView;
-                    }*/
+                    
                     /* Set template obj */
                     IDBRepository<CheckList> checklistRepository = new DBRepository<CheckList>(_configuration, dbName);
                     var checklistTemplate = await checklistRepository.GetSingle(x => x.Id == obj.Checklist_Template_Id);
@@ -223,15 +152,14 @@ namespace Avalia.Urdal.API.Controllers
                 if (obj != null)
                 {
 
-                    var checklistObj = checklistSaveModel.Checklist;
+                    /*var checklistObj = checklistSaveModel.Checklist;
                     if (checklistObj != null && checklistObj.Status != null)
                     {
                         obj.Status = checklistObj.Status;
                         obj.Name = checklistObj.Name;
-                    }
+                    }*/
                     obj.Updated_On = DateTime.Now;
-                    var userId = -1;
-                    obj.Updated_By = userId;
+                    obj.Updated_By = -1;
                     var newObj = await _dBRepository.Update(obj);
                     return true;
                 }
@@ -241,16 +169,8 @@ namespace Avalia.Urdal.API.Controllers
                 var obj = await _dBRepository.GetById(id);
                 if (obj != null)
                 {
-
-                    var checklistObj = checklistSaveModel.Checklist;
-                    if (checklistObj != null && checklistObj.Status != null)
-                    {
-                        obj.Status = checklistObj.Status;
-                        obj.Name = checklistObj.Name;
-                    }
                     obj.Updated_On = DateTime.Now;
-                    var userId = -1;
-                    obj.Updated_By = userId;
+                    obj.Updated_By = -1;
                     var newObj = await _dBRepository.Update(obj);
                     return true;
                 }

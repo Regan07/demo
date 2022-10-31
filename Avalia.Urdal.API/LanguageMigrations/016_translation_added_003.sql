@@ -1,0 +1,29 @@
+﻿IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'wiki' AND [Key] = 'shareLink')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'wiki', N'shareLink', N'Shareable Link', N'Shareable Link')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'wiki' AND [Key] = 'showInMainMenu')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'wiki', N'showInMainMenu', N'Show in main menu', N'Show in main menu')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'wiki' AND [Key] = 'useAsTemplate')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'wiki', N'useAsTemplate', N'Use as Template', N'Use as Template')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'wiki' AND [Key] = 'share')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'wiki', N'share', N'Share', N'Share')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'wiki' AND [Key] = 'generateNewLink')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'wiki', N'generateNewLink', N'Generate new link', N'Generate new link')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'wiki' AND [Key] = 'createFromTemplate')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'wiki', N'createFromTemplate', N'Create from template', N'Create from template')
+END;
