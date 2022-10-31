@@ -415,6 +415,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<OrderEquipment> orderEquipmentRepository,
             [FromServices] IDBRepository<User> _userRepository,
             [FromServices] IDBRepository<OrderType> _orderTypeRepository,
+            [FromServices] IDBRepository<OrderStatusList> _orderStatusRepository,
             int equipment_id)
         {
             List<OrderPaginationModel> result = new List<OrderPaginationModel>();
@@ -424,6 +425,7 @@ namespace Avalia.Urdal.API.Controllers
             var orderTypes = await _orderTypeRepository.GetAll();
             var users = await _userRepository.GetAll();
             var customers = await _customerRepository.GetAll();
+            var orderStatusList = await _orderStatusRepository.GetAll();
 
             foreach (var item in orders.ToList())
             {
@@ -432,7 +434,11 @@ namespace Avalia.Urdal.API.Controllers
                 model.Name = item.Name;
                 model.Number = item.Number;
                 model.Status = item.Status;
-
+                if (model.Status != null && model.Status != 0)
+                {
+                    var orderStatus = orderStatusList.First(x => x.Status == model.Status);
+                    if (orderStatus != null) model.Status_Name = orderStatus.Name;
+                }
                 var currentOrderParticipants = new List<int>();
                 if (!string.IsNullOrEmpty(item.Participant))
                 {
@@ -516,7 +522,7 @@ namespace Avalia.Urdal.API.Controllers
                 model.Status = item.Status;
                 if (model.Status != null && model.Status !=0)
                 {
-                    var orderStatus = await _orderStatusRepository.GetSingle(x => x.Status == model.Status);
+                    var orderStatus = orderStatusList.First(x => x.Status == model.Status);
                     if (orderStatus != null) model.Status_Name = orderStatus.Name;
                 }
                 var currentOrderParticipants = new List<int>();
