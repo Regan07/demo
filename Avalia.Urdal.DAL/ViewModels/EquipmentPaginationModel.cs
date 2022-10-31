@@ -19,6 +19,7 @@ namespace Avalia.Urdal.DAL.ViewModels
         public bool IsChecklistCreated { get; set; }
         public int Total { get; set; }
         public string Order_Project_Lead_Name { get; set; }
+        public string Type_Name { get; set; }
         public string Customer_District_Address { get; set; }
     }
 }
