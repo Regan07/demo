@@ -495,6 +495,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<OrderBuilding> orderBuildingRepository,
             [FromServices] IDBRepository<User> _userRepository,
             [FromServices] IDBRepository<OrderType> _orderTypeRepository,
+            [FromServices] IDBRepository<OrderStatusList> _orderStatusRepository,
             int building_id)
         {
             List<OrderPaginationModel> result = new List<OrderPaginationModel>();
@@ -502,6 +503,7 @@ namespace Avalia.Urdal.API.Controllers
             var orderIds = orderEquipments.Select(x => x.Order_Id);
             var orders = await _dBRepository.GetMultiple(x => orderIds.Contains(x.Id));
             var orderTypes = await _orderTypeRepository.GetAll();
+            var orderStatusList = await _orderStatusRepository.GetAll();
             var users = await _userRepository.GetAll();
             var customers = await _customerRepository.GetAll();
 
@@ -512,6 +514,11 @@ namespace Avalia.Urdal.API.Controllers
                 model.Name = item.Name;
                 model.Number = item.Number;
                 model.Status = item.Status;
+                if (model.Status != null && model.Status !=0)
+                {
+                    var orderStatus = await _orderStatusRepository.GetSingle(x => x.Status == model.Status);
+                    if (orderStatus != null) model.Status_Name = orderStatus.Name;
+                }
                 var currentOrderParticipants = new List<int>();
                 if (!string.IsNullOrEmpty(item.Participant))
                 {
