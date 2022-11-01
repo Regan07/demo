@@ -77,7 +77,7 @@ namespace Avalia.Urdal.API.Services
 
             Order order = new Order();
             order.Number = nextOrderNumber;
-            order.Status = Constants.CUSTOMER_ORDER_STATE_TO_BE_ASSIGNED;
+            order.Status = Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED;
             if(offerObj.Customer_Id != null)
             {
                 order.CustomerId = offerObj.Customer_Id ?? 0;

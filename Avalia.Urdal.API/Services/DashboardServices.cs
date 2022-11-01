@@ -102,7 +102,7 @@ namespace Avalia.Urdal.API.Services
             dashboardWidetResult.TotalHours = totalHours;
             dashboardWidetResult.TotalAbsenceHours = totalAbsenceHours;
 
-            var unAssignedOrders = allOrders.Where(x => x.Status != null && x.Status == Constants.CUSTOMER_ORDER_STATE_TO_BE_ASSIGNED);
+            var unAssignedOrders = allOrders.Where(x => x.Status != null && x.Status == Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED);
             dashboardWidetResult.TotalUnAssignedOrders = unAssignedOrders.Count();
 
             List<DashboardSaleModel> result = _dBChartsProcedureRepository.GetDashboardSaleData();
