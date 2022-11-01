@@ -135,6 +135,8 @@ namespace Avalia.Urdal.API.Models
         public static int CUSTOMER_ORDER_STATUS_ON_SERVICE = 6;
         public static int CUSTOMER_ORDER_STATUS_PAUSED = 7;
 
+        public static List<string> DEFAULT_STATUS_TRANSLATION_KEYS = new List<string>() { "toBeAssigned", "onGoing", "completed", "controlled", "invoiced", "onService", "paused" };
+
         public static string TENANT_LOGOS_PATH = "system_logos";
 
 

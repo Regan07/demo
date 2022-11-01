@@ -1,6 +1,5 @@
 ﻿using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
-using Avalia.Urdal.API.Services.CommonSettings;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
@@ -38,6 +37,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<SystemConfiguration> _systemConfigRepository;
         private readonly IDBRepository<Project> _projectsRepository;
         private readonly IDBRepository<OrderStatusList> _orderStatusRepo;
+        private readonly IDBRepository<Translation> _translationRepo;
         private readonly IDBRepository<TripletexSupplierInvoice> _tripletexSupplierInvoicesRepository;
 
         public OrderServices(IDBRepository<Order> ordersRepository,
@@ -58,7 +58,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<SystemConfiguration> systemConfigRepository,
             IDBRepository<Project> projectsRepository,
             IDBRepository<OrderStatusList> orderStatusRepo,
-            IDBRepository<TripletexSupplierInvoice> tripletexSupplierInvoicesRepository)
+            IDBRepository<Translation> translationRepo,
+        IDBRepository<TripletexSupplierInvoice> tripletexSupplierInvoicesRepository)
         {
             _usersRepository = usersRepository;
             _orderCategoriesRepository = orderCategoriesRepository;
@@ -78,6 +79,7 @@ namespace Avalia.Urdal.API.Services
             _orderOverviewRepository = orderOverviewRepository;
             _systemConfigRepository = systemConfigRepository;
             _projectsRepository = projectsRepository;
+            _translationRepo = translationRepo;
             _tripletexSupplierInvoicesRepository = tripletexSupplierInvoicesRepository;
         }
 
@@ -610,6 +612,7 @@ namespace Avalia.Urdal.API.Services
             var orderIds = filter.OrderIds;
             var orders = await _ordersRepository.GetAll();
             var allOrderStaus = await _orderStatusRepo.GetAll();
+            var statusTranslations = await _translationRepo.GetMultiple(x => x.SectionKey == "common" && Constants.DEFAULT_STATUS_TRANSLATION_KEYS.Contains(x.Key));
             if (filter.CustomerId != 0)
             {
                 orders = orders.Where(x => x.CustomerId == filter.CustomerId).ToList();
@@ -743,26 +746,31 @@ namespace Avalia.Urdal.API.Services
                             switch (order.Order.Status)
                             {
                                 case 1: // toBeAssigned
-                                    status = "Venter på tildeling";
+                                    status = "toBeAssigned";
                                     break;
                                 case 2: // onGoing
-                                    status = "I gang";
+                                    status = "onGoing";
                                     break;
                                 case 3: // completed
-                                    status = "Ferdig";
+                                    status = "completed";
                                     break;
                                 case 4: // controlled
-                                    status = "Kontrollert";
+                                    status = "controlled";
                                     break;
                                 case 5: // invoiced
-                                    status = "Fakturert";
+                                    status = "invoiced";
                                     break;
-                                case 6: // on service
-                                    status = "Machine is on service";
+                                case 6: // onService
+                                    status = "onService";
                                     break;
                                 case 7: // paused
-                                    status = "Paused";
+                                    status = "paused";
                                     break;
+                            }
+                            var translationObj = statusTranslations.FirstOrDefault(x => x.Key == status);
+                            if (translationObj != null)
+                            {
+                                status = translationObj.No_Value;
                             }
                         }
                     }

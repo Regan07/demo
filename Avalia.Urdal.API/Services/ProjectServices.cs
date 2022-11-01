@@ -24,6 +24,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Contact> _contactRepo;
         private readonly IDBRepository<User> _userRepo;
         private readonly IDBRepository<OrderCategory> _orderCategoryRepo;
+        private readonly IDBRepository<Translation> _translationRepo;
         private readonly IDBRepository<OrderStatusList> _orderStatusRepo;
 
         public ProjectServices(IDBRepository<Project> projectManipulations,
@@ -32,12 +33,14 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<User> userRepo,
             IDBRepository<OrderCategory> orderCategoryRepo,
             IDBRepository<OrderStatusList> orderStatusRepo,
+            IDBRepository<Translation> translationRepo,
             IModuleFolderServices sharePointFolderServices)
         {
             _sharePointFolderServices = sharePointFolderServices;
             _projectManipulations = projectManipulations;
             _customerRepo = customerRepo;
             _contactRepo = contactRepo;
+            _translationRepo = translationRepo;
             _userRepo = userRepo;
             _orderCategoryRepo = orderCategoryRepo;
             _orderStatusRepo = orderStatusRepo;
@@ -286,6 +289,7 @@ namespace Avalia.Urdal.API.Services
                 var allUsers = await _userRepo.GetAll();
                 var allOderCategories = await _orderCategoryRepo.GetAll();
                 var allOrderStaus = await _orderStatusRepo.GetAll();
+                var statusTranslations = await _translationRepo.GetMultiple(x => x.SectionKey == "common" && Constants.DEFAULT_STATUS_TRANSLATION_KEYS.Contains(x.Key));
 
                 foreach (var item in records)
                 {
@@ -317,29 +321,34 @@ namespace Avalia.Urdal.API.Services
                             }
                         } else
                         {
-                            switch(item.Status)
+                            switch (item.Status)
                             {
                                 case 1: // toBeAssigned
-                                    status = "Venter på tildeling";
+                                    status = "toBeAssigned";
                                     break;
                                 case 2: // onGoing
-                                    status = "I gang";
+                                    status = "onGoing";
                                     break;
                                 case 3: // completed
-                                    status = "Ferdig";
+                                    status = "completed";
                                     break;
                                 case 4: // controlled
-                                    status = "Kontrollert";
+                                    status = "controlled";
                                     break;
                                 case 5: // invoiced
-                                    status = "Fakturert";
+                                    status = "invoiced";
                                     break;
-                                case 6: // on service
-                                    status = "Machine is on service";
+                                case 6: // onService
+                                    status = "onService";
                                     break;
                                 case 7: // paused
-                                    status = "Paused";
+                                    status = "paused";
                                     break;
+                            }
+                            var translationObj = statusTranslations.FirstOrDefault(x => x.Key == status);
+                            if (translationObj != null)
+                            {
+                                status = translationObj.No_Value;
                             }
                         }
                     }
