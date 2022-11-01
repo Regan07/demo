@@ -24,22 +24,26 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Contact> _contactRepo;
         private readonly IDBRepository<User> _userRepo;
         private readonly IDBRepository<OrderCategory> _orderCategoryRepo;
+        private readonly IDBRepository<Translation> _translationRepo;
+        private readonly IDBRepository<OrderStatusList> _orderStatusRepo;
 
         public ProjectServices(IDBRepository<Project> projectManipulations,
             IDBRepository<Customer> customerRepo,
             IDBRepository<Contact> contactRepo,
             IDBRepository<User> userRepo,
             IDBRepository<OrderCategory> orderCategoryRepo,
-            IModuleFolderServices sharePointFolderServices,
-            ISyncForIntegrations syncForIntegrations,
-            IConfiguration configuration)
+            IDBRepository<OrderStatusList> orderStatusRepo,
+            IDBRepository<Translation> translationRepo,
+            IModuleFolderServices sharePointFolderServices)
         {
             _sharePointFolderServices = sharePointFolderServices;
             _projectManipulations = projectManipulations;
             _customerRepo = customerRepo;
             _contactRepo = contactRepo;
+            _translationRepo = translationRepo;
             _userRepo = userRepo;
             _orderCategoryRepo = orderCategoryRepo;
+            _orderStatusRepo = orderStatusRepo;
 
         }
 
@@ -64,6 +68,8 @@ namespace Avalia.Urdal.API.Services
                 var allContacts = await _contactRepo.GetAll();
                 var allUsers = await _userRepo.GetAll();
                 var allOderCategories = await _orderCategoryRepo.GetAll();
+                var allOrderStatuses = await _orderStatusRepo.GetAll();
+                var statusTranslations = await _translationRepo.GetMultiple(x => x.SectionKey == "common" && Constants.DEFAULT_STATUS_TRANSLATION_KEYS.Contains(x.Key));
 
                 while (read)
                 {
@@ -139,28 +145,42 @@ namespace Avalia.Urdal.API.Services
                             model.Status = 0;
                             if (!string.IsNullOrEmpty(statusText))
                             {
-                                switch (statusText.ToLower())
+                                var translationObj = statusTranslations.FirstOrDefault(x => x.No_Value.ToLower() == statusText.ToLower());
+                                if (translationObj != null)
                                 {
-                                    case "tobeassigned":  // toBeAssigned
-                                    case "venter på tildeling":
-                                        model.Status = 1;
-                                        break;
-                                    case "ongoing": // onGoing
-                                    case "i gang":
-                                        model.Status = 2;
-                                        break;
-                                    case "completed": // completed
-                                    case "ferdig":
-                                        model.Status = 3;
-                                        break;
-                                    case "controlled": // controlled
-                                    case "kontrollert":
-                                        model.Status = 4;
-                                        break;
-                                    case "invoiced": // invoiced
-                                    case "fakturert":
-                                        model.Status = 5;
-                                        break;
+                                    switch (translationObj.Key)
+                                    {
+                                        case "tobeassigned":  // toBeAssigned
+                                            model.Status = 1;
+                                            break;
+                                        case "ongoing": // onGoing
+                                            model.Status = 2;
+                                            break;
+                                        case "completed": // completed
+                                            model.Status = 3;
+                                            break;
+                                        case "controlled": // controlled
+                                            model.Status = 4;
+                                            break;
+                                        case "invoiced": // invoiced
+                                            model.Status = 5;
+                                            break;
+                                        case "onService": // onService
+                                            model.Status = 6;
+                                            break;
+                                        case "paused": // paused
+                                            model.Status = 7;
+                                            break;
+                                    }
+                                }
+
+                                if (model.Status == 0)
+                                {
+                                    var statusObj = allOrderStatuses.FirstOrDefault(x => x.Name.ToLower() == statusText.ToLower());
+                                    if (statusObj != null)
+                                    {
+                                        model.Status = statusObj.Status;
+                                    }
                                 }
                             }
                             
@@ -284,6 +304,8 @@ namespace Avalia.Urdal.API.Services
                 var allContacts = await _contactRepo.GetAll();
                 var allUsers = await _userRepo.GetAll();
                 var allOderCategories = await _orderCategoryRepo.GetAll();
+                var allOrderStaus = await _orderStatusRepo.GetAll();
+                var statusTranslations = await _translationRepo.GetMultiple(x => x.SectionKey == "common" && Constants.DEFAULT_STATUS_TRANSLATION_KEYS.Contains(x.Key));
 
                 foreach (var item in records)
                 {
@@ -306,23 +328,44 @@ namespace Avalia.Urdal.API.Services
                     var status = string.Empty;
                     if (item.Status != null && item.Status > 0)
                     {
-                        switch(item.Status)
+                        if (item.Status > 7)
                         {
-                            case 1: // toBeAssigned
-                                status = "Venter på tildeling";
-                                break;
-                            case 2: // onGoing
-                                status = "I gang";
-                                break;
-                            case 3: // completed
-                                status = "Ferdig";
-                                break;
-                            case 4: // controlled
-                                status = "Kontrollert";
-                                break;
-                            case 5: // invoiced
-                                status = "Fakturert";
-                                break;
+                            var statusObj = allOrderStaus.FirstOrDefault(x => x.Status == item.Status);
+                            if (statusObj != null)
+                            {
+                                status = statusObj.Name;
+                            }
+                        } else
+                        {
+                            switch (item.Status)
+                            {
+                                case 1: // toBeAssigned
+                                    status = "toBeAssigned";
+                                    break;
+                                case 2: // onGoing
+                                    status = "onGoing";
+                                    break;
+                                case 3: // completed
+                                    status = "completed";
+                                    break;
+                                case 4: // controlled
+                                    status = "controlled";
+                                    break;
+                                case 5: // invoiced
+                                    status = "invoiced";
+                                    break;
+                                case 6: // onService
+                                    status = "onService";
+                                    break;
+                                case 7: // paused
+                                    status = "paused";
+                                    break;
+                            }
+                            var translationObj = statusTranslations.FirstOrDefault(x => x.Key == status);
+                            if (translationObj != null)
+                            {
+                                status = translationObj.No_Value;
+                            }
                         }
                     }
                     worksheet.Cells[$"I{row}"].Value = status;

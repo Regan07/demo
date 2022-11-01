@@ -58,7 +58,7 @@ namespace Avalia.Urdal.API.Controllers
 
             if (filter.Show_UnAssigned)
             {
-                var unAssignedOrders = allOrders.Where(x => x.Status == Constants.CUSTOMER_ORDER_STATE_TO_BE_ASSIGNED).ToList();
+                var unAssignedOrders = allOrders.Where(x => x.Status == Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED).ToList();
                 var unAssignedOrderEvents = constructUnAssignedOrders(filter, unAssignedOrders, allOrderTypes);
                 if (unAssignedOrders != null && unAssignedOrders.Count > 0)
                 {
@@ -66,7 +66,7 @@ namespace Avalia.Urdal.API.Controllers
                 }
             }
 
-            allOrders = allOrders.Where(x => x.Status != Constants.CUSTOMER_ORDER_STATE_TO_BE_ASSIGNED).ToList();
+            allOrders = allOrders.Where(x => x.Status != Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED).ToList();
 
             var allPlansEnumList = await _dBRepository.GetAll();
             var allPlans = allPlansEnumList.ToList();
@@ -183,7 +183,7 @@ namespace Avalia.Urdal.API.Controllers
             var allOrders = await _ordersRepository.GetMultiple(x => validOrderTypeIdsForRC.Contains(x.Type_Id ?? 0)); // x.StartDate != null || x.EndDate != null) && 
 
             // var allOrders = _ordersRepository.GetMultiple(x => x.StartDate != null || x.EndDate != null);
-            var unAssignedOrders = allOrders.Where(x => x.Status == Constants.CUSTOMER_ORDER_STATE_TO_BE_ASSIGNED).ToList();
+            var unAssignedOrders = allOrders.Where(x => x.Status == Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED).ToList();
 
             var result = JsonConvert.DeserializeObject<List<OrderWithEquipments>>(JsonConvert.SerializeObject(unAssignedOrders));
             if (result.Count > 0)

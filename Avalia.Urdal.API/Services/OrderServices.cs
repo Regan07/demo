@@ -1,6 +1,5 @@
 ﻿using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
-using Avalia.Urdal.API.Services.CommonSettings;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
@@ -37,6 +36,8 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<OrderOverview> _orderOverviewRepository;
         private readonly IDBRepository<SystemConfiguration> _systemConfigRepository;
         private readonly IDBRepository<Project> _projectsRepository;
+        private readonly IDBRepository<OrderStatusList> _orderStatusRepo;
+        private readonly IDBRepository<Translation> _translationRepo;
         private readonly IDBRepository<TripletexSupplierInvoice> _tripletexSupplierInvoicesRepository;
 
         public OrderServices(IDBRepository<Order> ordersRepository,
@@ -56,7 +57,9 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<OrderOverview> orderOverviewRepository,
             IDBRepository<SystemConfiguration> systemConfigRepository,
             IDBRepository<Project> projectsRepository,
-            IDBRepository<TripletexSupplierInvoice> tripletexSupplierInvoicesRepository)
+            IDBRepository<OrderStatusList> orderStatusRepo,
+            IDBRepository<Translation> translationRepo,
+        IDBRepository<TripletexSupplierInvoice> tripletexSupplierInvoicesRepository)
         {
             _usersRepository = usersRepository;
             _orderCategoriesRepository = orderCategoriesRepository;
@@ -71,10 +74,12 @@ namespace Avalia.Urdal.API.Services
             _hoursRepository = hoursRepository;
             _workTypesRepository = workTypesRepository;
             _invoicesRepository = invoicesRepository;
+            _orderStatusRepo = orderStatusRepo;
             _customersRepository = customersRepository;
             _orderOverviewRepository = orderOverviewRepository;
             _systemConfigRepository = systemConfigRepository;
             _projectsRepository = projectsRepository;
+            _translationRepo = translationRepo;
             _tripletexSupplierInvoicesRepository = tripletexSupplierInvoicesRepository;
         }
 
@@ -606,7 +611,9 @@ namespace Avalia.Urdal.API.Services
         {
             var orderIds = filter.OrderIds;
             var orders = await _ordersRepository.GetAll();
-            if(filter.CustomerId != 0)
+            var allOrderStaus = await _orderStatusRepo.GetAll();
+            var statusTranslations = await _translationRepo.GetMultiple(x => x.SectionKey == "common" && Constants.DEFAULT_STATUS_TRANSLATION_KEYS.Contains(x.Key));
+            if (filter.CustomerId != 0)
             {
                 orders = orders.Where(x => x.CustomerId == filter.CustomerId).ToList();
             }
@@ -723,7 +730,52 @@ namespace Avalia.Urdal.API.Services
                         worksheet.Cells[$"H{row}"].Value = "";
                     }
 
-                    worksheet.Cells[$"I{row}"].Value = order.Order.Status;
+                    var status = string.Empty;
+                    if (order.Order.Status != null && order.Order.Status > 0)
+                    {
+                        if (order.Order.Status > 7)
+                        {
+                            var statusObj = allOrderStaus.FirstOrDefault(x => x.Status == order.Order.Status);
+                            if (statusObj != null)
+                            {
+                                status = statusObj.Name;
+                            }
+                        }
+                        else
+                        {
+                            switch (order.Order.Status)
+                            {
+                                case 1: // toBeAssigned
+                                    status = "toBeAssigned";
+                                    break;
+                                case 2: // onGoing
+                                    status = "onGoing";
+                                    break;
+                                case 3: // completed
+                                    status = "completed";
+                                    break;
+                                case 4: // controlled
+                                    status = "controlled";
+                                    break;
+                                case 5: // invoiced
+                                    status = "invoiced";
+                                    break;
+                                case 6: // onService
+                                    status = "onService";
+                                    break;
+                                case 7: // paused
+                                    status = "paused";
+                                    break;
+                            }
+                            var translationObj = statusTranslations.FirstOrDefault(x => x.Key == status);
+                            if (translationObj != null)
+                            {
+                                status = translationObj.No_Value;
+                            }
+                        }
+                    }
+
+                    worksheet.Cells[$"I{row}"].Value = status;
                     worksheet.Cells[$"J{row}"].Value = order.Order.Category_Id;
                     worksheet.Cells[$"K{row}"].Value = order.Order.Type_Id;
                     worksheet.Cells[$"L{row}"].Value = order.Order.Responsible_Id;
@@ -737,24 +789,22 @@ namespace Avalia.Urdal.API.Services
             return filePath;
         }
 
-        public void ImportOrders(string filePath)
+        public async Task ImportOrders(string filePath, int userId)
         {
-            var orders = extractValuesFromXlsx(filePath);
+            var orders = await extractValuesFromXlsx(filePath);
             if(orders != null && orders.Count > 0)
             {
                 // Task.Run(() => importOrders(orders));
-                importOrders(orders);
+                importOrders(orders, userId);
             }
         }
 
-        public async void importOrders(List<Order> orders)
+        public async void importOrders(List<Order> orders, int userId)
         {
             var orderList = await _ordersRepository.GetAll();
             var allOrders = orderList.ToList();
             var defaultCategory = await _orderCategoriesRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
             var defaultType = await _orderTypesRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
-
-            var userId = _authServices.GetUserId();
 
             foreach (var order in orders)
             {//TODO: This logic has been fixed on quick request, so we need to update this logic soon
@@ -789,7 +839,7 @@ namespace Avalia.Urdal.API.Services
 
                 if (order.Status == null || order.Status == 0)
                 {
-                    order.Status = Constants.CUSTOMER_ORDER_STATE_TO_BE_ASSIGNED;
+                    order.Status = Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED;
                 }
 
                 if(defaultCategory != null && ( order.Category_Id == null || order.Category_Id == 0 ))
@@ -802,33 +852,33 @@ namespace Avalia.Urdal.API.Services
                     order.Type_Id = defaultType.Id;
                 }
 
-                if (order.Status == Constants.CUSTOMER_ORDER_STATE_TO_BE_ASSIGNED)
+                if (order.Status == Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED)
                 {
                     if ((order.Responsible_Id != null && order.Responsible_Id != 0) || !string.IsNullOrEmpty(order.Participant))
                     {
-                        order.Status = Constants.CUSTOMER_ORDER_STATE_ONGOING;
+                        order.Status = Constants.CUSTOMER_ORDER_STATUS_ON_GOING;
                     }
                 }
-                else if (order.Status == Constants.CUSTOMER_ORDER_STATE_COMPLETED)
+                else if (order.Status == Constants.CUSTOMER_ORDER_STATUS_COMPLETED)
                 {
                     if ((order.Responsible_Id != null && order.Responsible_Id != 0) || !string.IsNullOrEmpty(order.Participant))
                     {
-                        order.Status = Constants.CUSTOMER_ORDER_STATE_ONGOING;
+                        order.Status = Constants.CUSTOMER_ORDER_STATUS_ON_GOING;
                     }
                 }
-                else if (order.Status != Constants.CUSTOMER_ORDER_STATE_TO_BE_ASSIGNED || order.Status == null)
+                else if (order.Status != Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED || order.Status == null)
                 {
                     if ((order.Responsible_Id == null || order.Responsible_Id == 0) && string.IsNullOrEmpty(order.Participant))
                     {
-                        order.Status = Constants.CUSTOMER_ORDER_STATE_TO_BE_ASSIGNED;
+                        order.Status = Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED;
                     }
                 }
 
-               else if (order.Status == Constants.CUSTOMER_ORDER_STATE_ONGOING && order.Responsible_Id != null && order.Responsible_Id != 0)
+               else if (order.Status == Constants.CUSTOMER_ORDER_STATUS_ON_GOING && order.Responsible_Id != null && order.Responsible_Id != 0)
                 {
                     OrderStateModel orderStateModel = new OrderStateModel();
                     orderStateModel.userid = order.Responsible_Id ?? 0;
-                    orderStateModel.state = Constants.CUSTOMER_ORDER_STATE_ONGOING;
+                    orderStateModel.state = Constants.CUSTOMER_ORDER_STATUS_ON_GOING;
                     order.Responsible_Status = JsonConvert.SerializeObject(orderStateModel);
                 }
 
@@ -866,7 +916,7 @@ namespace Avalia.Urdal.API.Services
             return numStarts;
         }
 
-        public List<Order> extractValuesFromXlsx(string filePath)
+        public async Task<List<Order>> extractValuesFromXlsx(string filePath)
         {
             List<Order> orders = new List<Order>();
             FileInfo file = new FileInfo(filePath);
@@ -878,6 +928,9 @@ namespace Avalia.Urdal.API.Services
                 var workSheet = package.Workbook.Worksheets[0];
                 var cells = workSheet.Cells;
                 bool read = true;
+                var allOrderStatuses = await _orderStatusRepo.GetAll();
+                var statusTranslations = await _translationRepo.GetMultiple(x => x.SectionKey == "common" && Constants.DEFAULT_STATUS_TRANSLATION_KEYS.Contains(x.Key));
+
                 int row = 1;//start from the 2nd row
                 while (read)
                 {
@@ -946,7 +999,7 @@ namespace Avalia.Urdal.API.Services
                             order.EndDate = CommonHelper.ParseStringToDate(value);
                         }
 
-                        {
+                        /*{
                             //Status
                             var value = cells[$"I{row}"].Text;
                             int parsedValue = 0;
@@ -954,6 +1007,55 @@ namespace Avalia.Urdal.API.Services
                             {
                                 order.Status = parsedValue;
                             }
+
+                        }*/
+
+                        //Status
+                        {
+
+                            var statusText = cells[$"I{row}"].Text;
+                            order.Status = 0;
+                            if (!string.IsNullOrEmpty(statusText))
+                            {
+                                var translationObj = statusTranslations.FirstOrDefault(x => x.No_Value.ToLower() == statusText.ToLower());
+                                if (translationObj != null)
+                                {
+                                    switch (translationObj.Key)
+                                    {
+                                        case "tobeassigned":  // toBeAssigned
+                                            order.Status = 1;
+                                            break;
+                                        case "ongoing": // onGoing
+                                            order.Status = 2;
+                                            break;
+                                        case "completed": // completed
+                                            order.Status = 3;
+                                            break;
+                                        case "controlled": // controlled
+                                            order.Status = 4;
+                                            break;
+                                        case "invoiced": // invoiced
+                                            order.Status = 5;
+                                            break;
+                                        case "onService": // onService
+                                            order.Status = 6;
+                                            break;
+                                        case "paused": // paused
+                                            order.Status = 7;
+                                            break;
+                                    }
+                                }
+
+                                if (order.Status == 0)
+                                {
+                                    var statusObj = allOrderStatuses.FirstOrDefault(x => x.Name.ToLower() == statusText.ToLower());
+                                    if (statusObj != null)
+                                    {
+                                        order.Status = statusObj.Status;
+                                    }
+                                }
+                            }
+
                         }
 
                         {

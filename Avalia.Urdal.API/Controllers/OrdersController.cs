@@ -1,7 +1,5 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Drawing;
-using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Net;
@@ -9,7 +7,6 @@ using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Text;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
-using System.Threading;
 using System.Threading.Tasks;
 using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
@@ -25,12 +22,9 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
-using OfficeOpenXml;
-using OfficeOpenXml.Style;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
 using Shark.PdfConvert;
-using static Avalia.Urdal.API.Models.PaginationWrapper;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -48,25 +42,17 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<Project> _projectRepository;
         private readonly IDBRepository<Building> _buildingRepository;
         private readonly IDBRepository<Product> _productRepo;
-        private readonly IDBRepository<Hour> _hoursRepo;
-        private readonly IDBRepository<WorkType> _workTypesRepository;
-        private readonly IDBRepository<InvoiceItem> _invoiceItemRepository;
-        private readonly IDBRepository<Invoice> _invoiceRepository;
         private readonly IDBRepository<Customer> _customerRepository;
-        private readonly IDBRepository<ProductTax> _productTaxRepository;
         private readonly IDBRepository<User> _usersRepository;
         private readonly IDBRepository<CheckList> _checklistRepository;
         private readonly IDBRepository<OrderChecklist> _orderChecklistRepository;
         private readonly IDBRepository<OrderStatusNotification> _orderStatusRepository;
-        private readonly IDBRepository<OrderOverview> _orderOverviewRepository;
         private readonly IDBRepository<OrderEquipment> _orderEquipmentsRepository;
         private readonly IDBRepository<OrderBuilding> _orderBuildingsRepository;
         private readonly IDBRepository<OrderParticipantStatu> _orderParticipantStatusRepository;
-        private readonly IDBRepository<SystemConfiguration> _systemConfigRepository;
         private readonly IOrderOverviewServices _orderOverviewServices;
         private readonly ISyncForIntegrations _syncForIntegrations;
         private readonly IModuleFolderServices _sharePointFolderServices;
-        private readonly ICommonSettingService _commonSettingService;
         private readonly ISmtpMailboxServices _smtpMailboxServices;
         private readonly IOrderServices _orderServices;
          private int userId = 0;
@@ -78,12 +64,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<Project> projectRepository,
             IDBRepository<Building> buildingRepository,
             IDBRepository<Product> productRepo,
-            IDBRepository<Hour> hoursRepo,
-            IDBRepository<WorkType> workTypesRepository,
-            IDBRepository<InvoiceItem> invoiceItemRepository,
-            IDBRepository<Invoice> invoiceRepository,
             IDBRepository<Customer> customerRepository,
-            IDBRepository<ProductTax> productTaxRepository,
             IDBRepository<User> usersRepository,
             IDBRepository<OrderOverview> orderOverviewRepository,
             IDBRepository<OrderEquipment> orderEquipmentsRepository,
@@ -102,7 +83,6 @@ namespace Avalia.Urdal.API.Controllers
            )
         {
             _projectRepository = projectRepository;
-            _systemConfigRepository = systemConfigRepository;
             _buildingRepository = buildingRepository;
             _orderEquipmentsRepository = orderEquipmentsRepository;
             _orderBuildingsRepository = orderBuildingsRepository;
@@ -114,22 +94,14 @@ namespace Avalia.Urdal.API.Controllers
             _authServices = authServices;
             _productRepo = productRepo;
             _configuration = configuration;
-            _hoursRepo = hoursRepo;
-            _workTypesRepository = workTypesRepository;
-            _invoiceItemRepository = invoiceItemRepository;
-            _invoiceRepository = invoiceRepository;
             _customerRepository = customerRepository;
-            _productTaxRepository = productTaxRepository;
             _usersRepository = usersRepository;
             _sharePointFolderServices = sharePointFolderServices;
             _checklistApiConfiguration = checklistApiConfiguration;
-            _orderOverviewRepository = orderOverviewRepository;
             _orderParticipantStatusRepository = orderParticipantStatusRepository;
-            _systemConfigRepository = systemConfigRepository;
             _syncForIntegrations = syncForIntegrations;
             _smtpMailboxServices = smtpMailboxServices;
             userId = _authServices.GetUserId();
-            _commonSettingService = commonSettingService;
             _orderServices = orderServices;
         }
 
@@ -217,9 +189,9 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     paginationRequest.Status = new List<int>();
                 }
-                paginationRequest.Status.Add(Constants.CUSTOMER_ORDER_STATE_TO_BE_ASSIGNED);
-                paginationRequest.Status.Add(Constants.CUSTOMER_ORDER_STATE_ONGOING);
-                paginationRequest.Status.Add(Constants.CUSTOMER_ORDER_STATE_COMPLETED);
+                paginationRequest.Status.Add(Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED);
+                paginationRequest.Status.Add(Constants.CUSTOMER_ORDER_STATUS_ON_GOING);
+                paginationRequest.Status.Add(Constants.CUSTOMER_ORDER_STATUS_COMPLETED);
             }
 
             string status = string.Empty;
@@ -324,8 +296,8 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     paginationRequest.Status = new List<int>();
                 }
-                paginationRequest.Status.Add(Constants.CUSTOMER_ORDER_STATE_TO_BE_ASSIGNED);
-                paginationRequest.Status.Add(Constants.CUSTOMER_ORDER_STATE_ONGOING);
+                paginationRequest.Status.Add(Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED);
+                paginationRequest.Status.Add(Constants.CUSTOMER_ORDER_STATUS_ON_GOING);
             }
             
             if (paginationRequest.Status != null && paginationRequest.Status.Count > 0)
@@ -405,7 +377,7 @@ namespace Avalia.Urdal.API.Controllers
             )
         {
             DynamicParameters parameters = new DynamicParameters();
-            parameters.Add("@status", Constants.CUSTOMER_ORDER_STATE_TO_BE_ASSIGNED);//unassigned
+            parameters.Add("@status", Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED);//unassigned
             return await dBProcedureRepository.GetOrders(parameters);
         }
 
@@ -415,6 +387,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<OrderEquipment> orderEquipmentRepository,
             [FromServices] IDBRepository<User> _userRepository,
             [FromServices] IDBRepository<OrderType> _orderTypeRepository,
+            [FromServices] IDBRepository<OrderStatusList> _orderStatusRepository,
             int equipment_id)
         {
             List<OrderPaginationModel> result = new List<OrderPaginationModel>();
@@ -424,6 +397,7 @@ namespace Avalia.Urdal.API.Controllers
             var orderTypes = await _orderTypeRepository.GetAll();
             var users = await _userRepository.GetAll();
             var customers = await _customerRepository.GetAll();
+            var orderStatusList = await _orderStatusRepository.GetAll();
 
             foreach (var item in orders.ToList())
             {
@@ -432,7 +406,11 @@ namespace Avalia.Urdal.API.Controllers
                 model.Name = item.Name;
                 model.Number = item.Number;
                 model.Status = item.Status;
-
+                if (model.Status != null && model.Status != 0)
+                {
+                    var orderStatus = orderStatusList.First(x => x.Status == model.Status);
+                    if (orderStatus != null) model.Status_Name = orderStatus.Name;
+                }
                 var currentOrderParticipants = new List<int>();
                 if (!string.IsNullOrEmpty(item.Participant))
                 {
@@ -443,7 +421,7 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
 
-                if (item.Status == Constants.CUSTOMER_ORDER_STATE_TO_BE_ASSIGNED)
+                if (item.Status == Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED)
                 {
                     model.Is_My_Order_Or_UnAssigned = 2;//unassigned
                 }
@@ -495,6 +473,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<OrderBuilding> orderBuildingRepository,
             [FromServices] IDBRepository<User> _userRepository,
             [FromServices] IDBRepository<OrderType> _orderTypeRepository,
+            [FromServices] IDBRepository<OrderStatusList> _orderStatusRepository,
             int building_id)
         {
             List<OrderPaginationModel> result = new List<OrderPaginationModel>();
@@ -502,6 +481,7 @@ namespace Avalia.Urdal.API.Controllers
             var orderIds = orderEquipments.Select(x => x.Order_Id);
             var orders = await _dBRepository.GetMultiple(x => orderIds.Contains(x.Id));
             var orderTypes = await _orderTypeRepository.GetAll();
+            var orderStatusList = await _orderStatusRepository.GetAll();
             var users = await _userRepository.GetAll();
             var customers = await _customerRepository.GetAll();
 
@@ -512,6 +492,11 @@ namespace Avalia.Urdal.API.Controllers
                 model.Name = item.Name;
                 model.Number = item.Number;
                 model.Status = item.Status;
+                if (model.Status != null && model.Status !=0)
+                {
+                    var orderStatus = orderStatusList.First(x => x.Status == model.Status);
+                    if (orderStatus != null) model.Status_Name = orderStatus.Name;
+                }
                 var currentOrderParticipants = new List<int>();
                 if (!string.IsNullOrEmpty(item.Participant))
                 {
@@ -522,7 +507,7 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
 
-                if (item.Status == Constants.CUSTOMER_ORDER_STATE_TO_BE_ASSIGNED)
+                if (item.Status == Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED)
                 {
                     model.Is_My_Order_Or_UnAssigned = 2;//unassigned
                 }
@@ -660,29 +645,29 @@ namespace Avalia.Urdal.API.Controllers
             obj = await _sharePointFolderServices.SyncOrderFolder(obj); //commenting as asked in task 8670, to create only during doc uploading
 
             //var userObj = _usersRepository.GetById(userId);
-            if (obj.Status == Constants.CUSTOMER_ORDER_STATE_TO_BE_ASSIGNED || obj.Status == null)
+            if (obj.Status == Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED || obj.Status == null)
             {
                 if ((obj.Responsible_Id != null && obj.Responsible_Id != 0) || !string.IsNullOrEmpty(obj.Participant))
                 {
-                    obj.Status = Constants.CUSTOMER_ORDER_STATE_ONGOING;
+                    obj.Status = Constants.CUSTOMER_ORDER_STATUS_ON_GOING;
                 }
             }
 
-            if (obj.Status != Constants.CUSTOMER_ORDER_STATE_TO_BE_ASSIGNED || obj.Status == null)
+            if (obj.Status != Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED || obj.Status == null)
             {
                 if ((obj.Responsible_Id == null || obj.Responsible_Id == 0) && string.IsNullOrEmpty(obj.Participant))
                 {
-                    obj.Status = Constants.CUSTOMER_ORDER_STATE_TO_BE_ASSIGNED;
+                    obj.Status = Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED;
                 }
             }
 
 
-            if (obj.Status == Constants.CUSTOMER_ORDER_STATE_CONTROLLED)
+            if (obj.Status == Constants.CUSTOMER_ORDER_STATUS_CONTROLLED)
             {
                 obj.UserWhoChangedToControlled = userId;
             }
 
-            if (obj.Status == Constants.CUSTOMER_ORDER_STATE_COMPLETED)
+            if (obj.Status == Constants.CUSTOMER_ORDER_STATUS_COMPLETED)
             {
                 obj.CompletedBy = userId;
                 obj.CompletedOn = DateTime.Now;
@@ -763,22 +748,22 @@ namespace Avalia.Urdal.API.Controllers
 
 
             //check for response/participant status and set status to completed
-            if (newObj.Status == Constants.CUSTOMER_ORDER_STATE_ONGOING)
+            if (newObj.Status == Constants.CUSTOMER_ORDER_STATUS_ON_GOING)
             {
-                int state = Constants.CUSTOMER_ORDER_STATE_COMPLETED;
+                int state = Constants.CUSTOMER_ORDER_STATUS_COMPLETED;
                 if (!string.IsNullOrEmpty(newObj.Responsible_Status))
                 {
                     var orderState = JsonConvert.DeserializeObject<OrderStateModel>(newObj.Responsible_Status);
                     if (orderState.userid != 0)
                     {
-                        if (orderState.state == 0 || orderState.state == Constants.CUSTOMER_ORDER_STATE_TO_BE_ASSIGNED)
+                        if (orderState.state == 0 || orderState.state == Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED)
                         {
-                            orderState.state = Constants.CUSTOMER_ORDER_STATE_ONGOING;
+                            orderState.state = Constants.CUSTOMER_ORDER_STATUS_ON_GOING;
                             newObj.Responsible_Status = JsonConvert.SerializeObject(orderState);
                         }
-                        if (orderState != null && orderState.state != Constants.CUSTOMER_ORDER_STATE_COMPLETED)
+                        if (orderState != null && orderState.state != Constants.CUSTOMER_ORDER_STATUS_COMPLETED)
                         {
-                            state = Constants.CUSTOMER_ORDER_STATE_ONGOING;
+                            state = Constants.CUSTOMER_ORDER_STATUS_ON_GOING;
                         }
                     }
                     else
@@ -796,14 +781,14 @@ namespace Avalia.Urdal.API.Controllers
                         {
                             if (orderState.userid != 0)
                             {
-                                if (orderState.state == 0 || orderState.state == Constants.CUSTOMER_ORDER_STATE_TO_BE_ASSIGNED)
+                                if (orderState.state == 0 || orderState.state == Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED)
                                 {
-                                    orderState.state = Constants.CUSTOMER_ORDER_STATE_ONGOING;
+                                    orderState.state = Constants.CUSTOMER_ORDER_STATUS_ON_GOING;
                                 }
 
-                                if (orderState.state != Constants.CUSTOMER_ORDER_STATE_COMPLETED)
+                                if (orderState.state != Constants.CUSTOMER_ORDER_STATUS_COMPLETED)
                                 {
-                                    state = Constants.CUSTOMER_ORDER_STATE_ONGOING;
+                                    state = Constants.CUSTOMER_ORDER_STATUS_ON_GOING;
                                 }
                                 validStates.Add(orderState);
                             }
@@ -961,29 +946,29 @@ namespace Avalia.Urdal.API.Controllers
                     obj = await _sharePointFolderServices.SyncOrderFolder(obj); //commenting as asked in task 8670, to create only during doc uploading
 
                     //var userObj = _usersRepository.GetById(userId);
-                    if (obj.Status == Constants.CUSTOMER_ORDER_STATE_TO_BE_ASSIGNED || obj.Status == null)
+                    if (obj.Status == Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED || obj.Status == null)
                     {
                         if ((obj.Responsible_Id != null && obj.Responsible_Id != 0) || !string.IsNullOrEmpty(obj.Participant))
                         {
-                            obj.Status = Constants.CUSTOMER_ORDER_STATE_ONGOING;
+                            obj.Status = Constants.CUSTOMER_ORDER_STATUS_ON_GOING;
                         }
                     }
 
-                    if (obj.Status != Constants.CUSTOMER_ORDER_STATE_TO_BE_ASSIGNED || obj.Status == null)
+                    if (obj.Status != Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED || obj.Status == null)
                     {
                         if ((obj.Responsible_Id == null || obj.Responsible_Id == 0) && string.IsNullOrEmpty(obj.Participant))
                         {
-                            obj.Status = Constants.CUSTOMER_ORDER_STATE_TO_BE_ASSIGNED;
+                            obj.Status = Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED;
                         }
                     }
 
 
-                    if (obj.Status == Constants.CUSTOMER_ORDER_STATE_CONTROLLED)
+                    if (obj.Status == Constants.CUSTOMER_ORDER_STATUS_CONTROLLED)
                     {
                         obj.UserWhoChangedToControlled = userId;
                     }
 
-                    if (obj.Status == Constants.CUSTOMER_ORDER_STATE_COMPLETED)
+                    if (obj.Status == Constants.CUSTOMER_ORDER_STATUS_COMPLETED)
                     {
                         obj.CompletedBy = userId;
                         obj.CompletedOn = DateTime.Now;
@@ -1124,29 +1109,29 @@ namespace Avalia.Urdal.API.Controllers
                     obj = await _sharePointFolderServices.SyncOrderFolder(obj); //commenting as asked in task 8670, to create only during doc uploading
 
                     //var userObj = _usersRepository.GetById(userId);
-                    if (obj.Status == Constants.CUSTOMER_ORDER_STATE_TO_BE_ASSIGNED || obj.Status == null)
+                    if (obj.Status == Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED || obj.Status == null)
                     {
                         if ((obj.Responsible_Id != null && obj.Responsible_Id != 0) || !string.IsNullOrEmpty(obj.Participant))
                         {
-                            obj.Status = Constants.CUSTOMER_ORDER_STATE_ONGOING;
+                            obj.Status = Constants.CUSTOMER_ORDER_STATUS_ON_GOING;
                         }
                     }
 
-                    if (obj.Status != Constants.CUSTOMER_ORDER_STATE_TO_BE_ASSIGNED || obj.Status == null)
+                    if (obj.Status != Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED || obj.Status == null)
                     {
                         if ((obj.Responsible_Id == null || obj.Responsible_Id == 0) && string.IsNullOrEmpty(obj.Participant))
                         {
-                            obj.Status = Constants.CUSTOMER_ORDER_STATE_TO_BE_ASSIGNED;
+                            obj.Status = Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED;
                         }
                     }
 
 
-                    if (obj.Status == Constants.CUSTOMER_ORDER_STATE_CONTROLLED)
+                    if (obj.Status == Constants.CUSTOMER_ORDER_STATUS_CONTROLLED)
                     {
                         obj.UserWhoChangedToControlled = userId;
                     }
 
-                    if (obj.Status == Constants.CUSTOMER_ORDER_STATE_COMPLETED)
+                    if (obj.Status == Constants.CUSTOMER_ORDER_STATUS_COMPLETED)
                     {
                         obj.CompletedBy = userId;
                         obj.CompletedOn = DateTime.Now;
@@ -1311,7 +1296,7 @@ namespace Avalia.Urdal.API.Controllers
                     order = await _sharePointFolderServices.SyncOrderCoBuilderFolder(order);
                 }
 
-                if (obj.Status != order.Status && order.Status == Constants.CUSTOMER_ORDER_STATE_COMPLETED)
+                if (obj.Status != order.Status && order.Status == Constants.CUSTOMER_ORDER_STATUS_COMPLETED)
                 {
                     order.CompletedBy = userId;
                     order.CompletedOn = DateTime.Now;
@@ -1329,39 +1314,39 @@ namespace Avalia.Urdal.API.Controllers
                 newObj.Updated_On = DateTime.Now;
                 newObj.Updated_By = userId;
 
-                if (newObj.Status == Constants.CUSTOMER_ORDER_STATE_TO_BE_ASSIGNED || newObj.Status == null)
+                if (newObj.Status == Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED || newObj.Status == null)
                 {
                     if ((newObj.Responsible_Id != null && newObj.Responsible_Id != 0) || !string.IsNullOrEmpty(newObj.Participant))
                     {
-                        newObj.Status = Constants.CUSTOMER_ORDER_STATE_ONGOING;
+                        newObj.Status = Constants.CUSTOMER_ORDER_STATUS_ON_GOING;
                     }
                 }
 
-                if (newObj.Status != Constants.CUSTOMER_ORDER_STATE_TO_BE_ASSIGNED || newObj.Status == null)
+                if (newObj.Status != Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED || newObj.Status == null)
                 {
                     if ((newObj.Responsible_Id == null || newObj.Responsible_Id == 0) && string.IsNullOrEmpty(newObj.Participant))
                     {
-                        newObj.Status = Constants.CUSTOMER_ORDER_STATE_TO_BE_ASSIGNED;
+                        newObj.Status = Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED;
                     }
                 }
 
                 //check for response/participant status and set status to completed
-                if (newObj.Status == Constants.CUSTOMER_ORDER_STATE_ONGOING)
+                if (newObj.Status == Constants.CUSTOMER_ORDER_STATUS_ON_GOING)
                 {
-                    int state = Constants.CUSTOMER_ORDER_STATE_COMPLETED;
+                    int state = Constants.CUSTOMER_ORDER_STATUS_COMPLETED;
                     if (!string.IsNullOrEmpty(newObj.Responsible_Status))
                     {
                         var orderState = JsonConvert.DeserializeObject<OrderStateModel>(newObj.Responsible_Status);
                         if (orderState.userid != 0)
                         {
-                            if (orderState.state == 0 || orderState.state == Constants.CUSTOMER_ORDER_STATE_TO_BE_ASSIGNED)
+                            if (orderState.state == 0 || orderState.state == Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED)
                             {
-                                orderState.state = Constants.CUSTOMER_ORDER_STATE_ONGOING;
+                                orderState.state = Constants.CUSTOMER_ORDER_STATUS_ON_GOING;
                                 newObj.Responsible_Status = JsonConvert.SerializeObject(orderState);
                             }
-                            if (orderState != null && orderState.state != Constants.CUSTOMER_ORDER_STATE_COMPLETED)
+                            if (orderState != null && orderState.state != Constants.CUSTOMER_ORDER_STATUS_COMPLETED)
                             {
-                                state = Constants.CUSTOMER_ORDER_STATE_ONGOING;
+                                state = Constants.CUSTOMER_ORDER_STATUS_ON_GOING;
                             }
                         }
                         else
@@ -1380,14 +1365,14 @@ namespace Avalia.Urdal.API.Controllers
                             {
                                 if (orderState.userid != 0)
                                 {
-                                    if (orderState.state == 0 || orderState.state == Constants.CUSTOMER_ORDER_STATE_TO_BE_ASSIGNED)
+                                    if (orderState.state == 0 || orderState.state == Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED)
                                     {
-                                        orderState.state = Constants.CUSTOMER_ORDER_STATE_ONGOING;
+                                        orderState.state = Constants.CUSTOMER_ORDER_STATUS_ON_GOING;
                                     }
 
-                                    if (orderState.state != Constants.CUSTOMER_ORDER_STATE_COMPLETED)
+                                    if (orderState.state != Constants.CUSTOMER_ORDER_STATUS_COMPLETED)
                                     {
-                                        state = Constants.CUSTOMER_ORDER_STATE_ONGOING;
+                                        state = Constants.CUSTOMER_ORDER_STATUS_ON_GOING;
                                     }
                                     validStates.Add(orderState);
                                 }
@@ -1401,7 +1386,7 @@ namespace Avalia.Urdal.API.Controllers
                     newObj.Status = state;
                 }
 
-                if (newObj.Status == Constants.CUSTOMER_ORDER_STATE_CONTROLLED)
+                if (newObj.Status == Constants.CUSTOMER_ORDER_STATUS_CONTROLLED)
                 {
                     newObj.UserWhoChangedToControlled = userId;
                 }
@@ -1560,7 +1545,7 @@ namespace Avalia.Urdal.API.Controllers
                     order = await _sharePointFolderServices.SyncOrderFolder(order);
                 }
 
-                if (order.Status == Constants.CUSTOMER_ORDER_STATE_COMPLETED)
+                if (order.Status == Constants.CUSTOMER_ORDER_STATUS_COMPLETED)
                 {
                     order.CompletedBy = userId;
                     order.CompletedOn = DateTime.Now;
@@ -1571,39 +1556,39 @@ namespace Avalia.Urdal.API.Controllers
                 newObj.Updated_On = DateTime.Now;
                 newObj.Updated_By = userId;
 
-                if (newObj.Status == Constants.CUSTOMER_ORDER_STATE_TO_BE_ASSIGNED || newObj.Status == null)
+                if (newObj.Status == Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED || newObj.Status == null)
                 {
                     if ((newObj.Responsible_Id != null && newObj.Responsible_Id != 0) || !string.IsNullOrEmpty(newObj.Participant))
                     {
-                        newObj.Status = Constants.CUSTOMER_ORDER_STATE_ONGOING;
+                        newObj.Status = Constants.CUSTOMER_ORDER_STATUS_ON_GOING;
                     }
                 }
 
-                if (newObj.Status != Constants.CUSTOMER_ORDER_STATE_TO_BE_ASSIGNED || newObj.Status == null)
+                if (newObj.Status != Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED || newObj.Status == null)
                 {
                     if ((newObj.Responsible_Id == null || newObj.Responsible_Id == 0) && string.IsNullOrEmpty(newObj.Participant))
                     {
-                        newObj.Status = Constants.CUSTOMER_ORDER_STATE_TO_BE_ASSIGNED;
+                        newObj.Status = Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED;
                     }
                 }
 
                 //check for response/participant status and set status to completed
-                if (newObj.Status == Constants.CUSTOMER_ORDER_STATE_ONGOING)
+                if (newObj.Status == Constants.CUSTOMER_ORDER_STATUS_ON_GOING)
                 {
-                    int state = Constants.CUSTOMER_ORDER_STATE_COMPLETED;
+                    int state = Constants.CUSTOMER_ORDER_STATUS_COMPLETED;
                     if (!string.IsNullOrEmpty(newObj.Responsible_Status))
                     {
                         var orderState = JsonConvert.DeserializeObject<OrderStateModel>(newObj.Responsible_Status);
                         if (orderState.userid != 0)
                         {
-                            if (orderState.state == 0 || orderState.state == Constants.CUSTOMER_ORDER_STATE_TO_BE_ASSIGNED)
+                            if (orderState.state == 0 || orderState.state == Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED)
                             {
-                                orderState.state = Constants.CUSTOMER_ORDER_STATE_ONGOING;
+                                orderState.state = Constants.CUSTOMER_ORDER_STATUS_ON_GOING;
                                 newObj.Responsible_Status = JsonConvert.SerializeObject(orderState);
                             }
-                            if (orderState != null && orderState.state != Constants.CUSTOMER_ORDER_STATE_COMPLETED)
+                            if (orderState != null && orderState.state != Constants.CUSTOMER_ORDER_STATUS_COMPLETED)
                             {
-                                state = Constants.CUSTOMER_ORDER_STATE_ONGOING;
+                                state = Constants.CUSTOMER_ORDER_STATUS_ON_GOING;
                             }
                         }
                         else
@@ -1622,14 +1607,14 @@ namespace Avalia.Urdal.API.Controllers
                             {
                                 if (orderState.userid != 0)
                                 {
-                                    if (orderState.state == 0 || orderState.state == Constants.CUSTOMER_ORDER_STATE_TO_BE_ASSIGNED)
+                                    if (orderState.state == 0 || orderState.state == Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED)
                                     {
-                                        orderState.state = Constants.CUSTOMER_ORDER_STATE_ONGOING;
+                                        orderState.state = Constants.CUSTOMER_ORDER_STATUS_ON_GOING;
                                     }
 
-                                    if (orderState.state != Constants.CUSTOMER_ORDER_STATE_COMPLETED)
+                                    if (orderState.state != Constants.CUSTOMER_ORDER_STATUS_COMPLETED)
                                     {
-                                        state = Constants.CUSTOMER_ORDER_STATE_ONGOING;
+                                        state = Constants.CUSTOMER_ORDER_STATUS_ON_GOING;
                                     }
                                     validStates.Add(orderState);
                                 }
@@ -1643,7 +1628,7 @@ namespace Avalia.Urdal.API.Controllers
                     newObj.Status = state;
                 }
 
-                if (newObj.Status == Constants.CUSTOMER_ORDER_STATE_CONTROLLED)
+                if (newObj.Status == Constants.CUSTOMER_ORDER_STATUS_CONTROLLED)
                 {
                     newObj.UserWhoChangedToControlled = userId;
                 }
@@ -1740,7 +1725,9 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost, DisableRequestSizeLimit]
         [Route("import_from_excel")]
-        public async Task<ActionResult<bool>> ImportExcel([FromServices] IOrderServices orderServices)
+        public async Task<ActionResult<bool>> ImportExcel(
+            [FromServices] IAuthServices authServices,
+            [FromServices] IOrderServices orderServices)
         {
             var files = Request.Form.Files;
             if (files != null && files.Count > 0)
@@ -1763,7 +1750,9 @@ namespace Avalia.Urdal.API.Controllers
                             await file.CopyToAsync(stream);
                         }
 
-                        orderServices.ImportOrders(fullPath);
+                        var userId = _authServices.GetUserId();
+
+                        await orderServices.ImportOrders(fullPath, userId);
                     }
                 }
             }
