@@ -45,7 +45,7 @@ BEGIN
             OT.Name AS Type,
             OS.Name AS Standard,
             [Order].Status,
-			OrderStatusList.Name AS StatusName,
+			OrderStatusList.Name AS Status_Name,
 			Participant,
 			(Select [User].Initial FROM [User] WHERE [User].Id IN (Select * FROM SplitString(SUBSTRING(Participant, 2, LEN(Participant) - 2), ','))
 						FOR JSON AUTO) AS Participant_Name,
@@ -104,7 +104,7 @@ BEGIN
 		Tasks_Performed,
 		Participant,
 		Participant_Name,
-		StatusName,
+		Status_Name,
 		Project_Id,
 		NewSupplierInvoicesCount,
 		count(Id) over() as Total
@@ -125,7 +125,7 @@ BEGIN
 		OR ProjectLead_Name LIKE '%'+@search+'%'
         OR CONVERT(VARCHAR(25), Records.StartDate, 126) LIKE '%'+@search+'%'
         OR Type LIKE '%'+@search+'%'
-        OR Status LIKE '%'+@search+'%'
+        OR Status_Name LIKE '%'+@search+'%'
 		OR Description LIKE '%'+@search+'%'
 		OR Tasks_Performed LIKE '%'+@search+'%'
         OR (Id IN (Select OrderEquipment.Order_Id from OrderEquipment WHERE OrderEquipment.Equipment_Id IN
@@ -149,8 +149,8 @@ BEGIN
     CASE WHEN @sortcolumn = 'startdate' AND @order = 1 THEN StartDate END DESC,
     CASE WHEN @sortcolumn = 'type' AND @order = 0 THEN Type END ASC,
     CASE WHEN @sortcolumn = 'type' AND @order = 1 THEN Type END DESC,
-    CASE WHEN @sortcolumn = 'statusname' AND @order = 0 THEN StatusName END ASC,
-    CASE WHEN @sortcolumn = 'statusname' AND @order = 1 THEN StatusName END DESC,
+    CASE WHEN @sortcolumn = 'status_name' AND @order = 0 THEN Status_Name END ASC,
+    CASE WHEN @sortcolumn = 'status_name' AND @order = 1 THEN Status_Name END DESC,
     CASE WHEN @sortcolumn = 'standard' AND @order = 0 THEN Standard END ASC,
     CASE WHEN @sortcolumn = 'standard' AND @order = 1 THEN Standard END DESC,
 	CASE WHEN @sortcolumn = 'heading' AND @order = 0 THEN Heading END ASC,

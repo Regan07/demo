@@ -29,7 +29,7 @@ BEGIN
        [Project].Responsible_Id,  
        [Project].SharePoint_Id,  
 	   [Project].Description,  
-	   OrderStatusList.Name as StatusName,
+	   OrderStatusList.Name as Status_Name,
        [Project].Status,  
        IIF(@customerid = 0, @customerid, Customer_Id) AS CustomerFilter,  
        IIF(@responsibleid = '', 0, Responsible_Id) AS ResponsibleFilter,  
@@ -54,7 +54,7 @@ BEGIN
         SharePoint_Id,  
         StartDate,  
         Status,  
-		StatusName,
+		Status_Name,
 		Description  
     FROM Records  
     WHERE  
@@ -69,7 +69,7 @@ BEGIN
         OR ResponsibleName LIKE '%'+@search+'%'  
 		OR ProjectLead_Name LIKE '%'+@search+'%'  
         OR CONVERT(VARCHAR(25), Records.StartDate, 126) LIKE '%'+@search+'%'  
-        OR StatusName LIKE '%'+@search+'%'  
+        OR Status_Name LIKE '%'+@search+'%'  
 		OR Description LIKE '%'+@search+'%'  
        )  
  AND (StatusFilter IN (SELECT * FROM [dbo].SplitString(@status, ',')))   
@@ -88,8 +88,8 @@ BEGIN
     CASE WHEN @sortcolumn = 'startdate' AND @order = 1 THEN StartDate END DESC,  
     CASE WHEN @sortcolumn = 'status' AND @order = 0 THEN Status END ASC,  
     CASE WHEN @sortcolumn = 'status' AND @order = 1 THEN Status END DESC,  
-	CASE WHEN @sortcolumn = 'statusname' AND @order = 0 THEN StatusName END ASC,  
-    CASE WHEN @sortcolumn = 'statusname' AND @order = 1 THEN StatusName END DESC,  
+	CASE WHEN @sortcolumn = 'status_name' AND @order = 0 THEN Status_Name END ASC,  
+    CASE WHEN @sortcolumn = 'status_name' AND @order = 1 THEN Status_Name END DESC,  
 	CASE WHEN @sortcolumn = 'description' AND @order = 0 THEN Description END ASC,  
     CASE WHEN @sortcolumn = 'description' AND @order = 1 THEN Description END DESC,  
 	CASE WHEN @sortcolumn = 'projectlead_name' AND @order = 0 THEN ProjectLead_Name END ASC,  
