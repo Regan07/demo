@@ -24,15 +24,15 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Contact> _contactRepo;
         private readonly IDBRepository<User> _userRepo;
         private readonly IDBRepository<OrderCategory> _orderCategoryRepo;
+        private readonly IDBRepository<OrderStatusList> _orderStatusRepo;
 
         public ProjectServices(IDBRepository<Project> projectManipulations,
             IDBRepository<Customer> customerRepo,
             IDBRepository<Contact> contactRepo,
             IDBRepository<User> userRepo,
             IDBRepository<OrderCategory> orderCategoryRepo,
-            IModuleFolderServices sharePointFolderServices,
-            ISyncForIntegrations syncForIntegrations,
-            IConfiguration configuration)
+            IDBRepository<OrderStatusList> orderStatusRepo,
+            IModuleFolderServices sharePointFolderServices)
         {
             _sharePointFolderServices = sharePointFolderServices;
             _projectManipulations = projectManipulations;
@@ -40,6 +40,7 @@ namespace Avalia.Urdal.API.Services
             _contactRepo = contactRepo;
             _userRepo = userRepo;
             _orderCategoryRepo = orderCategoryRepo;
+            _orderStatusRepo = orderStatusRepo;
 
         }
 
@@ -284,6 +285,7 @@ namespace Avalia.Urdal.API.Services
                 var allContacts = await _contactRepo.GetAll();
                 var allUsers = await _userRepo.GetAll();
                 var allOderCategories = await _orderCategoryRepo.GetAll();
+                var allOrderStaus = await _orderStatusRepo.GetAll();
 
                 foreach (var item in records)
                 {
@@ -306,23 +308,39 @@ namespace Avalia.Urdal.API.Services
                     var status = string.Empty;
                     if (item.Status != null && item.Status > 0)
                     {
-                        switch(item.Status)
+                        if (item.Status > 7)
                         {
-                            case 1: // toBeAssigned
-                                status = "Venter på tildeling";
-                                break;
-                            case 2: // onGoing
-                                status = "I gang";
-                                break;
-                            case 3: // completed
-                                status = "Ferdig";
-                                break;
-                            case 4: // controlled
-                                status = "Kontrollert";
-                                break;
-                            case 5: // invoiced
-                                status = "Fakturert";
-                                break;
+                            var statusObj = allOrderStaus.FirstOrDefault(x => x.Status == item.Status);
+                            if (statusObj != null)
+                            {
+                                status = statusObj.Name;
+                            }
+                        } else
+                        {
+                            switch(item.Status)
+                            {
+                                case 1: // toBeAssigned
+                                    status = "Venter på tildeling";
+                                    break;
+                                case 2: // onGoing
+                                    status = "I gang";
+                                    break;
+                                case 3: // completed
+                                    status = "Ferdig";
+                                    break;
+                                case 4: // controlled
+                                    status = "Kontrollert";
+                                    break;
+                                case 5: // invoiced
+                                    status = "Fakturert";
+                                    break;
+                                case 6: // on service
+                                    status = "Machine is on service";
+                                    break;
+                                case 7: // paused
+                                    status = "Paused";
+                                    break;
+                            }
                         }
                     }
                     worksheet.Cells[$"I{row}"].Value = status;
