@@ -47,3 +47,8 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'props
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'props', N'addTopSpace', N'Add top space', N'Add top space')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'login' AND [Key] = 'sendMobileAppLink')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'login', N'sendMobileAppLink', N'Send mobile app link', N'Send mobile app link')
+END;
