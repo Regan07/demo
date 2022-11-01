@@ -293,9 +293,9 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("create_from_template")]
-        public ActionResult<bool> CreateTemplate(SharePointCreateFromTemplateModel model)
+        public async Task<ActionResult<bool>> CreateTemplate(SharePointCreateFromTemplateModel model)
         {
-            _sharePointGraphServices.CopyFolder(model.TemplateId, model.FolderId);
+            await _sharePointGraphServices.CopyFolder(model.TemplateId, model.FolderId);
             return true;
         }
 
