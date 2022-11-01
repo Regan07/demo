@@ -174,9 +174,9 @@ namespace Avalia.Urdal.API.Controllers
             if (obj.Type == Constants.INVOICE_TYPE_INVOICE && obj.Status == Constants.INVOICE_STATUS_COMPLETED)
             {
                 var orderObj = await _ordersRepository.GetById(obj.Order_Id);
-                if (orderObj != null && orderObj.Status == Constants.CUSTOMER_ORDER_STATE_CONTROLLED)
+                if (orderObj != null && orderObj.Status == Constants.CUSTOMER_ORDER_STATUS_CONTROLLED)
                 {
-                    orderObj.Status = Constants.CUSTOMER_ORDER_STATE_INVOICED;
+                    orderObj.Status = Constants.CUSTOMER_ORDER_STATUS_INVOICED;
                     await _ordersRepository.Update(orderObj);
                 }
             }
@@ -185,9 +185,9 @@ namespace Avalia.Urdal.API.Controllers
             if (obj.Type == Constants.INVOICE_TYPE_CREDITNOTE && obj.Status == Constants.INVOICE_STATUS_COMPLETED)
             {
                 var orderObj = await _ordersRepository.GetById(obj.Order_Id);
-                if (orderObj != null && orderObj.Status == Constants.CUSTOMER_ORDER_STATE_INVOICED)
+                if (orderObj != null && orderObj.Status == Constants.CUSTOMER_ORDER_STATUS_INVOICED)
                 {
-                    orderObj.Status = Constants.CUSTOMER_ORDER_STATE_CONTROLLED;
+                    orderObj.Status = Constants.CUSTOMER_ORDER_STATUS_CONTROLLED;
                     await _ordersRepository.Update(orderObj);
                 }
             }
@@ -335,9 +335,9 @@ namespace Avalia.Urdal.API.Controllers
                 if (newObj.Type == Constants.INVOICE_TYPE_INVOICE && newObj.Status == Constants.INVOICE_STATUS_COMPLETED)
                 {
                     var orderObj = await _ordersRepository.GetById(newObj.Order_Id);
-                    if (orderObj != null && orderObj.Status == Constants.CUSTOMER_ORDER_STATE_CONTROLLED)
+                    if (orderObj != null && orderObj.Status == Constants.CUSTOMER_ORDER_STATUS_CONTROLLED)
                     {
-                        orderObj.Status = Constants.CUSTOMER_ORDER_STATE_INVOICED;
+                        orderObj.Status = Constants.CUSTOMER_ORDER_STATUS_INVOICED;
                         await _ordersRepository.Update(orderObj);
                     }
                 }
@@ -346,9 +346,9 @@ namespace Avalia.Urdal.API.Controllers
                 if (newObj.Type == Constants.INVOICE_TYPE_CREDITNOTE && newObj.Status == Constants.INVOICE_STATUS_COMPLETED)
                 {
                     var orderObj = await _ordersRepository.GetById(newObj.Order_Id);
-                    if (orderObj != null && orderObj.Status == Constants.CUSTOMER_ORDER_STATE_INVOICED)
+                    if (orderObj != null && orderObj.Status == Constants.CUSTOMER_ORDER_STATUS_INVOICED)
                     {
-                        orderObj.Status = Constants.CUSTOMER_ORDER_STATE_CONTROLLED;
+                        orderObj.Status = Constants.CUSTOMER_ORDER_STATUS_CONTROLLED;
                         await _ordersRepository.Update(orderObj);
                     }
                 }
