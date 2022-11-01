@@ -396,7 +396,7 @@ namespace Avalia.Urdal.API.Controllers
 
                 if (model.CreateAndSendMail)
                 {
-                    await Task.Run(() => warehouseServices.SendMailToSuppliersOnBulkSupplierOrderCreation(warehouseOrders, orderItemsResult));
+                    await warehouseServices.SendMailToSuppliersOnBulkSupplierOrderCreation(warehouseOrders, orderItemsResult);
                 }
             }
             return true;
