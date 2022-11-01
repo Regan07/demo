@@ -249,7 +249,7 @@ namespace Avalia.Urdal.API.Services
             }
 
             //sync to sharepoint
-            await Task.Run(() => { _sharePointFolderServices.BulkSyncProjectFolders(resultSet); });
+            // await Task.Run(() => { _sharePointFolderServices.BulkSyncProjectFolders(resultSet); });
             // sync to sharepoint
             //Task.Run(() => {
             //    resultSet.ForEach(x => {
