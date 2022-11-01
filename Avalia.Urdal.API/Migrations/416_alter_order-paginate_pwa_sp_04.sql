@@ -1,4 +1,4 @@
-﻿ALTER PROCEDURE [dbo].[P_PaginateOrders]
+﻿ALTER PROCEDURE [dbo].[P_PaginateOrdersForPWA]
     -- Add the parameters for the stored procedure here
     @offset int,
     @limit int,
@@ -6,7 +6,7 @@
     @sortcolumn varchar(50),
     @order int,
     @customerid int,
-    @responsibleid  varchar(max),
+    @responsibleid varchar(max),
 	@projectleadid int,
     @typeid int,
 	@status varchar(MAX),
@@ -14,7 +14,8 @@
     @tilldate varchar(50),
 	@zipfrom int,
 	@zipto int,
-	@ids varchar(MAX)
+	@ids varchar(MAX),
+	@user_id int
 AS
 BEGIN
     -- SET NOCOUNT ON added to prevent extra result sets from
@@ -43,25 +44,29 @@ BEGIN
 			[Order].Project_Id,
 			Tasks_Performed,
             OT.Name AS Type,
-            OS.Name AS Standard,
             [Order].Status,
 			OrderStatusList.Name AS Status_Name,
-			OrderStatusList.Name AS Status_Color,
+			OrderStatusList.Color AS Status_Color,
 			Participant,
+			IIF([Order].Status = 1, 2, 
+					IIF([Order].Responsible_Id = @user_id, 1, 
+							IIF([Order].ProjectLead_Id = @user_id, 1,
+								IIF(@user_id IN (Select * from  SplitString(SUBSTRING(Participant, 2, LEN(Participant) - 2), ',')), 1, 0)))
+							) AS Is_My_Order_Or_UnAssigned,
 			(Select [User].Initial FROM [User] WHERE [User].Id IN (Select * FROM SplitString(SUBSTRING(Participant, 2, LEN(Participant) - 2), ','))
 						FOR JSON AUTO) AS Participant_Name,
 			( Select Building.Address, Building.Short_Name FROM Building Where Building.Id 
 				IN (Select OrderBuilding.Building_Id FROM OrderBuilding Where OrderBuilding.Order_Id = [Order].Id) FOR JSON AUTO
 			) AS Buildings,
-			(SELECT COUNT(*) FROM TripletexSupplierInvoice WHERE 
-				TripletexSupplierInvoice.IsImported = 0 AND (TripletexSupplierInvoice.IsDeleted is null OR TripletexSupplierInvoice.IsDeleted = 0)AND (TripletexSupplierInvoice.OrderId = [Order].Id)) As NewSupplierInvoicesCount,
             IIF(@customerid = 0, @customerid, CustomerId) AS CustomerFilter,
-             IIF(@responsibleid = '', 0, Responsible_Id) AS ResponsibleFilter,
+            IIF(@responsibleid = '', 0, Responsible_Id) AS ResponsibleFilter,
 			(select TOP(1)* FROM SplitString(@responsibleid, ',') Intersect (Select * FROM SplitString(SUBSTRING(Participant, 2, LEN(Participant) - 2), ','))) AS ParticipantCount,
 			IIF(@projectleadid = 0, @projectleadid, ProjectLead_Id) AS ProjectLeadFilter,
             IIF(@typeid = 0, @typeid, Type_Id) AS TypeFilter,
 			IIF(@status = '', 0, [Order].Status) AS StatusFilter,
-			IIF(@fromdate = '1950-01-01 00:00:00', CONVERT(DATETIME, '1950-01-01 00:00:00'), [Order].StartDate) AS DateFilter
+			IIF(@status = '', 0, (select JSON_VALUE (Responsible_Status, '$.state'))) AS Responsible_StatusFilter,
+			IIF(@fromdate = '1950-01-01 00:00:00', CONVERT(DATETIME, '1950-01-01 00:00:00'), [Order].StartDate) AS DateFilter,
+			IIF(@status = '', 0, (Select TOP(1) OrderParticipantStatus.State FROM OrderParticipantStatus WHERE OrderParticipantStatus.OrderId = [Order].Id AND OrderParticipantStatus.UserId = @user_id)) AS Participant_StatusFilter
             FROM [Order]
 			RIGHT JOIN @IdsArray On ([@IdsArray].id = '') OR [@IdsArray].id = [Order].Id
             LEFT JOIN [dbo].[Customer] CP ON CP.Id = CustomerId
@@ -69,9 +74,11 @@ BEGIN
 			LEFT JOIN [dbo].[User] Emp ON Emp.Id = ProjectLead_Id
             LEFT JOIN [dbo].[OrderType] OT ON OT.Id = Type_Id
 			LEFT JOIN OrderStatusList ON OrderStatusList.Status = [Order].Status
-            LEFT JOIN [dbo].[OrderStandard] OS ON OS.Id = Standard_Id
 			WHERE
-                [Order].Id = (Select IIF(@zipfrom = 0 AND @zipto = 0, [Order].Id,
+			(@user_id IN (select * FROM SplitString(SUBSTRING(Participant, 2, LEN(Participant) - 2), ','))
+				OR [Order].Responsible_Id = @user_id 
+				OR [Order].ProjectLead_Id = @user_id)
+			AND [Order].Id = (Select IIF(@zipfrom = 0 AND @zipto = 0, [Order].Id,	
                     IIF(@zipfrom > 0 AND @zipto > 0, (Select TOP(1) OrderBuilding.Order_Id FROM OrderBuilding WHERE OrderBuilding.Order_Id = [Order].Id AND OrderBuilding.Building_Id
                             IN (Select Building.Id From Building WHERE Building.Zip >= @zipfrom AND Building.Zip <= @zipto)),
                     IIF(@zipfrom > 0 AND @zipto = 0, (Select TOP(1) OrderBuilding.Order_Id FROM OrderBuilding WHERE OrderBuilding.Order_Id = [Order].Id AND OrderBuilding.Building_Id
@@ -79,7 +86,6 @@ BEGIN
                     IIF(@zipfrom = 0 AND @zipto > 0, (Select TOP(1) OrderBuilding.Order_Id FROM OrderBuilding WHERE OrderBuilding.Order_Id = [Order].Id AND OrderBuilding.Building_Id
                             IN (Select Building.Id From Building WHERE Building.Zip = @zipto)),
                     0)))))
-
 					AND ((@fromdate = '1950-01-01 00:00:00' AND @tilldate = '9999-01-01 00:00:00')
 					 OR ([Order].StartDate >= CONVERT(DATETIME, @fromdate, 102) AND [Order].StartDate <= CONVERT(DATETIME, @tilldate, 102)))
     )
@@ -98,23 +104,22 @@ BEGIN
 		Heading,
         StartDate,
         Type,
-        Standard,
         Status,
+		Status_Name,
+        Status_Color,
 		Description,
 		Buildings,
 		Tasks_Performed,
 		Participant,
 		Participant_Name,
-		Status_Name,
-        Status_Color,
 		Project_Id,
-		NewSupplierInvoicesCount,
+		Is_My_Order_Or_UnAssigned,
 		count(Id) over() as Total
     FROM Records
     WHERE
     CustomerFilter = @customerid
 	AND ProjectLeadFilter = @projectleadid
-	AND ((ResponsibleFilter IN (select * FROM SplitString(@responsibleid, ','))) OR  (ParticipantCount > 0))
+    AND ((ResponsibleFilter IN (select * FROM SplitString(@responsibleid, ','))) OR  (ParticipantCount > 0))
     AND TypeFilter = @typeid
     AND
         (
@@ -133,7 +138,10 @@ BEGIN
         OR (Id IN (Select OrderEquipment.Order_Id from OrderEquipment WHERE OrderEquipment.Equipment_Id IN
                     (Select Equipment.Id from Equipment WHERE Equipment.Number LIKE '%'+@search+'%' OR Equipment.Serial_Number LIKE '%'+@search+'%' OR Equipment.Barcode LIKE '%'+@search+'%')))
         )
-	AND (StatusFilter IN (SELECT * FROM [dbo].SplitString(@status, ','))) 
+	AND (StatusFilter IN (SELECT * FROM [dbo].SplitString(@status, ',')))
+	AND (Responsible_StatusFilter IN (SELECT * FROM [dbo].SplitString(@status, ','))
+			OR Participant_StatusFilter IN (SELECT * FROM [dbo].SplitString(@status, ',')))
+	
     ORDER BY
     CASE WHEN @sortcolumn = 'id' AND @order = 0 THEN Name END ASC,
     CASE WHEN @sortcolumn = 'id' AND @order = 1 THEN Name END DESC,
@@ -153,8 +161,6 @@ BEGIN
     CASE WHEN @sortcolumn = 'type' AND @order = 1 THEN Type END DESC,
     CASE WHEN @sortcolumn = 'status_name' AND @order = 0 THEN Status_Name END ASC,
     CASE WHEN @sortcolumn = 'status_name' AND @order = 1 THEN Status_Name END DESC,
-    CASE WHEN @sortcolumn = 'standard' AND @order = 0 THEN Standard END ASC,
-    CASE WHEN @sortcolumn = 'standard' AND @order = 1 THEN Standard END DESC,
 	CASE WHEN @sortcolumn = 'heading' AND @order = 0 THEN Heading END ASC,
     CASE WHEN @sortcolumn = 'heading' AND @order = 1 THEN Heading END DESC,
 	CASE WHEN @sortcolumn = 'description' AND @order = 0 THEN Description END ASC,

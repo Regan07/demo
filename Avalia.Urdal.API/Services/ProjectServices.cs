@@ -68,6 +68,8 @@ namespace Avalia.Urdal.API.Services
                 var allContacts = await _contactRepo.GetAll();
                 var allUsers = await _userRepo.GetAll();
                 var allOderCategories = await _orderCategoryRepo.GetAll();
+                var allOrderStatuses = await _orderStatusRepo.GetAll();
+                var statusTranslations = await _translationRepo.GetMultiple(x => x.SectionKey == "common" && Constants.DEFAULT_STATUS_TRANSLATION_KEYS.Contains(x.Key));
 
                 while (read)
                 {
@@ -143,28 +145,42 @@ namespace Avalia.Urdal.API.Services
                             model.Status = 0;
                             if (!string.IsNullOrEmpty(statusText))
                             {
-                                switch (statusText.ToLower())
+                                var translationObj = statusTranslations.FirstOrDefault(x => x.No_Value.ToLower() == statusText.ToLower());
+                                if (translationObj != null)
                                 {
-                                    case "tobeassigned":  // toBeAssigned
-                                    case "venter på tildeling":
-                                        model.Status = 1;
-                                        break;
-                                    case "ongoing": // onGoing
-                                    case "i gang":
-                                        model.Status = 2;
-                                        break;
-                                    case "completed": // completed
-                                    case "ferdig":
-                                        model.Status = 3;
-                                        break;
-                                    case "controlled": // controlled
-                                    case "kontrollert":
-                                        model.Status = 4;
-                                        break;
-                                    case "invoiced": // invoiced
-                                    case "fakturert":
-                                        model.Status = 5;
-                                        break;
+                                    switch (translationObj.Key)
+                                    {
+                                        case "tobeassigned":  // toBeAssigned
+                                            model.Status = 1;
+                                            break;
+                                        case "ongoing": // onGoing
+                                            model.Status = 2;
+                                            break;
+                                        case "completed": // completed
+                                            model.Status = 3;
+                                            break;
+                                        case "controlled": // controlled
+                                            model.Status = 4;
+                                            break;
+                                        case "invoiced": // invoiced
+                                            model.Status = 5;
+                                            break;
+                                        case "onService": // onService
+                                            model.Status = 6;
+                                            break;
+                                        case "paused": // paused
+                                            model.Status = 7;
+                                            break;
+                                    }
+                                }
+
+                                if (model.Status == 0)
+                                {
+                                    var statusObj = allOrderStatuses.FirstOrDefault(x => x.Name.ToLower() == statusText.ToLower());
+                                    if (statusObj != null)
+                                    {
+                                        model.Status = statusObj.Status;
+                                    }
                                 }
                             }
                             
