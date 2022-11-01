@@ -789,24 +789,22 @@ namespace Avalia.Urdal.API.Services
             return filePath;
         }
 
-        public void ImportOrders(string filePath)
+        public async Task ImportOrders(string filePath, int userId)
         {
-            var orders = extractValuesFromXlsx(filePath);
+            var orders = await extractValuesFromXlsx(filePath);
             if(orders != null && orders.Count > 0)
             {
                 // Task.Run(() => importOrders(orders));
-                importOrders(orders);
+                importOrders(orders, userId);
             }
         }
 
-        public async void importOrders(List<Order> orders)
+        public async void importOrders(List<Order> orders, int userId)
         {
             var orderList = await _ordersRepository.GetAll();
             var allOrders = orderList.ToList();
             var defaultCategory = await _orderCategoriesRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
             var defaultType = await _orderTypesRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
-
-            var userId = _authServices.GetUserId();
 
             foreach (var order in orders)
             {//TODO: This logic has been fixed on quick request, so we need to update this logic soon
@@ -918,7 +916,7 @@ namespace Avalia.Urdal.API.Services
             return numStarts;
         }
 
-        public List<Order> extractValuesFromXlsx(string filePath)
+        public async Task<List<Order>> extractValuesFromXlsx(string filePath)
         {
             List<Order> orders = new List<Order>();
             FileInfo file = new FileInfo(filePath);
@@ -930,6 +928,9 @@ namespace Avalia.Urdal.API.Services
                 var workSheet = package.Workbook.Worksheets[0];
                 var cells = workSheet.Cells;
                 bool read = true;
+                var allOrderStatuses = await _orderStatusRepo.GetAll();
+                var statusTranslations = await _translationRepo.GetMultiple(x => x.SectionKey == "common" && Constants.DEFAULT_STATUS_TRANSLATION_KEYS.Contains(x.Key));
+
                 int row = 1;//start from the 2nd row
                 while (read)
                 {
@@ -998,7 +999,7 @@ namespace Avalia.Urdal.API.Services
                             order.EndDate = CommonHelper.ParseStringToDate(value);
                         }
 
-                        {
+                        /*{
                             //Status
                             var value = cells[$"I{row}"].Text;
                             int parsedValue = 0;
@@ -1006,6 +1007,55 @@ namespace Avalia.Urdal.API.Services
                             {
                                 order.Status = parsedValue;
                             }
+
+                        }*/
+
+                        //Status
+                        {
+
+                            var statusText = cells[$"I{row}"].Text;
+                            order.Status = 0;
+                            if (!string.IsNullOrEmpty(statusText))
+                            {
+                                var translationObj = statusTranslations.FirstOrDefault(x => x.No_Value.ToLower() == statusText.ToLower());
+                                if (translationObj != null)
+                                {
+                                    switch (translationObj.Key)
+                                    {
+                                        case "tobeassigned":  // toBeAssigned
+                                            order.Status = 1;
+                                            break;
+                                        case "ongoing": // onGoing
+                                            order.Status = 2;
+                                            break;
+                                        case "completed": // completed
+                                            order.Status = 3;
+                                            break;
+                                        case "controlled": // controlled
+                                            order.Status = 4;
+                                            break;
+                                        case "invoiced": // invoiced
+                                            order.Status = 5;
+                                            break;
+                                        case "onService": // onService
+                                            order.Status = 6;
+                                            break;
+                                        case "paused": // paused
+                                            order.Status = 7;
+                                            break;
+                                    }
+                                }
+
+                                if (order.Status == 0)
+                                {
+                                    var statusObj = allOrderStatuses.FirstOrDefault(x => x.Name.ToLower() == statusText.ToLower());
+                                    if (statusObj != null)
+                                    {
+                                        order.Status = statusObj.Status;
+                                    }
+                                }
+                            }
+
                         }
 
                         {
