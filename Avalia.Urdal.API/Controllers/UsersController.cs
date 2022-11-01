@@ -199,10 +199,10 @@ namespace Avalia.Urdal.API.Controllers
                 var employeeOrders = allOrders.Where(x => x.ProjectLead_Id == employee.Id || x.Responsible_Id == employee.Id || 
                     (!string.IsNullOrEmpty(x.Participant) && (JsonConvert.DeserializeObject<List<int>>(x.Participant) != null && JsonConvert.DeserializeObject<List<int>>(x.Participant).Contains(employee.Id)) ) );
                 
-                employeeView.Ongoing_Orders = employeeOrders.Where(x => x.Status == Constants.CUSTOMER_ORDER_STATE_ONGOING).Count();
-                employeeView.Completed_Orders = employeeOrders.Where(x => x.Status == Constants.CUSTOMER_ORDER_STATE_COMPLETED).Count();
-                employeeView.Invoiced_Orders = employeeOrders.Where(x => x.Status == Constants.CUSTOMER_ORDER_STATE_INVOICED).Count();
-                employeeView.To_Be_Assigned_Orders = employeeOrders.Where(x => x.Status == Constants.CUSTOMER_ORDER_STATE_TO_BE_ASSIGNED).Count();
+                employeeView.Ongoing_Orders = employeeOrders.Where(x => x.Status == Constants.CUSTOMER_ORDER_STATUS_ON_GOING).Count();
+                employeeView.Completed_Orders = employeeOrders.Where(x => x.Status == Constants.CUSTOMER_ORDER_STATUS_COMPLETED).Count();
+                employeeView.Invoiced_Orders = employeeOrders.Where(x => x.Status == Constants.CUSTOMER_ORDER_STATUS_INVOICED).Count();
+                employeeView.To_Be_Assigned_Orders = employeeOrders.Where(x => x.Status == Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED).Count();
 
                 viewModels.Add(employeeView);
             }

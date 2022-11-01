@@ -789,7 +789,7 @@ namespace Avalia.Urdal.API.Services
 
                 if (order.Status == null || order.Status == 0)
                 {
-                    order.Status = Constants.CUSTOMER_ORDER_STATE_TO_BE_ASSIGNED;
+                    order.Status = Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED;
                 }
 
                 if(defaultCategory != null && ( order.Category_Id == null || order.Category_Id == 0 ))
@@ -802,33 +802,33 @@ namespace Avalia.Urdal.API.Services
                     order.Type_Id = defaultType.Id;
                 }
 
-                if (order.Status == Constants.CUSTOMER_ORDER_STATE_TO_BE_ASSIGNED)
+                if (order.Status == Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED)
                 {
                     if ((order.Responsible_Id != null && order.Responsible_Id != 0) || !string.IsNullOrEmpty(order.Participant))
                     {
-                        order.Status = Constants.CUSTOMER_ORDER_STATE_ONGOING;
+                        order.Status = Constants.CUSTOMER_ORDER_STATUS_ON_GOING;
                     }
                 }
-                else if (order.Status == Constants.CUSTOMER_ORDER_STATE_COMPLETED)
+                else if (order.Status == Constants.CUSTOMER_ORDER_STATUS_COMPLETED)
                 {
                     if ((order.Responsible_Id != null && order.Responsible_Id != 0) || !string.IsNullOrEmpty(order.Participant))
                     {
-                        order.Status = Constants.CUSTOMER_ORDER_STATE_ONGOING;
+                        order.Status = Constants.CUSTOMER_ORDER_STATUS_ON_GOING;
                     }
                 }
-                else if (order.Status != Constants.CUSTOMER_ORDER_STATE_TO_BE_ASSIGNED || order.Status == null)
+                else if (order.Status != Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED || order.Status == null)
                 {
                     if ((order.Responsible_Id == null || order.Responsible_Id == 0) && string.IsNullOrEmpty(order.Participant))
                     {
-                        order.Status = Constants.CUSTOMER_ORDER_STATE_TO_BE_ASSIGNED;
+                        order.Status = Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED;
                     }
                 }
 
-               else if (order.Status == Constants.CUSTOMER_ORDER_STATE_ONGOING && order.Responsible_Id != null && order.Responsible_Id != 0)
+               else if (order.Status == Constants.CUSTOMER_ORDER_STATUS_ON_GOING && order.Responsible_Id != null && order.Responsible_Id != 0)
                 {
                     OrderStateModel orderStateModel = new OrderStateModel();
                     orderStateModel.userid = order.Responsible_Id ?? 0;
-                    orderStateModel.state = Constants.CUSTOMER_ORDER_STATE_ONGOING;
+                    orderStateModel.state = Constants.CUSTOMER_ORDER_STATUS_ON_GOING;
                     order.Responsible_Status = JsonConvert.SerializeObject(orderStateModel);
                 }
 

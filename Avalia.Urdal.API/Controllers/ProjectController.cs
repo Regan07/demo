@@ -139,9 +139,9 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     paginationRequest.Status = new List<int>();
                 }
-                paginationRequest.Status.Add(Constants.CUSTOMER_ORDER_STATE_TO_BE_ASSIGNED);
-                paginationRequest.Status.Add(Constants.CUSTOMER_ORDER_STATE_ONGOING);
-                paginationRequest.Status.Add(Constants.CUSTOMER_ORDER_STATE_COMPLETED);
+                paginationRequest.Status.Add(Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED);
+                paginationRequest.Status.Add(Constants.CUSTOMER_ORDER_STATUS_ON_GOING);
+                paginationRequest.Status.Add(Constants.CUSTOMER_ORDER_STATUS_COMPLETED);
             }
 
             string status = string.Empty;
