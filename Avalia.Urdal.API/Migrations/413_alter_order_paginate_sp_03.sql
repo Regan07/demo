@@ -46,6 +46,7 @@ BEGIN
             OS.Name AS Standard,
             [Order].Status,
 			OrderStatusList.Name AS Status_Name,
+			OrderStatusList.Name AS Status_Color,
 			Participant,
 			(Select [User].Initial FROM [User] WHERE [User].Id IN (Select * FROM SplitString(SUBSTRING(Participant, 2, LEN(Participant) - 2), ','))
 						FOR JSON AUTO) AS Participant_Name,
@@ -105,6 +106,7 @@ BEGIN
 		Participant,
 		Participant_Name,
 		Status_Name,
+        Status_Color,
 		Project_Id,
 		NewSupplierInvoicesCount,
 		count(Id) over() as Total

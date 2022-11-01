@@ -33,6 +33,7 @@ BEGIN
 	[Order].ProjectLead_Id,
 	CP.Name AS CustomerName,
 	OrderStatusList.Name AS Status_Name,
+	OrderStatusList.Color AS Status_Color,
 	Responsible_Status,
 	(Select TOP(1) OrderParticipantStatus.State FROM OrderParticipantStatus WHERE OrderParticipantStatus.OrderId = [Order].Id AND OrderParticipantStatus.UserId = @user_id) AS Participant_State
 	FROM [Order]
@@ -65,7 +66,8 @@ BEGIN
 	Records.Tasks_Performed,
 	Records.ProjectLead_Id,
 	Records.CustomerName,
-	Records.Status_Name
+	Records.Status_Name,
+	Records.Status_Color
 	FROM 
 	Records
 	WHERE 

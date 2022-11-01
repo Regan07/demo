@@ -30,6 +30,7 @@ BEGIN
        [Project].SharePoint_Id,  
 	   [Project].Description,  
 	   OrderStatusList.Name as Status_Name,
+	   OrderStatusList.Name as Status_Color,
        [Project].Status,  
        IIF(@customerid = 0, @customerid, Customer_Id) AS CustomerFilter,  
        IIF(@responsibleid = '', 0, Responsible_Id) AS ResponsibleFilter,  
@@ -55,6 +56,7 @@ BEGIN
         StartDate,  
         Status,  
 		Status_Name,
+        Status_Color,
 		Description  
     FROM Records  
     WHERE  

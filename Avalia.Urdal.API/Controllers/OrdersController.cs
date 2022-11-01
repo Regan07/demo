@@ -1,7 +1,5 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Drawing;
-using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Net;
@@ -9,7 +7,6 @@ using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Text;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
-using System.Threading;
 using System.Threading.Tasks;
 using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
@@ -25,12 +22,9 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
-using OfficeOpenXml;
-using OfficeOpenXml.Style;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
 using Shark.PdfConvert;
-using static Avalia.Urdal.API.Models.PaginationWrapper;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -48,25 +42,17 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<Project> _projectRepository;
         private readonly IDBRepository<Building> _buildingRepository;
         private readonly IDBRepository<Product> _productRepo;
-        private readonly IDBRepository<Hour> _hoursRepo;
-        private readonly IDBRepository<WorkType> _workTypesRepository;
-        private readonly IDBRepository<InvoiceItem> _invoiceItemRepository;
-        private readonly IDBRepository<Invoice> _invoiceRepository;
         private readonly IDBRepository<Customer> _customerRepository;
-        private readonly IDBRepository<ProductTax> _productTaxRepository;
         private readonly IDBRepository<User> _usersRepository;
         private readonly IDBRepository<CheckList> _checklistRepository;
         private readonly IDBRepository<OrderChecklist> _orderChecklistRepository;
         private readonly IDBRepository<OrderStatusNotification> _orderStatusRepository;
-        private readonly IDBRepository<OrderOverview> _orderOverviewRepository;
         private readonly IDBRepository<OrderEquipment> _orderEquipmentsRepository;
         private readonly IDBRepository<OrderBuilding> _orderBuildingsRepository;
         private readonly IDBRepository<OrderParticipantStatu> _orderParticipantStatusRepository;
-        private readonly IDBRepository<SystemConfiguration> _systemConfigRepository;
         private readonly IOrderOverviewServices _orderOverviewServices;
         private readonly ISyncForIntegrations _syncForIntegrations;
         private readonly IModuleFolderServices _sharePointFolderServices;
-        private readonly ICommonSettingService _commonSettingService;
         private readonly ISmtpMailboxServices _smtpMailboxServices;
         private readonly IOrderServices _orderServices;
          private int userId = 0;
@@ -78,12 +64,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<Project> projectRepository,
             IDBRepository<Building> buildingRepository,
             IDBRepository<Product> productRepo,
-            IDBRepository<Hour> hoursRepo,
-            IDBRepository<WorkType> workTypesRepository,
-            IDBRepository<InvoiceItem> invoiceItemRepository,
-            IDBRepository<Invoice> invoiceRepository,
             IDBRepository<Customer> customerRepository,
-            IDBRepository<ProductTax> productTaxRepository,
             IDBRepository<User> usersRepository,
             IDBRepository<OrderOverview> orderOverviewRepository,
             IDBRepository<OrderEquipment> orderEquipmentsRepository,
@@ -102,7 +83,6 @@ namespace Avalia.Urdal.API.Controllers
            )
         {
             _projectRepository = projectRepository;
-            _systemConfigRepository = systemConfigRepository;
             _buildingRepository = buildingRepository;
             _orderEquipmentsRepository = orderEquipmentsRepository;
             _orderBuildingsRepository = orderBuildingsRepository;
@@ -114,22 +94,14 @@ namespace Avalia.Urdal.API.Controllers
             _authServices = authServices;
             _productRepo = productRepo;
             _configuration = configuration;
-            _hoursRepo = hoursRepo;
-            _workTypesRepository = workTypesRepository;
-            _invoiceItemRepository = invoiceItemRepository;
-            _invoiceRepository = invoiceRepository;
             _customerRepository = customerRepository;
-            _productTaxRepository = productTaxRepository;
             _usersRepository = usersRepository;
             _sharePointFolderServices = sharePointFolderServices;
             _checklistApiConfiguration = checklistApiConfiguration;
-            _orderOverviewRepository = orderOverviewRepository;
             _orderParticipantStatusRepository = orderParticipantStatusRepository;
-            _systemConfigRepository = systemConfigRepository;
             _syncForIntegrations = syncForIntegrations;
             _smtpMailboxServices = smtpMailboxServices;
             userId = _authServices.GetUserId();
-            _commonSettingService = commonSettingService;
             _orderServices = orderServices;
         }
 

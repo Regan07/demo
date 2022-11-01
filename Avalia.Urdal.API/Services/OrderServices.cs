@@ -37,6 +37,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<OrderOverview> _orderOverviewRepository;
         private readonly IDBRepository<SystemConfiguration> _systemConfigRepository;
         private readonly IDBRepository<Project> _projectsRepository;
+        private readonly IDBRepository<OrderStatusList> _orderStatusRepo;
         private readonly IDBRepository<TripletexSupplierInvoice> _tripletexSupplierInvoicesRepository;
 
         public OrderServices(IDBRepository<Order> ordersRepository,
@@ -56,6 +57,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<OrderOverview> orderOverviewRepository,
             IDBRepository<SystemConfiguration> systemConfigRepository,
             IDBRepository<Project> projectsRepository,
+            IDBRepository<OrderStatusList> orderStatusRepo,
             IDBRepository<TripletexSupplierInvoice> tripletexSupplierInvoicesRepository)
         {
             _usersRepository = usersRepository;
@@ -71,6 +73,7 @@ namespace Avalia.Urdal.API.Services
             _hoursRepository = hoursRepository;
             _workTypesRepository = workTypesRepository;
             _invoicesRepository = invoicesRepository;
+            _orderStatusRepo = orderStatusRepo;
             _customersRepository = customersRepository;
             _orderOverviewRepository = orderOverviewRepository;
             _systemConfigRepository = systemConfigRepository;
@@ -606,7 +609,8 @@ namespace Avalia.Urdal.API.Services
         {
             var orderIds = filter.OrderIds;
             var orders = await _ordersRepository.GetAll();
-            if(filter.CustomerId != 0)
+            var allOrderStaus = await _orderStatusRepo.GetAll();
+            if (filter.CustomerId != 0)
             {
                 orders = orders.Where(x => x.CustomerId == filter.CustomerId).ToList();
             }
@@ -723,7 +727,47 @@ namespace Avalia.Urdal.API.Services
                         worksheet.Cells[$"H{row}"].Value = "";
                     }
 
-                    worksheet.Cells[$"I{row}"].Value = order.Order.Status;
+                    var status = string.Empty;
+                    if (order.Order.Status != null && order.Order.Status > 0)
+                    {
+                        if (order.Order.Status > 7)
+                        {
+                            var statusObj = allOrderStaus.FirstOrDefault(x => x.Status == order.Order.Status);
+                            if (statusObj != null)
+                            {
+                                status = statusObj.Name;
+                            }
+                        }
+                        else
+                        {
+                            switch (order.Order.Status)
+                            {
+                                case 1: // toBeAssigned
+                                    status = "Venter på tildeling";
+                                    break;
+                                case 2: // onGoing
+                                    status = "I gang";
+                                    break;
+                                case 3: // completed
+                                    status = "Ferdig";
+                                    break;
+                                case 4: // controlled
+                                    status = "Kontrollert";
+                                    break;
+                                case 5: // invoiced
+                                    status = "Fakturert";
+                                    break;
+                                case 6: // on service
+                                    status = "Machine is on service";
+                                    break;
+                                case 7: // paused
+                                    status = "Paused";
+                                    break;
+                            }
+                        }
+                    }
+
+                    worksheet.Cells[$"I{row}"].Value = status;
                     worksheet.Cells[$"J{row}"].Value = order.Order.Category_Id;
                     worksheet.Cells[$"K{row}"].Value = order.Order.Type_Id;
                     worksheet.Cells[$"L{row}"].Value = order.Order.Responsible_Id;

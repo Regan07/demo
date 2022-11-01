@@ -18,6 +18,7 @@ namespace Avalia.Urdal.DTO.Project
         public int? Status { get; set; }
         public string Description { get; set; }
         public string Status_Name { get; set; }
+        public string Status_Color { get; set; }
         public bool IsActive { get; set; }
     }
 }
