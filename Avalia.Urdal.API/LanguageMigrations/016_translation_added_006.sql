@@ -52,3 +52,8 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'login
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'login', N'sendMobileAppLink', N'Send mobile app link', N'Send mobile app link')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'warehouse' AND [Key] = 'warehouseOrderTracking')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'warehouse', N'warehouseOrderTracking', N'Warehouse order tracking history', N'Warehouse order tracking history')
+END;
