@@ -38,6 +38,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<WarehouseReceivedOrder> _receivedOrderRepository;
         private readonly IDBRepository<OrderMaterialStockPickTrack> _orderMaterialStockPickTrackRepository;
         private readonly IDBRepository<WarehouseLocation> _warehouseLocationRepository;
+        private readonly IDBRepository<Warehouse> _warehousesRepository;
         private readonly ILoggerManager _logger;
 
         public OrderOverviewServices(
@@ -61,6 +62,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<WarehouseReceivedOrder> receivedOrderRepository,
             IDBRepository<OrderMaterialStockPickTrack> orderMaterialStockPickTrackRepository,
             IDBRepository<WarehouseLocation> warehouseLocationRepository,
+            IDBRepository<Warehouse> warehousesRepository,
             ILoggerManager logger)
         {
             _configuration = configuration;
@@ -83,6 +85,7 @@ namespace Avalia.Urdal.API.Services
             _receivedOrderRepository = receivedOrderRepository;
             _orderMaterialStockPickTrackRepository = orderMaterialStockPickTrackRepository;
             _warehouseLocationRepository = warehouseLocationRepository;
+            _warehousesRepository = warehousesRepository;
             _logger = logger;
         }
 
@@ -1417,6 +1420,10 @@ namespace Avalia.Urdal.API.Services
         {
             var equipmentProducts = await _equipmentProductsRepository.GetMultiple(x => x.Equipment_Id == equipmentId);
             var orderObj = await _ordersRepository.GetById(orderId);
+
+            var allWarehouses = await _warehousesRepository.GetAll();
+            var allWarehouseLocations = await _warehouseLocationRepository.GetAll();
+
             if (equipmentProducts != null && equipmentProducts.Count() > 0)
             {
                 List<OrderProduct> orderProducts = new List<OrderProduct>();
@@ -1457,6 +1464,35 @@ namespace Avalia.Urdal.API.Services
                         }
 
                         orderProduct.Comments = equipmentProduct.Comments;
+
+                        Warehouse defaultWarehouse = null;
+                        //set default warehouse and location
+                        if(allWarehouses != null && allWarehouses.Count() == 1)
+                        {
+                            defaultWarehouse = allWarehouses.FirstOrDefault();
+                        }
+                        else
+                        {
+                            defaultWarehouse = allWarehouses.FirstOrDefault(x => x.IsDefault != null && (bool)x.IsDefault);
+                        }
+                        if(defaultWarehouse != null)
+                        {
+                            WarehouseLocation warehouseLocation = null;
+                            var currentWarehouseLocations = allWarehouseLocations.Where(x => x.WarehouseId == defaultWarehouse.Id);
+                            if(currentWarehouseLocations != null && currentWarehouseLocations.Count() == 1)
+                            {
+                                warehouseLocation = currentWarehouseLocations.FirstOrDefault();
+                            }
+                            else if(currentWarehouseLocations != null)
+                            {
+                                warehouseLocation = currentWarehouseLocations.FirstOrDefault(x => (bool)x.IsDefault);
+                            }
+                            if(warehouseLocation != null)
+                            {
+                                orderProduct.WarehouseId = defaultWarehouse.Id;
+                                orderProduct.LocationId = warehouseLocation.Id;
+                            }
+                        }
 
                         orderProduct = await _orderProductsRepository.Add(orderProduct);
                         orderProducts.Add(orderProduct);

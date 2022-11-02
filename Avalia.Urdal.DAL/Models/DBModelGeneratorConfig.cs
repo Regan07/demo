@@ -2403,6 +2403,22 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the WarehouseOrderTracking table.
+    /// </summary>
+    [Table("WarehouseOrderTracking", Schema = "dbo")]
+    public partial class WarehouseOrderTracking
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int WarehouseOrder_Id { get; set; }
+        public virtual DateTime Date_On { get; set; }
+        public virtual int UserId { get; set; }
+        public virtual string Action { get; set; }
+        public virtual string Recepient { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the InvoiceActivity table.
     /// </summary>
     [Table("InvoiceActivity", Schema = "dbo")]
@@ -2955,6 +2971,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Content { get; set; }
         public virtual string Icon { get; set; }
         public virtual string ShareLink { get; set; }
+        public virtual bool? ShowInMainMenu { get; set; }
+        public virtual bool? UseAsTemplate { get; set; }
     }
 
     /// <summary>

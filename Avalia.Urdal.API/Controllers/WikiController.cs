@@ -15,6 +15,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using System.Web;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -89,8 +90,8 @@ namespace Avalia.Urdal.API.Controllers
                 encodeModel.State = Guid.NewGuid().ToString();
 
                 var jsonString = JsonConvert.SerializeObject(encodeModel);
-                var encodedString = CommonHelper.Base64Encode(jsonString);
-                obj.ShareLink = encodedString;
+                var encodedString = EncryptDecryptHelper.Encrypt(jsonString);
+                obj.ShareLink = HttpUtility.UrlEncode(encodedString);
 
                 obj = await _dBRepository.Update(obj);
 
@@ -108,6 +109,24 @@ namespace Avalia.Urdal.API.Controllers
         {
             var newObj = await _dBRepository.Add(obj);
             return newObj;
+        }
+
+        [HttpPost]
+        [Route("create_from_template/{id}")]
+        public async Task<ActionResult<Wiki>> CreateFromtemplate(int id, Wiki newWiki)
+        {
+            var obj = await _dBRepository.GetById(id);
+            if(obj == null)
+            {
+                return NotFound();
+            }
+            var clonedObj = CommonHelper.Clone<Wiki>(obj);
+            clonedObj.OrderId = newWiki.OrderId;
+            clonedObj.Title = newWiki.Title;
+            clonedObj.ShareLink = null;
+            clonedObj.UseAsTemplate = false;
+            clonedObj.Status = "draft";
+            return await _dBRepository.Add(clonedObj);
         }
 
         [HttpPut("{id}")]

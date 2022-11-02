@@ -229,7 +229,7 @@ namespace Avalia.Urdal.API.Services
             return filePath;
         }
 
-        public async void SendMailToSuppliersOnBulkSupplierOrderCreation(List<WarehouseOrder> orders, List<WarehouseOrderItem> warehouseOrderItems)
+        public async Task SendMailToSuppliersOnBulkSupplierOrderCreation(List<WarehouseOrder> orders, List<WarehouseOrderItem> warehouseOrderItems)
         {
             if (orders != null && orders.Count > 0)
             {

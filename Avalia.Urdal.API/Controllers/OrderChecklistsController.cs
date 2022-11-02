@@ -267,6 +267,7 @@ namespace Avalia.Urdal.API.Controllers
             foreach (var item in orderChecklists)
             {
                 OrderEquipmentChecklist checklist = new OrderEquipmentChecklist();
+                checklist.ChecklistModule = (int)ModuleIdConstants.ORDER;
                 checklist.Checklist_Id = item.Checklist_Id;
                 checklist.Form_Id = item.Form_Id;
                 checklist.Status = item.Status ?? 0;
@@ -308,6 +309,7 @@ namespace Avalia.Urdal.API.Controllers
                     foreach (var item in currentEquipmentChecklists)
                     {
                         OrderEquipmentChecklist checklist = new OrderEquipmentChecklist();
+                        checklist.ChecklistModule = (int)ModuleIdConstants.EQUIPMENT;
                         checklist.Checklist_Id = item.Checklist_Id;
                         checklist.Form_Id = item.Form_Id;
                         checklist.Status = item.Status ?? 0;
