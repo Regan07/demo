@@ -156,6 +156,7 @@ namespace Avalia.Urdal.API.Models
 
 
         public const string ATTACHMENT_SUPPLIER = "SUPPLIER";
+        public const string ATTACHMENT_SALE = "SALE";
         public const string ATTACHMENT_SHAREPOINT = "_SHAREPOINT";
 
         /*************** Warehouse part ***************/
