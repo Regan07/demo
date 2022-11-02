@@ -73,3 +73,8 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'props
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'props', N'enableComments', N'Enable comments', N'Enable c')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'props' AND [Key] = 'enableDate')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'props', N'enableDate', N'Enable date', N'Enable date')
+END;
