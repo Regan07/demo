@@ -1,0 +1,1 @@
+﻿Update [dbo].[Translation] Set No_Value = 'Enable comments' Where SectionKey = 'props' AND [Key] = 'enableComments'
