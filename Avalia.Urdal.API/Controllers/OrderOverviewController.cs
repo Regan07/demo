@@ -261,6 +261,14 @@ namespace Avalia.Urdal.API.Controllers
             return true;
         }
 
+        [HttpPost]
+        [Route("save_packing")]
+        public async Task<bool> SavePacking()
+        {
+
+            return true;
+        }
+
         [HttpDelete("{id}")]
         public async Task<ActionResult<bool>> Delete(int id)
         {

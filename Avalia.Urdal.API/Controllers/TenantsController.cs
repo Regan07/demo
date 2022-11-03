@@ -112,6 +112,7 @@ namespace Avalia.Urdal.API.Controllers
             if (obj != null)
             {
                 obj.Name = tenant.Name;
+                obj.Comments = tenant.Comments;
                 obj.CustomerDomain = tenant.CustomerDomain;
                 obj.IsActive = tenant.IsActive;
                 obj.AllowAllUserUnderOrganizationToLogin = tenant.AllowAllUserUnderOrganizationToLogin;
