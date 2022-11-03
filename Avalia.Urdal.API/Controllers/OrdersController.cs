@@ -50,6 +50,8 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<OrderEquipment> _orderEquipmentsRepository;
         private readonly IDBRepository<OrderBuilding> _orderBuildingsRepository;
         private readonly IDBRepository<OrderParticipantStatu> _orderParticipantStatusRepository;
+
+        private readonly IDocumentManagementServices _documentManagementServices;
         private readonly IOrderOverviewServices _orderOverviewServices;
         private readonly ISyncForIntegrations _syncForIntegrations;
         private readonly IModuleFolderServices _sharePointFolderServices;
@@ -74,6 +76,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<OrderChecklist> orderChecklistRepository,
             IDBRepository<OrderParticipantStatu> orderParticipantStatusRepository,
             IDBRepository<SystemConfiguration> systemConfigRepository,
+            IDocumentManagementServices documentManagementServices,
             IModuleFolderServices sharePointFolderServices,
             ISyncForIntegrations syncForIntegrations,
             ICommonSettingService commonSettingService,
@@ -101,6 +104,7 @@ namespace Avalia.Urdal.API.Controllers
             _orderParticipantStatusRepository = orderParticipantStatusRepository;
             _syncForIntegrations = syncForIntegrations;
             _smtpMailboxServices = smtpMailboxServices;
+            _documentManagementServices = documentManagementServices;
             userId = _authServices.GetUserId();
             _orderServices = orderServices;
         }
@@ -1822,6 +1826,119 @@ namespace Avalia.Urdal.API.Controllers
             return Path.GetFileName(_orderServices.GenerateReportExcel("Rapport_Ordreoversikt_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx", results));
         }
 
+
+        [HttpPost]
+        [Route("pdf_share/{order_id}")]
+        public async Task<ActionResult<bool>> Share([FromServices] ISmtpMailboxServices smtpMailboxServices,
+             [FromServices] IModuleFolderServices moduleFolderServices,
+             [FromServices] IDocumentManagementServices documentManagementServices,
+             int order_id,
+             ShareAttachment share)
+        {
+            var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
+            string tempDir = CommonHelper.GetTempFolderPath();
+            string filePath = tempDir + share.FileName;
+            if (!System.IO.File.Exists(filePath))
+            {
+                return false;
+            }
+            List<AttachmentModel> attachments = new List<AttachmentModel>();
+            AttachmentModel attachment = new AttachmentModel();
+            attachment.OriginalFileName = Path.GetFileName(filePath);
+            if (!string.IsNullOrEmpty(share.VisibleFileName))
+            {
+                attachment.OriginalFileName = share.VisibleFileName;
+            }
+
+            attachment.PhysicalPath = filePath;
+            attachments.Add(attachment);
+            // add attached files to mail
+            string storagePath = getSaleOrderTempLocation(order_id, Constants.ATTACHMENT_SALE);
+            string storagePathSP = Path.Combine(storagePath + Constants.ATTACHMENT_SHAREPOINT);
+            // to be included on mail attachment
+            if (Directory.Exists(storagePathSP))
+            {
+                foreach (string file in Directory.EnumerateFiles(storagePathSP))
+                {
+                    AttachmentModel attachmentSub = new AttachmentModel();
+                    attachmentSub.OriginalFileName = Path.GetFileName(file);
+                    attachmentSub.PhysicalPath = file;
+                    attachments.Add(attachmentSub);
+                }
+            }
+            
+            // to be included on sharepoint while sync
+            List<string> filePaths = new List<string>();
+            if (Directory.Exists(storagePath))
+            {
+                foreach (string file in Directory.EnumerateFiles(storagePath))
+                {
+                    filePaths.Add(file);
+                }
+            }
+
+            string body = string.Empty;
+            if (!string.IsNullOrEmpty(share.Body))
+            {
+                body = share.Body;
+            }
+
+            var fromUser = _smtpConfiguration.From;
+
+            MailSender.SendMail(_smtpConfiguration, fromUser, share.To, share.Cc, share.Bcc, share.Subject, body, attachments);
+            // await addWarehouseOrderTrackingActivity(order_id, "Sent", share.To);
+
+            var getOrder = await _dBRepository.GetSingle(x => x.Id == order_id);
+
+            if (getOrder != null)
+            {
+                if (filePaths != null && filePaths.Count() > 0)
+                {
+                    var userId = _authServices.GetUserId();
+                    Dictionary<string, object> props = new Dictionary<string, object>();
+                    props.Add("Name", "FileLeafRef");
+
+                    // If not already folder created
+                    getOrder = await moduleFolderServices.SyncOrderFolder(getOrder);
+                    getOrder = await _dBRepository.Update(getOrder);
+                 
+                    // Upload files to order sharepoint folder
+                    string parentId = null;
+                    if (!string.IsNullOrEmpty(getOrder.SharePoint_Id))
+                    {
+                        parentId = getOrder.SharePoint_Id;
+                    }
+                    else if (!string.IsNullOrEmpty(getOrder.AzureSharePath))
+                    {
+                        parentId = getOrder.AzureSharePath;
+                    }
+
+                    // Sync files to sharepoint/azure
+                    foreach (var currentFilePath in filePaths)
+                    {
+                        await documentManagementServices.UploadFile(parentId, currentFilePath, props);
+                    }
+
+                    // delete files from order after uploading them to sharepoint
+                    DirectoryInfo di = new DirectoryInfo(storagePath);
+                    foreach (FileInfo file in di.GetFiles())
+                    {
+                        file.Delete();
+                    }
+
+                    Directory.Delete(storagePath, true);
+
+                    DirectoryInfo diSP = new DirectoryInfo(storagePathSP);
+                    foreach (FileInfo file in diSP.GetFiles())
+                    {
+                        file.Delete();
+                    }
+                    Directory.Delete(storagePathSP, true);
+                }
+            }
+            return true;
+        }
+
         [HttpPost]
         [Route("share")]
         public async Task<ActionResult<bool>> ShareReport(
@@ -1861,8 +1978,109 @@ namespace Avalia.Urdal.API.Controllers
                 attachments.Add(attachment2);
             }
             var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
-            MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, $"{_configuration["SystemName"]} Ordrerapport", string.Empty, attachments);
+
+            string body = string.Empty;
+            string subject = $"{_configuration["SystemName"]} Ordrerapport";
+            MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, subject, body, attachments);
             return true;
+        }
+
+
+        [HttpPost, DisableRequestSizeLimit]
+        [Route("attachment_upload/{orderId}")]
+        public async Task<ActionResult<bool>> Upload(
+            [FromServices] IModuleFolderServices moduleFolderServices,
+            int orderId)//order id
+        {
+            var files = Request.Form.Files;
+            var sharepointFiles = Request.Form.Keys != null && Request.Form.Keys.Count > 0 ? Request.Form.Keys.ToList() : new List<string>();
+            string storagePath = getSaleOrderTempLocation(orderId, Constants.ATTACHMENT_SALE);
+            string storagePathSP = Path.Combine(storagePath + Constants.ATTACHMENT_SHAREPOINT); // this is to store attached file with sharepoint files, when share get it from SHAREPOINT folder, when sync get from storagePath folder
+            // before adding files to order folder (delete all the existing files)
+            if (Directory.Exists(storagePath))
+            {
+                DirectoryInfo dir = new DirectoryInfo(storagePath);
+                foreach (FileInfo fi in dir.GetFiles())
+                {
+                    fi.Delete();
+                }
+            }
+            if (Directory.Exists(storagePathSP))
+            {
+                DirectoryInfo dir = new DirectoryInfo(storagePathSP);
+                foreach (FileInfo fi in dir.GetFiles())
+                {
+                    fi.Delete();
+                }
+            }
+            if (files != null && files.Count > 0)
+            {
+                if (!Directory.Exists(storagePath))
+                {
+                    Directory.CreateDirectory(storagePath);
+                }
+                if (!Directory.Exists(storagePathSP))
+                {
+                    Directory.CreateDirectory(storagePathSP);
+                }
+                for (int i = 0; i < files.Count; i++)
+                {
+                    var file = files[i];
+                    if (file.Length > 0)
+                    {
+                        string fileName = ContentDispositionHeaderValue.Parse(file.ContentDisposition).FileName.Trim('"');
+                        string fullPath = Path.Combine(storagePath, fileName);
+                        string fullPathSP = Path.Combine(storagePathSP, fileName);
+                        using (var stream = new FileStream(fullPath, FileMode.Create))
+                        {
+                            await file.CopyToAsync(stream);
+                        }
+                        using (var stream = new FileStream(fullPathSP, FileMode.Create))
+                        {
+                            await file.CopyToAsync(stream);
+                        }
+                    }
+                }
+            }
+            // Download files from sharepoint and save it on local to be added on attachment
+            if (sharepointFiles != null && sharepointFiles.Count > 0)
+            {
+                if (!Directory.Exists(storagePathSP))
+                {
+                    Directory.CreateDirectory(storagePathSP);
+                }
+                string folderAzurePath = string.Empty;
+                var getOrder = await _dBRepository.GetSingle(x => x.Id == orderId);
+                if (getOrder != null)
+                {
+                    if (!string.IsNullOrEmpty(getOrder.AzureSharePath))
+                    {
+                        folderAzurePath = getOrder.AzureSharePath;
+                    }
+                    else
+                    {
+                        getOrder = await moduleFolderServices.SyncOrderFolder(getOrder);
+                        getOrder = await _dBRepository.Update(getOrder);
+                        folderAzurePath = getOrder.AzureSharePath;
+                    }
+                }
+
+                foreach (var sharepointFile in sharepointFiles)
+                {
+                    await _documentManagementServices.DownloadFile(sharepointFile, Path.Combine(folderAzurePath ?? string.Empty, sharepointFile), storagePathSP);
+                }
+            }
+            return true;
+        }
+
+        private string getSaleOrderTempLocation(int orderId, string type)
+        {
+            string storagePath = Path.Combine(_configuration["FilesStorageLocation"], _authServices.GetDomain(), type, orderId.ToString());
+            if (!Directory.Exists(storagePath))
+            {
+                Directory.CreateDirectory(storagePath);
+            }
+            return storagePath;
         }
 
         [HttpGet("get_order_counts")]

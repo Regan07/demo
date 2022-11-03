@@ -40,5 +40,10 @@ namespace Avalia.Urdal.DTO
         public string Customer_Country { get; set; }
         public string Customer_Postcode { get; set; }
         public string SupplierContactName { get; set; }
+        public int FacilityAddress { get; set; }
+        public string FacilityAddress_ShortName { get; set; }
+        public string FacilityAddress_Address { get; set; }
+        public string FacilityAddress_Zip { get; set; }
+        public string FacilityAddress_City { get; set; }
     }
 }
