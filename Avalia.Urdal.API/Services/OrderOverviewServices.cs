@@ -39,7 +39,10 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<OrderMaterialStockPickTrack> _orderMaterialStockPickTrackRepository;
         private readonly IDBRepository<WarehouseLocation> _warehouseLocationRepository;
         private readonly IDBRepository<Warehouse> _warehousesRepository;
+        private readonly IDBRepository<PackingList> _packingListRepository;
+        private readonly IDBRepository<PackingListItem> _packingListItemsRepository;
         private readonly ILoggerManager _logger;
+        private readonly IAuthServices _authServices;
 
         public OrderOverviewServices(
             IConfiguration configuration,
@@ -63,7 +66,10 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<OrderMaterialStockPickTrack> orderMaterialStockPickTrackRepository,
             IDBRepository<WarehouseLocation> warehouseLocationRepository,
             IDBRepository<Warehouse> warehousesRepository,
-            ILoggerManager logger)
+            IDBRepository<PackingList> packingListRepository,
+            IDBRepository<PackingListItem> packingListItemsRepository,
+            ILoggerManager logger,
+            IAuthServices authServices)
         {
             _configuration = configuration;
             _ordersRepository = ordersRepository;
@@ -86,7 +92,10 @@ namespace Avalia.Urdal.API.Services
             _orderMaterialStockPickTrackRepository = orderMaterialStockPickTrackRepository;
             _warehouseLocationRepository = warehouseLocationRepository;
             _warehousesRepository = warehousesRepository;
+            _packingListRepository = packingListRepository;
+            _packingListItemsRepository = packingListItemsRepository;
             _logger = logger;
+            _authServices = authServices;
         }
 
     public OrderOverviewServices(IConfiguration configuration, string dbName)
@@ -430,7 +439,6 @@ namespace Avalia.Urdal.API.Services
                         {
                             orderOverview.Vat = 25;
                         }
-
                     }
                     else
                     {
@@ -469,38 +477,7 @@ namespace Avalia.Urdal.API.Services
                     //{
                     //    orderOverview.Discount = 0;
                     //}
-                    orderOverview.Cost = orderOverview.Qty * orderOverview.Net_Price;
-
-                    decimal salePrice = orderOverview.Base_Price ?? 0;
-                    decimal qty = orderOverview.Qty ?? 0;
-                    decimal vat = orderOverview.Vat ?? 0;
-                    if (vat != 0)
-                    {
-                        vat = vat / 100;
-                    }
-
-                    //new calculation from front-end logic
-                    var sumExVat = qty * salePrice * (1 - orderOverview.Discount / 100);
-                    if (orderOverview.Earning_Percentage != null && orderOverview.Earning_Percentage > 0)
-                    {
-                        sumExVat = sumExVat + ((sumExVat * orderOverview.Earning_Percentage) / 100);
-                    }
-                    var sumIncVat = sumExVat * (1 + vat);
-                    var sumVat = sumExVat * vat;
-                    orderOverview.Sum_Ex_Vat = sumExVat;
-                    orderOverview.Price = sumIncVat;
-                    if (orderOverview.Cost != null)
-                    {
-                        orderOverview.DB = orderOverview.Sum_Ex_Vat - orderOverview.Cost;
-                    }
-                    if (orderOverview.DB != null)
-                    {
-                        if (sumExVat == 0)
-                        {
-                            sumExVat = 1;
-                        }
-                        orderOverview.DG = orderOverview.DB * 100 / sumExVat;
-                    }
+                    orderOverview = doAllSummingForOrderOverview(orderOverview);
                     orderOverview.Created_On = orderProduct.DateUsed == null ? DateTime.Now.Date : orderProduct.DateUsed;
                     orderOverview.Created_By = orderProduct.UserId;
                     orderOverview.Modified_On = DateTime.Now;
@@ -544,6 +521,43 @@ namespace Avalia.Urdal.API.Services
                 //SetOrderIndex(orderOverviews);
             }
             return results;
+        }
+
+        private OrderOverview doAllSummingForOrderOverview(OrderOverview orderOverview)
+        {
+            orderOverview.Cost = orderOverview.Qty * orderOverview.Net_Price;
+
+            decimal salePrice = orderOverview.Base_Price ?? 0;
+            decimal qty = orderOverview.Qty ?? 0;
+            decimal vat = orderOverview.Vat ?? 0;
+            if (vat != 0)
+            {
+                vat = vat / 100;
+            }
+
+            //new calculation from front-end logic
+            var sumExVat = qty * salePrice * (1 - orderOverview.Discount / 100);
+            if (orderOverview.Earning_Percentage != null && orderOverview.Earning_Percentage > 0)
+            {
+                sumExVat = sumExVat + ((sumExVat * orderOverview.Earning_Percentage) / 100);
+            }
+            var sumIncVat = sumExVat * (1 + vat);
+            var sumVat = sumExVat * vat;
+            orderOverview.Sum_Ex_Vat = sumExVat;
+            orderOverview.Price = sumIncVat;
+            if (orderOverview.Cost != null)
+            {
+                orderOverview.DB = orderOverview.Sum_Ex_Vat - orderOverview.Cost;
+            }
+            if (orderOverview.DB != null)
+            {
+                if (sumExVat == 0)
+                {
+                    sumExVat = 1;
+                }
+                orderOverview.DG = orderOverview.DB * 100 / sumExVat;
+            }
+            return orderOverview;
         }
 
         private async Task makeSureTheProductExistsInStock(OrderOverview orderOverview)
@@ -1505,6 +1519,72 @@ namespace Avalia.Urdal.API.Services
                 }
             }
         }
+
+        #region PackingList
+
+        public async Task<PackingList> SavePackingList(int orderId, List<PackingListSaveModel> models)
+        {
+            PackingList packingList = new PackingList();
+            packingList.OrderId = orderId;
+            packingList.DateOn = DateTime.Now;
+            packingList.PackedBy = _authServices.GetUserId();
+            packingList = await _packingListRepository.Add(packingList);
+
+            if (models != null && models.Count > 0)
+            {
+                var allOrderLines = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderId);
+                foreach(var model in models)
+                {
+                    var orderLine = allOrderLines.FirstOrDefault(x => x.Id == model.OrderLineId);
+                    if(orderLine != null)
+                    {
+                        orderLine.Qty = model.Qty;
+                        orderLine.Comments = model.Comments;
+                        decimal actualQty = orderLine.Qty ?? 0;
+                        decimal restQty = 0;
+                        if(orderLine.Qty != model.PackQty)
+                        {
+                            restQty = (decimal)orderLine.Qty - model.PackQty;
+                            orderLine.Qty = model.PackQty;
+                            
+                        }
+                        orderLine.To_Invoice = orderLine.Qty;
+                        orderLine = doAllSummingForOrderOverview(orderLine);
+                        orderLine.IsPacked = true;
+                        orderLine = await _orderOverviewRepository.Update(orderLine);
+
+                        //add packinglist item
+                        PackingListItem packingListItem = new PackingListItem();
+                        packingListItem.PackingListId = packingList.Id;
+                        packingListItem.OrderOverviewId = orderLine.Id;
+                        packingListItem.PackedQty = orderLine.Qty;
+                        packingListItem.Qty = actualQty;
+                        packingListItem.RestQty = restQty;
+                        await _packingListItemsRepository.Add(packingListItem);
+
+                        if (restQty > 0)
+                        {
+                            //need to create a new orderoverview record
+                            var newOrderOverview = CommonHelper.Clone(orderLine);
+                            newOrderOverview.Id = 0;
+                            newOrderOverview.Qty = restQty;
+                            newOrderOverview.To_Invoice = restQty;
+                            newOrderOverview.Comments = String.Empty;
+                            newOrderOverview.Created_By = _authServices.GetUserId();
+                            newOrderOverview.Created_On = DateTime.Now;
+                            newOrderOverview.Modified_By = _authServices.GetUserId();
+                            newOrderOverview.Modified_On = DateTime.Now;
+                            newOrderOverview = doAllSummingForOrderOverview(orderLine);
+                            newOrderOverview.IsPacked = false;
+                            await _orderOverviewRepository.Add(newOrderOverview);
+                        }
+                    }
+                }
+            }
+            return packingList;
+        }
+
+        #endregion  
 
         #region Warehouse
 
