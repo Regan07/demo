@@ -1386,6 +1386,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string SupplierName { get; set; }
         public virtual bool? IsDeleted { get; set; }
         public virtual int? ClarificationStatus { get; set; }
+        public virtual double? AmountExVatFromERP { get; set; }
+        public virtual bool? IsCreditNote { get; set; }
     }
 
     /// <summary>
@@ -2403,22 +2405,6 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
-    /// A class which represents the WarehouseOrderTracking table.
-    /// </summary>
-    [Table("WarehouseOrderTracking", Schema = "dbo")]
-    public partial class WarehouseOrderTracking
-    {
-        [Key]
-        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-        public virtual int Id { get; set; }
-        public virtual int WarehouseOrder_Id { get; set; }
-        public virtual DateTime Date_On { get; set; }
-        public virtual int UserId { get; set; }
-        public virtual string Action { get; set; }
-        public virtual string Recepient { get; set; }
-    }
-
-    /// <summary>
     /// A class which represents the InvoiceActivity table.
     /// </summary>
     [Table("InvoiceActivity", Schema = "dbo")]
@@ -2650,6 +2636,22 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Month { get; set; }
         public virtual bool For_All { get; set; }
         public virtual int? User_Id { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the WarehouseOrderTracking table.
+    /// </summary>
+    [Table("WarehouseOrderTracking", Schema = "dbo")]
+    public partial class WarehouseOrderTracking
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int WarehouseOrder_Id { get; set; }
+        public virtual DateTime Date_On { get; set; }
+        public virtual int UserId { get; set; }
+        public virtual string Action { get; set; }
+        public virtual string Recepient { get; set; }
     }
 
     /// <summary>
