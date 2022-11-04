@@ -95,7 +95,7 @@ namespace Avalia.Urdal.API.Controllers
 
             await _syncForIntegrations.SyncOrderProducts(newObj.Order_Id, new List<OrderOverview> { newObj });
 
-            _orderOverviewServices.SetOrderIndexForNewRows(newObj);
+            await _orderOverviewServices.SetOrderIndexForNewRows(newObj);
 
             return newObj;
         }
