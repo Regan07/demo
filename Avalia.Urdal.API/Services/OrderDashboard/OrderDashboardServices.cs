@@ -151,7 +151,7 @@ namespace Avalia.Urdal.API.Services
 
                 if(supplierInvoices != null && supplierInvoices.Count() > 0)
                 {
-                    supplierInvoicesERPCalculatedSum = supplierInvoices.Where(x => x.AmountExVatFromERP != null).Sum(x => (double)x.AmountExVatFromERP);
+                    supplierInvoicesERPCalculatedSum = supplierInvoices.Where(x => x.AmountExVatFromERP != null).Sum(x => (double)x.AmountExVatFromERP * -1);
                 }
                 
                 if (orderOverviews.Count() > 0)
