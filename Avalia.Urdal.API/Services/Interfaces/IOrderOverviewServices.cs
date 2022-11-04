@@ -17,7 +17,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         void AdddOrUpdateFromHour(List<Hour> hours);
         void AddFromInvoiceItems(Invoice invoiceObj, List<InvoiceItem> invoiceItems);
         //void SetOrderIndex(List<OrderOverview> orderOverviews);
-        void  SetOrderIndexForNewRows(OrderOverview orderOverview);
+        Task SetOrderIndexForNewRows(OrderOverview orderOverview);
 
         Task<bool> ImportFromEHFXml(int orderId, string filePath, int userId);
        

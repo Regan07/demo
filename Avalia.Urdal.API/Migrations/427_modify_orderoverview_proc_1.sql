@@ -79,5 +79,5 @@ BEGIN
 	LEFT JOIN Product ON Product.Id = OrderOverview.Product_Id
 	LEFT JOIN Warehouse ON Warehouse.Id = OrderOverview.WarehouseId
 	LEFT JOIN WarehouseLocation ON WarehouseLocation.Id = OrderOverview.LocationId
-	WHERE OrderOverview.Order_Id = @order_id ORDER BY OrderOverview.Order_Index ASC
+	WHERE OrderOverview.Order_Id = @order_id ORDER BY OrderOverview.Order_Index, OrderOverview.Id
 END

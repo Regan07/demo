@@ -494,7 +494,7 @@ namespace Avalia.Urdal.API.Services
                         orderOverview = await _orderOverviewRepository.Add(orderOverview);
 
                         //set order
-                        SetOrderIndexForNewRows(orderOverview);
+                        await SetOrderIndexForNewRows(orderOverview);
 
                         orderOverviews.Add(orderOverview);
                     }
@@ -782,7 +782,7 @@ namespace Avalia.Urdal.API.Services
                     orderOverview = await _orderOverviewRepository.Add(orderOverview);
 
                     //set order
-                    SetOrderIndexForNewRows(orderOverview);
+                    await SetOrderIndexForNewRows(orderOverview);
 
                     orderOverviews.Add(orderOverview);
                 }
@@ -994,7 +994,7 @@ namespace Avalia.Urdal.API.Services
                             orderOverview = await _orderOverviewRepository.Add(orderOverview);
 
                             //set order
-                            SetOrderIndexForNewRows(orderOverview);
+                            await SetOrderIndexForNewRows(orderOverview);
 
                             orderOverviews.Add(orderOverview);
                         }
@@ -1087,7 +1087,7 @@ namespace Avalia.Urdal.API.Services
                             orderOverviews.Add(orderOverview);
 
                             //set order
-                            SetOrderIndexForNewRows(orderOverview);
+                            await SetOrderIndexForNewRows(orderOverview);
                         }
                     }
                     //set order index
@@ -1118,7 +1118,7 @@ namespace Avalia.Urdal.API.Services
                 return customerObj;
         }
 
-        public async void SetOrderIndexForNewRows(OrderOverview item)
+        public async Task SetOrderIndexForNewRows(OrderOverview item)
         {
             var orderOverviewAsync = await _orderOverviewRepository.GetMultiple(x => x.Id != item.Id && x.Order_Id == item.Order_Id);
             var records = orderOverviewAsync.OrderBy(x => x.Order_Index).ToList();
@@ -1571,12 +1571,24 @@ namespace Avalia.Urdal.API.Services
                             newOrderOverview.To_Invoice = restQty;
                             newOrderOverview.Comments = String.Empty;
                             newOrderOverview.Created_By = _authServices.GetUserId();
-                            newOrderOverview.Created_On = DateTime.Now;
+                            newOrderOverview.Created_On = DateTime.Now.Date;
                             newOrderOverview.Modified_By = _authServices.GetUserId();
                             newOrderOverview.Modified_On = DateTime.Now;
                             newOrderOverview = doAllSummingForOrderOverview(newOrderOverview);
-                            newOrderOverview.IsPacked = false;
+                            newOrderOverview.Invoice_Id = null;
+                            newOrderOverview.Invoice_Item_Id = null;
+                            newOrderOverview.IsPacked = null;
+                            newOrderOverview.SupplierOrderId = null;
+                            newOrderOverview.SupplierOrderItemId = null;
+                            newOrderOverview.Supplier_InvoiceId = null;
+                            newOrderOverview.Supplier_InvoiceNumber = null;
+                            newOrderOverview.Tripletex_Id = null;
+                            newOrderOverview.Tripletex_Url = null;
+                            newOrderOverview.Entry_Id = 0;
                             await _orderOverviewRepository.Add(newOrderOverview);
+
+                            //set order
+                            await SetOrderIndexForNewRows(newOrderOverview);
                         }
                     }
                 }
