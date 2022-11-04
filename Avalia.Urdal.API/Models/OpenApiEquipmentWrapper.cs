@@ -25,6 +25,8 @@ namespace Avalia.Urdal.API.Models
         public DateTime? Next_Visit { get; set; }
         public DateTime? Last_Visit { get; set; }
         public bool? Equipment_As_Machine { get; set; }
+
+        public bool? NotUsingSharePoint { get; set; }
     }
 
 }
