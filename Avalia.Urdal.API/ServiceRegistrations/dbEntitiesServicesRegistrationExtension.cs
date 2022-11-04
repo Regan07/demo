@@ -385,6 +385,12 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IDBRepository<VismaConfiguration>, DBRepository<VismaConfiguration>>();
             services.AddScoped<IPDOData<VismaConfiguration>, PDOData<VismaConfiguration>>();
 
+            services.AddScoped<IDBRepository<PackingList>, DBRepository<PackingList>>();
+            services.AddScoped<IPDOData<PackingList>, PDOData<PackingList>>();
+
+            services.AddScoped<IDBRepository<PackingListItem>, DBRepository<PackingListItem>>();
+            services.AddScoped<IPDOData<PackingListItem>, PDOData<PackingListItem>>();
+
             #region warehouse_related
 
             services.AddScoped<IDBRepository<Stock>, DBRepository<Stock>>();

@@ -318,6 +318,20 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the PackingList table.
+    /// </summary>
+    [Table("PackingList", Schema = "dbo")]
+    public partial class PackingList
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int OrderId { get; set; }
+        public virtual DateTime? DateOn { get; set; }
+        public virtual int? PackedBy { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the WebPage table.
     /// </summary>
     [Table("WebPage", Schema = "dbo")]
@@ -748,6 +762,22 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Certification_Logo { get; set; }
         public virtual string Membership_Logo { get; set; }
         public virtual int? Invoice_Pdf_Template_File_Id { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the PackingListItem table.
+    /// </summary>
+    [Table("PackingListItem", Schema = "dbo")]
+    public partial class PackingListItem
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int PackingListId { get; set; }
+        public virtual int OrderOverviewId { get; set; }
+        public virtual decimal? PackedQty { get; set; }
+        public virtual decimal? Qty { get; set; }
+        public virtual decimal? RestQty { get; set; }
     }
 
     /// <summary>
@@ -2885,6 +2915,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual decimal? OriginalQty { get; set; }
         public virtual int? SupplierOrderId { get; set; }
         public virtual int? SupplierOrderItemId { get; set; }
+        public virtual bool? IsPacked { get; set; }
     }
 
     /// <summary>
