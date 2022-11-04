@@ -133,7 +133,10 @@ namespace Avalia.Urdal.API.Services
                 return sharePointItems;
             }
             List<string> properties = new List<string>();
-            
+            if (sharePointSetting != null && !string.IsNullOrEmpty(sharePointSetting.Properties))
+            {
+                properties = JsonConvert.DeserializeObject<List<string>>(sharePointSetting.Properties);
+            }
 
             var queryOptions = new List<QueryOption>()
             {
