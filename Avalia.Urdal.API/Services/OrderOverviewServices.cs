@@ -1574,7 +1574,7 @@ namespace Avalia.Urdal.API.Services
                             newOrderOverview.Created_On = DateTime.Now;
                             newOrderOverview.Modified_By = _authServices.GetUserId();
                             newOrderOverview.Modified_On = DateTime.Now;
-                            newOrderOverview = doAllSummingForOrderOverview(orderLine);
+                            newOrderOverview = doAllSummingForOrderOverview(newOrderOverview);
                             newOrderOverview.IsPacked = false;
                             await _orderOverviewRepository.Add(newOrderOverview);
                         }
