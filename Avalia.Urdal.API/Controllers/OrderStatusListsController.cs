@@ -63,6 +63,11 @@ namespace Avalia.Urdal.API.Controllers
         {
             var newObj = await _commonManipulations.Add(obj);
             UpdateDefaultListItem(newObj);
+
+            // set status value from id
+            newObj.Status = newObj.Id;
+            newObj = await _commonManipulations.Update(newObj);
+
             return newObj;
         }
 

@@ -15,7 +15,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         string GenerateReportExcel(string reportName, List<OrderReportResult> records);
 
         Task<string> ExportOrdersAsXlsx(OrderExportFilter filter);
-        void ImportOrders(string filePath);
+        Task ImportOrders(string filePath, int userId);
         Task<ProductWrapper> GetProductDetails(string barCode);
         Task<CustomerNetPrice> GetCustomerNetPriceForSaleOrder(Order orderObj, int productid);
     }

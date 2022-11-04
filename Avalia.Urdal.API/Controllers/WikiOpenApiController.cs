@@ -55,12 +55,13 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("get_checklist_form_id/{id}/{module_id}")]
-        public async Task<ActionResult<string>> GetChecklistFormForm(int id, int module_id)
+        public async Task<ActionResult<OrderEquipmentChecklist>> GetChecklistFormForm(int id, int module_id)
         {
             var wikiInfo = getWikiInfo();
             var dbName = await getDbName(wikiInfo);
+            var checklist = new OrderEquipmentChecklist();
 
-            if(module_id == (int)ModuleIdConstants.ORDER)
+            if (module_id == (int)ModuleIdConstants.ORDER)
             {
                 IDBRepository<OrderChecklist> dbRepository = new DBRepository<OrderChecklist>(_configuration, dbName);
                 var obj = await dbRepository.GetById(id);
@@ -70,7 +71,32 @@ namespace Avalia.Urdal.API.Controllers
                 }
                 else
                 {
-                    return obj.Form_Id;
+                    checklist.ChecklistModule = (int)ModuleIdConstants.ORDER;
+                    checklist.Checklist_Id = obj.Checklist_Id;
+                    checklist.Form_Id = obj.Form_Id;
+                    checklist.Status = obj.Status ?? 0;
+                    checklist.Id = obj.Id;
+                    checklist.Name = obj.Name;
+                    checklist.Order_Id = obj.Order_Id;
+
+                    checklist.Updated_On = obj.Updated_On;
+                    checklist.Updated_By = obj.Updated_By ?? 0;
+                    checklist.IncludeFillAndDrain = obj.IncludeFillAndDrain;
+                    checklist.NameEdited = obj.NameEdited;
+                    
+                    /* Set template obj */
+                    IDBRepository<CheckList> checklistRepository = new DBRepository<CheckList>(_configuration, dbName);
+
+                    var checklistTemplate = await checklistRepository.GetSingle(x => x.Id == obj.Checklist_Template_Id);
+                    if (checklistTemplate != null)
+                    {
+                        checklist.PdfTemplatePath = checklistTemplate.PdfTemplatePath;
+                        checklist.IsMachineServiceChecklist = checklistTemplate.IsMachineServiceChecklist;
+                        checklist.ChecklistHeader = checklistTemplate.ChecklistHeader;
+                        checklist.ChecklistFooter = checklistTemplate.ChecklistFooter;
+                        checklist.IsBlikraComponent = checklistTemplate.IsBlikraComponent;
+                    }
+                    checklist.ChecklistModule = (int)ModuleIdConstants.ORDER;
                 }
             }
             else if(module_id == (int)ModuleIdConstants.EQUIPMENT)
@@ -83,68 +109,74 @@ namespace Avalia.Urdal.API.Controllers
                 }
                 else
                 {
-                    return obj.Form_Id;
+                    checklist.ChecklistModule = (int)ModuleIdConstants.EQUIPMENT;//equipment
+                    checklist.Checklist_Id = obj.Checklist_Id;
+                    checklist.Form_Id = obj.Form_Id;
+                    checklist.Status = obj.Status ?? 0;
+                    checklist.Id = obj.Id;
+                    checklist.Name = obj.Name;
+                    checklist.Equipment_Id = obj.Equipment_Id;
+                    checklist.IncludeFillAndDrain = obj.IncludeFillAndDrain;
+
+                    checklist.Updated_On = obj.Updated_On;
+                    checklist.Updated_By = obj.Updated_By ?? 0;
+                    checklist.Order_Id = obj.Order_Id ?? 0;
+                    
+                    /* Set template obj */
+                    IDBRepository<CheckList> checklistRepository = new DBRepository<CheckList>(_configuration, dbName);
+                    var checklistTemplate = await checklistRepository.GetSingle(x => x.Id == obj.Checklist_Template_Id);
+                    if (checklistTemplate != null)
+                    {
+                        checklist.PdfTemplatePath = checklistTemplate.PdfTemplatePath;
+                        checklist.IsMachineServiceChecklist = checklistTemplate.IsMachineServiceChecklist;
+                        checklist.ChecklistHeader = checklistTemplate.ChecklistHeader;
+                        checklist.ChecklistFooter = checklistTemplate.ChecklistFooter;
+                        checklist.IsBlikraComponent = checklistTemplate.IsBlikraComponent;
+                    }
                 }
             }
-            return null;
+            return checklist;
         }
 
         [HttpPut]
-        [Route("update_order_checklist/{id}")]
-        public async Task<ActionResult<OrderChecklist>> UpdateOrderChecklist(int id, ChecklistSaveModel<OrderChecklist> checklistSaveModel)
+        [Route("update_checklist/{module}/{id}")]
+        public async Task<ActionResult<bool>> UpdateChecklist(int id, int module, ChecklistSaveModel<OrderChecklist> checklistSaveModel)
         {
             var wikiInfo = getWikiInfo();
             var dbName = await getDbName(wikiInfo);
-            IDBRepository<OrderChecklist> _dBRepository = new DBRepository<OrderChecklist>(_configuration, dbName);
-            var obj = await _dBRepository.GetById(id);
-            if (obj != null)
-            {
 
-                var checklistObj = checklistSaveModel.Checklist;
-                if (checklistObj != null && checklistObj.Status != null)
+            if ((int)ModuleIdConstants.ORDER == module)
+            {
+                IDBRepository<OrderChecklist> _dBRepository = new DBRepository<OrderChecklist>(_configuration, dbName);
+                var obj = await _dBRepository.GetById(id);
+                if (obj != null)
                 {
-                    obj.Status = checklistObj.Status;
-                    obj.Name = checklistObj.Name;
+
+                    /*var checklistObj = checklistSaveModel.Checklist;
+                    if (checklistObj != null && checklistObj.Status != null)
+                    {
+                        obj.Status = checklistObj.Status;
+                        obj.Name = checklistObj.Name;
+                    }*/
+                    obj.Updated_On = DateTime.Now;
+                    obj.Updated_By = -1;
+                    var newObj = await _dBRepository.Update(obj);
+                    return true;
                 }
-                obj.Updated_On = DateTime.Now;
-                var userId = -1;
-                obj.Updated_By = userId;
-                var newObj = await _dBRepository.Update(obj);
-                return newObj;
-            }
-            else
+            } else if ((int)ModuleIdConstants.EQUIPMENT == module)
             {
-                return NotFound();
-            }
-        }
-
-        [HttpPut]
-        [Route("update_equipment_checklist/{id}")]
-        public async Task<ActionResult<EquipmentChecklist>> UpdateEquipmentChecklist(int id, ChecklistSaveModel<EquipmentChecklist> checklistSaveModel)
-        {
-            var wikiInfo = getWikiInfo();
-            var dbName = await getDbName(wikiInfo);
-            IDBRepository<EquipmentChecklist> _dBRepository = new DBRepository<EquipmentChecklist>(_configuration, dbName);
-            var obj = await _dBRepository.GetById(id);
-            if (obj != null)
-            {
-
-                var checklistObj = checklistSaveModel.Checklist;
-                if (checklistObj != null && checklistObj.Status != null)
+                IDBRepository<EquipmentChecklist> _dBRepository = new DBRepository<EquipmentChecklist>(_configuration, dbName);
+                var obj = await _dBRepository.GetById(id);
+                if (obj != null)
                 {
-                    obj.Status = checklistObj.Status;
-                    obj.Name = checklistObj.Name;
+                    obj.Updated_On = DateTime.Now;
+                    obj.Updated_By = -1;
+                    var newObj = await _dBRepository.Update(obj);
+                    return true;
                 }
-                obj.Updated_On = DateTime.Now;
-                var userId = -1;
-                obj.Updated_By = userId;
-                var newObj = await _dBRepository.Update(obj);
-                return newObj;
             }
-            else
-            {
-                return NotFound();
-            }
+            
+            return NotFound();
         }
 
         private WikiShareLinkEncodeModel getWikiInfo()

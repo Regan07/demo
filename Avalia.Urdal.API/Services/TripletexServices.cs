@@ -506,11 +506,11 @@ namespace Avalia.Urdal.API.Services
             }
             customerObj.IsCustomer = tripletexObj.isCustomer;
             customerObj.Name = tripletexObj.name;
-            if (tripletexObj.isCustomer)
-            {
+           // if (tripletexObj.isCustomer)
+           // {
                 customerObj.Custom_Number = tripletexObj.customerNumber;
-            }
-            else if (tripletexObj.isSupplier)
+           // }
+            if (tripletexObj.isSupplier && (customerObj.Custom_Number == null || customerObj.Custom_Number == 0))//had to change this logic to solve the numbering issue
             {
                 customerObj.Custom_Number = tripletexObj.supplierNumber;
             }
@@ -702,7 +702,7 @@ namespace Avalia.Urdal.API.Services
             }
 
 
-            if (project.Status == Constants.CUSTOMER_ORDER_STATE_COMPLETED)
+            if (project.Status == Constants.CUSTOMER_ORDER_STATUS_COMPLETED)
             {
                 tripletexObj.isClosed = true;
             }
@@ -1499,7 +1499,7 @@ namespace Avalia.Urdal.API.Services
 
             tripletexOrder.invoiceComment = order.Description ?? string.Empty;
             tripletexOrder.invoicesDueIn = order.Payment_Term ?? 14;
-            if (order.Status == Constants.CUSTOMER_ORDER_STATE_COMPLETED)
+            if (order.Status == Constants.CUSTOMER_ORDER_STATUS_COMPLETED)
             {
                 tripletexOrder.isClosed = true;
             }
@@ -1721,7 +1721,7 @@ namespace Avalia.Urdal.API.Services
             if (orderObj == null)
             {
                 orderObj = new Order();
-                orderObj.Status = Constants.CUSTOMER_ORDER_STATE_TO_BE_ASSIGNED;
+                orderObj.Status = Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED;
             }
             orderObj.Tripletex_Id = tripletexOrder.id.ToString();
             orderObj.Tripletex_Url = tripletexOrder.url;

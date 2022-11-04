@@ -318,6 +318,20 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the PackingList table.
+    /// </summary>
+    [Table("PackingList", Schema = "dbo")]
+    public partial class PackingList
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int OrderId { get; set; }
+        public virtual DateTime? DateOn { get; set; }
+        public virtual int? PackedBy { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the WebPage table.
     /// </summary>
     [Table("WebPage", Schema = "dbo")]
@@ -751,6 +765,22 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the PackingListItem table.
+    /// </summary>
+    [Table("PackingListItem", Schema = "dbo")]
+    public partial class PackingListItem
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int PackingListId { get; set; }
+        public virtual int OrderOverviewId { get; set; }
+        public virtual decimal? PackedQty { get; set; }
+        public virtual decimal? Qty { get; set; }
+        public virtual decimal? RestQty { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the CurrencyList table.
     /// </summary>
     [Table("CurrencyList", Schema = "dbo")]
@@ -1122,6 +1152,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? SharedOn { get; set; }
         public virtual int? SupplierContactId { get; set; }
         public virtual string Labeled { get; set; }
+        public virtual int FacilityAddress { get; set; }
     }
 
     /// <summary>
@@ -1386,6 +1417,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string SupplierName { get; set; }
         public virtual bool? IsDeleted { get; set; }
         public virtual int? ClarificationStatus { get; set; }
+        public virtual double? AmountExVatFromERP { get; set; }
+        public virtual bool? IsCreditNote { get; set; }
     }
 
     /// <summary>
@@ -2637,6 +2670,22 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the WarehouseOrderTracking table.
+    /// </summary>
+    [Table("WarehouseOrderTracking", Schema = "dbo")]
+    public partial class WarehouseOrderTracking
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int WarehouseOrder_Id { get; set; }
+        public virtual DateTime Date_On { get; set; }
+        public virtual int UserId { get; set; }
+        public virtual string Action { get; set; }
+        public virtual string Recepient { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the Order table.
     /// </summary>
     [Table("Order", Schema = "dbo")]
@@ -2866,6 +2915,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual decimal? OriginalQty { get; set; }
         public virtual int? SupplierOrderId { get; set; }
         public virtual int? SupplierOrderItemId { get; set; }
+        public virtual bool? IsPacked { get; set; }
     }
 
     /// <summary>

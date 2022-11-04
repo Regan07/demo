@@ -48,6 +48,7 @@ namespace Avalia.Urdal.DAL.AdminModels
         public virtual string Logo { get; set; }
         public virtual bool? AllowAllUserUnderOrganizationToLogin { get; set; }
         public virtual bool? NotUsingSharePoint { get; set; }
+        public virtual string Comments { get; set; }
     }
 
     /// <summary>

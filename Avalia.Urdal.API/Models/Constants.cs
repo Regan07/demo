@@ -101,12 +101,6 @@ namespace Avalia.Urdal.API.Models
         public static int INVOICE_COMPLETION_TYPE_REMINDER_SENT = 5;
         public static int INVOICE_COMPLETION_TYPE_SAVE_AND_EXPORT_TO_VISMA = 6;
 
-        public const int CUSTOMER_ORDER_STATE_TO_BE_ASSIGNED = 1;
-        public const int CUSTOMER_ORDER_STATE_ONGOING = 2;
-        public const int CUSTOMER_ORDER_STATE_COMPLETED = 3;
-        public const int CUSTOMER_ORDER_STATE_CONTROLLED = 4;
-        public const int CUSTOMER_ORDER_STATE_INVOICED = 5;
-
         public static int CHECKLIST_STATUS_NOT_COMPLETED = 1;
         public static int CHECKLIST_STATUS_COMPLETED = 2;
 
@@ -138,6 +132,10 @@ namespace Avalia.Urdal.API.Models
         public static int CUSTOMER_ORDER_STATUS_COMPLETED = 3;
         public static int CUSTOMER_ORDER_STATUS_CONTROLLED = 4;
         public static int CUSTOMER_ORDER_STATUS_INVOICED = 5;
+        public static int CUSTOMER_ORDER_STATUS_ON_SERVICE = 6;
+        public static int CUSTOMER_ORDER_STATUS_PAUSED = 7;
+
+        public static List<string> DEFAULT_STATUS_TRANSLATION_KEYS = new List<string>() { "toBeAssigned", "onGoing", "completed", "controlled", "invoiced", "onService", "paused" };
 
         public static string TENANT_LOGOS_PATH = "system_logos";
 
@@ -158,6 +156,7 @@ namespace Avalia.Urdal.API.Models
 
 
         public const string ATTACHMENT_SUPPLIER = "SUPPLIER";
+        public const string ATTACHMENT_SALE = "SALE";
         public const string ATTACHMENT_SHAREPOINT = "_SHAREPOINT";
 
         /*************** Warehouse part ***************/

@@ -24,5 +24,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         void CalculateTotalStockOfProduct(List<OrderOverview> orders);
         void HandleOrderMaterialDeletionAndAdjustStocks(List<OrderOverview> orderMaterials);
         void AddProductsToOrderFromEquipment(int equipmentId, int orderId, List<Product> allProducts, int userId, bool isFromEquipmentRental = false);
+
+        Task<PackingList> SavePackingList(int orderId, List<PackingListSaveModel> models);
     }
 }

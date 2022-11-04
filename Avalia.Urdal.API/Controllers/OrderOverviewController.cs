@@ -18,6 +18,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
+using Avalia.Urdal.DAL.ViewModels;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -260,6 +261,7 @@ namespace Avalia.Urdal.API.Controllers
             }
             return true;
         }
+
 
         [HttpDelete("{id}")]
         public async Task<ActionResult<bool>> Delete(int id)

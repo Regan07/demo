@@ -139,6 +139,7 @@ namespace Avalia.Urdal.API.Services
                 var orderOverviews = await _orderOverviewRepository.GetMultiple(x => orderIds.Contains(x.Order_Id) && x.Is_Excluded != true && x.Is_Excluded_From_Invoice != true);
                 var invoices = await _invoiceRepository.GetMultiple(x => orderIds.Contains(x.Order_Id));
                 IEnumerable<TripletexSupplierInvoice> supplierInvoices = null;
+                double supplierInvoicesERPCalculatedSum = 0;
                 if(model.ProjectId != 0)
                 {
                     supplierInvoices = await _tripletexSupplierInvoicesRepository.GetMultiple(x => x.ProjectId != null && x.ProjectId == model.ProjectId);
@@ -146,6 +147,11 @@ namespace Avalia.Urdal.API.Services
                 else if(model.OrderId != 0)
                 {
                     supplierInvoices = await _tripletexSupplierInvoicesRepository.GetMultiple(x => x.OrderId != null && x.OrderId == model.OrderId);
+                }
+
+                if(supplierInvoices != null && supplierInvoices.Count() > 0)
+                {
+                    supplierInvoicesERPCalculatedSum = supplierInvoices.Where(x => x.AmountExVatFromERP != null).Sum(x => (double)x.AmountExVatFromERP);
                 }
                 
                 if (orderOverviews.Count() > 0)
@@ -232,6 +238,16 @@ namespace Avalia.Urdal.API.Services
                     Value = Math.Round(costPrice, 2),
                     Order = 2
                 });
+                //actual cost (calculated from ERP + hours cost)
+                var actualCostFromERPCalculatedSum = (decimal)supplierInvoicesERPCalculatedSum + (decimal)hoursCost;
+                actualCostFromERPCalculatedSum = actualCostFromERPCalculatedSum + (decimal)totalBalanceCost;
+                result.Sales_Report.Add(new DashboardChartResult()
+                {
+                    Name = "actualCostFromERPCalculatedSum",
+                    Value = Math.Round(actualCostFromERPCalculatedSum, 2),
+                    Order = 2
+                });
+
                 //actual cost (only from supplier inv and hours)
                 var actualCostFromSupplierInvoiceAndHours = sumOfSupplierInvoices + (decimal)hoursCost;
                 actualCostFromSupplierInvoiceAndHours = actualCostFromSupplierInvoiceAndHours + (decimal)totalBalanceCost;

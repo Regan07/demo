@@ -26,6 +26,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IDBRepository<SharePointSetting>, DBRepository<SharePointSetting>>();
             services.AddScoped<IPDOData<SharePointSetting>, PDOData<SharePointSetting>>();
 
+            services.AddScoped<IDBRepository<WarehouseOrderTracking>, DBRepository<WarehouseOrderTracking>>();
+            services.AddScoped<IPDOData<WarehouseOrderTracking>, PDOData<WarehouseOrderTracking>>();
+
             services.AddScoped<IDBRepository<TwentyFourSevenConfiguration>, DBRepository<TwentyFourSevenConfiguration>>();
             services.AddScoped<IPDOData<TwentyFourSevenConfiguration>, PDOData<TwentyFourSevenConfiguration>>();
 
@@ -381,6 +384,12 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<IDBRepository<VismaConfiguration>, DBRepository<VismaConfiguration>>();
             services.AddScoped<IPDOData<VismaConfiguration>, PDOData<VismaConfiguration>>();
+
+            services.AddScoped<IDBRepository<PackingList>, DBRepository<PackingList>>();
+            services.AddScoped<IPDOData<PackingList>, PDOData<PackingList>>();
+
+            services.AddScoped<IDBRepository<PackingListItem>, DBRepository<PackingListItem>>();
+            services.AddScoped<IPDOData<PackingListItem>, PDOData<PackingListItem>>();
 
             #region warehouse_related
 
