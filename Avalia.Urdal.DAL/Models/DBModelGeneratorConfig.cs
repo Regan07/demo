@@ -483,7 +483,6 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Color { get; set; }
         public virtual double? Cost_Per_Hour { get; set; }
         public virtual string AzureSharePath { get; set; }
-        public virtual bool? IsFavourite { get; set; }
     }
 
     /// <summary>
@@ -1369,6 +1368,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string AzureSharePath { get; set; }
         public virtual string Fiken_Id { get; set; }
         public virtual long? TwentyFour7Id { get; set; }
+        public virtual bool? IsFavourite { get; set; }
     }
 
     /// <summary>
