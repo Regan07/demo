@@ -1203,8 +1203,9 @@ namespace Avalia.Urdal.API.Controllers
                 if (request.order_ids != null && request.order_ids.Count > 0)
                 {
                     var allOrders = await _dBRepository.GetMultiple(x => request.order_ids.Contains(x.Id));
-                    foreach (var item in allOrders)
+                    foreach (var currentOrder in allOrders)
                     {
+                        var item = CommonHelper.Clone(currentOrder);
                         if (request.copy_as_sub_order == false)
                         {
                             item.Main_Order_Id = null;
@@ -1231,7 +1232,7 @@ namespace Avalia.Urdal.API.Controllers
                             if (newOrderResponse != null && newOrderResponse.Value != null)
                             {
                                 var newOrder = newOrderResponse.Value;
-                                await _orderOverviewServices.CopyOrderOverviewsToNewOrder(item, newOrder);
+                                await _orderOverviewServices.CopyOrderOverviewsToNewOrder(currentOrder, newOrder);
                             }
                         }
                         
