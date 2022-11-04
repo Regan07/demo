@@ -10,6 +10,7 @@ using System.Net.Http.Headers;
 using System.Threading.Tasks;
 using Newtonsoft.Json;
 using System.Net.Http;
+using Avalia.Urdal.DAL.Models;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -115,6 +116,93 @@ namespace Avalia.Urdal.API.Services
                 }
             }
             return listsResult;
+        }
+
+        public async Task<List<SharePointItem>> GetFolderItems(string id, string accessToken, SharePointSetting sharePointSetting)
+        {
+            var authProvider = new DelegateAuthenticationProvider(
+            (requestMessage) =>
+            {
+                requestMessage.Headers.Authorization = new AuthenticationHeaderValue("bearer", accessToken);
+                return Task.FromResult(0);
+            });
+            var _graphClient = new GraphServiceClient(authProvider);
+            List<SharePointItem> sharePointItems = new List<SharePointItem>();
+            if (string.IsNullOrEmpty(id) || id == "null")
+            {
+                return sharePointItems;
+            }
+            List<string> properties = new List<string>();
+            
+
+            var queryOptions = new List<QueryOption>()
+            {
+                new QueryOption("expand", "listItem")
+            };
+
+            var items = await _graphClient.Sites[sharePointSetting.SiteId].Lists[sharePointSetting.List_Name].Drive.Items[id].Children.Request(queryOptions).GetAsync();
+            if (items != null)
+            {
+                foreach (var item in items)
+                {
+                    SharePointItem sharePointItem = new SharePointItem();
+                    sharePointItem.Id = item.Id;
+                    sharePointItem.Name = item.Name;
+                    sharePointItem.WebUrl = item.WebUrl;
+
+                    if (item.Folder != null)
+                    {
+                        sharePointItem.Is_Document = false;
+
+                    }
+                    else if (item.File != null)
+                    {
+                        sharePointItem.Is_Document = true;
+                        sharePointItem.Mimetype = item.File.MimeType;
+
+                        if (item.AdditionalData != null && item.AdditionalData.ContainsKey("@microsoft.graph.downloadUrl"))
+                        {
+                            sharePointItem.DownloadUrl = item.AdditionalData["@microsoft.graph.downloadUrl"].ToString();
+                        }
+                    }
+
+                    if (item.ListItem != null && item.ListItem.Fields != null && item.ListItem.Fields.AdditionalData != null)
+                    {
+                        sharePointItem.Properties = new List<SharePointProperty>();
+                        foreach (var property in properties)
+                        {
+                            SharePointProperty sharePointProperty = new SharePointProperty();
+                            sharePointProperty.Name = property;
+                            if (item.ListItem.Fields.AdditionalData.ContainsKey(property))
+                            {
+                                sharePointProperty.Value = item.ListItem.Fields.AdditionalData[property];
+                            }
+                            sharePointItem.Properties.Add(sharePointProperty);
+                        }
+                    }
+                    sharePointItems.Add(sharePointItem);
+                }
+            }
+            return sharePointItems;
+        }
+
+        public async Task<List<SharePointField>> GetSelectedFields(string accessToken, SharePointSetting sharePointSetting)
+        {
+            var authProvider = new DelegateAuthenticationProvider(
+            (requestMessage) =>
+            {
+                requestMessage.Headers.Authorization = new AuthenticationHeaderValue("bearer", accessToken);
+                return Task.FromResult(0);
+            });
+            var _graphClient = new GraphServiceClient(authProvider);
+            List<SharePointField> fields = new List<SharePointField>();
+            var allFields = await GetAllFields(accessToken, sharePointSetting.SiteId, sharePointSetting.List_Name);
+            if (sharePointSetting != null && !string.IsNullOrEmpty(sharePointSetting.Properties))
+            {
+                List<string> properties = JsonConvert.DeserializeObject<List<string>>(sharePointSetting.Properties);
+                fields = allFields.Where(x => properties.Contains(x.Name)).ToList();
+            }
+            return fields;
         }
 
         public async Task<List<SharePointFolder>> GetRootFolders(string accessToken, string _siteId, string _listId)
