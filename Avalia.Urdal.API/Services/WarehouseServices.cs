@@ -79,6 +79,44 @@ namespace Avalia.Urdal.API.Services
             return await SaveImportedLocations(locations);
         }
 
+        public async Task<string> ExportWarehouseOrderXLSXReport(WarehouseOrder order)
+        {
+            string tempDir = CommonHelper.GetTempFolderPath();
+            string filePath = tempDir + $"Order_{order.Number}_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
+            FileInfo file = new FileInfo(filePath);
+
+            using (ExcelPackage package = new ExcelPackage(file))
+            {
+                // add a new worksheet to the empty workbook
+                ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("WarehouseLocations");
+                int row = 0;
+                //Headers
+                row++;
+                worksheet.Cells[$"A{row}"].Value = "Id";
+                worksheet.Cells[$"A{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"B{row}"].Value = "Location Name";
+                worksheet.Cells[$"B{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"C{row}"].Value = "Warehouse Name";
+                worksheet.Cells[$"C{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"D{row}"].Value = "Is active";
+                worksheet.Cells[$"D{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"E{row}"].Value = "Is default";
+                worksheet.Cells[$"E{row}"].Style.Font.Bold = true;
+                /*for (int i = 0; i < locations.Count; i++)
+                {
+                    row++;
+                    var getWarehouseName = getWarehouse.ToList().Find(x => x.Id == locations[i].WarehouseId);
+                    worksheet.Cells[$"A{row}"].Value = locations[i].Id;
+                    worksheet.Cells[$"B{row}"].Value = locations[i].Name;
+                    worksheet.Cells[$"C{row}"].Value = getWarehouseName != null ? getWarehouseName.Name : string.Empty;
+                    worksheet.Cells[$"D{row}"].Value = locations[i].IsActive ? 1 : 0;
+                    worksheet.Cells[$"E{row}"].Value = locations[i].IsDefault ? 1 : 0;
+                }*/
+                package.Save(); //Save the workbook.
+            }
+            return filePath;
+        }
+
         private async Task<bool> SaveImportedLocations(List<WarehouseLocation> locations)
         {
             if (locations != null && locations.Count > 0)

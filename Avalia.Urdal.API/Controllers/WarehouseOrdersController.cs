@@ -19,6 +19,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using System.IO;
 using Microsoft.AspNetCore.Authorization;
 using System.Net.Http.Headers;
+using Shark.PdfConvert;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -600,6 +601,47 @@ namespace Avalia.Urdal.API.Controllers
             {
                 return NotFound();
             }
+        }
+
+        [HttpPost]
+        [Route("generate_report")]
+        public async Task<ActionResult<string>> CreateReport(
+            WarehouseOrderReportRequestModel requestModel)
+        {
+            var orderObj = await _commonManipulations.GetSingle(x => x.Id == requestModel.Id);
+            if (orderObj == null)
+            {
+                throw new Exception("Order not found !");
+            }
+
+            if (requestModel.FileType == "pdf")
+            {
+                return Path.GetFileName(GeneratePdfReport(requestModel.PdfContent.Content, orderObj.Number));
+            }
+            if (requestModel.FileType == "excel")
+            {
+                var tempPath = await _warehouseServices.ExportWarehouseOrderXLSXReport(orderObj);
+                return Path.GetFileName(tempPath);
+
+            }
+            return null;
+        }
+
+        private string GeneratePdfReport(string content, string orderNumber)
+        {
+            string tempDir = CommonHelper.GetTempFolderPath();
+            string filePath = tempDir + $"Order_{orderNumber}_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm") + ".pdf";
+
+            string htmlContent = CommonHelper.Base64Decode(content);
+            PdfConvert.Convert(new PdfConversionSettings
+            {
+                Title = $"{_configuration["SystemName"]} Rapport",
+                Content = htmlContent,
+                OutputPath = filePath,
+                PdfToolPath = _configuration["WkHtmlExePath"]
+            });
+
+            return filePath;
         }
 
         [HttpGet]
