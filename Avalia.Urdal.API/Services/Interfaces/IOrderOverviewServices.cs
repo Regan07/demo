@@ -26,5 +26,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         void AddProductsToOrderFromEquipment(int equipmentId, int orderId, List<Product> allProducts, int userId, bool isFromEquipmentRental = false);
 
         Task<PackingList> SavePackingList(int orderId, List<PackingListSaveModel> models);
+
+        Task<bool> CopyOrderOverviewsToNewOrder(Order parentOrder, Order newOrder);
     }
 }

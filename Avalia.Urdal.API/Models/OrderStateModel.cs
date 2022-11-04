@@ -14,5 +14,6 @@ namespace Avalia.Urdal.API.Models
     {
         public List<int> order_ids { get; set; }
         public bool copy_as_sub_order { get; set; }
+        public bool CopyOrderLines { get; set; }
     }
 }

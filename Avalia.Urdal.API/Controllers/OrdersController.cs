@@ -1225,7 +1225,16 @@ namespace Avalia.Urdal.API.Controllers
                         item.EndAt = null;
                         item.Id = 0;
 
-                        await Post(item, 0, 0, null, false);
+                        var newOrderResponse = await Post(item, 0, 0, null, false);
+                        if(request.CopyOrderLines)
+                        {
+                            if (newOrderResponse != null && newOrderResponse.Value != null)
+                            {
+                                var newOrder = newOrderResponse.Value;
+                                await _orderOverviewServices.CopyOrderOverviewsToNewOrder(item, newOrder);
+                            }
+                        }
+                        
                     }
                     return new ResultBase { status = true, errorCode = (int)HttpStatusCode.OK };
                 }

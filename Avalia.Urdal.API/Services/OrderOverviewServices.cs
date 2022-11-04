@@ -1586,6 +1586,36 @@ namespace Avalia.Urdal.API.Services
 
         #endregion  
 
+
+        public async Task<bool> CopyOrderOverviewsToNewOrder(Order parentOrder, Order newOrder)
+        {
+            var orderOverviews = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == parentOrder.Id);
+            if(orderOverviews != null && orderOverviews.Count() > 0)
+            {
+                foreach (var orderLine in orderOverviews)
+                {
+                    var newOrderLine = CommonHelper.Clone(orderLine);
+                    newOrderLine.Id = 0;
+                    newOrderLine.Order_Id = newOrder.Id;
+                    newOrderLine.Created_By = _authServices.GetUserId();
+                    newOrderLine.Created_On = DateTime.Now;
+                    newOrderLine.Modified_By = newOrderLine.Created_By;
+                    newOrderLine.Modified_On = DateTime.Now;
+                    newOrderLine.Invoice_Id = null;
+                    newOrderLine.Invoice_Item_Id = null;
+                    newOrderLine.IsPacked = null;
+                    newOrderLine.SupplierOrderId = null;
+                    newOrderLine.SupplierOrderItemId = null;
+                    newOrderLine.Supplier_InvoiceId = null;
+                    newOrderLine.Supplier_InvoiceNumber = null;
+                    newOrderLine.Tripletex_Id = null;
+                    newOrderLine.Tripletex_Url = null;
+                    await _orderOverviewRepository.Add(newOrderLine);
+                }
+            }
+            return true;
+        }
+
         #region Warehouse
 
         public async void CalculateTotalStockOfProduct(List<OrderOverview> orders)
