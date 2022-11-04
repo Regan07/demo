@@ -316,7 +316,7 @@ namespace Avalia.Urdal.API.Services
 
             if (_enabledIntegrations.Contains(Integrations.TWENTY_FOUR_SEVEN))
             {
-               _twentyFourSevenServices.DeleteCustomer(new List<Customer>() { customer });
+               await _twentyFourSevenServices.DeleteCustomer(new List<Customer>() { customer });
             }
 
             return customer;
@@ -347,7 +347,7 @@ namespace Avalia.Urdal.API.Services
 
             if (_enabledIntegrations.Contains(Integrations.TWENTY_FOUR_SEVEN))
             {
-               _twentyFourSevenServices.DeleteCustomer(customers);
+               await _twentyFourSevenServices.DeleteCustomer(customers);
             }
             return customers;
         }
