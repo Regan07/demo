@@ -17,6 +17,8 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
+using Avalia.Urdal.DAL.ViewModels;
+using Dapper;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -63,6 +65,52 @@ namespace Avalia.Urdal.API.Controllers
             {
                 return NotFound();
             }
+        }
+
+
+        [HttpPost]
+        [Route("paginate_filter")]
+        public async Task<ActionResult<PaginationResponse<ExpertisePaginationModel>>> PaginateAndFilter(
+         [FromServices] IDBProcedureRepository dBProcedureRepository,
+         ExpertisePaginationRequest paginationRequest)
+        {
+            string searchTerm = string.Empty;
+            int sortOrder = 0;//0 - ASC , 1 - DESC
+            if (paginationRequest.descending)
+            {
+                sortOrder = 1;
+            }
+
+            int start = paginationRequest.page;
+            int length = paginationRequest.rowsPerPage;
+
+            if (!string.IsNullOrEmpty(paginationRequest.search))
+            {
+                searchTerm = paginationRequest.search;
+            }
+
+            PaginationResponse<ExpertisePaginationModel> expertisePaginationResult = new PaginationResponse<ExpertisePaginationModel>();
+
+            if (length <= 0) length = Int32.MaxValue;
+            if (length == 0) length = 1;//for safety
+
+            int offset = (start * length) - length;
+            if (offset < 0) offset = 0;
+            DynamicParameters parameters = new DynamicParameters();
+
+            parameters.Add("@offset", offset);
+            parameters.Add("@limit", length);
+            parameters.Add("@search", searchTerm);
+
+            parameters.Add("@sortcolumn", paginationRequest.sortBy);
+            parameters.Add("@order", sortOrder);
+
+            // parameters.Add("@contacttype", paginationRequest.ContactType);
+            // parameters.Add("@status", paginationRequest.Status);
+
+            expertisePaginationResult.items = await dBProcedureRepository.PaginateExpertise(parameters);
+            expertisePaginationResult.total = expertisePaginationResult.items != null && expertisePaginationResult.items.Count() > 0 ? (int)expertisePaginationResult.items.FirstOrDefault().Total : 0;
+            return expertisePaginationResult;
         }
 
         [HttpPost]
