@@ -124,6 +124,7 @@ namespace Avalia.Urdal.API.Controllers
                         orderOverViewClone.Created_On = DateTime.Now;
                         orderOverViewClone.Modified_By = userId;
                         orderOverViewClone.Modified_On = DateTime.Now;
+                        orderOverViewClone.IsPacked = null;
 
                         newOrderOverViews.Add(orderOverViewClone);
 
