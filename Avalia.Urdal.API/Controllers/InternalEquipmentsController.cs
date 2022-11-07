@@ -138,10 +138,15 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         public async Task<ActionResult<InternalEquipment>> Post(
             [FromServices] IModuleFolderServices sharePointFolderServices,
-            [FromServices]IDBRepository<CustomerBuilding> customerBuildingRepository,
-            [FromServices]IDBRepository<User> userRepository,
             InternalEquipment obj)
         {
+            var equipmentExistWithSameNum = await _dBRepository.GetSingle(x => x.Number == obj.Number);
+            if (equipmentExistWithSameNum != null)
+            {
+                throw new Exception("Same number exists in another internal equipment !");
+            }
+
+
             obj.UpdatedBy = _authServices.GetUserId();
             var newObj = await _dBRepository.Add(obj);
 
