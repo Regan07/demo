@@ -17,7 +17,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         void AdddOrUpdateFromHour(List<Hour> hours);
         void AddFromInvoiceItems(Invoice invoiceObj, List<InvoiceItem> invoiceItems);
         //void SetOrderIndex(List<OrderOverview> orderOverviews);
-        void  SetOrderIndexForNewRows(OrderOverview orderOverview);
+        Task SetOrderIndexForNewRows(OrderOverview orderOverview);
 
         Task<bool> ImportFromEHFXml(int orderId, string filePath, int userId);
        
@@ -26,5 +26,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         void AddProductsToOrderFromEquipment(int equipmentId, int orderId, List<Product> allProducts, int userId, bool isFromEquipmentRental = false);
 
         Task<PackingList> SavePackingList(int orderId, List<PackingListSaveModel> models);
+
+        Task<bool> CopyOrderOverviewsToNewOrder(Order parentOrder, Order newOrder);
     }
 }

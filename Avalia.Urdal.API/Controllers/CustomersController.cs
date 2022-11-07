@@ -440,27 +440,29 @@ namespace Avalia.Urdal.API.Controllers
 
             var enabledIntegrations = await _syncForIntegrations.GetEnabledIntegrations();
             if (enabledIntegrations.Contains(Integrations.UNIMICRO))
-            {//if the uni integration is enabled the number can start from 100000
-                numStarts = 100000;
+            {//if the uni integration is enabled the number will be updated after the uni integration done
+                return 0;
             }
+            else
+            {
+                int maxNumber = 0;
+                var allRecords = await _dBRepository.GetAll();
+                if (allRecords != null && allRecords.Count() > 0)
+                {
+                    var lastRecord = allRecords.OrderByDescending(x => x.Custom_Number).FirstOrDefault();
+                    maxNumber = lastRecord.Custom_Number ?? 0;
+                }
+                if (maxNumber < numStarts)
+                {
+                    maxNumber = numStarts;
+                }
+                if (maxNumber >= numStarts)
+                {
+                    maxNumber = maxNumber + 1;
+                }
 
-            int maxNumber = 0;
-            var allRecords = await _dBRepository.GetAll();
-            if (allRecords != null && allRecords.Count() > 0)
-            {
-                var lastRecord = allRecords.OrderByDescending(x => x.Custom_Number).FirstOrDefault();
-                maxNumber = lastRecord.Custom_Number ?? 0;
+                return maxNumber;
             }
-            if (maxNumber < numStarts)
-            {
-                maxNumber = numStarts;
-            }
-            if (maxNumber >= numStarts)
-            {
-                maxNumber = maxNumber + 1;
-            }
-
-            return maxNumber;
         }
 
     }

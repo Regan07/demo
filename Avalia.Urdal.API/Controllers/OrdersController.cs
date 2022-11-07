@@ -1203,8 +1203,9 @@ namespace Avalia.Urdal.API.Controllers
                 if (request.order_ids != null && request.order_ids.Count > 0)
                 {
                     var allOrders = await _dBRepository.GetMultiple(x => request.order_ids.Contains(x.Id));
-                    foreach (var item in allOrders)
+                    foreach (var currentOrder in allOrders)
                     {
+                        var item = CommonHelper.Clone(currentOrder);
                         if (request.copy_as_sub_order == false)
                         {
                             item.Main_Order_Id = null;
@@ -1225,7 +1226,16 @@ namespace Avalia.Urdal.API.Controllers
                         item.EndAt = null;
                         item.Id = 0;
 
-                        await Post(item, 0, 0, null, false);
+                        var newOrderResponse = await Post(item, 0, 0, null, false);
+                        if(request.CopyOrderLines)
+                        {
+                            if (newOrderResponse != null && newOrderResponse.Value != null)
+                            {
+                                var newOrder = newOrderResponse.Value;
+                                await _orderOverviewServices.CopyOrderOverviewsToNewOrder(currentOrder, newOrder);
+                            }
+                        }
+                        
                     }
                     return new ResultBase { status = true, errorCode = (int)HttpStatusCode.OK };
                 }
@@ -2088,7 +2098,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<CCSheet> ccsheetRepository,
             [FromServices] IDBRepository<Order> orderRepository)
         {
-            var getSupplierCount = warehouseOrder.GetMultiple(x => x.Type == Constants.ORDER_TYPE_SUPPLIER && (x.Status != Constants.ORDER_STATE_DRAFT && x.Status != Constants.ORDER_STATE_ORDERED && x.Status != Constants.ORDER_STATE_RECEIVED)).Result.Count();
+            var getSupplierCount = warehouseOrder.GetMultiple(x => x.Type == Constants.ORDER_TYPE_SUPPLIER && (x.Status != Constants.ORDER_STATE_DRAFT && x.Status != Constants.ORDER_STATE_RECEIVED)).Result.Count();
             var getTransferCount = warehouseOrder.GetMultiple(x => x.Type == Constants.ORDER_TYPE_TRANSFER && (x.Status != Constants.ORDER_STATE_DRAFT && x.Status != Constants.ORDER_STATE_REQUEST  && x.Status != Constants.ORDER_STATE_RECEIVED)).Result.Count();
             var getAdjustmentCount = warehouseOrder.GetMultiple(x => x.Type == Constants.ORDER_TYPE_ADJUSTMENT && (x.Status != Constants.ORDER_STATE_RECEIVED)).Result.Count();
             var getOrderCount = orderRepository.GetAll().Result.Count(); // orderRepository.GetMultiple(x => x.State == Constants.CUSTOMER_ORDER_STATUS_FOR_PRODUCTION && (x.StoreSales == null || (x.StoreSales != null && (bool)!x.StoreSales))).Count();
