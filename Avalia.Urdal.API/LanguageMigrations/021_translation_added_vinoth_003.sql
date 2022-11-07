@@ -39,3 +39,14 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'setti
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'settings', N'updateCategory', N'Update category', N'Update category')
 END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'confirmRisk')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'common', N'confirmRisk', N'Do you want add new risk', N'Do you want add new risk')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'confirmDanger')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'common', N'confirmDanger', N'Do you want add new danger', N'Do you want add new danger')
+END;

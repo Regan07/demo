@@ -10,6 +10,8 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using ProcessDrive.Libs.PDOData.Models;
+using ProcessDrive.Libs.PDOData;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -53,6 +55,16 @@ namespace Avalia.Urdal.API.Controllers
             var newObj = await _commonManipulations.Add(obj);
             await UpdateDefaultListItem(newObj);
             return newObj;
+        }
+        
+        [HttpPost]
+        [Route("query")]
+        public async Task<ActionResult<dynamic>> Query(
+            [FromServices] ITenantProvider tenantProvider,
+            [FromServices] IPDOData<ChemicalListCategory> pDOData, PDOQuery query)//, Query query
+        {
+            var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), query));
+            return result;
         }
 
         [HttpPut("{id}")]
