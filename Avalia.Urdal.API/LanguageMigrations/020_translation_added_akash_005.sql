@@ -12,3 +12,13 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'commo
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'common', N'isFavourite', N'Is favourite', N'Is favourite')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'hse' AND [Key] = 'expiresFrom')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'hse', N'expiresFrom', N'Expires from', N'Utløper fra')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'hse' AND [Key] = 'expiresTo')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'hse', N'expiresTo', N'Expires to', N'Utløper til')
+END;

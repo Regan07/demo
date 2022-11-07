@@ -4,7 +4,11 @@
     @limit int,
     @search varchar(255),
     @sortcolumn varchar(50),
-    @order int
+    @order int,
+	@expiresTo varchar(50),
+	@expiresFrom varchar(50),
+	@userId int,
+	@typeId int
 AS
 BEGIN
 	-- SET NOCOUNT ON added to prevent extra result sets from
@@ -31,6 +35,10 @@ BEGIN
 	From Expertise
 	LEFT JOIN [USER] ON [USER].Id = Expertise.UserId
 	LEFT JOIN ExpertiseType AS ET ON ET.Id = Expertise.ExpertiseType
+	WHERE (@userId = 0 OR @userId = Expertise.UserId) -- user filter
+	AND (@typeId = 0 OR @typeId = Expertise.ExpertiseType) -- type filter
+	AND ((@expiresFrom = '1950-01-01 00:00:00' AND  @expiresTo = '9999-01-01 00:00:00') OR 
+		(Expires >= CONVERT(DATETIME, @expiresFrom, 102) AND Expires <= CONVERT(DATETIME, @expiresTo, 102)))
 	)
 	Select
 	Id,
@@ -48,7 +56,7 @@ BEGIN
 	count(Id) over() as Total
 	FROM Records
 	WHERE
-    (
+	(
 		Description LIKE '%'+@search+'%'
 		OR Title LIKE '%'+@search+'%'
 		OR Type_Name LIKE '%'+@search+'%'

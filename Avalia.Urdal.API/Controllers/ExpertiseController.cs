@@ -105,8 +105,11 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@sortcolumn", paginationRequest.sortBy);
             parameters.Add("@order", sortOrder);
 
-            // parameters.Add("@contacttype", paginationRequest.ContactType);
-            // parameters.Add("@status", paginationRequest.Status);
+            parameters.Add("@expiresFrom", paginationRequest.ExpiresFrom != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.ExpiresFrom) : "1950-01-01 00:00:00");//take last 20 years if date is null
+            parameters.Add("@expiresTo", paginationRequest.ExpiresTo != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.ExpiresTo) : "9999-01-01 00:00:00");//"9999-01-01 00:00:00"
+
+            parameters.Add("@userId", paginationRequest.UserId ?? 0);
+            parameters.Add("@typeId", paginationRequest.TypeId ?? 0);
 
             expertisePaginationResult.items = await dBProcedureRepository.PaginateExpertise(parameters);
             expertisePaginationResult.total = expertisePaginationResult.items != null && expertisePaginationResult.items.Count() > 0 ? (int)expertisePaginationResult.items.FirstOrDefault().Total : 0;
