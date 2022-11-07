@@ -554,6 +554,8 @@ namespace Avalia.Urdal.API.Controllers
                 orderItemsModel.ReceivedQty = item.ReceivedQty;
                 orderItemsModel.ProductNumber = item.ProductNumber;
                 orderItemsModel.ProductText = item.ProductText;
+                orderItemsModel.CostPriceNOK = item.CostPriceNOK;
+                orderItemsModel.CostPrice = item.CostPrice;
                 orderItemsModel.Discount = item.Discount;
                 orderItemsModel.Discounted = item.Discounted;
                 var adjustOrder = await _adjustOrderManipulations.GetSingle(x => x.OrderItemId == item.Id);
@@ -573,6 +575,7 @@ namespace Avalia.Urdal.API.Controllers
                     orderItemsModel.ProductName = product.Name;
                     orderItemsModel.Available = product.Available;
                     orderItemsModel.MinStock = product.MinStock;
+                    orderItemsModel.SalesPrice = product.SalesPrice;
                     var unitValue = units.Where(x => x.Id == item.UnitId).FirstOrDefault();
                     if (unitValue != null)
                     {
