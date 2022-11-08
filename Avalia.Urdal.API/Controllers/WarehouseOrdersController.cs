@@ -714,11 +714,11 @@ namespace Avalia.Urdal.API.Controllers
                 body = share.Body;
             }
 
-            //var fromUser = _authServices.GetUserEmail();
-            //if (string.IsNullOrEmpty(fromUser))
-            //{
-            var fromUser = _smtpConfiguration.From;
-            //}
+            var fromUser = share.FromMailAddress;
+            if (string.IsNullOrEmpty(fromUser))
+            {
+                fromUser = _smtpConfiguration.From;
+            }
 
             MailSender.SendMail(_smtpConfiguration, fromUser, share.To, share.Cc, share.Bcc, share.Subject, body, attachments);
             await addWarehouseOrderTrackingActivity(order_id, "Sent", share.To);
