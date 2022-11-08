@@ -45,5 +45,12 @@ namespace Avalia.Urdal.DTO
         public string FacilityAddress_Address { get; set; }
         public string FacilityAddress_Zip { get; set; }
         public string FacilityAddress_City { get; set; }
+
+        public int? FacilityBuildingAddress { get; set; }
+        public string FacilityBuildingAddress_Address { get; set; }
+        public string FacilityBuildingAddress_Address2 { get; set; }
+        public string FacilityBuildingAddress_City { get; set; }
+        public string FacilityBuildingAddress_Country { get; set; }
+        public string FacilityBuildingAddress_Postcode { get; set; }
     }
 }

@@ -1153,6 +1153,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? SupplierContactId { get; set; }
         public virtual string Labeled { get; set; }
         public virtual int FacilityAddress { get; set; }
+        public virtual int? FacilityBuildingAddress { get; set; }
     }
 
     /// <summary>
