@@ -1129,6 +1129,17 @@ namespace Avalia.Urdal.API.Services
                                             orderOverViewWithLocation.Qty = orderOverViewWithLocation.Qty + (decimal)receivedOrder.ReceivedQty;
                                             orderOverViewWithLocation = _orderOverviewServices.DoAllSummingForOrderOverview(orderOverViewWithLocation);
                                             await _orderMaterialManipulations.Update(orderOverViewWithLocation);
+
+                                            //check for any extra row if all qties are received
+                                            var totalQties = (decimal) (item.Qty * (item.UnitQty ?? 0));
+                                            if(totalQties == orderOverViewWithLocation.Qty)
+                                            {
+                                                var orderOverviewObjs = allOrderOverviews.Where(x => x.SupplierOrderItemIdRef == item.Id && (x.LocationId == null || x.LocationId == 0));
+                                                foreach (var orderOverviewObj in orderOverviewObjs)
+                                                {
+                                                    await _orderMaterialManipulations.Delete(orderOverviewObj);
+                                                }
+                                            }
                                         }
                                         else
                                         {
