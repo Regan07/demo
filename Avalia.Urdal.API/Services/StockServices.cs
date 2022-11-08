@@ -44,6 +44,7 @@ namespace Avalia.Urdal.API.Services
         private readonly ISmtpConfiguration _smtpConfiguration;
         private readonly IMapper _mapper;
         private readonly ILoggerManager _logger;
+        private readonly IAuthServices _authServices;
 
         public StockServices(IDBRepository<WarehouseOrder> orderManipulations,
             IDBRepository<WarehouseOrderItem> orderItemsManipulations,
@@ -66,7 +67,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<ProductUnit> unitManipulations,
             ISmtpConfiguration smtpConfiguration,
             IMapper mapper,
-            ILoggerManager logger)
+            ILoggerManager logger,
+            IAuthServices authServices)
         {
             _unitMatrixManipulations = unitMatrixManipulations;
             _orderManipulations = orderManipulations;
@@ -90,6 +92,7 @@ namespace Avalia.Urdal.API.Services
             _smtpConfiguration = smtpConfiguration;
             _mapper = mapper;
             _logger = logger;
+            _authServices = authServices;
         }
 
         public async Task<List<StockWrapper>> GetStockIndex(StockListFilter filter, List<StockPaginationResult> procedureStocks)
@@ -919,23 +922,43 @@ namespace Avalia.Urdal.API.Services
 
         #region Private_Methods
 
-        private async Task updateProductsIntoSaleOrders(WarehouseOrder order, List<WarehouseOrderItem> orderItems)
+        private async Task updateProductsIntoSaleOrder(WarehouseOrder order, List<WarehouseOrderItem> orderItems)
         {
             if(order.Status == Constants.ORDER_STATE_ORDERED || order.Status == Constants.ORDER_STATE_READY)
             {
                 var allOrderOverviews = await _orderMaterialManipulations.GetAll();
+                var allProducts = await _productManipulations.GetAll();
                 foreach (var item in orderItems)
                 {
-                    if(item.SaleOrderlineId != null && item.SaleOrderlineId != 0)
+                    if(item.SaleOrderId != null && item.SaleOrderId != 0)
                     {
+                        if (item.SaleOrderlineId != null && item.SaleOrderlineId != 0)
+                        {
 
+                        }
+                        else
+                        {
+                            OrderProduct orderProduct = new OrderProduct();
+                            orderProduct.ProductId = item.ProductId;
+                            orderProduct.WarehouseId = order.WarehouseId;
+                            orderProduct.UserId = _authServices.GetUserId();
+                            orderProduct.DateUsed = DateTime.Now.Date;
+                            orderProduct.OrderId = (int)item.SaleOrderId;
+                            orderProduct.Supplier_Id = order.SupplierId;
+                            orderProduct.Qty = item.Qty;
+
+                            var productObj = allProducts.FirstOrDefault(x => x.Id == item.ProductId);
+                            if(productObj != null)
+                            {
+                                orderProduct.ProductId = productObj.Id;
+                                orderProduct.ProductNumber = productObj.Number;
+                                orderProduct.Product_Text = productObj.Name;
+                                //orderProduct.Cost = 
+                            }
+                            
+                        }
                     }
-                    else
-                    {
-                        OrderProduct orderProduct = new OrderProduct();
-                        orderProduct.ProductId = item.ProductId;
-                        //orderProduct.WarehouseId = item.
-                    }
+                    
                 }
             }
         }
