@@ -807,8 +807,9 @@ namespace Avalia.Urdal.API.Services
             var defaultType = await _orderTypesRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
 
             foreach (var order in orders)
-            {//TODO: This logic has been fixed on quick request, so we need to update this logic soon
-                if (order.Number>0)
+            {
+                //TODO: This logic has been fixed on quick request, so we need to update this logic soon
+                if (order.Number > 0)
                 {
                     var orderObjOnOrderNumber = allOrders.FirstOrDefault(x => x.Number == order.Number);
                     if (orderObjOnOrderNumber != null)
@@ -920,7 +921,9 @@ namespace Avalia.Urdal.API.Services
         {
             List<Order> orders = new List<Order>();
             FileInfo file = new FileInfo(filePath);
-          //  var _allCustomer=
+
+            // var rowsHavingWithoutNumber = new List<int>();
+
             using (ExcelPackage package = new ExcelPackage(file))
             {
 
