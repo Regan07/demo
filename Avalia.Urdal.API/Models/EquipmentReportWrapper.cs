@@ -54,6 +54,11 @@ namespace Avalia.Urdal.API.Models
         public DateTime? End { get; set; }
     }
 
+    public class EquipmentStatusReportFilter
+    {
+        public int OrderId { get; set; }
+    }
+
     public class EquipmentSerialNumberReportShareModel : EquipmentSerialReportFilter
     {
         public List<string> To { get; set; }
@@ -74,5 +79,23 @@ namespace Avalia.Urdal.API.Models
         public string CustomerName { get; set; }
         public string FabricateName { get; set; }
         public DateTime? Install_Date { get; set; }
+    }
+
+    public class EquipmentStatusReportResult
+    {
+        public int Id { get; set; }
+        public string SerialNumber { get; set; }
+        public int? Year { get; set; }
+        public int? FabricateId { get; set; }
+        public string FabricateName { get; set; }
+        public int? TypeId { get; set; }
+        public string TypeName { get; set; }
+        public int? CategoryId { get; set; }
+        public string CategoryName { get; set; }
+        public int? ModelId { get; set; }
+        public string ModelName { get; set; }
+        public string Location { get; set; }
+        public int? StatusId { get; set; }
+        public string StatusName { get; set; }
     }
 }
