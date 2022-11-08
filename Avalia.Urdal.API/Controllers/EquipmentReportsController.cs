@@ -129,11 +129,6 @@ namespace Avalia.Urdal.API.Controllers
             DynamicParameters parameters = new DynamicParameters();
             parameters.Add("@id", 0);
             var records = await dBProcedureRepository.GeEquipmentDetailView(parameters);
-            // will later change this logic to proc
-            if (ids != null && ids.ids != null && ids.ids.Count > 0)
-            {
-                records = records.Where(x => ids.ids.Contains(x.Id));
-            }
             string filePath = await _equipmentReportServices.GenerateEquipmentWithBarcodeExcel(records);
             return Path.GetFileName(filePath);
         }
