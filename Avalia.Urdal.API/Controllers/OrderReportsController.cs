@@ -279,7 +279,7 @@ namespace Avalia.Urdal.API.Controllers
                 OutputPath = pdfPath,
                 PdfToolPath = _configuration["WkHtmlExePath"],
                 PageFooterHtml = footerText,
-               // PageHeaderHtml = headerString
+                PageHeaderHtml = headerString
             });
 
             if (include_checklists)
