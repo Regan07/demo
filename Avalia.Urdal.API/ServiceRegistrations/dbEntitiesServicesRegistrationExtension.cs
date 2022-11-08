@@ -309,6 +309,15 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IDBRepository<EventCategory>, DBRepository<EventCategory>>();
             services.AddScoped<IPDOData<EventCategory>, PDOData<EventCategory>>();
 
+            services.AddScoped<IDBRepository<ChemicalListCategory>, DBRepository<ChemicalListCategory>>();
+            services.AddScoped<IPDOData<ChemicalListCategory>, PDOData<ChemicalListCategory>>();
+
+            services.AddScoped<IDBRepository<ChemicalListRisk>, DBRepository<ChemicalListRisk>>();
+            services.AddScoped<IPDOData<ChemicalListRisk>, PDOData<ChemicalListRisk>>();
+
+            services.AddScoped<IDBRepository<ChemicalListDanger>, DBRepository<ChemicalListDanger>>();
+            services.AddScoped<IPDOData<ChemicalListDanger>, PDOData<ChemicalListDanger>>();
+
             services.AddScoped<IDBRepository<EventLocation>, DBRepository<EventLocation>>();
             services.AddScoped<IPDOData<EventLocation>, PDOData<EventLocation>>();
 

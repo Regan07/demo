@@ -1617,6 +1617,53 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string SharePoint_Link { get; set; }
         public virtual string SharePoint_Id { get; set; }
         public virtual string AzureSharePath { get; set; }
+        public virtual string Risk_Ids { get; set; }
+        public virtual string Category_Ids { get; set; }
+        public virtual string Danger_Ids { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the ChemicalListCategory table.
+    /// </summary>
+    [Table("ChemicalListCategory", Schema = "dbo")]
+    public partial class ChemicalListCategory
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual bool? IsActive { get; set; }
+        public virtual bool? Is_Default { get; set; }
+    }
+
+
+
+    /// <summary>
+    /// A class which represents the ChemicalListDanger table.
+    /// </summary>
+    [Table("ChemicalListDanger", Schema = "dbo")]
+    public partial class ChemicalListDanger
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual bool? IsActive { get; set; }
+        public virtual bool? Is_Default { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the ChemicalListRisk table.
+    /// </summary>
+    [Table("ChemicalListRisk", Schema = "dbo")]
+    public partial class ChemicalListRisk
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual bool? IsActive { get; set; }
+        public virtual bool? Is_Default { get; set; }
     }
 
     /// <summary>
