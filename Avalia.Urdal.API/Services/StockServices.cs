@@ -919,6 +919,11 @@ namespace Avalia.Urdal.API.Services
 
         #region Private_Methods
 
+        private async Task updateProductsIntoSaleOrders(Warehouse Order, List<WarehouseOrderItem> orderItems)
+        {
+
+        }
+
         private async Task calculateTotalStockOfProduct(List<WarehouseOrderItemSaveModel> orderItems)
         {
             if (orderItems != null)
