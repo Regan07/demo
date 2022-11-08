@@ -14,6 +14,7 @@ using System.Threading.Tasks;
 using Avalia.Urdal.DAL.Interfaces;
 using Dapper;
 using System.Linq;
+using Avalia.Urdal.DAL.Models;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -105,10 +106,16 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("get_status_report")]
-        public async Task<IEnumerable<EquipmentStatusReportResult>> GetStatusReport(
+        public async Task<EquipmentStatusReportFinalResult> GetStatusReport(
+            [FromServices] IDBProcedureRepository dBProcedureRepository,
             EquipmentStatusReportFilter filter)
         {
-            return await _equipmentReportServices.GetStatusReport(filter);
+            var result = new EquipmentStatusReportFinalResult();
+            DynamicParameters parameters = new DynamicParameters();
+            parameters.Add("@id", filter.OrderId);
+            result.Order = await dBProcedureRepository.GetOrderDetailView(parameters);
+            result.Items = await _equipmentReportServices.GetStatusReport(filter);
+            return result;
         }
 
 
@@ -188,19 +195,66 @@ namespace Avalia.Urdal.API.Controllers
             return true;
         }
 
-        private string GeneratePdfReport(string content)
+        [HttpPost]
+        [Route("share_status_report")]
+        public async Task<ActionResult<bool>> ShareStatusReport(
+            [FromServices] ISmtpMailboxServices smtpMailboxServices,
+            EquipmentStatusReportShareModel shareReportModel)
+        {
+            List<AttachmentModel> attachments = new List<AttachmentModel>();
+            if (shareReportModel.FileSendType == 1)//pdf only
+            {
+                string pdfFile = GeneratePdfReport(shareReportModel.Content, true);
+                AttachmentModel attachment = new AttachmentModel();
+                attachment.OriginalFileName = Path.GetFileName(pdfFile);
+                attachment.PhysicalPath = pdfFile;
+                attachments.Add(attachment);
+            }
+            else if (shareReportModel.FileSendType == 2)//only xlsx
+            {
+                string xlsxFile = await _equipmentReportServices.CreateStatusExcelReport(shareReportModel);
+                AttachmentModel attachment = new AttachmentModel();
+                attachment.OriginalFileName = Path.GetFileName(xlsxFile);
+                attachment.PhysicalPath = xlsxFile;
+                attachments.Add(attachment);
+            }
+            else if (shareReportModel.FileSendType == 3)//both
+            {
+                string pdfFile = GeneratePdfReport(shareReportModel.Content);
+                AttachmentModel attachment = new AttachmentModel();
+                attachment.OriginalFileName = Path.GetFileName(pdfFile);
+                attachment.PhysicalPath = pdfFile;
+                attachments.Add(attachment);
+                string xlsxFile = await _equipmentReportServices.CreateStatusExcelReport(shareReportModel);
+                AttachmentModel attachment2 = new AttachmentModel();
+                attachment2.OriginalFileName = Path.GetFileName(xlsxFile);
+                attachment2.PhysicalPath = xlsxFile;
+                attachments.Add(attachment2);
+            }
+            var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
+            MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, $"{_configuration["SystemName"]} Timerrapport", string.Empty, attachments);
+            return true;
+        }
+
+        private string GeneratePdfReport(string content, bool isLandscape = false)
         {
             string tempDir = CommonHelper.GetTempFolderPath();
             string filePath = tempDir + "Rapport_Anlegg_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm") + ".pdf";
 
             string htmlContent = CommonHelper.Base64Decode(content);
-            PdfConvert.Convert(new PdfConversionSettings
+            var pdfSettings = new PdfConversionSettings
             {
                 Title = $"{_configuration["SystemName"]} Rapport",
                 Content = htmlContent,
                 OutputPath = filePath,
                 PdfToolPath = _configuration["WkHtmlExePath"]
-            });
+            };
+            if (isLandscape)
+            {
+                pdfSettings.Orientation = Shark.PdfConvert.PdfPageOrientation.Landscape;
+            }
+            PdfConvert.Convert(pdfSettings);
+
 
             return filePath;
         }

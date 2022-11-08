@@ -8,6 +8,7 @@ namespace Avalia.Urdal.DAL.ViewModels
     public class OrderDetailViewModel : Order
     {
         public string CustomerName { get; set; }
+        public int? Customer_Custom_Number { get; set; }
         public string ContactName { get; set; }
         public string ContactEmail { get; set; }
 

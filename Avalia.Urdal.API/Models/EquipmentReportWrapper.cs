@@ -1,4 +1,5 @@
 ﻿using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DAL.ViewModels;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -59,6 +60,13 @@ namespace Avalia.Urdal.API.Models
         public int OrderId { get; set; }
     }
 
+    public class EquipmentStatusReportShareModel : EquipmentStatusReportFilter
+    {
+        public List<string> To { get; set; }
+        public int FileSendType { get; set; }//1=only pdf, 2=only xlsx , 3=both
+        public string Content { get; set; }
+    }
+
     public class EquipmentSerialNumberReportShareModel : EquipmentSerialReportFilter
     {
         public List<string> To { get; set; }
@@ -79,6 +87,12 @@ namespace Avalia.Urdal.API.Models
         public string CustomerName { get; set; }
         public string FabricateName { get; set; }
         public DateTime? Install_Date { get; set; }
+    }
+
+    public class EquipmentStatusReportFinalResult
+    {
+        public IEnumerable<EquipmentStatusReportResult> Items { get; set; }
+        public OrderDetailViewModel Order { get; set; }
     }
 
     public class EquipmentStatusReportResult
