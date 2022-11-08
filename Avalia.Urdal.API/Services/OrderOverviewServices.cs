@@ -477,7 +477,7 @@ namespace Avalia.Urdal.API.Services
                     //{
                     //    orderOverview.Discount = 0;
                     //}
-                    orderOverview = doAllSummingForOrderOverview(orderOverview);
+                    orderOverview = DoAllSummingForOrderOverview(orderOverview);
                     orderOverview.Created_On = orderProduct.DateUsed == null ? DateTime.Now.Date : orderProduct.DateUsed;
                     orderOverview.Created_By = orderProduct.UserId;
                     orderOverview.Modified_On = DateTime.Now;
@@ -1549,7 +1549,7 @@ namespace Avalia.Urdal.API.Services
                             
                         }
                         orderLine.To_Invoice = orderLine.Qty;
-                        orderLine = doAllSummingForOrderOverview(orderLine);
+                        orderLine = DoAllSummingForOrderOverview(orderLine);
                         orderLine.IsPacked = true;
                         orderLine = await _orderOverviewRepository.Update(orderLine);
 
@@ -1574,7 +1574,7 @@ namespace Avalia.Urdal.API.Services
                             newOrderOverview.Created_On = DateTime.Now.Date;
                             newOrderOverview.Modified_By = _authServices.GetUserId();
                             newOrderOverview.Modified_On = DateTime.Now;
-                            newOrderOverview = doAllSummingForOrderOverview(newOrderOverview);
+                            newOrderOverview = DoAllSummingForOrderOverview(newOrderOverview);
                             newOrderOverview.Invoice_Id = null;
                             newOrderOverview.Invoice_Item_Id = null;
                             newOrderOverview.IsPacked = null;
