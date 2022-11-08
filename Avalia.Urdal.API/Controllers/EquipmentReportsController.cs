@@ -204,7 +204,7 @@ namespace Avalia.Urdal.API.Controllers
             List<AttachmentModel> attachments = new List<AttachmentModel>();
             if (shareReportModel.FileSendType == 1)//pdf only
             {
-                string pdfFile = GeneratePdfReport(shareReportModel.Content);
+                string pdfFile = GeneratePdfReport(shareReportModel.Content, true);
                 AttachmentModel attachment = new AttachmentModel();
                 attachment.OriginalFileName = Path.GetFileName(pdfFile);
                 attachment.PhysicalPath = pdfFile;
@@ -236,19 +236,25 @@ namespace Avalia.Urdal.API.Controllers
             return true;
         }
 
-        private string GeneratePdfReport(string content)
+        private string GeneratePdfReport(string content, bool isLandscape = false)
         {
             string tempDir = CommonHelper.GetTempFolderPath();
             string filePath = tempDir + "Rapport_Anlegg_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm") + ".pdf";
 
             string htmlContent = CommonHelper.Base64Decode(content);
-            PdfConvert.Convert(new PdfConversionSettings
+            var pdfSettings = new PdfConversionSettings
             {
                 Title = $"{_configuration["SystemName"]} Rapport",
                 Content = htmlContent,
                 OutputPath = filePath,
                 PdfToolPath = _configuration["WkHtmlExePath"]
-            });
+            };
+            if (isLandscape)
+            {
+                pdfSettings.Orientation = Shark.PdfConvert.PdfPageOrientation.Landscape;
+            }
+            PdfConvert.Convert(pdfSettings);
+
 
             return filePath;
         }
