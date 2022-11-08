@@ -50,6 +50,9 @@ namespace Avalia.Urdal.API.Models
         public string SupplierCurrency { get; set; }
         public float? SalesPrice { get; set; }
         public int SupplierCurrencyId { get; set; }
+
+        public int? SaleOrderNumber { get; set; }
+        public string SaleOrderName { get; set; }
     }
 
     public class WarehouseOrderItemsModelForWeb : WarehouseOrderItemsModel 

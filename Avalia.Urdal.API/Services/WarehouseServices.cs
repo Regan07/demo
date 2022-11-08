@@ -41,6 +41,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<WarehouseOrder> _orderManipulations;
         private readonly IDBRepository<WarehouseAdjustOrder> _adjustOrderManipulations;
         private readonly IDBRepository<Stock> _stockManipulations;
+        private readonly IDBRepository<Order> _saleOrdersRepository;
 
         private readonly IMapper _mapper;
         private readonly ILoggerManager _logger;
@@ -71,6 +72,7 @@ namespace Avalia.Urdal.API.Services
              IDBRepository<WarehouseOrder> orderManipulations,
              IDBRepository<Stock> stockManipulations,
              IDBRepository<WarehouseAdjustOrder> adjustOrderManipulations,
+             IDBRepository<Order> saleOrdersRepository,
 
              IConfiguration configuration,
              IMapper mapper,
@@ -97,6 +99,7 @@ namespace Avalia.Urdal.API.Services
             _orderManipulations = orderManipulations;
             _stockManipulations = stockManipulations;
             _adjustOrderManipulations = adjustOrderManipulations;
+            _saleOrdersRepository = saleOrdersRepository;
 
             _configuration = configuration;
             _logger = logger;
@@ -703,6 +706,7 @@ namespace Avalia.Urdal.API.Services
             var allProducts = await _productRepository.GetMultiple(x => productIds.Contains(x.Id));
             var allProductSuppliers = await _productSuppliersRepository.GetMultiple(x => x.ProductId != null && productIds.Contains(x.ProductId ?? 0));
             var allLocations = await _warehouseLocationRepository.GetAll();
+            var allSaleOrders = await _saleOrdersRepository.GetAll();
             foreach (var item in orderItems)
             {
                 WarehouseOrderItemsModelForWeb orderItemsModel = new WarehouseOrderItemsModelForWeb();
@@ -720,6 +724,19 @@ namespace Avalia.Urdal.API.Services
                 orderItemsModel.CostPrice = item.CostPrice;
                 orderItemsModel.Discount = item.Discount;
                 orderItemsModel.Discounted = item.Discounted;
+
+                orderItemsModel.SaleOrderId = item.SaleOrderId;
+                orderItemsModel.SaleOrderlineId = item.SaleOrderlineId;
+                if(orderItemsModel.SaleOrderId != null)
+                {
+                    var saleOrderObj = allSaleOrders.FirstOrDefault(x => x.Id == orderItemsModel.SaleOrderId);
+                    if(saleOrderObj != null)
+                    {
+                        orderItemsModel.SaleOrderNumber = saleOrderObj.Number;
+                        orderItemsModel.SaleOrderName = saleOrderObj.Name;
+                    }
+                }
+                
 
                 var productSupplier = allProductSuppliers.FirstOrDefault(x => x.ProductId == item.ProductId && x.SupplierId == orderObj.SupplierId);
                 var customerObj = allCustomers.FirstOrDefault(x => x.Id == orderObj.SupplierId);
