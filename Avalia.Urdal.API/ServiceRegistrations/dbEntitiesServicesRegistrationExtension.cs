@@ -400,6 +400,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IDBRepository<PackingListItem>, DBRepository<PackingListItem>>();
             services.AddScoped<IPDOData<PackingListItem>, PDOData<PackingListItem>>();
 
+            services.AddScoped<IDBRepository<BuildingAddress>, DBRepository<BuildingAddress>>();
+            services.AddScoped<IPDOData<BuildingAddress>, PDOData<BuildingAddress>>();
+
             #region warehouse_related
 
             services.AddScoped<IDBRepository<Stock>, DBRepository<Stock>>();

@@ -1156,6 +1156,20 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the ChemicalListCategory table.
+    /// </summary>
+    [Table("ChemicalListCategory", Schema = "dbo")]
+    public partial class ChemicalListCategory
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual bool? IsActive { get; set; }
+        public virtual bool? Is_Default { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the CommonSetting table.
     /// </summary>
     [Table("CommonSetting", Schema = "dbo")]
@@ -1243,6 +1257,20 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the ChemicalListRisk table.
+    /// </summary>
+    [Table("ChemicalListRisk", Schema = "dbo")]
+    public partial class ChemicalListRisk
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual bool? IsActive { get; set; }
+        public virtual bool? Is_Default { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the Contact table.
     /// </summary>
     [Table("Contact", Schema = "dbo")]
@@ -1315,6 +1343,20 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string ProductText { get; set; }
         public virtual decimal? Discount { get; set; }
         public virtual decimal? Discounted { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the ChemicalListDanger table.
+    /// </summary>
+    [Table("ChemicalListDanger", Schema = "dbo")]
+    public partial class ChemicalListDanger
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual bool? IsActive { get; set; }
+        public virtual bool? Is_Default { get; set; }
     }
 
     /// <summary>
@@ -1558,6 +1600,24 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the BuildingAddress table.
+    /// </summary>
+    [Table("BuildingAddress", Schema = "dbo")]
+    public partial class BuildingAddress
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int BuildingId { get; set; }
+        public virtual string Address1 { get; set; }
+        public virtual string Address2 { get; set; }
+        public virtual string PostCode { get; set; }
+        public virtual string City { get; set; }
+        public virtual string Country { get; set; }
+        public virtual bool? IsDefault { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the CustomerBuilding table.
     /// </summary>
     [Table("CustomerBuilding", Schema = "dbo")]
@@ -1620,50 +1680,6 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Risk_Ids { get; set; }
         public virtual string Category_Ids { get; set; }
         public virtual string Danger_Ids { get; set; }
-    }
-
-    /// <summary>
-    /// A class which represents the ChemicalListCategory table.
-    /// </summary>
-    [Table("ChemicalListCategory", Schema = "dbo")]
-    public partial class ChemicalListCategory
-    {
-        [Key]
-        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-        public virtual int Id { get; set; }
-        public virtual string Name { get; set; }
-        public virtual bool? IsActive { get; set; }
-        public virtual bool? Is_Default { get; set; }
-    }
-
-
-
-    /// <summary>
-    /// A class which represents the ChemicalListDanger table.
-    /// </summary>
-    [Table("ChemicalListDanger", Schema = "dbo")]
-    public partial class ChemicalListDanger
-    {
-        [Key]
-        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-        public virtual int Id { get; set; }
-        public virtual string Name { get; set; }
-        public virtual bool? IsActive { get; set; }
-        public virtual bool? Is_Default { get; set; }
-    }
-
-    /// <summary>
-    /// A class which represents the ChemicalListRisk table.
-    /// </summary>
-    [Table("ChemicalListRisk", Schema = "dbo")]
-    public partial class ChemicalListRisk
-    {
-        [Key]
-        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-        public virtual int Id { get; set; }
-        public virtual string Name { get; set; }
-        public virtual bool? IsActive { get; set; }
-        public virtual bool? Is_Default { get; set; }
     }
 
     /// <summary>
