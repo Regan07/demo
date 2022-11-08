@@ -242,8 +242,8 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IDBRepository<EquipmentFabricate>, DBRepository<EquipmentFabricate>>();
             services.AddScoped<IPDOData<EquipmentFabricate>, PDOData<EquipmentFabricate>>();
 
-            services.AddScoped<IDBRepository<EquipmentStatus>, DBRepository<EquipmentStatus>>();
-            services.AddScoped<IPDOData<EquipmentStatus>, PDOData<EquipmentStatus>>();
+            services.AddScoped<IDBRepository<EquipmentStatusList>, DBRepository<EquipmentStatusList>>();
+            services.AddScoped<IPDOData<EquipmentStatusList>, PDOData<EquipmentStatusList>>();
 
             services.AddScoped<IDBRepository<CommonSetting>, DBRepository<CommonSetting>>();
             services.AddScoped<IPDOData<CommonSetting>, PDOData<CommonSetting>>();

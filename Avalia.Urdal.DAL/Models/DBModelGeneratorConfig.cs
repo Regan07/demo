@@ -1686,6 +1686,20 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the EquipmentStatusList table.
+    /// </summary>
+    [Table("EquipmentStatusList", Schema = "dbo")]
+    public partial class EquipmentStatusList
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual bool? IsActive { get; set; }
+        public virtual bool? IsDefault { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the CustomerEquipment table.
     /// </summary>
     [Table("CustomerEquipment", Schema = "dbo")]
@@ -2245,20 +2259,6 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsActive { get; set; }
         public virtual bool? IsDefault { get; set; }
         public virtual int? Position { get; set; }
-    }
-
-    /// <summary>
-    /// A class which represents the EquipmentFabricate table.
-    /// </summary>
-    [Table("EquipmentStatus", Schema = "dbo")]
-    public partial class EquipmentStatus
-    {
-        [Key]
-        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-        public virtual int Id { get; set; }
-        public virtual string Name { get; set; }
-        public virtual bool? IsActive { get; set; }
-        public virtual bool? IsDefault { get; set; }
     }
 
     /// <summary>
@@ -2998,6 +2998,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? SupplierOrderId { get; set; }
         public virtual int? SupplierOrderItemId { get; set; }
         public virtual bool? IsPacked { get; set; }
+        public virtual int? SupplierOrderItemIdRef { get; set; }
     }
 
     /// <summary>

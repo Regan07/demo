@@ -930,7 +930,7 @@ namespace Avalia.Urdal.API.Services
             }
             if (orderObj.Type == Constants.ORDER_TYPE_SUPPLIER)
             {
-                return orderItemsModels.OrderBy(x => x.ProductNumber).ThenBy(x => x.ProductText).ToList();
+                return orderItemsModels;//.OrderBy(x => x.ProductNumber).ThenBy(x => x.ProductText).ToList(); //8.11.2022 commenting this since it is making some confusions on UI
             }
             else
             {

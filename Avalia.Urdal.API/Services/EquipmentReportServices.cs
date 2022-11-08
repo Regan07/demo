@@ -30,7 +30,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<EquipmentPart> _equipmentPartsRepository;
         private readonly IDBRepository<EquipmentCategory> _equipmentCategoriesRepository;
         private readonly IDBRepository<EquipmentModel> _equipmentModelRepository;
-        private readonly IDBRepository<EquipmentStatus> _equipmentStatusRepository;
+        private readonly IDBRepository<EquipmentStatusList> _equipmentStatusRepository;
         private readonly IDBRepository<EquipmentType> _equipmentTypeRepository;
         private readonly IDBRepository<EquipmentFabricate> _equipmentFabricateRepository;
 
@@ -46,7 +46,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<EquipmentPart> equipmentPartsRepository,
             IDBRepository<EquipmentCategory> equipmentCategoriesRepository,
             IDBRepository<EquipmentModel> equipmentModelRepository,
-            IDBRepository<EquipmentStatus> equipmentStatusRepository,
+            IDBRepository<EquipmentStatusList> equipmentStatusRepository,
             IDBRepository<EquipmentType> equipmentTypeRepository,
             IDBRepository<EquipmentFabricate> equipmentFabricateRepository)
         {
