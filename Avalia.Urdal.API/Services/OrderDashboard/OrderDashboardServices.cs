@@ -274,6 +274,15 @@ namespace Avalia.Urdal.API.Services
                     Value = Math.Round(earningPrice, 2),
                     Order = 6
                 });
+                // Earning Price Calculation
+                var actualEarningFromAllSupplierInvoiceAndHours = salePrice - actualCostFromERPCalculatedSum;
+                result.Sales_Report.Add(new DashboardChartResult()
+                {
+                    Name = "actualEarningFromAllSupplierInvoiceAndHours",
+                    Value = Math.Round(actualEarningFromAllSupplierInvoiceAndHours, 2),
+                    Order = 7
+                });
+
             }
             return result;
         }
