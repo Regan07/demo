@@ -28,6 +28,10 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<OrderEquipment> _orderEquipmentRepository;
         private readonly IDBRepository<User> _userRepository;
         private readonly IDBRepository<EquipmentPart> _equipmentPartsRepository;
+        private readonly IDBRepository<EquipmentCategory> _equipmentCategoriesRepository;
+        private readonly IDBRepository<EquipmentModel> _equipmentModelRepository;
+        private readonly IDBRepository<EquipmentStatus> _equipmentStatusRepository;
+        private readonly IDBRepository<EquipmentType> _equipmentTypeRepository;
         private readonly IDBRepository<EquipmentFabricate> _equipmentFabricateRepository;
 
         public EquipmentReportServices(
@@ -40,6 +44,10 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<OrderEquipment> orderEquipmentRepository,
             IDBRepository<User> userRepository,
             IDBRepository<EquipmentPart> equipmentPartsRepository,
+            IDBRepository<EquipmentCategory> equipmentCategoriesRepository,
+            IDBRepository<EquipmentModel> equipmentModelRepository,
+            IDBRepository<EquipmentStatus> equipmentStatusRepository,
+            IDBRepository<EquipmentType> equipmentTypeRepository,
             IDBRepository<EquipmentFabricate> equipmentFabricateRepository)
         {
             _authServices = authServices;
@@ -51,6 +59,10 @@ namespace Avalia.Urdal.API.Services
             _orderEquipmentRepository = orderEquipmentRepository;
             _userRepository = userRepository;
             _equipmentPartsRepository = equipmentPartsRepository;
+            _equipmentCategoriesRepository = equipmentCategoriesRepository;
+            _equipmentModelRepository = equipmentModelRepository;
+            _equipmentStatusRepository = equipmentStatusRepository;
+            _equipmentTypeRepository = equipmentTypeRepository;
             _equipmentFabricateRepository = equipmentFabricateRepository;
         }
 
@@ -387,6 +399,70 @@ namespace Avalia.Urdal.API.Services
             return results;
         }
 
+
+        public async Task<List<EquipmentStatusReportResult>> GetStatusReport(EquipmentStatusReportFilter filter)
+        {
+            List<EquipmentStatusReportResult> results = new List<EquipmentStatusReportResult>();
+            var orderEquipments = await _orderEquipmentRepository.GetMultiple(x => x.Order_Id == filter.OrderId);
+            if (orderEquipments != null && orderEquipments.Count() > 0)
+            {
+                var orderEquipmentIds = orderEquipments.Select(x => x.Equipment_Id).ToList();
+                var equipments = await _equipmentRepository.GetMultiple(x => orderEquipmentIds.Contains(x.Id));
+
+                if (equipments != null && equipments.Count() > 0)
+                {
+                    var allFabricates = await _equipmentFabricateRepository.GetAll();
+                    var allModels = await _equipmentModelRepository.GetAll();
+                    var allCategories = await _equipmentCategoriesRepository.GetAll();
+                    var allTypes = await _equipmentTypeRepository.GetAll();
+                    var allStatus = await _equipmentStatusRepository.GetAll();
+
+                    foreach (var orderEquipment in orderEquipments)
+                    {
+                        var equipmentObj = equipments.FirstOrDefault(x => x.Id == orderEquipment.Equipment_Id);
+                        if (equipmentObj != null)
+                        {
+                            var obj = new EquipmentStatusReportResult();
+                            obj.Id = equipmentObj.Id;
+                            obj.SerialNumber = equipmentObj.Serial_Number;
+                            obj.Year = equipmentObj.Year;
+                            obj.StatusId = orderEquipment.StatusId;
+                            if (obj.StatusId != null && obj.StatusId > 0)
+                            {
+                                obj.StatusName = allStatus.FirstOrDefault(x => x.Id == obj.StatusId)?.Name;
+                            }
+                            obj.FabricateId = equipmentObj.Fabricate_Id;
+                            if (obj.FabricateId != null && obj.FabricateId > 0)
+                            {
+                                obj.FabricateName = allFabricates.FirstOrDefault(x => x.Id == obj.FabricateId)?.Name;
+                            }
+                            obj.CategoryId = equipmentObj.CategoryId;
+                            if (obj.CategoryId != null && obj.CategoryId > 0)
+                            {
+                                obj.CategoryName = allCategories.FirstOrDefault(x => x.Id == obj.CategoryId)?.Name;
+                            }
+                            obj.ModelId = equipmentObj.Model_Id;
+                            if (obj.ModelId != null && obj.ModelId > 0)
+                            {
+                                obj.ModelName = allModels.FirstOrDefault(x => x.Id == obj.ModelId)?.Name;
+                            }
+                            obj.TypeId = equipmentObj.Type_Id;
+                            if (obj.TypeId != null && obj.TypeId > 0)
+                            {
+                                obj.TypeName = allTypes.FirstOrDefault(x => x.Id == obj.TypeId)?.Name;
+                            }
+                            obj.Location = equipmentObj.Location;
+
+                            results.Add(obj);
+                        }
+                    }
+                }
+
+            }
+
+            return results;
+        }
+
         public async Task<string> CreateSerialNumberReport(EquipmentSerialReportFilter filter)
         {
             var records = await GetSerialNumberReportData(filter);
@@ -451,6 +527,66 @@ namespace Avalia.Urdal.API.Services
                         {
                             worksheet.Cells[$"J{row}"].Value = item.Install_Date.Value.ToString("dd.MM.yyyy");
                         }
+                    }
+
+                    package.Save(); //Save the workbook.
+                }
+                return filePath;
+            }
+            );
+        }
+
+        public async Task<string> CreateStatusExcelReport(EquipmentStatusReportFilter filter)
+        {
+            var records = await GetStatusReport(filter);
+            return await Task.Run(() =>
+
+            {
+                string tempDir = CommonHelper.GetTempFolderPath();
+                string filePath = tempDir + "Rapport_Anlegg_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
+                FileInfo file = new FileInfo(filePath);
+                using (ExcelPackage package = new ExcelPackage(file))
+                {
+                    // add a new worksheet to the empty workbook
+                    ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("Rapport");
+
+                    int row = 0;
+
+                    //Headers
+                    row++;
+                    worksheet.Cells[$"A{row}"].Value = "Status";
+                    worksheet.Cells[$"A{row}"].Style.Font.Bold = true;
+                    worksheet.Cells[$"B{row}"].Value = "Serienummer";
+                    worksheet.Cells[$"B{row}"].Style.Font.Bold = true;
+                    worksheet.Cells[$"C{row}"].Value = " År";
+                    worksheet.Cells[$"C{row}"].Style.Font.Bold = true;
+                    worksheet.Cells[$"D{row}"].Value = "Fabrikat";
+                    worksheet.Cells[$"D{row}"].Style.Font.Bold = true;
+                    worksheet.Cells[$"E{row}"].Value = "Type";
+                    worksheet.Cells[$"E{row}"].Style.Font.Bold = true;
+                    worksheet.Cells[$"F{row}"].Value = "Category";
+                    worksheet.Cells[$"F{row}"].Style.Font.Bold = true;
+                    worksheet.Cells[$"G{row}"].Value = "Modell";
+                    worksheet.Cells[$"G{row}"].Style.Font.Bold = true;
+                    worksheet.Cells[$"H{row}"].Value = "Lokajon";
+                    worksheet.Cells[$"H{row}"].Style.Font.Bold = true;
+
+                    foreach (var item in records)
+                    {
+                        row++;
+                        worksheet.Cells[$"A{row}"].Value = item.StatusName;
+                        worksheet.Cells[$"B{row}"].Value = item.SerialNumber;
+                        worksheet.Cells[$"C{row}"].Value = item.Year;
+                        worksheet.Cells[$"D{row}"].Value = item.FabricateName;
+                        worksheet.Cells[$"E{row}"].Value = item.TypeName;
+                        worksheet.Cells[$"F{row}"].Value = item.CategoryName;
+                        worksheet.Cells[$"G{row}"].Value = item.ModelName;
+                        worksheet.Cells[$"H{row}"].Value = item.Location;
+                    }
+
+                    for (int i = 1; i <= 8; i++)
+                    {
+                        worksheet.Column(i).Width = 20;
                     }
 
                     package.Save(); //Save the workbook.

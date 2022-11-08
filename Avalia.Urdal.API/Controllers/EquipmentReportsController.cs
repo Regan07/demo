@@ -103,6 +103,14 @@ namespace Avalia.Urdal.API.Controllers
             return await _equipmentReportServices.GetSerialNumberReportData(filter);
         }
 
+        [HttpPost]
+        [Route("get_status_report")]
+        public async Task<IEnumerable<EquipmentStatusReportResult>> GetStatusReport(
+            EquipmentStatusReportFilter filter)
+        {
+            return await _equipmentReportServices.GetStatusReport(filter);
+        }
+
 
         [HttpPost]
         [Route("get_barcode_excel")]
@@ -128,6 +136,14 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<string>> GetSerialNumberReportExcel(EquipmentSerialReportFilter filter)
         {
             var filePath = await _equipmentReportServices.CreateSerialNumberReport(filter);
+            return Path.GetFileName(filePath);
+        }
+
+        [HttpPost]
+        [Route("generate_status_report_excel")]
+        public async Task<ActionResult<string>> GetStatusReportExcel(EquipmentStatusReportFilter filter)
+        {
+            var filePath = await _equipmentReportServices.CreateStatusExcelReport(filter);
             return Path.GetFileName(filePath);
         }
 
