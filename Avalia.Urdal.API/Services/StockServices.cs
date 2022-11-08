@@ -939,22 +939,37 @@ namespace Avalia.Urdal.API.Services
                 {
                     if (item.SaleOrderId != null && item.SaleOrderId != 0)
                     {
+                        bool addNew = false;
                         if (item.SaleOrderlineId != null && item.SaleOrderlineId != 0)
                         {
                             var orderOverviewObj = allOrderOverviews.FirstOrDefault(x => x.Id == item.SaleOrderlineId);
                             if (orderOverviewObj != null)
                             {
-                                orderOverviewObj.Qty = (decimal)item.Qty;
-                                if (item.CostPriceNOK != null)
+                                if (orderOverviewObj.Order_Id == item.SaleOrderId)
                                 {
-                                    orderOverviewObj.Net_Price = (decimal)item.CostPriceNOK;
+                                    orderOverviewObj.Qty = (decimal)(item.Qty * (item.UnitQty ?? 0));
+                                    if (item.CostPriceNOK != null)
+                                    {
+                                        orderOverviewObj.Net_Price = (decimal)item.CostPriceNOK;
+                                    }
+                                    orderOverviewObj.Discount = item.Discount;
+                                    orderOverviewObj = _orderOverviewServices.DoAllSummingForOrderOverview(orderOverviewObj);
+                                    await _orderMaterialManipulations.Update(orderOverviewObj);
                                 }
-                                orderOverviewObj.Discount = item.Discount;
-                                orderOverviewObj = _orderOverviewServices.DoAllSummingForOrderOverview(orderOverviewObj);
-                                await _orderMaterialManipulations.Update(orderOverviewObj);
+                                else if (orderOverviewObj.Invoice_Id == null || orderOverviewObj.Invoice_Id == 0)
+                                {
+                                    //the order must have been deleted, so just delete this orderline and add new
+                                    await _orderMaterialManipulations.Delete(orderOverviewObj);
+                                    addNew = true;
+                                }
+                                
                             }
                         }
                         else
+                        {
+                            addNew = true;
+                        }
+                        if(addNew)
                         {
                             OrderProduct orderProduct = new OrderProduct();
                             orderProduct.ProductId = item.ProductId;
@@ -963,7 +978,7 @@ namespace Avalia.Urdal.API.Services
                             orderProduct.DateUsed = DateTime.Now.Date;
                             orderProduct.OrderId = (int)item.SaleOrderId;
                             orderProduct.Supplier_Id = order.SupplierId;
-                            orderProduct.Qty = item.Qty;
+                            orderProduct.Qty = (float)(item.Qty * (item.UnitQty ?? 0));
                             orderProduct.Cost = item.CostPriceNOK;
                             orderProduct.Discount = item.Discount;
 
@@ -1127,12 +1142,13 @@ namespace Avalia.Urdal.API.Services
                                                 }
                                                 else
                                                 {
+                                                    var originalQty = orderOverviewObj.Qty;
                                                     orderOverviewObj.Qty = (decimal)receivedOrder.ReceivedQty;
                                                     orderOverviewObj.LocationId = receivedOrder.LocationId;
                                                     orderOverviewObj = _orderOverviewServices.DoAllSummingForOrderOverview(orderOverviewObj);
                                                     await _orderMaterialManipulations.Update(orderOverviewObj);
 
-                                                    var remainingQty = (decimal)orderOverviewObj.Qty - (decimal)receivedOrder.ReceivedQty;
+                                                    var remainingQty = (decimal)originalQty - (decimal)receivedOrder.ReceivedQty;
                                                     if (remainingQty > 0)
                                                     {
                                                         //make new orderline
