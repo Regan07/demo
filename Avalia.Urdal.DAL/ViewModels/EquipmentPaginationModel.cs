@@ -21,5 +21,7 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string Order_Project_Lead_Name { get; set; }
         public string Type_Name { get; set; }
         public string Customer_District_Address { get; set; }
+
+        public string EquipmentStatus { get; set; }
     }
 }

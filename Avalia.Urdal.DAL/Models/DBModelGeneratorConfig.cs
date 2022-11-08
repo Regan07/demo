@@ -1344,6 +1344,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string ProductText { get; set; }
         public virtual decimal? Discount { get; set; }
         public virtual decimal? Discounted { get; set; }
+        public virtual int? SaleOrderId { get; set; }
+        public virtual int? SaleOrderlineId { get; set; }
     }
 
     /// <summary>
