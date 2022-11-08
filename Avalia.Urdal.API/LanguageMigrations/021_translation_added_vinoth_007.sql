@@ -61,3 +61,18 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'hse' 
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'hse', N'revisionTo', N'Revision to', N'Revision to')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'whOrder' AND [Key] = 'facilityBuildingAddress')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'whOrder', N'facilityBuildingAddress', N'Facility building address', N'Facility building address')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'whOrder' AND [Key] = 'facility')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'whOrder', N'facility', N'Facility', N'Facility')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'whOrder' AND [Key] = 'supplierPartNr')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'whOrder', N'supplierPartNr', N'Supplier partnr', N'Supplier partnr')
+END;

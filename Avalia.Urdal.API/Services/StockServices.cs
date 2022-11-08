@@ -102,7 +102,6 @@ namespace Avalia.Urdal.API.Services
             {
                 allStocks = allStocks.Where(x => x.WarehouseId == filter.Warehouse).ToList();
             }
-
             
             var allWarehouse = await _warehouseManipulations.GetAll();
 
@@ -214,6 +213,9 @@ namespace Avalia.Urdal.API.Services
             //calculate on_order with all ordered or partially received items
             if (allOrderItems != null && allOrderItems.Count() > 0)
             {
+                var allProductSuppliers = await _productSupplierManipulations.GetAll();
+                var allCustomers = await _customerManipulations.GetAll();
+
                 var productIds = availableStocks.Select(x => x.ProductId);
                 allOrderItems = allOrderItems.Where(x => productIds.Contains(x.ProductId)).ToList();
                 foreach (var item in allOrderItems)
@@ -231,6 +233,21 @@ namespace Avalia.Urdal.API.Services
                                 product.ProductId = productObj.Id;
                                 product.ProductNumber = productObj.ProductNumber;
                                 product.Description = productObj.Description;
+
+                                var productSuppliers = allProductSuppliers.Where(x => x.ProductId == productObj.Id);
+                                if(productSuppliers != null && productSuppliers.Count() > 0)
+                                {
+                                    var productSupplierObj = productSuppliers.OrderByDescending(x => x.IsMain).FirstOrDefault();
+                                    if(productSupplierObj != null)
+                                    {
+                                        var supplier = allCustomers.FirstOrDefault(x => x.Id == productSupplierObj.SupplierId);
+                                        if(supplier != null)
+                                        {
+                                            product.SupplierName = supplier.Name;
+                                        }
+                                        product.SupplierArticleNumber = productSupplierObj.ArticleNumber;
+                                    }
+                                }
                                 // product.RetailPrice = productObj.RetailPrice;
 
                                 product.StocksPerLocation = new List<StockPerLocation>();

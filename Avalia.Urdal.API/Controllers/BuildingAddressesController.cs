@@ -141,7 +141,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             if (obj.IsDefault != null && (bool)obj.IsDefault)
             {
-                var allRecords = await _dBRepository.GetMultiple(x => x.IsDefault != null && (bool)x.IsDefault);
+                var allRecords = await _dBRepository.GetMultiple(x => x.IsDefault != null && (bool)x.IsDefault && x.BuildingId == obj.BuildingId);
                 foreach (var item in allRecords)
                 {
                     if (item.Id != obj.Id)
