@@ -101,7 +101,12 @@ namespace Avalia.Urdal.API.Models
 
     public class ChemicalListPaginationRequest : PaginationRequest
     {
-        //
+        public int supplierid { get; set; }
+        public DateTime? Revision_From { get; set; }
+        public DateTime? Revision_To { get; set; }
+        public List<int> Risk_Ids { get; set; }
+        public List<int> Danger_Ids { get; set; }
+        public List<int> Category_Ids { get; set; }
     }
 
     public class ProductBatchHistoryPaginationRequest : PaginationRequest

@@ -136,7 +136,6 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
-
         private async Task UpdateDefaultListItem(BuildingAddress obj)
         {
             if (obj.IsDefault != null && (bool)obj.IsDefault)
