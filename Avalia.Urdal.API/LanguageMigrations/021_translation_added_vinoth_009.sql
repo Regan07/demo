@@ -81,3 +81,9 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'whOrd
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'whOrder', N'saleOrder', N'Sale order', N'Sale order')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'actualEarningFromAllSupplierInvoiceAndHours')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'order', N'actualEarningFromAllSupplierInvoiceAndHours', N'Actual earning (from all sup.inv + hours)', N'Faktisk fortjeneste (Alle lev.fakt. + timer)')
+END;
+
