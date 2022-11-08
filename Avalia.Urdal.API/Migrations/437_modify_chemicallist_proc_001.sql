@@ -6,7 +6,8 @@
     @sortcolumn varchar(50),
     @order int,
 	@revision_from varchar(50),
-    @revision_to varchar(50)
+    @revision_to varchar(50),
+	@supplierid int
 AS
 BEGIN
 	-- SET NOCOUNT ON added to prevent extra result sets from
@@ -26,7 +27,11 @@ BEGIN
 	ChemicalList.Location,
 	ChemicalList.Note,
 	ChemicalList.Risks,
-	ChemicalList.SupplierId
+	ChemicalList.SupplierId,
+	ChemicalList.Risk_Ids,
+	ChemicalList.Category_Ids,
+	ChemicalList.Danger_Ids,
+	IIF(@supplierid = 0, 0, ChemicalList.SupplierId) as SupplierFilter
 	From ChemicalList
 	WHERE ChemicalList.ActTil >= CONVERT(DATETIME, @revision_from, 102) AND ChemicalList.ActTil <= CONVERT(DATETIME, @revision_to, 102)
 	)
@@ -42,9 +47,14 @@ BEGIN
 	Note,
 	Risks,
 	SupplierId,
+	Risk_Ids,
+	Category_Ids,
+	Danger_Ids,
 	count(Id) over() as Total
 	FROM Records
 	WHERE
+	SupplierFilter  = @supplierid
+	AND
     (
 		Name LIKE '%'+@search+'%'
 		OR Note LIKE '%'+@search+'%'

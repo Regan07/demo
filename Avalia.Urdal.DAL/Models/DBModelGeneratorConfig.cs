@@ -2916,6 +2916,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Id { get; set; }
         public virtual int Order_Id { get; set; }
         public virtual int Equipment_Id { get; set; }
+        public virtual int? StatusId { get; set; }
     }
 
     /// <summary>
