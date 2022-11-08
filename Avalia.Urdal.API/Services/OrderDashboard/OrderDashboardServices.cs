@@ -137,7 +137,7 @@ namespace Avalia.Urdal.API.Services
             {
                 // order line logics
                 var orderOverviews = await _orderOverviewRepository.GetMultiple(x => orderIds.Contains(x.Order_Id) && x.Is_Excluded != true && x.Is_Excluded_From_Invoice != true);
-                var invoices = await _invoiceRepository.GetMultiple(x => orderIds.Contains(x.Order_Id));
+                var invoices = await _invoiceRepository.GetMultiple(x => orderIds.Contains(x.Order_Id) && x.Status == Constants.INVOICE_STATUS_COMPLETED);
                 IEnumerable<TripletexSupplierInvoice> supplierInvoices = null;
                 double supplierInvoicesERPCalculatedSum = 0;
                 if(model.ProjectId != 0)

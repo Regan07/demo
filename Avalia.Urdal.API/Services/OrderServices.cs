@@ -158,6 +158,14 @@ namespace Avalia.Urdal.API.Services
                     reportItem.Responsible_Id = project.Responsible_Id;
                     reportItem.SharePoint_Id = project.SharePoint_Id;
                     reportItem.ProjectLead_Id = project.ProjectLead_Id;
+                    if(reportItem.ProjectLead_Id != null)
+                    {
+                        var leadUserObj = allUsers.FirstOrDefault(x => x.Id == reportItem.ProjectLead_Id);
+                        if(leadUserObj != null)
+                        {
+                            reportItem.ProjectLeadName = leadUserObj.Name;
+                        }
+                    }
                     //reportItem.Participant = project.Participant;
 
                     var customerObj = allCustomers.FirstOrDefault(x => x.Id == project.Customer_Id);
@@ -418,8 +426,8 @@ namespace Avalia.Urdal.API.Services
             var supplierInvoices = allSupplierInvoices.Where(x => x.OrderId == order.Id);
             if (supplierInvoices != null && supplierInvoices.Count() > 0)
             {
-                var supplierInvoiceIds = supplierInvoices.Select(x => x.SupplierInvoiceId).ToList();
-                sumOfSupplierInvoices = orderOverviewItems.Where(x => x.Supplier_InvoiceId != null && x.Supplier_InvoiceId != 0 && supplierInvoiceIds.Contains((int)x.Supplier_InvoiceId) && x.Cost != null).Sum(x => (decimal)x.Cost);
+               // var supplierInvoiceIds = supplierInvoices.Select(x => x.SupplierInvoiceId).ToList();
+                sumOfSupplierInvoices = supplierInvoices.Where(x => x.AmountExVatFromERP != null).Sum(x => (decimal)x.AmountExVatFromERP * -1);// orderOverviewItems.Where(x => x.Supplier_InvoiceId != null && x.Supplier_InvoiceId != 0 && supplierInvoiceIds.Contains((int)x.Supplier_InvoiceId) && x.Cost != null).Sum(x => (decimal)x.Cost);
             }
 
             decimal orderBalanceCost = (decimal)(order.BalanceCost ?? 0);
@@ -574,6 +582,100 @@ namespace Avalia.Urdal.API.Services
                     Color colFromHex = ColorTranslator.FromHtml("#ffbac0");
                     orderCell.Style.Fill.PatternType = ExcelFillStyle.Solid;
                     orderCell.Style.Fill.BackgroundColor.SetColor(colFromHex);
+
+                    /*row++;
+                    var productCell = worksheet.Cells[$"A{row}:B{row}"];
+                    productCell.Merge = true;
+                    worksheet.Cells[$"A{row}"].Value = "Product";
+                    var qtyCell = worksheet.Cells[$"C{row}:D{row}"];
+                    qtyCell.Merge = true;
+                    worksheet.Cells[$"C{row}"].Value = "Qty";
+                    var dateCell = worksheet.Cells[$"E{row}:F{row}"];
+                    dateCell.Merge = true;
+                    worksheet.Cells[$"E{row}"].Value = "Date Used";
+                    foreach (var product in item.Products)
+                    {
+                        row++;
+                        var productValue = worksheet.Cells[$"A{row}:B{row}"];
+                        productValue.Merge = true;
+                        worksheet.Cells[$"A{row}"].Value = product.Name;
+                        worksheet.Cells[$"A{row}"].AutoFitColumns();
+                        var qtyValue = worksheet.Cells[$"C{row}:D{row}"];
+                        qtyValue.Merge = true;
+                        worksheet.Cells[$"C{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(Math.Round(product.Qty, 2));
+                        worksheet.Cells[$"C{row}"].AutoFitColumns();
+                        var dateValue = worksheet.Cells[$"E{row}:F{row}"];
+                        dateValue.Merge = true;
+                        worksheet.Cells[$"E{row}"].Value = product.Used != null ? Convert.ToDateTime(product.Used).ToString("dd.MM.yyyy") : string.Empty;
+                        worksheet.Cells[$"E{row}"].AutoFitColumns();
+                    }*/
+                }
+                package.Save();
+            }
+            return filePath;
+        }
+
+        public string GenerateProjectReportExcel(string reportName, List<OrderReportResult> records)
+        {
+            string tempDir = CommonHelper.GetTempFolderPath();
+            string filePath = tempDir + reportName;//
+            FileInfo file = new FileInfo(filePath);
+            using (ExcelPackage package = new ExcelPackage(file))
+            {
+                ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("Rapport");
+                int row = 0;
+                row++;
+                worksheet.Cells[$"A{row}"].Value = "Projectnr";
+                worksheet.Cells[$"B{row}"].Value = "Projectname";
+                worksheet.Cells[$"C{row}"].Value = "Project leader";
+                worksheet.Cells[$"D{row}"].Value = "Actual sale";
+                worksheet.Cells[$"E{row}"].Value = "All sup.inv + hours";
+                worksheet.Cells[$"F{row}"].Value = "Actual earning (Actual sale - from All sup.inv + hours)";
+                var header = worksheet.Cells[$"A{row}:F{row}"];
+                header.Style.Font.Bold = true;
+
+                foreach (var item in records)
+                {
+                    row++;
+                    worksheet.Cells[$"A{row}"].Value = item.Number;
+                    worksheet.Cells[$"A{row}"].AutoFitColumns();
+                    worksheet.Cells[$"B{row}"].Value = item.Name;
+                    worksheet.Cells[$"B{row}"].AutoFitColumns();
+                    worksheet.Cells[$"C{row}"].Value = item.ProjectLeadName;
+                    worksheet.Cells[$"C{row}"].AutoFitColumns();
+                    {
+                        var value = Math.Round(item.Invoiced_Excl_Vat, 2);
+                        if (value != 0)
+                        {
+                            worksheet.Cells[$"D{row}"].Value = value;
+                            worksheet.Cells[$"D{row}"].AutoFitColumns();
+                            worksheet.Cells[$"D{row}"].Style.Numberformat.Format = "# ###.00";
+                        }
+                    }
+                    {
+                        var value = Math.Round(item.TotalCostOnlySupplierInvoiceAndHours, 2);
+                        if (value != 0)
+                        {
+                            worksheet.Cells[$"E{row}"].Value = value;
+                            worksheet.Cells[$"E{row}"].AutoFitColumns();
+                            worksheet.Cells[$"E{row}"].Style.Numberformat.Format = "# ###.00";
+                        }
+                    }
+                    {
+                        var actualSale = item.Invoiced_Excl_Vat - item.TotalCostOnlySupplierInvoiceAndHours;
+                        var value = Math.Round(actualSale, 2);
+                        if (value != 0)
+                        {
+                            worksheet.Cells[$"F{row}"].Value = value;
+                            worksheet.Cells[$"F{row}"].AutoFitColumns();
+                            worksheet.Cells[$"F{row}"].Style.Numberformat.Format = "# ###.00";
+                        }
+                    }
+
+                    //var orderCell = worksheet.Cells[$"A{row}:F{row}"];
+                    //Color colFromHex = ColorTranslator.FromHtml("#ffbac0");
+                    //orderCell.Style.Fill.PatternType = ExcelFillStyle.Solid;
+                    //orderCell.Style.Fill.BackgroundColor.SetColor(colFromHex);
 
                     /*row++;
                     var productCell = worksheet.Cells[$"A{row}:B{row}"];
