@@ -31,7 +31,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Customer> _customerManipulations;
         private readonly IDBRepository<ProductSupplier> _productSupplierManipulations;
         private readonly IDBRepository<WarehousePurchaseOrder> _purchaseOrdersManipulations;
-
+        private readonly IDBRepository<OrderProduct> _orderProductsRepository;
 
         private readonly IDBRepository<Product> _productManipulations;
         private readonly IDBRepository<ProductGroup> _productGroupManipulations;
@@ -45,6 +45,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IMapper _mapper;
         private readonly ILoggerManager _logger;
         private readonly IAuthServices _authServices;
+        private readonly IOrderOverviewServices _orderOverviewServices;
 
         public StockServices(IDBRepository<WarehouseOrder> orderManipulations,
             IDBRepository<WarehouseOrderItem> orderItemsManipulations,
@@ -65,10 +66,12 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Currency> currenciesRepository,
             IDBRepository<ProductGroup> productGroupManipulations,
             IDBRepository<ProductUnit> unitManipulations,
+            IDBRepository<OrderProduct> orderProductsRepository,
             ISmtpConfiguration smtpConfiguration,
             IMapper mapper,
             ILoggerManager logger,
-            IAuthServices authServices)
+            IAuthServices authServices,
+            IOrderOverviewServices orderOverviewServices)
         {
             _unitMatrixManipulations = unitMatrixManipulations;
             _orderManipulations = orderManipulations;
@@ -88,11 +91,13 @@ namespace Avalia.Urdal.API.Services
             _productSupplierManipulations = productSupplierManipulations;
             _purchaseOrdersManipulations = purchaseOrdersManipulations;
             _currenciesRepository = currenciesRepository;
+            _orderProductsRepository = orderProductsRepository;
             _unitManipulations = unitManipulations;
             _smtpConfiguration = smtpConfiguration;
             _mapper = mapper;
             _logger = logger;
             _authServices = authServices;
+            _orderOverviewServices = orderOverviewServices;
         }
 
         public async Task<List<StockWrapper>> GetStockIndex(StockListFilter filter, List<StockPaginationResult> procedureStocks)
@@ -901,6 +906,7 @@ namespace Avalia.Urdal.API.Services
                 else if (order.Type.Equals(Constants.ORDER_TYPE_SUPPLIER))
                 {
                     result = await ManageSupplierOrder(order, orderItems, isFromPWA);
+                    await updateProductsIntoSaleOrder(order, result);
                 }
                 else if (order.Type.Equals(Constants.ORDER_TYPE_RETURN))
                 {
@@ -934,7 +940,18 @@ namespace Avalia.Urdal.API.Services
                     {
                         if (item.SaleOrderlineId != null && item.SaleOrderlineId != 0)
                         {
-
+                            var orderOverviewObj = allOrderOverviews.FirstOrDefault(x => x.Id == item.SaleOrderlineId);
+                            if (orderOverviewObj != null)
+                            {
+                                orderOverviewObj.Qty = (decimal)item.Qty;
+                                if(item.CostPriceNOK != null)
+                                {
+                                    orderOverviewObj.Net_Price = (decimal)item.CostPriceNOK;
+                                }
+                                orderOverviewObj.Discount = item.Discount;
+                                orderOverviewObj = _orderOverviewServices.DoAllSummingForOrderOverview(orderOverviewObj);
+                                await _orderMaterialManipulations.Update(orderOverviewObj);
+                            }
                         }
                         else
                         {
@@ -946,6 +963,8 @@ namespace Avalia.Urdal.API.Services
                             orderProduct.OrderId = (int)item.SaleOrderId;
                             orderProduct.Supplier_Id = order.SupplierId;
                             orderProduct.Qty = item.Qty;
+                            orderProduct.Cost = item.CostPriceNOK;
+                            orderProduct.Discount = item.Discount;
 
                             var productObj = allProducts.FirstOrDefault(x => x.Id == item.ProductId);
                             if(productObj != null)
@@ -953,9 +972,15 @@ namespace Avalia.Urdal.API.Services
                                 orderProduct.ProductId = productObj.Id;
                                 orderProduct.ProductNumber = productObj.Number;
                                 orderProduct.Product_Text = productObj.Name;
-                                //orderProduct.Cost = 
+                                orderProduct.Price = productObj.SalesPrice; 
                             }
-                            
+                            orderProduct = await _orderProductsRepository.Add(orderProduct);
+                            var orderLines = await _orderOverviewServices.AddOrUpdateFromProduct(new List<OrderProduct> { orderProduct });
+                            if(orderLines != null && orderLines.Count > 0)
+                            {
+                                item.SaleOrderlineId = orderLines[0].Id;
+                                await _orderItemsManipulations.Update(item);
+                            }
                         }
                     }
                     
@@ -1887,6 +1912,7 @@ namespace Avalia.Urdal.API.Services
                         oldItem.ProductText = item.ProductText;
                         oldItem.Discount = item.Discount;
                         oldItem.Discounted = item.Discounted;
+                        oldItem.SaleOrderId = item.SaleOrderId;
 
                         var updatedObj = await _orderItemsManipulations.Update(oldItem, new Dictionary<string, object>());
                         var getMaterialIds = new List<int>();

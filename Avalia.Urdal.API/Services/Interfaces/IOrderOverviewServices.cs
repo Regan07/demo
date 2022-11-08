@@ -28,5 +28,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<PackingList> SavePackingList(int orderId, List<PackingListSaveModel> models);
 
         Task<bool> CopyOrderOverviewsToNewOrder(Order parentOrder, Order newOrder);
+
+        OrderOverview DoAllSummingForOrderOverview(OrderOverview orderOverview);
     }
 }

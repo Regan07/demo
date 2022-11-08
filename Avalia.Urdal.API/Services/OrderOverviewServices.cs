@@ -523,7 +523,7 @@ namespace Avalia.Urdal.API.Services
             return results;
         }
 
-        private OrderOverview doAllSummingForOrderOverview(OrderOverview orderOverview)
+        public OrderOverview DoAllSummingForOrderOverview(OrderOverview orderOverview)
         {
             orderOverview.Cost = orderOverview.Qty * orderOverview.Net_Price;
 
