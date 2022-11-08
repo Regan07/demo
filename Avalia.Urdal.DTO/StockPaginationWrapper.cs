@@ -32,6 +32,9 @@ namespace Avalia.Urdal.DTO
         public float OnStock { get; set; }
         public float Reserved { get; set; }
 
+        public string SupplierName { get; set; }
+        public string SupplierArticleNumber { get; set; }
+
     }
 
     public class StockPaginationWarehouse 

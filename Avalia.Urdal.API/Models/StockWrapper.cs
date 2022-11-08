@@ -23,6 +23,9 @@ namespace Avalia.Urdal.API.Models
         public List<int> ListOfCustomerOrders { get; set; }
         //public float MinStock { get; set; }
 
+        public string SupplierName { get; set; }
+        public string SupplierArticleNumber { get; set; }
+
         public List<StockPerLocation> StocksPerLocation { get; set; }
     }
 
