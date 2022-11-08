@@ -45,7 +45,8 @@ BEGIN
 		AND [Order].Id IN (Select OrderEquipment.Order_Id FROM OrderEquipment Where OrderEquipment.Equipment_Id = Equipment.Id)
 		Order By [Order].StartDate asc
 	) AS Next_Visit,
-	(SELECT TOP(1) [User].Name FROM [User] Where [User].Id In (SELECT [Order].ProjectLead_Id From [Order] Where [Order].Id = @order_id)) As Order_Project_Lead_Name
+	(SELECT TOP(1) [User].Name FROM [User] Where [User].Id In (SELECT [Order].ProjectLead_Id From [Order] Where [Order].Id = @order_id)) As Order_Project_Lead_Name,
+	(Select TOP(1) OrderEquipment.StatusId FROM OrderEquipment Where OrderEquipment.Order_Id = @order_id AND OrderEquipment.Equipment_Id = Equipment.Id) AS EquipmentStatusId
 	FROM Equipment
 	LEFT JOIN EquipmentFabricate ON Equipment.Fabricate_Id = EquipmentFabricate.Id
 	LEFT JOIN EquipmentModel ON Equipment.Model_Id = EquipmentModel.Id
@@ -77,8 +78,8 @@ BEGIN
 		Order_Project_Lead_Name,
 		Next_Visit,
 		Machine,
-		(Select EquipmentStatus.Name FROM EquipmentStatus where EquipmentStatus.Id = 
-			(Select TOP(1) OrderEquipment.StatusId FROM OrderEquipment Where OrderEquipment.Order_Id = @order_id AND OrderEquipment.Equipment_Id = Records.Id)) AS EquipmentStatus,
+		EquipmentStatusId,
+		(Select EquipmentStatus.Name FROM EquipmentStatus where EquipmentStatus.Id = EquipmentStatusId) AS EquipmentStatus,
 		count(Id) over() as Total
 	FROM Records
 	WHERE

@@ -919,9 +919,25 @@ namespace Avalia.Urdal.API.Services
 
         #region Private_Methods
 
-        private async Task updateProductsIntoSaleOrders(Warehouse Order, List<WarehouseOrderItem> orderItems)
+        private async Task updateProductsIntoSaleOrders(WarehouseOrder order, List<WarehouseOrderItem> orderItems)
         {
+            if(order.Status == Constants.ORDER_STATE_ORDERED || order.Status == Constants.ORDER_STATE_READY)
+            {
+                var allOrderOverviews = await _orderMaterialManipulations.GetAll();
+                foreach (var item in orderItems)
+                {
+                    if(item.SaleOrderlineId != null && item.SaleOrderlineId != 0)
+                    {
 
+                    }
+                    else
+                    {
+                        OrderProduct orderProduct = new OrderProduct();
+                        orderProduct.ProductId = item.ProductId;
+                        //orderProduct.WarehouseId = item.
+                    }
+                }
+            }
         }
 
         private async Task calculateTotalStockOfProduct(List<WarehouseOrderItemSaveModel> orderItems)
