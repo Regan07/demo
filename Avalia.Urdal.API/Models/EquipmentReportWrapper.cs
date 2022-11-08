@@ -59,6 +59,13 @@ namespace Avalia.Urdal.API.Models
         public int OrderId { get; set; }
     }
 
+    public class EquipmentStatusReportShareModel : EquipmentStatusReportFilter
+    {
+        public List<string> To { get; set; }
+        public int FileSendType { get; set; }//1=only pdf, 2=only xlsx , 3=both
+        public string Content { get; set; }
+    }
+
     public class EquipmentSerialNumberReportShareModel : EquipmentSerialReportFilter
     {
         public List<string> To { get; set; }
