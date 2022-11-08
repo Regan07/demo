@@ -1,4 +1,5 @@
-﻿using Avalia.Urdal.DAL.Models;
+﻿using Avalia.Urdal.API.Models;
+using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
 using System;
 using System.Collections.Generic;
@@ -13,6 +14,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<string> ExportWarehouseOrderXLSXReport(WarehouseOrder order);
         Task<bool> ImportLocations(string filePath);
         Task<string> GetOrderNumber();
+        Task<List<WarehouseOrderItemsModelForWeb>> GetWarehouseOrderItemsByOrderId(int orderId);
         Task SendMailToSuppliersOnBulkSupplierOrderCreation(List<WarehouseOrder> orders, List<WarehouseOrderItem> warehouseOrderItems);
         string GenerateXlsx(List<WarehouseOrderPaginationModel> orders);
     }

@@ -49,16 +49,16 @@ namespace Avalia.Urdal.API.Models
         public List<int> Ids { get; set; }
     }
 
-        public class ProductPaginationRequest : PaginationRequest
-        {
-            public int TypeId { get; set; }
-            public int GroupId { get; set; }
-            public int SupplierId { get; set; }
-            public int WhatToShow { get; set; } //0=all, 1= packages , 2 =  products
-            public int MainSupplier { get; set; }
-            public int SubSupplier { get; set; }
-            public int Status { get; set; }
-        }
+    public class ProductPaginationRequest : PaginationRequest
+    {
+        public int TypeId { get; set; }
+        public int GroupId { get; set; }
+        public int SupplierId { get; set; }
+        public int WhatToShow { get; set; } //0=all, 1= packages , 2 =  products
+        public int MainSupplier { get; set; }
+        public int SubSupplier { get; set; }
+        public int Status { get; set; }
+    }
 
     public class EquipmentPaginationRequest : PaginationRequest
     {
@@ -89,6 +89,19 @@ namespace Avalia.Urdal.API.Models
     {
         public int ContactType { get; set; } // -1 - All, 1 - Customer, 2 - Supplier
         public int Status { get; set; } // -1 - All, 0 - InActive, 1 - Active
+    }
+
+    public class ExpertisePaginationRequest : PaginationRequest
+    {
+        public int? UserId { get; set; }
+        public int? TypeId { get; set; }
+        public DateTime? ExpiresFrom { get; set; }
+        public DateTime? ExpiresTo { get; set; }
+    }
+
+    public class ChemicalListPaginationRequest : PaginationRequest
+    {
+        //
     }
 
     public class ProductBatchHistoryPaginationRequest : PaginationRequest
