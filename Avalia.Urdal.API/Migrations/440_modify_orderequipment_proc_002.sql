@@ -79,7 +79,7 @@ BEGIN
 		Next_Visit,
 		Machine,
 		EquipmentStatusId,
-		(Select EquipmentStatus.Name FROM EquipmentStatus where EquipmentStatus.Id = EquipmentStatusId) AS EquipmentStatus,
+		(Select EquipmentStatusList.Name FROM EquipmentStatusList where EquipmentStatusList.Id = EquipmentStatusId) AS EquipmentStatus,
 		count(Id) over() as Total
 	FROM Records
 	WHERE
