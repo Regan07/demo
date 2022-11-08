@@ -107,5 +107,8 @@ namespace Avalia.Urdal.DTO
         public string ProductGroupNumber { get; set; }
         public virtual float? SalesPriceIncVat { get; set; }
         public int Total { get; set; }
+
+        public string SupplierName { get; set; }
+        public string SupplierArticleNumber { get; set; }
     }
 }

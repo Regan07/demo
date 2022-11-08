@@ -230,7 +230,7 @@ namespace Avalia.Urdal.DAL
             using (var _con = new SqlConnection(_connString))
             {
                 _con.Open();
-                return _con.Query<InternalEquipmentPaginationModel>("P_PaginateInternalEquipments", parameters, commandType: CommandType.StoredProcedure);
+                return await _con.QueryAsync<InternalEquipmentPaginationModel>("P_PaginateInternalEquipments", parameters, commandType: CommandType.StoredProcedure);
             }
         }
 

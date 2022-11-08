@@ -116,6 +116,13 @@ BEGIN
 	FacilityAddress_Address,
 	FacilityAddress_Zip,
 	FacilityAddress_City,
+
+	FacilityBuildingAddress,
+	FacilityBuildingAddress_Address,
+	FacilityBuildingAddress_Address2,
+	FacilityBuildingAddress_Postcode,
+	FacilityBuildingAddress_City,
+	FacilityBuildingAddress_Country,
 	IIF(Type = 'adjustment' OR Type = 'transfer', Warehouse_Name, Supplier_Name) as Supplier_Name,
 	IIF(Type = 'transfer', Destination_Warehouse_Name, Warehouse_Name) as Warehouse_Name
 	FROM Records)
@@ -158,6 +165,14 @@ BEGIN
 	FacilityAddress_Address,
 	FacilityAddress_Zip,
 	FacilityAddress_City,
+
+	FacilityBuildingAddress,
+	FacilityBuildingAddress_Address,
+	FacilityBuildingAddress_Address2,
+	FacilityBuildingAddress_Postcode,
+	FacilityBuildingAddress_City,
+	FacilityBuildingAddress_Country,
+
 	count(Id) over() as Total
  	FROM Records
 	WHERE 
@@ -172,6 +187,8 @@ BEGIN
 	OR Supplier_Name LIKE '%'+@search+'%'  
 	OR Warehouse_Name LIKE '%'+@search+'%' 
 	OR SalesReference LIKE '%'+@search+'%' 
+	OR FacilityAddress_ShortName LIKE '%'+@search+'%' 
+	OR FacilityBuildingAddress_Address  LIKE '%'+@search+'%' 
 	)
 	ORDER BY
 	CASE WHEN @sortcolumn = 'number' AND @order = 0 THEN Number END ASC,
