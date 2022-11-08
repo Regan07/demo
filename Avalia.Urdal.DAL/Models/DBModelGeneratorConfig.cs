@@ -2248,6 +2248,20 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the EquipmentFabricate table.
+    /// </summary>
+    [Table("EquipmentStatus", Schema = "dbo")]
+    public partial class EquipmentStatus
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual bool? IsActive { get; set; }
+        public virtual bool? IsDefault { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the City table.
     /// </summary>
     [Table("City", Schema = "dbo")]
