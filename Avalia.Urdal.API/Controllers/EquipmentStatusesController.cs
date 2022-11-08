@@ -21,14 +21,14 @@ namespace Avalia.Urdal.API.Controllers
     [ApiController]
     public class EquipmentStatusesController : ControllerBase
     {
-        private readonly IDBRepository<EquipmentStatus> _commonManipulations;
-        public EquipmentStatusesController(IDBRepository<EquipmentStatus> commonManipulations)
+        private readonly IDBRepository<EquipmentStatusList> _commonManipulations;
+        public EquipmentStatusesController(IDBRepository<EquipmentStatusList> commonManipulations)
         {
             _commonManipulations = commonManipulations;
         }
 
         [HttpGet]
-        public async Task<IEnumerable<EquipmentStatus>> Get()
+        public async Task<IEnumerable<EquipmentStatusList>> Get()
         {
             var result = await _commonManipulations.GetAll();
             return result.OrderBy(x =>x.Name).ToList();
@@ -36,7 +36,7 @@ namespace Avalia.Urdal.API.Controllers
 
 
         [HttpGet("{id}")]
-        public async Task<ActionResult<EquipmentStatus>> Get(int id)
+        public async Task<ActionResult<EquipmentStatusList>> Get(int id)
         {
             var obj = await _commonManipulations.GetById(id);
             if (obj != null)
@@ -53,14 +53,14 @@ namespace Avalia.Urdal.API.Controllers
         [Route("query")]
         public async Task<ActionResult<dynamic>> Query(
             [FromServices] ITenantProvider tenantProvider,
-            [FromServices] IPDOData<EquipmentStatus> pDOData, PDOQuery query)//, Query query
+            [FromServices] IPDOData<EquipmentStatusList> pDOData, PDOQuery query)//, Query query
         {
             var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), query));
             return result;
         }
 
         [HttpPost]
-        public async Task<ActionResult<EquipmentStatus>> Post(EquipmentStatus obj)
+        public async Task<ActionResult<EquipmentStatusList>> Post(EquipmentStatusList obj)
         {
             var newObj = await _commonManipulations.Add(obj);
             await UpdateDefaultListItem(newObj);
@@ -68,7 +68,7 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPut("{id}")]
-        public async Task<ActionResult<EquipmentStatus>> Put(int id, [FromBody] Dictionary<string, object> parameters)
+        public async Task<ActionResult<EquipmentStatusList>> Put(int id, [FromBody] Dictionary<string, object> parameters)
         {
             var obj = await _commonManipulations.GetById(id);
             if (obj != null)
@@ -111,7 +111,7 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
-        private async Task UpdateDefaultListItem(EquipmentStatus obj)
+        private async Task UpdateDefaultListItem(EquipmentStatusList obj)
         {
             if (obj.IsDefault != null && (bool)obj.IsDefault)
             {
