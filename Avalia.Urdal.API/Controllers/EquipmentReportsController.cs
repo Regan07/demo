@@ -14,6 +14,7 @@ using System.Threading.Tasks;
 using Avalia.Urdal.DAL.Interfaces;
 using Dapper;
 using System.Linq;
+using Avalia.Urdal.DAL.Models;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -105,10 +106,16 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("get_status_report")]
-        public async Task<IEnumerable<EquipmentStatusReportResult>> GetStatusReport(
+        public async Task<EquipmentStatusReportFinalResult> GetStatusReport(
+            [FromServices] IDBProcedureRepository dBProcedureRepository,
             EquipmentStatusReportFilter filter)
         {
-            return await _equipmentReportServices.GetStatusReport(filter);
+            var result = new EquipmentStatusReportFinalResult();
+            DynamicParameters parameters = new DynamicParameters();
+            parameters.Add("@id", filter.OrderId);
+            result.Order = await dBProcedureRepository.GetOrderDetailView(parameters);
+            result.Items = await _equipmentReportServices.GetStatusReport(filter);
+            return result;
         }
 
 

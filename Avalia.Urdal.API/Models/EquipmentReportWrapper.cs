@@ -1,4 +1,5 @@
 ﻿using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DAL.ViewModels;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -86,6 +87,12 @@ namespace Avalia.Urdal.API.Models
         public string CustomerName { get; set; }
         public string FabricateName { get; set; }
         public DateTime? Install_Date { get; set; }
+    }
+
+    public class EquipmentStatusReportFinalResult
+    {
+        public IEnumerable<EquipmentStatusReportResult> Items { get; set; }
+        public OrderDetailViewModel Order { get; set; }
     }
 
     public class EquipmentStatusReportResult
