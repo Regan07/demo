@@ -192,8 +192,11 @@ namespace Avalia.Urdal.API.Services
             return equipmentOverAllReportResults;
         }
 
-        public async Task<string> GenerateEquipmentWithBarcodeExcel(IEnumerable<EquipmentDetailViewModel> records)
+        public async Task<string> GenerateEquipmentWithBarcodeExcel()
         {
+            var allEquipments = await _equipmentRepository.GetAll();
+            var allModels = await _equipmentModelRepository.GetAll();
+            var allFabricates = await _equipmentFabricateRepository.GetAll();
             return await Task.Run(() =>
             {
                 var domain = _authServices.GetDomain();
@@ -227,7 +230,7 @@ namespace Avalia.Urdal.API.Services
                     worksheet.Cells[$"F{row}"].Value = "Url";
                     worksheet.Cells[$"F{row}"].Style.Font.Bold = true;
 
-                    foreach (var item in records)
+                    foreach (var item in allEquipments)
                     {
 
                         row++;
@@ -240,15 +243,26 @@ namespace Avalia.Urdal.API.Services
                         worksheet.Cells[$"C{row}"].Value = item.Machine;
                         worksheet.Cells[$"C{row}"].AutoFitColumns();
                         
-                        worksheet.Cells[$"D{row}"].Value = item.Fabricate_Name;
-                        worksheet.Cells[$"D{row}"].AutoFitColumns();
-                        
-                        worksheet.Cells[$"E{row}"].Value = item.Model_Name;
-                        worksheet.Cells[$"E{row}"].AutoFitColumns();
+                        if (item.Fabricate_Id != null && item.Fabricate_Id > 0)
+                        {
+                            worksheet.Cells[$"D{row}"].Value = allFabricates.FirstOrDefault(x => x.Id == item.Fabricate_Id)?.Name;
+                            worksheet.Cells[$"D{row}"].AutoFitColumns();
+                        }
+
+                        if (item.Model_Id != null && item.Model_Id > 0)
+                        {
+                            worksheet.Cells[$"E{row}"].Value = allModels.FirstOrDefault(x => x.Id == item.Model_Id)?.Name;
+                            worksheet.Cells[$"E{row}"].AutoFitColumns();
+                        }
                         
                         worksheet.Cells[$"F{row}"].Value = $"{_configuration["PwaUrl"]}{domain}/equipment/{item.Barcode}";
                         worksheet.Cells[$"F{row}"].AutoFitColumns();
                         
+                    }
+
+                    for  (int i = 1; i < 6; i++)
+                    {
+                        worksheet.Column(i).AutoFit();
                     }
                     package.Save(); //Save the workbook.
                 }

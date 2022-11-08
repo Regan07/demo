@@ -122,14 +122,9 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         [Route("get_barcode_excel")]
         public async Task<ActionResult<string>> GetBarcodeReport(
-            [FromServices] IDBProcedureRepository dBProcedureRepository,
             MultipleIntIds ids)
         {
-
-            DynamicParameters parameters = new DynamicParameters();
-            parameters.Add("@id", 0);
-            var records = await dBProcedureRepository.GeEquipmentDetailView(parameters);
-            string filePath = await _equipmentReportServices.GenerateEquipmentWithBarcodeExcel(records);
+            string filePath = await _equipmentReportServices.GenerateEquipmentWithBarcodeExcel();
             return Path.GetFileName(filePath);
         }
 
