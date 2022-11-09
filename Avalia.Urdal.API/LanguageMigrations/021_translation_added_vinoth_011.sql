@@ -91,3 +91,8 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'docum
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'documents', N'copyDocuments', N'Copy documents', N'Copy documents')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'sharepointSettings' AND [Key] = 'userListName')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'sharepointSettings', N'userListName', N'User list name', N'User list name')
+END;
