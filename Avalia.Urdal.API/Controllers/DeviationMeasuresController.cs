@@ -21,6 +21,7 @@ using ProcessDrive.Libs.PDOData.Models;
 using static Avalia.Urdal.API.Models.PaginationWrapper;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Avalia.Urdal.DAL.ViewModels;
+using Newtonsoft.Json;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -43,26 +44,25 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet("{id}")]
-        public async Task<ActionResult<DeviationMeasure>> Get(int id)
+        public async Task<ActionResult<DeviationMeasurePaginationModel>> Get(
+            [FromServices] IDBRepository<Event> eventRepository,
+            int id)
         {
             var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
-                return obj;
+                var result = JsonConvert.DeserializeObject<DeviationMeasurePaginationModel>(JsonConvert.SerializeObject(obj));
+                var eventObj = await eventRepository.GetSingle(x => x.Id == obj.DeviationId);
+                if (eventObj != null)
+                {
+                    result.Deviation_Title = eventObj.Title;
+                }
+                return result;
             }
             else
             {
                 return NotFound();
             }
-        }
-
-        [HttpGet]
-        [Route("get_by_deviation/{id}")]
-        public async Task<IEnumerable<DeviationMeasure>> GetByBuilding(
-            int id)
-        {
-            var objs = await _dBRepository.GetMultiple(x => x.DeviationId != null && x.DeviationId == id);
-            return objs;
         }
 
         [HttpPost]
