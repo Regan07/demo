@@ -50,9 +50,9 @@ namespace Avalia.Urdal.API.Services
         private readonly ISmtpConfiguration _smtpConfiguration;
         private readonly Object _lockObject = new object();
 
-        public WarehouseServices(IDBRepository<Warehouse> warehouseManipulations,
+        public WarehouseServices(
+             IDBRepository<Warehouse> warehouseManipulations,
              IDBRepository<WarehouseLocation> locationManipulations, 
-             ILoggerManager logger,
              IDBRepository<WarehouseOrderItem> warehouseOrderItemManipulations,
              IDBRepository<WarehouseOrder> warehouseOrderManipulations,
              IDBRepository<CommonSetting> commonSettingManipulations,
@@ -74,8 +74,9 @@ namespace Avalia.Urdal.API.Services
              IDBRepository<WarehouseAdjustOrder> adjustOrderManipulations,
              IDBRepository<Order> saleOrdersRepository,
 
-             IConfiguration configuration,
              IMapper mapper,
+             ILoggerManager logger,
+             IConfiguration configuration,
              IWebHostEnvironment hostingEnvironment,
              ISmtpConfiguration smtpConfiguration)
         {
@@ -143,6 +144,8 @@ namespace Avalia.Urdal.API.Services
                 worksheet.Cells[$"A{row}"].Value = "Delivery Address";
                 worksheet.Cells[$"A{row}"].Style.Font.Bold = true;
 
+                worksheet.Cells[$"B{row}"].Value = "Delivery Address";
+
                 // 
                 worksheet.Cells[$"E{row}"].Value = "Supplier Order Number";
                 worksheet.Cells[$"E{row}"].Style.Font.Bold = true;
@@ -193,16 +196,22 @@ namespace Avalia.Urdal.API.Services
                 worksheet.Cells[$"G{row}"].Style.Font.Bold = true;
                 worksheet.Cells[$"H{row}"].Value = "Total";
                 worksheet.Cells[$"H{row}"].Style.Font.Bold = true;
-                /*for (int i = 0; i < locations.Count; i++)
+
+
+                var orderItems = await GetWarehouseOrderItemsByOrderId(order.Id);
+
+                for (int i = 0; i < orderItems.Count(); i++)
                 {
                     row++;
-                    var getWarehouseName = getWarehouse.ToList().Find(x => x.Id == locations[i].WarehouseId);
-                    worksheet.Cells[$"A{row}"].Value = locations[i].Id;
-                    worksheet.Cells[$"B{row}"].Value = locations[i].Name;
-                    worksheet.Cells[$"C{row}"].Value = getWarehouseName != null ? getWarehouseName.Name : string.Empty;
-                    worksheet.Cells[$"D{row}"].Value = locations[i].IsActive ? 1 : 0;
-                    worksheet.Cells[$"E{row}"].Value = locations[i].IsDefault ? 1 : 0;
-                }*/
+                    worksheet.Cells[$"A{row}"].Value = orderItems[i].ProductNumber;
+                    worksheet.Cells[$"B{row}"].Value = orderItems[i].ProductText;
+                    worksheet.Cells[$"C{row}"].Value = ""; // Location Name
+                    worksheet.Cells[$"D{row}"].Value = orderItems[i].Qty;
+                    worksheet.Cells[$"E{row}"].Value = orderItems[i].DiscountedPrice;
+                    worksheet.Cells[$"F{row}"].Value = orderItems[i].Discount;
+                    worksheet.Cells[$"G{row}"].Value = orderItems[i].Discounted;
+                    worksheet.Cells[$"H{row}"].Value = orderItems[i].TotalPrice;
+                }
                 package.Save(); //Save the workbook.
             }
             return filePath;
