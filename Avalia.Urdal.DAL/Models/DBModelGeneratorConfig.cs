@@ -2043,6 +2043,22 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the DeviationMeasure table.
+    /// </summary>
+    [Table("DeviationMeasure", Schema = "dbo")]
+    public partial class DeviationMeasure
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int? DeviationId { get; set; }
+        public virtual string Title { get; set; }
+        public virtual DateTime? Deadline { get; set; }
+        public virtual int? InChargeUserId { get; set; }
+        public virtual string Description { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the DrainFill table.
     /// </summary>
     [Table("DrainFill", Schema = "dbo")]
