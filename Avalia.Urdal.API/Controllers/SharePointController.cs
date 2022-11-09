@@ -299,6 +299,14 @@ namespace Avalia.Urdal.API.Controllers
             return true;
         }
 
+        [HttpPost]
+        [Route("copy_folder_and_documents/{destination_id}")]
+        public async Task<ActionResult<bool>> CopyFolderAndDocuments(string destination_id, List<SharePointCopyFolderAndDocModel> models)
+        {
+            await _sharePointGraphServices.CopyFolderAndDocuments(destination_id, models);
+            return true;
+        }
+
         [HttpPut]
         [Route("rename")]
         public async Task<ActionResult<bool>> Rename(SharePointFolder model)
