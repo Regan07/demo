@@ -200,13 +200,8 @@ namespace Avalia.Urdal.API.Services
         {
             var init = await initialize();
             List<SharePointUser> sharePointUsers = new List<SharePointUser>();
-            var queryOptions = new List<QueryOption>()
-            {
-                new QueryOption("expand", "fields")
-            };
-            var test = await init._graphClient.Sites[init._siteId].Lists.Request(queryOptions).Select("id,name,system").GetAsync();//037bb68e-01fb-4a80-8622-80f18c138fb2
-
-            var userItems = await init._graphClient.Sites[init._siteId].Lists["User Information List"].Items.Request(queryOptions).Select("id,name").GetAsync();
+           
+            //var userItems = await init._graphClient.Sites[init._siteId].Lists["User Information List"].Items.Request(queryOptions).Select("id,name").GetAsync();
 
             var users = await init._graphClient.Users.Request().GetAsync();
             foreach (var item in users)
@@ -217,6 +212,30 @@ namespace Avalia.Urdal.API.Services
                 sharePointUser.Email = item.UserPrincipalName;//item.Mail;
                 sharePointUser.Name = item.DisplayName;
                 sharePointUsers.Add(sharePointUser);
+            }
+
+            return sharePointUsers;
+        }
+
+        public async Task<List<SharePointUserLookup>> GetSiteUsers()
+        {
+            var init = await initialize();
+            List<SharePointUserLookup> sharePointUsers = new List<SharePointUserLookup>();
+            var queryOptions = new List<QueryOption>()
+            {
+                new QueryOption("expand", "fields")
+            };
+            var users = await init._graphClient.Sites[init._siteId].Lists["User Information List"].Items.Request(queryOptions).Select("id,name").GetAsync();
+            foreach (var item in users)
+            {
+                //_logger.LogInfo($"User: {item.Title}, username : {item.Email}" );//, namedid = {item.UserId.NameIdIssuer} 
+                SharePointUserLookup sharePointUser = new SharePointUserLookup();
+                //sharePointUser.Id = item.Id;
+                //if(item.field)
+
+                //sharePointUser.Email = item.UserPrincipalName;//item.Mail;
+                //sharePointUser.Name = item.DisplayName;
+                //sharePointUsers.Add(sharePointUser);
             }
 
             return sharePointUsers;

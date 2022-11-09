@@ -14,6 +14,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<List<SharePointDomain>> GetDomains(string accessToken);
         Task GetCurrentUserMemberOf(string accessToken);
         Task<List<SharePointIdAndNameModel>> GetLists(string accessToken, string _siteId);
+        Task<List<SharePointIdAndNameModel>> GetListsForUserList(string accessToken, string _siteId);
         Task<List<SharePointFolder>> GetRootFolders(string accessToken, string _siteId, string _listId);
         Task<List<SharePointField>> GetAllFields(string accessToken, string _siteId, string _listId);//incomplete
 
