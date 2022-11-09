@@ -1127,6 +1127,7 @@ namespace Avalia.Urdal.API.Services
                                         if(orderOverViewWithLocation != null)
                                         {
                                             orderOverViewWithLocation.Qty = orderOverViewWithLocation.Qty + (decimal)receivedOrder.ReceivedQty;
+                                            orderOverViewWithLocation.To_Invoice = orderOverViewWithLocation.Qty;
                                             orderOverViewWithLocation = _orderOverviewServices.DoAllSummingForOrderOverview(orderOverViewWithLocation);
                                             await _orderMaterialManipulations.Update(orderOverViewWithLocation);
 
@@ -1149,6 +1150,7 @@ namespace Avalia.Urdal.API.Services
                                                 if(orderOverviewObj != null)
                                                 {
                                                     orderOverviewObj.Qty = orderOverviewObj.Qty - (decimal)receivedOrder.ReceivedQty;
+                                                    orderOverviewObj.To_Invoice = orderOverviewObj.Qty;
                                                     orderOverviewObj = _orderOverviewServices.DoAllSummingForOrderOverview(orderOverviewObj);
                                                     await _orderMaterialManipulations.Update(orderOverviewObj);
                                                 }
@@ -1168,6 +1170,7 @@ namespace Avalia.Urdal.API.Services
                                                 {
                                                     var originalQty = orderOverviewObj.Qty;
                                                     orderOverviewObj.Qty = (decimal)receivedOrder.ReceivedQty;
+                                                    orderOverviewObj.To_Invoice = orderOverviewObj.Qty;
                                                     orderOverviewObj.LocationId = receivedOrder.LocationId;
                                                     orderOverviewObj = _orderOverviewServices.DoAllSummingForOrderOverview(orderOverviewObj);
                                                     await _orderMaterialManipulations.Update(orderOverviewObj);
@@ -1178,6 +1181,7 @@ namespace Avalia.Urdal.API.Services
                                                         //make new orderline
                                                         var newOrderlineObj = CommonHelper.Clone(orderOverviewObj);
                                                         newOrderlineObj.Qty = remainingQty;
+                                                        newOrderlineObj.To_Invoice = newOrderlineObj.Qty;
                                                         newOrderlineObj.LocationId = null;
                                                         newOrderlineObj.SupplierOrderItemIdRef = item.Id;
                                                         newOrderlineObj = _orderOverviewServices.DoAllSummingForOrderOverview(newOrderlineObj);
