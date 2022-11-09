@@ -65,13 +65,22 @@ namespace Avalia.Urdal.API.Controllers
                 IDBRepository<ChemicalList> chemicalListRepository = new DBRepository<ChemicalList>(_configuration, tenant.DBName);
                 IDBRepository<ChemicalListRisk> chemicalListRiskRepository = new DBRepository<ChemicalListRisk>(_configuration, tenant.DBName);
                 var allChemicalLists = await chemicalListRepository.GetMultiple(x => !string.IsNullOrEmpty(x.Risks));
-                foreach(var chemicalList in allChemicalLists)
+                await chemicalListRiskRepository.DeleteMultiple(x => x.IsActive == true);
+                var allChemicalListRisks = new List<ChemicalListRisk>();
+                
+                foreach (var chemicalList in allChemicalLists)
                 {
-                    var chemicalListRiskObj = new ChemicalListRisk();
-                    chemicalListRiskObj.Name = chemicalList.Risks;
-                    chemicalListRiskObj.IsActive = true;
 
-                    chemicalListRiskObj = await chemicalListRiskRepository.Add(chemicalListRiskObj);
+                    var chemicalListRiskObj = allChemicalListRisks.FirstOrDefault(x => x.Name == chemicalList.Risks);
+
+                    if (chemicalListRiskObj == null)
+                    {
+                        chemicalListRiskObj = new ChemicalListRisk();
+                        chemicalListRiskObj.Name = chemicalList.Risks;
+                        chemicalListRiskObj.IsActive = true;
+                        chemicalListRiskObj = await chemicalListRiskRepository.Add(chemicalListRiskObj);
+                        allChemicalListRisks.Add(chemicalListRiskObj);
+                    }
 
                     var riskIds = new List<int>() { chemicalListRiskObj.Id };
 
