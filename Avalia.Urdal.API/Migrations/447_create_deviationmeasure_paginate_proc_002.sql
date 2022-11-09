@@ -5,7 +5,7 @@ SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
 GO
-ALTER     PROCEDURE [dbo].[P_PaginateDeviationMeasure]
+CREATE OR ALTER PROCEDURE [dbo].[P_PaginateDeviationMeasure]
 	-- Add the parameters for the stored procedure here
 	@offset int,
     @limit int,
@@ -31,13 +31,15 @@ BEGIN
 	DeviationMeasure.Deadline,
 	DeviationMeasure.InChargeUserId,
 	DeviationMeasure.Description,
-	[USER].Name As InChargeUser_Name
+	[USER].Name As InChargeUser_Name,
+	[Event].Title As Deviation_Title
 	From DeviationMeasure
 	LEFT JOIN [USER] ON [USER].Id = DeviationMeasure.InChargeUserId
+	LEFT JOIN [Event] ON [Event].Id = DeviationMeasure.DeviationId
 	WHERE (@inchargeId = 0 OR @inchargeId = DeviationMeasure.InChargeUserId) -- user filter
 	AND (@deviationId = 0 OR @deviationId = DeviationMeasure.DeviationId) -- deviation filter
 	AND ((@deadlineFrom = '1950-01-01 00:00:00' AND  @deadlineTo = '9999-01-01 00:00:00') OR 
-		(Deadline >= CONVERT(DATETIME, @deadlineFrom, 102) AND Deadline <= CONVERT(DATETIME, @deadlineTo, 102)))
+		(DeviationMeasure.Deadline >= CONVERT(DATETIME, @deadlineFrom, 102) AND DeviationMeasure.Deadline <= CONVERT(DATETIME, @deadlineTo, 102)))
 	
 	)
 	Select
@@ -48,6 +50,7 @@ BEGIN
 	Description,
 	InChargeUserId,
 	InChargeUser_Name,
+	Deviation_Title,
 	count(Id) over() as Total
 	FROM Records
 	WHERE
