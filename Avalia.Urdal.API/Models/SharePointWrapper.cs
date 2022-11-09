@@ -166,6 +166,18 @@ namespace Avalia.Urdal.API.Models
         public string Email { get; set; }
     }
 
+    public class SharePointUserLookup
+    {
+        public string Id { get; set; }
+        public string Name { get; set; }
+    }
+
+    public class SharePointListViewModelForSetting
+    {
+        public List<SharePointIdAndNameModel> Lists { get; set; }
+        public List<SharePointIdAndNameModel> UserLists { get; set; }
+    }
+
     public class SharePointDomain
     {
         public string Id { get; set; }

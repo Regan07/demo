@@ -217,6 +217,30 @@ namespace Avalia.Urdal.API.Services
             return sharePointUsers;
         }
 
+        public async Task<List<SharePointUserLookup>> GetSiteUsers()
+        {
+            var init = await initialize();
+            List<SharePointUserLookup> sharePointUsers = new List<SharePointUserLookup>();
+            var queryOptions = new List<QueryOption>()
+            {
+                new QueryOption("expand", "fields")
+            };
+            var users = await init._graphClient.Sites[init._siteId].Lists["User Information List"].Items.Request(queryOptions).Select("id,name").GetAsync();
+            foreach (var item in users)
+            {
+                //_logger.LogInfo($"User: {item.Title}, username : {item.Email}" );//, namedid = {item.UserId.NameIdIssuer} 
+                SharePointUserLookup sharePointUser = new SharePointUserLookup();
+                //sharePointUser.Id = item.Id;
+                //if(item.field)
+
+                //sharePointUser.Email = item.UserPrincipalName;//item.Mail;
+                //sharePointUser.Name = item.DisplayName;
+                //sharePointUsers.Add(sharePointUser);
+            }
+
+            return sharePointUsers;
+        }
+
         public async Task<List<SharePointSite>> GetSites()
         {
             var init = await initialize();
