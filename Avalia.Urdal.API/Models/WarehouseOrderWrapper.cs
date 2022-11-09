@@ -14,6 +14,8 @@ namespace Avalia.Urdal.API.Models
     public class WarehouseOrderReportRequestModel
     {
         public int Id { get; set; }
+        public Boolean IncludeLocation { get; set; }
+        public Boolean IncludePrices { get; set; }
         public string FileType { get; set; }
         public HtmlContentModel PdfContent { get; set; }
     }

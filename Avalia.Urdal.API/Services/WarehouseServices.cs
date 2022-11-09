@@ -128,7 +128,7 @@ namespace Avalia.Urdal.API.Services
             return await SaveImportedLocations(locations);
         }
 
-        public async Task<string> ExportWarehouseOrderXLSXReport(WarehouseOrder order)
+        public async Task<string> ExportWarehouseOrderXLSXReport(WarehouseOrder order, WarehouseOrderReportRequestModel requestModel)
         {
             string tempDir = CommonHelper.GetTempFolderPath();
             string filePath = tempDir + $"Order_{order.Number}_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
@@ -227,24 +227,28 @@ namespace Avalia.Urdal.API.Services
                 row++;
                 row++;
 
-                worksheet.Cells[$"A{row}"].Value = "Number";
-                worksheet.Cells[$"A{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"B{row}"].Value = "Product";
-                worksheet.Cells[$"B{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"C{row}"].Value = "Location Name";
-                worksheet.Cells[$"C{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"D{row}"].Value = "Qty";
-                worksheet.Cells[$"D{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"E{row}"].Value = "Price";
-                worksheet.Cells[$"E{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"F{row}"].Value = "Discount";
-                worksheet.Cells[$"F{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"G{row}"].Value = "Discounted";
-                worksheet.Cells[$"G{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"H{row}"].Value = "Total";
-                worksheet.Cells[$"H{row}"].Style.Font.Bold = true;
+                var columns = new List<string>() { "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K" };
 
-                var projectCell = worksheet.Cells[$"A{row}:H{row}"];
+                var headers = new List<string>() { "Number", "Product" };
+                if (requestModel.IncludeLocation)
+                {
+                    headers.Add("Location Name");
+                }
+
+                headers.Add("Qty");
+
+                if (requestModel.IncludePrices)
+                {
+                    headers.AddRange(new List<string>() { "Price", "Discount", "Discounted", "Total" });
+                }
+
+                for (int i = 0; i < headers.Count; i++)
+                {
+                    worksheet.Cells[$"{columns[i]}{row}"].Value = headers[i];
+                }
+
+                var projectCell = worksheet.Cells[$"A{row}:{columns[headers.Count - 1]}{row}"];
+                projectCell.Style.Font.Bold = true;
                 Color colFromHex = System.Drawing.ColorTranslator.FromHtml("#322828");
                 projectCell.Style.Fill.PatternType = ExcelFillStyle.Solid;
                 projectCell.Style.Font.Color.SetColor(Color.White);
@@ -255,53 +259,77 @@ namespace Avalia.Urdal.API.Services
                 for (int i = 0; i < orderItems.Count(); i++)
                 {
                     row++;
-                    worksheet.Cells[$"A{row}"].Value = orderItems[i].ProductNumber;
-                    worksheet.Cells[$"B{row}"].Value = orderItems[i].ProductText;
-                    worksheet.Cells[$"C{row}"].Value = orderItems[i].LocationName;
-                    worksheet.Cells[$"D{row}"].Value = orderItems[i].Qty;
-                    worksheet.Cells[$"D{row}"].Style.Numberformat.Format = "# ###.00";
-                    worksheet.Cells[$"E{row}"].Value = orderItems[i].DiscountedPrice;
-                    worksheet.Cells[$"E{row}"].Style.Numberformat.Format = "# ###.00";
-                    worksheet.Cells[$"F{row}"].Value = orderItems[i].Discount;
-                    worksheet.Cells[$"F{row}"].Style.Numberformat.Format = "# ###.00";
-                    worksheet.Cells[$"G{row}"].Value = orderItems[i].Discounted;
-                    worksheet.Cells[$"G{row}"].Style.Numberformat.Format = "# ###.00";
-                    worksheet.Cells[$"H{row}"].Value = orderItems[i].TotalPrice;
-                    worksheet.Cells[$"H{row}"].Style.Numberformat.Format = "# ###.00";
+                    for (int j = 0; j < headers.Count; j++)
+                    {
+                        switch (headers[j])
+                        {
+                            case "Number":
+                                worksheet.Cells[$"{columns[j]}{row}"].Value = orderItems[i].ProductNumber;
+                                break;
+                            case "Product":
+                                worksheet.Cells[$"{columns[j]}{row}"].Value = orderItems[i].ProductText;
+                                break;
+                            case "Location Name":
+                                worksheet.Cells[$"{columns[j]}{row}"].Value = orderItems[i].LocationName;
+                                break;
+                            case "Qty":
+                                worksheet.Cells[$"{columns[j]}{row}"].Value = orderItems[i].Qty;
+                                worksheet.Cells[$"{columns[j]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                break;
+                            case "Price":
+                                worksheet.Cells[$"{columns[j]}{row}"].Value = orderItems[i].DiscountedPrice;
+                                worksheet.Cells[$"{columns[j]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                break;
+                            case "Discount":
+                                worksheet.Cells[$"{columns[j]}{row}"].Value = orderItems[i].Discount;
+                                worksheet.Cells[$"{columns[j]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                break;
+                            case "Discounted":
+                                worksheet.Cells[$"{columns[j]}{row}"].Value = orderItems[i].Discounted;
+                                worksheet.Cells[$"{columns[j]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                break;
+                            case "Total":
+                                worksheet.Cells[$"{columns[j]}{row}"].Value = orderItems[i].TotalPrice;
+                                worksheet.Cells[$"{columns[j]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                break;
+                        }
+                    }
+                    
                 }
 
-                row++;
-                // 
-                //
-                row++;
-                worksheet.Cells[$"G{row}"].Value = "Total";
-                var sum = orderItems.Sum(x => x.TotalPrice);
-                var sumVal = Math.Round(sum, 2);
-                if (sumVal != 0)
+                if (requestModel.IncludePrices)
                 {
-                    worksheet.Cells[$"H{row}"].Value = sumVal;
-                    worksheet.Cells[$"H{row}"].Style.Numberformat.Format = "# ###.00";
+                    var totalColumnStartIndex = requestModel.IncludeLocation ? 6 : 5;
+                    row++;
+                    // 
+                    //
+                    row++;
+                    worksheet.Cells[$"{columns[totalColumnStartIndex]}{row}"].Value = "Total";
+                    var sum = orderItems.Sum(x => x.TotalPrice);
+                    var sumVal = Math.Round(sum, 2);
+                    if (sumVal != 0)
+                    {
+                        worksheet.Cells[$"{columns[totalColumnStartIndex + 1]}{row}"].Value = sumVal;
+                        worksheet.Cells[$"{columns[totalColumnStartIndex + 1]}{row}"].Style.Numberformat.Format = "# ###.00";
+                    }
+                    worksheet.Cells[$"{columns[totalColumnStartIndex + 2]}{row}"].Value = "NOK";
+
+                    // tax column
+                    row++;
+                    worksheet.Cells[$"{columns[totalColumnStartIndex]}{row}"].Value = "VAT 25%";
+                    var vatValue = sumVal * 0.25; // 25%
+                    worksheet.Cells[$"{columns[totalColumnStartIndex + 1]}{row}"].Value = vatValue;
+                    worksheet.Cells[$"{columns[totalColumnStartIndex + 1]}{row}"].Style.Numberformat.Format = "# ###.00";
+                    worksheet.Cells[$"{columns[totalColumnStartIndex + 2]}{row}"].Value = "NOK";
+
+                    // tax column
+                    row++;
+                    worksheet.Cells[$"{columns[totalColumnStartIndex]}{row}"].Value = "Total incl. vat";
+                    var grandValue = sumVal + vatValue; // 25%
+                    worksheet.Cells[$"{columns[totalColumnStartIndex + 1]}{row}"].Value = grandValue;
+                    worksheet.Cells[$"{columns[totalColumnStartIndex + 1]}{row}"].Style.Numberformat.Format = "# ###.00";
+                    worksheet.Cells[$"{columns[totalColumnStartIndex + 2]}{row}"].Value = "NOK";
                 }
-                worksheet.Cells[$"I{row}"].Value = "NOK";
-
-                // tax column
-                row++;
-                worksheet.Cells[$"G{row}"].Value = "VAT 25%";
-                var vatValue = sumVal * 0.25; // 25%
-                worksheet.Cells[$"H{row}"].Value = vatValue;
-                worksheet.Cells[$"H{row}"].Style.Numberformat.Format = "# ###.00";
-                worksheet.Cells[$"I{row}"].Value = "NOK";
-
-                // tax column
-                row++;
-                worksheet.Cells[$"G{row}"].Value = "Total incl. vat";
-                var grandValue = sumVal + vatValue; // 25%
-                worksheet.Cells[$"H{row}"].Value = grandValue;
-                worksheet.Cells[$"H{row}"].Style.Numberformat.Format = "# ###.00";
-                worksheet.Cells[$"I{row}"].Value = "NOK";
-
-
-
 
                 for (int i = 1; i < 9; i++)
                 {
