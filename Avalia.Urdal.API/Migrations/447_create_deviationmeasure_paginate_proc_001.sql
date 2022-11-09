@@ -1,4 +1,11 @@
-﻿CREATE OR ALTER   PROCEDURE [dbo].[P_PaginateDeviationMeasure]
+﻿USE [Urdal]
+GO
+/****** Object:  StoredProcedure [dbo].[P_PaginateDeviationMeasure]    Script Date: 09-11-2022 17:14:50 ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+ALTER     PROCEDURE [dbo].[P_PaginateDeviationMeasure]
 	-- Add the parameters for the stored procedure here
 	@offset int,
     @limit int,
@@ -7,6 +14,7 @@
     @order int,
 	@deadlineTo varchar(50),
 	@deadlineFrom varchar(50),
+	@deviationId int,
 	@inchargeId int
 AS
 BEGIN
@@ -27,6 +35,7 @@ BEGIN
 	From DeviationMeasure
 	LEFT JOIN [USER] ON [USER].Id = DeviationMeasure.InChargeUserId
 	WHERE (@inchargeId = 0 OR @inchargeId = DeviationMeasure.InChargeUserId) -- user filter
+	AND (@deviationId = 0 OR @deviationId = DeviationMeasure.DeviationId) -- deviation filter
 	AND ((@deadlineFrom = '1950-01-01 00:00:00' AND  @deadlineTo = '9999-01-01 00:00:00') OR 
 		(Deadline >= CONVERT(DATETIME, @deadlineFrom, 102) AND Deadline <= CONVERT(DATETIME, @deadlineTo, 102)))
 	

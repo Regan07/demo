@@ -97,6 +97,7 @@ namespace Avalia.Urdal.API.Models
         public DateTime? DeadlineFrom { get; set; }
         public DateTime? DeadlineTo { get; set; }
         public int? UserId { get; set; }
+        public int? DeviationId { get; set; }
     }
 
     public class ExpertisePaginationRequest : PaginationRequest

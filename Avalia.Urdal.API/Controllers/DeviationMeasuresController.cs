@@ -116,6 +116,7 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@deadlineTo", paginationRequest.DeadlineTo != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.DeadlineTo) : "9999-01-01 00:00:00");//"9999-01-01 00:00:00"
 
             parameters.Add("@inchargeId", paginationRequest.UserId ?? 0);
+            parameters.Add("@deviationId", paginationRequest.DeviationId ?? 0);
 
 
             measurePaginationResult.items = await dBProcedureRepository.PaginateDeviationMeasure(parameters);
