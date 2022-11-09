@@ -9,9 +9,11 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
 using OfficeOpenXml;
+using OfficeOpenXml.Style;
 using Shark.PdfConvert;
 using System;
 using System.Collections.Generic;
+using System.Drawing;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
@@ -137,6 +139,7 @@ namespace Avalia.Urdal.API.Services
             User ourContactObj = order.Responsible != null && order.Responsible > 0 ? await _userRepository.GetSingle(x => x.Id == order.Responsible) : null;
             User supplierObj = order.Responsible != null && order.Responsible > 0 ? await _userRepository.GetSingle(x => x.Id == order.Responsible) : null;
             Contact contactObj = order.SupplierContactId != null && order.SupplierContactId > 0 ? await _contactRepository.GetSingle(x => x.Id == order.SupplierContactId) : null;
+            CustomerAddress supplierAddressObj = order.SupplierId > 0 ? await _customerAddressRepository.GetSingle(x => x.Customer_Id == order.SupplierId) : null;
 
             using (ExcelPackage package = new ExcelPackage(file))
             {
@@ -152,6 +155,7 @@ namespace Avalia.Urdal.API.Services
                 titleCell.Value = "Supplier order";
                 titleCell.Style.Font.Bold = true;
 
+                row++;
                 row++;
                 worksheet.Cells[$"A{row}"].Value = "Delivery Address";
                 worksheet.Cells[$"A{row}"].Style.Font.Bold = true;
@@ -180,13 +184,7 @@ namespace Avalia.Urdal.API.Services
                     var addressProps = new List<string>() { deliveryAddressObj.PostCode, deliveryAddressObj.City, deliveryAddressObj.Country };
                     worksheet.Cells[$"B{row}"].Value = string.Join(", ", addressProps);
                 }
-                // 
-                worksheet.Cells[$"E{row}"].Value = "Our Contact";
-                worksheet.Cells[$"E{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"F{row}"].Value = ourContactObj != null ? ourContactObj.Name : string.Empty;
-                //
-
-                row++;
+                
                 worksheet.Cells[$"E{row}"].Value = "Your Contact";
                 worksheet.Cells[$"E{row}"].Style.Font.Bold = true;
                 if (contactObj != null)
@@ -196,16 +194,30 @@ namespace Avalia.Urdal.API.Services
                 }
 
                 //
-                worksheet.Cells[$"A{row}"].Value = "Supplier";
-                worksheet.Cells[$"A{row}"].Style.Font.Bold = true;
-                
-                // add supplier address logics here
+                row++;
 
                 worksheet.Cells[$"E{row}"].Value = "Delivery Date";
                 worksheet.Cells[$"E{row}"].Style.Font.Bold = true;
                 worksheet.Cells[$"F{row}"].Value = order.Delivery_Date != null ? order.Delivery_Date.Value.ToString("dd.MM.yyyy") : string.Empty;
 
-                
+                //
+                row++;
+                worksheet.Cells[$"A{row}"].Value = "Supplier";
+                worksheet.Cells[$"A{row}"].Style.Font.Bold = true;
+
+                row++;
+                worksheet.Cells[$"B{row}"].Value = supplierObj != null ? supplierObj.Name : string.Empty;
+                row++;
+                worksheet.Cells[$"B{row}"].Value = supplierAddressObj != null ? supplierAddressObj.Address1 : string.Empty;
+
+                row++;
+                if (deliveryAddressObj != null)
+                {
+                    var supplierAddressProps = new List<string>() { supplierAddressObj.PostCode, supplierAddressObj.City, supplierAddressObj.Country };
+                    worksheet.Cells[$"B{row}"].Value = string.Join(", ", supplierAddressProps);
+                }
+
+
                 row++;
                 worksheet.Cells[$"A{row}"].Value = "Comments";
                 worksheet.Cells[$"A{row}"].Style.Font.Bold = true;
@@ -213,6 +225,8 @@ namespace Avalia.Urdal.API.Services
 
                 //Headers
                 row++;
+                row++;
+
                 worksheet.Cells[$"A{row}"].Value = "Number";
                 worksheet.Cells[$"A{row}"].Style.Font.Bold = true;
                 worksheet.Cells[$"B{row}"].Value = "Product";
@@ -230,6 +244,11 @@ namespace Avalia.Urdal.API.Services
                 worksheet.Cells[$"H{row}"].Value = "Total";
                 worksheet.Cells[$"H{row}"].Style.Font.Bold = true;
 
+                var projectCell = worksheet.Cells[$"A{row}:H{row}"];
+                Color colFromHex = System.Drawing.ColorTranslator.FromHtml("#322828");
+                projectCell.Style.Fill.PatternType = ExcelFillStyle.Solid;
+                projectCell.Style.Font.Color.SetColor(Color.White);
+
 
                 var orderItems = await GetWarehouseOrderItemsByOrderId(order.Id);
 
@@ -238,13 +257,57 @@ namespace Avalia.Urdal.API.Services
                     row++;
                     worksheet.Cells[$"A{row}"].Value = orderItems[i].ProductNumber;
                     worksheet.Cells[$"B{row}"].Value = orderItems[i].ProductText;
-                    worksheet.Cells[$"C{row}"].Value = ""; // Location Name
+                    worksheet.Cells[$"C{row}"].Value = orderItems[i].LocationName;
                     worksheet.Cells[$"D{row}"].Value = orderItems[i].Qty;
+                    worksheet.Cells[$"D{row}"].Style.Numberformat.Format = "# ###.00";
                     worksheet.Cells[$"E{row}"].Value = orderItems[i].DiscountedPrice;
+                    worksheet.Cells[$"E{row}"].Style.Numberformat.Format = "# ###.00";
                     worksheet.Cells[$"F{row}"].Value = orderItems[i].Discount;
+                    worksheet.Cells[$"F{row}"].Style.Numberformat.Format = "# ###.00";
                     worksheet.Cells[$"G{row}"].Value = orderItems[i].Discounted;
+                    worksheet.Cells[$"G{row}"].Style.Numberformat.Format = "# ###.00";
                     worksheet.Cells[$"H{row}"].Value = orderItems[i].TotalPrice;
+                    worksheet.Cells[$"H{row}"].Style.Numberformat.Format = "# ###.00";
                 }
+
+                row++;
+                // 
+                //
+                row++;
+                worksheet.Cells[$"G{row}"].Value = "Total";
+                var sum = orderItems.Sum(x => x.TotalPrice);
+                var sumVal = Math.Round(sum, 2);
+                if (sumVal != 0)
+                {
+                    worksheet.Cells[$"H{row}"].Value = sumVal;
+                    worksheet.Cells[$"H{row}"].Style.Numberformat.Format = "# ###.00";
+                }
+                worksheet.Cells[$"I{row}"].Value = "NOK";
+
+                // tax column
+                row++;
+                worksheet.Cells[$"G{row}"].Value = "VAT 25%";
+                var vatValue = sumVal * 0.25; // 25%
+                worksheet.Cells[$"H{row}"].Value = vatValue;
+                worksheet.Cells[$"H{row}"].Style.Numberformat.Format = "# ###.00";
+                worksheet.Cells[$"I{row}"].Value = "NOK";
+
+                // tax column
+                row++;
+                worksheet.Cells[$"G{row}"].Value = "Total incl. vat";
+                var grandValue = sumVal + vatValue; // 25%
+                worksheet.Cells[$"H{row}"].Value = grandValue;
+                worksheet.Cells[$"H{row}"].Style.Numberformat.Format = "# ###.00";
+                worksheet.Cells[$"I{row}"].Value = "NOK";
+
+
+
+
+                for (int i = 1; i < 9; i++)
+                {
+                    worksheet.Column(i).Width = 15;
+                }
+
                 package.Save(); //Save the workbook.
             }
             return filePath;
