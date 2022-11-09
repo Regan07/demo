@@ -87,3 +87,7 @@ BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'order', N'actualEarningFromAllSupplierInvoiceAndHours', N'Actual earning (from all sup.inv + hours)', N'Faktisk fortjeneste (Alle lev.fakt. + timer)')
 END;
 
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'documents' AND [Key] = 'copyDocuments')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'documents', N'copyDocuments', N'Copy documents', N'Copy documents')
+END;

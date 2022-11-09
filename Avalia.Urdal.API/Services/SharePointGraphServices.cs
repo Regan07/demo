@@ -200,6 +200,14 @@ namespace Avalia.Urdal.API.Services
         {
             var init = await initialize();
             List<SharePointUser> sharePointUsers = new List<SharePointUser>();
+            var queryOptions = new List<QueryOption>()
+            {
+                new QueryOption("expand", "fields")
+            };
+            var test = await init._graphClient.Sites[init._siteId].Lists.Request(queryOptions).Select("id,name,system").GetAsync();//037bb68e-01fb-4a80-8622-80f18c138fb2
+
+            var userItems = await init._graphClient.Sites[init._siteId].Lists["User Information List"].Items.Request(queryOptions).Select("id,name").GetAsync();
+
             var users = await init._graphClient.Users.Request().GetAsync();
             foreach (var item in users)
             {
@@ -473,6 +481,7 @@ namespace Avalia.Urdal.API.Services
                     if (item.Folder != null)
                     {
                         sharePointItem.Is_Document = false;
+                        sharePointItem.ChildCount = item.Folder.ChildCount ?? 0;
 
                     }
                     else if (item.File != null)
@@ -816,6 +825,33 @@ namespace Avalia.Urdal.API.Services
             //var returnedResponse = init._graphClient.Batch.Request().PostAsync(batchRequestContent).Result;
 
             //var copyResult = init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[sourceFolderId].Copy(null, parentReference).Request().PostAsync().Result;
+        }
+
+        public async Task CopyFolderAndDocuments(string destFolderId, List<SharePointCopyFolderAndDocModel> models)
+        {
+            var init = await initialize();
+            if (init._graphClient == null)
+            {
+                return;
+            }
+            var drive = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Request().GetAsync();
+            var parentReference = new ItemReference
+            {
+                DriveId = drive.Id,
+                Id = destFolderId
+            };
+            foreach (var item in models)
+            {
+                if(item.IsDocument)
+                {
+                    await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[item.Id].Copy(null, parentReference).Request().PostAsync();
+                }
+                else
+                {
+                    //copy folder
+                    await CopyFolder(item.Id, destFolderId);
+                }
+            }
         }
 
         public async Task<SharePointFolder> FindOrCreateFolder(string parent_id, string name)
@@ -1286,6 +1322,7 @@ namespace Avalia.Urdal.API.Services
         {
             var init = await initialize();
             List<SharePointField> fields = new List<SharePointField>();
+            List<SharePointUser> users = new List<SharePointUser>();
             var columns = await init._graphClient.Sites[init._siteId].Lists[init._listId].Columns.Request().GetAsync();
             if (columns != null)
             {
@@ -1318,6 +1355,12 @@ namespace Avalia.Urdal.API.Services
                         else if (item.PersonOrGroup != null)
                         {
                             field.Type = (int)SharePointFieldType.User;
+
+                            if(users.Count == 0)
+                            {
+                                users = await GetUsers();
+                            }
+                            field.Users = users;
                         }
                         else if (item.Text != null)
                         {

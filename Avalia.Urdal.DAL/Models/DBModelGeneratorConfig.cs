@@ -2115,6 +2115,27 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the DocumentReport table.
+    /// </summary>
+    [Table("DocumentReport", Schema = "dbo")]
+    public partial class DocumentReport
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Title { get; set; }
+        public virtual string Description { get; set; }
+        public virtual string Documents { get; set; }
+        public virtual string OnlyForModules { get; set; }
+        public virtual string FirstPageContent { get; set; }
+        public virtual bool? IsActive { get; set; }
+        public virtual int? CreatedBy { get; set; }
+        public virtual DateTime? CreatedOn { get; set; }
+        public virtual int? ModifiedBy { get; set; }
+        public virtual DateTime? ModifiedOn { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the DrainFillHistory table.
     /// </summary>
     [Table("DrainFillHistory", Schema = "dbo")]
