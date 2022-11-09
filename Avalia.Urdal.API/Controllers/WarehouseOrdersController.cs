@@ -620,7 +620,7 @@ namespace Avalia.Urdal.API.Controllers
             }
             if (requestModel.FileType == "excel")
             {
-                var tempPath = await _warehouseServices.ExportWarehouseOrderXLSXReport(orderObj);
+                var tempPath = await _warehouseServices.ExportWarehouseOrderXLSXReport(orderObj, requestModel);
                 return Path.GetFileName(tempPath);
 
             }

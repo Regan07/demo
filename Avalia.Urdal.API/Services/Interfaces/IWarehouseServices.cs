@@ -11,7 +11,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
     public interface IWarehouseServices
     {
         Task<string> ExportWarehouseLocations(List<WarehouseLocation> locations);
-        Task<string> ExportWarehouseOrderXLSXReport(WarehouseOrder order);
+        Task<string> ExportWarehouseOrderXLSXReport(WarehouseOrder order, WarehouseOrderReportRequestModel requestModel);
         Task<bool> ImportLocations(string filePath);
         Task<string> GetOrderNumber();
         Task<List<WarehouseOrderItemsModelForWeb>> GetWarehouseOrderItemsByOrderId(int orderId);
