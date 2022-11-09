@@ -473,6 +473,7 @@ namespace Avalia.Urdal.API.Services
                     if (item.Folder != null)
                     {
                         sharePointItem.Is_Document = false;
+                        sharePointItem.ChildCount = item.Folder.ChildCount ?? 0;
 
                     }
                     else if (item.File != null)
