@@ -118,6 +118,34 @@ namespace Avalia.Urdal.API.Services
             return listsResult;
         }
 
+        public async Task<List<SharePointIdAndNameModel>> GetListsForUserList(string accessToken, string _siteId)
+        {
+            var queryOptions = new List<QueryOption>()
+            {
+                new QueryOption("expand", "fields")
+            };
+            var authProvider = new DelegateAuthenticationProvider(
+            (requestMessage) =>
+            {
+                requestMessage.Headers.Authorization = new AuthenticationHeaderValue("bearer", accessToken);
+                return Task.FromResult(0);
+            });
+            var _graphClient = new GraphServiceClient(authProvider);
+            List<SharePointIdAndNameModel> listsResult = new List<SharePointIdAndNameModel>();
+            var lists = await _graphClient.Sites[_siteId].Lists.Request(queryOptions).Select("id,name,system").GetAsync();
+            if (lists != null)
+            {
+                foreach (var item in lists)
+                {
+                    SharePointIdAndNameModel list = new SharePointIdAndNameModel();
+                    list.Id = item.Id;
+                    list.Name = item.Name;
+                    listsResult.Add(list);
+                }
+            }
+            return listsResult;
+        }
+
         public async Task<List<SharePointItem>> GetFolderItems(string id, string accessToken, SharePointSetting sharePointSetting)
         {
             var authProvider = new DelegateAuthenticationProvider(

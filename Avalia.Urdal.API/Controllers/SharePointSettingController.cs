@@ -98,6 +98,7 @@ namespace Avalia.Urdal.API.Controllers
                 obj.Crm_Base_Folder_Id = sharePointSetting.Crm_Base_Folder_Id;
                 obj.Properties = sharePointSetting.Properties;
                 obj.ContentType = sharePointSetting.ContentType;
+                obj.UserListId = sharePointSetting.UserListId;
                 obj = await _dBRepository.Add(obj);
             }
             else
@@ -116,6 +117,7 @@ namespace Avalia.Urdal.API.Controllers
                 obj.Crm_Base_Folder_Id = sharePointSetting.Crm_Base_Folder_Id;
                 obj.Properties = sharePointSetting.Properties;
                 obj.ContentType = sharePointSetting.ContentType;
+                obj.UserListId = sharePointSetting.UserListId;
                 await _dBRepository.Update(obj);
             }
             return obj;
@@ -137,6 +139,7 @@ namespace Avalia.Urdal.API.Controllers
             }
            
         }
+
         [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
         [HttpPost]
         [Route("get_lists")]
@@ -146,6 +149,17 @@ namespace Avalia.Urdal.API.Controllers
         {
             var accessToken = await getAccessToken(sharePointSetting);
             return await sharePointServices.GetLists(accessToken, sharePointSetting.SiteId);
+        }
+
+        [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+        [HttpPost]
+        [Route("get_lists_for_userslist")]
+        public async Task<ActionResult<List<SharePointIdAndNameModel>>> GetListsForUsersList(
+            [FromServices] ISecondarySharePointGraphServices sharePointServices,
+            SharePointSetting sharePointSetting)
+        {
+            var accessToken = await getAccessToken(sharePointSetting);
+            return await sharePointServices.GetListsForUserList(accessToken, sharePointSetting.SiteId);
         }
 
         [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
