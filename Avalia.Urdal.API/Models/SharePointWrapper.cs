@@ -109,6 +109,12 @@ namespace Avalia.Urdal.API.Models
         public List<SharePointProperty> Properties { get; set; }
     }
 
+    public class SharePointCopyFolderAndDocModel
+    {
+        public string Id { get; set; }
+        public bool IsDocument { get; set; }
+    }
+
     public class SharePointItem
     {
         public string Id { get; set; }

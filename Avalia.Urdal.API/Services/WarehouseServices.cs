@@ -32,6 +32,8 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<WarehousePurchaseOrder> _purchaseOrdersRepository;
         private readonly IDBRepository<CustomerAddress> _customerAddressRepository;
         private readonly IDBRepository<Product> _productsRepository;
+        private readonly IDBRepository<User> _userRepository;
+        private readonly IDBRepository<Contact> _contactRepository;
         private readonly IDBRepository<UnitMatrix> _unitMatrixManipulations;
         private readonly IDBRepository<ProductUnit> _unitsRepository;
         private readonly IDBRepository<Product> _productRepository;
@@ -50,14 +52,16 @@ namespace Avalia.Urdal.API.Services
         private readonly ISmtpConfiguration _smtpConfiguration;
         private readonly Object _lockObject = new object();
 
-        public WarehouseServices(IDBRepository<Warehouse> warehouseManipulations,
+        public WarehouseServices(
+             IDBRepository<Warehouse> warehouseManipulations,
              IDBRepository<WarehouseLocation> locationManipulations, 
-             ILoggerManager logger,
              IDBRepository<WarehouseOrderItem> warehouseOrderItemManipulations,
              IDBRepository<WarehouseOrder> warehouseOrderManipulations,
              IDBRepository<CommonSetting> commonSettingManipulations,
              IDBRepository<OrderOverview> orderOverviewManipulations,
              IDBRepository<Customer> customerManipulations,
+             IDBRepository<Contact> contactRepository,
+             IDBRepository<User> userRepository,
              IDBRepository<WarehouseLocation> warehouseLocationRepository,
              IDBRepository<CurrencyList> currencyListManipulations,
              IDBRepository<WarehousePurchaseOrder> purchaseOrdersRepository,
@@ -74,8 +78,9 @@ namespace Avalia.Urdal.API.Services
              IDBRepository<WarehouseAdjustOrder> adjustOrderManipulations,
              IDBRepository<Order> saleOrdersRepository,
 
-             IConfiguration configuration,
              IMapper mapper,
+             ILoggerManager logger,
+             IConfiguration configuration,
              IWebHostEnvironment hostingEnvironment,
              ISmtpConfiguration smtpConfiguration)
         {
@@ -86,6 +91,7 @@ namespace Avalia.Urdal.API.Services
             _warehouseOrderManipulations = warehouseOrderManipulations;
             _commonSettingManipulations = commonSettingManipulations;
             _customerManipulations = customerManipulations;
+            _contactRepository = contactRepository;
             _orderOverviewManipulations = orderOverviewManipulations;
             _currencyListManipulations = currencyListManipulations;
             _productSuppliersRepository = productSuppliersRepository;
@@ -97,6 +103,7 @@ namespace Avalia.Urdal.API.Services
             _productRepository = productRepository;
             _receivedOrderManipulations = receivedOrderManipulations;
             _orderManipulations = orderManipulations;
+            _userRepository = userRepository;
             _stockManipulations = stockManipulations;
             _adjustOrderManipulations = adjustOrderManipulations;
             _saleOrdersRepository = saleOrdersRepository;
@@ -125,6 +132,12 @@ namespace Avalia.Urdal.API.Services
             string filePath = tempDir + $"Order_{order.Number}_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
             FileInfo file = new FileInfo(filePath);
 
+            Customer customerObj = order.DeliverTo != null && order.DeliverTo > 0 ? await _customerManipulations.GetSingle(x => x.Id == order.DeliverTo) : null;
+            CustomerAddress deliveryAddressObj = order.DeliveryAddress != null && order.DeliveryAddress > 0 ? await _customerAddressRepository.GetSingle(x => x.Id == order.DeliveryAddress) : null;
+            User ourContactObj = order.Responsible != null && order.Responsible > 0 ? await _userRepository.GetSingle(x => x.Id == order.Responsible) : null;
+            User supplierObj = order.Responsible != null && order.Responsible > 0 ? await _userRepository.GetSingle(x => x.Id == order.Responsible) : null;
+            Contact contactObj = order.SupplierContactId != null && order.SupplierContactId > 0 ? await _contactRepository.GetSingle(x => x.Id == order.SupplierContactId) : null;
+
             using (ExcelPackage package = new ExcelPackage(file))
             {
                 // add a new worksheet to the empty workbook
@@ -142,38 +155,61 @@ namespace Avalia.Urdal.API.Services
                 row++;
                 worksheet.Cells[$"A{row}"].Value = "Delivery Address";
                 worksheet.Cells[$"A{row}"].Style.Font.Bold = true;
-
                 // 
                 worksheet.Cells[$"E{row}"].Value = "Supplier Order Number";
                 worksheet.Cells[$"E{row}"].Style.Font.Bold = true;
-                //
+                worksheet.Cells[$"F{row}"].Value = order.Number;
 
                 row++;
-                worksheet.Cells[$"A{row}"].Value = "Supplier";
-                worksheet.Cells[$"A{row}"].Style.Font.Bold = true;
-
+                worksheet.Cells[$"B{row}"].Value = customerObj != null ? customerObj.Name : string.Empty;
                 // 
                 worksheet.Cells[$"E{row}"].Value = "Order Date";
                 worksheet.Cells[$"E{row}"].Style.Font.Bold = true;
-                //
+                worksheet.Cells[$"F{row}"].Value = order.OrderDate.ToString("dd.MM.yyyy");
 
                 row++;
-                worksheet.Cells[$"A{row}"].Value = "Comments";
-                worksheet.Cells[$"A{row}"].Style.Font.Bold = true;
-
+                worksheet.Cells[$"B{row}"].Value = deliveryAddressObj != null ? deliveryAddressObj.Address1 : string.Empty;
                 // 
                 worksheet.Cells[$"E{row}"].Value = "Our Contact";
                 worksheet.Cells[$"E{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"F{row}"].Value = ourContactObj != null ? ourContactObj.Name : string.Empty;
+
+                row++;
+                if (deliveryAddressObj != null)
+                {
+                    var addressProps = new List<string>() { deliveryAddressObj.PostCode, deliveryAddressObj.City, deliveryAddressObj.Country };
+                    worksheet.Cells[$"B{row}"].Value = string.Join(", ", addressProps);
+                }
+                // 
+                worksheet.Cells[$"E{row}"].Value = "Our Contact";
+                worksheet.Cells[$"E{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"F{row}"].Value = ourContactObj != null ? ourContactObj.Name : string.Empty;
                 //
 
                 row++;
                 worksheet.Cells[$"E{row}"].Value = "Your Contact";
                 worksheet.Cells[$"E{row}"].Style.Font.Bold = true;
+                if (contactObj != null)
+                {
+                    var contactProps = new List<string>() { contactObj.FirstName, contactObj.LastName };
+                    worksheet.Cells[$"F{row}"].Value = string.Join(", ", contactProps);
+                }
+
                 //
-                row++;
+                worksheet.Cells[$"A{row}"].Value = "Supplier";
+                worksheet.Cells[$"A{row}"].Style.Font.Bold = true;
+                
+                // add supplier address logics here
+
                 worksheet.Cells[$"E{row}"].Value = "Delivery Date";
                 worksheet.Cells[$"E{row}"].Style.Font.Bold = true;
-                //
+                worksheet.Cells[$"F{row}"].Value = order.Delivery_Date != null ? order.Delivery_Date.Value.ToString("dd.MM.yyyy") : string.Empty;
+
+                
+                row++;
+                worksheet.Cells[$"A{row}"].Value = "Comments";
+                worksheet.Cells[$"A{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"B{row}"].Value = order.Comments;
 
                 //Headers
                 row++;
@@ -193,16 +229,22 @@ namespace Avalia.Urdal.API.Services
                 worksheet.Cells[$"G{row}"].Style.Font.Bold = true;
                 worksheet.Cells[$"H{row}"].Value = "Total";
                 worksheet.Cells[$"H{row}"].Style.Font.Bold = true;
-                /*for (int i = 0; i < locations.Count; i++)
+
+
+                var orderItems = await GetWarehouseOrderItemsByOrderId(order.Id);
+
+                for (int i = 0; i < orderItems.Count(); i++)
                 {
                     row++;
-                    var getWarehouseName = getWarehouse.ToList().Find(x => x.Id == locations[i].WarehouseId);
-                    worksheet.Cells[$"A{row}"].Value = locations[i].Id;
-                    worksheet.Cells[$"B{row}"].Value = locations[i].Name;
-                    worksheet.Cells[$"C{row}"].Value = getWarehouseName != null ? getWarehouseName.Name : string.Empty;
-                    worksheet.Cells[$"D{row}"].Value = locations[i].IsActive ? 1 : 0;
-                    worksheet.Cells[$"E{row}"].Value = locations[i].IsDefault ? 1 : 0;
-                }*/
+                    worksheet.Cells[$"A{row}"].Value = orderItems[i].ProductNumber;
+                    worksheet.Cells[$"B{row}"].Value = orderItems[i].ProductText;
+                    worksheet.Cells[$"C{row}"].Value = ""; // Location Name
+                    worksheet.Cells[$"D{row}"].Value = orderItems[i].Qty;
+                    worksheet.Cells[$"E{row}"].Value = orderItems[i].DiscountedPrice;
+                    worksheet.Cells[$"F{row}"].Value = orderItems[i].Discount;
+                    worksheet.Cells[$"G{row}"].Value = orderItems[i].Discounted;
+                    worksheet.Cells[$"H{row}"].Value = orderItems[i].TotalPrice;
+                }
                 package.Save(); //Save the workbook.
             }
             return filePath;

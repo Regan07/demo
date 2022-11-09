@@ -189,6 +189,15 @@ namespace Avalia.Urdal.DAL
             }
         }
 
+        public async Task<IEnumerable<DeviationMeasurePaginationModel>> PaginateDeviationMeasure(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                return await _con.QueryAsync<DeviationMeasurePaginationModel>("P_PaginateDeviationMeasure", parameters, commandType: CommandType.StoredProcedure);
+            }
+        }
+
         public async Task<IEnumerable<ChemicalListPaginationModel>> PaginateChemicalList(DynamicParameters parameters)
         {
             using (var _con = new SqlConnection(_connString))

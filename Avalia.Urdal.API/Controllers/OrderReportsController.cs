@@ -100,20 +100,28 @@ namespace Avalia.Urdal.API.Controllers
                 if(customerObj != null)
                 {
                     reportInfo.Customer = customerObj;
-                    var customerAddress = await _customerAddressRepository.GetMultiple(x => x.Customer_Id == customerObj.Id);
-                    if(customerAddress != null)
+                    if(orderObj.DeliveryAddress != 0)
                     {
-                        var defaultAddress = customerAddress.FirstOrDefault(x => x.IsDefault != null && (bool)x.IsDefault);
-                        if(defaultAddress != null)
-                        {
-                            reportInfo.Customer_Address = defaultAddress;
-                        }
-                        else
-                        {
-                            reportInfo.Customer_Address = customerAddress.FirstOrDefault();
-                        }
-                        
+                        reportInfo.Customer_Address = await _customerAddressRepository.GetById(orderObj.DeliveryAddress);
                     }
+
+                    if(reportInfo.Customer_Address == null)
+                    {
+                        var customerAddress = await _customerAddressRepository.GetMultiple(x => x.Customer_Id == customerObj.Id);
+                        if (customerAddress != null)
+                        {
+                            var defaultAddress = customerAddress.FirstOrDefault(x => x.IsDefault != null && (bool)x.IsDefault);
+                            if (defaultAddress != null)
+                            {
+                                reportInfo.Customer_Address = defaultAddress;
+                            }
+                            else
+                            {
+                                reportInfo.Customer_Address = customerAddress.FirstOrDefault();
+                            }
+                        }
+                    }
+                    
                     Customer invoiceTo = null;
                     if(customerObj.Company_Id != null && customerObj.Company_Id != 0)
                     {
@@ -140,6 +148,11 @@ namespace Avalia.Urdal.API.Controllers
                             }
                         }
                     }
+                }
+
+                if(orderObj.ProjectAddressId != null && orderObj.ProjectAddressId != 0)
+                {
+                    reportInfo.Delivery_Address = await _customerAddressRepository.GetById((int)orderObj.ProjectAddressId);
                 }
 
                 if(orderObj.ProjectLead_Id != null)

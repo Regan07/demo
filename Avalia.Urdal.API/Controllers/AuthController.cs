@@ -54,35 +54,6 @@ namespace Avalia.Urdal.API.Controllers
             return true;
         }
 
-        [HttpGet]
-        [Route("sync_chemicallist_risks")]
-        public async Task<ActionResult<bool>> SyncChemicalListRisks(
-            [FromServices]IAdminDBRepository<Tenant> adminDBRepository)
-        {
-            var allTenants = await adminDBRepository.GetAll();
-            foreach (var tenant in allTenants)
-            {
-                IDBRepository<ChemicalList> chemicalListRepository = new DBRepository<ChemicalList>(_configuration, tenant.DBName);
-                IDBRepository<ChemicalListRisk> chemicalListRiskRepository = new DBRepository<ChemicalListRisk>(_configuration, tenant.DBName);
-                var allChemicalLists = await chemicalListRepository.GetMultiple(x => !string.IsNullOrEmpty(x.Risks));
-                foreach(var chemicalList in allChemicalLists)
-                {
-                    var chemicalListRiskObj = new ChemicalListRisk();
-                    chemicalListRiskObj.Name = chemicalList.Risks;
-                    chemicalListRiskObj.IsActive = true;
-
-                    chemicalListRiskObj = await chemicalListRiskRepository.Add(chemicalListRiskObj);
-
-                    var riskIds = new List<int>() { chemicalListRiskObj.Id };
-
-                    chemicalList.Risk_Ids = JsonConvert.SerializeObject(riskIds);
-                    await chemicalListRepository.Update(chemicalList);
-                }
-            }
-
-            return true;
-        }
-
         [AllowAnonymous]
         [HttpGet]
         [Route("get_sharepoint_auth_url")]
