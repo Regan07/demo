@@ -20,6 +20,7 @@ using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
 using static Avalia.Urdal.API.Models.PaginationWrapper;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Avalia.Urdal.DAL.ViewModels;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -72,6 +73,54 @@ namespace Avalia.Urdal.API.Controllers
         {
             var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), query));
             return result;
+        }
+
+        [HttpPost]
+        [Route("paginate_filter")]
+        public async Task<ActionResult<PaginationResponse<DeviationMeasurePaginationModel>>> PaginateAndFilter(
+        [FromServices] IDBProcedureRepository dBProcedureRepository,
+        DeviationMeasurePaginationRequest paginationRequest)
+        {
+            string searchTerm = string.Empty;
+            int sortOrder = 0;//0 - ASC , 1 - DESC
+            if (paginationRequest.descending)
+            {
+                sortOrder = 1;
+            }
+
+            int start = paginationRequest.page;
+            int length = paginationRequest.rowsPerPage;
+
+            if (!string.IsNullOrEmpty(paginationRequest.search))
+            {
+                searchTerm = paginationRequest.search;
+            }
+
+            PaginationResponse<DeviationMeasurePaginationModel> measurePaginationResult = new PaginationResponse<DeviationMeasurePaginationModel>();
+
+            if (length <= 0) length = Int32.MaxValue;
+            if (length == 0) length = 1;//for safety
+
+            int offset = (start * length) - length;
+            if (offset < 0) offset = 0;
+            DynamicParameters parameters = new DynamicParameters();
+
+            parameters.Add("@offset", offset);
+            parameters.Add("@limit", length);
+            parameters.Add("@search", searchTerm);
+
+            parameters.Add("@sortcolumn", paginationRequest.sortBy);
+            parameters.Add("@order", sortOrder);
+
+            parameters.Add("@deadlineFrom", paginationRequest.DeadlineFrom != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.DeadlineFrom) : "1950-01-01 00:00:00");//take last 20 years if date is null
+            parameters.Add("@deadlineTo", paginationRequest.DeadlineTo != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.DeadlineTo) : "9999-01-01 00:00:00");//"9999-01-01 00:00:00"
+
+            parameters.Add("@inchargeId", paginationRequest.UserId ?? 0);
+
+
+            measurePaginationResult.items = await dBProcedureRepository.PaginateDeviationMeasure(parameters);
+            measurePaginationResult.total = measurePaginationResult.items != null && measurePaginationResult.items.Count() > 0 ? (int)measurePaginationResult.items.FirstOrDefault().Total : 0;
+            return measurePaginationResult;
         }
 
         [HttpPost]

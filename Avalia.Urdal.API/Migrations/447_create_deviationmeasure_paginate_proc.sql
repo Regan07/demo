@@ -1,0 +1,59 @@
+﻿CREATE OR ALTER   PROCEDURE [dbo].[P_PaginateDeviationMeasure]
+	-- Add the parameters for the stored procedure here
+	@offset int,
+    @limit int,
+    @search varchar(255),
+    @sortcolumn varchar(50),
+    @order int,
+	@deadlineTo varchar(50),
+	@deadlineFrom varchar(50),
+	@inchargeId int
+AS
+BEGIN
+	-- SET NOCOUNT ON added to prevent extra result sets from
+	-- interfering with SELECT statements.
+	SET NOCOUNT ON;
+
+    -- Insert statements for procedure here
+	WITH Records AS(
+	SELECT 
+	DeviationMeasure.Id,
+	DeviationMeasure.DeviationId,
+	DeviationMeasure.Title,
+	DeviationMeasure.Deadline,
+	DeviationMeasure.InChargeUserId,
+	DeviationMeasure.Description,
+	[USER].Name As InChargeUser_Name
+	From DeviationMeasure
+	LEFT JOIN [USER] ON [USER].Id = DeviationMeasure.InChargeUserId
+	WHERE (@inchargeId = 0 OR @inchargeId = DeviationMeasure.InChargeUserId) -- user filter
+	AND ((@deadlineFrom = '1950-01-01 00:00:00' AND  @deadlineTo = '9999-01-01 00:00:00') OR 
+		(Deadline >= CONVERT(DATETIME, @deadlineFrom, 102) AND Deadline <= CONVERT(DATETIME, @deadlineTo, 102)))
+	
+	)
+	Select
+	Id,
+	DeviationId,
+	Title,
+	Deadline,
+	Description,
+	InChargeUserId,
+	InChargeUser_Name,
+	count(Id) over() as Total
+	FROM Records
+	WHERE
+	(
+		Title LIKE '%'+@search+'%'
+		OR Description LIKE '%'+@search+'%'
+		OR InChargeUser_Name LIKE '%'+@search+'%'
+    )
+    ORDER BY
+    CASE WHEN @sortcolumn = 'title' AND @order = 0 THEN Title END ASC,
+    CASE WHEN @sortcolumn = 'title' AND @order = 1 THEN Title END DESC,
+    CASE WHEN @sortcolumn = 'description' AND @order = 0 THEN Description END ASC,
+    CASE WHEN @sortcolumn = 'description' AND @order = 1 THEN Description END DESC,
+	CASE WHEN @sortcolumn = 'inchargeuser_name' AND @order = 0 THEN InChargeUser_Name END ASC,
+    CASE WHEN @sortcolumn = 'inchargeuser_name' AND @order = 1 THEN InChargeUser_Name END DESC
+    offset @offset rows
+    FETCH NEXT @limit rows only
+END

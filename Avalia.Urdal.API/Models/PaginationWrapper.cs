@@ -91,6 +91,14 @@ namespace Avalia.Urdal.API.Models
         public int Status { get; set; } // -1 - All, 0 - InActive, 1 - Active
     }
 
+
+    public class DeviationMeasurePaginationRequest : PaginationRequest
+    {
+        public DateTime? DeadlineFrom { get; set; }
+        public DateTime? DeadlineTo { get; set; }
+        public int? UserId { get; set; }
+    }
+
     public class ExpertisePaginationRequest : PaginationRequest
     {
         public int? UserId { get; set; }
