@@ -1127,17 +1127,32 @@ namespace Avalia.Urdal.API.Services
                                         if(orderOverViewWithLocation != null)
                                         {
                                             orderOverViewWithLocation.Qty = orderOverViewWithLocation.Qty + (decimal)receivedOrder.ReceivedQty;
+                                            orderOverViewWithLocation.To_Invoice = orderOverViewWithLocation.Qty;
                                             orderOverViewWithLocation = _orderOverviewServices.DoAllSummingForOrderOverview(orderOverViewWithLocation);
                                             await _orderMaterialManipulations.Update(orderOverViewWithLocation);
 
                                             //check for any extra row if all qties are received
                                             var totalQties = (decimal) (item.Qty * (item.UnitQty ?? 0));
-                                            if(totalQties == orderOverViewWithLocation.Qty)
+                                            var allOrderLinesWithLocation = allOrderOverviews.Where(x => x.SupplierOrderItemIdRef == item.Id && x.LocationId != null && x.LocationId != 0);
+                                            var sumOfQtiesFromAllOrderLinesWithLocation = allOrderLinesWithLocation.Where(x => x.Qty != null).Sum(x => x.Qty);
+                                            if (totalQties == sumOfQtiesFromAllOrderLinesWithLocation)
                                             {
                                                 var orderOverviewObjs = allOrderOverviews.Where(x => x.SupplierOrderItemIdRef == item.Id && (x.LocationId == null || x.LocationId == 0));
                                                 foreach (var orderOverviewObj in orderOverviewObjs)
                                                 {
                                                     await _orderMaterialManipulations.Delete(orderOverviewObj);
+                                                }
+                                            }
+                                            else
+                                            {
+                                                //reduce the qty from line without location
+                                                var orderOverviewObj = allOrderOverviews.FirstOrDefault(x => x.SupplierOrderItemIdRef == item.Id && (x.LocationId == null || x.LocationId == 0));
+                                                if(orderOverviewObj != null)
+                                                {
+                                                    orderOverviewObj.Qty = orderOverviewObj.Qty - (decimal)receivedOrder.ReceivedQty;
+                                                    orderOverviewObj.To_Invoice = orderOverviewObj.Qty;
+                                                    orderOverviewObj = _orderOverviewServices.DoAllSummingForOrderOverview(orderOverviewObj);
+                                                    await _orderMaterialManipulations.Update(orderOverviewObj);
                                                 }
                                             }
                                         }
@@ -1155,6 +1170,7 @@ namespace Avalia.Urdal.API.Services
                                                 {
                                                     var originalQty = orderOverviewObj.Qty;
                                                     orderOverviewObj.Qty = (decimal)receivedOrder.ReceivedQty;
+                                                    orderOverviewObj.To_Invoice = orderOverviewObj.Qty;
                                                     orderOverviewObj.LocationId = receivedOrder.LocationId;
                                                     orderOverviewObj = _orderOverviewServices.DoAllSummingForOrderOverview(orderOverviewObj);
                                                     await _orderMaterialManipulations.Update(orderOverviewObj);
@@ -1165,6 +1181,7 @@ namespace Avalia.Urdal.API.Services
                                                         //make new orderline
                                                         var newOrderlineObj = CommonHelper.Clone(orderOverviewObj);
                                                         newOrderlineObj.Qty = remainingQty;
+                                                        newOrderlineObj.To_Invoice = newOrderlineObj.Qty;
                                                         newOrderlineObj.LocationId = null;
                                                         newOrderlineObj.SupplierOrderItemIdRef = item.Id;
                                                         newOrderlineObj = _orderOverviewServices.DoAllSummingForOrderOverview(newOrderlineObj);
