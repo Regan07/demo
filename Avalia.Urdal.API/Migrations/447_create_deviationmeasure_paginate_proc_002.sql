@@ -1,11 +1,4 @@
-﻿USE [Urdal]
-GO
-/****** Object:  StoredProcedure [dbo].[P_PaginateDeviationMeasure]    Script Date: 09-11-2022 17:14:50 ******/
-SET ANSI_NULLS ON
-GO
-SET QUOTED_IDENTIFIER ON
-GO
-CREATE OR ALTER PROCEDURE [dbo].[P_PaginateDeviationMeasure]
+﻿CREATE OR ALTER PROCEDURE [dbo].[P_PaginateDeviationMeasure]
 	-- Add the parameters for the stored procedure here
 	@offset int,
     @limit int,
