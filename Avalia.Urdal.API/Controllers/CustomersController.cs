@@ -148,9 +148,12 @@ namespace Avalia.Urdal.API.Controllers
                 obj.Custom_Number = await getNumber();
             }
 
-            obj = await sharePointFolderServices.SyncCustomerFolder(obj);
+            
             // sync to integrations
             obj = await _syncForIntegrations.On_CustomerCreate(obj);
+
+            obj = await sharePointFolderServices.SyncCustomerFolder(obj);
+
             var newObj = await _dBRepository.Add(obj);
 
             customerServices.CreateMainAddressAndFacilityAddress(newObj);
@@ -229,12 +232,12 @@ namespace Avalia.Urdal.API.Controllers
                     custoemrAddressObj.City = newObj.City;
                 }
 
+                //sync to integrations
+                newObj = await _syncForIntegrations.On_CustomerUpdate(newObj);
 
                 //sync to sharepoint
                 newObj = await sharePointFolderServices.SyncCustomerFolder(newObj);
 
-                //sync to integrations
-                newObj = await _syncForIntegrations.On_CustomerUpdate(newObj);
                 return newObj;
             }
             else
@@ -439,8 +442,8 @@ namespace Avalia.Urdal.API.Controllers
             int numStarts = 200000;
 
             var enabledIntegrations = await _syncForIntegrations.GetEnabledIntegrations();
-            if (enabledIntegrations.Contains(Integrations.UNIMICRO))
-            {//if the uni integration is enabled the number will be updated after the uni integration done
+            if (enabledIntegrations.Contains(Integrations.UNIMICRO) || enabledIntegrations.Contains(Integrations.POWEROFFICE))
+            {//if the uni or PO integration is enabled the number will be updated after the uni integration done
                 return 0;
             }
             else

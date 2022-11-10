@@ -348,11 +348,11 @@ namespace Avalia.Urdal.API.Services
 
                             field.Type = (int)SharePointFieldType.User;
 
-                            if (users.Count == 0)
-                            {
-                                users = await GetSiteUsers(accessToken, _siteId, _userListId);
-                            }
-                            field.Users = users;
+                            //if (users.Count == 0)
+                            //{
+                            //    users = await GetSiteUsers(accessToken, _siteId, _userListId);
+                            //}
+                            //field.Users = users;
                         }
                         else if (item.Text != null)
                         {

@@ -1,4 +1,5 @@
-﻿using Avalia.Urdal.DAL.Models;
+﻿using Avalia.Urdal.API.Models;
+using Avalia.Urdal.DAL.Models;
 using GoApi.Invoices;
 using GoApi.Party;
 using System;
@@ -12,8 +13,8 @@ namespace Avalia.Urdal.API.Services.Interfaces
     {
         //bool IsPowerOffice_Active();
         Task<bool> TestPO();
-        Task<string> CreateCustomer(DAL.Models.Customer customer);
-        Task<string> UpdateCustomer(DAL.Models.Customer customer);
+        Task<PowerOfficeCustomerSaveResponse> CreateCustomer(DAL.Models.Customer customer);
+        Task<PowerOfficeCustomerSaveResponse> UpdateCustomer(DAL.Models.Customer customer);
         Task<bool> DeleteCustomer(DAL.Models.Customer customer);
         Task<bool> DeleteCustomers(List<DAL.Models.Customer> customer);
 
