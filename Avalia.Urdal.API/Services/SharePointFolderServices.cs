@@ -599,6 +599,16 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<Offer> SyncOfferFolder(Offer obj)
         {
+            // Following logic added, to prevent issues while folder is deleted form sharepoint
+            if (!string.IsNullOrEmpty(obj.SharePoint_Id))
+            {
+                var offerFolderObj = await _sharePointGraphServices.GetFolder(obj.SharePoint_Id);
+                if (offerFolderObj == null)
+                {
+                    obj.SharePoint_Id = null;
+                }
+            }
+
             if (string.IsNullOrEmpty(obj.SharePoint_Id))
             {
 
