@@ -223,7 +223,7 @@ namespace Avalia.Urdal.API.Services
             var init = await initialize();
             List<SharePointUserLookup> sharePointUsers = new List<SharePointUserLookup>();
 
-            if(!string.IsNullOrEmpty(init._userListId))
+            if (!string.IsNullOrEmpty(init._userListId))
             {
                 var queryOptions = new List<QueryOption>()
             {
@@ -873,15 +873,15 @@ namespace Avalia.Urdal.API.Services
             };
             foreach (var item in models)
             {
-                if (item.IsDocument)
-                {
+               // if (item.IsDocument)
+               // {
                     await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[item.Id].Copy(null, parentReference).Request().PostAsync();
-                }
-                else
-                {
+              //  }
+              //  else
+             //   {
                     //copy folder
-                    await CopyFolder(item.Id, destFolderId);
-                }
+              //      await CopyFolder(item.Id, destFolderId);
+              //  }
             }
         }
 
@@ -1077,6 +1077,10 @@ namespace Avalia.Urdal.API.Services
             {
                 downloadPath = CommonHelper.GetTempFolderPath();
             }
+            if (!System.IO.Directory.Exists(downloadPath))
+            {
+                System.IO.Directory.CreateDirectory(downloadPath);
+            }
             string dskFilePath = System.IO.Path.Combine(downloadPath, item.Name);
             using (System.IO.FileStream Local_stream = System.IO.File.Open(dskFilePath, System.IO.FileMode.Create, System.IO.FileAccess.ReadWrite))
             {
@@ -1084,6 +1088,7 @@ namespace Avalia.Urdal.API.Services
                 //open the file stream and write the file 
                 Sp_Stream.CopyTo(Local_stream);
             }
+
             return dskFilePath;
         }
 
@@ -1131,10 +1136,33 @@ namespace Avalia.Urdal.API.Services
                 properties = makeSureUniqueNameInProperties(uploadedDocNames, properties, fileExtension);
             }
 
+            //var uploadProps = new DriveItemUploadableProperties
+            //{
+            //    ODataType = null,
+            //    AdditionalData = new Dictionary<string, object>
+            //        {
+            //            { "@microsoft.graph.conflictBehavior", "replace" }
+            //        }
+            //};
 
-            using var stream = new System.IO.MemoryStream(System.IO.File.ReadAllBytes(filePath));
+            //// Create the upload session
+            //// itemPath does not need to be a path to an existing item
+            //var uploadSession = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[parent_id]
+            //                .ItemWithPath(Path.GetFileName(filePath))
+            //    .CreateUploadSession(uploadProps)
+            //    .Request()
+            //    .PostAsync();
 
-            DriveItem item = await init._graphClient.Sites[init._siteId].Lists[init._listId].Items[document_id].DriveItem.Content
+            //var stream = new System.IO.MemoryStream(System.IO.File.ReadAllBytes(filePath));
+            //// Max slice size must be a multiple of 320 KiB
+            //int maxSliceSize = 320 * 1024;
+            //var fileUploadTask = new LargeFileUploadTask<DriveItem>(uploadSession, stream, maxSliceSize);
+
+
+
+            using var stream = new System.IO.MemoryStream(await System.IO.File.ReadAllBytesAsync(filePath));
+
+            DriveItem item = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[document_id].Content
                 .Request()
                 .PutAsync<DriveItem>(stream);
 

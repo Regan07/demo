@@ -81,6 +81,13 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
+        [HttpPost]
+        [Route("generate_report/{id}")]
+        public async Task<ActionResult<string>> GenerateReport()
+        {
+            return null;
+        }
+
         [HttpDelete("{id}")]
         public async Task<ActionResult<bool>> Delete(int id)
         {

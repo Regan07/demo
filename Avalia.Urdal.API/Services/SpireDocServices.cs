@@ -385,15 +385,16 @@ namespace Avalia.Urdal.API.Services
             Document document = new Document(filePath);
 
             var variables = document.Variables;
-            
+            bool needToSaveDocBeforeUpdatingVariable = false;
+            Dictionary<string, object> availableVariables = new Dictionary<string, object>();
             foreach (var item in properties)
             {
                 bool variableExists = false;
                 if(variables != null && variables.Count > 0)
                 {
-                    foreach (Spire.Doc.Fields.Field variable in variables)
+                    foreach (KeyValuePair<string, string> variable in variables)
                     {
-                        if(variable.Value == item.Key)
+                        if(variable.Key == item.Key)
                         {
                             variableExists = true;
                         }
@@ -403,38 +404,62 @@ namespace Avalia.Urdal.API.Services
                 if(!variableExists)
                 {
                     //then need to look for the placeholder and replace it with variable
-                    string placeHolder = $"{item.Key}";
+                    string placeHolder = "{"+ item.Key+ "}";
                     var textSections = document.FindAllString(placeHolder, true, true);
-                    foreach (var textSec in textSections)
+                    if(textSections != null)
                     {
-                        var range = textSec.GetAsOneRange();
-                        var currentPara = range.OwnerParagraph;
-                        int index = currentPara.ChildObjects.IndexOf(range);
-
-                        Paragraph temPara = new Paragraph(document);
-                        temPara.AppendField("item.Key", FieldType.FieldDocVariable);
-
-                        foreach (DocumentObject documentObject in temPara.ChildObjects)
+                        foreach (var textSec in textSections)
                         {
-                            currentPara.ChildObjects.Insert(index, documentObject.Clone());
-                            index++;
+                            var range = textSec.GetAsOneRange();
+                            var currentPara = range.OwnerParagraph;
+                            int index = currentPara.ChildObjects.IndexOf(range);
+
+                            Paragraph temPara = new Paragraph(document);
+                            temPara.AppendField($"{item.Key}", FieldType.FieldDocVariable);
+
+                            foreach (DocumentObject documentObject in temPara.ChildObjects)
+                            {
+                                currentPara.ChildObjects.Insert(index, documentObject.Clone());
+                                index++;
+                            }
+                            currentPara.ChildObjects.Remove(range);
+                            variableExists = true;
+                            needToSaveDocBeforeUpdatingVariable = true;
                         }
-                        currentPara.ChildObjects.Remove(range);
-                        variableExists = true;
                     }
                 }
 
                 if(variableExists)
                 {
+                    availableVariables.Add(item.Key, item.Value);
+                }
+            }
+
+            if(needToSaveDocBeforeUpdatingVariable)
+            {
+                document.SaveToFile(filePath, Spire.Doc.FileFormat.Docx2013);
+
+                var newDoc = new Document(filePath);
+                foreach (var item in availableVariables)
+                {
+                    newDoc.Variables[item.Key] = item.Value.ToString(); 
+                }
+                newDoc.IsUpdateFields = true;
+                // //Save the result document
+                newDoc.SaveToFile(filePath, Spire.Doc.FileFormat.Docx2013);
+            }
+            else
+            {
+                foreach (var item in availableVariables)
+                {
                     document.Variables[item.Key] = item.Value.ToString();
-                    //Update fields in the document
-                    document.IsUpdateFields = true;
                 }
                 
+                //Update fields in the document
+                document.IsUpdateFields = true;
+                // //Save the result document
+                document.SaveToFile(filePath, Spire.Doc.FileFormat.Docx2013);
             }
-            
-            // //Save the result document
-            document.SaveToFile(filePath, Spire.Doc.FileFormat.Docx2013);
 
             return true;
         }

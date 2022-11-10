@@ -154,7 +154,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 return new List<SharePointDocument>();
             }
-            
+
             return await _sharePointGraphServices.GetDocumentsFromAllFolderLayers(id, new List<SharePointDocument>());
         }
 
@@ -515,7 +515,7 @@ namespace Avalia.Urdal.API.Controllers
             //prepare sharepoint properties
             Dictionary<string, object> properties = prepareSharePointProperties(setting, parameters);
             bool needToUpdateOnlyProperty = false;
-            if(setting.EnablePropertyUpdateOnDoc != null && (bool)setting.EnablePropertyUpdateOnDoc)
+            if (setting.EnablePropertyUpdateOnDoc != null && (bool)setting.EnablePropertyUpdateOnDoc)
             {
                 var fileName = await _sharePointGraphServices.GetFilePath(id);
                 string[] docs = new string[] { ".doc", ".docx" };
@@ -523,6 +523,8 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     //need to update the document with properties
                     string filePath = Path.Combine(CommonHelper.GetTempFolderPath(), Guid.NewGuid().ToString());
+
+
                     filePath = await _sharePointGraphServices.DownloadFile(id, filePath);
                     var sharePointFields = await _sharePointGraphServices.GetSelectedFields();
                     _spireDocServices.UpdateDocumentWithValues(filePath, properties, sharePointFields);
@@ -536,9 +538,9 @@ namespace Avalia.Urdal.API.Controllers
             else
             {
                 needToUpdateOnlyProperty = true;
-                
+
             }
-            if(needToUpdateOnlyProperty)
+            if (needToUpdateOnlyProperty)
             {
                 SharePointDocument sharePointDoc = await _sharePointGraphServices.UpdateDocumentMetaData(id, properties);
                 return sharePointDoc;
