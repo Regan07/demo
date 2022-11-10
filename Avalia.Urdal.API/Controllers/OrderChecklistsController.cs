@@ -419,8 +419,8 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IAuthServices authServices,
             OrderChecklist obj)
         {
-            obj.Updated_On = DateTime.Now;
-            obj.Updated_By = authServices.GetUserId();
+            obj.Created_On = DateTime.Now;
+            obj.Created_By = authServices.GetUserId();
             var newObj = await _dBRepository.Add(obj);
             return newObj;
         }
@@ -432,7 +432,6 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<Order> orderRepository,
             [FromServices] IDBRepository<User> userRepository,
             [FromServices] IModuleFolderServices sharePointFolderServices,
-            //[FromServices] ISharePointGraphServices sharePointServices,
             [FromServices] IDocumentManagementServices documentManagementServices,
             [FromServices] IChecklistApiServices checklistApiServices,
             int id, ChecklistSaveModel<OrderChecklist> checklistSaveModel)
