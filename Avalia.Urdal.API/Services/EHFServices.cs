@@ -59,14 +59,6 @@ namespace Avalia.Urdal.API.Services
                 string typeCodeValue = string.Empty;
                 string paymentCode = string.Empty;
 
-                //if (invoiceParams.Type != 1)
-                //{
-                //    //for creditnote convert all negative numbers to positive
-                //    getInvoice.GetInvoiceMVA = getInvoice.GetInvoiceMVA < 0 ? Math.Abs(getInvoice.GetInvoiceMVA ?? 0) : (getInvoice.GetInvoiceMVA ?? 0) * -1;
-                //    getInvoice.GetInvoiceSumExVat = getInvoice.GetInvoiceSumExVat < 0 ? Math.Abs(getInvoice.GetInvoiceSumExVat ?? 0) : (getInvoice.GetInvoiceSumExVat ?? 0) * -1;
-                //    getInvoice.InvoiceEHF.Rounding_Value = getInvoice.InvoiceEHF.Rounding_Value < 0 ? Math.Abs(getInvoice.InvoiceEHF.Rounding_Value ?? 0) : (getInvoice.InvoiceEHF.Rounding_Value ?? 0) * -1;
-                //    getInvoice.InvoiceEHF.Total_Sum = getInvoice.InvoiceEHF.Total_Sum < 0 ? Math.Abs(getInvoice.InvoiceEHF.Total_Sum ?? 0) : (getInvoice.InvoiceEHF.Total_Sum ?? 0) * -1;
-                //}
 
                 if (getInvoice.InvoiceEHF == null)
                 {
@@ -79,28 +71,6 @@ namespace Avalia.Urdal.API.Services
                 List<XElement> taxElements = new List<XElement>();
                 if (getInvoice.ListOfInvoiceItemEHF != null)
                 {
-
-                    //foreach (var item in getInvoice.ListOfInvoiceItemEHF)
-                    //{
-                    //    if (invoiceParams.Type != 1)
-                    //    {
-                    //        if (item.Qty > 0)
-                    //        {
-                    //            //during creditnote if the value is in positive then make it negative
-                    //            item.Price = (item.Price ?? 0) * -1;
-                    //            item.Qty = (item.Qty ?? 0) * -1;
-                    //            item.Sum_Ex_Vat = (item.Sum_Ex_Vat ?? 0) * -1;
-                    //            //item.Vat = Math.Abs(item.Vat ?? 0);
-                    //        }
-                    //        else//if only this a creditnote and the qty is in negative then convert them to positive 
-                    //        {
-                    //            item.Price = Math.Abs(item.Price ?? 0);
-                    //            item.Qty = Math.Abs(item.Qty ?? 0);
-                    //            item.Sum_Ex_Vat = Math.Abs(item.Sum_Ex_Vat ?? 0);
-                    //            item.Vat = Math.Abs(item.Vat ?? 0);
-                    //        }
-                    //    }
-                    //}
 
                     var getGroupedProducts = getInvoice.ListOfInvoiceItemEHF.GroupBy(x => x.Vat);
                     taxElements.Add(new XElement(cbcXmlns + "TaxAmount", new XAttribute("currencyID", "NOK"), getInvoice.GetInvoiceMVA.Value.ToString("0.00", CultureInfo.InvariantCulture)));
