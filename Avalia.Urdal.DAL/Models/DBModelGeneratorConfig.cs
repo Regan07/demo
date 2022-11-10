@@ -713,6 +713,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? NameEdited { get; set; }
         public virtual string AzureSharePath { get; set; }
         public virtual bool? Is_Approved { get; set; }
+        public virtual int? Created_By { get; set; }
+        public virtual DateTime? Created_On { get; set; }
     }
 
     /// <summary>
@@ -2253,6 +2255,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? NameEdited { get; set; }
         public virtual string AzureSharePath { get; set; }
         public virtual bool? Is_Approved { get; set; }
+        public virtual int? Created_By { get; set; }
+        public virtual DateTime? Created_On { get; set; }
     }
 
     /// <summary>
@@ -2957,6 +2961,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? NameEdited { get; set; }
         public virtual string AzureSharePath { get; set; }
         public virtual bool? Is_Approved { get; set; }
+        public virtual int? Created_By { get; set; }
+        public virtual DateTime? Created_On { get; set; }
     }
 
     /// <summary>
