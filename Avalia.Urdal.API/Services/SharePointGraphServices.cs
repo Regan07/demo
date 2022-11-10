@@ -54,6 +54,7 @@ namespace Avalia.Urdal.API.Services
             {
                 initModel._siteId = sharePointSetting.SiteId;
                 initModel._listId = sharePointSetting.List_Name;
+                initModel._userListId = sharePointSetting.UserListId;
                 initModel._baseFolderId = sharePointSetting.Crm_Base_Folder_Id;
             }
             else
@@ -200,7 +201,7 @@ namespace Avalia.Urdal.API.Services
         {
             var init = await initialize();
             List<SharePointUser> sharePointUsers = new List<SharePointUser>();
-           
+
             //var userItems = await init._graphClient.Sites[init._siteId].Lists["User Information List"].Items.Request(queryOptions).Select("id,name").GetAsync();
 
             var users = await init._graphClient.Users.Request().GetAsync();
@@ -221,21 +222,32 @@ namespace Avalia.Urdal.API.Services
         {
             var init = await initialize();
             List<SharePointUserLookup> sharePointUsers = new List<SharePointUserLookup>();
-            var queryOptions = new List<QueryOption>()
+
+            if(!string.IsNullOrEmpty(init._userListId))
+            {
+                var queryOptions = new List<QueryOption>()
             {
                 new QueryOption("expand", "fields")
             };
-            var users = await init._graphClient.Sites[init._siteId].Lists["User Information List"].Items.Request(queryOptions).Select("id,name").GetAsync();
-            foreach (var item in users)
-            {
-                //_logger.LogInfo($"User: {item.Title}, username : {item.Email}" );//, namedid = {item.UserId.NameIdIssuer} 
-                SharePointUserLookup sharePointUser = new SharePointUserLookup();
-                //sharePointUser.Id = item.Id;
-                //if(item.field)
+                var users = await init._graphClient.Sites[init._siteId].Lists[init._userListId].Items.Request(queryOptions).Select("id,name").GetAsync();
+                foreach (var item in users)
+                {
+                    if (item.Fields != null && item.Fields.AdditionalData != null && item.Fields.AdditionalData.Count > 0)
+                    {
+                        var fieldData = item.Fields.AdditionalData;
+                        if (fieldData.ContainsKey("ContentType") && fieldData["ContentType"] != null && fieldData["ContentType"].ToString() == "Person")
+                        {
+                            SharePointUserLookup sharePointUser = new SharePointUserLookup();
+                            sharePointUser.Id = item.Id;
+                            if (fieldData.ContainsKey("Title") && fieldData["Title"] != null)
+                            {
+                                sharePointUser.Name = fieldData["Title"].ToString();
+                            }
+                            sharePointUsers.Add(sharePointUser);
+                        }
+                    }
 
-                //sharePointUser.Email = item.UserPrincipalName;//item.Mail;
-                //sharePointUser.Name = item.DisplayName;
-                //sharePointUsers.Add(sharePointUser);
+                }
             }
 
             return sharePointUsers;
@@ -356,7 +368,7 @@ namespace Avalia.Urdal.API.Services
             {
                 foreach (var item in items)
                 {
-                    
+
                     if (item.File != null)
                     {
                         SharePointDocument document = new SharePointDocument();
@@ -861,7 +873,7 @@ namespace Avalia.Urdal.API.Services
             };
             foreach (var item in models)
             {
-                if(item.IsDocument)
+                if (item.IsDocument)
                 {
                     await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[item.Id].Copy(null, parentReference).Request().PostAsync();
                 }
@@ -1341,7 +1353,7 @@ namespace Avalia.Urdal.API.Services
         {
             var init = await initialize();
             List<SharePointField> fields = new List<SharePointField>();
-            List<SharePointUser> users = new List<SharePointUser>();
+            List<SharePointUserLookup> users = new List<SharePointUserLookup>();
             var columns = await init._graphClient.Sites[init._siteId].Lists[init._listId].Columns.Request().GetAsync();
             if (columns != null)
             {
@@ -1373,11 +1385,13 @@ namespace Avalia.Urdal.API.Services
                         }
                         else if (item.PersonOrGroup != null)
                         {
+                            field.Name = field.Name + "LookupId";//need to add this for user type fields
+
                             field.Type = (int)SharePointFieldType.User;
 
-                            if(users.Count == 0)
+                            if (users.Count == 0)
                             {
-                                users = await GetUsers();
+                                users = await GetSiteUsers();
                             }
                             field.Users = users;
                         }

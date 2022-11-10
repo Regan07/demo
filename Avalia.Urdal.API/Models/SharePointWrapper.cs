@@ -17,6 +17,7 @@ namespace Avalia.Urdal.API.Models
         public string _accessToken { get; set; }
         public string _siteId { get; set; }
         public string _listId { get; set; }
+        public string _userListId { get; set; }
         public string _baseFolderId { get; set; }
         public GraphServiceClient _graphClient { get; set; }
     }
@@ -148,7 +149,7 @@ namespace Avalia.Urdal.API.Models
         public string Title { get; set; }
         public int Type { get; set; }
         public List<string> Choices { get; set; }
-        public List<SharePointUser> Users { get; set; }
+        public List<SharePointUserLookup> Users { get; set; }
         public bool Required { get; set; }
         public bool ReadOnly { get; set; }
     }

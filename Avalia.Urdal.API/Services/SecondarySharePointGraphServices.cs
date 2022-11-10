@@ -227,7 +227,7 @@ namespace Avalia.Urdal.API.Services
             });
             var _graphClient = new GraphServiceClient(authProvider);
             List<SharePointField> fields = new List<SharePointField>();
-            var allFields = await GetAllFields(accessToken, sharePointSetting.SiteId, sharePointSetting.List_Name);
+            var allFields = await GetAllFields(accessToken, sharePointSetting.SiteId, sharePointSetting.List_Name, sharePointSetting.UserListId);
             if (sharePointSetting != null && !string.IsNullOrEmpty(sharePointSetting.Properties))
             {
                 List<string> properties = JsonConvert.DeserializeObject<List<string>>(sharePointSetting.Properties);
@@ -261,7 +261,48 @@ namespace Avalia.Urdal.API.Services
             return sharePointFolders;
         }
 
-        public async Task<List<SharePointField>> GetAllFields(string accessToken, string _siteId, string _listId)//incomplete
+        public async Task<List<SharePointUserLookup>> GetSiteUsers(string accessToken, string _siteId, string _userListId)
+        {
+            List<SharePointUserLookup> sharePointUsers = new List<SharePointUserLookup>();
+
+            if (!string.IsNullOrEmpty(_userListId))
+            {
+                var queryOptions = new List<QueryOption>()
+                {
+                    new QueryOption("expand", "fields")
+                };
+                var authProvider = new DelegateAuthenticationProvider(
+            (requestMessage) =>
+            {
+                requestMessage.Headers.Authorization = new AuthenticationHeaderValue("bearer", accessToken);
+                return Task.FromResult(0);
+            });
+                var _graphClient = new GraphServiceClient(authProvider);
+                var users = await _graphClient.Sites[_siteId].Lists[_userListId].Items.Request(queryOptions).Select("id,name").GetAsync();
+                foreach (var item in users)
+                {
+                    if (item.Fields != null && item.Fields.AdditionalData != null && item.Fields.AdditionalData.Count > 0)
+                    {
+                        var fieldData = item.Fields.AdditionalData;
+                        if (fieldData.ContainsKey("ContentType") && fieldData["ContentType"] != null && fieldData["ContentType"].ToString() == "Person")
+                        {
+                            SharePointUserLookup sharePointUser = new SharePointUserLookup();
+                            sharePointUser.Id = item.Id;
+                            if (fieldData.ContainsKey("Title") && fieldData["Title"] != null)
+                            {
+                                sharePointUser.Name = fieldData["Title"].ToString();
+                            }
+                            sharePointUsers.Add(sharePointUser);
+                        }
+                    }
+
+                }
+            }
+
+            return sharePointUsers;
+        }
+
+        public async Task<List<SharePointField>> GetAllFields(string accessToken, string _siteId, string _listId, string _userListId)//incomplete
         {
             var authProvider = new DelegateAuthenticationProvider(
             (requestMessage) =>
@@ -271,6 +312,7 @@ namespace Avalia.Urdal.API.Services
             });
             var _graphClient = new GraphServiceClient(authProvider);
             List<SharePointField> fields = new List<SharePointField>();
+            List<SharePointUserLookup> users = new List<SharePointUserLookup>();
             var columns = await _graphClient.Sites[_siteId].Lists[_listId].Columns.Request().GetAsync();
             if (columns != null)
             {
@@ -302,7 +344,15 @@ namespace Avalia.Urdal.API.Services
                         }
                         else if (item.PersonOrGroup != null)
                         {
+                            field.Name = field.Name + "LookupId";//need to add this for user type fields
+
                             field.Type = (int)SharePointFieldType.User;
+
+                            if (users.Count == 0)
+                            {
+                                users = await GetSiteUsers(accessToken, _siteId, _userListId);
+                            }
+                            field.Users = users;
                         }
                         else if (item.Text != null)
                         {
