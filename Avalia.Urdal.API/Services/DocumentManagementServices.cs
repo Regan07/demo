@@ -171,5 +171,20 @@ namespace Avalia.Urdal.API.Services
             }
             return null;
         }
+
+        public async Task CopyFolder(string sharePointSourceFolder, string sharePointDestFolder, string azureSourceFolder, string azureDestFolder)
+        {
+            SharePointIdAndAzurePath result = new SharePointIdAndAzurePath();
+            int dmsType = await getDMSType();
+            if (dmsType == Constants.DMS_TYPE_SHAREPOINT)
+            {
+                await _sharePointGraphServices.CopyFolder(sharePointSourceFolder, sharePointDestFolder);
+            }
+            else if (dmsType == Constants.DMS_TYPE_AZURE_SHARE)
+            {
+                // have to implement
+                // await _azureStorageServices.CopyFolder(azureSourceFolder, azureDestFolder);
+            }
+        }
     }
 }
