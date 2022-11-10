@@ -268,6 +268,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? RefreshTokenValidFrom { get; set; }
         public virtual string InternalEquipment_Base_Folder_Id { get; set; }
         public virtual string UserListId { get; set; }
+        public virtual bool? EnablePropertyUpdateOnDoc { get; set; }
     }
 
     /// <summary>

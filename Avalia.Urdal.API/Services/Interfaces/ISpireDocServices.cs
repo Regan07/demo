@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using Avalia.Urdal.API.Models;
+using System.Collections.Generic;
 
 namespace Avalia.Urdal.API.Services.Interfaces
 {
@@ -8,5 +9,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
         void ReplaceDocPlaceholdersWithValues(string docPath, Dictionary<string, object> properties);
         void ReplacePdfPlaceholdersWithValues(string pdfPath, Dictionary<string, object> properties);
         string ConvertFileToPdf(string filePath, string pdfPath);
+        bool UpdateDocumentWithValues(string filePath, Dictionary<string, object> properties, List<SharePointField> sharePointFields);
     }
 }

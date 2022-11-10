@@ -1,0 +1,3 @@
+﻿Alter table SharePointSetting
+Add
+	EnablePropertyUpdateOnDoc bit

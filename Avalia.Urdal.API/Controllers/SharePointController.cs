@@ -514,10 +514,36 @@ namespace Avalia.Urdal.API.Controllers
             }
             //prepare sharepoint properties
             Dictionary<string, object> properties = prepareSharePointProperties(setting, parameters);
-
-            SharePointDocument sharePointDoc = await _sharePointGraphServices.UpdateDocumentMetaData(id, properties);
-
-            return sharePointDoc;
+            bool needToUpdateOnlyProperty = false;
+            if(setting.EnablePropertyUpdateOnDoc != null && (bool)setting.EnablePropertyUpdateOnDoc)
+            {
+                var fileName = await _sharePointGraphServices.GetFilePath(id);
+                string[] docs = new string[] { ".doc", ".docx" };
+                if (docs.Contains(Path.GetExtension(fileName)))
+                {
+                    //need to update the document with properties
+                    string filePath = Path.Combine(CommonHelper.GetTempFolderPath(), Guid.NewGuid().ToString());
+                    filePath = await _sharePointGraphServices.DownloadFile(id, filePath);
+                    var sharePointFields = await _sharePointGraphServices.GetSelectedFields();
+                    _spireDocServices.UpdateDocumentWithValues(filePath, properties, sharePointFields);
+                    return await _sharePointGraphServices.UploadFileVersion(parent_id, id, filePath, properties);
+                }
+                else
+                {
+                    needToUpdateOnlyProperty = true;
+                }
+            }
+            else
+            {
+                needToUpdateOnlyProperty = true;
+                
+            }
+            if(needToUpdateOnlyProperty)
+            {
+                SharePointDocument sharePointDoc = await _sharePointGraphServices.UpdateDocumentMetaData(id, properties);
+                return sharePointDoc;
+            }
+            return null;
         }
 
         [HttpGet]
