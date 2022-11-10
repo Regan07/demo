@@ -4,6 +4,7 @@ using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
 using Renci.SshNet;
@@ -16,6 +17,7 @@ using System.Net;
 using System.Threading.Tasks;
 using System.Xml;
 using System.Xml.Linq;
+using System.Xml.Schema;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -29,12 +31,14 @@ namespace Avalia.Urdal.API.Services
         private readonly IDocumentManagementServices _documentManagementServices;
         private readonly IDBRepository<EhfConfiguration> _ehfConfigurationRepository;
         private readonly IAuthServices _authServices;
+        private readonly IHostingEnvironment _hostingEnvironment; 
         public EHFServices(
             ILoggerManager logger,
             ISmtpConfiguration smtpConfiguration,
             IConfiguration configuration, IDocumentManagementServices documentManagementServices,
             IDBRepository<EhfConfiguration> ehfConfigurationRepository,
-            IAuthServices authServices)
+            IAuthServices authServices,
+            IHostingEnvironment hostingEnvironment)
         {
             _logger = logger;
             _smtpConfiguration = smtpConfiguration;
@@ -42,7 +46,7 @@ namespace Avalia.Urdal.API.Services
             _documentManagementServices = documentManagementServices;
             _ehfConfigurationRepository = ehfConfigurationRepository;
             _authServices = authServices;
-
+            _hostingEnvironment = hostingEnvironment;
         }
 
         public async Task<bool> GenerateEHFInvoiceReport(string filePath, InvoiceResultEHF getInvoice, InvoiceParams invoiceParams)
@@ -55,14 +59,6 @@ namespace Avalia.Urdal.API.Services
                 string typeCodeValue = string.Empty;
                 string paymentCode = string.Empty;
 
-                if (invoiceParams.Type != 1)
-                {
-                    //for creditnote convert all negative numbers to positive
-                    getInvoice.GetInvoiceMVA = getInvoice.GetInvoiceMVA < 0 ? Math.Abs(getInvoice.GetInvoiceMVA ?? 0) : (getInvoice.GetInvoiceMVA ?? 0) * -1;
-                    getInvoice.GetInvoiceSumExVat = getInvoice.GetInvoiceSumExVat < 0 ? Math.Abs(getInvoice.GetInvoiceSumExVat ?? 0) : (getInvoice.GetInvoiceSumExVat ?? 0) * -1;
-                    getInvoice.InvoiceEHF.Rounding_Value = getInvoice.InvoiceEHF.Rounding_Value < 0 ? Math.Abs(getInvoice.InvoiceEHF.Rounding_Value ?? 0) : (getInvoice.InvoiceEHF.Rounding_Value ?? 0) * -1;
-                    getInvoice.InvoiceEHF.Total_Sum = getInvoice.InvoiceEHF.Total_Sum < 0 ? Math.Abs(getInvoice.InvoiceEHF.Total_Sum ?? 0) : (getInvoice.InvoiceEHF.Total_Sum ?? 0) * -1;
-                }
 
                 if (getInvoice.InvoiceEHF == null)
                 {
@@ -75,28 +71,6 @@ namespace Avalia.Urdal.API.Services
                 List<XElement> taxElements = new List<XElement>();
                 if (getInvoice.ListOfInvoiceItemEHF != null)
                 {
-
-                    foreach (var item in getInvoice.ListOfInvoiceItemEHF)
-                    {
-                        if (invoiceParams.Type != 1)
-                        {
-                            if (item.Qty > 0)
-                            {
-                                //during creditnote if the value is in positive then make it negative
-                                item.Price = (item.Price ?? 0) * -1;
-                                item.Qty = (item.Qty ?? 0) * -1;
-                                item.Sum_Ex_Vat = (item.Sum_Ex_Vat ?? 0) * -1;
-                                //item.Vat = Math.Abs(item.Vat ?? 0);
-                            }
-                            else//if only this a creditnote and the qty is in negative then convert them to positive 
-                            {
-                                item.Price = Math.Abs(item.Price ?? 0);
-                                item.Qty = Math.Abs(item.Qty ?? 0);
-                                item.Sum_Ex_Vat = Math.Abs(item.Sum_Ex_Vat ?? 0);
-                                item.Vat = Math.Abs(item.Vat ?? 0);
-                            }
-                        }
-                    }
 
                     var getGroupedProducts = getInvoice.ListOfInvoiceItemEHF.GroupBy(x => x.Vat);
                     taxElements.Add(new XElement(cbcXmlns + "TaxAmount", new XAttribute("currencyID", "NOK"), getInvoice.GetInvoiceMVA.Value.ToString("0.00", CultureInfo.InvariantCulture)));
@@ -146,6 +120,18 @@ namespace Avalia.Urdal.API.Services
                 decimal sumMva = getInvoice.GetInvoiceMVA.Value;
                 sumMva = CommonHelper.Truncate((decimal)sumMva, 2);
                 var getTotalAmount = Math.Round(sumExVat + sumMva, 2);
+
+                decimal totalSumWithoutDecimal = 0;
+                if(getTotalAmount < 0)
+                {
+                    totalSumWithoutDecimal = Math.Ceiling(getTotalAmount);
+                }
+                else
+                {
+                    totalSumWithoutDecimal = Math.Floor(getTotalAmount);
+                }
+                decimal roundValue = Math.Round(totalSumWithoutDecimal - getTotalAmount, 2);
+
                 // string getTotalOfInvoice = getInvoice.GetInvoiceSumExVat + getInvoice.GetInvoiceMVA != null ? (getInvoice.GetInvoiceSumExVat + getInvoice.GetInvoiceMVA).Value.ToString("0.00", CultureInfo.InvariantCulture) : null;
                 string paymentAutoCode = InvoiceHelper.CreateInvoiceKIDNumber(getInvoice.InvoiceEHF.Number, customer.Custom_Number != null ? customer.Custom_Number.ToString() : string.Empty);
                 XNamespace rootXmlns = $"urn:oasis:names:specification:ubl:schema:xsd:{nameSpace}";
@@ -321,8 +307,8 @@ namespace Avalia.Urdal.API.Services
                         new XElement(cbcXmlns + "AllowanceTotalAmount", new XAttribute("currencyID", "NOK"), "0"),
                         new XElement(cbcXmlns + "ChargeTotalAmount", new XAttribute("currencyID", "NOK"), "0.00"),
                         new XElement(cbcXmlns + "PrepaidAmount", new XAttribute("currencyID", "NOK"), "0"),
-                        getInvoice.InvoiceEHF.Rounding_Value != null ? new XElement(cbcXmlns + "PayableRoundingAmount", new XAttribute("currencyID", "NOK"), "-0." + getTotalAmount.ToString("0.00", CultureInfo.InvariantCulture).Split('.')[1]) : null,
-                        getInvoice.GetInvoiceSumExVat + getInvoice.GetInvoiceMVA != null ? new XElement(cbcXmlns + "PayableAmount", new XAttribute("currencyID", "NOK"), Math.Floor(getTotalAmount).ToString("0.00", CultureInfo.InvariantCulture)) : null
+                        getInvoice.InvoiceEHF.Rounding_Value != null ? new XElement(cbcXmlns + "PayableRoundingAmount", new XAttribute("currencyID", "NOK"), roundValue.ToString("0.00", CultureInfo.InvariantCulture)) : null,
+                        getInvoice.GetInvoiceSumExVat + getInvoice.GetInvoiceMVA != null ? new XElement(cbcXmlns + "PayableAmount", new XAttribute("currencyID", "NOK"), totalSumWithoutDecimal.ToString("0.00", CultureInfo.InvariantCulture)) : null
                     ),
                     GetInvoiceLines(getInvoice.ListOfInvoiceItemEHF.ToList(), invoiceParams.Type)
                 );
@@ -333,6 +319,9 @@ namespace Avalia.Urdal.API.Services
                     xmlContent.WriteTo(writer);
                     writer.Flush();
                 }
+                //validate the EHF
+                //validateEHF(xmlFile);
+
                 await Task.Run(() => UploadToFtp(xmlFile));
                 return true;
             }
@@ -378,6 +367,24 @@ namespace Avalia.Urdal.API.Services
                     client.UploadFile(Path.GetFileName(filePath), WebRequestMethods.Ftp.UploadFile, filePath); //since the baseaddress
                     return true;
                 }
+            }
+        }
+
+        private void validateEHF(string fileName)
+        {
+            XmlSchemaSet schemas = new XmlSchemaSet();
+            var schemaNamespace = "urn:oasis:names:specification:ubl:schema:xsd:Invoice-2";
+            var schemaFileName = Path.Combine(_hostingEnvironment.WebRootPath, "EHFSchema", "PEPPOL-EN16931-UBL.sch");
+            schemas.Add(null, "https://docs.peppol.eu/poacc/billing/3.0/files/CEN-EN16931-UBL.sch");
+
+            XDocument doc = XDocument.Load(fileName);
+            string msg = "";
+            doc.Validate(schemas, (o, e) => {
+                msg += e.Message + Environment.NewLine;
+            });
+            if(!string.IsNullOrEmpty(msg))
+            {
+                throw new Exception("Validation failed: "+ msg);
             }
         }
 

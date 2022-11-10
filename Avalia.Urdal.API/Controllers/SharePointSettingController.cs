@@ -191,7 +191,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             var accessToken = await getAccessToken(sharePointSetting);
             var folders = new List<SharePointFolder>();// sharePointServices.GetChildrenFolders(sharePointInstance, sharePointSetting.Hse_Base_Folder_Id);
-            var fields = await sharePointServices.GetAllFields(accessToken, sharePointSetting.SiteId, sharePointSetting.List_Name);
+            var fields = await sharePointServices.GetAllFields(accessToken, sharePointSetting.SiteId, sharePointSetting.List_Name, sharePointSetting.UserListId);
             SharePointFoldersAndFields sharePointFoldersAndFields = new SharePointFoldersAndFields();
             sharePointFoldersAndFields.Folders = folders;
             sharePointFoldersAndFields.Fields = fields;
