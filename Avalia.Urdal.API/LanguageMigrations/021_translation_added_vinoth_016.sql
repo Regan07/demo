@@ -121,3 +121,8 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'docum
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'documents', N'noDocumentsAdded', N'No documents added!', N'No documents added!')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'sharepointSettings' AND [Key] = 'enablePropertyUpdateonDocument')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'sharepointSettings', N'enablePropertyUpdateonDocument', N'Enable property update on document', N'Enable property update on document')
+END;

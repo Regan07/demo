@@ -276,6 +276,8 @@ namespace Avalia.Urdal.API.Controllers
                 checklist.Order_Id = item.Order_Id;
                 checklist.Updated_On = item.Updated_On;
                 checklist.Updated_By = item.Updated_By ?? 0;
+                checklist.Created_On = item.Created_On;
+                checklist.Created_By = item.Created_By ?? 0;
                 checklist.IncludeFillAndDrain = item.IncludeFillAndDrain;
                 checklist.NameEdited = item.NameEdited;
                 var userobj = users.FirstOrDefault(x => x.Id == item.Updated_By);
@@ -283,6 +285,12 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     checklist.Updated_By_Name = userobj.Name;
                     checklist.Updated_By_Initial = userobj.Initial;
+                }
+                var createdByUserobj = users.FirstOrDefault(x => x.Id == item.Created_By);
+                if (createdByUserobj != null)
+                {
+                    checklist.Created_By_Name = createdByUserobj.Name;
+                    checklist.Created_By_Initial = createdByUserobj.Initial;
                 }
                 /* Set template obj */
                 var checklistTemplate = checklistTemplates.FirstOrDefault(x => x.Id == item.Checklist_Template_Id);
@@ -335,12 +343,18 @@ namespace Avalia.Urdal.API.Controllers
 
                         checklist.Updated_On = item.Updated_On;
                         checklist.Updated_By = item.Updated_By ?? 0;
-                       // checklist.Order_Id = item.Order_Id ?? 0;
+                        // checklist.Order_Id = item.Order_Id ?? 0;
                         var userobj = users.FirstOrDefault(x => x.Id == item.Updated_By);
                         if (userobj != null)
                         {
                             checklist.Updated_By_Name = userobj.Name;
                             checklist.Updated_By_Initial = userobj.Initial;
+                        }
+                        var createdByUserobj = users.FirstOrDefault(x => x.Id == item.Created_By);
+                        if (createdByUserobj != null)
+                        {
+                            checklist.Created_By_Name = createdByUserobj.Name;
+                            checklist.Created_By_Initial = createdByUserobj.Initial;
                         }
                         var drainAndFill = await drainFillRepository.GetSingle(x => x.ChecklistId == checklist.Id);
                         if(drainAndFill != null)
