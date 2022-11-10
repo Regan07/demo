@@ -26,6 +26,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<OrderPlan> _orderPlansRepository;
         private readonly IDBRepository<Order> _ordersRepository;
         private readonly IDBRepository<OrderType> _orderTypesRepository;
+        private readonly IDBRepository<OrderStatusList> _orderStatusRepository;
         private readonly IDBRepository<Customer> _customersRepository;
         private readonly IDBRepository<CustomerAddress> _customerAddressRepository;
         private readonly IMapper _mapper;
@@ -34,6 +35,7 @@ namespace Avalia.Urdal.API.Controllers
              IDBRepository<Order> ordersRepository,
              IDBRepository<OrderType> orderTypesRepository,
              IDBRepository<Customer> customersRepository,
+             IDBRepository<OrderStatusList> orderStatusRepository,
              IDBRepository<CustomerAddress> customerAddressRepository,
             IMapper mapper)
         {
@@ -42,6 +44,7 @@ namespace Avalia.Urdal.API.Controllers
             _ordersRepository = ordersRepository;
             _orderTypesRepository = orderTypesRepository;
             _customersRepository = customersRepository;
+            _orderStatusRepository = orderStatusRepository;
             _customerAddressRepository = customerAddressRepository;
             _mapper = mapper;
         }
@@ -53,11 +56,13 @@ namespace Avalia.Urdal.API.Controllers
             ResourcePlanningFilter filter)
         {
             List<ResourcePlanningViewModel> resourcePlanningViewModels = new List<ResourcePlanningViewModel>();
-            var allOrderTypesEnumList = await _orderTypesRepository.GetAll();
-            var allOrderTypes = allOrderTypesEnumList.ToList();
+            var allOrderTypes = await _orderTypesRepository.GetAll();
+            var allOrderStatus = await _orderStatusRepository.GetAll();
             var validOrderTypeIdsForRC = allOrderTypes.Where(x => x.ExcludeFromResourceCalendar == false).Select(x => x.Id).ToList();
-            var allOrders = await _ordersRepository.GetMultiple(x => (x.StartDate != null || x.EndDate != null) && validOrderTypeIdsForRC.Contains(x.Type_Id ?? 0));
-            //var allCustomers = _customersRepository.GetAll();
+            var validOrderStatusIdsForRC = allOrderStatus.Where(x => x.ExcludeFromResourceCalendar == false).Select(x => x.Id).ToList();
+            var allOrders = await _ordersRepository.GetMultiple(x => (x.StartDate != null || x.EndDate != null) 
+                                                                            && (x.Type_Id == null || x.Type_Id == 0 || validOrderTypeIdsForRC.Contains(x.Type_Id ?? 0))  
+                                                                                && (x.Status == null || x.Status == 0 || validOrderStatusIdsForRC.Contains(x.Status ?? 0)));
             var allCustomerAddresses = await _customerAddressRepository.GetAll();
 
             if (filter.Show_UnAssigned)
@@ -72,11 +77,9 @@ namespace Avalia.Urdal.API.Controllers
 
             allOrders = allOrders.Where(x => x.Status != Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED).ToList();
 
-            var allPlansEnumList = await _dBRepository.GetAll();
-            var allPlans = allPlansEnumList.ToList();
+            var allPlans = await _dBRepository.GetAll();
             var allUsers = await usersRepository.GetAll();
-            var allPlannedDatesEnumList = await _orderPlansRepository.GetMultiple(x => x.DateOn.Date >= filter.Start.Date && x.DateOn.Date <= filter.End.Date);
-            var allPlannedDates = allPlannedDatesEnumList.ToList();
+            var allPlannedDates = await _orderPlansRepository.GetMultiple(x => x.DateOn.Date >= filter.Start.Date && x.DateOn.Date <= filter.End.Date);
 
             List<Order> selectedOrders = new List<Order>();
 
@@ -205,7 +208,7 @@ namespace Avalia.Urdal.API.Controllers
             return result;
         }
 
-        private List<ResourcePlanningViewModel> constructUnAssignedOrders(ResourcePlanningFilter filter, List<Order> unassignedOrders, List<OrderType> allOrderTyes, IEnumerable<CustomerAddress> allCustomerAddresses)
+        private List<ResourcePlanningViewModel> constructUnAssignedOrders(ResourcePlanningFilter filter, List<Order> unassignedOrders, IEnumerable<OrderType> allOrderTyes, IEnumerable<CustomerAddress> allCustomerAddresses)
         {
             List<ResourcePlanningViewModel> resultModels = new List<ResourcePlanningViewModel>();
 
@@ -320,7 +323,7 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         private async Task<List<ResourcePlanningViewModel>> constructForEveryDayOccurance(Order order, List<User> users,
-            List<DateTime> allDates, List<ResourcePlanning> allResourcePlannings, List<OrderType> allOrderTyes, IEnumerable<CustomerAddress> allCustomerAddresses)
+            List<DateTime> allDates, IEnumerable<ResourcePlanning> allResourcePlannings, IEnumerable<OrderType> allOrderTyes, IEnumerable<CustomerAddress> allCustomerAddresses)
         {
             List<ResourcePlanningViewModel> resourcePlanningViewModels = new List<ResourcePlanningViewModel>();
             foreach (var item in allDates)
@@ -368,7 +371,7 @@ namespace Avalia.Urdal.API.Controllers
                             var newObj = await _dBRepository.Add(viewModel);
                             viewModel.Id = newObj.Id;
 
-                            allResourcePlannings.Add(newObj);
+                            allResourcePlannings.Append(newObj);
                         }
                         viewModel.OrderName = order.Name ?? String.Empty;
                         if (order.Number != null)
@@ -407,7 +410,7 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         private async Task<List<ResourcePlanningViewModel>> constructForSelectedDayOccurance(Order order, List<User> users,
-            List<OrderPlan> allPlannedDates, List<ResourcePlanning> allResourcePlannings, List<OrderType> allOrderTyes, IEnumerable<CustomerAddress> allCustomerAddresses)
+            IEnumerable<OrderPlan> allPlannedDates, IEnumerable<ResourcePlanning> allResourcePlannings, IEnumerable<OrderType> allOrderTyes, IEnumerable<CustomerAddress> allCustomerAddresses)
         {
             List<ResourcePlanningViewModel> resourcePlanningViewModels = new List<ResourcePlanningViewModel>();
             var currentOrderPlannedDates = allPlannedDates.Where(x => x.OrderId == order.Id);
@@ -438,7 +441,7 @@ namespace Avalia.Urdal.API.Controllers
                         viewModel.Responsible_id = order.Responsible_Id ?? default(int);
                         viewModel.Participant = order.Participant;
 
-                        allResourcePlannings.Add(newObj);
+                        allResourcePlannings.Append(newObj);
                     }
                     viewModel.OrderName = order.Name ?? String.Empty;
                     if (order.Number != null)

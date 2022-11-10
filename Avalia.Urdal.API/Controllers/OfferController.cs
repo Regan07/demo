@@ -196,8 +196,9 @@ namespace Avalia.Urdal.API.Controllers
                 obj.Created_On = DateTime.Now;
                 obj.Number = await getNumber();
 
+                obj = await _sharePointFolderServices.SyncOfferFolder(obj);
+
                 var newObj = await _offerRepository.Add(obj);
-                await SyncProjectFolder(newObj);
                 return newObj;
             }
             catch (Exception ex)
@@ -206,16 +207,7 @@ namespace Avalia.Urdal.API.Controllers
                 throw;
             }
         }
-        private async Task<Offer> SyncProjectFolder(Offer request)
-        {
-            if (string.IsNullOrEmpty(request.SharePoint_Id))
-            {
-                request = await _sharePointFolderServices.SyncOfferFolder(request);
-                await _offerRepository.Update(request);
-            }
-
-            return request;
-        }
+        
         private async Task<int> getNumber()
         {
             int numStarts = 0;
@@ -246,8 +238,10 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     obj.Updated_By = _authServices.GetUserId();
                     obj.Updated_On = DateTime.Now;
-                    var newObj = await _offerRepository.Update(obj);
-                    await SyncProjectFolder(obj);
+                    
+                    var newObj = await _sharePointFolderServices.SyncOfferFolder(obj);
+                    newObj = await _offerRepository.Update(newObj);
+                    
                     return newObj;
                 }
                 else

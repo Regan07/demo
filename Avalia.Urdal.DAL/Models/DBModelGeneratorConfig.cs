@@ -2137,6 +2137,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? CreatedOn { get; set; }
         public virtual int? ModifiedBy { get; set; }
         public virtual DateTime? ModifiedOn { get; set; }
+        public virtual string TraverseNodeIds { get; set; }
     }
 
     /// <summary>
@@ -3062,6 +3063,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Color { get; set; }
         public virtual string Name { get; set; }
         public virtual bool IsInternal { get; set; }
+        public virtual bool ExcludeFromResourceCalendar { get; set; }
     }
 
     /// <summary>
