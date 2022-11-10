@@ -245,8 +245,8 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IAuthServices authServices,
             InternalEquipmentChecklist obj)
         {
-            obj.Updated_On = DateTime.Now;
-            obj.Updated_By = authServices.GetUserId();
+            obj.Created_On = DateTime.Now;
+            obj.Created_By = authServices.GetUserId();
             var newObj = await _dBRepository.Add(obj);
             return newObj;
         }
