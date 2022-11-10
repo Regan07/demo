@@ -897,11 +897,11 @@ namespace Avalia.Urdal.API.Services
             if(orders != null && orders.Count > 0)
             {
                 // Task.Run(() => importOrders(orders));
-                importOrders(orders, userId);
+                await importOrders(orders, userId);
             }
         }
 
-        public async void importOrders(List<Order> orders, int userId)
+        public async Task importOrders(List<Order> orders, int userId)
         {
             var orderList = await _ordersRepository.GetAll();
             var allOrders = orderList.ToList();

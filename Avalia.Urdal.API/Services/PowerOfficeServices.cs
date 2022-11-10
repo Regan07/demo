@@ -947,7 +947,7 @@ namespace Avalia.Urdal.API.Services
                             isCustomer = true;
                         }
                     }
-                    catch (Exception ex)
+                    catch
                     {
 
                     }
@@ -1016,7 +1016,7 @@ namespace Avalia.Urdal.API.Services
                                 outgoingInvoice.ProjectCode = poProject.Code;
                             }
                         }
-                        catch (Exception ex) { }
+                        catch { }
                     }
                 }
             }
@@ -1064,7 +1064,7 @@ namespace Avalia.Urdal.API.Services
                                     }
 
                                 }
-                                catch (Exception ex)
+                                catch
                                 {
 
                                 }
@@ -1123,7 +1123,7 @@ namespace Avalia.Urdal.API.Services
                                         }
 
                                     }
-                                    catch (Exception ex)
+                                    catch
                                     {
 
                                     }
@@ -1167,7 +1167,7 @@ namespace Avalia.Urdal.API.Services
                                         }
 
                                     }
-                                    catch (Exception ex)
+                                    catch
                                     {
 
                                     }

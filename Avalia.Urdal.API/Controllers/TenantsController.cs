@@ -99,7 +99,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             makeSureSuperAdmin();
             var newObj = await tenantServices.CreateNew(obj);
-            updateSystemConfigurationAndIntegrations(obj, newObj.DBName);
+            await updateSystemConfigurationAndIntegrations(obj, newObj.DBName);
             return newObj;
         }
 
@@ -119,7 +119,7 @@ namespace Avalia.Urdal.API.Controllers
                 obj.NotUsingSharePoint = tenant.NotUsingSharePoint;
                 var newObj = await _dBRepository.Update(obj);
 
-                updateSystemConfigurationAndIntegrations(model, newObj.DBName);
+                await updateSystemConfigurationAndIntegrations(model, newObj.DBName);
 
                 //enable integrations
                 /*if (model.EnabledIntegrations == null) model.EnabledIntegrations = new List<string>();
@@ -170,7 +170,7 @@ namespace Avalia.Urdal.API.Controllers
             return true;
         }
 
-        private async void updateSystemConfigurationAndIntegrations(TenantViewModel model, string dbName)
+        private async Task updateSystemConfigurationAndIntegrations(TenantViewModel model, string dbName)
         {
             //enable integrations
             if (model.EnabledIntegrations == null) model.EnabledIntegrations = new List<string>();

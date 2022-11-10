@@ -47,10 +47,10 @@ namespace Avalia.Urdal.API.Services
 
         }
 
-        public async void ImportProjectFromExcel(string filePath)
+        public async Task ImportProjectFromExcel(string filePath)
         {
             var projects = await ExtractProjectsFromExcel(filePath);
-            importProjects(projects);
+            await importProjects(projects);
         }
 
         private async Task<List<Project>> ExtractProjectsFromExcel(string filePath)
@@ -209,7 +209,7 @@ namespace Avalia.Urdal.API.Services
 
         }
 
-        private async void importProjects(List<Project> projects)
+        private async Task importProjects(List<Project> projects)
         {
             var existingObjs = await _projectManipulations.GetAll();
             List<Project> resultSet = new List<Project>();

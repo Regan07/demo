@@ -439,7 +439,7 @@ namespace Avalia.Urdal.API.Services
             return uniMicroCustomer;
         }
 
-        public async void DeleteCustomer(Customer customer)
+        public async Task DeleteCustomer(Customer customer)
         {
             if (customer.UniMicro_Id > 0)
             {
@@ -542,7 +542,7 @@ namespace Avalia.Urdal.API.Services
             return uniMicroProduct;
         }
 
-        public async void DeleteProduct(Product product)
+        public async Task DeleteProduct(Product product)
         {
             if (product.UniMicro_Id > 0)
             {
@@ -608,7 +608,7 @@ namespace Avalia.Urdal.API.Services
             return uniMicroProject;
         }
 
-        public async void DeleteProject(Project project)
+        public async Task DeleteProject(Project project)
         {
             if (project.UniMicro_Id > 0)
             {

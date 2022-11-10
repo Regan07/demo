@@ -9,7 +9,7 @@ namespace Avalia.Urdal.API.Services.Interface
 {
     public interface IProjectServices
     {
-        void ImportProjectFromExcel(string filePath);
+        Task ImportProjectFromExcel(string filePath);
         Task<string> ExportProjectsAsXlsx(List<Project> records);
     }
 }

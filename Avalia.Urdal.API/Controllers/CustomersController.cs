@@ -2,7 +2,6 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
@@ -17,7 +16,6 @@ using Avalia.Urdal.API.Helpers;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using System.IO;
 using System.Net.Http.Headers;
-using Avalia.Urdal.DAL;
 using Avalia.Urdal.DTO;
 using Dapper;
 
@@ -156,7 +154,7 @@ namespace Avalia.Urdal.API.Controllers
 
             var newObj = await _dBRepository.Add(obj);
 
-            customerServices.CreateMainAddressAndFacilityAddress(newObj);
+            await customerServices.CreateMainAddressAndFacilityAddress(newObj);
 
             return newObj;
         }
@@ -393,7 +391,7 @@ namespace Avalia.Urdal.API.Controllers
                             await file.CopyToAsync(stream);
                         }
 
-                        customerServices.ImportCustomers(fullPath);
+                        await customerServices.ImportCustomers(fullPath);
                     }
                 }
             }
