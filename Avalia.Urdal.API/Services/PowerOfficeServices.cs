@@ -88,12 +88,12 @@ namespace Avalia.Urdal.API.Services
             return await Test();
         }
 
-        public async Task<string> CreateCustomer(DAL.Models.Customer customer)
+        public async Task<PowerOfficeCustomerSaveResponse> CreateCustomer(DAL.Models.Customer customer)
         {
             return await createOrUpdateCustomerOnPo(customer);
         }
 
-        public async Task<string> UpdateCustomer(DAL.Models.Customer customer)
+        public async Task<PowerOfficeCustomerSaveResponse> UpdateCustomer(DAL.Models.Customer customer)
         {
             return await createOrUpdateCustomerOnPo(customer);
         }
@@ -260,8 +260,9 @@ namespace Avalia.Urdal.API.Services
         #region CustomerHandlers
 
 
-        private async Task<string> createOrUpdateCustomerOnPo(DAL.Models.Customer customer)
+        private async Task<PowerOfficeCustomerSaveResponse> createOrUpdateCustomerOnPo(DAL.Models.Customer customer)
         {
+            PowerOfficeCustomerSaveResponse response = new PowerOfficeCustomerSaveResponse();
             var api = await Authenticate();
             if (customer.External_Id == null)
             {
@@ -269,13 +270,17 @@ namespace Avalia.Urdal.API.Services
                 if (customer.IsSupplier != null && (bool)customer.IsSupplier)
                 {
                     Supplier _supplier = await mapSupplier(customer, null);
-                    return api.Supplier.Save(_supplier).Id.ToString();
+                    var newObj = api.Supplier.Save(_supplier);
+                    response.Id = newObj.Id.ToString();
+                    response.Code = newObj.Code;
                 }
                 else
                 {
 
                     GoApi.Party.Customer _customer = await mapCustomer(customer, null);
-                    return api.Customer.Save(_customer).Id.ToString();
+                    var newObj = api.Customer.Save(_customer);
+                    response.Id = newObj.Id.ToString();
+                    response.Code = newObj.Code;
                 }
             }
             else
@@ -293,7 +298,9 @@ namespace Avalia.Urdal.API.Services
                             //then this customer
                             isCustomer = true;
                             customerObj = await mapCustomer(customer, customerObj);
-                            return api.Customer.Save(customerObj).Id.ToString();
+                            var newObj = api.Customer.Save(customerObj);
+                            response.Id = newObj.Id.ToString();
+                            response.Code = newObj.Code;
                         }
                     }
                     catch 
@@ -308,12 +315,14 @@ namespace Avalia.Urdal.API.Services
                         if (supplierObj != null)
                         {
                             supplierObj = await mapSupplier(customer, supplierObj);
-                            return api.Supplier.Save(supplierObj).Id.ToString();
+                            var newObj = api.Supplier.Save(supplierObj);
+                            response.Id = newObj.Id.ToString();
+                            response.Code = newObj.Code;
                         }
                     }
                 }
             }
-            return null;
+            return response;
         }
 
         private async Task<bool> deleteCustomerOnPo(DAL.Models.Customer customer)

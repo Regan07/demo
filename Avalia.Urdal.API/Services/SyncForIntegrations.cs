@@ -108,10 +108,14 @@ namespace Avalia.Urdal.API.Services
 
                 if (_enabledIntegrations.Contains(Integrations.POWEROFFICE))
                 {
-                    var newContactId = await _powerOfficeServices.CreateCustomer(customer);
-                    if (newContactId != null)
+                    var newContactObj = await _powerOfficeServices.CreateCustomer(customer);
+                    if (newContactObj != null && !string.IsNullOrEmpty(newContactObj.Id))
                     {
-                        customer.External_Id = newContactId;
+                        customer.External_Id = newContactObj.Id;
+                        if(newContactObj.Code != null)
+                        {
+                            customer.Custom_Number = (int)newContactObj.Code;
+                        }
                     }
                 }
                 if (_enabledIntegrations.Contains(Integrations.UNIMICRO))
@@ -166,10 +170,10 @@ namespace Avalia.Urdal.API.Services
 
                 if (_enabledIntegrations.Contains(Integrations.POWEROFFICE))
                 {
-                    string customerId = await _powerOfficeServices.UpdateCustomer(customer);
-                    if (customerId != null && string.IsNullOrEmpty(customerId) && string.IsNullOrEmpty(customer.External_Id))
+                    var customerObj = await _powerOfficeServices.UpdateCustomer(customer);
+                    if (customerObj != null && string.IsNullOrEmpty(customerObj.Id) && string.IsNullOrEmpty(customer.External_Id))
                     {
-                        customer.External_Id = customerId;
+                        customer.External_Id = customerObj.Id;
                         updateNeeded = true;
                     }
                 }
