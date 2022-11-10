@@ -26,8 +26,9 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<CustomerAddress> _customerAddressRepository;
         private readonly IDBRepository<WarehouseLocation> _warehouseLocationRepository;
         private readonly IDBRepository<Warehouse> _warehousesRepository;
-        private readonly IModuleFolderServices _sharePointFolderServices;
-
+        
+        private readonly IModuleFolderServices _moduleFolderServices;
+        private readonly IDocumentManagementServices _documentManagementServices;
         private readonly IMapper _mapper;
         private readonly IAuthServices _authServices;
 
@@ -43,7 +44,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<OrderType> orderTypeRepository,
             IMapper mapper,
             IAuthServices authServices,
-            IModuleFolderServices sharePointFolderServices,
+            IModuleFolderServices moduleFolderServices,
+            IDocumentManagementServices documentManagementServices,
             IDBRepository<WarehouseLocation> warehouseLocationRepository,
             IDBRepository<Warehouse> warehousesRepository)
         {
@@ -59,10 +61,11 @@ namespace Avalia.Urdal.API.Services
             _orderCategoryRepository = orderCategoryRepository;
             _orderTypeRepository = orderTypeRepository;
             _customerAddressRepository = customerAddressRepository;
-            _sharePointFolderServices = sharePointFolderServices;
-
             _warehouseLocationRepository = warehouseLocationRepository;
             _warehousesRepository = warehousesRepository;
+            
+            _moduleFolderServices = moduleFolderServices;
+            _documentManagementServices = documentManagementServices;
 
             _authServices = authServices;
         }
@@ -143,7 +146,10 @@ namespace Avalia.Urdal.API.Services
             order.StandardDeliveryTerms = offerObj.StandardDeliveryTerms;
 
             //sync to sharepoint
-            order = await _sharePointFolderServices.SyncOrderFolder(order); 
+            order = await _moduleFolderServices.SyncOrderFolder(order);
+
+            // copy offer documents to order
+            await _documentManagementServices.CopyFolder(offerObj.SharePoint_Id, order.SharePoint_Id, offerObj.AzureSharePath, order.AzureSharePath);
 
             order = await _ordersRepository.Add(order);
 
@@ -247,7 +253,7 @@ namespace Avalia.Urdal.API.Services
                     newObj.IsUserActionSubmitted = false;
 
                     //sync to sharepoint
-                    newObj = await _sharePointFolderServices.SyncOfferFolder(newObj);
+                    newObj = await _moduleFolderServices.SyncOfferFolder(newObj);
 
                     newObj = await _offersRepository.Add(newObj);
 

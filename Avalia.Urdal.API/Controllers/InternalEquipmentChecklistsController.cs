@@ -282,13 +282,10 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPut("{id}")]
         public async Task<ActionResult<InternalEquipmentChecklist>> Put(
             [FromServices] IAuthServices authServices,
-            [FromServices] IDBRepository<Equipment> equipmentRepository,
-            [FromServices] IDBRepository<Order> orderRepository,
+            [FromServices] IDBRepository<InternalEquipment> internalEquipmentRepository,
             [FromServices] IDBRepository<User> userRepository,
             [FromServices] IModuleFolderServices sharePointFolderServices,
-            //[FromServices] ISharePointGraphServices sharePointServices,
             [FromServices] IDocumentManagementServices documentManagementServices,
-            [FromServices] IOrderOverviewServices orderOverviewServices,
             [FromServices] IChecklistApiServices checklistApiServices,
             int id, ChecklistSaveModel<InternalEquipmentChecklist> checklistSaveModel)
         {
@@ -308,24 +305,12 @@ namespace Avalia.Urdal.API.Controllers
                 if (newObj.Status == Constants.CHECKLIST_STATUS_COMPLETED)
                 {
                     //upload to sharepoint
-                    var equipmentObj = await equipmentRepository.GetSingle(x => x.Id == obj.InternalEquipment_Id);
-                    // var orderObj = orderRepository.GetSingle(x => x.Id == obj.Order_Id);
+                    var equipmentObj = await internalEquipmentRepository.GetSingle(x => x.Id == obj.InternalEquipment_Id);
 
                     if (equipmentObj != null)
                     {
                         string filename = $"{equipmentObj.Number}-{DateTime.Now.ToString("dd.MM.yyyy HH:mm")}";
                         var userObj = await userRepository.GetSingle(x => x.Id == obj.Updated_By);
-
-                        /* //add to orderoverview
-                         var drainFillObj = _drainFillRepository.GetSingle(x => x.ChecklistId == newObj.Id);
-                         if (drainFillObj != null && newObj.Order_Id != null)
-                         {
-                             if (userObj == null)
-                             {
-                                 userObj = new User();
-                             }
-                             orderOverviewServices.AddOrUpdateFromDrainFill(drainFillObj, userObj.Initial, equipmentObj.Id, equipmentObj.Number, newObj.Order_Id ?? 0);
-                         }*/
 
                         if (!string.IsNullOrEmpty(checklistSaveModel.ReportFileName))
                         {
@@ -334,11 +319,7 @@ namespace Avalia.Urdal.API.Controllers
                                 filename = filename + "-" + userObj.Initial ?? string.Empty;
                             }
                             filename = filename + "-" + obj.Name;
-                            //if (!string.IsNullOrEmpty(newObj.SharePoint_Id))
-                            //{
-                            //    string filePath = await sharePointServices.GetFilePath(newObj.SharePoint_Id);
-                            //    filename = System.IO.Path.GetFileNameWithoutExtension(filePath);
-                            //}
+                            
                             filename = CommonHelper.getSafeNameForSharepoint(filename);
                             filename = filename + ".pdf";
                             string pdfFile = System.IO.Path.Combine(CommonHelper.GetTempFolderPath(), filename);
@@ -347,7 +328,7 @@ namespace Avalia.Urdal.API.Controllers
 
                             if (System.IO.File.Exists(pdfFile))
                             {
-                                equipmentObj = await sharePointFolderServices.SyncEquipmentFolder(equipmentObj);
+                                equipmentObj = await sharePointFolderServices.SyncInternalEquipmentFolder(equipmentObj);
                                 string subFolderName = "Checklists";
                                 var checklistFolderPath = await documentManagementServices.FindOrCreateFolder(equipmentObj.SharePoint_Id, equipmentObj.AzureSharePath, subFolderName);
                                 var uploadedFile = await documentManagementServices.UploadFile(checklistFolderPath, pdfFile, new Dictionary<string, object>());
