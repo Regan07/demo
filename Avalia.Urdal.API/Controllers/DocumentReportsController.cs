@@ -16,6 +16,8 @@ using Newtonsoft.Json;
 using System.IO;
 using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Services.Interfaces;
+using Shark.PdfConvert;
+using Microsoft.Extensions.Configuration;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -26,10 +28,13 @@ namespace Avalia.Urdal.API.Controllers
     public class DocumentReportsController : ControllerBase
     {
         private readonly IDBRepository<DocumentReport> _commonManipulations;
+        private readonly IConfiguration _configuration;
 
-        public DocumentReportsController(IDBRepository<DocumentReport> commonManipulations)
+        public DocumentReportsController(IDBRepository<DocumentReport> commonManipulations,
+            IConfiguration configuration)
         {
             _commonManipulations = commonManipulations;
+            _configuration = configuration;
         }
 
         [HttpGet]
@@ -100,7 +105,7 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
-        [Route("generate_report/{id}}")]
+        [Route("generate_report/{id}")]
         public async Task<ActionResult<string>> GenerateReport(
             [FromServices] IPdfMergerServices pdfMergerServices,
             [FromServices] ISharePointGraphServices sharePointGraphServices,
@@ -122,9 +127,17 @@ namespace Avalia.Urdal.API.Controllers
                         }
                     }
 
-
                     // merge two pdfs
                     string pdfPath = Path.Combine(CommonHelper.GetTempFolderPath(),  $"{obj.Title}_{DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss")}.pdf");
+
+                    if (!string.IsNullOrEmpty(obj.FirstPageContent))
+                    {
+                        pdfPath = generatePdfReport(pdfPath, obj.FirstPageContent, false);
+                        if(System.IO.File.Exists(pdfPath))
+                        {
+                            System.IO.File.Copy(pdfPath, Path.Combine(filePath, Path.GetFileName(pdfPath)));
+                        }
+                    }
                     pdfPath = pdfMergerServices.MergeDocuments(filePath, Path.GetFileName(pdfPath));
 
                     if (System.IO.File.Exists(pdfPath))
@@ -147,6 +160,24 @@ namespace Avalia.Urdal.API.Controllers
             {
                 return NotFound();
             }
+        }
+
+        private string generatePdfReport(string filePath, string htmlContent, bool islandscape)
+        {
+            var pdfSetting = new PdfConversionSettings
+            {
+                Title = $"{_configuration["SystemName"]} Rapport",
+                Content = htmlContent,
+                OutputPath = filePath,
+                PdfToolPath = _configuration["WkHtmlExePath"]
+            };
+            if (islandscape)
+            {
+                pdfSetting.Orientation = PdfPageOrientation.Landscape;
+            }
+            PdfConvert.Convert(pdfSetting);
+
+            return filePath;
         }
 
         public static string GenerateFilePrefix(int index)
