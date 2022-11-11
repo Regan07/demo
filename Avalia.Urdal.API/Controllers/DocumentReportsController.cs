@@ -100,11 +100,11 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
-        [Route("generate_report/{id}")]
+        [Route("generate_report/{id}}")]
         public async Task<ActionResult<string>> GenerateReport(
             [FromServices] IPdfMergerServices pdfMergerServices,
             [FromServices] ISharePointGraphServices sharePointGraphServices,
-            int id, bool uploadtodms)
+            int id, bool uploadtodms, string sharepoint_id)
         {
             var obj = await _commonManipulations.GetById(id);
             if(obj != null)
@@ -129,6 +129,11 @@ namespace Avalia.Urdal.API.Controllers
 
                     if (System.IO.File.Exists(pdfPath))
                     {
+                        if(uploadtodms && !string.IsNullOrEmpty(sharepoint_id))
+                        {
+                            await sharePointGraphServices.UploadFile(sharepoint_id, new List<string>() { pdfPath }, new Dictionary<string, object>());
+                        }
+
                         return Path.GetFileName(pdfPath);
                     }
                     else

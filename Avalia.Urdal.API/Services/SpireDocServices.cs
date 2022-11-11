@@ -442,7 +442,22 @@ namespace Avalia.Urdal.API.Services
                 var newDoc = new Document(filePath);
                 foreach (var item in availableVariables)
                 {
-                    newDoc.Variables[item.Key] = item.Value.ToString(); 
+                    if (item.Value != null)
+                    {
+                        var prop = sharePointFields.FirstOrDefault(x => x.Name == item.Key);
+                        if (prop != null && prop.Users != null && prop.Users.Count > 0)
+                        {
+                            var userObj = prop.Users.FirstOrDefault(x => x.Id == item.Value.ToString());
+                            if (userObj != null)
+                            {
+                                newDoc.Variables[item.Key] = userObj.Name;
+                            }
+                        }
+                        else
+                        {
+                            newDoc.Variables[item.Key] = item.Value.ToString();
+                        }
+                    }
                 }
                 newDoc.IsUpdateFields = true;
                 // //Save the result document

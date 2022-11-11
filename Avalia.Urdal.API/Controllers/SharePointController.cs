@@ -538,7 +538,6 @@ namespace Avalia.Urdal.API.Controllers
             else
             {
                 needToUpdateOnlyProperty = true;
-
             }
             if (needToUpdateOnlyProperty)
             {
