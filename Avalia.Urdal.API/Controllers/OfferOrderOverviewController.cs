@@ -162,7 +162,7 @@ namespace Avalia.Urdal.API.Controllers
             if (obj != null)
             {
                 await _offerOrderRepository.Delete(obj);
-                deleteRelatedTaxRow(obj);
+                await deleteRelatedTaxRow(obj);
                 return true;
             }
             else
@@ -181,7 +181,7 @@ namespace Avalia.Urdal.API.Controllers
                 foreach (var obj in objs)
                 {
                     await _offerOrderRepository.Delete(obj);
-                    deleteRelatedTaxRow(obj);
+                    await deleteRelatedTaxRow(obj);
                 }
                 return true;
             }
@@ -193,7 +193,7 @@ namespace Avalia.Urdal.API.Controllers
 
      
 
-        private async void deleteRelatedTaxRow(OfferOrderOverview obj)
+        private async Task deleteRelatedTaxRow(OfferOrderOverview obj)
         {
             var taxObj = await _offerOrderRepository.GetSingle(x => x.RelatedTaxProductRowId == obj.Id);
             if (taxObj != null)

@@ -70,7 +70,7 @@ namespace Avalia.Urdal.API.Controllers
             }
             var newObj = await _commonManipulations.Add(obj);
             // Calculate all the product prices
-            productsRepository.RecalculateProductPrices(newObj);
+            await productsRepository.RecalculateProductPrices(newObj);
             return newObj;
         }
 
@@ -84,7 +84,7 @@ namespace Avalia.Urdal.API.Controllers
                 throw new Exception("This combination of group and supplier already exists!");
             }
             // Recalculate all the product prices
-            productsRepository.RecalculateProductPrices(obj);
+            await productsRepository.RecalculateProductPrices(obj);
 
             var existingObj = await _commonManipulations.GetById(id);
             if (existingObj != null)

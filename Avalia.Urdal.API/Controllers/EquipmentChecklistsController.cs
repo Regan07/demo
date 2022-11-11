@@ -344,7 +344,7 @@ namespace Avalia.Urdal.API.Controllers
                             {
                                 userObj = new User();
                             }
-                            orderOverviewServices.AddOrUpdateFromDrainFill(drainFillObj, userObj.Initial, equipmentObj.Id, equipmentObj.Number, newObj.Order_Id ?? 0);
+                            await orderOverviewServices.AddOrUpdateFromDrainFill(drainFillObj, userObj.Initial, equipmentObj.Id, equipmentObj.Number, newObj.Order_Id ?? 0);
                         }
 
                         if (!string.IsNullOrEmpty(checklistSaveModel.ReportFileName))

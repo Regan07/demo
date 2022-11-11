@@ -315,7 +315,7 @@ namespace Avalia.Urdal.API.Services
 
             if (_enabledIntegrations.Contains(Integrations.UNIMICRO))
             {
-                _uniMicroServices.DeleteCustomer(customer);
+                await _uniMicroServices.DeleteCustomer(customer);
             }
 
             if (_enabledIntegrations.Contains(Integrations.TWENTY_FOUR_SEVEN))
@@ -345,7 +345,7 @@ namespace Avalia.Urdal.API.Services
             {
                 foreach (var customer in customers)
                 {
-                    _uniMicroServices.DeleteCustomer(customer);
+                    await _uniMicroServices.DeleteCustomer(customer);
                 }
             }
 
@@ -436,7 +436,7 @@ namespace Avalia.Urdal.API.Services
 
             if (_enabledIntegrations.Contains(Integrations.UNIMICRO))
             {
-                _uniMicroServices.DeleteProject(project);
+                await _uniMicroServices.DeleteProject(project);
             }
             return project;
         }
@@ -459,7 +459,7 @@ namespace Avalia.Urdal.API.Services
             {
                 foreach (var project in projects)
                 {
-                    _uniMicroServices.DeleteProject(project);
+                    await _uniMicroServices.DeleteProject(project);
                 }
             }
             return projects;
@@ -703,7 +703,7 @@ namespace Avalia.Urdal.API.Services
 
             if (_enabledIntegrations.Contains(Integrations.UNIMICRO))
             {
-                _uniMicroServices.DeleteProduct(product);
+                await _uniMicroServices.DeleteProduct(product);
             }
 
             return product;
@@ -729,7 +729,7 @@ namespace Avalia.Urdal.API.Services
             {
                 foreach (var product in products)
                 {
-                    _uniMicroServices.DeleteProduct(product);
+                    await _uniMicroServices.DeleteProduct(product);
                 }
             }
 

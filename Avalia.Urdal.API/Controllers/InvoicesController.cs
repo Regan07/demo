@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
@@ -1156,20 +1156,20 @@ namespace Avalia.Urdal.API.Controllers
 
             await releaseOverviewRecords(invoiceId);
             await releaseHours(invoiceId);
-            releaseProducts(invoiceId);
+            await releaseProducts(invoiceId);
 
         }
 
         private async Task takeOutWarehouseQtiesOnInvoicing(int invoiceId)
         {
             var records = await _orderOverviewRepository.GetMultiple(x => x.Invoice_Id == invoiceId && x.Product_Id != null && x.Product_Id != 0);
-            _orderOverviewServices.CalculateTotalStockOfProduct(records.ToList());
+            await _orderOverviewServices.CalculateTotalStockOfProduct(records.ToList());
         }
 
         private async Task putBackWarehouseQtiesOnDeletionOrCreditNoteCreation(int invoiceId)
         {
             var records = await _orderOverviewRepository.GetMultiple(x => x.Invoice_Id == invoiceId && x.Product_Id != null && x.Product_Id != 0);
-            _orderOverviewServices.HandleOrderMaterialDeletionAndAdjustStocks(records.ToList());
+            await _orderOverviewServices.HandleOrderMaterialDeletionAndAdjustStocks(records.ToList());
         }
 
         private async Task releaseOverviewRecords(int invoiceId)
@@ -1209,7 +1209,7 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
-        private async void releaseProducts(int invoiceId)
+        private async Task releaseProducts(int invoiceId)
         {
             var orderProducts = await _orderProductRepository.GetMultiple(x => x.Invoice_Id != null && x.Invoice_Id == invoiceId);
             foreach (var item in orderProducts)

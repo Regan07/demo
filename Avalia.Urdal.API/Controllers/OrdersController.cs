@@ -738,7 +738,7 @@ namespace Avalia.Urdal.API.Controllers
 
                 //include the equipment products to orderoverview
                 var allProducts = await _productRepo.GetAll();
-                _orderOverviewServices.AddProductsToOrderFromEquipment(equipment_id, newObj.Id, allProducts.ToList(), userId, isfromequipmentrental);
+                await _orderOverviewServices.AddProductsToOrderFromEquipment(equipment_id, newObj.Id, allProducts.ToList(), userId, isfromequipmentrental);
             }
 
             if (building_id > 0)
@@ -1003,7 +1003,7 @@ namespace Avalia.Urdal.API.Controllers
                     if (include_equipment_products)
                     {
                         //include the equipment products to orderoverview
-                        orderOverviewServices.AddProductsToOrderFromEquipment(equipment.Id, newObj.Id, allProducts.ToList(), userId);
+                        await orderOverviewServices.AddProductsToOrderFromEquipment(equipment.Id, newObj.Id, allProducts.ToList(), userId);
                     }
                 }
             }
@@ -1177,7 +1177,7 @@ namespace Avalia.Urdal.API.Controllers
                         if (include_equipment_products)
                         {
                             //include the equipment products to orderoverview
-                            orderOverviewServices.AddProductsToOrderFromEquipment(equipment.Id, newObj.Id, allProducts.ToList(), userId);
+                            await orderOverviewServices.AddProductsToOrderFromEquipment(equipment.Id, newObj.Id, allProducts.ToList(), userId);
                         }
                     }
                 }
@@ -1776,7 +1776,7 @@ namespace Avalia.Urdal.API.Controllers
 
         #region Private_Methods
 
-        private async void manageParticipantStates(Order order)
+        private async Task manageParticipantStates(Order order)
         {
             var existingObjsEnumList = await _orderParticipantStatusRepository.GetMultiple(x => x.OrderId == order.Id);
             var existingObjs = existingObjsEnumList.ToList();

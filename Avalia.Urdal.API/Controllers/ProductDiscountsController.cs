@@ -63,7 +63,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<ProductDiscount>> Post(ProductDiscount obj)
         {
             var newObj = await _dBRepository.Add(obj);
-            UpdateDefaultListItem(newObj);
+            await UpdateDefaultListItem(newObj);
             return newObj;
         }
 
@@ -74,7 +74,7 @@ namespace Avalia.Urdal.API.Controllers
             if (obj != null)
             {
                 var newObj = await _dBRepository.Update(obj, parameters);
-                UpdateDefaultListItem(newObj);
+                await UpdateDefaultListItem(newObj);
                 return newObj;
             }
             else
@@ -111,7 +111,7 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
-        private async void UpdateDefaultListItem(ProductDiscount obj)
+        private async Task UpdateDefaultListItem(ProductDiscount obj)
         {
             if (obj.IsDefault != null && (bool)obj.IsDefault)
             {

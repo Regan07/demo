@@ -575,7 +575,7 @@ namespace Avalia.Urdal.API.Controllers
             order.WarehouseId = quickLocation.WarehouseId;
             order.DestinationWarehouseId = quickLocation.WarehouseId;
             order = await _orderManipulations.Add(order);
-            _stockServices.QuickChangeLocationOnStock(order, quickLocation);
+            await _stockServices.QuickChangeLocationOnStock(order, quickLocation);
             return true;
         }
 

@@ -80,7 +80,7 @@ namespace Avalia.Urdal.API.Controllers
                 //notify the offer creater on acceptance
                 if (offerObj.Created_By != null)
                 {
-                    notifyCreatorOfTheOffer(tenant, offerObj);
+                    await notifyCreatorOfTheOffer(tenant, offerObj);
                 }
             }
             else
@@ -117,7 +117,7 @@ namespace Avalia.Urdal.API.Controllers
                 //notify the offer creater on declined
                 if (offerObj.Created_By != null)
                 {
-                    notifyCreatorOfTheOffer(tenant, offerObj);
+                    await notifyCreatorOfTheOffer(tenant, offerObj);
                 }
             }
             else
@@ -128,7 +128,7 @@ namespace Avalia.Urdal.API.Controllers
             return Ok();
         }
 
-        private async void notifyCreatorOfTheOffer(OfferOpenApiLinkWithDBName tenant, Offer offer)
+        private async Task notifyCreatorOfTheOffer(OfferOpenApiLinkWithDBName tenant, Offer offer)
         {
             IDBRepository<User> usersRepository = new DBRepository<User>(_configuration, tenant.DbName);
             var userObj = await usersRepository.GetById(offer.Created_By ?? 0);

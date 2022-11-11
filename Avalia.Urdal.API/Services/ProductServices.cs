@@ -135,7 +135,7 @@ namespace Avalia.Urdal.API.Services
             return resultModel;
         }
 
-        private async void constructExportFileAndSendInMail(List<Product> products, string userEmailAddress)
+        private async Task constructExportFileAndSendInMail(List<Product> products, string userEmailAddress)
         {
             var filePath = await ConstructXlsx(products);
             AttachmentModel attachmentModel = new AttachmentModel();
@@ -685,19 +685,19 @@ namespace Avalia.Urdal.API.Services
             return filePath;
         }
 
-        public async void ImportProducts(string filePath)
+        public async Task ImportProducts(string filePath)
         {
             var products = await ExtractDataFromXlsx(filePath);
-            importProducts(products.ToList());
+            await importProducts(products.ToList());
         }
 
-        public async void ImportProductSuppliers(string filePath)
+        public async Task ImportProductSuppliers(string filePath)
         {
             var suppliers = await ExtractDataFromXlsxForSupplier(filePath);
-            importSuppliers(suppliers.ToList());
+            await importSuppliers(suppliers.ToList());
         }
 
-        public async void ImportSuppliersPrices(string filePath, int supplierId)
+        public async Task ImportSuppliersPrices(string filePath, int supplierId)
         {
             var currencies = await _currencyManipulations.GetAll();
             var suppliers = ExtractDataFromXlsxForProductSupplier(filePath);
@@ -758,7 +758,7 @@ namespace Avalia.Urdal.API.Services
             return newObject;
         }
 
-        private async void importProducts(List<ProductWithSupplier> productsWithSupliers)
+        private async Task importProducts(List<ProductWithSupplier> productsWithSupliers)
         {
             var existingObjs = await _productRepository.GetAll();
             var productSuppliers = await _productSupplierRepository.GetAll();
@@ -860,7 +860,7 @@ namespace Avalia.Urdal.API.Services
                         existingObj = await _productRepository.Update(existingObj);
                     }
 
-                    addOrUpdateProductUnitMatrix(existingObj, allUnitMatrices.ToList());
+                    await addOrUpdateProductUnitMatrix(existingObj, allUnitMatrices.ToList());
                     ProductPriceHistory productPriceHistory = new ProductPriceHistory();
                     productPriceHistory.WayOfUpdate = Constants.PRODUCT_PRICE_IMPORT_BY_IMPORT;
                     productPriceHistory.ProductId = existingObj.Id;
@@ -962,7 +962,7 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        private async void addOrUpdateProductUnitMatrix(Product product, List<UnitMatrix> allUnitMatrices)
+        private async Task addOrUpdateProductUnitMatrix(Product product, List<UnitMatrix> allUnitMatrices)
         {
             if (product.UnitId != null && product.UnitId != 0)
             {
@@ -986,7 +986,7 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        private async void importSuppliers(List<ProductSupplier> productSuppliers)
+        private async Task importSuppliers(List<ProductSupplier> productSuppliers)
         {
             var currencyHistories = await _currencyManipulations.GetAll();
             var existingProductSuppliers = await _productSupplierRepository.GetAll();
@@ -1877,7 +1877,7 @@ namespace Avalia.Urdal.API.Services
                 productSupplier = await _productSupplierRepository.Add(productSupplier);
                 allProductSuppliers.Add(productSupplier);
 
-                if (productSupplier.IsMain) updateMainSupplierItem(allProductSuppliers, productSupplier);
+                if (productSupplier.IsMain) await updateMainSupplierItem(allProductSuppliers, productSupplier);
 
             }
             else
@@ -1885,7 +1885,7 @@ namespace Avalia.Urdal.API.Services
                 productSupplier.Id = existingObj.Id;
                 productSupplier = await _productSupplierRepository.Update(productSupplier);
 
-                if (productSupplier.IsMain) updateMainSupplierItem(allProductSuppliers, productSupplier);
+                if (productSupplier.IsMain) await updateMainSupplierItem(allProductSuppliers, productSupplier);
 
             }
 
@@ -2138,7 +2138,7 @@ namespace Avalia.Urdal.API.Services
             return id;
         }
 
-        private async void updateMainSupplierItem(List<ProductSupplier> allProductSuppliers, ProductSupplier obj)
+        private async Task updateMainSupplierItem(List<ProductSupplier> allProductSuppliers, ProductSupplier obj)
         {
             if (obj.IsMain)
             {
@@ -2155,7 +2155,7 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        public async void RecalculateProductPrices(GrossMargin margin)
+        public async Task RecalculateProductPrices(GrossMargin margin)
         {
             var products = new List<Product>();
             if (margin != null)

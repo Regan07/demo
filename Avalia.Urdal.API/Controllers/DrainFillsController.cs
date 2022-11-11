@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -188,8 +188,8 @@ namespace Avalia.Urdal.API.Controllers
                 obj.Id = existingObj.Id;
                 newObj = await _dBRepository.Update(obj);
             }
-            
-            addHistory(newObj);
+
+            await addHistory(newObj);
             return newObj;
         }
 
@@ -221,7 +221,7 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
-        private async void addHistory(DrainFill obj)
+        private async Task addHistory(DrainFill obj)
         {
             DrainFillHistory drainFillHistory = _mapper.Map<DrainFillHistory>(obj);
             drainFillHistory.DrainFillId = obj.Id;

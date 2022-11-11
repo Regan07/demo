@@ -318,7 +318,7 @@ namespace Avalia.Urdal.API.Controllers
                             await file.CopyToAsync(stream);
                         }
 
-                        importExportServices.ImportProjectFromExcel(fullPath);
+                        await importExportServices.ImportProjectFromExcel(fullPath);
                     }
                 }
             }

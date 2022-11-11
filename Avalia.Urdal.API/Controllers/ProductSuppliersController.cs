@@ -124,7 +124,7 @@ namespace Avalia.Urdal.API.Controllers
             else
             {
                 var newObj = await _dBRepository.Add(obj);
-                UpdateMainSupplierItem(newObj);
+                await UpdateMainSupplierItem(newObj);
                 return newObj;
             }
         }
@@ -136,7 +136,7 @@ namespace Avalia.Urdal.API.Controllers
             if (obj != null)
             {
                 var newObj = await _dBRepository.Update(obj, parameters);
-                UpdateMainSupplierItem(newObj);
+                await UpdateMainSupplierItem(newObj);
                 return newObj;
             }
             else
@@ -198,7 +198,7 @@ namespace Avalia.Urdal.API.Controllers
             return supplierList.Count() > 0;
         }
 
-        private async void UpdateMainSupplierItem(ProductSupplier obj)
+        private async Task UpdateMainSupplierItem(ProductSupplier obj)
         {
             if (obj.IsMain)
             {

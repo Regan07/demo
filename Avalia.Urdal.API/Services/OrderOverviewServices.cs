@@ -98,7 +98,7 @@ namespace Avalia.Urdal.API.Services
             _authServices = authServices;
         }
 
-    public OrderOverviewServices(IConfiguration configuration, string dbName)
+        public OrderOverviewServices(IConfiguration configuration, string dbName)
         {
             _configuration = configuration;
             _ordersRepository = new DBRepository<Order>(_configuration, dbName);
@@ -642,7 +642,7 @@ namespace Avalia.Urdal.API.Services
 
                     if (productTax > 0)
                     {
-                        addOrUpdateProductTaxRow(orderOverview, productTax);
+                        await addOrUpdateProductTaxRow(orderOverview, productTax);
                     }
                     isUpdated = true;
 
@@ -652,7 +652,7 @@ namespace Avalia.Urdal.API.Services
         }
 
 
-        public async void AddOrUpdateFromDrainFill(DrainFill orderProduct, string userInitial, int sysNr, string equipmentNumber, int orderId)
+        public async Task AddOrUpdateFromDrainFill(DrainFill orderProduct, string userInitial, int sysNr, string equipmentNumber, int orderId)
         {
             float filledQty = 0;
             if(orderProduct.DrainFillType == null || orderProduct.DrainFillType == 0)
@@ -794,7 +794,7 @@ namespace Avalia.Urdal.API.Services
                 if (productTax > 0)
                 {
                     //add productTaxRow
-                    addOrUpdateProductTaxRow(orderOverview, productTax);
+                    await addOrUpdateProductTaxRow(orderOverview, productTax);
                 }
 
                 //set order index
@@ -803,7 +803,7 @@ namespace Avalia.Urdal.API.Services
         }
 
 
-        private async void addOrUpdateProductTaxRow(OrderOverview orderOverview, decimal tax)
+        private async Task addOrUpdateProductTaxRow(OrderOverview orderOverview, decimal tax)
         {
             var obj = await _orderOverviewRepository.GetSingle(x => x.RelatedTaxProductRowId != null && x.RelatedTaxProductRowId == orderOverview.Id);
             if (obj == null)
@@ -855,7 +855,7 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        public async void AdddOrUpdateFromHour(List<Hour> hours)
+        public async Task AdddOrUpdateFromHour(List<Hour> hours)
         {
             var systemConfig = await _systemConfigRepository.GetSingle(x => x.Id > 0);
             bool getHourCostFromEmployee = systemConfig != null ? systemConfig.Get_Hour_Cost_From_Employee : false;
@@ -1023,7 +1023,7 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        public async void AddFromInvoiceItems(Invoice invoiceObj, List<InvoiceItem> invoiceItems)
+        public async Task AddFromInvoiceItems(Invoice invoiceObj, List<InvoiceItem> invoiceItems)
         {
             if (invoiceItems != null && invoiceItems.Count > 0)
             {
@@ -1214,7 +1214,7 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        private async void reOrderHoursAndRates(List<OrderOverview> records, int lastIndex)
+        private async Task reOrderHoursAndRates(List<OrderOverview> records, int lastIndex)
         {
             //hours & rate products
             var rows = records.Where(x => (x.Parent_Row == null || x.Parent_Row == 0)
@@ -1233,10 +1233,10 @@ namespace Avalia.Urdal.API.Services
                 await _orderOverviewRepository.Update(item);
                 orderIndex++;
             }
-            reOrderProducts(records, orderIndex);
+            await reOrderProducts(records, orderIndex);
         }
 
-        private async void reOrderProducts(List<OrderOverview> records, int lastIndex)
+        private async Task reOrderProducts(List<OrderOverview> records, int lastIndex)
         {
             var rows = records.Where(x => (x.Parent_Row == null || x.Parent_Row == 0)
                                             && (x.Is_Rate == null || !(bool)x.Is_Rate)
@@ -1265,7 +1265,7 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        public async void SetOrderIndex(List<OrderOverview> records)
+        public async Task SetOrderIndex(List<OrderOverview> records)
         {
             if (records != null)
             {
@@ -1430,7 +1430,7 @@ namespace Avalia.Urdal.API.Services
             return true;
         }
 
-        public async void AddProductsToOrderFromEquipment(int equipmentId, int orderId, List<Product> allProducts, int userId, bool isFromEquipmentRental)
+        public async Task AddProductsToOrderFromEquipment(int equipmentId, int orderId, List<Product> allProducts, int userId, bool isFromEquipmentRental)
         {
             var equipmentProducts = await _equipmentProductsRepository.GetMultiple(x => x.Equipment_Id == equipmentId);
             var orderObj = await _ordersRepository.GetById(orderId);
@@ -1630,7 +1630,7 @@ namespace Avalia.Urdal.API.Services
 
         #region Warehouse
 
-        public async void CalculateTotalStockOfProduct(List<OrderOverview> orders)
+        public async Task CalculateTotalStockOfProduct(List<OrderOverview> orders)
         {
             var allProducts = await _productsRepository.GetAll();
             foreach (var order in orders)
@@ -1660,7 +1660,7 @@ namespace Avalia.Urdal.API.Services
                         {
                             //down adjust using FIFO
                             float qtyToAdjust = (float)order.Qty * -1;
-                            downAdjustStocksAccordingToFIFO(productObj, order, qtyToAdjust);
+                            await downAdjustStocksAccordingToFIFO(productObj, order, qtyToAdjust);
 
                             stockObj.OnStock = stockObj.OnStock - (float)receivedQty;
                             await _stockRepository.Update(stockObj, new Dictionary<string, object>());
@@ -1679,13 +1679,13 @@ namespace Avalia.Urdal.API.Services
                            // await _orderOverviewRepository.Update(order);
                         }
 
-                        AddProductStockHistory(order, (float)receivedQty * -1, allProducts.ToList());//multiply the qty with -1 to show in minus in history, only for DIGITOOL
+                        await AddProductStockHistory(order, (float)receivedQty * -1, allProducts.ToList());//multiply the qty with -1 to show in minus in history, only for DIGITOOL
                     }
                 }
             }
         }
 
-        private async void downAdjustStocksAccordingToFIFO(Product productObj, OrderOverview item, float qtyToAdjust)
+        private async Task downAdjustStocksAccordingToFIFO(Product productObj, OrderOverview item, float qtyToAdjust)
         {
             WarehouseReceivedOrder getExistingItem = null;
 
@@ -1755,12 +1755,12 @@ namespace Avalia.Urdal.API.Services
                     stockPickTrack.QtyPicked = qtyPicked * -1;
                     await _orderMaterialStockPickTrackRepository.Add(stockPickTrack);
 
-                    downAdjustStocksAccordingToFIFO(productObj, item, qtyAfterAdjustment);
+                    await downAdjustStocksAccordingToFIFO(productObj, item, qtyAfterAdjustment);
                 }
             }
         }
 
-        private async void upAdjustStocksAccordingToFIFO(Product productObj, OrderOverview item, float qtyToAdjust)
+        private async Task upAdjustStocksAccordingToFIFO(Product productObj, OrderOverview item, float qtyToAdjust)
         {
             var trackedItems = await _orderMaterialStockPickTrackRepository.GetMultiple(x => x.OrderMaterialId == item.Id);
             if (trackedItems != null && trackedItems.Count() > 0)
@@ -1784,7 +1784,7 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        public async void HandleOrderMaterialDeletionAndAdjustStocks(List<OrderOverview> orderMaterials)
+        public async Task HandleOrderMaterialDeletionAndAdjustStocks(List<OrderOverview> orderMaterials)
         {
             if (orderMaterials != null && orderMaterials.Count > 0)
             {
@@ -1807,7 +1807,7 @@ namespace Avalia.Urdal.API.Services
                                 var productObj = allProducts.FirstOrDefault(x => x.Id == order.Product_Id);
                                 try
                                 {
-                                    upAdjustStocksAccordingToFIFO(productObj, order, (float)order.Qty);
+                                    await upAdjustStocksAccordingToFIFO(productObj, order, (float)order.Qty);
                                 }
                                 catch (Exception ex)
                                 {
@@ -1828,7 +1828,7 @@ namespace Avalia.Urdal.API.Services
                                 }
                             }
 
-                            AddProductStockHistory(order, (float)receivedQty, allProducts.ToList());
+                            await AddProductStockHistory(order, (float)receivedQty, allProducts.ToList());
                         }
                     }
                     ////adjust stocks on deletion
@@ -1846,7 +1846,7 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        private async void AddProductStockHistory(OrderOverview order, float receivedQty, List<Product> allProducts)
+        private async Task AddProductStockHistory(OrderOverview order, float receivedQty, List<Product> allProducts)
         {
             ProductStockHistory stock = new ProductStockHistory();
             stock.OrderId = order.Order_Id;

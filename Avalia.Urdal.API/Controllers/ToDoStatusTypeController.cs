@@ -62,7 +62,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<ToDoStatusType>> Post(ToDoStatusType obj)
         {
             var newObj = await _commonManipulations.Add(obj);
-            UpdateDefaultListItem(newObj);
+            await UpdateDefaultListItem(newObj);
             return newObj;
         }
 
@@ -73,7 +73,7 @@ namespace Avalia.Urdal.API.Controllers
             if (obj != null)
             {
                 var newObj = await _commonManipulations.Update(obj, parameters);
-                UpdateDefaultListItem(newObj);
+                await UpdateDefaultListItem(newObj);
                 return newObj;
             }
             else
@@ -110,7 +110,7 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
-        private async void UpdateDefaultListItem(ToDoStatusType obj)
+        private async Task UpdateDefaultListItem(ToDoStatusType obj)
         {
             /*if ((obj.IsDefault != null && (bool)obj.IsDefault) || (obj.IsOpen != null && (bool)obj.IsOpen) || (obj.IsClosed != null && (bool)obj.IsClosed))
             {
