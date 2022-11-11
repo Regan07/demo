@@ -452,7 +452,22 @@ namespace Avalia.Urdal.API.Services
             {
                 foreach (var item in availableVariables)
                 {
-                    document.Variables[item.Key] = item.Value.ToString();
+                    if(item.Value != null)
+                    {
+                        var prop = sharePointFields.FirstOrDefault(x => x.Name == item.Key);
+                        if (prop != null && prop.Users != null && prop.Users.Count > 0)
+                        {
+                            var userObj = prop.Users.FirstOrDefault(x => x.Id == item.Value.ToString());
+                            if(userObj != null)
+                            {
+                                document.Variables[item.Key] = userObj.Name;
+                            }
+                        }
+                        else
+                        {
+                            document.Variables[item.Key] = item.Value.ToString();
+                        }
+                    }
                 }
                 
                 //Update fields in the document
