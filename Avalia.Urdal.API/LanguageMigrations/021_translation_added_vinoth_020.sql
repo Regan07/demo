@@ -147,3 +147,13 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'docum
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'documents', N'downloadAndSave', N'Download & Save', N'Download & Save')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'props' AND [Key] = 'forDeviation')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'props', N'forDeviation', N'For deviation', N'For deviation')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'documents' AND [Key] = 'bulkEdit')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'documents', N'bulkEdit', N'Bulk edit', N'Bulk edit')
+END;
