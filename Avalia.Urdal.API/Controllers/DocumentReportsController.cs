@@ -12,6 +12,10 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using ProcessDrive.Libs.PDOData.Models;
 using ProcessDrive.Libs.PDOData;
+using Newtonsoft.Json;
+using System.IO;
+using Avalia.Urdal.API.Helpers;
+using Avalia.Urdal.API.Services.Interfaces;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -49,6 +53,20 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
+        [HttpGet]
+        [Route("get_by_module/{module}")]
+        public async Task<IEnumerable<DocumentReport>> GetByModule(int module)
+        {
+            var documentReports = await _commonManipulations.GetAll();
+
+            documentReports = documentReports.Where(x => string.IsNullOrEmpty(x.OnlyForModules)
+                                                            || (JsonConvert.DeserializeObject<List<int>>(x.OnlyForModules)).Count == 0
+                                                            || (JsonConvert.DeserializeObject<List<int>>(x.OnlyForModules)).Any(x => module == x));
+
+            return documentReports;
+            
+        }
+
         [HttpPost]
         public async Task<ActionResult<DocumentReport>> Post(DocumentReport obj)
         {
@@ -83,19 +101,57 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("generate_report/{id}")]
-        public async Task<ActionResult<string>> GenerateReport(int id)
+        public async Task<ActionResult<string>> GenerateReport(
+            [FromServices] IPdfMergerServices pdfMergerServices,
+            [FromServices] ISharePointGraphServices sharePointGraphServices,
+            int id, bool uploadtodms)
         {
             var obj = await _commonManipulations.GetById(id);
             if(obj != null)
             {
-                //obj.Documents
+                if (!string.IsNullOrEmpty(obj.Documents))
+                {
+                    var documents = JsonConvert.DeserializeObject<List<DocumentReportDocuments>>(obj.Documents);
+                    string filePath = Path.Combine(CommonHelper.GetTempFolderPath(), Guid.NewGuid().ToString());
+                    if (documents.Count > 0)
+                    {
+                        for (int i = 0; i < documents.Count; i++)
+                        {
+                            var filePrefix = GenerateFilePrefix(i);
+                            await sharePointGraphServices.DownloadFile(documents[i].id, filePath, filePrefix);
+                        }
+                    }
 
+
+                    // merge two pdfs
+                    string pdfPath = Path.Combine(CommonHelper.GetTempFolderPath(),  $"{obj.Title}_{DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss")}.pdf");
+                    pdfPath = pdfMergerServices.MergeDocuments(filePath, Path.GetFileName(pdfPath));
+
+                    if (System.IO.File.Exists(pdfPath))
+                    {
+                        return Path.GetFileName(pdfPath);
+                    }
+                    else
+                    {
+                        throw new Exception("No Pdf File found, something went wrong!");
+                    }
+                }
                 return null;
             }
             else
             {
                 return NotFound();
             }
+        }
+
+        public static string GenerateFilePrefix(int index)
+        {
+            if (index < 26)
+            {
+                return ((char)('A' + index)).ToString();
+            }
+
+            return GenerateFilePrefix(index / 26 - 1) + GenerateFilePrefix(index % 26);
         }
 
         [HttpDelete("{id}")]
