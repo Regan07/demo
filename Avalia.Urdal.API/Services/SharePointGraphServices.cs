@@ -1067,7 +1067,7 @@ namespace Avalia.Urdal.API.Services
             return folder;
         }
 
-        public async Task<string> DownloadFile(string id, string downloadPath = null)
+        public async Task<string> DownloadFile(string id, string downloadPath = null, string fileNamePrefix = null)
         {
             var init = await initialize();
             var item = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[id].Request().GetAsync();
@@ -1081,7 +1081,8 @@ namespace Avalia.Urdal.API.Services
             {
                 System.IO.Directory.CreateDirectory(downloadPath);
             }
-            string dskFilePath = System.IO.Path.Combine(downloadPath, item.Name);
+            var fileName = string.IsNullOrEmpty(fileNamePrefix) ? item.Name : $"{fileNamePrefix}{item.Name}";
+            string dskFilePath = System.IO.Path.Combine(downloadPath, fileName);
             using (System.IO.FileStream Local_stream = System.IO.File.Open(dskFilePath, System.IO.FileMode.Create, System.IO.FileAccess.ReadWrite))
             {
                 var Sp_Stream = itemContent;

@@ -34,7 +34,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<List<SharePointDocument>> GetChildrenDocuments(string id);
         Task<SharePointFolder> GetParentFolderOfDocument(string id);
         Task<List<SharePointDocumentVersion>> GetDocumentVersions(string id);
-        Task<string> DownloadFile(string id, string downloadPath = null);
+        Task<string> DownloadFile(string id, string downloadPath = null, string fileNamePrefix = null);
         Task<Stream> DownloadFile_GetStream(string id, string downloadPath = null);
         Task<SharePointDocument> UploadFileVersion(string parent_id, string document_id, string filePath,
              Dictionary<string, object> properties
