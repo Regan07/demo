@@ -1,4 +1,5 @@
-﻿using Avalia.Urdal.API.Filters;
+﻿using AutoMapper;
+using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
@@ -51,6 +52,44 @@ namespace Avalia.Urdal.API.Controllers
         {
             var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), query));
             return result;
+        }
+
+        [HttpGet]
+        [Route("get_pack/{orderoverview_id}")]
+        public async Task<ActionResult<PackingList>> GetPack(
+            [FromServices] IDBRepository<PackingList> packingListRepository,
+            [FromServices] IDBRepository<PackingListItem> packingListItemRepository,
+            [FromServices] IDBRepository<User> usersRepository,
+            [FromServices] IMapper mapper,
+            int orderoverview_id)
+        {
+            var packListObj = await packingListItemRepository.GetSingle(x => x.OrderOverviewId == orderoverview_id);
+            if(packListObj != null)
+            {
+                var packObj = await packingListRepository.GetSingle(x => x.Id == packListObj.PackingListId);
+                if(packObj != null)
+                {
+                    var result = mapper.Map<PackingListViewModel>(packObj);
+
+                    if(result.PackedBy != null)
+                    {
+                        var userObj = await usersRepository.GetById((int)result.PackedBy);
+                        if (userObj != null)
+                        {
+                            result.PackedByName = userObj.Name;
+                        }
+                    }
+                    return result;
+                }
+                else
+                {
+                    return NotFound();
+                }
+            }
+            else
+            {
+                return NotFound();
+            }
         }
     }
 }
