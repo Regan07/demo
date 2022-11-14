@@ -270,7 +270,20 @@ namespace Avalia.Urdal.API.Services
                                 worksheet.Cells[$"{columns[j]}{row}"].Value = orderItems[i].ProductText;
                                 break;
                             case "Location Name":
-                                worksheet.Cells[$"{columns[j]}{row}"].Value = orderItems[i].LocationName;
+                                string receivedLocation = string.Empty;
+                                if (orderItems[i].ReceivedOrders.Count > 0)
+                                {
+                                    var receivedLocations = new List<string>();
+                                    foreach(var receivedOrder in orderItems[i].ReceivedOrders)
+                                    {
+                                        receivedLocations.Add($"{receivedOrder.LocationName} ({receivedOrder.ReceivedQty})");
+                                    }
+                                    if (receivedLocations.Count > 0)
+                                    {
+                                        receivedLocation = String.Join(", ", receivedLocations.ToArray());
+                                    }
+                                }
+                                worksheet.Cells[$"{columns[j]}{row}"].Value = receivedLocation;
                                 break;
                             case "Qty":
                                 worksheet.Cells[$"{columns[j]}{row}"].Value = orderItems[i].Qty;
