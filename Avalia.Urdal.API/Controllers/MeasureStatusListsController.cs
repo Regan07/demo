@@ -122,7 +122,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             if (obj.IsDefault != null && (bool)obj.IsDefault)
             {
-                var allRecords = await _commonManipulations.GetMultiple(x => x.IsDefault != null && (bool)x.Is_Default);
+                var allRecords = await _commonManipulations.GetMultiple(x => x.IsDefault != null && (bool)x.IsDefault);
                 foreach (var item in allRecords)
                 {
                     if (item.Id != obj.Id)
