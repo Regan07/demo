@@ -360,3 +360,9 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'equip
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'equipment', N'leakControlDate', N'Leak control Date', N'Leak control Date')
 END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'incharge')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'common', N'incharge', N'Incharge', N'Incharge')
+END;
