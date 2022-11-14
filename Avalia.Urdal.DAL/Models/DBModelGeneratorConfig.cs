@@ -2619,6 +2619,21 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Name { get; set; }
     }
 
+
+    // <summary>
+    /// A class which represents the EventStatusList table.
+    /// </summary>
+    [Table("EventStatusList", Schema = "dbo")]
+    public partial class EventStatusList
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual bool? IsActive { get; set; }
+        public virtual bool? IsDefault { get; set; }
+    }
+
     /// <summary>
     /// A class which represents the InvoiceHistory table.
     /// </summary>
@@ -2651,6 +2666,20 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool Exported_For_Uni { get; set; }
         public virtual string Your_Contact { get; set; }
         public virtual string Tasks_Performed { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the MeasureStatusList table.
+    /// </summary>
+    [Table("MeasureStatusList", Schema = "dbo")]
+    public partial class MeasureStatusList
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual bool? IsActive { get; set; }
+        public virtual bool? IsDefault { get; set; }
     }
 
     /// <summary>
