@@ -4,5 +4,3 @@ INSERT [dbo].[EventStatusList] ([Name], [IsActive], [IsDefault]) VALUES (N'Prose
 GO
 INSERT [dbo].[EventStatusList] ([Name], [IsActive], [IsDefault]) VALUES (N'Lukket', 1, 0)
 GO
-SET IDENTITY_INSERT [dbo].[EventStatusList] OFF
-GO
