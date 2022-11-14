@@ -1,0 +1,1 @@
+﻿Update WebPage Set Order_No = (Select WebPage.Order_No FROM WebPage WHERE Path = '/event_report' And Is_Mobile_Page = 0) where Path = '/deviationmeasures';
