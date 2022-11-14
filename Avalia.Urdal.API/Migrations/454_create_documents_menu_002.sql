@@ -1,4 +1,6 @@
-﻿INSERT INTO [dbo].[WebPage]
+﻿Delete from WebPage where Path = '/documents'
+
+INSERT INTO [dbo].[WebPage]
            ([Name_EN]
            ,[Name_NO]
            ,[IsEnabled]
@@ -27,4 +29,4 @@
 
 Go
 
-Update WebPage Set [Order_No] = (Select (Order_No - 1) as Order_No From [Urdal].[dbo].[WebPage] where ModuleId = 'hse') where Path = '/documents'
+Update WebPage Set [Order_No] = (Select (Order_No - 1) as Order_No From [WebPage] where ModuleId = 'hse') where Path = '/documents'
