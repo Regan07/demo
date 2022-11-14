@@ -225,14 +225,14 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     allEvents = allEvents.Where(x => (filter.ResponsibleIds.Contains(x.Responsible ?? 0))).ToList();
                 }
-                if (filter.Deadline != null && filter.Deadline.ToString() != "01-01-0001 00:00:00" && filter.DeadlineTo != null && filter.DeadlineTo.ToString() != "01-01-0001 00:00:00")
+                /*if (filter.Deadline != null)
                 {
                     allEvents = allEvents.Where(x => (x.Deadline != null && x.Deadline.Value.Date >= filter.Deadline.Value.Date  && x.Deadline.Value.Date <= filter.DeadlineTo.Value.Date  )).ToList();
                 }
                 if (filter.Deadline != null && filter.Deadline.ToString() != "01-01-0001 00:00:00" && filter.DeadlineTo == null )
                 {
                     allEvents = allEvents.Where(x => (x.Date != null && x.Deadline.Value.Date == filter.Deadline.Value.Date)).ToList();
-                }
+                }*/
 
             }
             allEvents = allEvents.OrderBy(x => x.Sort_Order);
