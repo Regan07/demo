@@ -355,3 +355,8 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'app' 
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'app', N'resetAndClose', N'Reset & Close', N'Reset & Close')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'equipment' AND [Key] = 'leakControlDate')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'equipment', N'leakControlDate', N'Leak control Date', N'Leak control Date')
+END;

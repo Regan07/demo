@@ -602,6 +602,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? FollowUp { get; set; }
         public virtual float? HourMeter { get; set; }
         public virtual string AzureSharePath { get; set; }
+        public virtual DateTime? LeakControl_Date { get; set; }
     }
 
     /// <summary>

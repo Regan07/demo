@@ -480,18 +480,7 @@ namespace Avalia.Urdal.API.Controllers
                             filename = filename + "-" + userObj.Initial ?? string.Empty;
                         }
                         filename = filename + "-" + obj.Name;
-                        //if (!string.IsNullOrEmpty(newObj.SharePoint_Id))
-                        //{
-                        //    string filePath = await sharePointServices.GetFilePath(newObj.SharePoint_Id);
-                        //    if (!string.IsNullOrEmpty(filePath))
-                        //    {
-                        //        filename = System.IO.Path.GetFileNameWithoutExtension(filePath);
-                        //    } else
-                        //    {
-                        //        // Following condition added because that the file deleted from sharepoint, so that existing sharepoint id is invalid
-                        //        newObj.SharePoint_Id = null;
-                        //    }
-                        //}
+                        
                         filename = CommonHelper.getSafeNameForSharepoint(filename);
                         filename = filename + ".pdf";
                         string pdfFile = System.IO.Path.Combine(CommonHelper.GetTempFolderPath(), filename);
