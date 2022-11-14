@@ -2061,6 +2061,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? Deadline { get; set; }
         public virtual int? InChargeUserId { get; set; }
         public virtual string Description { get; set; }
+        public virtual int? Status { get; set; }
     }
 
     /// <summary>
@@ -3134,6 +3135,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string customer_signature { get; set; }
         public virtual string AzureSharePath { get; set; }
         public virtual long? AutoNumber { get; set; }
+        public virtual int? ReportedById { get; set; }
     }
 
     /// <summary>
