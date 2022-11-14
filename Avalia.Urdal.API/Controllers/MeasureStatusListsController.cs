@@ -128,7 +128,7 @@ namespace Avalia.Urdal.API.Controllers
                     if (item.Id != obj.Id)
                     {
                         var param = new Dictionary<string, object>();
-                        param.Add(nameof(item.Is_Default).ToLower(), false);
+                        param.Add(nameof(item.IsDefault).ToLower(), false);
                         await _commonManipulations.Update(item, param);
                     }
                 }
