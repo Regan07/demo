@@ -13,5 +13,8 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string WarehouseName { get; set; }
         public string WarehouseLocationName { get; set; }
         public bool BatchRequired { get; set; }
+
+        public int? PackingListId { get; set; }
+        public DateTime? PackedOn { get; set; }
     }
 }
