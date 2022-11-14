@@ -20,14 +20,29 @@ namespace Avalia.Urdal.API.Services
         private readonly IConfiguration _configuration;
         private readonly IChecklistApiConfiguration _checklistApiConfiguration;
         private readonly IAdminDBRepository<Tenant> _tenantsRepository;
+        private readonly IDBRepository<CheckList> _checklistsRepository;
+
         public ChecklistApiServices(
             IConfiguration configuration,
             IChecklistApiConfiguration checklistApiConfiguration,
-            IAdminDBRepository<Tenant> tenantsRepository)
+            IAdminDBRepository<Tenant> tenantsRepository,
+            IDBRepository<CheckList> checklistsRepository)
         {
             _configuration = configuration;
             _checklistApiConfiguration = checklistApiConfiguration;
             _tenantsRepository = tenantsRepository;
+            _checklistsRepository = checklistsRepository;
+        }
+
+        public async Task<bool> IsChecklistCreatedOnDigitool(int checklistTemplateId)
+        {
+            bool isCreatedOnDigitool = false;
+            var obj = await _checklistsRepository.GetById(checklistTemplateId);
+            if (obj != null && (obj.IsMachineServiceChecklist || obj.IsBlikraComponent))
+            {
+                isCreatedOnDigitool = true;
+            }
+            return isCreatedOnDigitool;
         }
 
         public async Task<string> DownloadFile(string fileName, string filePath)
@@ -62,7 +77,7 @@ namespace Avalia.Urdal.API.Services
 
             DBRepository<CheckList> toTenantChecklistRepository = new DBRepository<CheckList>(_configuration, toTenant.DBName);
 
-            
+
 
             foreach (var checklistObj in allChecklists)
             {
@@ -76,7 +91,7 @@ namespace Avalia.Urdal.API.Services
                 if (!string.IsNullOrEmpty(resultContent))
                 {
                     var formObj = JsonConvert.DeserializeObject<AFForm>(resultContent);
-                    if(formObj != null)
+                    if (formObj != null)
                     {
                         var newChecklistObj = CommonHelper.Clone<CheckList>(checklistObj);
                         newChecklistObj.Form_Id = formObj._id;

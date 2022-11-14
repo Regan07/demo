@@ -207,7 +207,6 @@ namespace Avalia.Urdal.API.Controllers
                     checklist.Updated_By_Initial = userobj.Initial;
                 }
 
-
                 var drainAndFill = await _drainFillRepository.GetSingle(x => x.ChecklistId == checklist.Id);
                 if (drainAndFill != null)
                 {
@@ -287,6 +286,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IModuleFolderServices sharePointFolderServices,
             [FromServices] IDocumentManagementServices documentManagementServices,
             [FromServices] IChecklistApiServices checklistApiServices,
+            [FromServices] IDBRepository<CheckList> checklistRepository,
             int id, ChecklistSaveModel<InternalEquipmentChecklist> checklistSaveModel)
         {
             var obj = await _dBRepository.GetSingle(x => x.Id == id);
@@ -324,7 +324,14 @@ namespace Avalia.Urdal.API.Controllers
                             filename = filename + ".pdf";
                             string pdfFile = System.IO.Path.Combine(CommonHelper.GetTempFolderPath(), filename);
 
-                            pdfFile = await checklistApiServices.DownloadFile(checklistSaveModel.ReportFileName, pdfFile);
+                            if(await checklistApiServices.IsChecklistCreatedOnDigitool(newObj.Checklist_Template_Id ?? 0))
+                            {
+                                pdfFile = System.IO.Path.Combine(CommonHelper.GetTempFolderPath(), checklistSaveModel.ReportFileName);
+                            }
+                            else
+                            {
+                                pdfFile = await checklistApiServices.DownloadFile(checklistSaveModel.ReportFileName, pdfFile);
+                            }
 
                             if (System.IO.File.Exists(pdfFile))
                             {
