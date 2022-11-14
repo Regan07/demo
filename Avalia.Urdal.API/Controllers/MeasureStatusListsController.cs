@@ -105,11 +105,6 @@ namespace Avalia.Urdal.API.Controllers
         {
             if (ids != null && ids.ids != null)
             {
-                bool IsInternalSelected = await _commonManipulations.GetSingle(x => ids.ids.Contains(x.Id)) != null;
-                if (IsInternalSelected)
-                {
-                    throw new Exception("Can't able to delete Internal status.");
-                }
                 return await _commonManipulations.DeleteMultiple(x => ids.ids.Contains(x.Id));
             }
             else
