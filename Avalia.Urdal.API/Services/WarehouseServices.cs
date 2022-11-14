@@ -270,7 +270,20 @@ namespace Avalia.Urdal.API.Services
                                 worksheet.Cells[$"{columns[j]}{row}"].Value = orderItems[i].ProductText;
                                 break;
                             case "Location Name":
-                                worksheet.Cells[$"{columns[j]}{row}"].Value = orderItems[i].LocationName;
+                                string receivedLocation = string.Empty;
+                                if (orderItems[i].ReceivedOrders.Count > 0)
+                                {
+                                    var receivedLocations = new List<string>();
+                                    foreach(var receivedOrder in orderItems[i].ReceivedOrders)
+                                    {
+                                        receivedLocations.Add($"{receivedOrder.LocationName} ({receivedOrder.ReceivedQty})");
+                                    }
+                                    if (receivedLocations.Count > 0)
+                                    {
+                                        receivedLocation = String.Join(", ", receivedLocations.ToArray());
+                                    }
+                                }
+                                worksheet.Cells[$"{columns[j]}{row}"].Value = receivedLocation;
                                 break;
                             case "Qty":
                                 worksheet.Cells[$"{columns[j]}{row}"].Value = orderItems[i].Qty;
@@ -293,6 +306,16 @@ namespace Avalia.Urdal.API.Services
                                 worksheet.Cells[$"{columns[j]}{row}"].Style.Numberformat.Format = "# ###.00";
                                 break;
                         }
+
+                    }
+
+
+                    if (!string.IsNullOrEmpty(orderItems[i].Comments))
+                    {
+                        row++;
+                        var commentRow = worksheet.Cells[$"B{row}:{columns[headers.Count - 1]}{row}"];
+                        commentRow.Merge = true;
+                        commentRow.Value = orderItems[i].Comments;
                     }
                     
                 }
