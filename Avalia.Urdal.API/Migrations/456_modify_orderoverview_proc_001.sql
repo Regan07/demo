@@ -82,6 +82,6 @@ BEGIN
 	LEFT JOIN Warehouse ON Warehouse.Id = OrderOverview.WarehouseId
 	LEFT JOIN WarehouseLocation ON WarehouseLocation.Id = OrderOverview.LocationId
 	LEFT JOIN PackingListItem ON PackingListItem.OrderOverviewId = OrderOverview.Id
-	LEFT JOIN PackingList ON PackingList.Id = PackingListItem.Id
+	LEFT JOIN PackingList ON PackingList.Id = PackingListItem.PackingListId
 	WHERE OrderOverview.Order_Id = @order_id ORDER BY OrderOverview.Order_Index asc
 END
