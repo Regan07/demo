@@ -293,6 +293,16 @@ namespace Avalia.Urdal.API.Services
                                 worksheet.Cells[$"{columns[j]}{row}"].Style.Numberformat.Format = "# ###.00";
                                 break;
                         }
+
+                    }
+
+
+                    if (!string.IsNullOrEmpty(orderItems[i].Comments))
+                    {
+                        row++;
+                        var commentRow = worksheet.Cells[$"B{row}:{columns[headers.Count - 1]}{row}"];
+                        commentRow.Merge = true;
+                        commentRow.Value = orderItems[i].Comments;
                     }
                     
                 }
