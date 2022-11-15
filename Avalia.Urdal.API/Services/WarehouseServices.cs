@@ -138,7 +138,7 @@ namespace Avalia.Urdal.API.Services
             Customer customerObj = order.DeliverTo != null && order.DeliverTo > 0 ? await _customerManipulations.GetSingle(x => x.Id == order.DeliverTo) : null;
             CustomerAddress deliveryAddressObj = order.DeliveryAddress != null && order.DeliveryAddress > 0 ? await _customerAddressRepository.GetSingle(x => x.Id == order.DeliveryAddress) : null;
             User ourContactObj = order.Responsible != null && order.Responsible > 0 ? await _userRepository.GetSingle(x => x.Id == order.Responsible) : null;
-            User supplierObj = order.Responsible != null && order.Responsible > 0 ? await _userRepository.GetSingle(x => x.Id == order.Responsible) : null;
+            Customer supplierObj = order.SupplierId > 0 ? await _customerManipulations.GetSingle(x => x.Id == order.SupplierId) : null;
             Contact contactObj = order.SupplierContactId != null && order.SupplierContactId > 0 ? await _contactRepository.GetSingle(x => x.Id == order.SupplierContactId) : null;
             CustomerAddress supplierAddressObj = order.SupplierId > 0 ? await _customerAddressRepository.GetSingle(x => x.Customer_Id == order.SupplierId) : null;
 
@@ -180,11 +180,7 @@ namespace Avalia.Urdal.API.Services
                 worksheet.Cells[$"F{row}"].Value = ourContactObj != null ? ourContactObj.Name : string.Empty;
 
                 row++;
-                if (deliveryAddressObj != null)
-                {
-                    var addressProps = new List<string>() { deliveryAddressObj.PostCode, deliveryAddressObj.City, deliveryAddressObj.Country };
-                    worksheet.Cells[$"B{row}"].Value = string.Join(", ", addressProps);
-                }
+                worksheet.Cells[$"B{row}"].Value = deliveryAddressObj != null ? deliveryAddressObj.Address2 : string.Empty;
                 
                 worksheet.Cells[$"E{row}"].Value = "Your Contact";
                 worksheet.Cells[$"E{row}"].Style.Font.Bold = true;
@@ -194,12 +190,19 @@ namespace Avalia.Urdal.API.Services
                     worksheet.Cells[$"F{row}"].Value = string.Join(", ", contactProps);
                 }
 
-                //
                 row++;
+                if (deliveryAddressObj != null)
+                {
+                    var addressProps = new List<string>() { deliveryAddressObj.PostCode, deliveryAddressObj.City, deliveryAddressObj.Country };
+                    worksheet.Cells[$"B{row}"].Value = string.Join(", ", addressProps);
+                }
 
                 worksheet.Cells[$"E{row}"].Value = "Delivery Date";
                 worksheet.Cells[$"E{row}"].Style.Font.Bold = true;
                 worksheet.Cells[$"F{row}"].Value = order.Delivery_Date != null ? order.Delivery_Date.Value.ToString("dd.MM.yyyy") : string.Empty;
+
+                //
+                row++;
 
                 //
                 row++;
