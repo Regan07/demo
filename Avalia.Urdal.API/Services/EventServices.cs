@@ -21,7 +21,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDocumentManagementServices _documentManagementServices;
         private readonly IDBRepository<Event> _deviationManipulations;
         private readonly IDBRepository<EventCategory> _categoriesManipulations;
-        // private readonly IDBRepository<EventStatus> _statusManipulations;
+        private readonly IDBRepository<EventStatusList> _statusManipulations;
         private readonly IDBRepository<EventLocation> _locationManipulations;
         // private readonly IDBRepository<EventAttachments> _attachmentsManipulations;
         private readonly IConfiguration _configuration;
@@ -29,13 +29,14 @@ namespace Avalia.Urdal.API.Services
         public EventServices(IDBRepository<Event> deviationManipulations,
             IDBRepository<EventCategory> categoriesManipulations,
             IDBRepository<EventLocation> locationManipulations,
+            IDBRepository<EventStatusList> statusManipulations,
             IDocumentManagementServices documentManagementServices,
             IConfiguration configuration)
         {
             _documentManagementServices = documentManagementServices;
             _deviationManipulations = deviationManipulations;
             _categoriesManipulations = categoriesManipulations;
-            // _statusManipulations = statusManipulations;
+            _statusManipulations = statusManipulations;
             _locationManipulations = locationManipulations;
             // _attachmentsManipulations = attachmentsManipulations;
             _configuration = configuration;
@@ -45,7 +46,7 @@ namespace Avalia.Urdal.API.Services
             List<EventChartResultPerCategory> deviationChartResultPerCategories = new List<EventChartResultPerCategory>();
             var allEvents = await GetEvents(filter);
             var allCategories = await _categoriesManipulations.GetAll();
-            var allStatus = new List<int>() { 1, 2, 3 }; // _statusManipulations.GetAll();
+            var allStatus = await _statusManipulations.GetAll();
 
             var groupedByCategories = allEvents.GroupBy(x => x.CategoryId);
             foreach (var groupedByCategory in groupedByCategories)
@@ -68,10 +69,10 @@ namespace Avalia.Urdal.API.Services
                     //Add missing statuses
                     foreach (var item in allStatus)
                     {
-                        if (!singleRecord.Events.Any(x => x.Status_Id == item))
+                        if (!singleRecord.Events.Any(x => x.Status_Id == item.Id))
                         {
                             EventsCountPerStatus deviationsCountPerStatus = new EventsCountPerStatus();
-                            deviationsCountPerStatus.Status_Id = item;
+                            deviationsCountPerStatus.Status_Id = item.Id;
                             deviationsCountPerStatus.Count = 0;
                             singleRecord.Events.Add(deviationsCountPerStatus);
                         }
@@ -88,7 +89,7 @@ namespace Avalia.Urdal.API.Services
             List<EventChartResultPerLocation> deviationChartResultPerLocations = new List<EventChartResultPerLocation>();
             var allEvents = await GetEvents(filter);
             var allLocations = await _locationManipulations.GetAll();
-            var allStatus = new List<int>() { 1, 2, 3 }; //  _statusManipulations.GetAll();
+            var allStatus = await _statusManipulations.GetAll();
 
             var groupedByLocations = allEvents.GroupBy(x => x.LocationId);
             foreach (var groupedByLocation in groupedByLocations)
@@ -111,10 +112,10 @@ namespace Avalia.Urdal.API.Services
                     //Add missing statuses
                     foreach (var item in allStatus)
                     {
-                        if (!singleRecord.Events.Any(x => x.Status_Id == item))
+                        if (!singleRecord.Events.Any(x => x.Status_Id == item.Id))
                         {
                             EventsCountPerStatus deviationsCountPerStatus = new EventsCountPerStatus();
-                            deviationsCountPerStatus.Status_Id = item;
+                            deviationsCountPerStatus.Status_Id = item.Id;
                             deviationsCountPerStatus.Count = 0;
                             singleRecord.Events.Add(deviationsCountPerStatus);
                         }
