@@ -57,6 +57,13 @@ namespace Avalia.Urdal.API.Services
         public async Task<OrderDashboardWidgetChartResult> GetOrderWidgetChartResult(OrderDashboardRequest model)
         {
             var systemConfig = await _systemConfigRepository.GetSingle(x => x.Id > 0);
+
+            List<string> dashboardPrefferedColumns = new List<string>();
+            if(!string.IsNullOrEmpty(systemConfig.DashboardColumns))
+            {
+                dashboardPrefferedColumns = JsonConvert.DeserializeObject<List<string>>(systemConfig.DashboardColumns);
+            }
+
             var allUsers = await _usersRepository.GetAll();
             var allWorkTypes = await _workTypeRepository.GetAll();
 
@@ -284,6 +291,20 @@ namespace Avalia.Urdal.API.Services
                 });
 
             }
+
+            if(dashboardPrefferedColumns != null && dashboardPrefferedColumns.Count > 0)
+            {
+                List<DashboardChartResult> finalDashboardCharts = new List<DashboardChartResult>();
+                foreach (var item in result.Sales_Report)
+                {
+                    if(dashboardPrefferedColumns.Contains(item.Name))
+                    {
+                        finalDashboardCharts.Add(item);
+                    }
+                }
+                result.Sales_Report = finalDashboardCharts;
+            }
+
             return result;
         }
 
