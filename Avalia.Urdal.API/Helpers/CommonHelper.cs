@@ -322,7 +322,7 @@ namespace Avalia.Urdal.API.Helpers
             return otp;
         }
 
-        public static string FormatNumberToNorwegianFormat(double value)
+        public static string FormatNumberToNorwegianFormat(double value, bool considerZero = false)
         {
             string formatted = string.Empty;
             if (value != 0)
@@ -331,6 +331,9 @@ namespace Avalia.Urdal.API.Helpers
                 nfi.NumberGroupSeparator = " ";
                 formatted = value.ToString("#,0.00", nfi);
                 formatted = formatted.Replace('.', ',');
+            } else if (considerZero)
+            {
+                formatted = "0,00";
             }
             return formatted;
         }
