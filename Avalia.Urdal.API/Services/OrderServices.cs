@@ -441,6 +441,7 @@ namespace Avalia.Urdal.API.Services
             }
 
             decimal orderBalanceCost = (decimal)(order.BalanceCost ?? 0);
+            decimal orderBalanceSale = (decimal)(order.BalanceSale ?? 0);
 
             reportItem.Total_Cost = materialCost + reportItem.HoursCost + orderBalanceCost;
 
@@ -455,6 +456,9 @@ namespace Avalia.Urdal.API.Services
                 reportItem.Invoiced_Excl_Vat = reportItem.Invoiced_Excl_Vat + (invoice.Total_Sum.GetValueOrDefault());
                 reportItem.Invoiced_Incl_Vat = reportItem.Invoiced_Incl_Vat + (invoice.Grand_Total.GetValueOrDefault());
             }
+            reportItem.Invoiced_Excl_Vat = reportItem.Invoiced_Excl_Vat + orderBalanceSale;
+            reportItem.Invoiced_Incl_Vat = reportItem.Invoiced_Incl_Vat + orderBalanceSale;
+
             reportItem.Total_Db = reportItem.Invoiced_Excl_Vat - reportItem.Total_Cost;
 
             return reportItem;
