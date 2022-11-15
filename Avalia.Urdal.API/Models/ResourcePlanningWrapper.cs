@@ -14,6 +14,7 @@ namespace Avalia.Urdal.API.Models
         public DateTime End { get; set; }
         public List<int> Employees { get; set; }
         public bool Show_UnAssigned { get; set; }
+        public string DistrictSearch { get; set; }
     }
 
     public class ResourcePlanningViewModel : ResourcePlanning
