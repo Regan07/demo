@@ -65,6 +65,16 @@ namespace Avalia.Urdal.API.Controllers
                                                                                 && (x.Status == null || x.Status == 0 || validOrderStatusIdsForRC.Contains(x.Status ?? 0)));
             var allCustomerAddresses = await _customerAddressRepository.GetAll();
 
+            if (!string.IsNullOrEmpty(filter.DistrictSearch))
+            {
+                var districtAddressList = allCustomerAddresses.Where(x => x.Type == Constants.CUSTOMER_DISTRICT_ADDRESS 
+                                                                                    && !string.IsNullOrEmpty(x.Address1) 
+                                                                                        && x.Address1.ToLower().Contains(filter.DistrictSearch.ToLower()));
+
+                var customerIdsFromDistrrictSearch = districtAddressList.Select(x => x.Customer_Id).ToList();
+                allOrders = allOrders.Where(x => customerIdsFromDistrrictSearch.Contains(x.CustomerId));
+            }
+
             if (filter.Show_UnAssigned)
             {
                 var unAssignedOrders = allOrders.Where(x => x.Status == Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED).ToList();
