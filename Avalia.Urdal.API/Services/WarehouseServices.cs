@@ -47,6 +47,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<WarehouseAdjustOrder> _adjustOrderManipulations;
         private readonly IDBRepository<Stock> _stockManipulations;
         private readonly IDBRepository<Order> _saleOrdersRepository;
+        private readonly IDBRepository<CommonSetting> _commonSettingRepository;
 
         private readonly IMapper _mapper;
         private readonly ILoggerManager _logger;
@@ -74,6 +75,7 @@ namespace Avalia.Urdal.API.Services
              IDBRepository<UnitMatrix> unitMatrixManipulations,
              IDBRepository<ProductUnit> unitsRepository,
              IDBRepository<Product> productRepository,
+             IDBRepository<CommonSetting> commonSettingRepository,
 
              IDBRepository<WarehouseReceivedOrder> receivedOrderManipulations,
              IDBRepository<WarehouseOrder> orderManipulations,
@@ -95,6 +97,7 @@ namespace Avalia.Urdal.API.Services
             _commonSettingManipulations = commonSettingManipulations;
             _customerManipulations = customerManipulations;
             _contactRepository = contactRepository;
+            _commonSettingRepository = commonSettingRepository;
             _orderOverviewManipulations = orderOverviewManipulations;
             _currencyListManipulations = currencyListManipulations;
             _productSuppliersRepository = productSuppliersRepository;
@@ -134,9 +137,23 @@ namespace Avalia.Urdal.API.Services
             string tempDir = CommonHelper.GetTempFolderPath();
             string filePath = tempDir + $"Order_{order.Number}_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
             FileInfo file = new FileInfo(filePath);
+            CommonSetting commonSetting = await _commonSettingRepository.GetSingle(x => x.Id > 0);
 
             Customer customerObj = order.DeliverTo != null && order.DeliverTo > 0 ? await _customerManipulations.GetSingle(x => x.Id == order.DeliverTo) : null;
-            CustomerAddress deliveryAddressObj = order.DeliveryAddress != null && order.DeliveryAddress > 0 ? await _customerAddressRepository.GetSingle(x => x.Id == order.DeliveryAddress) : null;
+            CustomerAddress deliveryAddressObj = null;
+            if (order.DeliveryAddress != null && order.DeliveryAddress > 0)
+            {
+                deliveryAddressObj = await _customerAddressRepository.GetSingle(x => x.Id == order.DeliveryAddress);
+            } else
+            {
+                if (commonSetting != null && !string.IsNullOrEmpty(commonSetting.Post_Address))
+                {
+                    deliveryAddressObj = new CustomerAddress();
+                    deliveryAddressObj.Address1 = commonSetting.Post_Address;
+                }
+            }
+            
+            
             User ourContactObj = order.Responsible != null && order.Responsible > 0 ? await _userRepository.GetSingle(x => x.Id == order.Responsible) : null;
             Customer supplierObj = order.SupplierId > 0 ? await _customerManipulations.GetSingle(x => x.Id == order.SupplierId) : null;
             Contact contactObj = order.SupplierContactId != null && order.SupplierContactId > 0 ? await _contactRepository.GetSingle(x => x.Id == order.SupplierContactId) : null;
