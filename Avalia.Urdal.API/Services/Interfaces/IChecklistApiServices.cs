@@ -8,6 +8,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
 {
     public interface IChecklistApiServices
     {
+        Task<bool> IsChecklistCreatedOnDigitool(int checklistTemplateId);
         Task<string> DownloadFile(string fileName, string filePath);
         Task<bool> CopyChecklistsToAnotherTenant(ChecklistCopyToTenantRequest model);
     }

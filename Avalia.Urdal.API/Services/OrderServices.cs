@@ -179,7 +179,7 @@ namespace Avalia.Urdal.API.Services
                     
                     foreach (var order in currentOrders)
                     {
-                        var orderCalculation = calculateReportForOrder(new OrderReportResult(), order, orderOverviewItems, getAllHours, getHourCostFromEmployee, allUsers, workTypes, allSupplierInvoices, allInvoices);
+                        var orderCalculation = calculateReportForOrder(new OrderReportResult(), order, orderOverviewItems, getAllHours, getHourCostFromEmployee, allUsers, workTypes, allSupplierInvoices, allInvoices, true);
                         reportItem.TotalHours = reportItem.TotalHours + orderCalculation.TotalHours;
                         reportItem.HoursCost = reportItem.HoursCost + orderCalculation.HoursCost;
                         reportItem.MaterialCost = reportItem.MaterialCost + orderCalculation.MaterialCost;
@@ -189,6 +189,13 @@ namespace Avalia.Urdal.API.Services
                         reportItem.Total_Cost = reportItem.Total_Cost + orderCalculation.Total_Cost;
                         reportItem.TotalCostOnlySupplierInvoiceAndHours = reportItem.TotalCostOnlySupplierInvoiceAndHours + orderCalculation.TotalCostOnlySupplierInvoiceAndHours;
                         reportItem.Total_Db = reportItem.Total_Db + orderCalculation.Total_Db;
+                    }
+
+                    var supplierInvoices = allSupplierInvoices.Where(x => x.ProjectId != null && x.ProjectId == project.Id);
+                    if(supplierInvoices != null && supplierInvoices.Count() > 0)
+                    {
+                        var supplierInvoicesERPCalculatedSum = supplierInvoices.Where(x => x.AmountExVatFromERP != null).Sum(x => (double)x.AmountExVatFromERP * -1);
+                        reportItem.TotalCostOnlySupplierInvoiceAndHours = reportItem.TotalCostOnlySupplierInvoiceAndHours + (decimal)supplierInvoicesERPCalculatedSum;
                     }
 
                     results.Add(reportItem);
@@ -296,7 +303,7 @@ namespace Avalia.Urdal.API.Services
                         reportItem.Customer_Name = customerObj.Name;
                     }
 
-                    reportItem = calculateReportForOrder(reportItem, order, orderOverviewItems, getAllHours, getHourCostFromEmployee, allUsers, workTypes, allSupplierInvoices, allInvoices);
+                    reportItem = calculateReportForOrder(reportItem, order, orderOverviewItems, getAllHours, getHourCostFromEmployee, allUsers, workTypes, allSupplierInvoices, allInvoices, false);
 
                     // reportItem.Products = new List<ProductView>();
 
@@ -307,7 +314,7 @@ namespace Avalia.Urdal.API.Services
         }
 
         private OrderReportResult calculateReportForOrder(OrderReportResult reportItem, Order order, IEnumerable<OrderOverview> orderOverviewItems, IEnumerable<Hour> getAllHours, bool getHourCostFromEmployee, IEnumerable<User> allUsers, 
-            IEnumerable<WorkType> workTypes, IEnumerable<TripletexSupplierInvoice> allSupplierInvoices, IEnumerable<Invoice> allInvoices)
+            IEnumerable<WorkType> workTypes, IEnumerable<TripletexSupplierInvoice> allSupplierInvoices, IEnumerable<Invoice> allInvoices, bool isFromProjectAndDontCalculateSupplierInvCost)
         {
             decimal materialCost = 0;
             //get from orderoverview
@@ -423,14 +430,18 @@ namespace Avalia.Urdal.API.Services
 
             //calcualte from supplier invoice
             decimal sumOfSupplierInvoices = 0;
-            var supplierInvoices = allSupplierInvoices.Where(x => x.OrderId == order.Id);
-            if (supplierInvoices != null && supplierInvoices.Count() > 0)
+            if(!isFromProjectAndDontCalculateSupplierInvCost)
             {
-               // var supplierInvoiceIds = supplierInvoices.Select(x => x.SupplierInvoiceId).ToList();
-                sumOfSupplierInvoices = supplierInvoices.Where(x => x.AmountExVatFromERP != null).Sum(x => (decimal)x.AmountExVatFromERP * -1);// orderOverviewItems.Where(x => x.Supplier_InvoiceId != null && x.Supplier_InvoiceId != 0 && supplierInvoiceIds.Contains((int)x.Supplier_InvoiceId) && x.Cost != null).Sum(x => (decimal)x.Cost);
+                var supplierInvoices = allSupplierInvoices.Where(x => x.OrderId == order.Id);
+                if (supplierInvoices != null && supplierInvoices.Count() > 0)
+                {
+                    // var supplierInvoiceIds = supplierInvoices.Select(x => x.SupplierInvoiceId).ToList();
+                    sumOfSupplierInvoices = supplierInvoices.Where(x => x.AmountExVatFromERP != null).Sum(x => (decimal)x.AmountExVatFromERP * -1);// orderOverviewItems.Where(x => x.Supplier_InvoiceId != null && x.Supplier_InvoiceId != 0 && supplierInvoiceIds.Contains((int)x.Supplier_InvoiceId) && x.Cost != null).Sum(x => (decimal)x.Cost);
+                }
             }
 
             decimal orderBalanceCost = (decimal)(order.BalanceCost ?? 0);
+            decimal orderBalanceSale = (decimal)(order.BalanceSale ?? 0);
 
             reportItem.Total_Cost = materialCost + reportItem.HoursCost + orderBalanceCost;
 
@@ -445,6 +456,9 @@ namespace Avalia.Urdal.API.Services
                 reportItem.Invoiced_Excl_Vat = reportItem.Invoiced_Excl_Vat + (invoice.Total_Sum.GetValueOrDefault());
                 reportItem.Invoiced_Incl_Vat = reportItem.Invoiced_Incl_Vat + (invoice.Grand_Total.GetValueOrDefault());
             }
+            reportItem.Invoiced_Excl_Vat = reportItem.Invoiced_Excl_Vat + orderBalanceSale;
+            reportItem.Invoiced_Incl_Vat = reportItem.Invoiced_Incl_Vat + orderBalanceSale;
+
             reportItem.Total_Db = reportItem.Invoiced_Excl_Vat - reportItem.Total_Cost;
 
             return reportItem;

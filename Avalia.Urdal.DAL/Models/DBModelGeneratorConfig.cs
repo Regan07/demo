@@ -767,6 +767,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Certification_Logo { get; set; }
         public virtual string Membership_Logo { get; set; }
         public virtual int? Invoice_Pdf_Template_File_Id { get; set; }
+        public virtual string DashboardColumns { get; set; }
     }
 
     /// <summary>
@@ -2563,6 +2564,20 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the EventStatusList table.
+    /// </summary>
+    [Table("EventStatusList", Schema = "dbo")]
+    public partial class EventStatusList
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual bool? IsActive { get; set; }
+        public virtual bool? IsDefault { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the InvoiceActivity table.
     /// </summary>
     [Table("InvoiceActivity", Schema = "dbo")]
@@ -2577,6 +2592,20 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Type { get; set; }
         public virtual string Subject { get; set; }
         public virtual string Recepient { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the MeasureStatusList table.
+    /// </summary>
+    [Table("MeasureStatusList", Schema = "dbo")]
+    public partial class MeasureStatusList
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual bool? IsActive { get; set; }
+        public virtual bool? IsDefault { get; set; }
     }
 
     /// <summary>
@@ -2620,21 +2649,6 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Name { get; set; }
     }
 
-
-    // <summary>
-    /// A class which represents the EventStatusList table.
-    /// </summary>
-    [Table("EventStatusList", Schema = "dbo")]
-    public partial class EventStatusList
-    {
-        [Key]
-        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-        public virtual int Id { get; set; }
-        public virtual string Name { get; set; }
-        public virtual bool? IsActive { get; set; }
-        public virtual bool? IsDefault { get; set; }
-    }
-
     /// <summary>
     /// A class which represents the InvoiceHistory table.
     /// </summary>
@@ -2667,20 +2681,6 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool Exported_For_Uni { get; set; }
         public virtual string Your_Contact { get; set; }
         public virtual string Tasks_Performed { get; set; }
-    }
-
-    /// <summary>
-    /// A class which represents the MeasureStatusList table.
-    /// </summary>
-    [Table("MeasureStatusList", Schema = "dbo")]
-    public partial class MeasureStatusList
-    {
-        [Key]
-        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-        public virtual int Id { get; set; }
-        public virtual string Name { get; set; }
-        public virtual bool? IsActive { get; set; }
-        public virtual bool? IsDefault { get; set; }
     }
 
     /// <summary>
