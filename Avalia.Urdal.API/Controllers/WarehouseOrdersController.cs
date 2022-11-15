@@ -118,17 +118,9 @@ namespace Avalia.Urdal.API.Controllers
 
             parameters.Add("@ids", ids);
 
-            // var recordsCount = procedureRepo.GetWarehouseOrderPaginationCount(parameters);
+            if (length < 0) length = Int32.MaxValue;
 
-            if (length < 0)
-            {
-                length = Int32.MaxValue;
-            }
-
-            if (length == 0)
-            {
-                length = 1;//for safety
-            }
+            if (length == 0) length = 1;//for safety
 
             int offset = (start * length) - length;
             if (offset < 0)
@@ -146,7 +138,7 @@ namespace Avalia.Urdal.API.Controllers
             var finalResult = new WarehouseOrderPaginationResponse
             {
                 Total = results == null || results.Count() == 0 ? 0 : results.FirstOrDefault().Total,
-                Items = results.ToList()
+                Items = results
             };
             return finalResult;
         }
