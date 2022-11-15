@@ -343,6 +343,8 @@ namespace Avalia.Urdal.API.Controllers
 
                         checklist.Updated_On = item.Updated_On;
                         checklist.Updated_By = item.Updated_By ?? 0;
+                        checklist.Created_On = item.Created_On;
+                        checklist.Created_By = item.Created_By ?? 0;
                         // checklist.Order_Id = item.Order_Id ?? 0;
                         var userobj = users.FirstOrDefault(x => x.Id == item.Updated_By);
                         if (userobj != null)
