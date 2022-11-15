@@ -3013,6 +3013,20 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the WarehouseOrderSegment table.
+    /// </summary>
+    [Table("WarehouseOrderSegment", Schema = "dbo")]
+    public partial class WarehouseOrderSegment
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual bool? IsActive { get; set; }
+        public virtual bool? IsDefault { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the OrderOverview table.
     /// </summary>
     [Table("OrderOverview", Schema = "dbo")]
