@@ -225,11 +225,7 @@ namespace Avalia.Urdal.API.Services
             {
                 if (request.Project_Id != null && request.Project_Id != 0)
                 {
-                    if (request.Include_Sub_Project == false)
-                    {
-                        getAllOrders = getAllOrders.Where(x => x.Id == request.Project_Id).ToList();
-                    }
-                    else if (request.Include_Sub_Project)
+                    if (request.Include_Sub_Project == true)
                     {
                         List<int> _ids = new List<int>();
                         _ids.Add((int)request.Project_Id);
@@ -239,6 +235,10 @@ namespace Avalia.Urdal.API.Services
                             _ids.Add(item.Id);
                         }
                         getAllOrders = getAllOrders.Where(x => _ids.Contains(x.Id)).ToList();
+                    }
+                    else
+                    {
+                        getAllOrders = getAllOrders.Where(x => x.Id == request.Project_Id).ToList();
                     }
                 }
                 if (request.Customers != null && request.Customers.Count > 0)
