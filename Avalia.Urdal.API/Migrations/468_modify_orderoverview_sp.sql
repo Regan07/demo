@@ -66,6 +66,7 @@ BEGIN
 	OrderOverview.SupplierOrderId,
 	OrderOverview.SupplierOrderItemId,
 	OrderOverview.IsPacked,
+	OrderOverview.CopiedToOrderId,
 	Customer.Name AS SupplierName,
 	Warehouse.Name AS WarehouseName,
 	WarehouseLocation.Name AS WarehouseLocationName,
