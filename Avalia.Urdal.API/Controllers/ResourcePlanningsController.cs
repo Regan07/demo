@@ -509,19 +509,19 @@ namespace Avalia.Urdal.API.Controllers
                 return NotFound();
             }
 
-            if (orderObj.StartDate != null && orderObj.StartDate.Value.Date > model.DateOn.Date)
-            {
-                //throw new Exception("The start date of the order does not fall between this date");
-                result.StatusCode = 101;
-                return result;
-            }
+            //if (orderObj.StartDate != null && orderObj.StartDate.Value.Date > model.DateOn.Date)
+            //{
+            //    //throw new Exception("The start date of the order does not fall between this date");
+            //    result.StatusCode = 101;
+            //    return result;
+            //}
 
-            if (orderObj.EndDate != null && orderObj.EndDate.Value.Date < model.DateOn.Date)
-            {
-                ///throw new Exception("The end date of the order does not fall between this date");
-                result.StatusCode = 102;
-                return result;
-            }
+            //if (orderObj.EndDate != null && orderObj.EndDate.Value.Date < model.DateOn.Date)
+            //{
+            //    ///throw new Exception("The end date of the order does not fall between this date");
+            //    result.StatusCode = 102;
+            //    return result;
+            //}
 
             //check for same event 
             var sameEventInDifferentDate = await _dBRepository.GetSingle(x => x.Id != model.Id && x.OrderId == model.OrderId && x.DateOn.Date == model.DateOn.Date && x.EmployeeId == model.EmployeeId);
@@ -533,6 +533,8 @@ namespace Avalia.Urdal.API.Controllers
             // if not occuring on specific dates then save the order startat and end at
             if (orderObj.OccurOnSpecificDays == null || !(bool)orderObj.OccurOnSpecificDays)
             {
+                orderObj.StartDate = model.DateOn.Date;
+                orderObj.EndDate = model.DateOn.Date;
                 // update order start and end at
                 orderObj.StartAt = model.StartAt;
                 orderObj.EndAt = model.EndAt;
