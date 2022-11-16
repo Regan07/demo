@@ -280,6 +280,7 @@ namespace Avalia.Urdal.API.Controllers
                 checklist.Created_By = item.Created_By ?? 0;
                 checklist.IncludeFillAndDrain = item.IncludeFillAndDrain;
                 checklist.NameEdited = item.NameEdited;
+                checklist.HasOpenDeviation = item.HasOpenDeviation;
                 var userobj = users.FirstOrDefault(x => x.Id == item.Updated_By);
                 if(userobj != null)
                 {
@@ -459,10 +460,11 @@ namespace Avalia.Urdal.API.Controllers
             {
 
                 var checklistObj = checklistSaveModel.Checklist;
-                if (checklistObj != null && checklistObj.Status != null)
+                if (checklistObj != null)
                 {
-                    obj.Status = checklistObj.Status;
+                    if (checklistObj.Status != null) obj.Status = checklistObj.Status;
                     obj.Name = checklistObj.Name;
+                    obj.HasOpenDeviation = checklistObj.HasOpenDeviation;
                 }
                 obj.Updated_On = DateTime.Now;
                 var userId = authServices.GetUserId();

@@ -205,6 +205,7 @@ namespace Avalia.Urdal.API.Controllers
                         await _dBRepository.Add(newOrderlineObj);
 
                         orderOverview.CopiedToOrderId = targetOrderObj.Id;
+                        orderOverview.Is_Excluded_From_Invoice = true;
                         await _dBRepository.Update(orderOverview);
                     }
                 }

@@ -414,7 +414,18 @@ namespace Avalia.Urdal.API.Controllers
                         resourcePlanningViewModels.Add(viewModel);
                     }
                 }
-
+                else
+                {
+                    //if any event exists on this date remove it
+                    var needlessResourcePlanObjs = allResourcePlannings.Where(x => x.OrderId == order.Id && x.DateOn.Date == item.Date);
+                    if(needlessResourcePlanObjs != null && needlessResourcePlanObjs.Count() > 0)
+                    {
+                        foreach(var obj in needlessResourcePlanObjs)
+                        {
+                            await _dBRepository.Delete(obj);
+                        }
+                    }
+                }
             }
             return resourcePlanningViewModels;
         }
