@@ -2624,6 +2624,20 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the WarehouseOrderSegment table.
+    /// </summary>
+    [Table("WarehouseOrderSegment", Schema = "dbo")]
+    public partial class WarehouseOrderSegment
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual bool? IsActive { get; set; }
+        public virtual bool? IsDefault { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the InvoiceChecklist table.
     /// </summary>
     [Table("InvoiceChecklist", Schema = "dbo")]
@@ -3014,20 +3028,6 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
-    /// A class which represents the WarehouseOrderSegment table.
-    /// </summary>
-    [Table("WarehouseOrderSegment", Schema = "dbo")]
-    public partial class WarehouseOrderSegment
-    {
-        [Key]
-        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-        public virtual int Id { get; set; }
-        public virtual string Name { get; set; }
-        public virtual bool? IsActive { get; set; }
-        public virtual bool? IsDefault { get; set; }
-    }
-
-    /// <summary>
     /// A class which represents the OrderOverview table.
     /// </summary>
     [Table("OrderOverview", Schema = "dbo")]
@@ -3091,6 +3091,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? SupplierOrderItemId { get; set; }
         public virtual bool? IsPacked { get; set; }
         public virtual int? SupplierOrderItemIdRef { get; set; }
+        public virtual int? CopiedToOrderId { get; set; }
+        public virtual int? CopiedFromOrderOverviewId { get; set; }
     }
 
     /// <summary>
