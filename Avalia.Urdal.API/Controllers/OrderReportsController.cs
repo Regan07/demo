@@ -31,7 +31,6 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<User> _usersRepository;
         private readonly IDBRepository<Customer> _customersRepository;
         private readonly IDBRepository<Building> _buildingsRepository;
-        private readonly IDBRepository<CustomerBuilding> _customerBuildingRepository;
         private readonly IDBRepository<CustomerAddress> _customerAddressRepository;
         private readonly IDBRepository<OrderBuilding> _orderBuildingRepository;
         private readonly IDBRepository<Contact> _contactsRepository;
@@ -39,7 +38,6 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<CommonSetting> _settingsRepository;
         private readonly IDBRepository<OrderEquipment> _orderEquipmentsRepository;
         private readonly IDBRepository<Equipment> _equipmentsRepository;
-        private readonly IDBRepository<OrderOverview> _orderOverviewRepository;
         private readonly IDBRepository<OrderChecklist> _orderChecklistsRepository;
         private readonly IDBRepository<EquipmentChecklist> _equipmentChecklistsRepository;
         private readonly IDBProcedureRepository _dBProcedureRepository;
@@ -50,7 +48,6 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<User> usersRepository,
             IDBRepository<Customer> customersRepository,
             IDBRepository<Building> buildingsRepository,
-            IDBRepository<CustomerBuilding> customerBuildingRepository,
             IDBRepository<CustomerAddress> customerAddressRepository,
             IDBRepository<OrderBuilding> orderBuildingRepository,
             IDBRepository<Contact> contactsRepository,
@@ -58,7 +55,6 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<CommonSetting> settingsRepository,
             IDBRepository<OrderEquipment> orderEquipmentsRepository,
             IDBRepository<Equipment> equipmentsRepository,
-            IDBRepository<OrderOverview> orderOverviewRepository,
             IDBRepository<OrderChecklist> orderChecklistsRepository,
             IDBRepository<EquipmentChecklist> equipmentChecklistsRepository,
             IDBProcedureRepository dBProcedureRepository,
@@ -70,7 +66,6 @@ namespace Avalia.Urdal.API.Controllers
             _usersRepository = usersRepository;
             _customersRepository = customersRepository;
             _buildingsRepository = buildingsRepository;
-            _customerBuildingRepository = customerBuildingRepository;
             _customerAddressRepository = customerAddressRepository;
             _orderBuildingRepository = orderBuildingRepository;
             _contactsRepository = contactsRepository;
@@ -78,7 +73,6 @@ namespace Avalia.Urdal.API.Controllers
             _settingsRepository = settingsRepository;
             _orderEquipmentsRepository = orderEquipmentsRepository;
             _equipmentsRepository = equipmentsRepository;
-            _orderOverviewRepository = orderOverviewRepository;
             _orderChecklistsRepository = orderChecklistsRepository;
             _equipmentChecklistsRepository = equipmentChecklistsRepository;
             _dBProcedureRepository = dBProcedureRepository;
@@ -355,6 +349,17 @@ namespace Avalia.Urdal.API.Controllers
 
                     pdfPath = pdfMergerServices.MergeDocuments(filesLocation, Path.GetFileName(pdfPath));
                 }
+            }
+
+            //need to upload the file to sharepoint/azure
+            string sharePointOrAzurePath = orderObj.SharePoint_Id;
+            if(string.IsNullOrEmpty(sharePointOrAzurePath) && !string.IsNullOrEmpty(orderObj.AzureSharePath))
+            {
+                sharePointOrAzurePath = orderObj.AzureSharePath;
+            }
+            if(!string.IsNullOrEmpty(sharePointOrAzurePath))
+            {
+                await documentManagementServices.UploadFile(sharePointOrAzurePath, pdfPath, new Dictionary<string, object>());
             }
             return Path.GetFileName(pdfPath);
         }

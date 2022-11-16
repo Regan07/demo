@@ -662,12 +662,16 @@ namespace Avalia.Urdal.API.Services
                 {
                     uniMicroOrderItem.ProductID = productObj.UniMicro_Id;
                     uniMicroOrderItem.ItemText = productObj.Name;
-                    var unitObj = allUnits.FirstOrDefault(x => x.Id == productObj.UnitId);
+                }
+                if(invoiceItem.Unit_Id != null)
+                {
+                    var unitObj = allUnits.FirstOrDefault(x => x.Id == invoiceItem.Unit_Id);
                     if (unitObj != null)
                     {
                         uniMicroOrderItem.Unit = unitObj.Name;
                     }
                 }
+                
                 uniMicroOrderItem.NumberOfItems = (double)(invoiceItem.Qty ?? 0);
 
                 uniMicroOrderItem.PriceExVat = invoiceItem.Base_Price ?? 0;
@@ -694,9 +698,9 @@ namespace Avalia.Urdal.API.Services
                         break;
                 }
 
-                if (uniMicroOrderItem.VatPercent != 0)
+                if (uniMicroOrderItem.VatPercent != null && uniMicroOrderItem.VatPercent != 0)
                 {
-                    uniMicroOrderItem.PriceIncVat = uniMicroOrderItem.PriceExVat + Math.Round(((invoiceItem.Base_Price ?? 0) * uniMicroOrderItem.VatPercent / 100), 2);
+                    uniMicroOrderItem.PriceIncVat = uniMicroOrderItem.PriceExVat + Math.Round(((invoiceItem.Base_Price ?? 0) * (decimal)uniMicroOrderItem.VatPercent / 100), 2);
                 }
                 else
                 {
