@@ -200,6 +200,7 @@ namespace Avalia.Urdal.API.Controllers
                         newOrderlineObj.Tripletex_Id = null;
                         newOrderlineObj.Tripletex_Url = null;
                         newOrderlineObj.Entry_Id = 0;
+                        newOrderlineObj.CopiedToOrderId = 0;
 
                         await _dBRepository.Add(newOrderlineObj);
 
