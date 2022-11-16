@@ -330,6 +330,15 @@ namespace Avalia.Urdal.API.Services
 
                 var response = await MakeAPIRequest(method, url, fikenInvoice);
                 var idStr = response.Split('/').Last();
+
+                //need to set invoice as manually sent
+                if(!string.IsNullOrEmpty(idStr))
+                {
+                    url = $"invoices/{idStr}";
+                    FikenSetInvoiceAsSentModel fikenSetInvoiceAsSentModel = new FikenSetInvoiceAsSentModel();
+                    fikenSetInvoiceAsSentModel.sentManually = true;
+                    await MakeAPIRequest("PATCH", url, fikenSetInvoiceAsSentModel);
+                }
                 return idStr;
             }
             else if(invoice.Type == Constants.INVOICE_TYPE_CREDITNOTE)
@@ -469,6 +478,9 @@ namespace Avalia.Urdal.API.Services
                         break;
                     case "PUT":
                         response = await httpClient.PutAsync(uri, content);
+                        break;
+                    case "PATCH":
+                        response = await httpClient.PatchAsync(uri, content);
                         break;
                     case "DELETE":
                         await httpClient.DeleteAsync(uri);

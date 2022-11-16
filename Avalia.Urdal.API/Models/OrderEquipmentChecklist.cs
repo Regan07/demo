@@ -19,6 +19,7 @@ namespace Avalia.Urdal.API.Models
         public string Equipment_SharePoint_Id { get; set; }
         public bool Is_User_Included_In_Order { get; set; }
         public int ChecklistModule { get; set; }
+        public bool? HasOpenDeviation { get; set; }
     }
 
     public class EquipmentChecklistViewModel

@@ -717,6 +717,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? Is_Approved { get; set; }
         public virtual int? Created_By { get; set; }
         public virtual DateTime? Created_On { get; set; }
+        public virtual bool? HasOpenDeviation { get; set; }
     }
 
     /// <summary>
@@ -2263,6 +2264,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? Is_Approved { get; set; }
         public virtual int? Created_By { get; set; }
         public virtual DateTime? Created_On { get; set; }
+        public virtual bool? HasOpenDeviation { get; set; }
     }
 
     /// <summary>
@@ -2621,6 +2623,20 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Invoice_Id { get; set; }
         public virtual string Receipt_Picture_Path { get; set; }
         public virtual string Receipt_Picture_Name { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the WarehouseOrderSegment table.
+    /// </summary>
+    [Table("WarehouseOrderSegment", Schema = "dbo")]
+    public partial class WarehouseOrderSegment
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual bool? IsActive { get; set; }
+        public virtual bool? IsDefault { get; set; }
     }
 
     /// <summary>
@@ -2997,6 +3013,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? Is_Approved { get; set; }
         public virtual int? Created_By { get; set; }
         public virtual DateTime? Created_On { get; set; }
+        public virtual bool? HasOpenDeviation { get; set; }
     }
 
     /// <summary>
@@ -3011,20 +3028,6 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Order_Id { get; set; }
         public virtual int Equipment_Id { get; set; }
         public virtual int? StatusId { get; set; }
-    }
-
-    /// <summary>
-    /// A class which represents the WarehouseOrderSegment table.
-    /// </summary>
-    [Table("WarehouseOrderSegment", Schema = "dbo")]
-    public partial class WarehouseOrderSegment
-    {
-        [Key]
-        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-        public virtual int Id { get; set; }
-        public virtual string Name { get; set; }
-        public virtual bool? IsActive { get; set; }
-        public virtual bool? IsDefault { get; set; }
     }
 
     /// <summary>
@@ -3091,6 +3094,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? SupplierOrderItemId { get; set; }
         public virtual bool? IsPacked { get; set; }
         public virtual int? SupplierOrderItemIdRef { get; set; }
+        public virtual int? CopiedToOrderId { get; set; }
+        public virtual int? CopiedFromOrderOverviewId { get; set; }
     }
 
     /// <summary>
