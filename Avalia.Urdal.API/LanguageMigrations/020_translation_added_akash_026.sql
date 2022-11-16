@@ -372,3 +372,14 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'wareh
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'warehouse', N'segment', N'Segment', N'Segment')
 END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'copyToAnotherOrder')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'order', N'copyToAnotherOrder', N'Copy to another order', N'Copy to another order')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'copyToAnotherProject')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'order', N'copyToAnotherProject', N'Copy to another prder', N'Copy to another prder')
+END;
