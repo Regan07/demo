@@ -157,17 +157,9 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@search", searchTerm);
 
             PaginationResponse<ProductPaginationModel> paginationResult = new PaginationResponse<ProductPaginationModel>();
-            // paginationResult.total = dBProcedureRepository.GetProductPaginationCount(parameters);
+            if (length < 0) length = Int32.MaxValue;
 
-            if (length < 0)
-            {
-                length = Int32.MaxValue;
-            }
-
-            if (length == 0)
-            {
-                length = 1;//for safety
-            }
+            if (length == 0) length = 1;//for safety
 
             int offset = (start * length) - length;
             if (offset < 0)
