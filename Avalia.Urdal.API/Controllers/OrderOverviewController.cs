@@ -217,6 +217,29 @@ namespace Avalia.Urdal.API.Controllers
             return result;
         }
 
+        [HttpPut("{id}")]
+        public async Task<ActionResult<OrderOverview>> Put(int id, OrderOverview item)
+        {
+            int userId = _authServices.GetUserId();
+            var obj = await _dBRepository.GetById(id);
+            if(obj != null)
+            {
+                item.Created_By = obj.Created_By;
+                item.Created_On = obj.Created_On;
+                item.Modified_On = DateTime.Now;
+                item.Modified_By = userId;
+                var newObj = await _dBRepository.Update(item);
+
+                await _syncForIntegrations.SyncOrderProducts(item.Order_Id, new List<OrderOverview> { item });
+
+                return newObj;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
         [HttpPost]
         [Route("exclude_rows")]
         public async Task<ActionResult<bool>> ExcludeRows([FromBody] List<int> ids, string property)
