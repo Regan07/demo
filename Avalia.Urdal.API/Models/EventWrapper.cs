@@ -17,6 +17,13 @@ namespace Avalia.Urdal.API.Models
         public string FileType { get; set; }
         public HtmlContentModel PdfContent { get; set; }
     }
+
+    public class ShareEventReportModel : EventReportRequestModel
+    {
+        public List<string> To { get; set; }
+        public string Body { get; set; }
+        public int FileSendType { get; set; }//1=only pdf, 2=only xlsx , 3=both
+    }
     public class EventViewModel : Event
     {
         public string Eventlocation_Name { get; set; }

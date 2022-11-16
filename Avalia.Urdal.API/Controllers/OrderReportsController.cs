@@ -356,6 +356,10 @@ namespace Avalia.Urdal.API.Controllers
                     pdfPath = pdfMergerServices.MergeDocuments(filesLocation, Path.GetFileName(pdfPath));
                 }
             }
+
+            //need to upload the file to sharepoint/azure
+
+
             return Path.GetFileName(pdfPath);
         }
     }

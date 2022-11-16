@@ -1,4 +1,5 @@
 ﻿using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.Interfaces;
 using Microsoft.AspNetCore.Http;
@@ -14,8 +15,8 @@ namespace Avalia.Urdal.API.Controllers
     [ApiController]
     public class OpenCallbackController : ControllerBase
     {
-        private readonly ILogger _logger;
-        public OpenCallbackController(ILogger logger)
+        private readonly ILoggerManager _logger;
+        public OpenCallbackController(ILoggerManager logger)
         {
             _logger = logger;
         }
@@ -27,8 +28,8 @@ namespace Avalia.Urdal.API.Controllers
             string domain, object model)//async Task<
         {
 
-            _logger.Info("sensors_data event is called, Domain : " + domain);
-            _logger.Info("sensors_data event is called, Data: " + JsonConvert.SerializeObject(model));
+            _logger.LogInfo("sensors_data event is called, Domain : " + domain);
+            _logger.LogInfo("sensors_data event is called, Data: " + JsonConvert.SerializeObject(model));
 
             return true;
         }

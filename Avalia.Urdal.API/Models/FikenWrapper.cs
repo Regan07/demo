@@ -119,6 +119,11 @@ namespace Avalia.Urdal.API.Models
         public string incomeAccount { get; set; }//1500
     }
 
+    public class FikenSetInvoiceAsSentModel
+    {
+        public bool sentManually { get; set; }
+    }
+
     public class FikenCreditNote
     {
         public string issueDate { get; set; }

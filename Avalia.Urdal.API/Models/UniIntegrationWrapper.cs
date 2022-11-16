@@ -1074,48 +1074,48 @@ namespace Avalia.Urdal.API.Models
 
     public class UniMicroCustomerOrderItem
     {
-        public int StatusCode { get; set; }
+        public int? StatusCode { get; set; }
         public string BuyersItemIdentification { get; set; }
-        public decimal DiscountPercent { get; set; }
+        public decimal? DiscountPercent { get; set; }
         public DateTime? UpdatedAt { get; set; }
-        public decimal ContributionPercent { get; set; }
-        public decimal SumVatCurrency { get; set; }
-        public int SortIndex { get; set; }
-        public decimal CurrencyExchangeRate { get; set; }
+        public decimal? ContributionPercent { get; set; }
+        public decimal? SumVatCurrency { get; set; }
+        public int? SortIndex { get; set; }
+        public decimal? CurrencyExchangeRate { get; set; }
         public string OrderLineReference { get; set; }
-        public decimal SumTotalIncVatCurrency { get; set; }
-        public int VatTypeID { get; set; }
-        public bool PriceSetByUser { get; set; }
-        public bool ReadyToInvoice { get; set; }
+        public decimal? SumTotalIncVatCurrency { get; set; }
+        public int? VatTypeID { get; set; }
+        public bool? PriceSetByUser { get; set; }
+        public bool? ReadyToInvoice { get; set; }
         public string UpdatedBy { get; set; }
-        public bool CalculateGrossPriceBasedOnNetPrice { get; set; }
+        public bool? CalculateGrossPriceBasedOnNetPrice { get; set; }
         public int? AccountID { get; set; }
-        public decimal PriceExVat { get; set; }
-        public decimal SumTotalExVat { get; set; }
-        public decimal SumTotalExVatCurrency { get; set; }
-        public decimal SumVat { get; set; }
-        public decimal VatPercent { get; set; }
-        public int ProductID { get; set; }
+        public decimal? PriceExVat { get; set; }
+        public decimal? SumTotalExVat { get; set; }
+        public decimal? SumTotalExVatCurrency { get; set; }
+        public decimal? SumVat { get; set; }
+        public decimal? VatPercent { get; set; }
+        public int? ProductID { get; set; }
         public int? ItemSourceID { get; set; }
         public bool Deleted { get; set; }
         public int ID { get; set; }
-        public decimal PriceIncVat { get; set; }
-        public int CustomerOrderID { get; set; }
-        public decimal SumCostPrice { get; set; }
-        public decimal DiscountCurrency { get; set; }
+        public decimal? PriceIncVat { get; set; }
+        public int? CustomerOrderID { get; set; }
+        public decimal? SumCostPrice { get; set; }
+        public decimal? DiscountCurrency { get; set; }
         public string ItemText { get; set; }
         public string Comment { get; set; }
-        public decimal CostPrice { get; set; }
-        public decimal PriceExVatCurrency { get; set; }
+        public decimal? CostPrice { get; set; }
+        public decimal? PriceExVatCurrency { get; set; }
         public int? CurrencyCodeID { get; set; }
         public string Unit { get; set; }
-        public decimal Discount { get; set; }
+        public decimal? Discount { get; set; }
         public int? DimensionsID { get; set; }
-        public double NumberOfItems { get; set; }
+        public double? NumberOfItems { get; set; }
         public string CreatedBy { get; set; }
-        public decimal ContributionMargin { get; set; }
+        public decimal? ContributionMargin { get; set; }
         public DateTime? CreatedAt { get; set; }
-        public decimal SumTotalIncVat { get; set; }
+        public decimal? SumTotalIncVat { get; set; }
         public UniMicroDimensions Dimensions { get; set; }
         // public UniMicroIt ItemSource { get; set; }
     }
