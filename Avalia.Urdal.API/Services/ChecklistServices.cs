@@ -78,6 +78,7 @@ namespace Avalia.Urdal.API.Services
                             {
                                 orderChecklist.Id = 0;
                                 orderChecklist.Checklist_Id = newChecklistObj._id;
+                                orderChecklist.Status = null;
                                 orderChecklist.Created_On = DateTime.Now;
                                 orderChecklist.Created_By = UserId;
                                 orderChecklist.Updated_On = DateTime.Now;
@@ -97,6 +98,7 @@ namespace Avalia.Urdal.API.Services
                             {
                                 equipmentChecklist.Id = 0;
                                 equipmentChecklist.Checklist_Id = newChecklistObj._id;
+                                equipmentChecklist.Status = null;
                                 equipmentChecklist.Created_On = DateTime.Now;
                                 equipmentChecklist.Created_By = UserId;
                                 equipmentChecklist.Updated_On = DateTime.Now;
@@ -116,6 +118,7 @@ namespace Avalia.Urdal.API.Services
                             {
                                 internalEquipmentChecklist.Id = 0;
                                 internalEquipmentChecklist.Checklist_Id = newChecklistObj._id;
+                                internalEquipmentChecklist.Status = null;
                                 internalEquipmentChecklist.Created_On = DateTime.Now;
                                 internalEquipmentChecklist.Created_By = UserId;
                                 internalEquipmentChecklist.Updated_On = DateTime.Now;
