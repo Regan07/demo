@@ -457,5 +457,17 @@ namespace Avalia.Urdal.API.Controllers
             }
             return copied;
         }
+        [HttpPost]
+        [Route("copy_checklist_forms")]
+        public async Task<bool> CopyChecklistsForms([FromServices] IChecklistServices checklistServices,
+            MultipleIntIds ids)
+        {
+            bool copied = false;
+            if (ids != null && ids.ids != null && ids.ids.Count > 0)
+            {
+                copied = await checklistServices.CopyChecklistsForms(ids.ids);
+            }
+            return copied;
+        }
     }
 }

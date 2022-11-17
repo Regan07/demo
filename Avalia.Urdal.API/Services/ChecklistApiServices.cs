@@ -126,6 +126,27 @@ namespace Avalia.Urdal.API.Services
             }
             return null;
         }
+        public async Task<AFForm> CopyChecklistsForms(string checklistFormId)
+        {
+            //copy it on checklist api
+            string url = $"{_checklistApiConfiguration.Url}api/forms/copy/{checklistFormId}";
+            var httpClient = new System.Net.Http.HttpClient();
+            httpClient.DefaultRequestHeaders.Add("X-AccessToken", _checklistApiConfiguration.AuthToken);
+            var result = await httpClient.PostAsync(url, null);
+            if (result.IsSuccessStatusCode)
+            {
+                string resultContent = await result.Content.ReadAsStringAsync();
+                if (!string.IsNullOrEmpty(resultContent))
+                {
+                    var newChecklistForm = JsonConvert.DeserializeObject<AFForm>(resultContent);
+                    if (newChecklistForm != null)
+                    {
+                        return newChecklistForm;
+                    }
+                }
+            }
+            return null;
+        }
     }
 
 

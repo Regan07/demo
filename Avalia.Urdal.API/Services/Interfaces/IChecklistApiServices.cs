@@ -12,5 +12,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<string> DownloadFile(string fileName, string filePath);
         Task<bool> CopyChecklistsToAnotherTenant(ChecklistCopyToTenantRequest model);
         Task<ApiChecklistModel> CopyChecklist(string checklistRecordId);
+        Task<AFForm> CopyChecklistsForms(string checklistRecordId);
     }
 }

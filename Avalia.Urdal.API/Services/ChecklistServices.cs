@@ -30,6 +30,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<OrderChecklist> _orderChecklistRepository;
         private readonly IDBRepository<EquipmentChecklist> _equipmentChecklistRepository;
         private readonly IDBRepository<InternalEquipmentChecklist> _internalEquipmentChecklistRepository;
+        private readonly IDBRepository<CheckList> _checklistFormsRepository;
         private readonly IChecklistApiServices _checklistApiServices;
         private readonly IAuthServices _authServices;
 
@@ -42,7 +43,8 @@ namespace Avalia.Urdal.API.Services
                                         IDBRepository<EquipmentChecklist> equipmentChecklistRepository,
                                         IDBRepository<InternalEquipmentChecklist> internalEquipmentChecklistRepository,
                                         IChecklistApiServices checklistApiServices,
-                                        IAuthServices authServices)
+                                        IAuthServices authServices,
+                                        IDBRepository<CheckList> checklistFormsRepository)
         {
             _hostingEnvironment = hostingEnvironment;
             _logger = logger;
@@ -52,6 +54,7 @@ namespace Avalia.Urdal.API.Services
             _internalEquipmentChecklistRepository = internalEquipmentChecklistRepository;
             _checklistApiServices = checklistApiServices;
             _authServices = authServices;
+            _checklistFormsRepository = checklistFormsRepository;
         }
 
         public async Task<string> MapChecklistToPdf(string pdfTemplatePath,
@@ -130,6 +133,25 @@ namespace Avalia.Urdal.API.Services
                         break;
                 }
                 return copied;
+            });
+        }
+        public async Task<bool> CopyChecklistsForms(List<int> checklistFormIds)
+        {
+            return await Task.Run(async () => {
+                var allChecklistForms = await _checklistFormsRepository.GetAll();
+                var checklistFormsForCopy = allChecklistForms.Where(x => checklistFormIds.Contains(x.Id)).ToList();
+                foreach (var checklistForm in checklistFormsForCopy)
+                {
+                    var newChecklistForm = await _checklistApiServices.CopyChecklistsForms(checklistForm.Form_Id);
+                    if (newChecklistForm != null)
+                    {
+                        checklistForm.Id = 0;
+                        checklistForm.Form_Id = newChecklistForm._id;
+                        await _checklistFormsRepository.Add(checklistForm);
+                    }
+
+                }
+                return true;
             });
         }
 
