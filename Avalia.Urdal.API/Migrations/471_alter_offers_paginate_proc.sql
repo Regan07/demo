@@ -25,15 +25,13 @@ BEGIN
         [Offer].Status,   
         [Offer].OrderId, 
 		O.Number As OrderNumber,
-		OrderStatusList.Name As Status_Name,
 		(SELECT ISNULL(SUM(Sum_Ex_Vat), 0) FROM  [OfferOrderOverview] WHERE Offer_Id = [Offer].Id) AS Total_Ex_Vat,
 		(SELECT ISNULL(SUM(Price), 0) FROM  [OfferOrderOverview] WHERE Offer_Id = [Offer].Id) AS Total_Incl_Vat,
         IIF(@customerid = 0, @customerid, Customer_Id) AS CustomerFilter,  
 		IIF(@status = '', 0, [Offer].Status) AS StatusFilter  
         FROM [Offer]  
         LEFT JOIN [dbo].[Customer] CP ON CP.Id = Customer_Id  
-		LEFT JOIN [dbo].[Order] O ON O.Id = OrderId  
-		LEFT JOIN [dbo].[OrderStatusList] ON OrderStatusList.Id = [Offer].Status  
+		LEFT JOIN [dbo].[Order] O ON O.Id = OrderId
     )  
     SELECT  
         Id,  
@@ -43,7 +41,6 @@ BEGIN
         CustomerName,  
         StartDate,  
         Status,
-		Status_Name,
 		Description, 
 		OrderId,
 		OrderNumber,
@@ -60,7 +57,7 @@ BEGIN
         OR Name LIKE '%'+@search+'%'  
         OR CustomerName LIKE '%'+@search+'%'  
         OR CONVERT(VARCHAR(25), Records.StartDate, 126) LIKE '%'+@search+'%'  
-        OR Status_Name LIKE '%'+@search+'%'  
+        OR Status LIKE '%'+@search+'%'  
   OR Description LIKE '%'+@search+'%'  
         )  
  AND (StatusFilter IN (SELECT * FROM [dbo].SplitString(@status, ',')))   
@@ -75,8 +72,8 @@ BEGIN
     CASE WHEN @sortcolumn = 'customername' AND @order = 1 THEN CustomerName END DESC,  
     CASE WHEN @sortcolumn = 'startdate' AND @order = 0 THEN StartDate END ASC,  
     CASE WHEN @sortcolumn = 'startdate' AND @order = 1 THEN StartDate END DESC,  
-    CASE WHEN @sortcolumn = 'status_name' AND @order = 0 THEN Status_Name END ASC,  
-    CASE WHEN @sortcolumn = 'status_name' AND @order = 1 THEN Status_Name END DESC,
+    CASE WHEN @sortcolumn = 'status_name' AND @order = 0 THEN Status END ASC,  
+    CASE WHEN @sortcolumn = 'status_name' AND @order = 1 THEN Status END DESC,
 	CASE WHEN @sortcolumn = 'ordernumber' AND @order = 0 THEN OrderNumber END ASC,  
     CASE WHEN @sortcolumn = 'ordernumber' AND @order = 1 THEN OrderNumber END DESC,  
 	CASE WHEN @sortcolumn = 'total_ex_vat' AND @order = 0 THEN Total_Ex_Vat END ASC,  
