@@ -69,7 +69,7 @@ namespace Avalia.Urdal.API.Controllers
                                                             || (JsonConvert.DeserializeObject<List<int>>(x.OnlyForModules)).Any(x => module == x));
 
             return documentReports;
-            
+
         }
 
         [HttpPost]
@@ -112,7 +112,7 @@ namespace Avalia.Urdal.API.Controllers
             int id, bool uploadtodms, string sharepoint_id)
         {
             var obj = await _commonManipulations.GetById(id);
-            if(obj != null)
+            if (obj != null)
             {
                 if (!string.IsNullOrEmpty(obj.Documents))
                 {
@@ -128,12 +128,12 @@ namespace Avalia.Urdal.API.Controllers
                     }
 
                     // merge two pdfs
-                    string pdfPath = Path.Combine(CommonHelper.GetTempFolderPath(),  $"{obj.Title}_{DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss")}.pdf");
+                    string pdfPath = Path.Combine(CommonHelper.GetTempFolderPath(), $"{obj.Title}_{DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss")}.pdf");
 
                     if (!string.IsNullOrEmpty(obj.FirstPageContent))
                     {
                         pdfPath = generatePdfReport(pdfPath, obj.FirstPageContent, false);
-                        if(System.IO.File.Exists(pdfPath))
+                        if (System.IO.File.Exists(pdfPath))
                         {
                             System.IO.File.Copy(pdfPath, Path.Combine(filePath, Path.GetFileName(pdfPath)));
                         }
@@ -142,7 +142,7 @@ namespace Avalia.Urdal.API.Controllers
 
                     if (System.IO.File.Exists(pdfPath))
                     {
-                        if(uploadtodms && !string.IsNullOrEmpty(sharepoint_id))
+                        if (uploadtodms && !string.IsNullOrEmpty(sharepoint_id))
                         {
                             await sharePointGraphServices.UploadFile(sharepoint_id, new List<string>() { pdfPath }, new Dictionary<string, object>());
                         }
@@ -159,6 +159,44 @@ namespace Avalia.Urdal.API.Controllers
             else
             {
                 return NotFound();
+            }
+        }
+
+        [HttpPost]
+        [Route("generate_quick_report")]
+        public async Task<ActionResult<string>> GenerateQuickReport(
+            [FromServices] IPdfMergerServices pdfMergerServices,
+            [FromServices] ISharePointGraphServices sharePointGraphServices,
+            [FromBody] List<string> documents, string title, bool uploadtodms, string sharepoint_id)
+        {
+
+            string filePath = Path.Combine(CommonHelper.GetTempFolderPath(), Guid.NewGuid().ToString());
+            if (documents.Count > 0)
+            {
+                for (int i = 0; i < documents.Count; i++)
+                {
+                    var filePrefix = GenerateFilePrefix(i);
+                    await sharePointGraphServices.DownloadFile(documents[i], filePath, filePrefix);
+                }
+            }
+
+            // merge two pdfs
+            string pdfPath = Path.Combine(CommonHelper.GetTempFolderPath(), $"{title}.pdf");
+
+            pdfPath = pdfMergerServices.MergeDocuments(filePath, Path.GetFileName(pdfPath));
+
+            if (System.IO.File.Exists(pdfPath))
+            {
+                if (uploadtodms && !string.IsNullOrEmpty(sharepoint_id))
+                {
+                    await sharePointGraphServices.UploadFile(sharepoint_id, new List<string>() { pdfPath }, new Dictionary<string, object>());
+                }
+
+                return Path.GetFileName(pdfPath);
+            }
+            else
+            {
+                throw new Exception("No Pdf File found, something went wrong!");
             }
         }
 

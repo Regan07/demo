@@ -2,6 +2,8 @@
 using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.Models;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc;
 using Newtonsoft.Json;
@@ -18,22 +20,41 @@ using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Services
 {
-    public class ChecklistPdfMappingServices : IChecklistPdfMappingServices
+    public class ChecklistServices : IChecklistServices
     {
         private readonly IWebHostEnvironment _hostingEnvironment;
         private readonly ILoggerManager _logger;
         private readonly IMapper _mapper;
         string[]  SurveyComponentValueKeys = new string[]{ "question", "answer", "date", "signature", "comments" };
 
+        private readonly IDBRepository<OrderChecklist> _orderChecklistRepository;
+        private readonly IDBRepository<EquipmentChecklist> _equipmentChecklistRepository;
+        private readonly IDBRepository<InternalEquipmentChecklist> _internalEquipmentChecklistRepository;
+        private readonly IDBRepository<CheckList> _checklistFormsRepository;
+        private readonly IChecklistApiServices _checklistApiServices;
+        private readonly IAuthServices _authServices;
+
         //NO DB REFERENCE SHOULD BE ADDED HERE
-        public ChecklistPdfMappingServices(
+        public ChecklistServices(
                                         IWebHostEnvironment hostingEnvironment,
                                         ILoggerManager logger,
-                                        IMapper mapper)
+                                        IMapper mapper,
+                                        IDBRepository<OrderChecklist> orderChecklistRepository,
+                                        IDBRepository<EquipmentChecklist> equipmentChecklistRepository,
+                                        IDBRepository<InternalEquipmentChecklist> internalEquipmentChecklistRepository,
+                                        IChecklistApiServices checklistApiServices,
+                                        IAuthServices authServices,
+                                        IDBRepository<CheckList> checklistFormsRepository)
         {
             _hostingEnvironment = hostingEnvironment;
             _logger = logger;
             _mapper = mapper;
+            _orderChecklistRepository = orderChecklistRepository;
+            _equipmentChecklistRepository = equipmentChecklistRepository;
+            _internalEquipmentChecklistRepository = internalEquipmentChecklistRepository;
+            _checklistApiServices = checklistApiServices;
+            _authServices = authServices;
+            _checklistFormsRepository = checklistFormsRepository;
         }
 
         public async Task<string> MapChecklistToPdf(string pdfTemplatePath,
@@ -42,6 +63,96 @@ namespace Avalia.Urdal.API.Services
             )
         {
             return await Task.Run(() => mapChecklistToPdf(pdfTemplatePath, destMappedPdfPath, fields));
+        }
+        public async Task<bool> CopyChecklists(List<int> checklistIds, int module)
+        {
+            return await Task.Run(async () => {
+                bool copied = false;
+                var UserId = _authServices.GetUserId();
+                switch (module)
+                {
+                    case 1:
+                        var allOrderChecklists = await _orderChecklistRepository.GetAll();
+                        var orderChecklistsForCopy = allOrderChecklists.Where(x => checklistIds.Contains(x.Id)).ToList();
+                        foreach (var orderChecklist in orderChecklistsForCopy)
+                        {
+                            var newChecklistObj = await _checklistApiServices.CopyChecklist(orderChecklist.Checklist_Id);
+                            if (newChecklistObj != null)
+                            {
+                                orderChecklist.Id = 0;
+                                orderChecklist.Checklist_Id = newChecklistObj._id;
+                                orderChecklist.Status = null;
+                                orderChecklist.Created_On = DateTime.Now;
+                                orderChecklist.Created_By = UserId;
+                                orderChecklist.Updated_On = DateTime.Now;
+                                orderChecklist.Updated_By = UserId;
+                                await _orderChecklistRepository.Add(orderChecklist);
+                            }
+                        }
+                        copied = true;
+                        break;
+                    case 3:
+                        var allEquipmentChecklists = await _equipmentChecklistRepository.GetAll();
+                        var equipmentChecklistsForCopy = allEquipmentChecklists.Where(x => checklistIds.Contains(x.Id)).ToList();
+                        foreach (var equipmentChecklist in equipmentChecklistsForCopy)
+                        {
+                            var newChecklistObj = await _checklistApiServices.CopyChecklist(equipmentChecklist.Checklist_Id);
+                            if (newChecklistObj != null)
+                            {
+                                equipmentChecklist.Id = 0;
+                                equipmentChecklist.Checklist_Id = newChecklistObj._id;
+                                equipmentChecklist.Status = null;
+                                equipmentChecklist.Created_On = DateTime.Now;
+                                equipmentChecklist.Created_By = UserId;
+                                equipmentChecklist.Updated_On = DateTime.Now;
+                                equipmentChecklist.Updated_By = UserId;
+                                await _equipmentChecklistRepository.Add(equipmentChecklist);
+                            }
+                        }
+                        copied = true;
+                        break;
+                    case 4:
+                        var allInternalEquipmentChecklists = await _internalEquipmentChecklistRepository.GetAll();
+                        var internalEquipmentChecklistsForCopy = allInternalEquipmentChecklists.Where(x => checklistIds.Contains(x.Id)).ToList();
+                        foreach (var internalEquipmentChecklist in internalEquipmentChecklistsForCopy)
+                        {
+                            var newChecklistObj = await _checklistApiServices.CopyChecklist(internalEquipmentChecklist.Checklist_Id);
+                            if (newChecklistObj != null)
+                            {
+                                internalEquipmentChecklist.Id = 0;
+                                internalEquipmentChecklist.Checklist_Id = newChecklistObj._id;
+                                internalEquipmentChecklist.Status = null;
+                                internalEquipmentChecklist.Created_On = DateTime.Now;
+                                internalEquipmentChecklist.Created_By = UserId;
+                                internalEquipmentChecklist.Updated_On = DateTime.Now;
+                                internalEquipmentChecklist.Updated_By = UserId;
+                                await _internalEquipmentChecklistRepository.Add(internalEquipmentChecklist);
+                            }
+                        }
+                        copied = true;
+                        break;
+                }
+                return copied;
+            });
+        }
+        public async Task<bool> CopyChecklistsForms(List<int> checklistFormIds)
+        {
+            return await Task.Run(async () => {
+                var allChecklistForms = await _checklistFormsRepository.GetAll();
+                var checklistFormsForCopy = allChecklistForms.Where(x => checklistFormIds.Contains(x.Id)).ToList();
+                foreach (var checklistForm in checklistFormsForCopy)
+                {
+                    var newChecklistForm = await _checklistApiServices.CopyChecklistsForms(checklistForm.Form_Id);
+                    if (newChecklistForm != null)
+                    {
+                        checklistForm.Id = 0;
+                        checklistForm.Form_Id = newChecklistForm._id;
+                        await _checklistFormsRepository.Add(checklistForm);
+                    }
+
+                }
+                return true;
+            });
         }
 
 
