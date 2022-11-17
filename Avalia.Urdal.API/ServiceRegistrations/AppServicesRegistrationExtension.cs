@@ -14,7 +14,6 @@ using Avalia.Urdal.API.Services.Charts;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.API.Services;
 using Avalia.Urdal.DAL.AllChartsDAL;
-using Avalia.Urdal.DAL.Offer;
 using Avalia.Urdal.API.Services.OfferServcies.OfferOrderOverviewServices;
 
 namespace Avalia.Urdal.API.ServiceRegistrations
@@ -85,7 +84,6 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             //services.AddSingleton<INotificationTypesService, NotificationTypesService>();// Iho
 
             //offer
-            services.AddScoped<IOfferProcedureRepository, OfferProcedureRepository>();
             services.AddScoped<IOfferOrderOverviewService, OfferOrderOverviewService>(); 
             services.AddScoped<IOfferServices, OfferServices>();
 

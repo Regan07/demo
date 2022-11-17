@@ -6,7 +6,7 @@ using Avalia.Urdal.API.Services.OfferServcies.OfferOrderOverviewServices;
 using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
-using Avalia.Urdal.DAL.Offer;
+using Avalia.Urdal.DAL.ViewModels;
 using Avalia.Urdal.DTO.Offer;
 using Dapper;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -24,7 +24,6 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
-using static Avalia.Urdal.API.Models.PaginationWrapper;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -103,7 +102,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         [Route("paginate_filter")]
         public async Task<ActionResult<PaginationResponse<OfferPaginationModel>>> PaginateAndFilter(
-         [FromServices] IOfferProcedureRepository dBProcedureRepository,
+         [FromServices] IDBProcedureRepository dBProcedureRepository,
          OfferPaginationRequest paginationRequest)
         {
             int start = 0;
@@ -151,8 +150,6 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@status", status);
 
             PaginationResponse<OfferPaginationModel> orderPaginationResult = new PaginationResponse<OfferPaginationModel>();
-            orderPaginationResult.total = dBProcedureRepository.GetPaginationCount(parameters);
-
             if (length <= 0)
             {
                 length = orderPaginationResult.total;
@@ -175,7 +172,7 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@sortcolumn", paginationRequest.sortBy);
             parameters.Add("@order", sortOrder);
 
-            orderPaginationResult.items = dBProcedureRepository.GetList(parameters);
+            orderPaginationResult.items = await dBProcedureRepository.PaginateOffers(parameters);
             orderPaginationResult.total = orderPaginationResult.items != null && orderPaginationResult.items.Count() > 0 ? (int)orderPaginationResult.items.FirstOrDefault().Total : 0;
             return orderPaginationResult;
         }

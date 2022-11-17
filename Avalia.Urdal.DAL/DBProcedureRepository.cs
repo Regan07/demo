@@ -65,6 +65,16 @@ namespace Avalia.Urdal.DAL
                 return await _con.QueryAsync<OrderPaginationModel>("P_PaginateOrders", parameters, commandType: CommandType.StoredProcedure);
             }
         }
+
+        public async Task<IEnumerable<OfferPaginationModel>> PaginateOffers(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                return await _con.QueryAsync<OfferPaginationModel>("P_PaginateOffers", parameters, commandType: CommandType.StoredProcedure);
+            }
+        }
+
         public async Task<int> GetProjectsPaginationCount(DynamicParameters parameters)
         {
             using (var _con = new SqlConnection(_connString))

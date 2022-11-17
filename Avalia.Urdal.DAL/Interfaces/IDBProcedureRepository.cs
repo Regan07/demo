@@ -19,6 +19,7 @@ namespace Avalia.Urdal.DAL.Interfaces
         Task<IEnumerable<OrderPaginationModel>> PaginateOrders(DynamicParameters parameters);
         Task<OrderDetailViewModel> GetOrderDetailView(DynamicParameters parameters);
         Task<IEnumerable<EquipmentDetailViewModel>> GeEquipmentDetailView(DynamicParameters parameters);
+        Task<IEnumerable<OfferPaginationModel>> PaginateOffers(DynamicParameters parameters);
         Task<int> GetProjectsPaginationCount(DynamicParameters parameters);
         Task<IEnumerable<ProjectPaginationModel>> PaginateProjects(DynamicParameters parameters);
         Task<int> GetOrdersPaginationCountForPwa(DynamicParameters parameters);
