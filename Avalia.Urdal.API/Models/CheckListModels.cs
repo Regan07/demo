@@ -54,5 +54,15 @@ namespace Avalia.Urdal.API.Models
 
         public string Group_Id { get; set; }
     }
+    public class ApiChecklistModel
+    {
+        public string _id { get; set; }
+        public string Form_Id { get; set; }
+        public string Title { get; set; }
+        public string Data { get; set; }
+        public string Cust_Prop1 { get; set; }
+        public string Cust_Prop2 { get; set; }
+        public string Cust_Prop3 { get; set; }
+    }
 
 }
