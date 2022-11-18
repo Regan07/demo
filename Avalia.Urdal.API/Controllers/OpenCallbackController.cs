@@ -26,7 +26,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("sensors_data")]
         public ActionResult<bool> SensorsEvent(
             [FromServices] IAdminDBRepository<Tenant> adminRepository,
-            string domain, [FromForm] SensorCallbackPostModel model)//async Task<
+            string domain, SensorCallbackPostModel model)//async Task<
         {
 
             _logger.LogInfo("sensors_data event is called, Domain : " + domain);

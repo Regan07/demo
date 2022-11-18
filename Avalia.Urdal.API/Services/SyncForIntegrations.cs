@@ -211,7 +211,11 @@ namespace Avalia.Urdal.API.Services
                 if (_enabledIntegrations.Contains(Integrations.DUETT))
                 {
                     var newContactObj = await _duettServices.SyncCustomer(customer);
-                    updateNeeded = true;
+                    if (customer.Duett_Id == null && newContactObj != null && newContactObj.id > 0)
+                    {
+                        customer.Duett_Id = newContactObj.id;
+                        updateNeeded = true;
+                    }
                 }
 
                 if (_enabledIntegrations.Contains(Integrations.TWENTY_FOUR_SEVEN))
