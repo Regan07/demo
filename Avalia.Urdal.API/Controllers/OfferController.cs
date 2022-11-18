@@ -150,21 +150,10 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@status", status);
 
             PaginationResponse<OfferPaginationModel> orderPaginationResult = new PaginationResponse<OfferPaginationModel>();
-            if (length <= 0)
-            {
-                length = orderPaginationResult.total;
-            }
-
-            if (length == 0)
-            {
-                length = 1;//for safety
-            }
+            if (length <= 0) length = Int32.MaxValue;
 
             int offset = (start * length) - length;
-            if (offset < 0)
-            {
-                offset = 0;
-            }
+            if (offset < 0) offset = 0;
 
             parameters.Add("@offset", offset);
             parameters.Add("@limit", length);
