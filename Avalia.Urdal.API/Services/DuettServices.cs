@@ -1,0 +1,301 @@
+﻿using Avalia.Urdal.API.Helpers;
+using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.Models;
+using Newtonsoft.Json;
+using System;
+using System.Collections.Generic;
+using System.Net;
+using System.Net.Http;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace Avalia.Urdal.API.Services
+{
+    public class DuettServices : IDuettServices
+    {
+        private readonly IDBRepository<DuettConfiguration> _duettConfiguration;
+        private readonly IDBRepository<Contact> _contactRepository;
+        private readonly IDBRepository<CustomerAddress> _customerAddressRepository;
+        private readonly IDBRepository<ProductUnit> _productUnitRepository;
+        private readonly IDBRepository<Customer> _customerRepository;
+        public DuettServices(
+            IDBRepository<DuettConfiguration> duettConfiguration,
+            IDBRepository<Contact> contactRepository,
+            IDBRepository<CustomerAddress> customerAddressRepository,
+            IDBRepository<ProductUnit> productUnitRepository,
+            IDBRepository<Customer> customerRepository)
+        {
+            _duettConfiguration = duettConfiguration;
+            _contactRepository = contactRepository;
+            _customerAddressRepository = customerAddressRepository;
+            _productUnitRepository = productUnitRepository;
+            _customerRepository = customerRepository;
+        }
+        public async Task<DuettCustomerModel> SyncCustomer(Customer customer)
+        {
+            string url = "api.duett.no/Customer/V1";
+            string response = string.Empty;
+            var postModel = new DuettCustomerModel();
+            if (customer.Duett_Id == null)
+            {
+                postModel = await mapDuettCustomer(new DuettCustomerModel(), customer);
+                response = await MakeAPIRequest("POST", url, postModel);
+            }
+            else
+            {
+                url = url + $"/{customer.Duett_Id}";
+                var existUniMicroCustomerStr = await MakeAPIRequest("GET", $"{url}?extend=Address&extend=ContactPerson&extend=ContactInfo", null);
+                postModel = JsonConvert.DeserializeObject<DuettCustomerModel>(existUniMicroCustomerStr);
+                if (postModel == null || postModel.id == 0) return new DuettCustomerModel();
+                postModel = await mapDuettCustomer(postModel, customer);
+                response = await MakeAPIRequest("PUT", url, postModel);
+            }
+            try
+            {
+                if (response == string.Empty) return new DuettCustomerModel();
+                var DuettCustomer = JsonConvert.DeserializeObject<DuettCustomerModel>(response);
+                if (DuettCustomer != null && DuettCustomer.id > 0)
+                {
+
+                }
+                else
+                {
+                    throw new Exception(response);
+                }
+                return DuettCustomer;
+            }
+            catch (Exception ex)
+            {
+                throw new Exception("Something went wrong during Duett syncing! Error: " + ex.Message);
+            }
+        }
+
+        public async Task<DuettArtical> SyncProduct(Product product)
+        {
+            string url = "api.duett.no/Article/V1";
+            string response = string.Empty;
+            var postModel = new DuettArtical();
+            if (product.Duett_Id == null)
+            {
+                postModel = await mapDuettProduct(new DuettArtical(), product);
+                response = await MakeAPIRequest("POST", url, postModel);
+            }
+            else
+            {
+                url = $"{url}/{product.Duett_Id}";
+                var existingProduct = await MakeAPIRequest("GET", $"{url}?extend=Metadata", null);
+                postModel = JsonConvert.DeserializeObject<DuettArtical>(existingProduct);
+                if (postModel == null || postModel.id == 0) return new DuettArtical();
+                postModel = await mapDuettProduct(postModel, product);
+                response = await MakeAPIRequest("PUT", url, postModel);
+            }
+            try
+            {
+                if (response == string.Empty) return new DuettArtical();
+                var DuettProduct = JsonConvert.DeserializeObject<DuettArtical>(response);
+                if (DuettProduct != null && DuettProduct.id > 0)
+                {
+
+                } else
+                {
+                    throw new Exception(response);
+                }
+                return DuettProduct;
+            }
+            catch (Exception ex)
+            {
+                throw new Exception("Something went wrong during Duett syncing! Error: " + ex.Message);
+            }
+
+        }
+        public async Task<List<DuettVoucher>> SyncVoucher(Invoice invoice)
+        {
+            string url = "api.duett.no/Voucher/v1";
+            string response = string.Empty;
+            var postModel = new List<DuettVoucher>();
+
+            postModel = await mapDuettVoucher(new List<DuettVoucher>(), invoice);
+            response = await MakeAPIRequest("POST", url, postModel);
+            try
+            {
+                var duettOverAllVoucher = JsonConvert.DeserializeObject<List<DuettVoucher>>(response);
+                if (duettOverAllVoucher != null && duettOverAllVoucher.Count > 0)
+                {
+                  
+                }
+                else
+                {
+                    throw new Exception(response);
+                }
+                return duettOverAllVoucher;
+            }
+            catch(Exception ex)
+            {
+                throw new Exception(ex.ToString());
+            }
+
+        }
+
+        public async Task<List<DuettVoucher>> mapDuettVoucher(List<DuettVoucher> duettVoucher, Invoice invoice)
+        {
+            duettVoucher = new List<DuettVoucher>();
+            var duettVoucherItem = new DuettVoucher();
+            duettVoucherItem.voucherNumber = invoice.Number;
+            duettVoucherItem.voucherDate = DateTime.Now.ToString("yyyy-MM-ddThh:mm:ss.fffZ");
+            duettVoucherItem.voucherYear = Convert.ToInt32(DateTime.Now.ToString("yyyy"));
+            duettVoucherItem.lockVoucher = true;
+
+            var customerRef = await _customerRepository.GetSingle(x => x.Id == invoice.Customer_Id);
+
+            List<DuettVoucherLines> duettVouchers = new List<DuettVoucherLines>();
+            var productLines = new DuettVoucherLines();
+            productLines.kid = InvoiceHelper.CreateInvoiceKIDNumber(Convert.ToString(invoice.Number), Convert.ToString(customerRef.Custom_Number));
+            productLines.voucherType = 0; // 0 for now, Need to confirm
+            productLines.description = invoice.Comments;
+            productLines.amount = (double)invoice.Grand_Total;
+            productLines.dueDate = duettVoucherItem.voucherDate;
+            if (customerRef != null && customerRef.Duett_Id > 0)
+            {
+                string customerResponse = await MakeAPIRequest("GET", $"api.duett.no/customer/v1/{customerRef.Duett_Id}", null);
+                var duettCustomer = JsonConvert.DeserializeObject<DuettCustomerModel>(customerResponse);
+                try
+                {
+                    if (duettCustomer != null && !string.IsNullOrEmpty(duettCustomer.customerNumber))
+                    {
+                        productLines.customerNumber = duettCustomer.customerNumber;
+                    }
+                }
+                catch (Exception ex)
+                {
+                    throw new Exception(customerResponse);
+                }
+            }
+            duettVouchers.Add(productLines);
+            duettVoucherItem.voucherList = duettVouchers;
+            duettVoucher.Add(duettVoucherItem);
+            return duettVoucher;
+        }
+
+        public async Task<DuettArtical> mapDuettProduct (DuettArtical duettArtical, Product product)
+        {
+            duettArtical.articleNumber = product.Number;
+            duettArtical.description = product.Description;
+            duettArtical.articleType = "normal"; // Required. Enum: normal, amount, serial, hour
+            duettArtical.name = product.Name;
+            duettArtical.salesPrice = (double)product.SalesPrice;
+            duettArtical.showInApi = true;
+
+            duettArtical.metadata = new DuettArticalMetaData();
+            duettArtical.metadata.description = product.Description;
+            if(product != null && product.Weight != null && product.Thickness != null)
+            {
+                duettArtical.metadata.netWeight = (double)product.Weight;
+                duettArtical.metadata.netVolume = (double)product.Thickness;
+            }
+
+            // set unit
+            var unitObj = await _productUnitRepository.GetSingle(x => x.Id == product.UnitId);
+            if (unitObj != null)
+            {
+                duettArtical.unit = unitObj.Name;
+            }
+
+            return duettArtical;
+        }
+        public async Task<DuettCustomerModel> mapDuettCustomer(DuettCustomerModel duettCustomerModel, Customer customer)
+        {
+            //set customer info
+            duettCustomerModel.contactInfo = new DuettContactInfoModel();
+            duettCustomerModel.contactInfo.name = customer.Name;
+            duettCustomerModel.contactInfo.mobile = customer.Phone;
+            duettCustomerModel.contactInfo.email =  customer.Email;
+           // duettCustomerModel.externalId = Convert.ToString(customer.Custom_Number + 100000);
+            duettCustomerModel.vatNumber = customer.OrganizationNumber;
+            duettCustomerModel.invoiceEmail = customer.Invoice_Email;
+
+            //set address
+            if (!string.IsNullOrEmpty(customer.Address))
+            {
+                duettCustomerModel.address = new DuettAddressModel();
+                duettCustomerModel.address.address1 = customer.Address;
+                duettCustomerModel.address.zipCodeKey = customer.PostCode;
+            }
+
+            //set contact
+            var currentCustomer = await _contactRepository.GetSingle(x => x.Customer_Id == customer.Id && customer.Id > 0);
+            if (currentCustomer != null)
+            {
+                duettCustomerModel.contactPerson = new DuettContactModel();
+                duettCustomerModel.contactPerson.name = $"{currentCustomer.FirstName} {currentCustomer.LastName}";
+                duettCustomerModel.contactPerson.mobile = currentCustomer.MobilePhone;
+                duettCustomerModel.contactPerson.email = currentCustomer.Email;
+            }
+            else
+            {
+                duettCustomerModel.contactPerson = new DuettContactModel();
+            }
+            return duettCustomerModel;
+        }
+
+        private async Task<string> MakeAPIRequest(string method, string url, object formData)
+        {
+            try
+            {
+                var _uniMicroConfiguration = await getDuettConfiguration();
+
+                HttpClient httpClient = new HttpClient();
+                httpClient.DefaultRequestHeaders.Add("X-api-integration-key", $"{_uniMicroConfiguration.IntegrationKey}");
+                httpClient.DefaultRequestHeaders.Add("X-api-client-key", $"{_uniMicroConfiguration.ClientKey}");
+
+                HttpResponseMessage response = new HttpResponseMessage();
+                var uri = new Uri("https://" + url);
+
+                var jsonData = JsonConvert.SerializeObject(formData);
+                StringContent content = new StringContent(jsonData, Encoding.UTF8, "application/json");
+
+                switch (method)
+                {
+                    case "GET":
+                        response = await httpClient.GetAsync(uri);
+                        break;
+                    case "POST":
+                        response = await httpClient.PostAsync(uri, content);
+                        break;
+                    case "PUT":
+                        response = await httpClient.PutAsync(uri, content);
+                        break;
+                    case "DELETE":
+                        await httpClient.DeleteAsync(uri);
+                        break;
+                }
+                return await response.Content.ReadAsStringAsync();
+
+            }
+            catch (WebException ex)
+            {
+                throw new Exception("Duett error: " + ex.ToString() + "  Error Message: " + ex.Message);
+            }
+        }
+        public async void DeleteCustomer(Customer customer)
+        {
+            if (customer.Duett_Id > 0)
+            {
+                string url = $"api.duett.no/Customer/V1/{customer.Duett_Id}";
+                await MakeAPIRequest("DELETE", url, null);
+            }
+        }
+        private async Task<DuettConfiguration> getDuettConfiguration()
+        {
+            var config = await _duettConfiguration.GetSingle(x => x.Id != 0);
+
+            if (config == null)
+            {
+                throw new Exception("Duett Configuration not found");
+            }
+            return config;
+        }
+
+    }
+}

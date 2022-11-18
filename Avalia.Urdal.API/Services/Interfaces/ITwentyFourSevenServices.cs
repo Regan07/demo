@@ -6,12 +6,12 @@ using Avalia.Urdal.DAL.Models;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 
-namespace Avalia.Urdal.API.Services
+namespace Avalia.Urdal.API.Services.Interfaces
 {
     public interface ITwentyFourSevenServices
     {
         Task<TwentyFourSevenConfiguration> Authenticate(TwentyFourSevenConfiguration authModel);
-        Task<Identity[]> GetIndentities(TwentyFourSevenConfiguration model);
+        Task<List<TwentyFourSevenTenant>> GetIndentities(TwentyFourSevenConfiguration model);
         Task<Company[]> GetCompanies();
         Task<TaxCodeElement[]> GetTaxCodes();
         Task<Company> SyncCustomer(Customer customer);

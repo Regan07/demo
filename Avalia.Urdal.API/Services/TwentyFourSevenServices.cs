@@ -4,6 +4,7 @@ using Avalia.Urdal.API._24SevenIntegration.CompanyReference;
 using Avalia.Urdal.API._24SevenIntegration.InvoiceReference;
 using Avalia.Urdal.API._24SevenIntegration.TransactionReference;
 using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Newtonsoft.Json;
@@ -56,6 +57,7 @@ namespace Avalia.Urdal.API.Services
 
             if (_twenty4SevenConfiguration == null) throw new Exception("Twenty 4 Seven config not found !");
 
+
             return _twenty4SevenConfiguration.SessionId;
         }
 
@@ -65,27 +67,43 @@ namespace Avalia.Urdal.API.Services
             cred.Username = authModel.Username;
             cred.Password = authModel.Password;
             cred.ApplicationId = new Guid(authModel.ApplicationId);
-            cred.IdentityId = new Guid(authModel.IdentityId);
+            string identityId = string.IsNullOrEmpty(authModel.IdentityId) ? "00000000-0000-0000-0000-000000000000" : authModel.IdentityId;
+            cred.IdentityId = new Guid(identityId);
 
             AuthenticateSoap authServices = new AuthenticateSoapClient(AuthenticateSoapClient.EndpointConfiguration.AuthenticateSoap);
             
             authModel.SessionId = await authServices.LoginAsync(cred);
-            
+;            
             if (string.IsNullOrEmpty(authModel.SessionId)) throw new Exception("Error logging into WebService, Username/Password perhaps wrong?");
 
             return authModel;
         }
 
-        public async Task<Identity[]> GetIndentities(TwentyFourSevenConfiguration authModel)
+        public async Task<List<TwentyFourSevenTenant>> GetIndentities(TwentyFourSevenConfiguration authModel)
         {
+            List<TwentyFourSevenTenant> result = new List<TwentyFourSevenTenant>();
             Credential cred = new Credential();
             cred.Username = authModel.Username;
             cred.Password = authModel.Password;
             cred.ApplicationId = new Guid(authModel.ApplicationId);
-            cred.IdentityId = new Guid(authModel.IdentityId);
+            cred.IdentityId = new Guid("00000000-0000-0000-0000-000000000000");//default identity value
 
             AuthenticateSoap authServices = new AuthenticateSoapClient(AuthenticateSoapClient.EndpointConfiguration.AuthenticateSoap);
-            return await authServices.GetIdentitiesWithCredentialAsync(cred);
+            var identities = await authServices.GetIdentitiesWithCredentialAsync(cred);
+            if(identities != null && identities.Count() > 0)
+            {
+                foreach (var item in identities)
+                {
+                    TwentyFourSevenTenant tenant = new TwentyFourSevenTenant();
+                    tenant.Id = item.Id.ToString();
+                    if(item.Client != null)
+                    {
+                        tenant.Name = item.Client.Name;
+                    }
+                    result.Add(tenant);
+                }
+            }
+            return result;
         }
 
         public async Task<Company[]> GetCompanies()

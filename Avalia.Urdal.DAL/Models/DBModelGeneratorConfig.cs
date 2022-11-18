@@ -1422,6 +1422,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Fiken_Id { get; set; }
         public virtual long? TwentyFour7Id { get; set; }
         public virtual bool? IsFavourite { get; set; }
+        public virtual long? Duett_Id { get; set; }
     }
 
     /// <summary>
@@ -1877,6 +1878,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string ApplicationId { get; set; }
         public virtual string IdentityId { get; set; }
         public virtual string SessionId { get; set; }
+        public virtual DateTime? SessionValidTill { get; set; }
     }
 
     /// <summary>
@@ -2551,6 +2553,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int UniMicro_Id { get; set; }
         public virtual string Fiken_Id { get; set; }
         public virtual bool? Exported_For_Visma { get; set; }
+        public virtual long? Duett_Voucher_Id { get; set; }
     }
 
     /// <summary>
@@ -2976,6 +2979,19 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the DuettConfiguration table.
+    /// </summary>
+    [Table("DuettConfiguration", Schema = "dbo")]
+    public partial class DuettConfiguration
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string IntegrationKey { get; set; }
+        public virtual string ClientKey { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the OrderCategory table.
     /// </summary>
     [Table("OrderCategory", Schema = "dbo")]
@@ -2987,6 +3003,28 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Name { get; set; }
         public virtual bool? IsActive { get; set; }
         public virtual bool? IsDefault { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the EquipmentImage table.
+    /// </summary>
+    [Table("EquipmentImage", Schema = "dbo")]
+    public partial class EquipmentImage
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int Equipment_Id { get; set; }
+        public virtual string File_Name { get; set; }
+        public virtual string File_Path { get; set; }
+        public virtual string Comment { get; set; }
+        public virtual int? Type_Id { get; set; }
+        public virtual DateTime? Created_On { get; set; }
+        public virtual int? Created_By { get; set; }
+        public virtual string ImageType { get; set; }
+        public virtual string Image_Url { get; set; }
+        public virtual string Taken_With { get; set; }
+        public virtual DateTime? Taken_Date { get; set; }
     }
 
     /// <summary>
@@ -3379,6 +3417,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int UniMicro_Id { get; set; }
         public virtual string AzureSharePath { get; set; }
         public virtual string Fiken_Id { get; set; }
+        public virtual long? Duett_Id { get; set; }
         public virtual bool? Equipment { get; set; }
     }
 

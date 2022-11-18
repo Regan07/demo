@@ -44,6 +44,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IDBRepository<InternalEquipment>, DBRepository<InternalEquipment>>();
             services.AddScoped<IPDOData<InternalEquipment>, PDOData<InternalEquipment>>();
 
+            services.AddScoped<IDBRepository<EquipmentImage>, DBRepository<EquipmentImage>>();
+            services.AddScoped<IPDOData<EquipmentImage>, PDOData<EquipmentImage>>();
+
             services.AddScoped<IDBRepository<AutoGenerateNumber>, DBRepository<AutoGenerateNumber>>();
             services.AddScoped<IPDOData<AutoGenerateNumber>, PDOData<AutoGenerateNumber>>();
 
@@ -402,6 +405,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<IDBRepository<VismaConfiguration>, DBRepository<VismaConfiguration>>();
             services.AddScoped<IPDOData<VismaConfiguration>, PDOData<VismaConfiguration>>();
+
+            services.AddScoped<IDBRepository<DuettConfiguration>, DBRepository<DuettConfiguration>>();
+            services.AddScoped<IPDOData<DuettConfiguration>, PDOData<DuettConfiguration>>();
 
             services.AddScoped<IDBRepository<PackingList>, DBRepository<PackingList>>();
             services.AddScoped<IPDOData<PackingList>, PDOData<PackingList>>();

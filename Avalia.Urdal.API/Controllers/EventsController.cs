@@ -187,7 +187,7 @@ namespace Avalia.Urdal.API.Controllers
                 //
                 AttachmentModel attachment = new AttachmentModel();
                 attachment.OriginalFileName = Path.GetFileName(outputPath);
-                attachment.PhysicalPath = firstFilePath;
+                attachment.PhysicalPath = outputPath;
                 attachments.Add(attachment);
             }
             /*else if (shareReportModel.FileSendType == 2)//only xlsx
