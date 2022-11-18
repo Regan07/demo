@@ -67,7 +67,8 @@ namespace Avalia.Urdal.API.Services
             cred.Username = authModel.Username;
             cred.Password = authModel.Password;
             cred.ApplicationId = new Guid(authModel.ApplicationId);
-            cred.IdentityId = new Guid(authModel.IdentityId);
+            string identityId = string.IsNullOrEmpty(authModel.IdentityId) ? "00000000-0000-0000-0000-000000000000" : authModel.IdentityId;
+            cred.IdentityId = new Guid(identityId);
 
             AuthenticateSoap authServices = new AuthenticateSoapClient(AuthenticateSoapClient.EndpointConfiguration.AuthenticateSoap);
             
