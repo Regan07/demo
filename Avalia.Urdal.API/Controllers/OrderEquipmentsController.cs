@@ -65,7 +65,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<Product> productsRepository,
             [FromServices] IAuthServices authServices,
             [FromServices] IDBRepository<OrderBuilding> orderBuildingRepository,
-            OrderEquipment obj)
+            OrderEquipment obj, bool dont_add_orderlines = false)
         {
             var newObj = await _dBRepository.Add(obj);
             //add equipment building to order building if not already exists
@@ -81,10 +81,14 @@ namespace Avalia.Urdal.API.Controllers
                     await orderBuildingRepository.Add(orderBuildingObj);
                 }
             }
-            //include the equipment products to orderoverview
-            var allProducts = await productsRepository.GetAll();
-            var userId = authServices.GetUserId();
-            await orderOverviewServices.AddProductsToOrderFromEquipment(newObj.Equipment_Id, newObj.Order_Id, allProducts.ToList(), userId);
+
+            if(!dont_add_orderlines)
+            {
+                //include the equipment products to orderoverview
+                var allProducts = await productsRepository.GetAll();
+                var userId = authServices.GetUserId();
+                await orderOverviewServices.AddProductsToOrderFromEquipment(newObj.Equipment_Id, newObj.Order_Id, allProducts.ToList(), userId);
+            }
             
             return newObj;
         }

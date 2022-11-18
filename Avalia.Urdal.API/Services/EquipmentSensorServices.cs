@@ -5,6 +5,7 @@ using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
+using System;
 using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Services
@@ -45,25 +46,25 @@ namespace Avalia.Urdal.API.Services
                 equipmentObj.CreateDeviationForBattery = true;
                 equipmentObj.Number = postModel.sensor_name;
 
-                var defaultFabricateObj = _equipmentFabricateRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
+                var defaultFabricateObj = await _equipmentFabricateRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
                 if(defaultFabricateObj != null)
                 {
                     equipmentObj.Fabricate_Id = defaultFabricateObj.Id;
                 }
 
-                var defaultCategoryObj = _equipmentCategoriesRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
+                var defaultCategoryObj = await _equipmentCategoriesRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
                 if (defaultCategoryObj != null)
                 {
                     equipmentObj.CategoryId = defaultCategoryObj.Id;
                 }
 
-                var defaultTypeObj = _equipmentTypesRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
+                var defaultTypeObj = await _equipmentTypesRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
                 if (defaultTypeObj != null)
                 {
                     equipmentObj.Type_Id = defaultTypeObj.Id;
                 }
 
-                var defaultModelObj = _equipmentModelsRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
+                var defaultModelObj = await _equipmentModelsRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
                 if (defaultModelObj != null)
                 {
                     equipmentObj.Model_Id = defaultModelObj.Id;
@@ -75,8 +76,27 @@ namespace Avalia.Urdal.API.Services
             SensorData sensorData = new SensorData();
             sensorData.EquipmentId = equipmentObj.Id;
             sensorData.DateOn = postModel.timestamp;
-            sensorData.Data = JsonConvert.SerializeObject(sensorData.Data);
+            sensorData.Data = JsonConvert.SerializeObject(postModel.data);
             await _sensorsDataRepository.Add(sensorData);
+
+
+            //create deviation
+            var sensorReadingData = JsonConvert.DeserializeObject<SensorReadingData>(sensorData.Data);
+            if (sensorReadingData != null && equipmentObj.CreateDeviationForTemperature != null && (bool)equipmentObj.CreateDeviationForTemperature)
+            {
+                if ((equipmentObj.MaxTemperature != null && equipmentObj.MaxTemperature <= sensorReadingData.temperature) 
+                    || (equipmentObj.MinTemperature != null && equipmentObj.MinTemperature >= sensorReadingData.temperature))
+                {
+                    Event deviation = new Event();
+                    deviation.EquipmentId = equipmentObj.Id;
+                    deviation.Type = Constants.EVENT_TYPE_DEVIATION;
+                    deviation.Title = equipmentObj.Machine;
+                    deviation.Date = sensorData.DateOn;
+                    deviation.ModifiedAt = DateTime.Now;
+                    deviation.Description = $"Temperature reached {sensorReadingData.temperature}";
+                    await _deviationRepository.Add(deviation);
+                }
+            }
 
             return true;
         }

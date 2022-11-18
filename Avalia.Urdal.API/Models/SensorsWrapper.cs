@@ -13,4 +13,10 @@ namespace Avalia.Urdal.API.Models
         public DateTime timestamp { get; set; }
         public object data { get; set; }
     }
+
+    public class SensorReadingData
+    {
+        public float battery { get; set; }
+        public float temperature { get; set; }
+    }
 }
