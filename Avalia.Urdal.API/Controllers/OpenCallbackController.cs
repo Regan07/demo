@@ -1,4 +1,5 @@
 ﻿using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.Interfaces;
@@ -25,7 +26,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("sensors_data")]
         public ActionResult<bool> SensorsEvent(
             [FromServices] IAdminDBRepository<Tenant> adminRepository,
-            string domain, object model)//async Task<
+            string domain, [FromForm] SensorCallbackPostModel model)//async Task<
         {
 
             _logger.LogInfo("sensors_data event is called, Domain : " + domain);
