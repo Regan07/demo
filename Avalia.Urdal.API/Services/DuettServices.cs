@@ -19,21 +19,18 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Contact> _contactRepository;
         private readonly IDBRepository<CustomerAddress> _customerAddressRepository;
         private readonly IDBRepository<ProductUnit> _productUnitRepository;
-        private readonly IDBRepository<InvoiceItem> _itemRepository;
         private readonly IDBRepository<Customer> _customerRepository;
         public DuettServices(
             IDBRepository<DuettConfiguration> duettConfiguration,
             IDBRepository<Contact> contactRepository,
             IDBRepository<CustomerAddress> customerAddressRepository,
             IDBRepository<ProductUnit> productUnitRepository,
-            IDBRepository<InvoiceItem> itemRepository,
             IDBRepository<Customer> customerRepository)
         {
             _duettConfiguration = duettConfiguration;
             _contactRepository = contactRepository;
             _customerAddressRepository = customerAddressRepository;
             _productUnitRepository = productUnitRepository;
-            _itemRepository = itemRepository;
             _customerRepository = customerRepository;
         }
         public async Task<DuettCustomerModel> SyncCustomer(Customer customer)
@@ -149,38 +146,33 @@ namespace Avalia.Urdal.API.Services
             duettVoucherItem.voucherDate = DateTime.Now.ToString("yyyy-MM-ddThh:mm:ss.fffZ");
             duettVoucherItem.voucherYear = Convert.ToInt32(DateTime.Now.ToString("yyyy"));
             duettVoucherItem.lockVoucher = true;
-            var listOfItems = await _itemRepository.GetMultiple(x => x.Invoice_Id == invoice.Id);
 
             var customerRef = await _customerRepository.GetSingle(x => x.Id == invoice.Customer_Id);
 
             List<DuettVoucherLines> duettVouchers = new List<DuettVoucherLines>();
-            foreach(var item in listOfItems)
+            var productLines = new DuettVoucherLines();
+            productLines.kid = InvoiceHelper.CreateInvoiceKIDNumber(Convert.ToString(invoice.Number), Convert.ToString(customerRef.Custom_Number));
+            productLines.voucherType = 0; // 0 for now, Need to confirm
+            productLines.description = invoice.Comments;
+            productLines.amount = (double)invoice.Grand_Total;
+            productLines.dueDate = duettVoucherItem.voucherDate;
+            if (customerRef != null && customerRef.Duett_Id > 0)
             {
-                var productLines = new DuettVoucherLines();
-                productLines.kid = InvoiceHelper.CreateInvoiceKIDNumber(Convert.ToString(invoice.Number), Convert.ToString(customerRef.Custom_Number));
-                productLines.description = item.Description;
-                productLines.voucherType = 0; // 0 for now, Need to confirm
-                productLines.description = item.Comments;
-                productLines.amount = (double)item.Cost;
-                productLines.dueDate = duettVoucherItem.voucherDate;
-                if (customerRef != null && customerRef.Duett_Id > 0)
+                string customerResponse = await MakeAPIRequest("GET", $"api.duett.no/customer/v1/{customerRef.Duett_Id}", null);
+                var duettCustomer = JsonConvert.DeserializeObject<DuettCustomerModel>(customerResponse);
+                try
                 {
-                    string customerResponse = await MakeAPIRequest("GET", $"api.duett.no/customer/v1/{customerRef.Duett_Id}", null);
-                    var duettCustomer = JsonConvert.DeserializeObject<DuettCustomerModel>(customerResponse);
-                    try
+                    if (duettCustomer != null && !string.IsNullOrEmpty(duettCustomer.customerNumber))
                     {
-                        if (duettCustomer != null && !string.IsNullOrEmpty(duettCustomer.customerNumber))
-                        {
-                            productLines.customerNumber = duettCustomer.customerNumber;
-                        }
-                    }
-                    catch (Exception ex)
-                    {
-                        throw new Exception(customerResponse);
+                        productLines.customerNumber = duettCustomer.customerNumber;
                     }
                 }
-                duettVouchers.Add(productLines);
+                catch (Exception ex)
+                {
+                    throw new Exception(customerResponse);
+                }
             }
+            duettVouchers.Add(productLines);
             duettVoucherItem.voucherList = duettVouchers;
             duettVoucher.Add(duettVoucherItem);
             return duettVoucher;
@@ -219,7 +211,7 @@ namespace Avalia.Urdal.API.Services
             duettCustomerModel.contactInfo.name = customer.Name;
             duettCustomerModel.contactInfo.mobile = customer.Phone;
             duettCustomerModel.contactInfo.email =  customer.Email;
-            duettCustomerModel.externalId = Convert.ToString(customer.Custom_Number);
+           // duettCustomerModel.externalId = Convert.ToString(customer.Custom_Number + 100000);
             duettCustomerModel.vatNumber = customer.OrganizationNumber;
             duettCustomerModel.invoiceEmail = customer.Invoice_Email;
 
