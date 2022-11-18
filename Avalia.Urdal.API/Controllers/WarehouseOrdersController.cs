@@ -245,30 +245,21 @@ namespace Avalia.Urdal.API.Controllers
             start = pagination.page;
             length = pagination.rowsPerPage;
 
-            var recordsCount = await dBProcedureRepository.GetTransferOrderCount();
+            // var recordsCount = await dBProcedureRepository.GetTransferOrderCount();
 
-            if (length < 0)
-            {
-                length = recordsCount;
-            }
+            if (length < 0) length = Int32.MaxValue;
 
-            if (length == 0)
-            {
-                length = 1;//for safety
-            }
+            if (length == 0) length = 1;//for safety
 
             int offset = (start * length) - length;
-            if (offset < 0)
-            {
-                offset = 0;
-            }
+            if (offset < 0) offset = 0;
 
             var parameters = new DynamicParameters();
             parameters.Add("@offset", offset);
             parameters.Add("@limit", length);
 
             paginationResponse.items = await dBProcedureRepository.GetTransferOrderForPWA(parameters);
-            paginationResponse.total = recordsCount;
+            paginationResponse.total = paginationResponse.items == null || paginationResponse.items.Count() == 0 ? 0 : paginationResponse.items.FirstOrDefault().Total;
             return paginationResponse;
         }
 
@@ -284,30 +275,21 @@ namespace Avalia.Urdal.API.Controllers
             start = pagination.page;
             length = pagination.rowsPerPage;
 
-            var recordsCount = await dBProcedureRepository.GetAdjustmentOrderCount();
+            // var recordsCount = await dBProcedureRepository.GetAdjustmentOrderCount();
 
-            if (length < 0)
-            {
-                length = recordsCount;
-            }
+            if (length < 0) length = Int32.MaxValue;
 
-            if (length == 0)
-            {
-                length = 1;//for safety
-            }
+            if (length == 0) length = 1;//for safety
 
             int offset = (start * length) - length;
-            if (offset < 0)
-            {
-                offset = 0;
-            }
+            if (offset < 0) offset = 0;
 
             var parameters = new DynamicParameters();
             parameters.Add("@offset", offset);
             parameters.Add("@limit", length);
 
             paginationResponse.items = await dBProcedureRepository.GetAdjustmentOrderForPWA(parameters);
-            paginationResponse.total = recordsCount;
+            paginationResponse.total = paginationResponse.items == null || paginationResponse.items.Count() == 0 ? 0 : paginationResponse.items.FirstOrDefault().Total;
             return paginationResponse;
         }
 

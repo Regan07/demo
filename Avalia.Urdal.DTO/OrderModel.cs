@@ -27,6 +27,8 @@ namespace Avalia.Urdal.DTO
         public DateTime OrderDate { get; set; }
         public string SourceWarehouse { get; set; }
         public string DestWarehouse { get; set; }
+        public string Status { get; set; }
+        public int Total { get; set; }
     }
 
     public class AdjustmentOrderModel
@@ -36,5 +38,7 @@ namespace Avalia.Urdal.DTO
         public DateTime OrderDate { get; set; }
         public string WarehouseName { get; set; }
         public string Qty { get; set; }
+        public string Status { get; set; }
+        public int Total { get; set; }
     }
 }
