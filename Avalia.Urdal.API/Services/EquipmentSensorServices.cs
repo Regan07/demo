@@ -45,25 +45,25 @@ namespace Avalia.Urdal.API.Services
                 equipmentObj.CreateDeviationForBattery = true;
                 equipmentObj.Number = postModel.sensor_name;
 
-                var defaultFabricateObj = _equipmentFabricateRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
+                var defaultFabricateObj = await _equipmentFabricateRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
                 if(defaultFabricateObj != null)
                 {
                     equipmentObj.Fabricate_Id = defaultFabricateObj.Id;
                 }
 
-                var defaultCategoryObj = _equipmentCategoriesRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
+                var defaultCategoryObj = await _equipmentCategoriesRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
                 if (defaultCategoryObj != null)
                 {
                     equipmentObj.CategoryId = defaultCategoryObj.Id;
                 }
 
-                var defaultTypeObj = _equipmentTypesRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
+                var defaultTypeObj = await _equipmentTypesRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
                 if (defaultTypeObj != null)
                 {
                     equipmentObj.Type_Id = defaultTypeObj.Id;
                 }
 
-                var defaultModelObj = _equipmentModelsRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
+                var defaultModelObj = await _equipmentModelsRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
                 if (defaultModelObj != null)
                 {
                     equipmentObj.Model_Id = defaultModelObj.Id;

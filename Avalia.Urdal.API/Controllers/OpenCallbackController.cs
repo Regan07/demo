@@ -41,6 +41,7 @@ namespace Avalia.Urdal.API.Controllers
             if(tenantObj != null)
             {
                 IEquipmentSensorServices equipmentSensorServices = new EquipmentSensorServices(_configuration, tenantObj.DBName);
+                await equipmentSensorServices.RegisterSensorData(model);
             }
             else
             {
