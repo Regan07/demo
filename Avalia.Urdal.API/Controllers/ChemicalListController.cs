@@ -17,6 +17,9 @@ using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Avalia.Urdal.DAL.ViewModels;
+using Dapper;
+using Newtonsoft.Json;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -67,6 +70,71 @@ namespace Avalia.Urdal.API.Controllers
         {
             var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), query));
             return result;
+        }
+
+        [HttpPost]
+        [Route("paginate_filter")]
+        public async Task<ActionResult<PaginationResponse<ChemicalListPaginationModel>>> PaginateAndFilter(
+                [FromServices] IDBProcedureRepository dBProcedureRepository,
+                ChemicalListPaginationRequest paginationRequest)
+        {
+            string searchTerm = string.Empty;
+            int sortOrder = 0;//0 - ASC , 1 - DESC
+            if (paginationRequest.descending)
+            {
+                sortOrder = 1;
+            }
+
+            int start = paginationRequest.page;
+            int length = paginationRequest.rowsPerPage;
+
+            if (!string.IsNullOrEmpty(paginationRequest.search))
+            {
+                searchTerm = paginationRequest.search;
+            }
+
+            PaginationResponse<ChemicalListPaginationModel> expertisePaginationResult = new PaginationResponse<ChemicalListPaginationModel>();
+
+            if (length <= 0) length = Int32.MaxValue;
+            if (length == 0) length = 1;//for safety
+
+            int offset = (start * length) - length;
+            if (offset < 0) offset = 0;
+            DynamicParameters parameters = new DynamicParameters();
+
+            parameters.Add("@offset", offset);
+            parameters.Add("@limit", length);
+            parameters.Add("@search", searchTerm);
+
+            parameters.Add("@sortcolumn", paginationRequest.sortBy);
+            parameters.Add("@order", sortOrder);
+            parameters.Add("@supplierid", paginationRequest.supplierid);
+
+            parameters.Add("@revision_from", paginationRequest.Revision_From != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.Revision_From) : "1950-01-01 00:00:00");//take last 20 years if date is null
+            parameters.Add("@revision_to", paginationRequest.Revision_To != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.Revision_To) : "9999-01-01 00:00:00");//"9999-01-01 00:00:00"
+
+            // parameters.Add("@contacttype", paginationRequest.ContactType);
+            // parameters.Add("@status", paginationRequest.Status);
+            var allResults = await dBProcedureRepository.PaginateChemicalList(parameters);
+
+            if(paginationRequest.Danger_Ids != null && paginationRequest.Danger_Ids.Count > 0)
+            {
+                allResults = allResults.Where(x => !string.IsNullOrEmpty(x.Danger_Ids) && JsonConvert.DeserializeObject<List<int>>(x.Danger_Ids).Any(x => paginationRequest.Danger_Ids.Contains(x)));
+            }
+
+            if (paginationRequest.Category_Ids != null && paginationRequest.Category_Ids.Count > 0)
+            {
+                allResults = allResults.Where(x => !string.IsNullOrEmpty(x.Category_Ids) && JsonConvert.DeserializeObject<List<int>>(x.Category_Ids).Any(x => paginationRequest.Category_Ids.Contains(x)));
+            }
+
+            if (paginationRequest.Risk_Ids != null && paginationRequest.Risk_Ids.Count > 0)
+            {
+                allResults = allResults.Where(x => !string.IsNullOrEmpty(x.Risk_Ids) && JsonConvert.DeserializeObject<List<int>>(x.Risk_Ids).Any(x => paginationRequest.Risk_Ids.Contains(x)));
+            }
+
+            expertisePaginationResult.items = allResults.Skip(offset).Take(length);
+            expertisePaginationResult.total = allResults.Count();
+            return expertisePaginationResult;
         }
 
 

@@ -17,6 +17,8 @@ using Microsoft.Extensions.Configuration;
 using Avalia.Urdal.DAL;
 using Dapper;
 using Newtonsoft.Json;
+using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.API.Helpers;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -25,8 +27,10 @@ namespace Avalia.Urdal.API.Controllers
     [ApiController]
     public class OpenApiController : ControllerBase
     {
-        public OpenApiController()
+        private readonly IGraphAPIConfiguration _graphAPIConfiguration;
+        public OpenApiController(IGraphAPIConfiguration graphAPIConfiguration)
         {
+            _graphAPIConfiguration = graphAPIConfiguration;
         }
 
         [HttpPost]
@@ -139,7 +143,121 @@ namespace Avalia.Urdal.API.Controllers
                 result.Domain_Logo = systemConfig.Logo;
                 result.Equipment_As_Machine = systemConfig.Equipment_As_Machine;
             }
+            result.NotUsingSharePoint = tenant.NotUsingSharePoint;
+            return result;
+        }
 
+        [HttpPost]
+        [Route("sharepoint_get_all_folder_items_and_fields/{id}")]
+        public async Task<ActionResult<SharePointItemsAndFields>> GetAllFolderItemsAndFields(
+            [FromServices] IAdminDBRepository<Tenant> adminDBRepository,
+            [FromServices] IConfiguration configuration,
+            [FromServices] ISecondarySharePointGraphServices secondarySharePointGraphServices,
+            string id, OpenApiEquipmentRequestModel model)
+        {
+            if (model.Secret != configuration["OpenApiSecrectKey"]) return Unauthorized();
+
+            var tenant = await adminDBRepository.GetSingle(x => x.Domain.ToLower() == model.Domain.ToLower());
+            if (tenant == null) return Unauthorized();
+
+            IDBRepository<SharePointSetting> _sharePointSettingRepository = new DBRepository<SharePointSetting>(configuration, tenant.DBName);
+            var sharePointSetting = await _sharePointSettingRepository.GetSingle(x => x.Id != 0);
+
+            if (sharePointSetting == null)
+            {
+                throw new Exception("No sharepoint setting found!");
+            }
+
+            if(string.IsNullOrEmpty(sharePointSetting.AccessToken))
+            {
+                throw new Exception("No super admin sharepoint token found! Please contact the administrator");
+            }
+
+            var accessToken = await getSharePointAccessToken(sharePointSetting, _sharePointSettingRepository);
+
+            SharePointItemsAndFields result = new SharePointItemsAndFields();
+            result.Items = await secondarySharePointGraphServices.GetFolderItems(id, accessToken, sharePointSetting);
+            result.Fields = await secondarySharePointGraphServices.GetSelectedFields(accessToken, sharePointSetting);
+            return result;
+        }
+
+        [HttpPost]
+        [Route("sharepoint_get_subfolder_items/{id}")]
+        public async Task<ActionResult<List<SharePointItem>>> GetSubfolderFolderItems([FromServices] IAdminDBRepository<Tenant> adminDBRepository,
+            [FromServices] IConfiguration configuration,
+            [FromServices] ISecondarySharePointGraphServices secondarySharePointGraphServices,
+            string id, OpenApiEquipmentRequestModel model)
+        {
+            if (model.Secret != configuration["OpenApiSecrectKey"]) return Unauthorized();
+
+            var tenant = await adminDBRepository.GetSingle(x => x.Domain.ToLower() == model.Domain.ToLower());
+            if (tenant == null) return Unauthorized();
+
+            IDBRepository<SharePointSetting> _sharePointSettingRepository = new DBRepository<SharePointSetting>(configuration, tenant.DBName);
+            var sharePointSetting = await _sharePointSettingRepository.GetSingle(x => x.Id != 0);
+
+            if (sharePointSetting == null)
+            {
+                throw new Exception("No sharepoint setting found!");
+            }
+
+            if (string.IsNullOrEmpty(sharePointSetting.AccessToken))
+            {
+                throw new Exception("No super admin sharepoint token found! Please contact the administrator");
+            }
+
+            var accessToken = await getSharePointAccessToken(sharePointSetting, _sharePointSettingRepository);
+
+            return await secondarySharePointGraphServices.GetFolderItems(id, accessToken, sharePointSetting);
+        }
+
+        private async Task<string> getSharePointAccessToken(SharePointSetting sharePointSetting, IDBRepository<SharePointSetting> _sharePointSettingRepository)
+        {
+            if (sharePointSetting.AccessTokenExpiresAt <= DateTime.Now)
+            {
+                string clientId = _graphAPIConfiguration.ClientId;
+                string secretKey = _graphAPIConfiguration.SecretKey;
+                string callBackUrl = _graphAPIConfiguration.CallbackUrl;
+                string scopes = _graphAPIConfiguration.Scopes;
+                string url = _graphAPIConfiguration.MSTokenCreationUrl;
+
+                var authResult = await GraphTokenHelper.GetAccessTokenWithRefreshToken(url, clientId, secretKey, sharePointSetting.RefreshToken, callBackUrl, scopes);
+                if (authResult != null && !string.IsNullOrEmpty(authResult.AccessToken))
+                {
+
+                    var expiresIn = DateTime.Now.AddSeconds(authResult.ExpiresIn).AddMinutes(-5);//adding -5 mins for safety
+                    sharePointSetting.AccessToken = authResult.AccessToken;
+                    sharePointSetting.RefreshToken = authResult.RefreshToken;
+                    sharePointSetting.AccessTokenExpiresAt = expiresIn;
+                    await _sharePointSettingRepository.Update(sharePointSetting);
+
+                    return sharePointSetting.AccessToken;
+                }
+                else
+                {
+                    throw new Exception("Somethign went wrong while creating authtoken for sharepoint!");
+                }
+            }
+            else
+            {
+                return sharePointSetting.AccessToken;
+            }
+        }
+
+        [HttpPost]
+        [Route("azure_get_folder_items/{equipment_id}")]
+        public async Task<ActionResult<AzureItemsAndCurrentPath>> GetFolderItems(
+            int id, OpenApiEquipmentRequestModel model)
+        {
+            int module_id = (int)ModuleIdConstants.EQUIPMENT;
+            //if (string.IsNullOrEmpty(current_folder_path))
+            //{
+            //    //  current_folder_path = await _azureFolderServices.GetRecordsFolderPath(module_id, id);
+            //}
+
+            AzureItemsAndCurrentPath result = new AzureItemsAndCurrentPath();
+            // result.CurrentPath = current_folder_path;
+            //result.Items = await _azureStorageServices.GetItems(current_folder_path);
             return result;
         }
     }

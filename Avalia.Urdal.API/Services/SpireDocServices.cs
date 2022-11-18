@@ -1,4 +1,5 @@
-﻿using Avalia.Urdal.API.Services.Interfaces;
+﻿using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services.Interfaces;
 using Microsoft.AspNetCore.Hosting;
 using OfficeOpenXml;
 using Spire.Doc;
@@ -375,5 +376,122 @@ namespace Avalia.Urdal.API.Services
             else return ImageFormat.Wmf;
         }
 
+
+        public bool UpdateDocumentWithValues(string filePath, Dictionary<string, object> properties, List<SharePointField> sharePointFields)
+        {
+            string rootPath = Directory.GetParent(_hostingEnvironment.WebRootPath).FullName;
+            Spire.License.LicenseProvider.SetLicenseFileFullPath(rootPath + "/license.elic.xml");
+
+            Document document = new Document(filePath);
+
+            var variables = document.Variables;
+            bool needToSaveDocBeforeUpdatingVariable = false;
+            Dictionary<string, object> availableVariables = new Dictionary<string, object>();
+            foreach (var item in properties)
+            {
+                bool variableExists = false;
+                if(variables != null && variables.Count > 0)
+                {
+                    foreach (KeyValuePair<string, string> variable in variables)
+                    {
+                        if(variable.Key == item.Key)
+                        {
+                            variableExists = true;
+                        }
+                    }
+                }
+
+                if(!variableExists)
+                {
+                    //then need to look for the placeholder and replace it with variable
+                    string placeHolder = "{"+ item.Key+ "}";
+                    var textSections = document.FindAllString(placeHolder, true, true);
+                    if(textSections != null)
+                    {
+                        foreach (var textSec in textSections)
+                        {
+                            var range = textSec.GetAsOneRange();
+                            var currentPara = range.OwnerParagraph;
+                            int index = currentPara.ChildObjects.IndexOf(range);
+
+                            Paragraph temPara = new Paragraph(document);
+                            temPara.AppendField($"{item.Key}", FieldType.FieldDocVariable);
+
+                            foreach (DocumentObject documentObject in temPara.ChildObjects)
+                            {
+                                currentPara.ChildObjects.Insert(index, documentObject.Clone());
+                                index++;
+                            }
+                            currentPara.ChildObjects.Remove(range);
+                            variableExists = true;
+                            needToSaveDocBeforeUpdatingVariable = true;
+                        }
+                    }
+                }
+
+                if(variableExists)
+                {
+                    availableVariables.Add(item.Key, item.Value);
+                }
+            }
+
+            if(needToSaveDocBeforeUpdatingVariable)
+            {
+                document.SaveToFile(filePath, Spire.Doc.FileFormat.Docx2013);
+
+                var newDoc = new Document(filePath);
+                foreach (var item in availableVariables)
+                {
+                    if (item.Value != null)
+                    {
+                        var prop = sharePointFields.FirstOrDefault(x => x.Name == item.Key);
+                        if (prop != null && prop.Users != null && prop.Users.Count > 0)
+                        {
+                            var userObj = prop.Users.FirstOrDefault(x => x.Id == item.Value.ToString());
+                            if (userObj != null)
+                            {
+                                newDoc.Variables[item.Key] = userObj.Name;
+                            }
+                        }
+                        else
+                        {
+                            newDoc.Variables[item.Key] = item.Value.ToString();
+                        }
+                    }
+                }
+                newDoc.IsUpdateFields = true;
+                // //Save the result document
+                newDoc.SaveToFile(filePath, Spire.Doc.FileFormat.Docx2013);
+            }
+            else
+            {
+                foreach (var item in availableVariables)
+                {
+                    if(item.Value != null)
+                    {
+                        var prop = sharePointFields.FirstOrDefault(x => x.Name == item.Key);
+                        if (prop != null && prop.Users != null && prop.Users.Count > 0)
+                        {
+                            var userObj = prop.Users.FirstOrDefault(x => x.Id == item.Value.ToString());
+                            if(userObj != null)
+                            {
+                                document.Variables[item.Key] = userObj.Name;
+                            }
+                        }
+                        else
+                        {
+                            document.Variables[item.Key] = item.Value.ToString();
+                        }
+                    }
+                }
+                
+                //Update fields in the document
+                document.IsUpdateFields = true;
+                // //Save the result document
+                document.SaveToFile(filePath, Spire.Doc.FileFormat.Docx2013);
+            }
+
+            return true;
+        }
     }
 }

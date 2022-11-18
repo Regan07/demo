@@ -2,7 +2,6 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
@@ -17,7 +16,6 @@ using Avalia.Urdal.API.Helpers;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using System.IO;
 using System.Net.Http.Headers;
-using Avalia.Urdal.DAL;
 using Avalia.Urdal.DTO;
 using Dapper;
 
@@ -148,12 +146,15 @@ namespace Avalia.Urdal.API.Controllers
                 obj.Custom_Number = await getNumber();
             }
 
-            obj = await sharePointFolderServices.SyncCustomerFolder(obj);
+            
             // sync to integrations
             obj = await _syncForIntegrations.On_CustomerCreate(obj);
+
+            obj = await sharePointFolderServices.SyncCustomerFolder(obj);
+
             var newObj = await _dBRepository.Add(obj);
 
-            customerServices.CreateMainAddressAndFacilityAddress(newObj);
+            await customerServices.CreateMainAddressAndFacilityAddress(newObj);
 
             return newObj;
         }
@@ -229,12 +230,12 @@ namespace Avalia.Urdal.API.Controllers
                     custoemrAddressObj.City = newObj.City;
                 }
 
+                //sync to integrations
+                newObj = await _syncForIntegrations.On_CustomerUpdate(newObj);
 
                 //sync to sharepoint
                 newObj = await sharePointFolderServices.SyncCustomerFolder(newObj);
 
-                //sync to integrations
-                newObj = await _syncForIntegrations.On_CustomerUpdate(newObj);
                 return newObj;
             }
             else
@@ -245,7 +246,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("paginate_filter")]
-        public ActionResult<PaginationResponse<CustomerPaginationModel>> PaginateAndFilter(
+        public async Task<ActionResult<PaginationResponse<CustomerPaginationModel>>> PaginateAndFilter(
          [FromServices] IDBProcedureRepository dBProcedureRepository,
          CustomerPaginationRequest paginationRequest)
         {
@@ -283,7 +284,7 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@contacttype", paginationRequest.ContactType);
             parameters.Add("@status", paginationRequest.Status);
 
-            customerPaginationResult.items = dBProcedureRepository.PaginateCustomers(parameters);
+            customerPaginationResult.items = await dBProcedureRepository.PaginateCustomers(parameters);
             customerPaginationResult.total = customerPaginationResult.items != null && customerPaginationResult.items.Count() > 0 ? (int)customerPaginationResult.items.FirstOrDefault().Total : 0;
             return customerPaginationResult;
         }
@@ -390,7 +391,7 @@ namespace Avalia.Urdal.API.Controllers
                             await file.CopyToAsync(stream);
                         }
 
-                        customerServices.ImportCustomers(fullPath);
+                        await customerServices.ImportCustomers(fullPath);
                     }
                 }
             }
@@ -439,28 +440,30 @@ namespace Avalia.Urdal.API.Controllers
             int numStarts = 200000;
 
             var enabledIntegrations = await _syncForIntegrations.GetEnabledIntegrations();
-            if (enabledIntegrations.Contains(Integrations.UNIMICRO))
-            {//if the uni integration is enabled the number can start from 100000
-                numStarts = 100000;
+            if (enabledIntegrations.Contains(Integrations.UNIMICRO) || enabledIntegrations.Contains(Integrations.POWEROFFICE))
+            {//if the uni or PO integration is enabled the number will be updated after the uni integration done
+                return 0;
             }
+            else
+            {
+                int maxNumber = 0;
+                var allRecords = await _dBRepository.GetAll();
+                if (allRecords != null && allRecords.Count() > 0)
+                {
+                    var lastRecord = allRecords.OrderByDescending(x => x.Custom_Number).FirstOrDefault();
+                    maxNumber = lastRecord.Custom_Number ?? 0;
+                }
+                if (maxNumber < numStarts)
+                {
+                    maxNumber = numStarts;
+                }
+                if (maxNumber >= numStarts)
+                {
+                    maxNumber = maxNumber + 1;
+                }
 
-            int maxNumber = 0;
-            var allRecords = await _dBRepository.GetAll();
-            if (allRecords != null && allRecords.Count() > 0)
-            {
-                var lastRecord = allRecords.OrderByDescending(x => x.Custom_Number).FirstOrDefault();
-                maxNumber = lastRecord.Custom_Number ?? 0;
+                return maxNumber;
             }
-            if (maxNumber < numStarts)
-            {
-                maxNumber = numStarts;
-            }
-            if (maxNumber >= numStarts)
-            {
-                maxNumber = maxNumber + 1;
-            }
-
-            return maxNumber;
         }
 
     }

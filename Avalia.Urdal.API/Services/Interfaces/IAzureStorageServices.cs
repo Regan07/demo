@@ -1,4 +1,5 @@
-﻿using Azure;
+﻿using Avalia.Urdal.API.Models;
+using Azure;
 using Azure.Storage.Files.Shares;
 using Azure.Storage.Files.Shares.Models;
 using System.Collections.Generic;
@@ -9,13 +10,15 @@ namespace Avalia.Urdal.API.Services.Interfaces
     public interface IAzureStorageServices
     {
         Task MakeSureShare();
+        Task<AzureStorageFolder> GetFolder(string path);
         Task<Pageable<ShareFileItem>> GetItems(string path);
         Task<List<ShareFileItem>> GetChildrenDocuments(string path);
         Task<ShareDirectoryClient> FindOrCreateFolder(string path, string folderName, string oldNameInCaseToRename);
         Task<ShareDirectoryClient> RenameFolder(string path, string folderName, string newFolderName);
         Task<ShareFileClient> UploadFile(string destPath, string filePath, Dictionary<string, string> properties);
         Task<string> DownloadFile(string path, string fileName);
-        Task<string> DownloadFile(string filePath);
+        Task<string> DownloadFileWithOptionalDownloadPath(string filePath, string downloadPath = null);
+        Task CopyFolder(string sourcePath, string destPath);
         Task<bool> Delete(string path, bool isDirectory);
     }
 }

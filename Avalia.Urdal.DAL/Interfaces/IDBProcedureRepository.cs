@@ -19,6 +19,7 @@ namespace Avalia.Urdal.DAL.Interfaces
         Task<IEnumerable<OrderPaginationModel>> PaginateOrders(DynamicParameters parameters);
         Task<OrderDetailViewModel> GetOrderDetailView(DynamicParameters parameters);
         Task<IEnumerable<EquipmentDetailViewModel>> GeEquipmentDetailView(DynamicParameters parameters);
+        Task<IEnumerable<OfferPaginationModel>> PaginateOffers(DynamicParameters parameters);
         Task<int> GetProjectsPaginationCount(DynamicParameters parameters);
         Task<IEnumerable<ProjectPaginationModel>> PaginateProjects(DynamicParameters parameters);
         Task<int> GetOrdersPaginationCountForPwa(DynamicParameters parameters);
@@ -30,10 +31,13 @@ namespace Avalia.Urdal.DAL.Interfaces
         Task<IEnumerable<HoursInDetail>> GetHoursWithFiltersForReport(DynamicParameters parameters);
         Task<decimal> GetTotalHoursBetweenDates(DynamicParameters parameters);
         Task<IEnumerable<UniMicroReportViewModel>> GetExternalReportViewModels();
-        List<CustomerPaginationModel> PaginateCustomers(DynamicParameters parameters);
-        List<ContactPaginationModel> PaginateContacts(DynamicParameters parameters);
+        Task<IEnumerable<CustomerPaginationModel>> PaginateCustomers(DynamicParameters parameters);
+        Task<IEnumerable<ExpertisePaginationModel>> PaginateExpertise(DynamicParameters parameters);
+        Task<IEnumerable<DeviationMeasurePaginationModel>> PaginateDeviationMeasure(DynamicParameters parameters);
+        Task<IEnumerable<ChemicalListPaginationModel>> PaginateChemicalList(DynamicParameters parameters);
+        Task<IEnumerable<ContactPaginationModel>> PaginateContacts(DynamicParameters parameters);
         Task<IEnumerable<EquipmentPaginationModel>> PaginateEquipments(DynamicParameters parameters);
-        Task<IEnumerable<EquipmentPaginationModel>> PaginateCustomerEquipments(DynamicParameters parameters);
+        // Task<IEnumerable<EquipmentPaginationModel>> PaginateCustomerEquipments(DynamicParameters parameters);
         Task<IEnumerable<InternalEquipmentPaginationModel>> PaginateInternalEquipments(DynamicParameters parameters);
 
         Task<IEnumerable<EquipmentPaginationModel>> PaginateOrderEquipments(DynamicParameters parameters);

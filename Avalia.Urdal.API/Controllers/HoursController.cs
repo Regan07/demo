@@ -493,7 +493,7 @@ namespace Avalia.Urdal.API.Controllers
             //sync to order overview
             if (newObj.State == Constants.HOUR_STATE_APPROVED)
             {
-                orderOverviewServices.AdddOrUpdateFromHour(new List<Hour>() { newObj });
+                await orderOverviewServices.AdddOrUpdateFromHour(new List<Hour>() { newObj });
             }
 
             return newObj;
@@ -543,7 +543,7 @@ namespace Avalia.Urdal.API.Controllers
                 //sync to order overview
                 if (newObj.State == Constants.HOUR_STATE_APPROVED)
                 {
-                    orderOverviewServices.AdddOrUpdateFromHour(new List<Hour>() { newObj });
+                    await orderOverviewServices.AdddOrUpdateFromHour(new List<Hour>() { newObj });
                 }
                 return newObj;
             }

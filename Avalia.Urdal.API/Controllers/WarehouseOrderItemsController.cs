@@ -60,348 +60,21 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet]
         [Route("get_by_order/{id}")]
         public async Task<ActionResult<List<WarehouseOrderItemsModelForWeb>>> GetByOrder(
-            [FromServices]IDBRepository<Product> productsRepo,
-            [FromServices]IDBRepository<ProductSupplier> productSuppliersRepo,
-            [FromServices]IDBRepository<WarehousePurchaseOrder> purchaseOrdersRepo,
-            [FromServices]IDBRepository<CurrencyList> currencyListRepository,
-            [FromServices]IDBRepository<WarehouseLocation> warehouseLocationRepository,
-            [FromServices]IDBRepository<UnitMatrix> unitMatrixRepository,
-            [FromServices]IMapper mapper,
+            [FromServices] IWarehouseServices warehouseServices,
             int id)//Order Id
         {
-            List<WarehouseOrderItemsModelForWeb> orderItemsModels = new List<WarehouseOrderItemsModelForWeb>();
-            var orderItems = await _commonManipulations.GetMultiple(x => x.OrderId == id);
-            var orderObj = await _orderManipulations.GetById(id);
-            var allCurrencies = await currencyListRepository.GetAll();
-            var allUnits = await unitMatrixRepository.GetAll();
-            List<int> orderItemIds = new List<int>();
-            List<int> productIds = new List<int>();
-            if (orderObj != null && orderItems != null && orderItems.Count() > 0)
-            {
-                orderItemIds = orderItems.Select(x => x.Id).ToList();
-                productIds = orderItems.Select(x => x.ProductId).ToList();
-            }
-            var allReceivedOrderItemsEnumList = await _receivedOrderManipulations.GetAll();
-            var allReceivedOrderItems = allReceivedOrderItemsEnumList.ToList();
-            var receivedItems = await _receivedOrderManipulations.GetMultiple(x => orderItemIds.Contains(x.OrderItemId));
-            var purchasedItems = await purchaseOrdersRepo.GetMultiple(x => orderItemIds.Contains(x.OrderItemId));
-            var allAdjustedItems = await _adjustOrderManipulations.GetAll();
-            var pickedItems = allAdjustedItems.Where(x => orderItemIds.Contains(x.OrderItemId));
-            var allStocks = await _stockManipulations.GetMultiple(x => productIds.Contains(x.ProductId));
-            var allProducts = await productsRepo.GetMultiple(x => productIds.Contains(x.Id));
-            var allProductSuppliers = await productSuppliersRepo.GetMultiple(x => x.ProductId != null && productIds.Contains(x.ProductId ?? 0));
-            var allLocations = await warehouseLocationRepository.GetAll();
-            foreach (var item in orderItems)
-            {
-                WarehouseOrderItemsModelForWeb orderItemsModel = new WarehouseOrderItemsModelForWeb();
-                orderItemsModel.Comments = item.Comments;
-                orderItemsModel.Id = item.Id;
-                orderItemsModel.OrderId = item.OrderId;
-                orderItemsModel.ProductId = item.ProductId;
-                orderItemsModel.MinQty = item.MinQty;
-                orderItemsModel.UnitQty = item.UnitQty;
-                orderItemsModel.UnitId = item.UnitId;
-                orderItemsModel.Qty = item.Qty;
-                orderItemsModel.CustmerOrderMaterialId = item.CustmerOrderMaterialId;
-                orderItemsModel.CustomerOrderId = item.CustomerOrderId;
-                orderItemsModel.CostPriceNOK = item.CostPriceNOK;
-                orderItemsModel.CostPrice = item.CostPrice;
-
-                var productSupplier = allProductSuppliers.FirstOrDefault(x => x.ProductId == item.ProductId && x.SupplierId == orderObj.SupplierId);
-
-                if(productSupplier != null)
-                {
-                    orderItemsModel.DiscountedPrice = productSupplier.Discounted ?? 0;
-                    var unitObj = allUnits.FirstOrDefault(x => x.Id == productSupplier.UnitId);
-                    if(unitObj != null && unitObj.Qty != null && unitObj.Qty != 0)
-                    {
-                        float unitQty = unitObj.Qty ?? 0;
-                        orderItemsModel.DiscountedPrice = (float)Math.Round(orderItemsModel.DiscountedPrice / unitQty, 2);
-                    }
-                }
-                else
-                {
-                    orderItemsModel.DiscountedPrice = item.CostPrice ?? 0;
-                }
-
-                var totalOrdered = (orderItemsModel.Qty * orderItemsModel.UnitQty) ?? 0;
-                orderItemsModel.TotalPrice = (float)Math.Round(totalOrdered * orderItemsModel.DiscountedPrice, 2);
-
-                if (productSupplier != null &&  productSupplier.CurrencyId > 0)
-                {
-                    var getCurrencyName = allCurrencies.FirstOrDefault(x => x.Id == productSupplier.CurrencyId);
-                    orderItemsModel.SupplierCurrency = getCurrencyName != null ? getCurrencyName.Name : string.Empty;
-                }
-                var getMaterialIds = new List<int>();
-                if (item.CustmerOrderMaterialId != null)
-                {
-                    getMaterialIds = JsonConvert.DeserializeObject<List<int>>(item.CustmerOrderMaterialId);
-                }
-                List<WarehouseReceivedOrder> receivedOrders = new List<WarehouseReceivedOrder>();
-                if (getMaterialIds.Count > 0)
-                {
-                    var convertItems = JsonConvert.SerializeObject(purchasedItems);
-                    var purchasedOrderItems = JsonConvert.DeserializeObject<List<WarehouseReceivedOrder>>(convertItems);
-                    receivedOrders = purchasedOrderItems.Where(x => x.OrderItemId == item.Id).OrderBy(x => x.ReceivedOn).ToList();
-                } 
-                else
-                {
-                    receivedOrders = receivedItems.Where(x => x.OrderItemId == item.Id).OrderBy(x => x.ReceivedOn).ToList();
-                }
-
-                //prepare received orders
-                orderItemsModel.ReceivedOrders = new List<WarehouseReceivedOrderViewModel>();
-                foreach (var receivedOrder in receivedOrders)
-                {
-                    var viewModel = mapper.Map<WarehouseReceivedOrderViewModel>(receivedOrder);
-                    viewModel.ReceivedQty = (float)((float)viewModel.ReceivedQty > 0 ? (float)viewModel.ReceivedQty / (viewModel.UnitQty != null ? viewModel.UnitQty : 1) : 0);
-                    var locationObj = allLocations.FirstOrDefault(x => x.Id == viewModel.LocationId);
-                    if (locationObj != null)
-                    {
-                        viewModel.LocationName = locationObj.Name;
-                    }
-
-                    var stockObjs = allStocks.Where(x => x.ProductId == item.ProductId && x.WarehouseId == orderObj.WarehouseId
-                    && x.LocationId == viewModel.LocationId);
-                    if (stockObjs != null)
-                    {
-                        viewModel.AvailableStockQty = stockObjs.Sum(x => x.OnStock);
-                    }
-                    orderItemsModel.ReceivedOrders.Add(viewModel);
-                }
-
-                var pickedOrders = pickedItems.Where(x => x.OrderItemId == item.Id).OrderBy(x => x.AdjustedOn).ToList();
-                orderItemsModel.PickedOrders = new List<WarehouseAdjustOrderViewModel>();
-                foreach (var pickedOrder in pickedOrders)
-                {
-                    var viewModel = mapper.Map<WarehouseAdjustOrderViewModel>(pickedOrder);
-                    var locationObj = allLocations.FirstOrDefault(x => x.Id == viewModel.LocationId);
-                    if (locationObj != null)
-                    {
-                        viewModel.LocationName = locationObj.Name;
-                    }
-
-                    var stockObjs = allStocks.Where(x => x.ProductId == item.ProductId && x.WarehouseId == orderObj.WarehouseId
-                    && x.LocationId == viewModel.LocationId);
-                    if (stockObjs != null)
-                    {
-                        viewModel.AvailableStockQty = stockObjs.Sum(x => x.OnStock);
-                    }
-                    orderItemsModel.PickedOrders.Add(viewModel);
-                }
-                orderItemsModel.ReceivedQty = item.ReceivedQty;
-                var adjustOrder = allAdjustedItems.FirstOrDefault(x => x.OrderItemId == item.Id);
-                if (adjustOrder != null)
-                {
-                    var viewModel = mapper.Map<WarehouseAdjustOrderViewModel>(adjustOrder);
-                    var locationObj = allLocations.FirstOrDefault(x => x.Id == viewModel.LocationId);
-                    if (locationObj != null)
-                    {
-                        viewModel.LocationName = locationObj.Name;
-                    }
-
-                    var stockObjs = allStocks.Where(x => x.ProductId == item.ProductId && x.WarehouseId == orderObj.WarehouseId
-                    && x.LocationId == viewModel.LocationId);
-                    if (stockObjs != null)
-                    {
-                        viewModel.AvailableStockQty = stockObjs.Sum(x => x.OnStock);
-                    }
-
-                   
-                    var stockPerBatch = calculateOnStockPerBatchNumber(allReceivedOrderItems, viewModel.BatchNumber, 
-                                                item.ProductId, orderObj.WarehouseId, viewModel.LocationId);
-                    if (stockPerBatch != null)
-                    {
-                        viewModel.StockQtyPerBatchNumber = stockPerBatch ?? 0;
-                    }
-
-                    orderItemsModel.AdjustOrder = viewModel;
-                } 
-                else
-                {
-                    orderItemsModel.AdjustOrder = new WarehouseAdjustOrderViewModel();
-                }
-
-                var product = allProducts.FirstOrDefault(x => x.Id == item.ProductId);
-                if (product != null)
-                {
-                    orderItemsModel.ProductNumber = product.Number;
-                    orderItemsModel.ProductName = product.Name;
-                    orderItemsModel.Available = product.Available;
-                    orderItemsModel.MinStock = product.MinStock;
-                    orderItemsModel.IsBatch = product.BatchRequired;
-                    orderItemsModel.Barcode = product.Barcode;
-                    orderItemsModel.SalesPrice = product.SalesPrice;
-                }
-
-                var productObj = allStocks.FirstOrDefault(x => x.ProductId == item.ProductId && x.WarehouseId == orderObj.WarehouseId);
-                if (productObj != null)
-                {
-                    orderItemsModel.OnStock = productObj.OnStock;
-                    // orderItemsModel.LocationId = productObj.LocationId;
-                }
-                else
-                {
-                    orderItemsModel.OnStock = null;
-                    // orderItemsModel.LocationId = null;
-                }
-                orderItemsModel.RestQty = item.RestQty;
-
-                orderItemsModels.Add(orderItemsModel);
-            }
-            return orderItemsModels;
+            return await warehouseServices.GetWarehouseOrderItemsByOrderId(id);
         }
 
-
-        private float? calculateOnStockPerBatchNumber(List<WarehouseReceivedOrder> allReceivedOrderItems,
-            string batchNumber,
-            int product_id, int warehouse_id, int location_id)
-        {
-            float? onStock = 0;
-            var getBatchNumbers = allReceivedOrderItems.Where(x => !string.IsNullOrEmpty(x.BatchNumber) && x.ProductId == product_id
-            && x.BatchNumber == batchNumber
-            && x.WarehouseId == warehouse_id && x.LocationId == location_id);
-
-            var receivedQties = getBatchNumbers.Sum(x => x.ReceivedQty);
-            var adjustedQties = getBatchNumbers.Sum(x => x.AdjustedQty ?? 0);
-            onStock = receivedQties + adjustedQties;
-
-            return onStock;
-        }
+        
 
         [HttpGet]
         [Route("get_by_order_for_report/{id}")]
         public async Task<ActionResult<List<WarehouseOrderItemViewModel>>> GetByOrderForReport(
-            [FromServices]IDBRepository<Product> productsRepo,
-            [FromServices]IDBRepository<ProductUnit> productUnitsRepo,
-            [FromServices]IDBRepository<UnitMatrix> unitMatrixRepo,
-            [FromServices]IDBRepository<ProductSupplier> productSuppliersRepo,
-            [FromServices] IDBRepository<WarehouseLocation> locationsRepo,
-            [FromServices]IDBRepository<CurrencyList> currencyListRepo,
-            [FromServices]IDBRepository<Customer> customersRepository,
+            [FromServices] IWarehouseServices warehouseServices,
             int id)//Order Id
         {
-            List<WarehouseOrderItemViewModel> orderItemsModels = new List<WarehouseOrderItemViewModel>();
-            var orderItems = await _commonManipulations.GetMultiple(x => x.OrderId == id);
-            var orderObj = await _orderManipulations.GetById(id);
-            List<int> orderItemIds = new List<int>();
-            if (orderObj != null && orderItems != null && orderItems.Count() > 0)
-            {
-                orderItemIds = orderItems.Select(x => x.Id).ToList();
-            }
-            var allStocks = await _stockManipulations.GetAll();
-            var allProducts = await productsRepo.GetAll();
-            var allUnits = await productUnitsRepo.GetAll();
-            var allUnitMatrices = await unitMatrixRepo.GetAll();
-            var allCurrencies = await currencyListRepo.GetAll();
-            var allProductSuppliers = await productSuppliersRepo.GetAll();
-            var receivedItems = await _receivedOrderManipulations.GetMultiple(x => orderItemIds.Contains(x.OrderItemId));
-            var allLocations = await locationsRepo.GetAll();
-            foreach (var item in orderItems)
-            {
-                WarehouseOrderItemViewModel orderItemsModel = new WarehouseOrderItemViewModel();
-                orderItemsModel.Comments = item.Comments;
-                orderItemsModel.Id = item.Id;
-                orderItemsModel.OrderId = item.OrderId;
-                orderItemsModel.ProductId = item.ProductId;
-                orderItemsModel.Qty = item.Qty;
-                orderItemsModel.ReceivedQty = item.ReceivedQty;
-                
-
-                var product = allProducts.FirstOrDefault(x => x.Id == item.ProductId);
-                if (product != null)
-                {
-                    orderItemsModel.ProductNumber = product.Number;
-                    orderItemsModel.ProductName = product.Name;
-                    orderItemsModel.Barcode = product.Barcode;
-                    var unitMatrixObj = allUnitMatrices.FirstOrDefault(x => x.Id == item.UnitId);
-                    if (unitMatrixObj != null && unitMatrixObj.UnitId != null)
-                    {
-                        var unitObj = allUnits.FirstOrDefault(x => x.Id == unitMatrixObj.UnitId);
-                        if (unitObj != null)
-                        {
-                            orderItemsModel.UnitName = unitObj.Name;
-                        }
-                    }
-
-                    var productSupplier = allProductSuppliers.FirstOrDefault(x => x.ProductId == product.Id && x.SupplierId == orderObj.SupplierId);
-                    if (productSupplier == null)
-                    {
-                        productSupplier = allProductSuppliers.FirstOrDefault(x => x.ProductId == product.Id);
-                    }
-                    if (productSupplier != null)
-                    {
-                        orderItemsModel.SupplierNumber = productSupplier.ArticleNumber;
-
-                        orderItemsModel.DiscountedPrice = productSupplier.Discounted ?? 0;
-                        var currency = allCurrencies.FirstOrDefault(x => x.Id == productSupplier.CurrencyId);
-                        if (currency != null)
-                        {
-                            orderItemsModel.Currency = currency.Name;
-                        }
-
-                        var totalOrdered = (item.Qty * item.UnitQty) ?? 0;
-                        orderItemsModel.TotalPrice = (float)Math.Round(totalOrdered * orderItemsModel.DiscountedPrice, 2);
-                    }
-                }
-
-                var productObj = allStocks.FirstOrDefault(x => x.ProductId == item.ProductId && x.WarehouseId == orderObj.WarehouseId);
-                if (productObj != null)
-                {
-                    orderItemsModel.OnStock = productObj.OnStock;
-                    // orderItemsModel.LocationId = productObj.LocationId;
-                }
-                else
-                {
-                    orderItemsModel.OnStock = null;
-                    // orderItemsModel.LocationId = null;
-                }
-
-                orderItemsModel.LocationsView = new List<LocationViewModel>();
-
-                List<LocationViewModel> locationsView = new List<LocationViewModel>();
-                var stockObj = allStocks.Where(x => x.ProductId == item.ProductId && x.WarehouseId == orderObj.WarehouseId).GroupBy(x => x.LocationId).ToList();
-                if (stockObj != null && stockObj.Count > 0)
-                {
-                    foreach (var stock in stockObj)
-                    {
-                        var stockLocationObj = stock.FirstOrDefault();
-                        LocationViewModel location = new LocationViewModel();
-                        location.StockQty = stock.Sum(x => x.OnStock);
-                        var locationObj = allLocations.FirstOrDefault(x => x.Id == stockLocationObj.LocationId);
-                        if (locationObj != null)
-                        {
-                            location.Name = locationObj.Name;
-                        }
-                        locationsView.Add(location);
-                    }
-                }
-                orderItemsModel.LocationsView = locationsView;
-
-                orderItemsModel.ReceivedLocations = new List<WarehouseItemsReceivedAt>();
-
-                List<WarehouseReceivedOrder> receivedOrders = new List<WarehouseReceivedOrder>();
-                receivedOrders = receivedItems.Where(x => x.OrderItemId == item.Id).OrderBy(x => x.ReceivedOn).ToList();
-                foreach (var receivedOrder in receivedOrders)
-                {
-
-                    var viewModel = new WarehouseItemsReceivedAt();
-                    viewModel.ReceivedQty = receivedOrder.ReceivedQty;
-                    viewModel.UnitQty = receivedOrder.UnitQty;
-                    viewModel.LocationId = receivedOrder.LocationId;
-
-                    viewModel.ReceivedQty = (float)((float)viewModel.ReceivedQty > 0 ? (float)viewModel.ReceivedQty / (viewModel.UnitQty != null ? viewModel.UnitQty : 1) : 0);
-                    var locationObj = allLocations.FirstOrDefault(x => x.Id == viewModel.LocationId);
-                    if (locationObj != null)
-                    {
-                        viewModel.LocationName = locationObj.Name;
-                    }
-                    orderItemsModel.ReceivedLocations.Add(viewModel);
-                }
-
-                orderItemsModels.Add(orderItemsModel);
-            }
-            return orderItemsModels;
+            return await warehouseServices.GetWarehouseOrderItemsForReportByOrderId(id);
         }
 
         [HttpGet]
@@ -438,6 +111,12 @@ namespace Avalia.Urdal.API.Controllers
                 orderItemsModel.ReceivedOrders = receivedItems.Where(x => x.OrderItemId == item.Id).OrderBy(x => x.ReceivedOn).ToList();
                 orderItemsModel.PickedOrders = pickedItems.Where(x => x.OrderItemId == item.Id).OrderBy(x => x.AdjustedOn).ToList();
                 orderItemsModel.ReceivedQty = item.ReceivedQty;
+                orderItemsModel.ProductNumber = item.ProductNumber;
+                orderItemsModel.ProductText = item.ProductText;
+                orderItemsModel.CostPriceNOK = item.CostPriceNOK;
+                orderItemsModel.CostPrice = item.CostPrice;
+                orderItemsModel.Discount = item.Discount;
+                orderItemsModel.Discounted = item.Discounted;
                 var adjustOrder = await _adjustOrderManipulations.GetSingle(x => x.OrderItemId == item.Id);
                 if (adjustOrder != null)
                 {
@@ -455,6 +134,7 @@ namespace Avalia.Urdal.API.Controllers
                     orderItemsModel.ProductName = product.Name;
                     orderItemsModel.Available = product.Available;
                     orderItemsModel.MinStock = product.MinStock;
+                    orderItemsModel.SalesPrice = product.SalesPrice;
                     var unitValue = units.Where(x => x.Id == item.UnitId).FirstOrDefault();
                     if (unitValue != null)
                     {
@@ -698,6 +378,27 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
+        [Route("quick_change_location")]
+        public async Task<ActionResult<bool>> QuickChangeLocation(QuickLocationChange quickLocation,
+            [FromServices] IWarehouseServices warehouseServices,
+            [FromServices] IAuthServices authServices)
+        {
+            WarehouseOrder order = new WarehouseOrder();
+            order.Number = await warehouseServices.GetOrderNumber();
+            order.Type = Constants.ORDER_TYPE_TRANSFER;
+            order.OrderDate = DateTime.Now;
+            order.UpdatedBy = authServices.GetUserId();
+            order.UpdatedOn = DateTime.Now;
+            order.Priority = Constants.ORDER_PRIORITY_LOW;
+            order.Status = Constants.ORDER_STATE_RECEIVED;
+            order.WarehouseId = quickLocation.WarehouseId;
+            order.DestinationWarehouseId = quickLocation.WarehouseId;
+            order = await _orderManipulations.Add(order);
+            await _stockServices.QuickChangeLocationOnStock(order, quickLocation);
+            return true;
+        }
+
+        [HttpPost]
         [Route("complete_adjustment_order/{id}")]
         public async Task<ActionResult<bool>> CompleteAdjustmentOrder(int id)
         {
@@ -763,7 +464,7 @@ namespace Avalia.Urdal.API.Controllers
             if (type == 2)
             {
                 // create order for not enough stock products
-                orderMaterials = orderMaterials.Where(x => getProductsNotOnStock(x, products.Where(y => y.Id == x.Product_Id).FirstOrDefault())).ToList();
+                orderMaterials = orderMaterials.Where(x => getProductsNotOnStock(products.FirstOrDefault(y => y.Id == x.Product_Id))).ToList();
             }
             var supplierProducts = orderMaterials.GroupBy(x => x.SupplierId).ToList();
             foreach (var supplier in supplierProducts)
@@ -837,10 +538,10 @@ namespace Avalia.Urdal.API.Controllers
             return getItemObj;
         }
 
-        private bool getProductsNotOnStock(OrderOverview material, Product product)
+        private bool getProductsNotOnStock(Product product)
         {
-            if (material.Qty != null && (float)material.Qty > (product.Available ?? 0)) return true;
-            else return false;
+            if (product.StockItem != null && (bool)product.StockItem) return false;
+            else return true;
         }
 
         [HttpDelete("{id}")]

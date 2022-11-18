@@ -15,5 +15,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<bool> SaveCCSheet(CCSheetSaveModel model, string status, bool increaseEditCount);
         Task<CCSheetItem> AddNew(CCSheetItem item);
         Task<List<CCSheetListModel>> GetAvailableSheetForPWA();
+        Task<bool> CheckIfWeHaveAnOpenCCSheet(int productId, int warehouseId);
     }
 }

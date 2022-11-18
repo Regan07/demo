@@ -107,6 +107,7 @@ namespace Avalia.Urdal.API.Controllers
                 checklist.Updated_By = item.Updated_By ?? 0;
                 checklist.IncludeFillAndDrain = item.IncludeFillAndDrain;
                 checklist.NameEdited = item.NameEdited;
+                checklist.HasOpenDeviation = item.HasOpenDeviation;
                 var userobj = users.FirstOrDefault(x => x.Id == item.Updated_By);
                 if (userobj != null)
                 {
@@ -139,6 +140,7 @@ namespace Avalia.Urdal.API.Controllers
                 checklist.Name = item.Name;
                 checklist.Equipment_Id = item.Equipment_Id;
                 checklist.IncludeFillAndDrain = item.IncludeFillAndDrain;
+                checklist.HasOpenDeviation = item.HasOpenDeviation;
 
                 var equipmentObj = equipments.FirstOrDefault(x => x.Id == item.Equipment_Id);
                 if (equipmentObj != null)
@@ -267,6 +269,7 @@ namespace Avalia.Urdal.API.Controllers
             foreach (var item in orderChecklists)
             {
                 OrderEquipmentChecklist checklist = new OrderEquipmentChecklist();
+                checklist.ChecklistModule = (int)ModuleIdConstants.ORDER;
                 checklist.Checklist_Id = item.Checklist_Id;
                 checklist.Form_Id = item.Form_Id;
                 checklist.Status = item.Status ?? 0;
@@ -275,13 +278,22 @@ namespace Avalia.Urdal.API.Controllers
                 checklist.Order_Id = item.Order_Id;
                 checklist.Updated_On = item.Updated_On;
                 checklist.Updated_By = item.Updated_By ?? 0;
+                checklist.Created_On = item.Created_On;
+                checklist.Created_By = item.Created_By ?? 0;
                 checklist.IncludeFillAndDrain = item.IncludeFillAndDrain;
                 checklist.NameEdited = item.NameEdited;
+                checklist.HasOpenDeviation = item.HasOpenDeviation;
                 var userobj = users.FirstOrDefault(x => x.Id == item.Updated_By);
                 if(userobj != null)
                 {
                     checklist.Updated_By_Name = userobj.Name;
                     checklist.Updated_By_Initial = userobj.Initial;
+                }
+                var createdByUserobj = users.FirstOrDefault(x => x.Id == item.Created_By);
+                if (createdByUserobj != null)
+                {
+                    checklist.Created_By_Name = createdByUserobj.Name;
+                    checklist.Created_By_Initial = createdByUserobj.Initial;
                 }
                 /* Set template obj */
                 var checklistTemplate = checklistTemplates.FirstOrDefault(x => x.Id == item.Checklist_Template_Id);
@@ -308,6 +320,7 @@ namespace Avalia.Urdal.API.Controllers
                     foreach (var item in currentEquipmentChecklists)
                     {
                         OrderEquipmentChecklist checklist = new OrderEquipmentChecklist();
+                        checklist.ChecklistModule = (int)ModuleIdConstants.EQUIPMENT;
                         checklist.Checklist_Id = item.Checklist_Id;
                         checklist.Form_Id = item.Form_Id;
                         checklist.Status = item.Status ?? 0;
@@ -333,12 +346,20 @@ namespace Avalia.Urdal.API.Controllers
 
                         checklist.Updated_On = item.Updated_On;
                         checklist.Updated_By = item.Updated_By ?? 0;
-                       // checklist.Order_Id = item.Order_Id ?? 0;
+                        checklist.Created_On = item.Created_On;
+                        checklist.Created_By = item.Created_By ?? 0;
+                        // checklist.Order_Id = item.Order_Id ?? 0;
                         var userobj = users.FirstOrDefault(x => x.Id == item.Updated_By);
                         if (userobj != null)
                         {
                             checklist.Updated_By_Name = userobj.Name;
                             checklist.Updated_By_Initial = userobj.Initial;
+                        }
+                        var createdByUserobj = users.FirstOrDefault(x => x.Id == item.Created_By);
+                        if (createdByUserobj != null)
+                        {
+                            checklist.Created_By_Name = createdByUserobj.Name;
+                            checklist.Created_By_Initial = createdByUserobj.Initial;
                         }
                         var drainAndFill = await drainFillRepository.GetSingle(x => x.ChecklistId == checklist.Id);
                         if(drainAndFill != null)
@@ -417,6 +438,8 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IAuthServices authServices,
             OrderChecklist obj)
         {
+            obj.Created_On = DateTime.Now;
+            obj.Created_By = authServices.GetUserId();
             obj.Updated_On = DateTime.Now;
             obj.Updated_By = authServices.GetUserId();
             var newObj = await _dBRepository.Add(obj);
@@ -430,7 +453,6 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<Order> orderRepository,
             [FromServices] IDBRepository<User> userRepository,
             [FromServices] IModuleFolderServices sharePointFolderServices,
-            //[FromServices] ISharePointGraphServices sharePointServices,
             [FromServices] IDocumentManagementServices documentManagementServices,
             [FromServices] IChecklistApiServices checklistApiServices,
             int id, ChecklistSaveModel<OrderChecklist> checklistSaveModel)
@@ -440,10 +462,11 @@ namespace Avalia.Urdal.API.Controllers
             {
 
                 var checklistObj = checklistSaveModel.Checklist;
-                if (checklistObj != null && checklistObj.Status != null)
+                if (checklistObj != null)
                 {
-                    obj.Status = checklistObj.Status;
+                    if (checklistObj.Status != null) obj.Status = checklistObj.Status;
                     obj.Name = checklistObj.Name;
+                    obj.HasOpenDeviation = checklistObj.HasOpenDeviation;
                 }
                 obj.Updated_On = DateTime.Now;
                 var userId = authServices.GetUserId();
@@ -465,23 +488,19 @@ namespace Avalia.Urdal.API.Controllers
                             filename = filename + "-" + userObj.Initial ?? string.Empty;
                         }
                         filename = filename + "-" + obj.Name;
-                        //if (!string.IsNullOrEmpty(newObj.SharePoint_Id))
-                        //{
-                        //    string filePath = await sharePointServices.GetFilePath(newObj.SharePoint_Id);
-                        //    if (!string.IsNullOrEmpty(filePath))
-                        //    {
-                        //        filename = System.IO.Path.GetFileNameWithoutExtension(filePath);
-                        //    } else
-                        //    {
-                        //        // Following condition added because that the file deleted from sharepoint, so that existing sharepoint id is invalid
-                        //        newObj.SharePoint_Id = null;
-                        //    }
-                        //}
+                        
                         filename = CommonHelper.getSafeNameForSharepoint(filename);
                         filename = filename + ".pdf";
                         string pdfFile = System.IO.Path.Combine(CommonHelper.GetTempFolderPath(), filename);
 
-                        pdfFile = await checklistApiServices.DownloadFile(checklistSaveModel.ReportFileName, pdfFile);
+                        if (await checklistApiServices.IsChecklistCreatedOnDigitool(newObj.Checklist_Template_Id ?? 0))
+                        {
+                            pdfFile = System.IO.Path.Combine(CommonHelper.GetTempFolderPath(), checklistSaveModel.ReportFileName);
+                        }
+                        else
+                        {
+                            pdfFile = await checklistApiServices.DownloadFile(checklistSaveModel.ReportFileName, pdfFile);
+                        }
 
                         if (System.IO.File.Exists(pdfFile))
                         {

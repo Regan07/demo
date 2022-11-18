@@ -14,6 +14,7 @@ namespace Avalia.Urdal.API.Models
         public DateTime End { get; set; }
         public List<int> Employees { get; set; }
         public bool Show_UnAssigned { get; set; }
+        public string DistrictSearch { get; set; }
     }
 
     public class ResourcePlanningViewModel : ResourcePlanning
@@ -22,8 +23,6 @@ namespace Avalia.Urdal.API.Models
         public string OrderNumber { get; set; }
         public string OrderName { get; set; }
         public string OrderType { get; set; }
-        //public string PostCode { get; set; }
-        //public string City { get; set; }
         public string Address { get; set; }
         public string EmployeeColor { get; set; }
         public bool CanChangeDate { get; set; }

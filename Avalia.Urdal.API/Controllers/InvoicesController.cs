@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
@@ -174,9 +174,9 @@ namespace Avalia.Urdal.API.Controllers
             if (obj.Type == Constants.INVOICE_TYPE_INVOICE && obj.Status == Constants.INVOICE_STATUS_COMPLETED)
             {
                 var orderObj = await _ordersRepository.GetById(obj.Order_Id);
-                if (orderObj != null && orderObj.Status == Constants.CUSTOMER_ORDER_STATE_CONTROLLED)
+                if (orderObj != null && orderObj.Status == Constants.CUSTOMER_ORDER_STATUS_CONTROLLED)
                 {
-                    orderObj.Status = Constants.CUSTOMER_ORDER_STATE_INVOICED;
+                    orderObj.Status = Constants.CUSTOMER_ORDER_STATUS_INVOICED;
                     await _ordersRepository.Update(orderObj);
                 }
             }
@@ -185,9 +185,9 @@ namespace Avalia.Urdal.API.Controllers
             if (obj.Type == Constants.INVOICE_TYPE_CREDITNOTE && obj.Status == Constants.INVOICE_STATUS_COMPLETED)
             {
                 var orderObj = await _ordersRepository.GetById(obj.Order_Id);
-                if (orderObj != null && orderObj.Status == Constants.CUSTOMER_ORDER_STATE_INVOICED)
+                if (orderObj != null && orderObj.Status == Constants.CUSTOMER_ORDER_STATUS_INVOICED)
                 {
-                    orderObj.Status = Constants.CUSTOMER_ORDER_STATE_CONTROLLED;
+                    orderObj.Status = Constants.CUSTOMER_ORDER_STATUS_CONTROLLED;
                     await _ordersRepository.Update(orderObj);
                 }
             }
@@ -335,9 +335,9 @@ namespace Avalia.Urdal.API.Controllers
                 if (newObj.Type == Constants.INVOICE_TYPE_INVOICE && newObj.Status == Constants.INVOICE_STATUS_COMPLETED)
                 {
                     var orderObj = await _ordersRepository.GetById(newObj.Order_Id);
-                    if (orderObj != null && orderObj.Status == Constants.CUSTOMER_ORDER_STATE_CONTROLLED)
+                    if (orderObj != null && orderObj.Status == Constants.CUSTOMER_ORDER_STATUS_CONTROLLED)
                     {
-                        orderObj.Status = Constants.CUSTOMER_ORDER_STATE_INVOICED;
+                        orderObj.Status = Constants.CUSTOMER_ORDER_STATUS_INVOICED;
                         await _ordersRepository.Update(orderObj);
                     }
                 }
@@ -346,9 +346,9 @@ namespace Avalia.Urdal.API.Controllers
                 if (newObj.Type == Constants.INVOICE_TYPE_CREDITNOTE && newObj.Status == Constants.INVOICE_STATUS_COMPLETED)
                 {
                     var orderObj = await _ordersRepository.GetById(newObj.Order_Id);
-                    if (orderObj != null && orderObj.Status == Constants.CUSTOMER_ORDER_STATE_INVOICED)
+                    if (orderObj != null && orderObj.Status == Constants.CUSTOMER_ORDER_STATUS_INVOICED)
                     {
-                        orderObj.Status = Constants.CUSTOMER_ORDER_STATE_CONTROLLED;
+                        orderObj.Status = Constants.CUSTOMER_ORDER_STATUS_CONTROLLED;
                         await _ordersRepository.Update(orderObj);
                     }
                 }
@@ -1156,20 +1156,20 @@ namespace Avalia.Urdal.API.Controllers
 
             await releaseOverviewRecords(invoiceId);
             await releaseHours(invoiceId);
-            releaseProducts(invoiceId);
+            await releaseProducts(invoiceId);
 
         }
 
         private async Task takeOutWarehouseQtiesOnInvoicing(int invoiceId)
         {
             var records = await _orderOverviewRepository.GetMultiple(x => x.Invoice_Id == invoiceId && x.Product_Id != null && x.Product_Id != 0);
-            _orderOverviewServices.CalculateTotalStockOfProduct(records.ToList());
+            await _orderOverviewServices.CalculateTotalStockOfProduct(records.ToList());
         }
 
         private async Task putBackWarehouseQtiesOnDeletionOrCreditNoteCreation(int invoiceId)
         {
             var records = await _orderOverviewRepository.GetMultiple(x => x.Invoice_Id == invoiceId && x.Product_Id != null && x.Product_Id != 0);
-            _orderOverviewServices.HandleOrderMaterialDeletionAndAdjustStocks(records.ToList());
+            await _orderOverviewServices.HandleOrderMaterialDeletionAndAdjustStocks(records.ToList());
         }
 
         private async Task releaseOverviewRecords(int invoiceId)
@@ -1209,7 +1209,7 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
-        private async void releaseProducts(int invoiceId)
+        private async Task releaseProducts(int invoiceId)
         {
             var orderProducts = await _orderProductRepository.GetMultiple(x => x.Invoice_Id != null && x.Invoice_Id == invoiceId);
             foreach (var item in orderProducts)

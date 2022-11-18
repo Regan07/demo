@@ -14,6 +14,7 @@ using System.Threading.Tasks;
 using Avalia.Urdal.DAL.Interfaces;
 using Dapper;
 using System.Linq;
+using Avalia.Urdal.DAL.Models;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -103,23 +104,27 @@ namespace Avalia.Urdal.API.Controllers
             return await _equipmentReportServices.GetSerialNumberReportData(filter);
         }
 
+        [HttpPost]
+        [Route("get_status_report")]
+        public async Task<EquipmentStatusReportFinalResult> GetStatusReport(
+            [FromServices] IDBProcedureRepository dBProcedureRepository,
+            EquipmentStatusReportFilter filter)
+        {
+            var result = new EquipmentStatusReportFinalResult();
+            DynamicParameters parameters = new DynamicParameters();
+            parameters.Add("@id", filter.OrderId);
+            result.Order = await dBProcedureRepository.GetOrderDetailView(parameters);
+            result.Items = await _equipmentReportServices.GetStatusReport(filter);
+            return result;
+        }
+
 
         [HttpPost]
         [Route("get_barcode_excel")]
         public async Task<ActionResult<string>> GetBarcodeReport(
-            [FromServices] IDBProcedureRepository dBProcedureRepository,
             MultipleIntIds ids)
         {
-
-            DynamicParameters parameters = new DynamicParameters();
-            parameters.Add("@id", 0);
-            var records = await dBProcedureRepository.GeEquipmentDetailView(parameters);
-            // will later change this logic to proc
-            if (ids != null && ids.ids != null && ids.ids.Count > 0)
-            {
-                records = records.Where(x => ids.ids.Contains(x.Id));
-            }
-            string filePath = await _equipmentReportServices.GenerateEquipmentWithBarcodeExcel(records);
+            string filePath = await _equipmentReportServices.GenerateEquipmentWithBarcodeExcel();
             return Path.GetFileName(filePath);
         }
 
@@ -128,6 +133,14 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<string>> GetSerialNumberReportExcel(EquipmentSerialReportFilter filter)
         {
             var filePath = await _equipmentReportServices.CreateSerialNumberReport(filter);
+            return Path.GetFileName(filePath);
+        }
+
+        [HttpPost]
+        [Route("generate_status_report_excel")]
+        public async Task<ActionResult<string>> GetStatusReportExcel(EquipmentStatusReportFilter filter)
+        {
+            var filePath = await _equipmentReportServices.CreateStatusExcelReport(filter);
             return Path.GetFileName(filePath);
         }
 
@@ -172,19 +185,66 @@ namespace Avalia.Urdal.API.Controllers
             return true;
         }
 
-        private string GeneratePdfReport(string content)
+        [HttpPost]
+        [Route("share_status_report")]
+        public async Task<ActionResult<bool>> ShareStatusReport(
+            [FromServices] ISmtpMailboxServices smtpMailboxServices,
+            EquipmentStatusReportShareModel shareReportModel)
+        {
+            List<AttachmentModel> attachments = new List<AttachmentModel>();
+            if (shareReportModel.FileSendType == 1)//pdf only
+            {
+                string pdfFile = GeneratePdfReport(shareReportModel.Content, true);
+                AttachmentModel attachment = new AttachmentModel();
+                attachment.OriginalFileName = Path.GetFileName(pdfFile);
+                attachment.PhysicalPath = pdfFile;
+                attachments.Add(attachment);
+            }
+            else if (shareReportModel.FileSendType == 2)//only xlsx
+            {
+                string xlsxFile = await _equipmentReportServices.CreateStatusExcelReport(shareReportModel);
+                AttachmentModel attachment = new AttachmentModel();
+                attachment.OriginalFileName = Path.GetFileName(xlsxFile);
+                attachment.PhysicalPath = xlsxFile;
+                attachments.Add(attachment);
+            }
+            else if (shareReportModel.FileSendType == 3)//both
+            {
+                string pdfFile = GeneratePdfReport(shareReportModel.Content);
+                AttachmentModel attachment = new AttachmentModel();
+                attachment.OriginalFileName = Path.GetFileName(pdfFile);
+                attachment.PhysicalPath = pdfFile;
+                attachments.Add(attachment);
+                string xlsxFile = await _equipmentReportServices.CreateStatusExcelReport(shareReportModel);
+                AttachmentModel attachment2 = new AttachmentModel();
+                attachment2.OriginalFileName = Path.GetFileName(xlsxFile);
+                attachment2.PhysicalPath = xlsxFile;
+                attachments.Add(attachment2);
+            }
+            var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
+            MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, $"{_configuration["SystemName"]} Timerrapport", string.Empty, attachments);
+            return true;
+        }
+
+        private string GeneratePdfReport(string content, bool isLandscape = false)
         {
             string tempDir = CommonHelper.GetTempFolderPath();
             string filePath = tempDir + "Rapport_Anlegg_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm") + ".pdf";
 
             string htmlContent = CommonHelper.Base64Decode(content);
-            PdfConvert.Convert(new PdfConversionSettings
+            var pdfSettings = new PdfConversionSettings
             {
                 Title = $"{_configuration["SystemName"]} Rapport",
                 Content = htmlContent,
                 OutputPath = filePath,
                 PdfToolPath = _configuration["WkHtmlExePath"]
-            });
+            };
+            if (isLandscape)
+            {
+                pdfSettings.Orientation = Shark.PdfConvert.PdfPageOrientation.Landscape;
+            }
+            PdfConvert.Convert(pdfSettings);
+
 
             return filePath;
         }

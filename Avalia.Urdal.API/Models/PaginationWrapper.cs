@@ -1,4 +1,5 @@
-﻿using Avalia.Urdal.DTO;
+﻿using Avalia.Urdal.DAL.ViewModels;
+using Avalia.Urdal.DTO;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -49,16 +50,16 @@ namespace Avalia.Urdal.API.Models
         public List<int> Ids { get; set; }
     }
 
-        public class ProductPaginationRequest : PaginationRequest
-        {
-            public int TypeId { get; set; }
-            public int GroupId { get; set; }
-            public int SupplierId { get; set; }
-            public int WhatToShow { get; set; } //0=all, 1= packages , 2 =  products
-            public int MainSupplier { get; set; }
-            public int SubSupplier { get; set; }
-            public int Status { get; set; }
-        }
+    public class ProductPaginationRequest : PaginationRequest
+    {
+        public int TypeId { get; set; }
+        public int GroupId { get; set; }
+        public int SupplierId { get; set; }
+        public int WhatToShow { get; set; } //0=all, 1= packages , 2 =  products
+        public int MainSupplier { get; set; }
+        public int SubSupplier { get; set; }
+        public int Status { get; set; }
+    }
 
     public class EquipmentPaginationRequest : PaginationRequest
     {
@@ -71,8 +72,9 @@ namespace Avalia.Urdal.API.Models
         public int? PlannedFilter { get; set; }//1-unplanned, 2-planned in 3 months
         public int? ZipFrom { get; set; }
         public int? ZipTo { get; set; }
-            public DateTime? Followup_From { get; set; }
-            public DateTime? Followup_To { get; set; }
+        public DateTime? Followup_From { get; set; }
+        public DateTime? Followup_To { get; set; }
+        public string DistrictSearchTerm { get; set; }
     }
     public class ToDoPaginationRequest : PaginationRequest
     {
@@ -90,6 +92,33 @@ namespace Avalia.Urdal.API.Models
         public int Status { get; set; } // -1 - All, 0 - InActive, 1 - Active
     }
 
+
+    public class DeviationMeasurePaginationRequest : PaginationRequest
+    {
+        public DateTime? DeadlineFrom { get; set; }
+        public DateTime? DeadlineTo { get; set; }
+        public int? UserId { get; set; }
+        public int? DeviationId { get; set; }
+    }
+
+    public class ExpertisePaginationRequest : PaginationRequest
+    {
+        public int? UserId { get; set; }
+        public int? TypeId { get; set; }
+        public DateTime? ExpiresFrom { get; set; }
+        public DateTime? ExpiresTo { get; set; }
+    }
+
+    public class ChemicalListPaginationRequest : PaginationRequest
+    {
+        public int supplierid { get; set; }
+        public DateTime? Revision_From { get; set; }
+        public DateTime? Revision_To { get; set; }
+        public List<int> Risk_Ids { get; set; }
+        public List<int> Danger_Ids { get; set; }
+        public List<int> Category_Ids { get; set; }
+    }
+
     public class ProductBatchHistoryPaginationRequest : PaginationRequest
     {
         public int ProductId { get; set; }
@@ -97,7 +126,7 @@ namespace Avalia.Urdal.API.Models
 
     public class WarehouseOrderPaginationResponse
     {
-        public List<WarehouseOrderPaginationModel> Items { get; set; }
+        public IEnumerable<WarehouseOrderPaginationModel> Items { get; set; }
         public int Total { get; set; }
     }
 

@@ -101,12 +101,6 @@ namespace Avalia.Urdal.API.Models
         public static int INVOICE_COMPLETION_TYPE_REMINDER_SENT = 5;
         public static int INVOICE_COMPLETION_TYPE_SAVE_AND_EXPORT_TO_VISMA = 6;
 
-        public const int CUSTOMER_ORDER_STATE_TO_BE_ASSIGNED = 1;
-        public const int CUSTOMER_ORDER_STATE_ONGOING = 2;
-        public const int CUSTOMER_ORDER_STATE_COMPLETED = 3;
-        public const int CUSTOMER_ORDER_STATE_CONTROLLED = 4;
-        public const int CUSTOMER_ORDER_STATE_INVOICED = 5;
-
         public static int CHECKLIST_STATUS_NOT_COMPLETED = 1;
         public static int CHECKLIST_STATUS_COMPLETED = 2;
 
@@ -130,6 +124,7 @@ namespace Avalia.Urdal.API.Models
         public static int CUSTOMER_POSTAL_ADDRESS = 1;
         public static int CUSTOMER_VISITING_ADDRESS = 2;
         public static int CUSTOMER_PROJECT_ADDRESS = 3;
+        public static int CUSTOMER_DISTRICT_ADDRESS = 4;
 
         // customer order status
         public static int CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED = 1;
@@ -137,6 +132,10 @@ namespace Avalia.Urdal.API.Models
         public static int CUSTOMER_ORDER_STATUS_COMPLETED = 3;
         public static int CUSTOMER_ORDER_STATUS_CONTROLLED = 4;
         public static int CUSTOMER_ORDER_STATUS_INVOICED = 5;
+        public static int CUSTOMER_ORDER_STATUS_ON_SERVICE = 6;
+        public static int CUSTOMER_ORDER_STATUS_PAUSED = 7;
+
+        public static List<string> DEFAULT_STATUS_TRANSLATION_KEYS = new List<string>() { "toBeAssigned", "onGoing", "completed", "controlled", "invoiced", "onService", "paused" };
 
         public static string TENANT_LOGOS_PATH = "system_logos";
 
@@ -156,6 +155,10 @@ namespace Avalia.Urdal.API.Models
         public static int INVALID_TOKEN_STATUS_CODE = 410;
 
 
+        public const string ATTACHMENT_SUPPLIER = "SUPPLIER";
+        public const string ATTACHMENT_SALE = "SALE";
+        public const string ATTACHMENT_SHAREPOINT = "_SHAREPOINT";
+
         /*************** Warehouse part ***************/
 
         public static string WAREHOUSE = "warehouse";
@@ -168,30 +171,36 @@ namespace Avalia.Urdal.API.Models
         public static string CCSHEET_STATE_RECOUNT = "recount";
         public static string CCSHEET_STATE_COMPLETED_AND_ADJUSTED = "completed_and_adjusted";
 
+        //CCSheet type
+        public static string CCSHEET_TYPE_PARTIAL = "partial";
+        public static string CCSHEET_TYPE_FULL = "full";
+        public static string CCSHEET_TYPE_QUICK = "quick";
+
         public static string CURRENCY_NOK = "NOK";
 
         public static string PRODUCT_PRICE_IMPORT_BY_MASS_ADJUSTMENT = "by_mass_adjust";
         public static string PRODUCT_PRICE_IMPORT_BY_IMPORT = "by_import";
         public static string PRODUCT_PRICE_IMPORT_BY_DIRECT_UPDATE = "by_direct_update";
 
-        public static string ORDER_STATE_DRAFT = "draft";
-        public static string ORDER_STATE_ORDERED = "ordered";
-        public static string ORDER_STATE_IN_PROGRESS = "inprogress";
-        public static string ORDER_STATE_PARTIALLY_RECEIVED = "partiallyreceived";
-        public static string ORDER_STATE_REQUEST = "request";
-        public static string ORDER_STATE_PARTIALLY_PICKED = "partiallypicked";
-        public static string ORDER_STATE_PICKED = "picked";
-        public static string ORDER_STATE_RECEIVED = "received";
-        public static string ORDER_STATE_ARCHIVED = "archived";
+        public const string ORDER_STATE_DRAFT = "draft";
+        public const string ORDER_STATE_ORDERED = "ordered";
+        public const string ORDER_STATE_READY = "ready";
+        public const string ORDER_STATE_IN_PROGRESS = "inprogress";
+        public const string ORDER_STATE_PARTIALLY_RECEIVED = "partiallyreceived";
+        public const string ORDER_STATE_REQUEST = "request";
+        public const string ORDER_STATE_PARTIALLY_PICKED = "partiallypicked";
+        public const string ORDER_STATE_PICKED = "picked";
+        public const string ORDER_STATE_RECEIVED = "received";
+        public const string ORDER_STATE_ARCHIVED = "archived";
 
-        public static string ORDER_TYPE_SUPPLIER = "supplier";
-        public static string ORDER_TYPE_ADJUSTMENT = "adjustment";
-        public static string ORDER_TYPE_RETURN = "return";
-        public static string ORDER_TYPE_TRANSFER = "transfer";
+        public const string ORDER_TYPE_SUPPLIER = "supplier";
+        public const string ORDER_TYPE_ADJUSTMENT = "adjustment";
+        public const string ORDER_TYPE_RETURN = "return";
+        public const string ORDER_TYPE_TRANSFER = "transfer";
 
-        public static string ORDER_PRIORITY_MEDIUM = "medium";
-        public static string ORDER_PRIORITY_LOW = "low";
-        public static string ORDER_PRIORITY_HIGH = "high";
+        public const string ORDER_PRIORITY_MEDIUM = "medium";
+        public const string ORDER_PRIORITY_LOW = "low";
+        public const string ORDER_PRIORITY_HIGH = "high";
 
         public static string CUSTOMER_ORDER_TYPE_OFFER = "offer";
         public static string CUSTOMER_ORDER_TYPE_ORDER = "order";
@@ -213,5 +222,21 @@ namespace Avalia.Urdal.API.Models
 
         public static string WIKI_STATUS_DRAFT = "draft";
         public static string WIKI_STATUS_PUBLISHED = "published";
+
+        // TWENTY_FOUR_SEVEN Integration 
+        public const string TWENTY_FOUR_SEVEN_ADDRESS_TYPE_DELIVERY = "delivery";
+        public const string TWENTY_FOUR_SEVEN_ADDRESS_TYPE_VISIT = "visit";
+        public const string TWENTY_FOUR_SEVEN_ADDRESS_TYPE_INVOICE = "invoice";
+        public const string TWENTY_FOUR_SEVEN_ADDRESS_TYPE_POST = "post";
+        //Invoice type
+        public const int TWENTY_FOUR_SEVEN_INVOICE_TYPE_INVOICE = 1;
+        public const int TWENTY_FOUR_SEVEN_INVOICE_TYPE_CREDITNOTE = 2;
+
+        //Supplier Invoice Clarification Staus
+        public static int SUPPLIER_INVOICE_STATUS_WAITING_FOR_CLARIFICATION = 1;
+        public static int SUPPLIER_INVOICE_STATUS_CLARIFIED = 2;
+
+        //custom headers
+        public static string OPEN_API_HEADER = "x-digitool-open-api";
     }
 }

@@ -17,6 +17,7 @@ using Microsoft.AspNetCore.Mvc;
 using Newtonsoft.Json;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
+using Avalia.Urdal.DAL.ViewModels;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -377,11 +378,6 @@ namespace Avalia.Urdal.API.Controllers
                 parameters.Add("@order_id", paginationRequest.Order_Id);
                 productsPaginationResult.items = await dBProcedureRepository.PaginateOrderEquipments(parameters);
             }
-            else if (paginationRequest.Customer_Id != null && paginationRequest.Customer_Id != 0)
-            {
-                parameters.Add("@customer_id", paginationRequest.Customer_Id);
-                productsPaginationResult.items = await dBProcedureRepository.PaginateCustomerEquipments(parameters);
-            }
             else
             {
                 parameters.Add("@buildingid", paginationRequest.Building_Id != null ? (int)paginationRequest.Building_Id : 0);
@@ -396,8 +392,11 @@ namespace Avalia.Urdal.API.Controllers
                 parameters.Add("@zipfrom", paginationRequest.ZipFrom != null && paginationRequest.ZipFrom > 0 ? paginationRequest.ZipFrom : 0);
                 parameters.Add("@zipto", paginationRequest.ZipTo != null && paginationRequest.ZipTo > 0 ? paginationRequest.ZipTo : 0);
 
+                parameters.Add("@customer_id", paginationRequest.Customer_Id ?? 0);
+
                 bool filterServiceAgreement = (paginationRequest.ServiceAgreement != null && paginationRequest.ServiceAgreement == true);
                 parameters.Add("@serviceagreement", filterServiceAgreement); // for now it added only for paginate equipments alone
+                parameters.Add("@districtSearchTerm", paginationRequest.DistrictSearchTerm ?? string.Empty);
 
                 productsPaginationResult.items = await dBProcedureRepository.PaginateEquipments(parameters);
 

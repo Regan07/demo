@@ -20,14 +20,29 @@ namespace Avalia.Urdal.API.Services
         private readonly IConfiguration _configuration;
         private readonly IChecklistApiConfiguration _checklistApiConfiguration;
         private readonly IAdminDBRepository<Tenant> _tenantsRepository;
+        private readonly IDBRepository<CheckList> _checklistsRepository;
+
         public ChecklistApiServices(
             IConfiguration configuration,
             IChecklistApiConfiguration checklistApiConfiguration,
-            IAdminDBRepository<Tenant> tenantsRepository)
+            IAdminDBRepository<Tenant> tenantsRepository,
+            IDBRepository<CheckList> checklistsRepository)
         {
             _configuration = configuration;
             _checklistApiConfiguration = checklistApiConfiguration;
             _tenantsRepository = tenantsRepository;
+            _checklistsRepository = checklistsRepository;
+        }
+
+        public async Task<bool> IsChecklistCreatedOnDigitool(int checklistTemplateId)
+        {
+            bool isCreatedOnDigitool = false;
+            var obj = await _checklistsRepository.GetById(checklistTemplateId);
+            if (obj != null && (obj.IsMachineServiceChecklist || obj.IsBlikraComponent))
+            {
+                isCreatedOnDigitool = true;
+            }
+            return isCreatedOnDigitool;
         }
 
         public async Task<string> DownloadFile(string fileName, string filePath)
@@ -62,7 +77,7 @@ namespace Avalia.Urdal.API.Services
 
             DBRepository<CheckList> toTenantChecklistRepository = new DBRepository<CheckList>(_configuration, toTenant.DBName);
 
-            
+
 
             foreach (var checklistObj in allChecklists)
             {
@@ -76,7 +91,7 @@ namespace Avalia.Urdal.API.Services
                 if (!string.IsNullOrEmpty(resultContent))
                 {
                     var formObj = JsonConvert.DeserializeObject<AFForm>(resultContent);
-                    if(formObj != null)
+                    if (formObj != null)
                     {
                         var newChecklistObj = CommonHelper.Clone<CheckList>(checklistObj);
                         newChecklistObj.Form_Id = formObj._id;
@@ -87,6 +102,50 @@ namespace Avalia.Urdal.API.Services
             }
 
             return true;
+        }
+
+
+        public async Task<ApiChecklistModel> CopyChecklist(string checklistRecordId)
+        {
+            //copy it on checklist api
+            string url = $"{_checklistApiConfiguration.Url}api/checklists/copy/{checklistRecordId}";
+            var httpClient = new System.Net.Http.HttpClient();
+            httpClient.DefaultRequestHeaders.Add("X-AccessToken", _checklistApiConfiguration.AuthToken);
+            var result = await httpClient.PostAsync(url, null);
+            if (result.IsSuccessStatusCode)
+            {
+                string resultContent = await result.Content.ReadAsStringAsync();
+                if (!string.IsNullOrEmpty(resultContent))
+                {
+                    var newChecklist = JsonConvert.DeserializeObject<ApiChecklistModel>(resultContent);
+                    if (newChecklist != null)
+                    {
+                        return newChecklist;
+                    }
+                }
+            }
+            return null;
+        }
+        public async Task<AFForm> CopyChecklistsForms(string checklistFormId)
+        {
+            //copy it on checklist api
+            string url = $"{_checklistApiConfiguration.Url}api/forms/copy/{checklistFormId}";
+            var httpClient = new System.Net.Http.HttpClient();
+            httpClient.DefaultRequestHeaders.Add("X-AccessToken", _checklistApiConfiguration.AuthToken);
+            var result = await httpClient.PostAsync(url, null);
+            if (result.IsSuccessStatusCode)
+            {
+                string resultContent = await result.Content.ReadAsStringAsync();
+                if (!string.IsNullOrEmpty(resultContent))
+                {
+                    var newChecklistForm = JsonConvert.DeserializeObject<AFForm>(resultContent);
+                    if (newChecklistForm != null)
+                    {
+                        return newChecklistForm;
+                    }
+                }
+            }
+            return null;
         }
     }
 

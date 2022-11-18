@@ -19,6 +19,7 @@ namespace Avalia.Urdal.API.Models
         public string Equipment_SharePoint_Id { get; set; }
         public bool Is_User_Included_In_Order { get; set; }
         public int ChecklistModule { get; set; }
+        public bool? HasOpenDeviation { get; set; }
     }
 
     public class EquipmentChecklistViewModel
@@ -34,6 +35,10 @@ namespace Avalia.Urdal.API.Models
         public string Checklist_Id { get; set; }
         public string Name { get; set; }
         public string Form_Id { get; set; }
+        public DateTime? Created_On { get; set; }
+        public int Created_By { get; set; }
+        public string Created_By_Name { get; set; }
+        public string Created_By_Initial { get; set; }
         public DateTime? Updated_On { get; set; }
         public int Updated_By { get; set; }
         public string Updated_By_Name { get; set; }

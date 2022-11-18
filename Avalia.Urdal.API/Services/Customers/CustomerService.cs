@@ -36,7 +36,7 @@ namespace Avalia.Urdal.API.Services.Customers
             _contactRepository = contactRepository;
         }
 
-        public async void CreateMainAddressAndFacilityAddress(Customer customer)
+        public async Task CreateMainAddressAndFacilityAddress(Customer customer)
         {
             if (!string.IsNullOrEmpty(customer.Address))
             {
@@ -179,10 +179,10 @@ namespace Avalia.Urdal.API.Services.Customers
             return filePath;
         }
 
-        public void ImportCustomers(string filePath)
+        public async Task ImportCustomers(string filePath)
         {
-            var customers = ExtractDataFromXlsx(filePath);
-            Task.Run(async () => importCustomers(await customers));
+            var customers = await ExtractDataFromXlsx(filePath);
+            await importCustomers(customers);
         }
 
         private async Task<List<Customer>> ExtractDataFromXlsx(string filePath)
@@ -352,7 +352,7 @@ namespace Avalia.Urdal.API.Services.Customers
             return models;
         }
 
-        private async void importCustomers(List<Customer> customers)
+        private async Task importCustomers(List<Customer> customers)
         {
             var existingObjs = await _customerRepository.GetAll();
             foreach (var item in customers)
@@ -389,7 +389,7 @@ namespace Avalia.Urdal.API.Services.Customers
                     {
                         existingObj = await _customerRepository.Add(existingObj);
 
-                        CreateMainAddressAndFacilityAddress(existingObj);
+                        await CreateMainAddressAndFacilityAddress(existingObj);
                     }
                     else
                     {

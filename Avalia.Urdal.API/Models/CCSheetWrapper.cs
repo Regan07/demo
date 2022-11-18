@@ -15,10 +15,13 @@ namespace Avalia.Urdal.API.Models
         public bool HavingConflict { get; set; }
         public string Status { get; set; }
         public int EditCount { get; set; }
+        public string Type { get; set; }
         public List<CCSheetItemModel> Stocks { get; set; }
 
         public string Comments { get; set; }
         public User ModifiedBy { get; set; }
+        public string ProductGroupIds { get; set; }
+        public List<string> ProductGroupNames { get; set; }
     }
 
     public class CCSheetListModel : CCSheet
@@ -28,6 +31,7 @@ namespace Avalia.Urdal.API.Models
         public string WarehouseName { get; set; }
         public decimal Counted { get; set; }
         public double Total_Counted { get; set; }
+        public string Type { get; set; }
     }
 
     public class CCSheetItemModel

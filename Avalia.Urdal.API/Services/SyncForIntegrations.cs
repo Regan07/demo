@@ -20,6 +20,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IFikenServices _fikenServices;
         private readonly IVismaServices _vismaServices;
         private readonly IDuettServices _duettServices;
+        private readonly ITwentyFourSevenServices _twentyFourSevenServices;
 
         private readonly IDBRepository<EnabledIntegration> _enabledIntegrationsRepository;
         private readonly IDBRepository<Customer> _customersRepository;
@@ -39,6 +40,7 @@ namespace Avalia.Urdal.API.Services
             IFikenServices fikenServices,
             IVismaServices vismaServices,
             IDuettServices duettServices,
+            ITwentyFourSevenServices twentyFourSevenServices,
             IDBRepository<EnabledIntegration> enabledIntegrationsRepository,
             IDBRepository<Customer> customersRepository,
             IDBRepository<Product> productsRepository,
@@ -60,6 +62,7 @@ namespace Avalia.Urdal.API.Services
             _fikenServices = fikenServices;
             _vismaServices = vismaServices;
             _duettServices = duettServices;
+            _twentyFourSevenServices = twentyFourSevenServices;
 
             _customersRepository = customersRepository;
             _productsRepository = productsRepository;
@@ -108,10 +111,14 @@ namespace Avalia.Urdal.API.Services
 
                 if (_enabledIntegrations.Contains(Integrations.POWEROFFICE))
                 {
-                    var newContactId = await _powerOfficeServices.CreateCustomer(customer);
-                    if (newContactId != null)
+                    var newContactObj = await _powerOfficeServices.CreateCustomer(customer);
+                    if (newContactObj != null && !string.IsNullOrEmpty(newContactObj.Id))
                     {
-                        customer.External_Id = newContactId;
+                        customer.External_Id = newContactObj.Id;
+                        if(newContactObj.Code != null)
+                        {
+                            customer.Custom_Number = (int)newContactObj.Code;
+                        }
                     }
                 }
                 if (_enabledIntegrations.Contains(Integrations.UNIMICRO))
@@ -120,6 +127,7 @@ namespace Avalia.Urdal.API.Services
                     if (newContactObj != null && newContactObj.ID > 0)
                     {
                         customer.UniMicro_Id = newContactObj.ID;
+                        customer.Custom_Number = newContactObj.CustomerNumber;
                     }
                 }
 
@@ -137,6 +145,15 @@ namespace Avalia.Urdal.API.Services
                     if (newContactObj != null && newContactObj.id > 0)
                     {
                         customer.Duett_Id = newContactObj.id;
+                    }
+                }
+
+                if (_enabledIntegrations.Contains(Integrations.TWENTY_FOUR_SEVEN))
+                {
+                    var newContactObj = await _twentyFourSevenServices.SyncCustomer(customer);
+                    if (newContactObj.Id > 0)
+                    {
+                        customer.TwentyFour7Id = newContactObj.Id;
                     }
                 }
 
@@ -164,10 +181,10 @@ namespace Avalia.Urdal.API.Services
 
                 if (_enabledIntegrations.Contains(Integrations.POWEROFFICE))
                 {
-                    string customerId = await _powerOfficeServices.UpdateCustomer(customer);
-                    if (customerId != null && string.IsNullOrEmpty(customerId) && string.IsNullOrEmpty(customer.External_Id))
+                    var customerObj = await _powerOfficeServices.UpdateCustomer(customer);
+                    if (customerObj != null && string.IsNullOrEmpty(customerObj.Id) && string.IsNullOrEmpty(customer.External_Id))
                     {
-                        customer.External_Id = customerId;
+                        customer.External_Id = customerObj.Id;
                         updateNeeded = true;
                     }
                 }
@@ -190,10 +207,21 @@ namespace Avalia.Urdal.API.Services
                         updateNeeded=true;
                     }
                 }
+
                 if (_enabledIntegrations.Contains(Integrations.DUETT))
                 {
                     var newContactObj = await _duettServices.SyncCustomer(customer);
                     updateNeeded = true;
+                }
+
+                if (_enabledIntegrations.Contains(Integrations.TWENTY_FOUR_SEVEN))
+                {
+                    var newContactObj = await _twentyFourSevenServices.SyncCustomer(customer);
+                    if (newContactObj.Id > 0)
+                    {
+                        customer.TwentyFour7Id = newContactObj.Id;
+                        updateNeeded = true;
+                    }
                 }
             }
             if (updateNeeded)
@@ -244,12 +272,16 @@ namespace Avalia.Urdal.API.Services
                 }
                 if (_enabledIntegrations.Contains(Integrations.UNIMICRO))
                 {
-                   var newAddressObj = await _uniMicroServices.SyncCustomer(customer);
-                    if (newAddressObj != null && newAddressObj.ID > 0)
-                    {
-                        customer.UniMicro_Id = newAddressObj.ID;
-                        await _customersRepository.Update(customer);
-                    }
+                    var newCustomerObj = await _uniMicroServices.SyncCustomer(customer);
+                }
+
+                if (_enabledIntegrations.Contains(Integrations.FIKEN))
+                {
+                    //
+                }
+                if (_enabledIntegrations.Contains(Integrations.TWENTY_FOUR_SEVEN))
+                {
+                    await _twentyFourSevenServices.DeleteCustomer(new List<Customer>() { customer });
                 }
             }
 
@@ -258,6 +290,7 @@ namespace Avalia.Urdal.API.Services
         public async Task<CustomerAddress> On_CustomerAddressDelete(CustomerAddress customerAddress)
         {
             var _enabledIntegrations = await GetEnabledIntegrations();
+            var customerObj = await _customersRepository.GetSingle(x => x.Id == customerAddress.Customer_Id);
             if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
             {
             }
@@ -268,15 +301,21 @@ namespace Avalia.Urdal.API.Services
             }
             if (_enabledIntegrations.Contains(Integrations.UNIMICRO))
             {
-                var addressObj = await _customersRepository.GetSingle(x => x.Id == customerAddress.Customer_Id);
-                if (addressObj != null)
+                if (customerObj != null)
                 {
-                    var newAddressObj = await _uniMicroServices.SyncCustomer(addressObj);
+                    await _uniMicroServices.SyncCustomer(customerObj);
+                }
+            }
+
+            if (_enabledIntegrations.Contains(Integrations.TWENTY_FOUR_SEVEN))
+            {
+                if (customerObj != null)
+                {
+                    await _uniMicroServices.SyncCustomer(customerObj);
                 }
             }
             if (_enabledIntegrations.Contains(Integrations.DUETT))
             {
-                var customerObj = await _customersRepository.GetSingle(x => x.Id == customerAddress.Customer_Id);
                 if (customerObj != null)
                 {
                     var newAddressObj = await _duettServices.SyncCustomer(customerObj);
@@ -300,7 +339,12 @@ namespace Avalia.Urdal.API.Services
 
             if (_enabledIntegrations.Contains(Integrations.UNIMICRO))
             {
-                _uniMicroServices.DeleteCustomer(customer);
+                await _uniMicroServices.DeleteCustomer(customer);
+            }
+
+            if (_enabledIntegrations.Contains(Integrations.TWENTY_FOUR_SEVEN))
+            {
+               await _twentyFourSevenServices.DeleteCustomer(new List<Customer>() { customer });
             }
             if (_enabledIntegrations.Contains(Integrations.DUETT))
             {
@@ -328,7 +372,7 @@ namespace Avalia.Urdal.API.Services
             {
                 foreach (var customer in customers)
                 {
-                    _uniMicroServices.DeleteCustomer(customer);
+                    await _uniMicroServices.DeleteCustomer(customer);
                 }
             }
             if (_enabledIntegrations.Contains(Integrations.DUETT))
@@ -337,6 +381,11 @@ namespace Avalia.Urdal.API.Services
                 {
                     _duettServices.DeleteCustomer(customer);
                 }
+            }
+
+            if (_enabledIntegrations.Contains(Integrations.TWENTY_FOUR_SEVEN))
+            {
+               await _twentyFourSevenServices.DeleteCustomer(customers);
             }
             return customers;
         }
@@ -421,7 +470,7 @@ namespace Avalia.Urdal.API.Services
 
             if (_enabledIntegrations.Contains(Integrations.UNIMICRO))
             {
-                _uniMicroServices.DeleteProject(project);
+                await _uniMicroServices.DeleteProject(project);
             }
             return project;
         }
@@ -444,7 +493,7 @@ namespace Avalia.Urdal.API.Services
             {
                 foreach (var project in projects)
                 {
-                    _uniMicroServices.DeleteProject(project);
+                    await _uniMicroServices.DeleteProject(project);
                 }
             }
             return projects;
@@ -723,7 +772,7 @@ namespace Avalia.Urdal.API.Services
 
             if (_enabledIntegrations.Contains(Integrations.UNIMICRO))
             {
-                _uniMicroServices.DeleteProduct(product);
+                await _uniMicroServices.DeleteProduct(product);
             }
 
             return product;
@@ -749,7 +798,7 @@ namespace Avalia.Urdal.API.Services
             {
                 foreach (var product in products)
                 {
-                    _uniMicroServices.DeleteProduct(product);
+                    await _uniMicroServices.DeleteProduct(product);
                 }
             }
 
@@ -857,34 +906,26 @@ namespace Avalia.Urdal.API.Services
         public async Task<Invoice> SyncInvoice(Invoice invoice)
         {
             var _enabledIntegrations = await GetEnabledIntegrations();
-            if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
+            if (invoice.Status == Constants.INVOICE_STATUS_COMPLETED)
             {
-                //sync to tripletex
-                if (invoice.Status == Constants.INVOICE_STATUS_COMPLETED && string.IsNullOrEmpty(invoice.Tripletex_Id))
+                if (_enabledIntegrations.Contains(Integrations.TRIPLETEX) && string.IsNullOrEmpty(invoice.Tripletex_Id))
                 {
-                    //then create the invoice
+                    //sync to tripletex
                     invoice = await _tripletexServices.SyncInvoice(invoice);
                 }
+                
+                if (_enabledIntegrations.Contains(Integrations.POWEROFFICE) && string.IsNullOrEmpty(invoice.External_Id))
+                {
+                        var invoiceItems = await _invoiceItemsRepository.GetMultiple(x => x.Invoice_Id == invoice.Id);
+                        await _powerOfficeServices.AddOutgoingInvoiceVoucher(invoice, invoiceItems.ToList()); //commenting out for testing tripletex invoice
+                }
 
-            }
-            if (_enabledIntegrations.Contains(Integrations.POWEROFFICE))
-            {
-                if (invoice.Status == Constants.INVOICE_STATUS_COMPLETED && string.IsNullOrEmpty(invoice.External_Id))
+                if (_enabledIntegrations.Contains(Integrations.UNIMICRO) && invoice.UniMicro_Id == 0)
                 {
-                    var invoiceItems = await _invoiceItemsRepository.GetMultiple(x => x.Invoice_Id == invoice.Id);
-                    await _powerOfficeServices.AddOutgoingInvoiceVoucher(invoice, invoiceItems.ToList()); //commenting out for testing tripletex invoice
+                       await _uniMicroServices.SyncInvoice(invoice);
                 }
-            }
-            if (_enabledIntegrations.Contains(Integrations.UNIMICRO))
-            {
-                if (invoice.Status == Constants.INVOICE_STATUS_COMPLETED && invoice.UniMicro_Id == 0) 
-                {
-                   await _uniMicroServices.SyncInvoice(invoice);
-                }
-            }
-            if(_enabledIntegrations.Contains(Integrations.FIKEN))
-            {
-                if(invoice.Status == Constants.INVOICE_STATUS_COMPLETED)
+
+                if(_enabledIntegrations.Contains(Integrations.FIKEN))
                 {
                     string invoiceId = await _fikenServices.SyncInvoice(invoice);
                     if(!string.IsNullOrEmpty(invoiceId))
@@ -893,13 +934,17 @@ namespace Avalia.Urdal.API.Services
                         await _invoicesRepository.Update(invoice);
                     }
                 }
-            }
 
-            if(_enabledIntegrations.Contains(Integrations.VISMA))
-            {
-                if (invoice.Status == Constants.INVOICE_STATUS_COMPLETED)
+                if(_enabledIntegrations.Contains(Integrations.VISMA))
                 {
                     invoice = await _vismaServices.Export(invoice);
+                }
+
+                if (_enabledIntegrations.Contains(Integrations.TWENTY_FOUR_SEVEN))
+                {
+                    var invoiceId = await _twentyFourSevenServices.CreateInvoiceJournal(new List<Invoice>() { invoice });
+
+                    // create invoice journal didn't return any references
                 }
             }
 

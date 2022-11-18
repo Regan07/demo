@@ -61,7 +61,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<Warehouse>> Post(Warehouse obj)
         {
             var newObj = await _commonManipulations.Add(obj);
-            UpdateDefaultListItem(newObj);
+            await UpdateDefaultListItem(newObj);
             return newObj;
         }
 
@@ -72,7 +72,7 @@ namespace Avalia.Urdal.API.Controllers
             if (obj != null)
             {
                 var newObj = await _commonManipulations.Update(obj, parameters);
-                UpdateDefaultListItem(newObj);
+                await UpdateDefaultListItem(newObj);
                 return newObj;
             }
             else
@@ -115,9 +115,9 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<CCSheet> ccSheetRepo
             )
         {
-            var ongoingSheets = await ccSheetRepo.GetMultiple(x => x.Status.Equals(Constants.CCSHEET_STATE_ON_GOING)
+            var ongoingSheets = await ccSheetRepo.GetMultiple(x => (x.Status.Equals(Constants.CCSHEET_STATE_ON_GOING)
                     || x.Status.Equals(Constants.CCSHEET_STATE_COUNTED)
-                    || x.Status.Equals(Constants.CCSHEET_STATE_RECOUNT)
+                    || x.Status.Equals(Constants.CCSHEET_STATE_RECOUNT)) && x.ProductGroupIds == null
                     );
             List<int> ongoingWarehouseIds = new List<int>();
             if (ongoingSheets != null)
@@ -128,7 +128,7 @@ namespace Avalia.Urdal.API.Controllers
             return warehouses;
         }
 
-        private async void UpdateDefaultListItem(Warehouse obj)
+        private async Task UpdateDefaultListItem(Warehouse obj)
         {
             if (obj.IsDefault != null && (bool)obj.IsDefault)
             {

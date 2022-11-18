@@ -9,6 +9,7 @@ using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DAL.ViewModels;
 using Avalia.Urdal.DTO;
 using Dapper;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -137,10 +138,15 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         public async Task<ActionResult<InternalEquipment>> Post(
             [FromServices] IModuleFolderServices sharePointFolderServices,
-            [FromServices]IDBRepository<CustomerBuilding> customerBuildingRepository,
-            [FromServices]IDBRepository<User> userRepository,
             InternalEquipment obj)
         {
+            var equipmentExistWithSameNum = await _dBRepository.GetSingle(x => x.Number == obj.Number);
+            if (equipmentExistWithSameNum != null)
+            {
+                throw new Exception("Same number exists in another internal equipment !");
+            }
+
+
             obj.UpdatedBy = _authServices.GetUserId();
             var newObj = await _dBRepository.Add(obj);
 

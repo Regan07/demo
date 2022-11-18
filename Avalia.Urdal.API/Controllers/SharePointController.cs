@@ -154,7 +154,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 return new List<SharePointDocument>();
             }
-            
+
             return await _sharePointGraphServices.GetDocumentsFromAllFolderLayers(id, new List<SharePointDocument>());
         }
 
@@ -293,9 +293,17 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("create_from_template")]
-        public ActionResult<bool> CreateTemplate(SharePointCreateFromTemplateModel model)
+        public async Task<ActionResult<bool>> CreateTemplate(SharePointCreateFromTemplateModel model)
         {
-            _sharePointGraphServices.CopyFolder(model.TemplateId, model.FolderId);
+            await _sharePointGraphServices.CopyFolder(model.TemplateId, model.FolderId);
+            return true;
+        }
+
+        [HttpPost]
+        [Route("copy_folder_and_documents/{destination_id}")]
+        public async Task<ActionResult<bool>> CopyFolderAndDocuments(string destination_id, List<SharePointCopyFolderAndDocModel> models)
+        {
+            await _sharePointGraphServices.CopyFolderAndDocuments(destination_id, models);
             return true;
         }
 
@@ -506,10 +514,37 @@ namespace Avalia.Urdal.API.Controllers
             }
             //prepare sharepoint properties
             Dictionary<string, object> properties = prepareSharePointProperties(setting, parameters);
+            bool needToUpdateOnlyProperty = false;
+            if (setting.EnablePropertyUpdateOnDoc != null && (bool)setting.EnablePropertyUpdateOnDoc)
+            {
+                var fileName = await _sharePointGraphServices.GetFilePath(id);
+                string[] docs = new string[] { ".doc", ".docx" };
+                if (docs.Contains(Path.GetExtension(fileName)))
+                {
+                    //need to update the document with properties
+                    string filePath = Path.Combine(CommonHelper.GetTempFolderPath(), Guid.NewGuid().ToString());
 
-            SharePointDocument sharePointDoc = await _sharePointGraphServices.UpdateDocumentMetaData(id, properties);
 
-            return sharePointDoc;
+                    filePath = await _sharePointGraphServices.DownloadFile(id, filePath);
+                    var sharePointFields = await _sharePointGraphServices.GetSelectedFields();
+                    _spireDocServices.UpdateDocumentWithValues(filePath, properties, sharePointFields);
+                    return await _sharePointGraphServices.UploadFileVersion(parent_id, id, filePath, properties);
+                }
+                else
+                {
+                    needToUpdateOnlyProperty = true;
+                }
+            }
+            else
+            {
+                needToUpdateOnlyProperty = true;
+            }
+            if (needToUpdateOnlyProperty)
+            {
+                SharePointDocument sharePointDoc = await _sharePointGraphServices.UpdateDocumentMetaData(id, properties);
+                return sharePointDoc;
+            }
+            return null;
         }
 
         [HttpGet]

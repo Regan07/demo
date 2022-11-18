@@ -264,6 +264,8 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IAuthServices authServices,
             EquipmentChecklist obj)
         {
+            obj.Created_On = DateTime.Now;
+            obj.Created_By = authServices.GetUserId();
             obj.Updated_On = DateTime.Now;
             obj.Updated_By = authServices.GetUserId();
             var newObj = await _dBRepository.Add(obj);
@@ -319,6 +321,7 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     if (checklistObj.Status != null) obj.Status = checklistObj.Status;
                     obj.Is_Approved = checklistObj.Is_Approved;
+                    obj.HasOpenDeviation = checklistObj.HasOpenDeviation;
                 }
                 obj.Updated_On = DateTime.Now;
                 var userId = authServices.GetUserId();
@@ -344,7 +347,7 @@ namespace Avalia.Urdal.API.Controllers
                             {
                                 userObj = new User();
                             }
-                            orderOverviewServices.AddOrUpdateFromDrainFill(drainFillObj, userObj.Initial, equipmentObj.Id, equipmentObj.Number, newObj.Order_Id ?? 0);
+                            await orderOverviewServices.AddOrUpdateFromDrainFill(drainFillObj, userObj.Initial, equipmentObj.Id, equipmentObj.Number, newObj.Order_Id ?? 0);
                         }
 
                         if (!string.IsNullOrEmpty(checklistSaveModel.ReportFileName))
@@ -354,16 +357,18 @@ namespace Avalia.Urdal.API.Controllers
                                 filename = filename + "-" + userObj.Initial ?? string.Empty;
                             }
                             filename = filename + "-" + obj.Name;
-                            //if (!string.IsNullOrEmpty(newObj.SharePoint_Id))
-                            //{
-                            //    string filePath = await sharePointServices.GetFilePath(newObj.SharePoint_Id);
-                            //    filename = System.IO.Path.GetFileNameWithoutExtension(filePath);
-                            //}
                             filename = CommonHelper.getSafeNameForSharepoint(filename);
                             filename = filename + ".pdf";
                             string pdfFile = System.IO.Path.Combine(CommonHelper.GetTempFolderPath(), filename);
 
-                            pdfFile = await checklistApiServices.DownloadFile(checklistSaveModel.ReportFileName, pdfFile);
+                            if (await checklistApiServices.IsChecklistCreatedOnDigitool(newObj.Checklist_Template_Id ?? 0))
+                            {
+                                pdfFile = System.IO.Path.Combine(CommonHelper.GetTempFolderPath(), checklistSaveModel.ReportFileName);
+                            }
+                            else
+                            {
+                                pdfFile = await checklistApiServices.DownloadFile(checklistSaveModel.ReportFileName, pdfFile);
+                            }
 
                             if (System.IO.File.Exists(pdfFile))
                             {

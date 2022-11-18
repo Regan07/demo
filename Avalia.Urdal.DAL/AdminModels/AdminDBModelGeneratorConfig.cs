@@ -6,7 +6,7 @@
 // 
 //     Connection String Name: `EntityGeneration`
 //     Provider:               `System.Data.SqlClient`
-//     Connection String:      `Server=DESKTOP-B9TCMDF\SQLEXPRESS;initial catalog=DigitoolAdmin;integrated security=true;`
+//     Connection String:      `Server=AKASH-J;initial catalog=DigitoolAdmin;integrated security=true;`
 //     Include Views:          `True`
 
 namespace Avalia.Urdal.DAL.AdminModels
@@ -48,6 +48,7 @@ namespace Avalia.Urdal.DAL.AdminModels
         public virtual string Logo { get; set; }
         public virtual bool? AllowAllUserUnderOrganizationToLogin { get; set; }
         public virtual bool? NotUsingSharePoint { get; set; }
+        public virtual string Comments { get; set; }
     }
 
     /// <summary>
@@ -67,6 +68,21 @@ namespace Avalia.Urdal.DAL.AdminModels
         public virtual bool? IsSharePointUser { get; set; }
         public virtual int? AuthenticationMethod { get; set; }
         public virtual string Tenants { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the Translation table.
+    /// </summary>
+    [Table("Translation", Schema = "dbo")]
+    public partial class Translation
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string SectionKey { get; set; }
+        public virtual string Key { get; set; }
+        public virtual string En_Value { get; set; }
+        public virtual string No_Value { get; set; }
     }
 
 }

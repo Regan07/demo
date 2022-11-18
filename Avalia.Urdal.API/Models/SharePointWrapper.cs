@@ -17,6 +17,7 @@ namespace Avalia.Urdal.API.Models
         public string _accessToken { get; set; }
         public string _siteId { get; set; }
         public string _listId { get; set; }
+        public string _userListId { get; set; }
         public string _baseFolderId { get; set; }
         public GraphServiceClient _graphClient { get; set; }
     }
@@ -109,6 +110,12 @@ namespace Avalia.Urdal.API.Models
         public List<SharePointProperty> Properties { get; set; }
     }
 
+    public class SharePointCopyFolderAndDocModel
+    {
+        public string Id { get; set; }
+        public bool IsDocument { get; set; }
+    }
+
     public class SharePointItem
     {
         public string Id { get; set; }
@@ -142,7 +149,7 @@ namespace Avalia.Urdal.API.Models
         public string Title { get; set; }
         public int Type { get; set; }
         public List<string> Choices { get; set; }
-        public List<SharePointUser> Users { get; set; }
+        public List<SharePointUserLookup> Users { get; set; }
         public bool Required { get; set; }
         public bool ReadOnly { get; set; }
     }
@@ -158,6 +165,18 @@ namespace Avalia.Urdal.API.Models
         public string Id { get; set; }
         public string Name { get; set; }
         public string Email { get; set; }
+    }
+
+    public class SharePointUserLookup
+    {
+        public string Id { get; set; }
+        public string Name { get; set; }
+    }
+
+    public class SharePointListViewModelForSetting
+    {
+        public List<SharePointIdAndNameModel> Lists { get; set; }
+        public List<SharePointIdAndNameModel> UserLists { get; set; }
     }
 
     public class SharePointDomain

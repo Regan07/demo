@@ -8,8 +8,10 @@ namespace Avalia.Urdal.DAL.ViewModels
     public class OrderDetailViewModel : Order
     {
         public string CustomerName { get; set; }
+        public int? Customer_Custom_Number { get; set; }
         public string ContactName { get; set; }
-        public string DeliveryAddressValue { get; set; }
+        public string ContactEmail { get; set; }
+
         public string InvoiceToName { get; set; }
         public string CategoryName { get; set; }
         public string TypeName { get; set; }
@@ -30,5 +32,17 @@ namespace Avalia.Urdal.DAL.ViewModels
 
         public int? OfferNumber { get; set; }
         public string OfferName { get; set; }
+
+        public string DeliveryAddress_Address1 { get; set; }
+        public string DeliveryAddress_Address2 { get; set; }
+        public string DeliveryAddress_City { get; set; }
+        public string DeliveryAddress_Country { get; set; }
+        public string DeliveryAddress_PostCode { get; set; }
+
+        public string ProjectAddress_Address1 { get; set; }
+        public string ProjectAddress_Address2 { get; set; }
+        public string ProjectAddress_City { get; set; }
+        public string ProjectAddress_Country { get; set; }
+        public string ProjectAddress_PostCode { get; set; }
     }
 }

@@ -9,5 +9,6 @@
         public const string FIKEN = "fiken";
         public const string VISMA = "visma";
         public const string DUETT = "duett";
+        public const string TWENTY_FOUR_SEVEN = "twentyfourseven";
     }
 }

@@ -1,18 +1,4 @@
-﻿using Avalia.Urdal.API.Services.CommonSettings;
-using Microsoft.Extensions.DependencyInjection;
-using Avalia.Urdal.API.ReportServices.Interfaces;
-using Avalia.Urdal.API.ReportServices;
-using Avalia.Urdal.API.Services.Interface;
-using Avalia.Urdal.API.Services.CoBuilder;
-using Avalia.Urdal.API.Services.CoBuilder.CoBuilderToken;
-using Avalia.Urdal.API.Services.UserAccess;
-using Avalia.Urdal.API.Services.Hours;
-using Avalia.Urdal.API.Services.Customers;
-using Avalia.Urdal.API.Services.NotificationServices;
-using Avalia.Urdal.API.Services.DashbaordCalender;
-using Avalia.Urdal.API.Services.Charts;
-using Avalia.Urdal.API.Services.Interfaces;
-using Avalia.Urdal.API.Services;
+﻿using Microsoft.Extensions.DependencyInjection;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DAL.Interfaces;
 using ProcessDrive.Libs.PDOData;
@@ -29,12 +15,28 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             //Admin DB entities
             services.AddScoped<IAdminDBRepository<Tenant>, AdminDBRepository<Tenant>>();
             services.AddScoped<IAdminDBRepository<SystemUser>, AdminDBRepository<SystemUser>>();
+            services.AddScoped<IAdminDBRepository<DAL.AdminModels.Translation>, AdminDBRepository<DAL.AdminModels.Translation>>();
 
-
+            //Tenant DB entities
             services.AddScoped<IDBProcedureRepository, DBProcedureRepository>();
+
+            services.AddScoped<IDBRepository<DAL.Models.Translation>, DBRepository<DAL.Models.Translation>>();
+            services.AddScoped<IPDOData<DAL.Models.Translation>, PDOData<DAL.Models.Translation>>();
 
             services.AddScoped<IDBRepository<SharePointSetting>, DBRepository<SharePointSetting>>();
             services.AddScoped<IPDOData<SharePointSetting>, PDOData<SharePointSetting>>();
+
+            services.AddScoped<IDBRepository<EventStatusList>, DBRepository<EventStatusList>>();
+            services.AddScoped<IPDOData<EventStatusList>, PDOData<EventStatusList>>();
+
+            services.AddScoped<IDBRepository<MeasureStatusList>, DBRepository<MeasureStatusList>>();
+            services.AddScoped<IPDOData<MeasureStatusList>, PDOData<MeasureStatusList>>();
+
+            services.AddScoped<IDBRepository<WarehouseOrderTracking>, DBRepository<WarehouseOrderTracking>>();
+            services.AddScoped<IPDOData<WarehouseOrderTracking>, PDOData<WarehouseOrderTracking>>();
+
+            services.AddScoped<IDBRepository<TwentyFourSevenConfiguration>, DBRepository<TwentyFourSevenConfiguration>>();
+            services.AddScoped<IPDOData<TwentyFourSevenConfiguration>, PDOData<TwentyFourSevenConfiguration>>();
 
             services.AddScoped<IDBRepository<SharePointCredential>, DBRepository<SharePointCredential>>();
             services.AddScoped<IPDOData<SharePointCredential>, PDOData<SharePointCredential>>();
@@ -246,6 +248,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IDBRepository<EquipmentFabricate>, DBRepository<EquipmentFabricate>>();
             services.AddScoped<IPDOData<EquipmentFabricate>, PDOData<EquipmentFabricate>>();
 
+            services.AddScoped<IDBRepository<EquipmentStatusList>, DBRepository<EquipmentStatusList>>();
+            services.AddScoped<IPDOData<EquipmentStatusList>, PDOData<EquipmentStatusList>>();
+
             services.AddScoped<IDBRepository<CommonSetting>, DBRepository<CommonSetting>>();
             services.AddScoped<IPDOData<CommonSetting>, PDOData<CommonSetting>>();
 
@@ -312,6 +317,15 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<IDBRepository<EventCategory>, DBRepository<EventCategory>>();
             services.AddScoped<IPDOData<EventCategory>, PDOData<EventCategory>>();
+
+            services.AddScoped<IDBRepository<ChemicalListCategory>, DBRepository<ChemicalListCategory>>();
+            services.AddScoped<IPDOData<ChemicalListCategory>, PDOData<ChemicalListCategory>>();
+
+            services.AddScoped<IDBRepository<ChemicalListRisk>, DBRepository<ChemicalListRisk>>();
+            services.AddScoped<IPDOData<ChemicalListRisk>, PDOData<ChemicalListRisk>>();
+
+            services.AddScoped<IDBRepository<ChemicalListDanger>, DBRepository<ChemicalListDanger>>();
+            services.AddScoped<IPDOData<ChemicalListDanger>, PDOData<ChemicalListDanger>>();
 
             services.AddScoped<IDBRepository<EventLocation>, DBRepository<EventLocation>>();
             services.AddScoped<IPDOData<EventLocation>, PDOData<EventLocation>>();
@@ -392,10 +406,28 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IDBRepository<DuettConfiguration>, DBRepository<DuettConfiguration>>();
             services.AddScoped<IPDOData<DuettConfiguration>, PDOData<DuettConfiguration>>();
 
+            services.AddScoped<IDBRepository<PackingList>, DBRepository<PackingList>>();
+            services.AddScoped<IPDOData<PackingList>, PDOData<PackingList>>();
+
+            services.AddScoped<IDBRepository<PackingListItem>, DBRepository<PackingListItem>>();
+            services.AddScoped<IPDOData<PackingListItem>, PDOData<PackingListItem>>();
+
+            services.AddScoped<IDBRepository<BuildingAddress>, DBRepository<BuildingAddress>>();
+            services.AddScoped<IPDOData<BuildingAddress>, PDOData<BuildingAddress>>();
+
+            services.AddScoped<IDBRepository<DeviationMeasure>, DBRepository<DeviationMeasure>>();
+            services.AddScoped<IPDOData<DeviationMeasure>, PDOData<DeviationMeasure>>();
+
+            services.AddScoped<IDBRepository<DocumentReport>, DBRepository<DocumentReport>>();
+            services.AddScoped<IPDOData<DocumentReport>, PDOData<DocumentReport>>();
+
             #region warehouse_related
 
             services.AddScoped<IDBRepository<Stock>, DBRepository<Stock>>();
             services.AddScoped<IPDOData<Stock>, PDOData<Stock>>();
+
+            services.AddScoped<IDBRepository<WarehouseOrderSegment>, DBRepository<WarehouseOrderSegment>>();
+            services.AddScoped<IPDOData<WarehouseOrderSegment>, PDOData<WarehouseOrderSegment>>();
 
             services.AddScoped<IDBRepository<Warehouse>, DBRepository<Warehouse>>();
             services.AddScoped<IPDOData<Warehouse>, PDOData<Warehouse>>();
@@ -478,6 +510,8 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IDBRepository<OrderMaterialStockPickTrack>, DBRepository<OrderMaterialStockPickTrack>>();
             services.AddScoped<IPDOData<OrderMaterialStockPickTrack>, PDOData<OrderMaterialStockPickTrack>>();
 
+            services.AddScoped<IDBRepository<ProductWarehouseLocation>, DBRepository<ProductWarehouseLocation>>();
+            services.AddScoped<IPDOData<ProductWarehouseLocation>, PDOData<ProductWarehouseLocation>>();
             #endregion warehouse_related
         }
     }

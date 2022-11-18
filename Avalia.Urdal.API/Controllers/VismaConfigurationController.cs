@@ -33,19 +33,6 @@ namespace Avalia.Urdal.API.Controllers
             return obj;
         }
 
-        [HttpGet("{id}")]
-        public async Task<ActionResult<VismaConfiguration>> Get(int id)
-        {
-            var obj = await _commonManipulations.GetById(id);
-            if (obj != null)
-            {
-                return obj;
-            }
-            else
-            {
-                return NotFound();
-            }
-        }
 
         [HttpPost]
         public async Task<ActionResult<VismaConfiguration>> Post(VismaConfiguration obj)
@@ -62,19 +49,5 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
-        [HttpPut("{id}")]
-        public async Task<ActionResult<VismaConfiguration>> Put(int id, [FromBody] Dictionary<string, object> parameters)
-        {
-            var obj = await _commonManipulations.GetSingle(x =>x.Id != 0);
-            if (obj != null)
-            {
-                var newObj = await _commonManipulations.Update(obj, parameters);
-                return newObj;
-            }
-            else
-            {
-                return NotFound();
-            }
-        }
     }
 }

@@ -117,6 +117,31 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
+        [HttpPost]
+        [Route("bulk_update")]
+        public async Task<ActionResult<bool>> BulkUpdate([FromBody] List<OrderImage> list)
+        {
+            if (list != null)
+            {
+                var listIds = list.Select(x => x.Id).ToList();
+                var existObjs = await _orderImage.GetMultiple(x => listIds.Contains(x.Id));
+                for (int i = 0; i < list.Count; i++)
+                {
+                    if (list[i].Id != 0)
+                    {
+                        var existObj = existObjs.FirstOrDefault(x => x.Id == list[i].Id);
+                        if (existObj != null)
+                        {
+                            existObj.File_Name = list[i].File_Name;
+                            existObj.Comment = list[i].Comment;
+                            await _orderImage.Update(list[i]);
+                        }
+                    }
+                }
+            }
+            return true;
+        }
+
         [HttpDelete("{id}")]
         public async Task<ActionResult<bool>> Delete(int id)
         {
@@ -220,7 +245,6 @@ namespace Avalia.Urdal.API.Controllers
                                     File_Path = filePath,
                                     Created_By = userId,
                                     Created_On = DateTime.Now.Date,
-                                    Image_Url = _configuration["WebAPIUrl"] + filePath,
                                     Taken_With = Regex.Replace(taken_With, @"[^0-9a-zA-Z:,]+", " ")
                                 };
                                 if (dateTaken.HasValue) ordImage.Taken_Date = dateTaken;

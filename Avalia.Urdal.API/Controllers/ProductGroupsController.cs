@@ -63,7 +63,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<ProductGroup>> Post(ProductGroup obj)
         {
             var newObj = await _commonManipulations.Add(obj);
-            UpdateDefaultListItem(newObj);
+            await UpdateDefaultListItem(newObj);
             return newObj;
         }
 
@@ -74,7 +74,7 @@ namespace Avalia.Urdal.API.Controllers
             if (obj != null)
             {
                 var newObj = await _commonManipulations.Update(obj, parameters);
-                UpdateDefaultListItem(newObj);
+                await UpdateDefaultListItem(newObj);
                 return newObj;
             }
             else
@@ -111,7 +111,7 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
-        private async void UpdateDefaultListItem(ProductGroup obj)
+        private async Task UpdateDefaultListItem(ProductGroup obj)
         {
             if (obj.IsDefault != null && (bool)obj.IsDefault)
             {

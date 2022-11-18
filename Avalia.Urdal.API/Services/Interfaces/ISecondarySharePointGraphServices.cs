@@ -1,4 +1,5 @@
 ﻿using Avalia.Urdal.API.Models;
+using Avalia.Urdal.DAL.Models;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -13,7 +14,11 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<List<SharePointDomain>> GetDomains(string accessToken);
         Task GetCurrentUserMemberOf(string accessToken);
         Task<List<SharePointIdAndNameModel>> GetLists(string accessToken, string _siteId);
+        Task<List<SharePointIdAndNameModel>> GetListsForUserList(string accessToken, string _siteId);
         Task<List<SharePointFolder>> GetRootFolders(string accessToken, string _siteId, string _listId);
-        Task<List<SharePointField>> GetAllFields(string accessToken, string _siteId, string _listId);//incomplete
+        Task<List<SharePointField>> GetAllFields(string accessToken, string _siteId, string _listId, string _userListId);//incomplete
+
+        Task<List<SharePointItem>> GetFolderItems(string id, string accessToken, SharePointSetting sharePointSetting);
+        Task<List<SharePointField>> GetSelectedFields(string accessToken, SharePointSetting sharePointSetting);
     }
 }

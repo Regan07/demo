@@ -1,4 +1,5 @@
-﻿using Avalia.Urdal.DAL.Models;
+﻿using Avalia.Urdal.API.Models;
+using Avalia.Urdal.DAL.Models;
 using GoApi.Invoices;
 using GoApi.Party;
 using System;
@@ -12,8 +13,8 @@ namespace Avalia.Urdal.API.Services.Interfaces
     {
         //bool IsPowerOffice_Active();
         Task<bool> TestPO();
-        Task<string> CreateCustomer(DAL.Models.Customer customer);
-        Task<string> UpdateCustomer(DAL.Models.Customer customer);
+        Task<PowerOfficeCustomerSaveResponse> CreateCustomer(DAL.Models.Customer customer);
+        Task<PowerOfficeCustomerSaveResponse> UpdateCustomer(DAL.Models.Customer customer);
         Task<bool> DeleteCustomer(DAL.Models.Customer customer);
         Task<bool> DeleteCustomers(List<DAL.Models.Customer> customer);
 
@@ -29,13 +30,13 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<bool> DeleteProduct(Product product);
         Task<bool> DeleteProducts(List<Product> products);
 
-        Task<OutgoingInvoice> AddInvoice(Invoice invoice);
-        Task<OutgoingInvoice> UpdateInvoice(Invoice invoice);
-        Task<bool> DeleteInvoice(Invoice invoice);
-        Task<bool> DeleteInvoices(List<Invoice> invoices);
-        Task<List<InvoiceItem>> AddInvoiceItems(string invoiceId, List<InvoiceItem> invoiceItems);
-        Task<bool> DeleteInvoiceItem(Invoice invoice, long itemId);
-        Task<bool> AddJournal(Invoice invoice, string reportContent);
+        //Task<OutgoingInvoice> AddInvoice(Invoice invoice);
+        //Task<OutgoingInvoice> UpdateInvoice(Invoice invoice);
+        //Task<bool> DeleteInvoice(Invoice invoice);
+        //Task<bool> DeleteInvoices(List<Invoice> invoices);
+        //Task<List<InvoiceItem>> AddInvoiceItems(string invoiceId, List<InvoiceItem> invoiceItems);
+        //Task<bool> DeleteInvoiceItem(Invoice invoice, long itemId);
+        //Task<bool> AddJournal(Invoice invoice, string reportContent);
         Task<bool> AddOutgoingInvoiceVoucher(Invoice invoice, List<InvoiceItem> invoiceItems);
 
         Task<string> DownloadSupplierInoiceImage(long voucherNo, string filePath);

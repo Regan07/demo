@@ -226,7 +226,7 @@ namespace Avalia.Urdal.API.Services
                             {
                                 sftp.CreateDirectory(folderPath);
                             }
-                            catch (Exception ex)
+                            catch
                             {
 
                             }
@@ -268,7 +268,7 @@ namespace Avalia.Urdal.API.Services
                             response.Close();
                         }
                     }
-                    catch (Exception ex)
+                    catch
                     {
 
                     }

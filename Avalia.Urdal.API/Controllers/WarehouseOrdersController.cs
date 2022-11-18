@@ -8,7 +8,7 @@ using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
 using Dapper;
-using Microsoft.AspNetCore.Http;
+using Newtonsoft.Json;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
 using ProcessDrive.Libs.PDOData;
@@ -17,8 +17,9 @@ using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.API.Helpers;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using System.IO;
-using Avalia.Urdal.API.Services;
 using Microsoft.AspNetCore.Authorization;
+using System.Net.Http.Headers;
+using Shark.PdfConvert;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -30,16 +31,25 @@ namespace Avalia.Urdal.API.Controllers
     {
         private readonly IDBRepository<WarehouseOrder> _commonManipulations;
         private readonly IDBRepository<WarehouseOrderItem> _orderItemsManipulations;
+        private readonly IDBRepository<WarehouseOrderTracking> _warehouseOrderTrackingRepo;
         private readonly IConfiguration _configuration;
         private readonly IAuthServices _authServices;
+        private readonly IDocumentManagementServices _documentManagementServices;
+        private readonly IWarehouseServices _warehouseServices;
         public WarehouseOrdersController(IDBRepository<WarehouseOrder> commonManipulations,
             IDBRepository<WarehouseOrderItem> orderItemsManipulations,
-            IConfiguration configuration, IAuthServices authServices)
+            IDBRepository<WarehouseOrderTracking> warehouseOrderTrackingRepo,
+            IConfiguration configuration, IAuthServices authServices,
+            IDocumentManagementServices documentManagementServices,
+            IWarehouseServices warehouseServices)
         {
             _authServices = authServices;
             _commonManipulations = commonManipulations;
             _orderItemsManipulations = orderItemsManipulations;
+            _warehouseOrderTrackingRepo = warehouseOrderTrackingRepo;
             _configuration = configuration;
+            _warehouseServices = warehouseServices;
+            _documentManagementServices = documentManagementServices;
         }
 
         [HttpGet]
@@ -73,7 +83,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("paginate_filter")]
-        public async Task<ActionResult<WarehouseOrderPaginationResponse>> PaginateAndFilter([FromServices]IDBProcedureRepository procedureRepo,
+        public async Task<ActionResult<WarehouseOrderPaginationResponse>> PaginateAndFilter([FromServices] IDBProcedureRepository procedureRepo,
             WarehouseOrderPaginationRequest paginationRequest)
         {
             int start = 0;
@@ -108,17 +118,9 @@ namespace Avalia.Urdal.API.Controllers
 
             parameters.Add("@ids", ids);
 
-            // var recordsCount = procedureRepo.GetWarehouseOrderPaginationCount(parameters);
+            if (length < 0) length = Int32.MaxValue;
 
-            if (length < 0)
-            {
-                length = Int32.MaxValue;
-            }
-
-            if (length == 0)
-            {
-                length = 1;//for safety
-            }
+            if (length == 0) length = 1;//for safety
 
             int offset = (start * length) - length;
             if (offset < 0)
@@ -135,10 +137,70 @@ namespace Avalia.Urdal.API.Controllers
             var results = await procedureRepo.PaginateWarehouseOrders(parameters);
             var finalResult = new WarehouseOrderPaginationResponse
             {
-                Total = results == null || results.Count() == 0 ? 0 : results.FirstOrDefault().Total, 
-                Items = results.ToList()
+                Total = results == null || results.Count() == 0 ? 0 : results.FirstOrDefault().Total,
+                Items = results
             };
             return finalResult;
+        }
+
+
+        [HttpPost]
+        [Route("export_orders")]
+        public async Task<ActionResult<string>> ExportOrders([FromServices] IDBProcedureRepository procedureRepo,
+            WarehouseOrderPaginationRequest paginationRequest)
+        {
+            int start = 0;
+            int length = 10;
+            string searchTerm = string.Empty;
+            string municipality = string.Empty;
+
+            int sortOrder = 0;//0 - ASC , 1 - DESC
+            if (paginationRequest.descending)
+            {
+                sortOrder = 1;
+            }
+
+            start = paginationRequest.page;
+            length = paginationRequest.rowsPerPage;
+
+            if (!string.IsNullOrEmpty(paginationRequest.search))
+            {
+                searchTerm = paginationRequest.search;
+            }
+
+            var parameters = new DynamicParameters();
+            parameters.Add("@search", searchTerm);
+            parameters.Add("@status", paginationRequest.status);
+            parameters.Add("@type", paginationRequest.type);
+
+            string ids = string.Empty;
+            if (paginationRequest.ids != null && paginationRequest.ids.Count > 0)
+            {
+                ids = string.Join(",", paginationRequest.ids.Select(x => x.ToString()));
+            }
+
+            parameters.Add("@ids", ids);
+
+            length = Int32.MaxValue;
+
+            int offset = 0;
+
+            parameters.Add("@offset", offset);
+            parameters.Add("@limit", length);
+
+
+            parameters.Add("@sortcolumn", paginationRequest.sortBy);
+            parameters.Add("@order", sortOrder);
+
+            var results = await procedureRepo.PaginateWarehouseOrders(parameters);
+            var finalResult = new WarehouseOrderPaginationResponse
+            {
+                Total = results == null || results.Count() == 0 ? 0 : results.FirstOrDefault().Total,
+                Items = results
+            };
+
+            string filePath = await Task.Run(() => _warehouseServices.GenerateXlsx(results.ToList()));
+            return Path.GetFileName(filePath);
         }
 
         [HttpPost]
@@ -269,7 +331,8 @@ namespace Avalia.Urdal.API.Controllers
                 parameters.Add("@order_id", order_id);
                 var result = await dBProcedureRepository.GetProductByOrderWithQty(parameters);
                 return result.ToList();
-            } else
+            }
+            else
             {
                 return new List<ProductByOrder>();
             }
@@ -277,7 +340,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         public async Task<ActionResult<WarehouseOrder>> Post(WarehouseOrder obj,
-            [FromServices]IWarehouseServices warehouseServices)
+            [FromServices] IWarehouseServices warehouseServices)
         {
             obj.UpdatedBy = _authServices.GetUserId();
             obj.UpdatedOn = DateTime.Now;
@@ -293,12 +356,12 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IWarehouseServices warehouseServices,
             WarehouseSupplierOrderBulkSaveModel model)
         {
-            if(model != null && model.Items != null && model.Items.Count > 0)
+            if (model != null && model.Items != null && model.Items.Count > 0)
             {
                 List<WarehouseOrder> warehouseOrders = new List<WarehouseOrder>();
                 List<WarehouseOrderItem> orderItemsResult = new List<WarehouseOrderItem>();
 
-                var groupedBySupplierList = model.Items.GroupBy(x => x.SupplierId);
+                var groupedBySupplierList = model.Items.OrderBy(x => x.ProductNumber).ThenBy(x => x.ProductText).GroupBy(x => x.SupplierId);
                 foreach (var groupedBySupplier in groupedBySupplierList)
                 {
                     WarehouseOrder obj = new WarehouseOrder();
@@ -308,7 +371,7 @@ namespace Avalia.Urdal.API.Controllers
                     obj.UpdatedBy = _authServices.GetUserId();
                     obj.UpdatedOn = DateTime.Now;
                     obj.Number = await warehouseServices.GetOrderNumber();
-                    obj.Status = Constants.ORDER_STATE_ORDERED;//must be in ordered state as explained by Vitali
+                    obj.Status = Constants.ORDER_STATE_DRAFT;//must be in draft (#16159) state as explained by Vitali
                     var newObj = await _commonManipulations.Add(obj);
 
                     warehouseOrders.Add(newObj);
@@ -328,19 +391,21 @@ namespace Avalia.Urdal.API.Controllers
 
                 if (model.CreateAndSendMail)
                 {
-                    await Task.Run(() => warehouseServices.SendMailToSuppliersOnBulkSupplierOrderCreation(warehouseOrders, orderItemsResult));
+                    await warehouseServices.SendMailToSuppliersOnBulkSupplierOrderCreation(warehouseOrders, orderItemsResult);
                 }
             }
             return true;
         }
-       
+
         [HttpPost]
         [Route("get_receivable_items_location/{supplier_order_id}")]
-        public async Task<ActionResult<List<Receivable_Order_Item>>> GetReceivableItemsLocations([FromServices] IDBRepository<WarehouseOrderItem> orderItemRepository,
-                                                       [FromServices] IDBRepository<Stock> stockRepository,
-                                                       [FromServices] IDBRepository<WarehouseLocation> warehouseLocationRepository,
-                                                       [FromServices] IDBRepository<WarehouseOrder> warehouseorderRepository,
-                                                        int supplier_order_id)
+        public async Task<ActionResult<List<Receivable_Order_Item>>> GetReceivableItemsLocations(
+            [FromServices] IDBRepository<WarehouseOrderItem> orderItemRepository,
+            [FromServices] IDBRepository<WarehouseLocation> warehouseLocationRepository,
+            [FromServices] IDBRepository<Stock> stockRepository,
+            [FromServices] IDBRepository<ProductWarehouseLocation> productDefaultRepository,
+            [FromServices] IDBRepository<WarehouseOrder> warehouseorderRepository,
+            int supplier_order_id)
         {
             var result = new List<Receivable_Order_Item>();
             var orderItems = await orderItemRepository.GetMultiple(x => x.OrderId == supplier_order_id);
@@ -348,29 +413,44 @@ namespace Avalia.Urdal.API.Controllers
             if (orderObj != null && orderObj.WarehouseId > 0)
             {
                 var warehouseLocations = await warehouseLocationRepository.GetAll();
+                var productDefaultLocation = await productDefaultRepository.GetAll();
                 if (orderItems.Count() > 0)
                 {
                     List<int> orderProductItemIds = orderItems.Select(x => x.ProductId).ToList();
                     var stocks = await stockRepository.GetMultiple(x => orderProductItemIds.Contains(x.ProductId));
-                
-                    orderItems.ToList().ForEach(x =>
+
+                    foreach (var item in orderItems)
                     {
-                        var orderItemStocks = stocks.Where(y => y.WarehouseId == orderObj.WarehouseId && x.ProductId == y.ProductId).GroupBy(z => z.LocationId);
-                        if (orderItemStocks.Count() == 1)
+                        var defaultLocation = productDefaultLocation.FirstOrDefault(x => x.WarehouseId == orderObj.WarehouseId && x.ProductId == item.ProductId);
+                        if (defaultLocation != null)
                         {
                             var value = new Receivable_Order_Item();
-                            value.OrderItemId = x.Id;
-                            value.ProductId = x.ProductId;
-                            value.LocationId = orderItemStocks.FirstOrDefault().Key;
+                            value.OrderItemId = item.Id;
+                            value.ProductId = item.ProductId;
+                            value.LocationId = defaultLocation.LocationId;
                             value.LocationName = warehouseLocations.FirstOrDefault(y => y.Id == value.LocationId)?.Name;
-                            value.Qty = x.Qty;
+                            value.Qty = item.Qty;
                             result.Add(value);
                         }
-                    
-                    });
+                        else
+                        {
+                            var orderItemStocks = stocks.Where(y => y.WarehouseId == orderObj.WarehouseId && y.ProductId == item.ProductId && y.OnStock > 0);
+                            var locationGroup = orderItemStocks.GroupBy(z => z.LocationId);
+                            if (locationGroup.Count() == 1)
+                            {
+                                var value = new Receivable_Order_Item();
+                                value.OrderItemId = item.Id;
+                                value.ProductId = item.ProductId;
+                                value.LocationId = locationGroup.FirstOrDefault().Key;
+                                value.LocationName = warehouseLocations.FirstOrDefault(y => y.Id == value.LocationId)?.Name;
+                                value.Qty = item.Qty;
+                                result.Add(value);
+                            }
+                        }
+                    }
                 }
             }
-            
+
             return result;
         }
 
@@ -382,14 +462,62 @@ namespace Avalia.Urdal.API.Controllers
             if (obj != null)
             {
                 obj.UpdatedBy = _authServices.GetUserId();
+                var oldStatus = findOrderStatusTextByValue(obj.Status);
                 obj.UpdatedOn = DateTime.Now;
                 var newObj = await _commonManipulations.Update(obj, parameters);
+                var newStatus = findOrderStatusTextByValue(newObj.Status);
+                if (oldStatus != newStatus)
+                {
+                    string action = $"Status Changed from '{oldStatus}' to '{newStatus}'";
+                    await addWarehouseOrderTrackingActivity(id, action, null);
+                }
                 return newObj;
             }
             else
             {
                 return NotFound();
             }
+        }
+
+        private string findOrderStatusTextByValue(string status)
+        {
+            if (!string.IsNullOrEmpty(status))
+            {
+                switch (status)
+                {
+                    case Constants.ORDER_STATE_DRAFT:
+                        status = "Draft";
+                        break;
+                    case Constants.ORDER_STATE_ORDERED:
+                        status = "Ordered";
+                        break;
+                    case Constants.ORDER_STATE_READY:
+                        status = "Ready";
+                        break;
+                    case Constants.ORDER_STATE_IN_PROGRESS:
+                        status = "In Progress";
+                        break;
+                    case Constants.ORDER_STATE_PARTIALLY_RECEIVED:
+                        status = "Partially Received";
+                        break;
+                    case Constants.ORDER_STATE_PICKED:
+                        status = "Picked";
+                        break;
+                    case Constants.ORDER_STATE_PARTIALLY_PICKED:
+                        status = "Partially Picked";
+                        break;
+                    case Constants.ORDER_STATE_REQUEST:
+                        status = "Request";
+                        break;
+                    case Constants.ORDER_STATE_RECEIVED:
+                        status = "Received";
+                        break;
+                    case Constants.ORDER_STATE_ARCHIVED:
+                        status = "Draft";
+                        break;
+                }
+            }
+            return status;
         }
 
         [HttpDelete("{id}")]
@@ -458,7 +586,7 @@ namespace Avalia.Urdal.API.Controllers
                         }
                     }
                 }
-                
+
                 return await _commonManipulations.DeleteMultiple(x => ids.ids.Contains(x.Id));
             }
             else
@@ -468,12 +596,70 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
-        [Route("share/{order_id}")]
-        public async Task<ActionResult<bool>> Share([FromServices] ISmtpConfiguration _smtpConfiguration,
-            int order_id,
-            ShareAttachment share)
+        [Route("generate_report")]
+        public async Task<ActionResult<string>> CreateReport(
+            WarehouseOrderReportRequestModel requestModel)
         {
-            
+            var orderObj = await _commonManipulations.GetSingle(x => x.Id == requestModel.Id);
+            if (orderObj == null)
+            {
+                throw new Exception("Order not found !");
+            }
+
+            if (requestModel.FileType == "pdf")
+            {
+                return Path.GetFileName(GeneratePdfReport(requestModel.PdfContent.Content, orderObj.Number));
+            }
+            if (requestModel.FileType == "excel")
+            {
+                var tempPath = await _warehouseServices.ExportWarehouseOrderXLSXReport(orderObj, requestModel);
+                return Path.GetFileName(tempPath);
+
+            }
+            return null;
+        }
+
+        private string GeneratePdfReport(string content, string orderNumber)
+        {
+            string tempDir = CommonHelper.GetTempFolderPath();
+            string filePath = tempDir + $"Order_{orderNumber}_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm") + ".pdf";
+
+            string htmlContent = CommonHelper.Base64Decode(content);
+            PdfConvert.Convert(new PdfConversionSettings
+            {
+                Title = $"{_configuration["SystemName"]} Rapport",
+                Content = htmlContent,
+                OutputPath = filePath,
+                PdfToolPath = _configuration["WkHtmlExePath"]
+            });
+
+            return filePath;
+        }
+
+        [HttpGet]
+        [Route("get_sale_order/{id}")]
+        public async Task<ActionResult<Order>> GetSaleOrderData(
+            [FromServices] IDBRepository<Order> _saleOrderManipulations,
+            int id) // supplier id
+        {
+            var orderItem = await _orderItemsManipulations.GetSingle(x => x.OrderId == id && (x.CustomerOrderId != null && x.CustomerOrderId > 0));
+            Order saleOrder = new Order();
+            if (orderItem != null && orderItem.CustomerOrderId != null)
+            {
+                saleOrder = await _saleOrderManipulations.GetById((int)orderItem.CustomerOrderId);
+            }
+            return saleOrder;
+        }
+
+        [HttpPost]
+        [Route("share/{order_id}")]
+        public async Task<ActionResult<bool>> Share([FromServices] ISmtpMailboxServices smtpMailboxServices,
+             [FromServices] IModuleFolderServices moduleFolderServices,
+             [FromServices] IDocumentManagementServices documentManagementServices,
+             int order_id,
+             ShareAttachment share)
+        {
+            var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
             string tempDir = CommonHelper.GetTempFolderPath();
             string filePath = tempDir + share.FileName;
             if (!System.IO.File.Exists(filePath))
@@ -490,22 +676,218 @@ namespace Avalia.Urdal.API.Controllers
 
             attachment.PhysicalPath = filePath;
             attachments.Add(attachment);
+            // add attached files to mail
+            string storagePath = getSupplierOrderTempLocation(order_id, Constants.ATTACHMENT_SUPPLIER);
+            string storagePathSP = Path.Combine(storagePath + Constants.ATTACHMENT_SHAREPOINT);
+            // to be included on mail attachment
+            if (Directory.Exists(storagePathSP))
+            {
+                foreach (string file in Directory.EnumerateFiles(storagePathSP))
+                {
+                    AttachmentModel attachmentSub = new AttachmentModel();
+                    attachmentSub.OriginalFileName = Path.GetFileName(file);
+                    attachmentSub.PhysicalPath = file;
+                    attachments.Add(attachmentSub);
+                }
+            }
+            // to be included on sharepoint while sync
+            List<string> filePaths = new List<string>();
+            if (Directory.Exists(storagePath))
+            {
+                foreach (string file in Directory.EnumerateFiles(storagePath))
+                {
+                    filePaths.Add(file);
+                }
+            }
+
             string body = string.Empty;
             if (!string.IsNullOrEmpty(share.Body))
             {
                 body = share.Body;
             }
 
-            MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, share.To, share.Cc, share.Bcc, share.Subject, body, attachments);
-            // Change the order status to ORDERED
-            var getOrder = await _commonManipulations.GetById(order_id);
-            if (getOrder != null)
+            var fromUser = share.FromMailAddress;
+            if (string.IsNullOrEmpty(fromUser))
             {
-                getOrder.Status = Constants.ORDER_STATE_ORDERED;
-                await _commonManipulations.Update(getOrder);
+                fromUser = _smtpConfiguration.From;
             }
 
+            MailSender.SendMail(_smtpConfiguration, fromUser, share.To, share.Cc, share.Bcc, share.Subject, body, attachments);
+            await addWarehouseOrderTrackingActivity(order_id, "Sent", share.To);
+
+            var getOrder = await _commonManipulations.GetSingle(x => x.Id == order_id);
+
+            if (getOrder != null)
+            {
+                // Change the order status to ORDERED
+                getOrder.Status = Constants.ORDER_STATE_ORDERED;
+                getOrder.OrderDate = DateTime.Now;
+                getOrder.SharedEmailAddress = string.Join(",", share.To);
+                getOrder.SharedOn = DateTime.Now;
+                getOrder.SharedBy = _authServices.GetUserId();
+                await _commonManipulations.Update(getOrder);
+                if (filePaths != null && filePaths.Count() > 0)
+                {
+                    var userId = _authServices.GetUserId();
+                    Dictionary<string, object> props = new Dictionary<string, object>();
+                    props.Add("Name", "FileLeafRef");
+                    //props.Add("Type", "18");
+                    //props.Add("Label", "");
+                    //props.Add("Value", "Files from attachments");
+
+                    // If not already folder created
+                    getOrder = await moduleFolderServices.SyncSupplierOrderFolder(getOrder);
+                    getOrder = await _commonManipulations.Update(getOrder);
+                    // Task.Run(() =>
+                    //{
+                    // Upload files to order sharepoint folder
+                    string parentId = null;
+                    if (!string.IsNullOrEmpty(getOrder.SharePoint_Id))
+                    {
+                        parentId = getOrder.SharePoint_Id;
+                    }
+                    else if (!string.IsNullOrEmpty(getOrder.AzureSharePath))
+                    {
+                        parentId = getOrder.AzureSharePath;
+                    }
+                    // Sync files to sharepoint/azure
+                    foreach (var currentFilePath in filePaths)
+                    {
+                        await documentManagementServices.UploadFile(parentId, currentFilePath, props);
+                    }
+
+                    // delete files from order after uploading them to sharepoint
+                    DirectoryInfo di = new DirectoryInfo(storagePath);
+
+                    foreach (FileInfo file in di.GetFiles())
+                    {
+                        file.Delete();
+                    }
+
+                    Directory.Delete(storagePath, true);
+
+                    DirectoryInfo diSP = new DirectoryInfo(storagePathSP);
+                    foreach (FileInfo file in diSP.GetFiles())
+                    {
+                        file.Delete();
+                    }
+                    Directory.Delete(storagePathSP, true);
+                    //});
+                }
+            }
             return true;
+        }
+
+        [HttpPost, DisableRequestSizeLimit]
+        [Route("attachment_upload/{orderId}/{type}")]
+        public async Task<ActionResult<bool>> Upload(
+            [FromServices] IModuleFolderServices moduleFolderServices,
+            int orderId, string type)//order id
+        {
+            var files = Request.Form.Files;
+            var sharepointFiles = Request.Form.Keys != null && Request.Form.Keys.Count > 0 ? Request.Form.Keys.ToList() : new List<string>();
+            string storagePath = getSupplierOrderTempLocation(orderId, type);
+            string storagePathSP = Path.Combine(storagePath + Constants.ATTACHMENT_SHAREPOINT); // this is to store attached file with sharepoint files, when share get it from SHAREPOINT folder, when sync get from storagePath folder
+            // before adding files to order folder (delete all the existing files)
+            if (Directory.Exists(storagePath))
+            {
+                DirectoryInfo dir = new DirectoryInfo(storagePath);
+                foreach (FileInfo fi in dir.GetFiles())
+                {
+                    fi.Delete();
+                }
+            }
+            if (Directory.Exists(storagePathSP))
+            {
+                DirectoryInfo dir = new DirectoryInfo(storagePathSP);
+                foreach (FileInfo fi in dir.GetFiles())
+                {
+                    fi.Delete();
+                }
+            }
+            if (files != null && files.Count > 0)
+            {
+                if (!Directory.Exists(storagePath))
+                {
+                    Directory.CreateDirectory(storagePath);
+                }
+                if (!Directory.Exists(storagePathSP))
+                {
+                    Directory.CreateDirectory(storagePathSP);
+                }
+                for (int i = 0; i < files.Count; i++)
+                {
+                    var file = files[i];
+                    if (file.Length > 0)
+                    {
+                        string fileName = ContentDispositionHeaderValue.Parse(file.ContentDisposition).FileName.Trim('"');
+                        string fullPath = Path.Combine(storagePath, fileName);
+                        string fullPathSP = Path.Combine(storagePathSP, fileName);
+                        using (var stream = new FileStream(fullPath, FileMode.Create))
+                        {
+                            await file.CopyToAsync(stream);
+                        }
+                        using (var stream = new FileStream(fullPathSP, FileMode.Create))
+                        {
+                            await file.CopyToAsync(stream);
+                        }
+                    }
+                }
+            }
+            // Download files from sharepoint and save it on local to be added on attachment
+            if (sharepointFiles != null && sharepointFiles.Count > 0)
+            {
+                if (!Directory.Exists(storagePathSP))
+                {
+                    Directory.CreateDirectory(storagePathSP);
+                }
+                string folderAzurePath = string.Empty;
+                var getOrder = await _commonManipulations.GetSingle(x => x.Id == orderId);
+                if(getOrder != null)
+                {
+                    if(!string.IsNullOrEmpty(getOrder.AzureSharePath))
+                    {
+                        folderAzurePath = getOrder.AzureSharePath;
+                    }
+                    else
+                    {
+                        getOrder = await moduleFolderServices.SyncSupplierOrderFolder(getOrder);
+                        getOrder = await _commonManipulations.Update(getOrder);
+                        folderAzurePath = getOrder.AzureSharePath;
+                    }
+                }
+
+                foreach (var sharepointFile in sharepointFiles)
+                {
+                    await _documentManagementServices.DownloadFile(sharepointFile, Path.Combine(folderAzurePath ?? string.Empty, sharepointFile), storagePathSP);
+                }
+            }
+            return true;
+        }
+
+        private string getSupplierOrderTempLocation(int orderId, string type)
+        {
+            string storagePath = Path.Combine(_configuration["FilesStorageLocation"], _authServices.GetDomain(), type, orderId.ToString());
+            if (!Directory.Exists(storagePath))
+            {
+                Directory.CreateDirectory(storagePath);
+            }
+            return storagePath;
+        }
+
+        private async Task addWarehouseOrderTrackingActivity(int orderId, string action, List<string> recipients)
+        {
+            WarehouseOrderTracking warehouseOrderTracking = new WarehouseOrderTracking();
+            warehouseOrderTracking.Date_On = DateTime.Now;
+            warehouseOrderTracking.WarehouseOrder_Id = orderId;
+            warehouseOrderTracking.Action = action;
+            warehouseOrderTracking.UserId = _authServices.GetUserId();
+            if (recipients != null)
+            {
+                warehouseOrderTracking.Recepient = JsonConvert.SerializeObject(recipients);
+            }
+
+            await _warehouseOrderTrackingRepo.Add(warehouseOrderTracking);
         }
     }
 }

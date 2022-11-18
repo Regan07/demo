@@ -139,7 +139,7 @@ namespace Avalia.Urdal.API.Controllers
             if (items != null && items.Items != null)
             {
                 var invoiceObj = await invoicesRepository.GetById(id);
-                if(invoiceObj == null)
+                if (invoiceObj == null)
                 {
                     return NotFound();
                 }
@@ -186,7 +186,7 @@ namespace Avalia.Urdal.API.Controllers
                 await syncForIntegrations.SyncInvoice(invoiceObj);
 
             }
-            
+
             return result;
         }
 

@@ -170,7 +170,57 @@ namespace Avalia.Urdal.API.Controllers
                 throw;
             }
         }
-        
+
+        [HttpPost]
+        [Route("share")]
+        public async Task<ActionResult<bool>> ShareReport(
+            [FromServices] IEventServices deviationServices,
+            [FromServices] ISmtpMailboxServices smtpMailboxServices,
+            ShareEventReportModel shareReportModel)
+        {
+            List<AttachmentModel> attachments = new List<AttachmentModel>();
+            if (shareReportModel.FileSendType == 1)//pdf only
+            {
+                string firstFilePath = GeneratePdfReport(shareReportModel.PdfContent.Content);
+                var eventObj = await _dBRepository.GetById(shareReportModel.Ids[0]);
+                var outputPath = await deviationServices.CreateReport(eventObj, firstFilePath);
+                //
+                AttachmentModel attachment = new AttachmentModel();
+                attachment.OriginalFileName = Path.GetFileName(outputPath);
+                attachment.PhysicalPath = firstFilePath;
+                attachments.Add(attachment);
+            }
+            /*else if (shareReportModel.FileSendType == 2)//only xlsx
+            {
+                var results = await _orderServices.GetReportResult(shareReportModel);
+                string xlsxFile = _orderServices.GenerateReportExcel("Rapport_Ordreoversikt_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx", results);
+                AttachmentModel attachment = new AttachmentModel();
+                attachment.OriginalFileName = Path.GetFileName(xlsxFile);
+                attachment.PhysicalPath = xlsxFile;
+                attachments.Add(attachment);
+            }
+            else if (shareReportModel.FileSendType == 3)//both
+            {
+                string pdfFile = GeneratePdfReport(shareReportModel.Content, shareReportModel.IsLandscape);
+                AttachmentModel attachment = new AttachmentModel();
+                attachment.OriginalFileName = Path.GetFileName(pdfFile);
+                attachment.PhysicalPath = pdfFile;
+                attachments.Add(attachment);
+                var results = await _orderServices.GetReportResult(shareReportModel);
+                string xlsxFile = _orderServices.GenerateReportExcel("Rapport_Ordreoversikt_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx", results);
+                AttachmentModel attachment2 = new AttachmentModel();
+                attachment2.OriginalFileName = Path.GetFileName(xlsxFile);
+                attachment2.PhysicalPath = xlsxFile;
+                attachments.Add(attachment2);
+            }*/
+            var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
+
+            string body = shareReportModel.Body;
+            string subject = $"{_configuration["SystemName"]} Event Rapport";
+            MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, subject, body, attachments);
+            return true;
+        }
+
         private string GeneratePdfReport(string content)
         {
             string tempDir = CommonHelper.GetTempFolderPath();
@@ -225,14 +275,14 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     allEvents = allEvents.Where(x => (filter.ResponsibleIds.Contains(x.Responsible ?? 0))).ToList();
                 }
-                if (filter.Deadline != null && filter.Deadline.ToString() != "01-01-0001 00:00:00" && filter.DeadlineTo != null && filter.DeadlineTo.ToString() != "01-01-0001 00:00:00")
+                /*if (filter.Deadline != null)
                 {
                     allEvents = allEvents.Where(x => (x.Deadline != null && x.Deadline.Value.Date >= filter.Deadline.Value.Date  && x.Deadline.Value.Date <= filter.DeadlineTo.Value.Date  )).ToList();
                 }
                 if (filter.Deadline != null && filter.Deadline.ToString() != "01-01-0001 00:00:00" && filter.DeadlineTo == null )
                 {
                     allEvents = allEvents.Where(x => (x.Date != null && x.Deadline.Value.Date == filter.Deadline.Value.Date)).ToList();
-                }
+                }*/
 
             }
             allEvents = allEvents.OrderBy(x => x.Sort_Order);

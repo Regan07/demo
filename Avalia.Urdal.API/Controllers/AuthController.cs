@@ -50,7 +50,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("test")]
         public ActionResult<bool> Test()
         {
-            string kidNum = InvoiceHelper.CreateInvoiceKIDNumber("15024", "0000");
+            string test = CommonHelper.GetInitialFromName("Simon Aldal Sætre - Damsgård Digital AS");
             return true;
         }
 
@@ -454,6 +454,7 @@ namespace Avalia.Urdal.API.Controllers
                     user.UserName,
                     user.IsAdmin,
                     user.Role_Id,
+                    user.Initial,
                     commonSetting,
                     modules,
                     isSuperAdmin,
@@ -702,6 +703,7 @@ namespace Avalia.Urdal.API.Controllers
                     user.UserName,
                     user.IsAdmin,
                     user.Role_Id,
+                    user.Initial,
                     commonSetting,
                     modules,
                     isSuperAdmin,
@@ -744,6 +746,7 @@ namespace Avalia.Urdal.API.Controllers
                 systemUser.AuthenticationMethod = Constants.AUTH_METHOD_SHAREPOINT_LOGIN;
                 systemUser.IsSharePointUser = true;
                 systemUser.Tenants = JsonConvert.SerializeObject(new List<string> { customerDomain });
+                systemUser.Name = user.Name;
                 systemUser = await _systemUsersRepository.Add(systemUser);
             }
             return systemUser;

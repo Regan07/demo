@@ -83,7 +83,14 @@ namespace Avalia.Urdal.API.Controllers
                 body = share.Body;
             }
             var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
-            var result = MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, share.To, share.Cc, share.Bcc, share.Subject, body, attachments);
+
+            var fromUser = share.FromMailAddress;
+            if (string.IsNullOrEmpty(fromUser))
+            {
+                fromUser = _smtpConfiguration.From;
+            }
+
+            var result = MailSender.SendMail(_smtpConfiguration, fromUser, share.To, share.Cc, share.Bcc, share.Subject, body, attachments);
             return result;
         }
 
@@ -94,13 +101,19 @@ namespace Avalia.Urdal.API.Controllers
             string filePath = tempDir + fileNameWrapper + ".pdf";
 
             string htmlContent = CommonHelper.Base64Decode(contentModel.Content);
-            PdfConvert.Convert(new PdfConversionSettings
+
+            var pdfSetting = new PdfConversionSettings
             {
                 Title = $"{_configuration["SystemName"]} Rapport",
                 Content = htmlContent,
                 OutputPath = filePath,
                 PdfToolPath = _configuration["WkHtmlExePath"]
-            });
+            };
+            if(contentModel.IsLandscape)
+            {
+                pdfSetting.Orientation = PdfPageOrientation.Landscape;
+            }
+            PdfConvert.Convert(pdfSetting);
 
             return filePath;
         }

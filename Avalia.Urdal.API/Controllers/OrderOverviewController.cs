@@ -18,6 +18,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
+using Avalia.Urdal.DAL.ViewModels;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -94,7 +95,7 @@ namespace Avalia.Urdal.API.Controllers
 
             await _syncForIntegrations.SyncOrderProducts(newObj.Order_Id, new List<OrderOverview> { newObj });
 
-            _orderOverviewServices.SetOrderIndexForNewRows(newObj);
+            await _orderOverviewServices.SetOrderIndexForNewRows(newObj);
 
             return newObj;
         }
@@ -123,6 +124,7 @@ namespace Avalia.Urdal.API.Controllers
                         orderOverViewClone.Created_On = DateTime.Now;
                         orderOverViewClone.Modified_By = userId;
                         orderOverViewClone.Modified_On = DateTime.Now;
+                        orderOverViewClone.IsPacked = null;
 
                         newOrderOverViews.Add(orderOverViewClone);
 
@@ -130,8 +132,6 @@ namespace Avalia.Urdal.API.Controllers
 
                     await _dBRepository.AddMultiple(newOrderOverViews);
                 }
-
-
             }
             return true;
         }
@@ -159,6 +159,53 @@ namespace Avalia.Urdal.API.Controllers
                         orderOverview.Order_Id = targetOrderObj.Id;
                         orderOverview.Modified_By = userId;
                         orderOverview.Modified_On = DateTime.Now;
+                        await _dBRepository.Update(orderOverview);
+                    }
+                }
+            }
+            return true;
+        }
+
+        [HttpPost]
+        [Route("copy_overviews_to_another_order/{order_id}")]
+        public async Task<ActionResult<bool>> CopyOverViewsToAnotherOrder(int order_id, [FromBody] List<int> orderOverViewIds)
+        {
+            if (orderOverViewIds != null && orderOverViewIds.Count > 0)
+            {
+                var targetOrderObj = await _ordersRepository.GetById(order_id);
+                if (targetOrderObj == null)
+                {
+                    throw new Exception("Order not found !");
+                }
+                var userId = _authServices.GetUserId();
+                var orderOverViews = await _dBRepository.GetMultiple(x => orderOverViewIds.Contains(x.Id));
+
+                if (orderOverViews != null && orderOverViews.Count() > 0)
+                {
+                    foreach (var orderOverview in orderOverViews)
+                    {
+                        var newOrderlineObj = CommonHelper.Clone(orderOverview);
+                        newOrderlineObj.Order_Id = targetOrderObj.Id;
+                        newOrderlineObj.Modified_By = userId;
+                        newOrderlineObj.Modified_On = DateTime.Now;
+                        newOrderlineObj.CopiedFromOrderOverviewId = orderOverview.Id;
+
+                        newOrderlineObj.Invoice_Id = null;
+                        newOrderlineObj.Invoice_Item_Id = null;
+                        newOrderlineObj.IsPacked = null;
+                        newOrderlineObj.SupplierOrderId = null;
+                        newOrderlineObj.SupplierOrderItemId = null;
+                        newOrderlineObj.Supplier_InvoiceId = null;
+                        newOrderlineObj.Supplier_InvoiceNumber = null;
+                        newOrderlineObj.Tripletex_Id = null;
+                        newOrderlineObj.Tripletex_Url = null;
+                        newOrderlineObj.Entry_Id = 0;
+                        newOrderlineObj.CopiedToOrderId = 0;
+
+                        await _dBRepository.Add(newOrderlineObj);
+
+                        orderOverview.CopiedToOrderId = targetOrderObj.Id;
+                        orderOverview.Is_Excluded_From_Invoice = true;
                         await _dBRepository.Update(orderOverview);
                     }
                 }
@@ -215,6 +262,29 @@ namespace Avalia.Urdal.API.Controllers
             return result;
         }
 
+        [HttpPut("{id}")]
+        public async Task<ActionResult<OrderOverview>> Put(int id, OrderOverview item)
+        {
+            int userId = _authServices.GetUserId();
+            var obj = await _dBRepository.GetById(id);
+            if(obj != null)
+            {
+                item.Created_By = obj.Created_By;
+                item.Created_On = obj.Created_On;
+                item.Modified_On = DateTime.Now;
+                item.Modified_By = userId;
+                var newObj = await _dBRepository.Update(item);
+
+                await _syncForIntegrations.SyncOrderProducts(item.Order_Id, new List<OrderOverview> { item });
+
+                return newObj;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
         [HttpPost]
         [Route("exclude_rows")]
         public async Task<ActionResult<bool>> ExcludeRows([FromBody] List<int> ids, string property)
@@ -261,6 +331,7 @@ namespace Avalia.Urdal.API.Controllers
             return true;
         }
 
+
         [HttpDelete("{id}")]
         public async Task<ActionResult<bool>> Delete(int id)
         {
@@ -268,7 +339,7 @@ namespace Avalia.Urdal.API.Controllers
             if (obj != null)
             {
                 await _dBRepository.Delete(obj);
-                deleteRelatedTaxRow(obj);
+                await deleteRelatedTaxRow(obj);
                 return true;
             }
             else
@@ -287,7 +358,7 @@ namespace Avalia.Urdal.API.Controllers
                 foreach (var obj in objs)
                 {
                     await _dBRepository.Delete(obj);
-                    deleteRelatedTaxRow(obj);
+                    await deleteRelatedTaxRow(obj);
                 }
                 return true;
             }
@@ -335,7 +406,7 @@ namespace Avalia.Urdal.API.Controllers
             return true;
         }
 
-        private async void deleteRelatedTaxRow(OrderOverview obj)
+        private async Task deleteRelatedTaxRow(OrderOverview obj)
         {
             var taxObj = await _dBRepository.GetSingle(x => x.RelatedTaxProductRowId == obj.Id);
             if (taxObj != null)

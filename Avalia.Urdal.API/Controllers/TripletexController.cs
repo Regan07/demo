@@ -175,7 +175,7 @@ namespace Avalia.Urdal.API.Controllers
                     var strVal = model.value.ToString();
                     if (!string.IsNullOrEmpty(strVal))
                     {
-                        syncProjectFromTripletex(tenant, JsonConvert.DeserializeObject<TripletexProjectWithContact>(strVal));
+                        await syncProjectFromTripletex(tenant, JsonConvert.DeserializeObject<TripletexProjectWithContact>(strVal));
                     }
                 }
             }
@@ -187,7 +187,7 @@ namespace Avalia.Urdal.API.Controllers
             return true;
         }
 
-        private async void syncProjectFromTripletex(Tenant tenant, TripletexProjectWithContact item)
+        private async Task syncProjectFromTripletex(Tenant tenant, TripletexProjectWithContact item)
         {
             string connString = tenant.ConnectionString;
             string dbName = tenant.DBName;

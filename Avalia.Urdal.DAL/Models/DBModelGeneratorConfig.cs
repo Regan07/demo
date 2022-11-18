@@ -267,6 +267,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string UserDisplayName { get; set; }
         public virtual DateTime? RefreshTokenValidFrom { get; set; }
         public virtual string InternalEquipment_Base_Folder_Id { get; set; }
+        public virtual string UserListId { get; set; }
+        public virtual bool? EnablePropertyUpdateOnDoc { get; set; }
     }
 
     /// <summary>
@@ -315,6 +317,20 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Updated_By { get; set; }
         public virtual int? Status { get; set; }
         public virtual DateTime? Sent_On { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the PackingList table.
+    /// </summary>
+    [Table("PackingList", Schema = "dbo")]
+    public partial class PackingList
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int OrderId { get; set; }
+        public virtual DateTime? DateOn { get; set; }
+        public virtual int? PackedBy { get; set; }
     }
 
     /// <summary>
@@ -586,6 +602,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? FollowUp { get; set; }
         public virtual float? HourMeter { get; set; }
         public virtual string AzureSharePath { get; set; }
+        public virtual DateTime? LeakControl_Date { get; set; }
     }
 
     /// <summary>
@@ -672,6 +689,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime CreatedOn { get; set; }
         public virtual DateTime ModifiedOn { get; set; }
         public virtual int? ModifiedBy { get; set; }
+        public virtual string ProductGroupIds { get; set; }
+        public virtual bool? IsQuickCount { get; set; }
     }
 
     /// <summary>
@@ -696,6 +715,9 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? NameEdited { get; set; }
         public virtual string AzureSharePath { get; set; }
         public virtual bool? Is_Approved { get; set; }
+        public virtual int? Created_By { get; set; }
+        public virtual DateTime? Created_On { get; set; }
+        public virtual bool? HasOpenDeviation { get; set; }
     }
 
     /// <summary>
@@ -746,6 +768,23 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Certification_Logo { get; set; }
         public virtual string Membership_Logo { get; set; }
         public virtual int? Invoice_Pdf_Template_File_Id { get; set; }
+        public virtual string DashboardColumns { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the PackingListItem table.
+    /// </summary>
+    [Table("PackingListItem", Schema = "dbo")]
+    public partial class PackingListItem
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int PackingListId { get; set; }
+        public virtual int OrderOverviewId { get; set; }
+        public virtual decimal? PackedQty { get; set; }
+        public virtual decimal? Qty { get; set; }
+        public virtual decimal? RestQty { get; set; }
     }
 
     /// <summary>
@@ -992,6 +1031,20 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the ProductWarehouseLocation table.
+    /// </summary>
+    [Table("ProductWarehouseLocation", Schema = "dbo")]
+    public partial class ProductWarehouseLocation
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int ProductId { get; set; }
+        public virtual int WarehouseId { get; set; }
+        public virtual int LocationId { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the WarehouseAdjustOrder table.
     /// </summary>
     [Table("WarehouseAdjustOrder", Schema = "dbo")]
@@ -1096,6 +1149,33 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string SharePoint_Link { get; set; }
         public virtual string SharePoint_Id { get; set; }
         public virtual string AzureSharePath { get; set; }
+        public virtual string SalesReference { get; set; }
+        public virtual DateTime? Confirmed_Date { get; set; }
+        public virtual string Internal_Comments { get; set; }
+        public virtual int? DeliverTo { get; set; }
+        public virtual int? DeliveryAddress { get; set; }
+        public virtual string SharedEmailAddress { get; set; }
+        public virtual int? SharedBy { get; set; }
+        public virtual DateTime? SharedOn { get; set; }
+        public virtual int? SupplierContactId { get; set; }
+        public virtual string Labeled { get; set; }
+        public virtual int FacilityAddress { get; set; }
+        public virtual int? FacilityBuildingAddress { get; set; }
+        public virtual int? SegmentId { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the ChemicalListCategory table.
+    /// </summary>
+    [Table("ChemicalListCategory", Schema = "dbo")]
+    public partial class ChemicalListCategory
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual bool? IsActive { get; set; }
+        public virtual bool? Is_Default { get; set; }
     }
 
     /// <summary>
@@ -1186,6 +1266,20 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the ChemicalListRisk table.
+    /// </summary>
+    [Table("ChemicalListRisk", Schema = "dbo")]
+    public partial class ChemicalListRisk
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual bool? IsActive { get; set; }
+        public virtual bool? Is_Default { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the Contact table.
     /// </summary>
     [Table("Contact", Schema = "dbo")]
@@ -1254,6 +1348,26 @@ namespace Avalia.Urdal.DAL.Models
         public virtual float? UnitQty { get; set; }
         public virtual float? CostPrice { get; set; }
         public virtual float? CostPriceNOK { get; set; }
+        public virtual string ProductNumber { get; set; }
+        public virtual string ProductText { get; set; }
+        public virtual decimal? Discount { get; set; }
+        public virtual decimal? Discounted { get; set; }
+        public virtual int? SaleOrderId { get; set; }
+        public virtual int? SaleOrderlineId { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the ChemicalListDanger table.
+    /// </summary>
+    [Table("ChemicalListDanger", Schema = "dbo")]
+    public partial class ChemicalListDanger
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual bool? IsActive { get; set; }
+        public virtual bool? Is_Default { get; set; }
     }
 
     /// <summary>
@@ -1306,6 +1420,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int UniMicro_Id { get; set; }
         public virtual string AzureSharePath { get; set; }
         public virtual string Fiken_Id { get; set; }
+        public virtual long? TwentyFour7Id { get; set; }
+        public virtual bool? IsFavourite { get; set; }
         public virtual long? Duett_Id { get; set; }
     }
 
@@ -1355,6 +1471,9 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string VoucherNo { get; set; }
         public virtual string SupplierName { get; set; }
         public virtual bool? IsDeleted { get; set; }
+        public virtual int? ClarificationStatus { get; set; }
+        public virtual double? AmountExVatFromERP { get; set; }
+        public virtual bool? IsCreditNote { get; set; }
     }
 
     /// <summary>
@@ -1493,6 +1612,24 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the BuildingAddress table.
+    /// </summary>
+    [Table("BuildingAddress", Schema = "dbo")]
+    public partial class BuildingAddress
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int BuildingId { get; set; }
+        public virtual string Address1 { get; set; }
+        public virtual string Address2 { get; set; }
+        public virtual string PostCode { get; set; }
+        public virtual string City { get; set; }
+        public virtual string Country { get; set; }
+        public virtual bool? IsDefault { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the CustomerBuilding table.
     /// </summary>
     [Table("CustomerBuilding", Schema = "dbo")]
@@ -1552,6 +1689,23 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string SharePoint_Link { get; set; }
         public virtual string SharePoint_Id { get; set; }
         public virtual string AzureSharePath { get; set; }
+        public virtual string Risk_Ids { get; set; }
+        public virtual string Category_Ids { get; set; }
+        public virtual string Danger_Ids { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the EquipmentStatusList table.
+    /// </summary>
+    [Table("EquipmentStatusList", Schema = "dbo")]
+    public partial class EquipmentStatusList
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual bool? IsActive { get; set; }
+        public virtual bool? IsDefault { get; set; }
     }
 
     /// <summary>
@@ -1708,6 +1862,22 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? Position { get; set; }
         public virtual bool? IsActive { get; set; }
         public virtual bool? IsDefault { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the TwentyFourSevenConfiguration table.
+    /// </summary>
+    [Table("TwentyFourSevenConfiguration", Schema = "dbo")]
+    public partial class TwentyFourSevenConfiguration
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Username { get; set; }
+        public virtual string Password { get; set; }
+        public virtual string ApplicationId { get; set; }
+        public virtual string IdentityId { get; set; }
+        public virtual string SessionId { get; set; }
     }
 
     /// <summary>
@@ -1882,6 +2052,23 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the DeviationMeasure table.
+    /// </summary>
+    [Table("DeviationMeasure", Schema = "dbo")]
+    public partial class DeviationMeasure
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int? DeviationId { get; set; }
+        public virtual string Title { get; set; }
+        public virtual DateTime? Deadline { get; set; }
+        public virtual int? InChargeUserId { get; set; }
+        public virtual string Description { get; set; }
+        public virtual int? Status { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the DrainFill table.
     /// </summary>
     [Table("DrainFill", Schema = "dbo")]
@@ -1935,6 +2122,28 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Name { get; set; }
         public virtual bool? IsActive { get; set; }
         public virtual bool? IsDefault { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the DocumentReport table.
+    /// </summary>
+    [Table("DocumentReport", Schema = "dbo")]
+    public partial class DocumentReport
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Title { get; set; }
+        public virtual string Description { get; set; }
+        public virtual string Documents { get; set; }
+        public virtual string OnlyForModules { get; set; }
+        public virtual string FirstPageContent { get; set; }
+        public virtual bool? IsActive { get; set; }
+        public virtual int? CreatedBy { get; set; }
+        public virtual DateTime? CreatedOn { get; set; }
+        public virtual int? ModifiedBy { get; set; }
+        public virtual DateTime? ModifiedOn { get; set; }
+        public virtual string TraverseNodeIds { get; set; }
     }
 
     /// <summary>
@@ -2054,6 +2263,9 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? NameEdited { get; set; }
         public virtual string AzureSharePath { get; set; }
         public virtual bool? Is_Approved { get; set; }
+        public virtual int? Created_By { get; set; }
+        public virtual DateTime? Created_On { get; set; }
+        public virtual bool? HasOpenDeviation { get; set; }
     }
 
     /// <summary>
@@ -2221,6 +2433,21 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the Translation table.
+    /// </summary>
+    [Table("Translation", Schema = "dbo")]
+    public partial class Translation
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string SectionKey { get; set; }
+        public virtual string Key { get; set; }
+        public virtual string En_Value { get; set; }
+        public virtual string No_Value { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the Hour table.
     /// </summary>
     [Table("Hour", Schema = "dbo")]
@@ -2342,6 +2569,20 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the EventStatusList table.
+    /// </summary>
+    [Table("EventStatusList", Schema = "dbo")]
+    public partial class EventStatusList
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual bool? IsActive { get; set; }
+        public virtual bool? IsDefault { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the InvoiceActivity table.
     /// </summary>
     [Table("InvoiceActivity", Schema = "dbo")]
@@ -2359,6 +2600,20 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the MeasureStatusList table.
+    /// </summary>
+    [Table("MeasureStatusList", Schema = "dbo")]
+    public partial class MeasureStatusList
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual bool? IsActive { get; set; }
+        public virtual bool? IsDefault { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the InvoiceAttachment table.
     /// </summary>
     [Table("InvoiceAttachment", Schema = "dbo")]
@@ -2370,6 +2625,20 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Invoice_Id { get; set; }
         public virtual string Receipt_Picture_Path { get; set; }
         public virtual string Receipt_Picture_Name { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the WarehouseOrderSegment table.
+    /// </summary>
+    [Table("WarehouseOrderSegment", Schema = "dbo")]
+    public partial class WarehouseOrderSegment
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual bool? IsActive { get; set; }
+        public virtual bool? IsDefault { get; set; }
     }
 
     /// <summary>
@@ -2576,6 +2845,22 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the WarehouseOrderTracking table.
+    /// </summary>
+    [Table("WarehouseOrderTracking", Schema = "dbo")]
+    public partial class WarehouseOrderTracking
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int WarehouseOrder_Id { get; set; }
+        public virtual DateTime Date_On { get; set; }
+        public virtual int UserId { get; set; }
+        public virtual string Action { get; set; }
+        public virtual string Recepient { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the Order table.
     /// </summary>
     [Table("Order", Schema = "dbo")]
@@ -2693,6 +2978,19 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the DuettConfiguration table.
+    /// </summary>
+    [Table("DuettConfiguration", Schema = "dbo")]
+    public partial class DuettConfiguration
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string IntegrationKey { get; set; }
+        public virtual string ClientKey { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the OrderCategory table.
     /// </summary>
     [Table("OrderCategory", Schema = "dbo")]
@@ -2728,6 +3026,9 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? NameEdited { get; set; }
         public virtual string AzureSharePath { get; set; }
         public virtual bool? Is_Approved { get; set; }
+        public virtual int? Created_By { get; set; }
+        public virtual DateTime? Created_On { get; set; }
+        public virtual bool? HasOpenDeviation { get; set; }
     }
 
     /// <summary>
@@ -2741,6 +3042,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Id { get; set; }
         public virtual int Order_Id { get; set; }
         public virtual int Equipment_Id { get; set; }
+        public virtual int? StatusId { get; set; }
     }
 
     /// <summary>
@@ -2805,6 +3107,10 @@ namespace Avalia.Urdal.DAL.Models
         public virtual decimal? OriginalQty { get; set; }
         public virtual int? SupplierOrderId { get; set; }
         public virtual int? SupplierOrderItemId { get; set; }
+        public virtual bool? IsPacked { get; set; }
+        public virtual int? SupplierOrderItemIdRef { get; set; }
+        public virtual int? CopiedToOrderId { get; set; }
+        public virtual int? CopiedFromOrderOverviewId { get; set; }
     }
 
     /// <summary>
@@ -2823,6 +3129,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Color { get; set; }
         public virtual string Name { get; set; }
         public virtual bool IsInternal { get; set; }
+        public virtual bool ExcludeFromResourceCalendar { get; set; }
     }
 
     /// <summary>
@@ -2863,6 +3170,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string customer_signature { get; set; }
         public virtual string AzureSharePath { get; set; }
         public virtual long? AutoNumber { get; set; }
+        public virtual int? ReportedById { get; set; }
     }
 
     /// <summary>
@@ -2893,20 +3201,9 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Status { get; set; }
         public virtual string Content { get; set; }
         public virtual string Icon { get; set; }
-    }
-
-
-    /// <summary>
-    /// A class which represents the DuettConfiguration table.
-    /// </summary>
-    [Table("DuettConfiguration", Schema = "dbo")]
-    public partial class DuettConfiguration
-    {
-        [Key]
-        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-        public virtual int Id { get; set; }
-        public virtual string IntegrationKey { get; set; }
-        public virtual string ClientKey { get; set; }
+        public virtual string ShareLink { get; set; }
+        public virtual bool? ShowInMainMenu { get; set; }
+        public virtual bool? UseAsTemplate { get; set; }
     }
 
     /// <summary>

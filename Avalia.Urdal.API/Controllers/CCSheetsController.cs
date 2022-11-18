@@ -16,6 +16,7 @@ using Microsoft.Extensions.Configuration;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Newtonsoft.Json;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -92,23 +93,44 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("search_product_for_new_add")]
-        public async Task<IEnumerable<CCSheetAddNewSearchResult>> SearchProductForNewAdd(int ccsheet_id)
+        public async Task<IEnumerable<CCSheetAddNewSearchResult>> SearchProductForNewAdd(int ccsheet_id, string groupIds)
         {
             DynamicParameters parameters = new DynamicParameters();
 
             parameters.Add("@ccsheet_id", ccsheet_id);
+            parameters.Add("@groupids", groupIds);
             parameters.Add("@term", string.Empty);
             return await _dBProcedureManipulations.GetCCSheetAddNewSearchResult(parameters);
         }
 
-        [HttpGet]
+        [HttpPost]
         [Route("having_incomplete_sheet/{id}")]
-        public async Task<ActionResult<bool>> HavingInCompleteSheet(int id)
+        public async Task<ActionResult<bool>> HavingInCompleteSheet(int id, [FromBody] List<int> productGroupIds)
         {
             var obj = await _commonManipulations.GetSingle(x => x.WarehouseId == id && x.Status.Equals(Constants.CCSHEET_STATE_ON_GOING));
             if (obj != null)
             {
-                return true;
+                if (productGroupIds != null && productGroupIds.Count > 0)
+                {
+                    var groupIds = JsonConvert.DeserializeObject<List<int>>(obj.ProductGroupIds);
+                    var unUsedGroups = productGroupIds.Where(x => groupIds.Contains(x)).ToList();
+                    return unUsedGroups.Count > 0;
+                }
+                else return true;
+            }
+            else
+            {
+                return false;
+            }
+        }
+
+        [HttpGet]
+        [Route("lock_pick_product/{productId}/{warehouseId}")]
+        public async Task<ActionResult<bool>> LockPickingIfOpenCCSheetFound(int productId, int warehouseId)
+        {
+            if (productId > 0 && warehouseId > 0)
+            {
+                return await _ccServices.CheckIfWeHaveAnOpenCCSheet(productId, warehouseId);
             }
             else
             {
@@ -166,7 +188,7 @@ namespace Avalia.Urdal.API.Controllers
                 var updatedObj = await ccItemsManipulations.Update(obj, new Dictionary<string, object>());
                 CCSheetSaveCountedModel result = new CCSheetSaveCountedModel();
                 result.CCSheetItem = updatedObj;
-                var anyNotCountedRecords = await ccItemsManipulations.GetMultiple(x => x.CCSheetId == obj.CCSheetId && x.Counted == null);
+                var anyNotCountedRecords = await ccItemsManipulations.GetMultiple(x => x.CCSheetId == obj.CCSheetId && (x.Counted == null || x.LocationId == 0));
                 if(anyNotCountedRecords != null && anyNotCountedRecords.Count() > 0)
                 {
                     result.AllCounted = false;

@@ -65,6 +65,16 @@ namespace Avalia.Urdal.DAL
                 return await _con.QueryAsync<OrderPaginationModel>("P_PaginateOrders", parameters, commandType: CommandType.StoredProcedure);
             }
         }
+
+        public async Task<IEnumerable<OfferPaginationModel>> PaginateOffers(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                return await _con.QueryAsync<OfferPaginationModel>("P_PaginateOffers", parameters, commandType: CommandType.StoredProcedure);
+            }
+        }
+
         public async Task<int> GetProjectsPaginationCount(DynamicParameters parameters)
         {
             using (var _con = new SqlConnection(_connString))
@@ -171,21 +181,48 @@ namespace Avalia.Urdal.DAL
             }
         }
 
-        public List<CustomerPaginationModel> PaginateCustomers(DynamicParameters parameters)
+        public async Task<IEnumerable<CustomerPaginationModel>> PaginateCustomers(DynamicParameters parameters)
         {
             using (var _con = new SqlConnection(_connString))
             {
                 _con.Open();
-                return  _con.Query<CustomerPaginationModel>("P_PaginateCustomers", parameters, commandType: CommandType.StoredProcedure).ToList();
+                return await _con.QueryAsync<CustomerPaginationModel>("P_PaginateCustomers", parameters, commandType: CommandType.StoredProcedure);
             }
         }
 
-        public List<ContactPaginationModel> PaginateContacts(DynamicParameters parameters)
+        public async Task<IEnumerable<ExpertisePaginationModel>> PaginateExpertise(DynamicParameters parameters)
         {
             using (var _con = new SqlConnection(_connString))
             {
                 _con.Open();
-                return _con.Query<ContactPaginationModel>("P_PaginateContacts", parameters, commandType: CommandType.StoredProcedure).ToList();
+                return await _con.QueryAsync<ExpertisePaginationModel>("P_PaginateExpertise", parameters, commandType: CommandType.StoredProcedure);
+            }
+        }
+
+        public async Task<IEnumerable<DeviationMeasurePaginationModel>> PaginateDeviationMeasure(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                return await _con.QueryAsync<DeviationMeasurePaginationModel>("P_PaginateDeviationMeasure", parameters, commandType: CommandType.StoredProcedure);
+            }
+        }
+
+        public async Task<IEnumerable<ChemicalListPaginationModel>> PaginateChemicalList(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                return await _con.QueryAsync<ChemicalListPaginationModel>("P_PaginateChemicalList", parameters, commandType: CommandType.StoredProcedure);
+            }
+        }
+
+        public async Task<IEnumerable<ContactPaginationModel>> PaginateContacts(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                return await _con.QueryAsync<ContactPaginationModel>("P_PaginateContacts", parameters, commandType: CommandType.StoredProcedure);
             }
         }
 
@@ -198,21 +235,21 @@ namespace Avalia.Urdal.DAL
             }
         }
 
-        public async Task<IEnumerable<EquipmentPaginationModel>> PaginateCustomerEquipments(DynamicParameters parameters)
+        /*public async Task<IEnumerable<EquipmentPaginationModel>> PaginateCustomerEquipments(DynamicParameters parameters)
         {
             using (var _con = new SqlConnection(_connString))
             {
                 _con.Open();
                 return await _con.QueryAsync<EquipmentPaginationModel>("P_PaginateCustomerEquipments", parameters, commandType: CommandType.StoredProcedure);
             }
-        }
+        }*/
 
         public async Task<IEnumerable<InternalEquipmentPaginationModel>> PaginateInternalEquipments(DynamicParameters parameters)
         {
             using (var _con = new SqlConnection(_connString))
             {
                 _con.Open();
-                return _con.Query<InternalEquipmentPaginationModel>("P_PaginateInternalEquipments", parameters, commandType: CommandType.StoredProcedure);
+                return await _con.QueryAsync<InternalEquipmentPaginationModel>("P_PaginateInternalEquipments", parameters, commandType: CommandType.StoredProcedure);
             }
         }
 

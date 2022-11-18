@@ -1,16 +1,21 @@
 ﻿using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Newtonsoft.Json;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using System.Web;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -70,12 +75,58 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
+        [HttpGet]
+        [Route("generate_share_link/{id}")]
+        public async Task<ActionResult<Wiki>> GenerateShareLink(
+            [FromServices] IAuthServices authServices,
+            int id)
+        {
+            var obj = await _dBRepository.GetById(id);
+            if (obj != null)
+            {
+                WikiShareLinkEncodeModel encodeModel = new WikiShareLinkEncodeModel();
+                encodeModel.Domain = authServices.GetDomain();
+                encodeModel.WikiId = id;
+                encodeModel.State = Guid.NewGuid().ToString();
+
+                var jsonString = JsonConvert.SerializeObject(encodeModel);
+                var encodedString = EncryptDecryptHelper.Encrypt(jsonString);
+                obj.ShareLink = HttpUtility.UrlEncode(encodedString);
+
+                obj = await _dBRepository.Update(obj);
+
+                return obj;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
 
         [HttpPost]
         public async Task<ActionResult<Wiki>> Post(Wiki obj)
         {
             var newObj = await _dBRepository.Add(obj);
             return newObj;
+        }
+
+        [HttpPost]
+        [Route("create_from_template/{id}")]
+        public async Task<ActionResult<Wiki>> CreateFromtemplate(int id, Wiki newWiki)
+        {
+            var obj = await _dBRepository.GetById(id);
+            if(obj == null)
+            {
+                return NotFound();
+            }
+            var clonedObj = CommonHelper.Clone<Wiki>(obj);
+            clonedObj.OrderId = newWiki.OrderId;
+            clonedObj.Title = newWiki.Title;
+            clonedObj.ShareLink = null;
+            clonedObj.UseAsTemplate = false;
+            clonedObj.Status = "draft";
+            return await _dBRepository.Add(clonedObj);
         }
 
         [HttpPut("{id}")]

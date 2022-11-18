@@ -46,7 +46,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("create_new")]
         public async Task<ActionResult<SystemUser>> CreateNew(
             [FromServices] IConfiguration configuration,
-            SystemUser obj, string domain)
+            SystemUser obj, string domain, bool willUseMob = false)
         {
 
             if (string.IsNullOrEmpty(domain))
@@ -84,7 +84,7 @@ namespace Avalia.Urdal.API.Controllers
             if(obj.AuthenticationMethod != Constants.AUTH_METHOD_SHAREPOINT_LOGIN)
             {
                 //send link to reset the password
-                _passwordResetServices.SendPasswordSetLink(obj, false);
+                _passwordResetServices.SendPasswordSetLink(obj, willUseMob);
             }
             obj.Password = "*******";
 

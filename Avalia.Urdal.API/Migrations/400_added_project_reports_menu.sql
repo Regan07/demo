@@ -1,0 +1,2 @@
+﻿  INSERT [dbo].[WebPage] ([Name_EN], [Name_NO], [IsEnabled], [Path], ModuleId, [Url], Icon, Order_No, Is_Mobile_Page, Parent_Id, Is_Setting_Page, TranslationKey) 
+		VALUES (N'Projects Reports', N'Prosjekt rapporter', 1, N'/project_reports', N'project_reports', NULL, N'mdi-chart-timeline', 18, 0, 16, 0, N'layout.projects')

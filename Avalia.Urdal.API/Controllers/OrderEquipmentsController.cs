@@ -84,7 +84,7 @@ namespace Avalia.Urdal.API.Controllers
             //include the equipment products to orderoverview
             var allProducts = await productsRepository.GetAll();
             var userId = authServices.GetUserId();
-            orderOverviewServices.AddProductsToOrderFromEquipment(newObj.Equipment_Id, newObj.Order_Id, allProducts.ToList(), userId);
+            await orderOverviewServices.AddProductsToOrderFromEquipment(newObj.Equipment_Id, newObj.Order_Id, allProducts.ToList(), userId);
             
             return newObj;
         }
@@ -121,6 +121,25 @@ namespace Avalia.Urdal.API.Controllers
                 return NotFound();
             }
         }
+
+
+        [HttpPost]
+        [Route("update_status")]
+        public async Task<ActionResult<bool>> UpdateStatus(OrderEquipment model)
+        {
+            var obj = await _dBRepository.GetSingle(x => x.Order_Id == model.Order_Id && x.Equipment_Id == model.Equipment_Id);
+            if(obj != null)
+            {
+                obj.StatusId = model.StatusId;
+                await _dBRepository.Update(obj);
+                return true;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
 
         [HttpDelete("{id}")]
         public async Task<ActionResult<bool>> Delete(int id, int order_id)

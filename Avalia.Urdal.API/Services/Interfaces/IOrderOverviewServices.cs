@@ -13,16 +13,22 @@ namespace Avalia.Urdal.API.Services.Interfaces
         //List<ProductViewModel> GetView(int order_id);
         Task<List<OrderOverview>> AddOrUpdateFromProduct(List<OrderProduct> orderProducts);
         Task<bool> UpdateOverViewItems(int orderId, int equipmentId, bool isFromEquipmentRental);
-        void AddOrUpdateFromDrainFill(DrainFill orderProduct, string userInitial, int sysNr, string equipmentNumber, int orderId);
-        void AdddOrUpdateFromHour(List<Hour> hours);
-        void AddFromInvoiceItems(Invoice invoiceObj, List<InvoiceItem> invoiceItems);
+        Task AddOrUpdateFromDrainFill(DrainFill orderProduct, string userInitial, int sysNr, string equipmentNumber, int orderId);
+        Task AdddOrUpdateFromHour(List<Hour> hours);
+        Task AddFromInvoiceItems(Invoice invoiceObj, List<InvoiceItem> invoiceItems);
         //void SetOrderIndex(List<OrderOverview> orderOverviews);
-        void  SetOrderIndexForNewRows(OrderOverview orderOverview);
+        Task SetOrderIndexForNewRows(OrderOverview orderOverview);
 
         Task<bool> ImportFromEHFXml(int orderId, string filePath, int userId);
-       
-        void CalculateTotalStockOfProduct(List<OrderOverview> orders);
-        void HandleOrderMaterialDeletionAndAdjustStocks(List<OrderOverview> orderMaterials);
-        void AddProductsToOrderFromEquipment(int equipmentId, int orderId, List<Product> allProducts, int userId, bool isFromEquipmentRental = false);
+
+        Task CalculateTotalStockOfProduct(List<OrderOverview> orders);
+        Task HandleOrderMaterialDeletionAndAdjustStocks(List<OrderOverview> orderMaterials);
+        Task AddProductsToOrderFromEquipment(int equipmentId, int orderId, List<Product> allProducts, int userId, bool isFromEquipmentRental = false);
+
+        Task<PackingList> SavePackingList(int orderId, List<PackingListSaveModel> models);
+
+        Task<bool> CopyOrderOverviewsToNewOrder(Order parentOrder, Order newOrder);
+
+        OrderOverview DoAllSummingForOrderOverview(OrderOverview orderOverview);
     }
 }

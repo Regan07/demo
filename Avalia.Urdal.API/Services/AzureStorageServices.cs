@@ -61,6 +61,24 @@ namespace Avalia.Urdal.API.Services
             share.CreateIfNotExists();
         }
 
+        public async Task<AzureStorageFolder> GetFolder(string path)
+        {
+            var setting = await getSetting();
+
+            if (string.IsNullOrEmpty(path))
+            {
+                path = string.Empty;
+            }
+
+            ShareDirectoryClient shareDirectoryClient = new ShareDirectoryClient(setting.ConnectionString, setting.ShareName, path);
+
+            AzureStorageFolder azureStorageFolder = new AzureStorageFolder();
+            azureStorageFolder.Name = shareDirectoryClient.Name;
+            azureStorageFolder.Path = shareDirectoryClient.Path;
+            azureStorageFolder.ChildCount = shareDirectoryClient.GetFilesAndDirectories().Count();
+            return azureStorageFolder;
+        }
+
         public async Task<Pageable<ShareFileItem>> GetItems(string path)
         {
 
@@ -191,6 +209,29 @@ namespace Avalia.Urdal.API.Services
             return file;
         }
 
+        public async Task CopyFolder(string sourcePath, string destPath)
+        {
+            var setting = await getSetting();
+            ShareDirectoryClient shareDirectoryClient = new ShareDirectoryClient(setting.ConnectionString, setting.ShareName, sourcePath);
+            var items = shareDirectoryClient.GetFilesAndDirectories();
+            foreach (var item in items)
+            {
+                ShareFileClient file = shareDirectoryClient.GetFileClient(item.Name);
+                // Ensure that the source file exists
+                if (await file.ExistsAsync())
+                {
+                    // Get a reference to the destination file
+                    ShareFileClient destFile = new ShareFileClient(setting.ConnectionString, setting.ShareName, destPath);
+
+                    // Start the copy operation
+                    await destFile.StartCopyAsync(file.Uri);
+                    if (await destFile.ExistsAsync())
+                    {
+                    }
+                }
+            }
+        }
+
         public async Task<string> DownloadFile(string path, string fileName)
         {
             var setting = await getSetting();
@@ -208,12 +249,17 @@ namespace Avalia.Urdal.API.Services
             return localFilePath;
         }
 
-        public async Task<string> DownloadFile(string filePath)
+        public async Task<string> DownloadFileWithOptionalDownloadPath(string filePath, string downloadPath = null)
         {
             var setting = await getSetting();
             ShareFileClient file = new ShareFileClient(setting.ConnectionString, setting.ShareName, filePath);
 
-            string localFilePath = Path.Combine(CommonHelper.GetTempFolderPath(), Path.GetFileName(filePath));
+            if (string.IsNullOrEmpty(downloadPath))
+            {
+                downloadPath = CommonHelper.GetTempFolderPath();
+            }
+
+            string localFilePath = Path.Combine(downloadPath, Path.GetFileName(filePath));
             // Download the file
             ShareFileDownloadInfo download = file.Download();
             using (FileStream stream = File.OpenWrite(localFilePath))

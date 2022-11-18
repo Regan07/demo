@@ -375,6 +375,14 @@ namespace Avalia.Urdal.API.Services
                             }
                         }
 
+                        //calculate the sale price if the earning was set
+                        if(item.Earning_Percentage != null && item.Earning_Percentage != 0)
+                        {
+                            var salePrice = item.Base_Price ?? 0;
+                            var salePriceInvEarning = salePrice + (Math.Round(salePrice * (decimal)item.Earning_Percentage/100, 2));
+                            invoiceItem.Base_Price = salePriceInvEarning;
+                        }
+
                         invoiceItem = await _invoiceItemRepository.Add(invoiceItem);
                         if (item.Is_Parent_Row != null && (bool)item.Is_Parent_Row)
                         {
