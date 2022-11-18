@@ -3442,6 +3442,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string AzureSharePath { get; set; }
         public virtual string Fiken_Id { get; set; }
         public virtual long? Duett_Id { get; set; }
+        public virtual bool? Equipment { get; set; }
     }
 
     /// <summary>
