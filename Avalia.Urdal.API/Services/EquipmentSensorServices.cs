@@ -75,8 +75,16 @@ namespace Avalia.Urdal.API.Services
             SensorData sensorData = new SensorData();
             sensorData.EquipmentId = equipmentObj.Id;
             sensorData.DateOn = postModel.timestamp;
-            sensorData.Data = JsonConvert.SerializeObject(sensorData.Data);
+            sensorData.Data = JsonConvert.SerializeObject(postModel.data);
             await _sensorsDataRepository.Add(sensorData);
+
+
+            //create deviation
+            //var sensorReadingData = JsonConvert
+            //if(equipmentObj.CreateDeviationForTemperature != null && (bool)equipmentObj.CreateDeviationForTemperature)
+            //{
+            //    if(equipmentObj.MaxTemperature != null && equipmentObj.MaxTemperature <= se)
+            //}
 
             return true;
         }
