@@ -12,10 +12,12 @@ namespace Avalia.Urdal.DTO
     {
         public int Id { get; set; }
         public string Number { get; set; }
+        public string Status { get; set; }
         public int SupplierId { get; set; }
         public string SupplierName { get; set; }
         public float ReceivedQty { get; set; }
         public DateTime OrderDate { get; set; }
+        public int Total { get; set; }
     }
 
     public class TransferOrderModel
