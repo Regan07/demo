@@ -1,0 +1,3 @@
+﻿Alter table TwentyFourSevenConfiguration
+Add
+	SessionValidTill datetime

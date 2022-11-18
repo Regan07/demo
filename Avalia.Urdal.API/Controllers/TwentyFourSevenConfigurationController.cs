@@ -1,5 +1,7 @@
 ﻿using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services;
+using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -38,6 +40,12 @@ namespace Avalia.Urdal.API.Controllers
             return obj;
         }
 
+        [HttpPost]
+        [Route("get_tenants")]
+        public async Task<List<TwentyFourSevenTenant>> GetTenants(TwentyFourSevenConfiguration obj)
+        {
+            return await _twentyFourSevenServices.GetIndentities(obj);
+        }
 
         [HttpPost]
         public async Task<ActionResult<TwentyFourSevenConfiguration>> Post(TwentyFourSevenConfiguration obj)
