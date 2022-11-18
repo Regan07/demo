@@ -32,6 +32,8 @@ namespace Avalia.Urdal.API.Controllers
             _logger.LogInfo("sensors_data event is called, Domain : " + domain);
             _logger.LogInfo("sensors_data event is called, Data: " + JsonConvert.SerializeObject(model));
 
+            //var tenantObj = _
+
             return true;
         }
     }

@@ -769,6 +769,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Membership_Logo { get; set; }
         public virtual int? Invoice_Pdf_Template_File_Id { get; set; }
         public virtual string DashboardColumns { get; set; }
+        public virtual bool? Equipment_Having_Sensors { get; set; }
+        public virtual string EnabledDashboards { get; set; }
     }
 
     /// <summary>
@@ -2239,6 +2241,13 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? FollowUp { get; set; }
         public virtual float? HourMeter { get; set; }
         public virtual string AzureSharePath { get; set; }
+        public virtual string SensorId { get; set; }
+        public virtual double? MaxTemperature { get; set; }
+        public virtual double? MinTemperature { get; set; }
+        public virtual double? MaxBattery { get; set; }
+        public virtual double? MinBattery { get; set; }
+        public virtual bool? CreateDeviationForTemperature { get; set; }
+        public virtual bool? CreateDeviationForBattery { get; set; }
     }
 
     /// <summary>
@@ -3055,6 +3064,20 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the SensorData table.
+    /// </summary>
+    [Table("SensorData", Schema = "dbo")]
+    public partial class SensorData
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int EquipmentId { get; set; }
+        public virtual DateTime? DateOn { get; set; }
+        public virtual string Data { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the OrderEquipment table.
     /// </summary>
     [Table("OrderEquipment", Schema = "dbo")]
@@ -3194,6 +3217,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string AzureSharePath { get; set; }
         public virtual long? AutoNumber { get; set; }
         public virtual int? ReportedById { get; set; }
+        public virtual int? EquipmentId { get; set; }
     }
 
     /// <summary>
