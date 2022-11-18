@@ -5,6 +5,7 @@ using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
+using System;
 using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Services
@@ -80,11 +81,22 @@ namespace Avalia.Urdal.API.Services
 
 
             //create deviation
-            //var sensorReadingData = JsonConvert
-            //if(equipmentObj.CreateDeviationForTemperature != null && (bool)equipmentObj.CreateDeviationForTemperature)
-            //{
-            //    if(equipmentObj.MaxTemperature != null && equipmentObj.MaxTemperature <= se)
-            //}
+            var sensorReadingData = JsonConvert.DeserializeObject<SensorReadingData>(sensorData.Data);
+            if (sensorReadingData != null && equipmentObj.CreateDeviationForTemperature != null && (bool)equipmentObj.CreateDeviationForTemperature)
+            {
+                if ((equipmentObj.MaxTemperature != null && equipmentObj.MaxTemperature <= sensorReadingData.temperature) 
+                    || (equipmentObj.MinTemperature != null && equipmentObj.MinTemperature >= sensorReadingData.temperature))
+                {
+                    Event deviation = new Event();
+                    deviation.EquipmentId = equipmentObj.Id;
+                    deviation.Type = Constants.EVENT_TYPE_DEVIATION;
+                    deviation.Title = equipmentObj.Machine;
+                    deviation.Date = sensorData.DateOn;
+                    deviation.ModifiedAt = DateTime.Now;
+                    deviation.Description = $"Temperature reached {sensorReadingData.temperature}";
+                    await _deviationRepository.Add(deviation);
+                }
+            }
 
             return true;
         }

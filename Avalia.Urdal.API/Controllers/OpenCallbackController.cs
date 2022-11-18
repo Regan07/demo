@@ -36,7 +36,10 @@ namespace Avalia.Urdal.API.Controllers
 
             _logger.LogInfo("sensors_data event is called, Domain : " + domain);
             _logger.LogInfo("sensors_data event is called, Data: " + JsonConvert.SerializeObject(model));
-
+            if(domain == "avalia")
+            {
+                domain = "avalia_no";
+            }
             var tenantObj = await adminRepository.GetSingle(x => x.Domain == domain);
             if(tenantObj != null)
             {
