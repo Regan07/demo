@@ -6,6 +6,7 @@ using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 
@@ -145,6 +146,12 @@ namespace Avalia.Urdal.API.Services
                     if (newContactObj != null && newContactObj.id > 0)
                     {
                         customer.Duett_Id = newContactObj.id;
+                        Int32 duettCustomerNumber = 0;
+                        if(Int32.TryParse(newContactObj.customerNumber, NumberStyles.Any, CultureInfo.InvariantCulture, out duettCustomerNumber))
+                        {
+                            customer.Custom_Number = duettCustomerNumber;
+                        }
+                        
                     }
                 }
 
