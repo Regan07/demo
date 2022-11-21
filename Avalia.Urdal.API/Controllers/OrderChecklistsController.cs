@@ -465,7 +465,6 @@ namespace Avalia.Urdal.API.Controllers
                 if (checklistObj != null)
                 {
                     if (checklistObj.Status != null) obj.Status = checklistObj.Status;
-                    obj.Name = checklistObj.Name;
                     obj.HasOpenDeviation = checklistObj.HasOpenDeviation;
                 }
                 obj.Updated_On = DateTime.Now;
