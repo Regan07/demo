@@ -656,6 +656,8 @@ namespace Avalia.Urdal.API.Services
             {
                 var productObj = allProducts.FirstOrDefault(x => x.Id == invoiceItem.Product_Id);
                 var uniMicroOrderItem = new UniMicroCustomerOrderItem();
+                uniMicroOrderItem.CurrencyCodeID = 1; // need to check
+                uniMicroOrderItem.CurrencyExchangeRate = 1;
                 uniMicroOrderItem.ItemText = invoiceItem.Description;
                 uniMicroOrderItem.Unit = "EA"; // for test
                 if (productObj != null)
@@ -863,6 +865,11 @@ namespace Avalia.Urdal.API.Services
                     var invoiceObj = JsonConvert.DeserializeObject<UniMicroCustomerInvoice>(uniInvoiceObj);
                     if (invoiceObj != null && invoiceObj.ID > 0)
                     {
+                        //update the status of the invoice
+                        string invoiceUrl = "api/biz/invoices/";
+                        invoiceUrl = invoiceUrl + $"{invoiceObj.ID}?action=invoice";
+                        string invoicedResponse = await MakeAPIRequest("POST", invoiceUrl, string.Empty);
+
                         invoice.UniMicro_Id = invoiceObj.ID;
                         invoice = await _invoicesRepository.Update(invoice);
                     }

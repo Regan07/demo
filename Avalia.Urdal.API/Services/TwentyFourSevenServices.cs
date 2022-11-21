@@ -57,7 +57,21 @@ namespace Avalia.Urdal.API.Services
 
             if (_twenty4SevenConfiguration == null) throw new Exception("Twenty 4 Seven config not found !");
 
+            DateTime validTill = DateTime.MinValue;
+            if (_twenty4SevenConfiguration.SessionValidTill != null)
+            {
+                validTill = _twenty4SevenConfiguration.SessionValidTill.Value;
+            }
 
+            TimeSpan spanMe = DateTime.Now.Subtract(validTill);
+
+            if (spanMe.TotalHours >= 24)
+            {
+                var authResult = await Authenticate(_twenty4SevenConfiguration);
+                _twenty4SevenConfiguration.SessionId = authResult.SessionId;
+                _twenty4SevenConfiguration.SessionValidTill = DateTime.Now.AddHours(24).AddMinutes(-5);
+                await _twenty4SevenConfigRepository.Update(_twenty4SevenConfiguration);
+            }
             return _twenty4SevenConfiguration.SessionId;
         }
 
@@ -73,7 +87,8 @@ namespace Avalia.Urdal.API.Services
             AuthenticateSoap authServices = new AuthenticateSoapClient(AuthenticateSoapClient.EndpointConfiguration.AuthenticateSoap);
             
             authModel.SessionId = await authServices.LoginAsync(cred);
-;            
+            authModel.SessionValidTill = DateTime.Now.AddHours(24).AddMinutes(-5);
+            
             if (string.IsNullOrEmpty(authModel.SessionId)) throw new Exception("Error logging into WebService, Username/Password perhaps wrong?");
 
             return authModel;
@@ -129,6 +144,9 @@ namespace Avalia.Urdal.API.Services
         public async Task<Company> SyncCustomer(Customer customer)
         {
             string sessionId = await getTwenty4SevenSessionId();
+
+            //var test = await GetCompanies();
+            //var obj = test.FirstOrDefault(x => x.Id == 200007);
             var companyClient = new CompanyServiceSoapClient(CompanyServiceSoapClient.EndpointConfiguration.CompanyServiceSoap);
             companyClient.Endpoint.EndpointBehaviors.Add(new CookieBehavior(getCookie(sessionId, companyClient.Endpoint.Address.Uri)));
 
@@ -136,6 +154,7 @@ namespace Avalia.Urdal.API.Services
             if (customer.TwentyFour7Id != null && customer.TwentyFour7Id != 0)
             {
                 company.Id = (int)customer.TwentyFour7Id;
+                company.ExplicitlySpecifyNewCompanyId = false;
                 company.ExplicitlySpecifyNewCompanyIdSpecified = false;
             }
             else
@@ -144,7 +163,6 @@ namespace Avalia.Urdal.API.Services
                 company.ExplicitlySpecifyNewCompanyId = true;
                 company.ExplicitlySpecifyNewCompanyIdSpecified = true;
             }
-
             company.Name = customer.Name;
             company.FirstName = "";
             company.NickName = "";
@@ -165,6 +183,10 @@ namespace Avalia.Urdal.API.Services
                 company.PhoneNumbers = new PhoneNumbers() { Work = new PhoneNumber() { Value = customer.Phone } };
             }
             if (customer.IsCustomer != null && (bool)customer.IsCustomer)
+            {
+                company.Type = CompanyType.Business;
+            }
+            if(customer.IsPrivateCustomer != null && (bool)customer.IsPrivateCustomer)
             {
                 company.Type = CompanyType.Consumer;
             }
@@ -256,28 +278,6 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        public async Task GetInvoices()
-        {
-            string sessionId = await getTwenty4SevenSessionId();
-
-            //var sp = new InvoiceSearchParameters() { ChangedAfter = new DateTime(2000, 1, 1) };
-            //var invoices = invoiceService.GetInvoices(sp, new string[] { "OrderId", "CustomerName", "OrderStatus" }, new string[] { "ProductName", "ProductId"});
-
-            var accountClient = new AccountServiceSoapClient(AccountServiceSoapClient.EndpointConfiguration.AccountServiceSoap);
-            accountClient.Endpoint.EndpointBehaviors.Add(new CookieBehavior(getCookie(sessionId, accountClient.Endpoint.Address.Uri)));
-            
-            var transactionClient = new TransactionServiceSoapClient(TransactionServiceSoapClient.EndpointConfiguration.TransactionServiceSoap);
-            transactionClient.Endpoint.EndpointBehaviors.Add(new CookieBehavior(getCookie(sessionId, transactionClient.Endpoint.Address.Uri)));
-
-            TransactionSearchParameters transactionSearchParameters = new TransactionSearchParameters();
-            transactionSearchParameters.DateStart = DateTime.Now.AddYears(-1);
-            transactionSearchParameters.DateEnd = DateTime.Now.AddYears(1);
-            var transactions = await transactionClient.GetTransactionsAsync(transactionSearchParameters);
-            var str = JsonConvert.SerializeObject(transactions);
-            var types = await accountClient.GetTypeListAsync();
-            var typesStr = JsonConvert.SerializeObject(types);
-        }
-
         public async Task<int> CreateInvoiceJournal(List<Invoice> invoices)
         {
             string sessionId = await getTwenty4SevenSessionId();
@@ -347,6 +347,7 @@ namespace Avalia.Urdal.API.Services
                         debitEntry.CurrencyUnit = 1;
                         debitEntry.CurrencyId = "NOK";
                         debitEntry.DueDate = invoice.Due_Date.Value;
+                        debitEntry.InvoiceReferenceNo = invoice.Number.ToString();
                         entriesList.Add(debitEntry);
 
 
@@ -361,6 +362,7 @@ namespace Avalia.Urdal.API.Services
                         creditEntry.CurrencyUnit = 1;
                         creditEntry.CurrencyId = "NOK";
                         creditEntry.DueDate = invoice.Due_Date.Value;
+                        creditEntry.InvoiceReferenceNo = invoice.Number.ToString();
                         entriesList.Add(creditEntry);
 
                         if (vat != 0)
@@ -424,99 +426,6 @@ namespace Avalia.Urdal.API.Services
 
             return 500;
         }
-
-        public async Task<InvoiceOrder> sampleTried(Invoice model)
-        {
-            string sessionId = await getTwenty4SevenSessionId();
-
-            try
-            {
-                var accountClient = new AccountServiceSoapClient(AccountServiceSoapClient.EndpointConfiguration.AccountServiceSoap);
-                accountClient.Endpoint.EndpointBehaviors.Add(new CookieBehavior(getCookie(sessionId, accountClient.Endpoint.Address.Uri)));
-
-                BundleList bundleList = new BundleList();
-                bundleList.AllowDifference = false;
-                bundleList.DirectLedger = false;
-                bundleList.SaveOption = 0;
-
-                bundleList.Bundles = null;
-                Bundle bundle = new Bundle();
-                bundle.YearId = 2021;
-                bundle.Name = "Test 1";
-                bundle.Sort = -6;
-
-                List<Voucher> vouchersList = new List<Voucher>();
-                Voucher voucher = new Voucher();
-                voucher.TransactionNo = 100012;// accountService.GetEntryId(new EntryId() { Date = DateTime.Now, SortNo = 1}).EntryNo;
-                voucher.Sort = -1;
-
-                List<Entry> entriesList = new List<Entry>();
-                Entry entry1 = new Entry();
-                entry1.Date = DateTime.Now;
-                entry1.AccountId = 1500;
-                entry1.CustomerId = 2;
-                entry1.Comment = "entry 1 text";
-                entry1.Amount = 100;
-                entry1.CurrencyRate = 1;
-                entry1.CurrencyUnit = 1;
-                entry1.CurrencyId = "NOK";
-                entry1.DueDate = DateTime.Now.AddDays(2);
-                //entry1.LinkId = Guid.NewGuid();
-
-
-                Entry taxEntry = new Entry();
-                taxEntry.Date = DateTime.Now;
-                taxEntry.AccountId = 2700;
-                taxEntry.CustomerId = 2;
-                taxEntry.Comment = "taxt entry text";
-                taxEntry.Amount = -20;
-                taxEntry.CurrencyRate = 1;
-                taxEntry.CurrencyUnit = 1;
-                taxEntry.CurrencyId = "NOK";
-                taxEntry.DueDate = DateTime.Now.AddDays(2);
-                // taxEntry.LinkId = Guid.NewGuid();
-
-
-                Entry entry2 = new Entry();
-                entry2.Date = DateTime.Now;
-                entry2.AccountId = 3000;
-                entry2.CustomerId = 2;
-                entry2.Comment = "entry 2 text";
-                entry2.Amount = -80;
-                entry2.CurrencyRate = 1;
-                entry2.CurrencyUnit = 1;
-                entry2.CurrencyId = "NOK";
-                entry2.DueDate = DateTime.Now.AddDays(2);
-
-                entry2.TaxNo = "3";
-
-                // entry2.LinkId = Guid.NewGuid();
-                entriesList.Add(entry2);
-                entriesList.Add(taxEntry);
-                entriesList.Add(entry1);
-
-                voucher.Entries = entriesList.ToArray();
-
-                vouchersList.Add(voucher);
-
-                bundle.Vouchers = vouchersList.ToArray();
-
-                List<Bundle> bundlesList = new List<Bundle>();
-                bundlesList.Add(bundle);
-
-                bundleList.Bundles = bundlesList.ToArray();
-
-                var saveReposponse = await accountClient.SaveBundleListAsync(bundleList);
-
-            }
-            catch (Exception ex)
-            {
-
-            }
-
-            return null;
-        }
-
 
         private CookieContainer getCookie(string sessionId, Uri uri)
         {
