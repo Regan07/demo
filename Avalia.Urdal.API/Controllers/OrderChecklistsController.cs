@@ -446,6 +446,23 @@ namespace Avalia.Urdal.API.Controllers
             return newObj;
         }
 
+        [HttpGet]
+        [Route("move_to_order/{id}/{order_id}")]
+        public async Task<ActionResult<bool>> MoveToOrder(int id, int order_id)
+        {
+            var obj = await _dBRepository.GetById(id);
+            if (obj != null)
+            {
+                obj.Order_Id = order_id;
+                await _dBRepository.Update(obj);
+                return true;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
         [HttpPut("{id}")]
         public async Task<ActionResult<OrderChecklist>> Put(
             [FromServices] IAuthServices authServices,
