@@ -121,16 +121,24 @@ namespace Avalia.Urdal.API.Controllers
                         checklist.Equipment_Fabricate_Name = fabObj.Name;
                     }
                 }
-                checklist.Updated_On = item.Updated_On;
-                checklist.Updated_By = item.Updated_By ?? 0;
                 checklist.Status = item.Status ?? 0;
                 checklist.SharePoint_Id = item.SharePoint_Id;
                 checklist.Order_Id = item.Order_Id ?? 0;
+                checklist.Updated_On = item.Updated_On;
+                checklist.Updated_By = item.Updated_By ?? 0;
                 var userobj = users.FirstOrDefault(x => x.Id == item.Updated_By);
                 if (userobj != null)
                 {
                     checklist.Updated_By_Name = userobj.Name;
                     checklist.Updated_By_Initial = userobj.Initial;
+                }
+                checklist.Created_On = item.Created_On;
+                checklist.Created_By = item.Created_By ?? 0;
+                var createdByUserobj = users.FirstOrDefault(x => x.Id == item.Created_By);
+                if (createdByUserobj != null)
+                {
+                    checklist.Created_By_Name = createdByUserobj.Name;
+                    checklist.Created_By_Initial = createdByUserobj.Initial;
                 }
                 var orderObj = orders.FirstOrDefault(x => x.Id == item.Order_Id);
                 if(orderObj != null)
@@ -213,16 +221,24 @@ namespace Avalia.Urdal.API.Controllers
                         checklist.Equipment_Fabricate_Name = fabObj.Name;
                     }
                 }
-                checklist.Updated_On = item.Updated_On;
-                checklist.Updated_By = item.Updated_By ?? 0;
                 checklist.Status = item.Status ?? 0;
                 checklist.SharePoint_Id = item.SharePoint_Id;
                 checklist.Order_Id = item.Order_Id ?? 0;
+                checklist.Updated_On = item.Updated_On;
+                checklist.Updated_By = item.Updated_By ?? 0;
                 var userobj = users.FirstOrDefault(x => x.Id == item.Updated_By);
                 if (userobj != null)
                 {
                     checklist.Updated_By_Name = userobj.Name;
                     checklist.Updated_By_Initial = userobj.Initial;
+                }
+                checklist.Created_On = item.Created_On;
+                checklist.Created_By = item.Created_By ?? 0;
+                var createdByUserobj = users.FirstOrDefault(x => x.Id == item.Created_By);
+                if (createdByUserobj != null)
+                {
+                    checklist.Created_By_Name = createdByUserobj.Name;
+                    checklist.Created_By_Initial = createdByUserobj.Initial;
                 }
                 var orderObj = orders.FirstOrDefault(x => x.Id == item.Order_Id);
                 if (orderObj != null)

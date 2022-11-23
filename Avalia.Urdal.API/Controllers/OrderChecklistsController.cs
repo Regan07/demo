@@ -102,17 +102,24 @@ namespace Avalia.Urdal.API.Controllers
                     checklist.Order_Name = orderObj.Name;
                     checklist.Is_User_Included_In_Order = checkUserIncludedInOrder(orderObj, userId);
                 }
-
-                checklist.Updated_On = item.Updated_On;
-                checklist.Updated_By = item.Updated_By ?? 0;
                 checklist.IncludeFillAndDrain = item.IncludeFillAndDrain;
                 checklist.NameEdited = item.NameEdited;
                 checklist.HasOpenDeviation = item.HasOpenDeviation;
+                checklist.Updated_On = item.Updated_On;
+                checklist.Updated_By = item.Updated_By ?? 0;
                 var userobj = users.FirstOrDefault(x => x.Id == item.Updated_By);
                 if (userobj != null)
                 {
                     checklist.Updated_By_Name = userobj.Name;
                     checklist.Updated_By_Initial = userobj.Initial;
+                }
+                checklist.Created_On = item.Created_On;
+                checklist.Created_By = item.Created_By ?? 0;
+                var createdUserobj = users.FirstOrDefault(x => x.Id == item.Created_By);
+                if (createdUserobj != null)
+                {
+                    checklist.Created_By_Name = createdUserobj.Name;
+                    checklist.Created_By_Initial = createdUserobj.Initial;
                 }
                 /* Set template obj */
                 var checklistTemplate = checklistTemplates.FirstOrDefault(x => x.Id == item.Checklist_Template_Id);
@@ -170,15 +177,22 @@ namespace Avalia.Urdal.API.Controllers
                         checklist.Equipment_Fabricate_Name = fabObj.Name;
                     }
                 }
-
+                checklist.Order_Id = item.Order_Id ?? 0;
                 checklist.Updated_On = item.Updated_On;
                 checklist.Updated_By = item.Updated_By ?? 0;
-                checklist.Order_Id = item.Order_Id ?? 0;
                 var userobj = users.FirstOrDefault(x => x.Id == item.Updated_By);
                 if (userobj != null)
                 {
                     checklist.Updated_By_Name = userobj.Name;
                     checklist.Updated_By_Initial = userobj.Initial;
+                }
+                checklist.Created_On = item.Created_On;
+                checklist.Created_By = item.Created_By ?? 0;
+                var createdUserobj = users.FirstOrDefault(x => x.Id == item.Created_By);
+                if (createdUserobj != null)
+                {
+                    checklist.Created_By_Name = createdUserobj.Name;
+                    checklist.Created_By_Initial = createdUserobj.Initial;
                 }
                 var drainAndFill = await drainFillRepository.GetSingle(x => x.ChecklistId == checklist.Id);
                 if (drainAndFill != null)
@@ -276,19 +290,19 @@ namespace Avalia.Urdal.API.Controllers
                 checklist.Id = item.Id;
                 checklist.Name = item.Name;
                 checklist.Order_Id = item.Order_Id;
-                checklist.Updated_On = item.Updated_On;
-                checklist.Updated_By = item.Updated_By ?? 0;
-                checklist.Created_On = item.Created_On;
-                checklist.Created_By = item.Created_By ?? 0;
                 checklist.IncludeFillAndDrain = item.IncludeFillAndDrain;
                 checklist.NameEdited = item.NameEdited;
                 checklist.HasOpenDeviation = item.HasOpenDeviation;
+                checklist.Updated_On = item.Updated_On;
+                checklist.Updated_By = item.Updated_By ?? 0;
                 var userobj = users.FirstOrDefault(x => x.Id == item.Updated_By);
                 if(userobj != null)
                 {
                     checklist.Updated_By_Name = userobj.Name;
                     checklist.Updated_By_Initial = userobj.Initial;
                 }
+                checklist.Created_On = item.Created_On;
+                checklist.Created_By = item.Created_By ?? 0;
                 var createdByUserobj = users.FirstOrDefault(x => x.Id == item.Created_By);
                 if (createdByUserobj != null)
                 {
@@ -344,17 +358,17 @@ namespace Avalia.Urdal.API.Controllers
                             checklist.Equipment_Fabricate_Name = fabObj.Name;
                         }
 
+                        // checklist.Order_Id = item.Order_Id ?? 0;
                         checklist.Updated_On = item.Updated_On;
                         checklist.Updated_By = item.Updated_By ?? 0;
-                        checklist.Created_On = item.Created_On;
-                        checklist.Created_By = item.Created_By ?? 0;
-                        // checklist.Order_Id = item.Order_Id ?? 0;
                         var userobj = users.FirstOrDefault(x => x.Id == item.Updated_By);
                         if (userobj != null)
                         {
                             checklist.Updated_By_Name = userobj.Name;
                             checklist.Updated_By_Initial = userobj.Initial;
                         }
+                        checklist.Created_On = item.Created_On;
+                        checklist.Created_By = item.Created_By ?? 0;
                         var createdByUserobj = users.FirstOrDefault(x => x.Id == item.Created_By);
                         if (createdByUserobj != null)
                         {
