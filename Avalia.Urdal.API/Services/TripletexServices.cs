@@ -1063,21 +1063,28 @@ namespace Avalia.Urdal.API.Services
 
                 if (product.Supplier_Id != null)
                 {
-                    var supplierProduct = await mapProductToTripletexSupplierProduct(product, tripleTexResponseObj.value, tripletexProduct.productUnit);
-                    url = tripletexConfiguration.Api_Url + "/product/supplierProduct";
-                    if (supplierProduct.id == 0)
+                    try
                     {
-                        response = MakePOSTORPUTRequest(url, _sessionToken, supplierProduct);
+                        var supplierProduct = await mapProductToTripletexSupplierProduct(product, tripleTexResponseObj.value, tripletexProduct.productUnit);
+                        url = tripletexConfiguration.Api_Url + "/product/supplierProduct";
+                        if (supplierProduct.id == 0)
+                        {
+                            response = MakePOSTORPUTRequest(url, _sessionToken, supplierProduct);
+                        }
+                        else
+                        {
+                            url = tripletexConfiguration.Api_Url + $"/product/supplierProduct/{supplierProduct.id}";
+                            response = MakePOSTORPUTRequest(url, _sessionToken, supplierProduct, true);
+                        }
+                        var supplierResponse = JsonConvert.DeserializeObject<TripletexResponse<TripletexSupplierProduct>>(response);
+                        if (supplierResponse != null && supplierResponse.value != null)
+                        {
+                            result.Supplier = new TripletexEntity() { id = supplierResponse.value.id, url = supplierResponse.value.url };
+                        }
                     }
-                    else
+                    catch(Exception ex)
                     {
-                        url = tripletexConfiguration.Api_Url + $"/product/supplierProduct/{supplierProduct.id}";
-                        response = MakePOSTORPUTRequest(url, _sessionToken, supplierProduct, true);
-                    }
-                    var supplierResponse = JsonConvert.DeserializeObject<TripletexResponse<TripletexSupplierProduct>>(response);
-                    if (supplierResponse != null && supplierResponse.value != null)
-                    {
-                        result.Supplier = new TripletexEntity() { id = supplierResponse.value.id, url = supplierResponse.value.url };
+
                     }
                 }
                 return result;
