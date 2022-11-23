@@ -1,0 +1,111 @@
+﻿using System;
+using System.Collections.Generic;
+
+namespace Avalia.Urdal.API.Models
+{
+    public class DuettIntegrationWrapper
+    {
+    }
+
+    public class DuettArtical //* Need to be confirmed!!,  Might be product
+    {
+        public int id { get; set; }
+        public string name { get; set; }
+        public double salesPrice { get; set; }
+        public string unit { get; set; }
+        public string articleNumber { get; set; }
+        public string articleType { get; set; }
+        public string description { get; set; }
+        public string ean { get; set; }
+        public string invoiceStatus { get; set; }
+        public DuettArticalMetaData metadata { get; set; }
+        public bool showInApi { get; set; }
+
+    }
+
+    public class DuettArticalMetaData
+    {
+        public string description { get; set; }
+        public string ean { get; set; }
+        public double? grossVolume { get; set; }
+        public double? grossWeight { get; set; }
+        public double? netVolume { get; set; }
+        public double? netWeight { get; set; }
+
+    }
+
+    // Customer
+    public class DuettCustomerModel
+    {
+        public int id { get; set; }
+        public string externalId { get; set; } // used for duplicate check
+        public string bankAccountNumber { get; set; } // Need to confirm
+        public string invoiceEmail { get; set; }
+        public string vatNumber { get; set; }
+        public string customerNumber { get; set; }
+        public DuettAddressModel address { get; set; }
+        public DuettContactInfoModel contactInfo { get; set; }
+        public DuettContactModel contactPerson { get; set; }
+    }
+
+    public class DuettAddressModel
+    {
+        public string address1 { get; set; }
+        public string address2 { get; set; }
+        public string address3 { get; set; }
+        public string country { get; set; }
+        public string zipCodeKey { get; set; }
+    }
+
+    public class DuettContactInfoModel
+    {
+        public string email { get; set; }
+        public string mobile { get; set; }
+        public string name { get; set; }
+        public string phone1 { get; set; }
+        public string phone2 { get; set; }
+    }
+    public class DuettContactModel
+    {
+        public string mobile { get; set; }
+        public string email { get; set; }
+        public string name { get; set; }
+        public string phone1 { get; set; }
+        public string phone2 { get; set; }
+    }
+    public class DuettAttachemnts
+    {
+        public int id { get; set; }
+        public DateTime date { get; set; }
+        public string description { get; set; }
+        public string filename { get; set; }
+        public string type { get; set; }
+        public string value { get; set; }
+
+    }
+
+    public class DuettVoucher {
+        public int id { get; set; }
+        public List<DuettAttachemnts> attachemnts { get; set; }
+        public bool lockVoucher { get; set; }
+        public string voucherDate { get; set; }
+        public List<DuettVoucherLines> voucherList { get; set; }
+        public int? voucherNumber { get; set; }
+        public int voucherYear { get; set; }
+    }
+
+    public class DuettVoucherLines
+    {
+        public int id { get; set; }
+        public int? accountingPeriod { get; set; }
+        public string accountNumber { get; set; }
+        public string SupplierNumber { get; set; }
+        public double amount { get; set; }
+        public string customerNumber { get; set; }
+        public string description { get; set; }
+        public string dueDate { get; set; }
+        public string kid { get; set; }
+        public int voucherType { get; set; } // default 1
+
+    }
+}

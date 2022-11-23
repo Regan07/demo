@@ -21,6 +21,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
+using Avalia.Urdal.DAL.ViewModels;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -34,11 +35,14 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IAuthServices _authServices;
         private readonly IErrorTrackerService _errorTrackerService;
         private readonly IWebHostEnvironment _env;
-        private readonly IConfiguration _configuration;
         private readonly IDBProcedureRepository _dBProcedureRepository;
         private int userId = 0;
-        public OrdersImageController(IDBProcedureRepository dBProcedureRepository, IErrorTrackerService errorTrackerService, IDBRepository<OrderImage> orderImage, IAuthServices authServices
-            , IWebHostEnvironment env, IConfiguration configuration)
+        public OrdersImageController(
+                IDBProcedureRepository dBProcedureRepository,
+                IErrorTrackerService errorTrackerService, 
+                IDBRepository<OrderImage> orderImage, 
+                IAuthServices authServices,
+                IWebHostEnvironment env)
         {
             _dBProcedureRepository = dBProcedureRepository;
             _orderImage = orderImage;
@@ -46,7 +50,6 @@ namespace Avalia.Urdal.API.Controllers
             _errorTrackerService = errorTrackerService;
             userId = _authServices.GetUserId();
             _env = env;
-            _configuration = configuration;
         }
         [HttpGet]
         public async Task<IEnumerable<OrderImage>> Get()
@@ -55,26 +58,17 @@ namespace Avalia.Urdal.API.Controllers
             return result.OrderBy(x => x.Id);
         }
         [HttpPost]
-        [Route("getorderimages")]
+        [Route("filter")]
         public async Task<IEnumerable<OrderImageModel>> GetOrderImages(OrderImageSearchFilter filter)
         {
-            try
-            {
-                var result = await _dBProcedureRepository.GetOrderImages(filter);
+            var result = await _dBProcedureRepository.GetOrderImages(filter);
 
-                if (result != null && result.Count() > 0)
-                {
-                    result = result.OrderByDescending(x => x.Id).ToList();
-                }
-
-                return result;
-            }
-            catch (Exception ex)
+            if (result != null && result.Count() > 0)
             {
-                _errorTrackerService.LogError(ex, this.GetType().Name + " at GetOrderImages ", ErrorPriority.Severe);
-                throw;
+                result = result.OrderByDescending(x => x.Id).ToList();
             }
 
+            return result;
         }
 
         [HttpGet("{id}")]
@@ -94,26 +88,18 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPut("{id}")]
         public async Task<ActionResult<OrderImage>> Put(int id, OrderImage ordImages)
         {
-            try
+            var obj = await _orderImage.GetById(id);
+            if (obj != null)
             {
-                var obj = await _orderImage.GetById(id);
-                if (obj != null)
-                {
-                    obj.File_Name = ordImages.File_Name;
-                    obj.Comment = ordImages.Comment;
+                obj.File_Name = ordImages.File_Name;
+                obj.Comment = ordImages.Comment;
 
-                    var newObj = await _orderImage.Update(obj);
-                    return newObj;
-                }
-                else
-                {
-                    return NotFound();
-                }
+                var newObj = await _orderImage.Update(obj);
+                return newObj;
             }
-            catch (Exception ex)
+            else
             {
-                _errorTrackerService.LogError(ex, this.GetType().Name + " at PUT ", ErrorPriority.Severe);
-                throw;
+                return NotFound();
             }
         }
 
@@ -179,7 +165,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 bool _result = false;
                 var files = Request.Form.Files;
-                var orderId = Convert.ToInt32(Request.Form["order_id"]);
+                var orderId = Convert.ToInt32(Request.Form["record_id"]);
 
                 if (files != null && files.Count > 0)
                 {
@@ -269,7 +255,6 @@ namespace Avalia.Urdal.API.Controllers
             catch (Exception ex)
             {
                 _errorTrackerService.LogError(ex, this.GetType().Name + " at upload image ", ErrorPriority.Severe);
-                //       return false;
                 throw;
             }
         }

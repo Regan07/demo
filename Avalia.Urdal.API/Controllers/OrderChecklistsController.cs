@@ -107,6 +107,7 @@ namespace Avalia.Urdal.API.Controllers
                 checklist.Updated_By = item.Updated_By ?? 0;
                 checklist.IncludeFillAndDrain = item.IncludeFillAndDrain;
                 checklist.NameEdited = item.NameEdited;
+                checklist.HasOpenDeviation = item.HasOpenDeviation;
                 var userobj = users.FirstOrDefault(x => x.Id == item.Updated_By);
                 if (userobj != null)
                 {
@@ -139,6 +140,7 @@ namespace Avalia.Urdal.API.Controllers
                 checklist.Name = item.Name;
                 checklist.Equipment_Id = item.Equipment_Id;
                 checklist.IncludeFillAndDrain = item.IncludeFillAndDrain;
+                checklist.HasOpenDeviation = item.HasOpenDeviation;
 
                 var equipmentObj = equipments.FirstOrDefault(x => x.Id == item.Equipment_Id);
                 if (equipmentObj != null)
@@ -463,7 +465,6 @@ namespace Avalia.Urdal.API.Controllers
                 if (checklistObj != null)
                 {
                     if (checklistObj.Status != null) obj.Status = checklistObj.Status;
-                    obj.Name = checklistObj.Name;
                     obj.HasOpenDeviation = checklistObj.HasOpenDeviation;
                 }
                 obj.Updated_On = DateTime.Now;

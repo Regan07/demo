@@ -590,6 +590,7 @@ namespace Avalia.Urdal.API.Services
             }
             if (orderOverviews != null && orderOverviews.Count > 0)
             {
+                var orderObj = await _ordersRepository.GetById(orderId);
                 foreach (var orderOverview in orderOverviews)
                 {
                     var productObj = await _productsRepository.GetById(orderOverview.Product_Id ?? 0);
@@ -597,7 +598,6 @@ namespace Avalia.Urdal.API.Services
                     if (productObj != null) productTax = productObj.Tax ?? 0;
 
                     orderOverview.Qty = (decimal)orderOverview.Qty;
-                    var orderObj = await _ordersRepository.GetById(orderId);
                     if (isFromEquipmentRental && orderObj != null)
                     {
                         if (orderObj.StartDate != null && orderObj.EndDate != null)

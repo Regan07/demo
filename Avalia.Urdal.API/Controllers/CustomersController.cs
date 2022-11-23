@@ -440,7 +440,10 @@ namespace Avalia.Urdal.API.Controllers
             int numStarts = 200000;
 
             var enabledIntegrations = await _syncForIntegrations.GetEnabledIntegrations();
-            if (enabledIntegrations.Contains(Integrations.UNIMICRO) || enabledIntegrations.Contains(Integrations.POWEROFFICE))
+            if (enabledIntegrations.Contains(Integrations.UNIMICRO) 
+                || enabledIntegrations.Contains(Integrations.POWEROFFICE) 
+                || enabledIntegrations.Contains(Integrations.DUETT)
+                )
             {//if the uni or PO integration is enabled the number will be updated after the uni integration done
                 return 0;
             }

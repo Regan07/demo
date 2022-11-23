@@ -14,7 +14,6 @@ using Avalia.Urdal.API.Services.Charts;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.API.Services;
 using Avalia.Urdal.DAL.AllChartsDAL;
-using Avalia.Urdal.DAL.Offer;
 using Avalia.Urdal.API.Services.OfferServcies.OfferOrderOverviewServices;
 
 namespace Avalia.Urdal.API.ServiceRegistrations
@@ -51,7 +50,7 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IHtmlToPdfConverter, HtmlToPdfConverter>();
             services.AddScoped<IEventServices, EventServices>();
             services.AddScoped<IChecklistApiServices, ChecklistApiServices>();
-            services.AddScoped<IChecklistPdfMappingServices, ChecklistPdfMappingServices>();
+            services.AddScoped<IChecklistServices, ChecklistServices>();
             services.AddSingleton<IErrorTrackerService, ErrorTrackerService>();
             services.AddScoped<INotificationTemplateService, NotificationTemplateService>();
             services.AddScoped<IDashbaordCalenderService, DashbaordCalenderService>();
@@ -69,6 +68,7 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<IUniMicroServices, UniMicroServices>();
             services.AddScoped<IFikenServices, FikenServices>();
+            services.AddScoped<IDuettServices, DuettServices>();
 
             //document management related
             services.AddScoped<IDocumentManagementServices, DocumentManagementServices>();
@@ -85,7 +85,6 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             //services.AddSingleton<INotificationTypesService, NotificationTypesService>();// Iho
 
             //offer
-            services.AddScoped<IOfferProcedureRepository, OfferProcedureRepository>();
             services.AddScoped<IOfferOrderOverviewService, OfferOrderOverviewService>(); 
             services.AddScoped<IOfferServices, OfferServices>();
 
