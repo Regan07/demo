@@ -9,6 +9,8 @@ Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Avalia.Urdal.DAL", "Avalia.
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Avalia.Urdal.DTO", "Avalia.Urdal.DTO\Avalia.Urdal.DTO.csproj", "{F5357BE2-C240-4B1D-8E1E-B9512AD42F16}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Avalia.Urdal.Test", "Avalia.Urdal.Test\Avalia.Urdal.Test.csproj", "{6DA891E5-9A76-4B37-8F5F-7880B2AF1FA8}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -27,6 +29,10 @@ Global
 		{F5357BE2-C240-4B1D-8E1E-B9512AD42F16}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{F5357BE2-C240-4B1D-8E1E-B9512AD42F16}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{F5357BE2-C240-4B1D-8E1E-B9512AD42F16}.Release|Any CPU.Build.0 = Release|Any CPU
+		{6DA891E5-9A76-4B37-8F5F-7880B2AF1FA8}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{6DA891E5-9A76-4B37-8F5F-7880B2AF1FA8}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{6DA891E5-9A76-4B37-8F5F-7880B2AF1FA8}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{6DA891E5-9A76-4B37-8F5F-7880B2AF1FA8}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

@@ -307,12 +307,36 @@ namespace Avalia.Urdal.API.Controllers
                         var hourObj = hours.FirstOrDefault(x => x.Id == item.Entry_Id);
                         if (hourObj != null)
                         {
-                            hourObj.Comments = item.Comments;
-                            hourObj.To_Invoice = (float)(item.To_Invoice ?? 0);
-                            // bulk save updates all the records, even if it not edited
-                            hourObj.Updated_By = userId;
-                            hourObj.Updated_At = DateTime.Now;
-                            await _hoursRepository.Update(hourObj);
+                            bool needtoUpdate = false;
+                            if(hourObj.Comments != item.Comments)
+                            {
+                                hourObj.Comments = item.Comments;
+                                needtoUpdate = true;
+                            }
+                            if(item.Qty == null)
+                            {
+                                item.Qty = 0;
+                            }
+                            if(item.To_Invoice == null)
+                            {
+                                item.To_Invoice = 0;
+                            }
+                            if(hourObj.Amount != (float)item.Qty)
+                            {
+                                hourObj.Amount = (float)item.Qty + (hourObj.Break_Hr != null ? (float)hourObj.Break_Hr : 0);
+                                needtoUpdate = true;
+                            }
+                            if(hourObj.To_Invoice != (float)item.To_Invoice)
+                            {
+                                hourObj.To_Invoice = (float)(item.To_Invoice ?? 0);
+                                needtoUpdate = true;
+                            }
+                            if(needtoUpdate)
+                            {
+                                hourObj.Updated_By = userId;
+                                hourObj.Updated_At = DateTime.Now;
+                                await _hoursRepository.Update(hourObj);
+                            }
                         }
                     }
                 }

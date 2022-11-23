@@ -1,0 +1,3 @@
+GO
+Delete FROM Modules WHERE ID NOT IN (
+SELECT MAX(ID) FROM Modules GROUP BY Name)
