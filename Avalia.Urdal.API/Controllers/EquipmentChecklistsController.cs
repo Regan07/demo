@@ -29,13 +29,16 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<EquipmentChecklist> _dBRepository;
         private readonly IConfiguration _configuration;
         private readonly IDBRepository<DrainFill> _drainFillRepository;
+        private readonly ILoggerManager _logger;
         public EquipmentChecklistsController(IDBRepository<EquipmentChecklist> dBRepository,
             IConfiguration configuration,
-            IDBRepository<DrainFill> drainFillRepository)
+            IDBRepository<DrainFill> drainFillRepository,
+            ILoggerManager logger)
         {
             _dBRepository = dBRepository;
             _configuration = configuration;
             _drainFillRepository = drainFillRepository;
+            _logger = logger;
         }
 
         [HttpGet]
@@ -403,11 +406,14 @@ namespace Avalia.Urdal.API.Controllers
 
 
         [HttpDelete("{id}")]
-        public async Task<ActionResult<bool>> Delete(int id)
+        public async Task<ActionResult<bool>> Delete(
+            [FromServices] IAuthServices authServices,
+            int id)
         {
             var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
+                _logger.LogInfo($"{authServices.GetUserId()} is deletes checklist id: {obj.Id}, name: {obj.Name}");
                 return await _dBRepository.Delete(obj);
             }
             else
@@ -418,11 +424,19 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpDelete]
         [Route("delete_multiple")]
-        public async Task<ActionResult<bool>> DeleteMultiple(MultipleIntIds ids)
+        public async Task<ActionResult<bool>> DeleteMultiple(
+            [FromServices] IAuthServices authServices,
+            MultipleIntIds ids)
         {
             if (ids != null && ids.ids != null)
             {
-                return await _dBRepository.DeleteMultiple(x => ids.ids.Contains(x.Id));
+                var checklists = await _dBRepository.GetMultiple(x => ids.ids.Contains(x.Id));
+                foreach (var checklist in checklists)
+                {
+                    _logger.LogInfo($"{authServices.GetUserId()} is deletes checklist id: {checklist.Id}, name: {checklist.Name}");
+                    await _dBRepository.Delete(checklist);
+                }
+                return true;
             }
             else
             {
