@@ -36,13 +36,16 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IChecklistApiConfiguration _checklistApiConfiguration;
         private readonly IDBRepository<CheckList> _dBRepository;
         private readonly IConfiguration _configuration;
+        private readonly IAuthServices _authServices;
         public CheckListsController(IDBRepository<CheckList> dBRepository,
             IChecklistApiConfiguration checklistApiConfiguration,
-            IConfiguration configuration)
+            IConfiguration configuration,
+            IAuthServices authServices)
         {
             _checklistApiConfiguration = checklistApiConfiguration;
             _dBRepository = dBRepository;
             _configuration = configuration;
+            _authServices = authServices;
         }
 
         [HttpGet]
@@ -78,6 +81,8 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         public async Task<ActionResult<CheckList>> Post(CheckList obj)
         {
+            obj.Created_By = _authServices.GetUserId();
+            obj.Created_On = DateTime.Now;
             var newObj = await _dBRepository.Add(obj);
             return newObj;
         }
@@ -89,6 +94,13 @@ namespace Avalia.Urdal.API.Controllers
             if (obj != null)
             {
                 var newObj = await _dBRepository.Update(obj, parameters);
+
+                // try to remove following block if have time
+                obj.Updated_By = _authServices.GetUserId();
+                obj.Updated_On = DateTime.Now;
+
+                newObj = await _dBRepository.Update(newObj);
+
                 return newObj;
             }
             else
