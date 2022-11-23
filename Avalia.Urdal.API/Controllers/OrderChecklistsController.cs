@@ -460,7 +460,6 @@ namespace Avalia.Urdal.API.Controllers
             var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
-
                 var checklistObj = checklistSaveModel.Checklist;
                 if (checklistObj != null)
                 {
