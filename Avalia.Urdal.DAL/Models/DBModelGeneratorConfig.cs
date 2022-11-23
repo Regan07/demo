@@ -1087,6 +1087,10 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string ChecklistHeader { get; set; }
         public virtual string ChecklistFooter { get; set; }
         public virtual bool IsBlikraComponent { get; set; }
+        public virtual int? Created_By { get; set; }
+        public virtual DateTime? Created_On { get; set; }
+        public virtual int? Updated_By { get; set; }
+        public virtual DateTime? Updated_On { get; set; }
     }
 
     /// <summary>
