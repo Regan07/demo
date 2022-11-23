@@ -73,7 +73,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("paginate_filter")]
         public async Task<ActionResult<PaginationResponse<InternalEquipmentPaginationModel>>> PaginateAndFilter(
             [FromServices] IDBProcedureRepository dBProcedureRepository,
-            EquipmentPaginationRequest paginationRequest)
+            InternalEquipmentPaginationRequest paginationRequest)
         {
             string searchTerm = string.Empty;
 
@@ -119,6 +119,8 @@ namespace Avalia.Urdal.API.Controllers
 
             parameters.Add("@sortcolumn", paginationRequest.sortBy);
             parameters.Add("@order", sortOrder);
+
+            parameters.Add("@typeId", paginationRequest.Type_Id ?? 0);
 
             bool filterServiceAgreement = (paginationRequest.ServiceAgreement != null && paginationRequest.ServiceAgreement == true);
             parameters.Add("@serviceagreement", filterServiceAgreement); // for now it added only for paginate equipments alone
