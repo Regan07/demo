@@ -1199,7 +1199,7 @@ namespace Avalia.Urdal.API.Services
             if (!string.IsNullOrEmpty(product.Tripletex_Id))
             {
                 int id = 0;
-                if (int.TryParse(product.Tripletex_Id, out id))
+                if (CommonHelper.ParseInt(product.Tripletex_Id, out id))
                 {
                     tripletexProduct.id = id;
                 }
