@@ -425,12 +425,12 @@ namespace Avalia.Urdal.API.Services
             }
             if (_enabledIntegrations.Contains(Integrations.UNIMICRO))
             {
-                var newProjectObj = await _uniMicroServices.SyncProject(project);
-                if (newProjectObj != null && newProjectObj.ID > 0)
-                {
-                    project.UniMicro_Id = newProjectObj.ID;
-                    await _projectsRepository.Update(project);
-                }
+                //var newProjectObj = await _uniMicroServices.SyncProject(project);
+                //if (newProjectObj != null && newProjectObj.ID > 0)
+                //{
+                //    project.UniMicro_Id = newProjectObj.ID;
+                //    await _projectsRepository.Update(project);
+                //}
             }
             return project;
         }
@@ -456,12 +456,12 @@ namespace Avalia.Urdal.API.Services
 
             if (_enabledIntegrations.Contains(Integrations.UNIMICRO))
             {
-                var newProjectObj = await _uniMicroServices.SyncProject(project);
-                if (newProjectObj != null && newProjectObj.ID > 0)
-                {
-                    project.UniMicro_Id = newProjectObj.ID;
-                    await _projectsRepository.Update(project);
-                }
+                //var newProjectObj = await _uniMicroServices.SyncProject(project);
+                //if (newProjectObj != null && newProjectObj.ID > 0)
+                //{
+                //    project.UniMicro_Id = newProjectObj.ID;
+                //    await _projectsRepository.Update(project);
+                //}
             }
             return project;
         }
@@ -481,7 +481,7 @@ namespace Avalia.Urdal.API.Services
 
             if (_enabledIntegrations.Contains(Integrations.UNIMICRO))
             {
-                await _uniMicroServices.DeleteProject(project);
+                //await _uniMicroServices.DeleteProject(project);
             }
             return project;
         }
@@ -502,10 +502,10 @@ namespace Avalia.Urdal.API.Services
             }
             if (_enabledIntegrations.Contains(Integrations.UNIMICRO))
             {
-                foreach (var project in projects)
-                {
-                    await _uniMicroServices.DeleteProject(project);
-                }
+                //foreach (var project in projects)
+                //{
+                //    await _uniMicroServices.DeleteProject(project);
+                //}
             }
             return projects;
         }

@@ -1163,7 +1163,7 @@ namespace Avalia.Urdal.API.Models
         public decimal DiscountPercent { get; set; }
         public decimal Discount { get; set; }
         public decimal DiscountCurrency { get; set; }
-
+        public string Comment { get; set; }
         public int SortIndex { get; set; }
     }
 

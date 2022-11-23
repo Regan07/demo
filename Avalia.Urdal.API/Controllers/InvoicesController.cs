@@ -158,6 +158,12 @@ namespace Avalia.Urdal.API.Controllers
             obj.Tripletex_Url = null;
             obj.Tripletex_Order_Id = null;
             obj.Tripletex_Order_Url = null;
+            obj.UniMicro_Id = 0;
+            obj.Fiken_Id = null;
+            obj.Exported_For_Uni = false;
+            obj.Exported_For_Visma = null;
+            obj.Duett_Voucher_Id = null;
+
             var newObj = await _dBRepository.Add(obj);
             if (newObj.Status == Constants.INVOICE_STATUS_COMPLETED
                 && (newObj.Number == null || newObj.Number == 0))
