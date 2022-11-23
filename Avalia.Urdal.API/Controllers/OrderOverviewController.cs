@@ -31,11 +31,13 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IOrderOverviewServices _orderOverviewServices;
         private readonly IDBRepository<OrderOverview> _dBRepository;
         private readonly IDBRepository<Order> _ordersRepository;
+        private readonly IDBRepository<Hour> _hoursRepository;
         private readonly ISyncForIntegrations _syncForIntegrations;
         private readonly IAuthServices _authServices;
         public OrderOverviewController(IOrderOverviewServices orderOverviewServices,
             IDBRepository<OrderOverview> dBRepository,
             IDBRepository<Order> ordersRepository,
+            IDBRepository<Hour> hoursRepository,
             ISyncForIntegrations syncForIntegrations,
             IAuthServices authServices)
         {
@@ -43,6 +45,7 @@ namespace Avalia.Urdal.API.Controllers
             _dBRepository = dBRepository;
             _authServices = authServices;
             _ordersRepository = ordersRepository;
+            _hoursRepository = hoursRepository;
             _syncForIntegrations = syncForIntegrations;
 
             //delete temp files older than 1 hr
@@ -258,7 +261,10 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
             }
+
             await _syncForIntegrations.SyncOrderProducts(order_id, items);
+            await syncHourEntries(result);
+            
             return result;
         }
 
@@ -275,13 +281,41 @@ namespace Avalia.Urdal.API.Controllers
                 item.Modified_By = userId;
                 var newObj = await _dBRepository.Update(item);
 
-                await _syncForIntegrations.SyncOrderProducts(item.Order_Id, new List<OrderOverview> { item });
+                await _syncForIntegrations.SyncOrderProducts(newObj.Order_Id, new List<OrderOverview> { newObj });
+                await syncHourEntries(new List<OrderOverview> { newObj });
 
                 return newObj;
             }
             else
             {
                 return NotFound();
+            }
+        }
+
+        private async Task syncHourEntries(List<OrderOverview> items)
+        {
+            if (items != null && items.Count > 0)
+            {
+                var hourItems = items.FindAll(x => x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_HOUR);
+                if (hourItems.Count > 0)
+                {
+                    int userId = _authServices.GetUserId();
+                    var hourEntryIds = hourItems.Select(x => x.Entry_Id).ToList();
+                    var hours = await _hoursRepository.GetMultiple(x => hourEntryIds.Contains(x.Id));
+                    foreach (var item in hourItems)
+                    {
+                        var hourObj = hours.FirstOrDefault(x => x.Id == item.Entry_Id);
+                        if (hourObj != null)
+                        {
+                            hourObj.Comments = item.Comments;
+                            hourObj.To_Invoice = (float)(item.To_Invoice ?? 0);
+                            // bulk save updates all the records, even if it not edited
+                            hourObj.Updated_By = userId;
+                            hourObj.Updated_At = DateTime.Now;
+                            await _hoursRepository.Update(hourObj);
+                        }
+                    }
+                }
             }
         }
 
