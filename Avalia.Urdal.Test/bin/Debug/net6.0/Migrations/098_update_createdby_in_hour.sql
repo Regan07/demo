@@ -1,1 +1,0 @@
-﻿Update [Hour] Set CreatedBy = Updated_By
