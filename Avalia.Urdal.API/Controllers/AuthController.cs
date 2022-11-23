@@ -50,7 +50,8 @@ namespace Avalia.Urdal.API.Controllers
         [Route("test")]
         public ActionResult<bool> Test()
         {
-            string test = CommonHelper.GetInitialFromName("Simon Aldal Sætre - Damsgård Digital AS");
+            int value = 0;
+            bool test = CommonHelper.ParseInt("123454545", out value);
             return true;
         }
 

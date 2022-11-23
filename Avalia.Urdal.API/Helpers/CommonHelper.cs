@@ -142,6 +142,25 @@ namespace Avalia.Urdal.API.Helpers
             return value;
         }
 
+        public static bool ParseInt(string? s, out int result)
+        {
+            int value = 0;
+            if (!string.IsNullOrEmpty(s))
+            {
+                if (int.TryParse(s, out value))
+                {
+                    result = value;
+                    return true;
+                }
+                else if (int.TryParse(s, NumberStyles.Any, CultureInfo.InvariantCulture, out value))
+                {
+                    result = value;
+                    return true;
+                }
+            }
+            result = value;
+            return false;
+        }
 
         //Delete all older report files
         public static void DeleteTempFiles(string dirPath, DateTime olderThan, string specificFile)
