@@ -7,7 +7,9 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 
@@ -48,6 +50,34 @@ namespace Avalia.Urdal.API.Controllers
             }
             result = result.OrderBy(x => x.EmployeeName).ToList();
             return result;
+        }
+
+        [HttpPut("{id}")]
+        public async Task<ActionResult<OrderPlan>> Put(int id, OrderPlan orderplanObj,
+            DateTime lastdateon,
+            [FromServices] IDBRepository<ResourcePlanning> resourcesRepository)
+        {
+            var obj = await _dBRepository.GetById(id);
+            if (obj != null)
+            {
+                var newObj = await _dBRepository.Update(orderplanObj);
+                if (newObj != null)
+                {
+                    var existingMatchingEvent = await resourcesRepository.GetSingle(x => (x.OrderId == obj.OrderId) && (x.EmployeeId == obj.EmployeeId) && (x.DateOn.Date == lastdateon.Date));
+                    if (existingMatchingEvent != null)
+                    {
+                        existingMatchingEvent.StartAt = newObj.StartAt;
+                        existingMatchingEvent.EndAt = newObj.EndAt;
+                        existingMatchingEvent.DateOn = newObj.DateOn;
+                        await resourcesRepository.Update(existingMatchingEvent);
+                    }
+                }
+                return newObj;
+            }
+            else
+            {
+                return NotFound();
+            }
         }
 
         [HttpPost]
