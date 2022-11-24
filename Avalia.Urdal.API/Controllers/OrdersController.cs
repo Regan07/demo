@@ -1221,7 +1221,8 @@ namespace Avalia.Urdal.API.Controllers
                         item.Tripletex_Id = null;
                         item.Tripletex_Url = null;
                         item.Number = null;
-                        item.OfferId = null;
+                        item.ParentOfferId = null;
+                        item.ChildOfferId = null;
                         item.StartAt = null;
                         item.EndAt = null;
                         item.Id = 0;
