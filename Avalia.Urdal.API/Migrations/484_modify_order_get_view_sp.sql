@@ -60,7 +60,7 @@ BEGIN
 	LEFT JOIN [User] CreatedBy on CreatedBy.Id = [Order].Created_By
 	LEFT JOIN [User] CompletedBy on CompletedBy.Id = [Order].CompletedBy
 	LEFT JOIN Offer AS ChildOffer ON ChildOffer.Id = [Order].ChildOfferId
-	LEFT JOIN Offer AS ParentOffer ON ParentOffer.Id = [Order].ChildOfferId
+	LEFT JOIN Offer AS ParentOffer ON ParentOffer.Id = [Order].ParentOfferId
 	WHERE [Order].Id = @id
 
 END
