@@ -30,8 +30,10 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string CompletedByName { get; set; }
         public string CompletedByInitial { get; set; }
 
-        public int? OfferNumber { get; set; }
-        public string OfferName { get; set; }
+        public int? Child_OfferNumber { get; set; }
+        public string Child_OfferName { get; set; }
+        public int? Parent_OfferNumber { get; set; }
+        public string Parent_OfferName { get; set; }
 
         public string DeliveryAddress_Address1 { get; set; }
         public string DeliveryAddress_Address2 { get; set; }
