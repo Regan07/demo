@@ -875,6 +875,12 @@ namespace Avalia.Urdal.API.Services
                 //float _breakTime = (float)hours.Where(x => x.Amount <= 0).Sum(s=>s.Amount);//it will be break time
                 //var _maxTime = hours.Where(x => x.To_Invoice>=_breakTime);
 
+                var hourUnitObj = await _unitsRepository.GetSingle(x => x.IsHourUnit != null && (bool)x.IsHourUnit);
+                int? hourUnitId = null;
+                if(hourUnitObj != null)
+                {
+                    hourUnitId = hourUnitObj.Id;
+                }
 
                 foreach (var hour in hours)
                 {
@@ -946,7 +952,7 @@ namespace Avalia.Urdal.API.Services
                                 orderOverview.Base_Price = workTypeObj.Sale_Price != null ? (decimal)workTypeObj.Sale_Price : 0;
                             }
                             
-                            orderOverview.Unit_Id = _configuration.GetValue<int>("Hours_Unit_Id");
+                            orderOverview.Unit_Id = hourUnitId;
                             
                             var customerObj = await getInvoiceCustomer(orderOverview.Order_Id);
                             orderOverview.Discount = order.Hours_Discount != null ? (decimal)order.Hours_Discount : (customerObj.Hours_Discount_Rate != null ? (decimal)customerObj.Hours_Discount_Rate : 0);
