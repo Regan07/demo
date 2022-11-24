@@ -168,6 +168,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 var allEquipmentsResult = await _dBRepository.GetAll();
                 var allEquipments = allEquipmentsResult.ToList();
+                var allEquipmentsWithoutReference = CommonHelper.Clone(allEquipments);
                 var equipments = allEquipments.Where(x => equipmentIds.Contains(x.Id));
                 // var allEquipmentProducts = equipmentProductRepository.GetAll();
                 var userId = _authServices.GetUserId();
@@ -184,7 +185,7 @@ namespace Avalia.Urdal.API.Controllers
                     if (!string.IsNullOrEmpty(newObj.Machine))
                     {
                         newObj.Machine = $"{newObj.Machine} ({equipmentCloneNumber})";
-                        while (allEquipments.Any(x => x.Machine == newObj.Machine))
+                        while (allEquipmentsWithoutReference.Any(x => x.Machine == newObj.Machine))
                         {
                             equipmentCloneNumber++;
                             newObj.Machine = $"{newObj.Machine} ({equipmentCloneNumber})";
@@ -193,7 +194,7 @@ namespace Avalia.Urdal.API.Controllers
                     else if (!string.IsNullOrEmpty(newObj.Number))
                     {
                         newObj.Number = $"{newObj.Number} ({equipmentCloneNumber})";
-                        while (allEquipments.Any(x => x.Number == newObj.Number))
+                        while (allEquipmentsWithoutReference.Any(x => x.Number == newObj.Number))
                         {
                             equipmentCloneNumber++;
                             newObj.Number = $"{newObj.Number} ({equipmentCloneNumber})";
@@ -202,7 +203,7 @@ namespace Avalia.Urdal.API.Controllers
                     else if (!string.IsNullOrEmpty(newObj.Serial_Number))
                     {
                         newObj.Serial_Number = $"{newObj.Serial_Number} ({equipmentCloneNumber})";
-                        while(allEquipments.Any(x => x.Serial_Number == newObj.Serial_Number)) {
+                        while(allEquipmentsWithoutReference.Any(x => x.Serial_Number == newObj.Serial_Number)) {
                             equipmentCloneNumber++;
                             newObj.Serial_Number = $"{newObj.Serial_Number} ({equipmentCloneNumber})";
                         }
@@ -212,7 +213,7 @@ namespace Avalia.Urdal.API.Controllers
                     newObj = await sharePointFolderServices.SyncInternalEquipmentFolder(newObj);
                     newObj = await _dBRepository.Add(newObj);
 
-                    allEquipments.Add(newObj);
+                    allEquipmentsWithoutReference.Add(newObj);
 
                     //copy the equipment products 
                     /*var equipmentProducts = allEquipmentProducts.FindAll(x => x.Equipment_Id == equipment.Id);
