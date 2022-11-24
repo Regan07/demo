@@ -245,6 +245,7 @@ namespace Avalia.Urdal.API.Services
 
             Offer offer = new Offer();
             offer.Number = nextOrderNumber;
+            offer.Name = orderObj.Name ?? string.Empty;
             offer.Status = Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED;
             if (orderObj.CustomerId != 0)
             {

@@ -3164,6 +3164,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? SupplierOrderItemIdRef { get; set; }
         public virtual int? CopiedToOrderId { get; set; }
         public virtual int? CopiedFromOrderOverviewId { get; set; }
+        public virtual DateTime? SupplierInvoiceDate { get; set; }
+        public virtual int? ProductGroupId { get; set; }
     }
 
     /// <summary>
