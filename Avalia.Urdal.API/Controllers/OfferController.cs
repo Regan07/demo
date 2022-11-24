@@ -242,15 +242,15 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
-        //[HttpPost]
-        //[Route("create_offer_from_order/{order_id}")]
-        //public async Task<ActionResult<Offer>> CreateFromOrder(
-        //   [FromServices] IOfferServices offerServices,
-        //   int order_id, bool copyFoldersAndDocuments, bool copyProducts)
-        //{
-        //    var nextOfferNumber = await getNumber();
-        //    return await offerServices.CreateOrderFromOffer(order_id, nextOfferNumber, copyFoldersAndDocuments, copyProducts);
-        //}
+        [HttpPost]
+        [Route("create_offer_from_order/{order_id}")]
+        public async Task<ActionResult<Offer>> CreateFromOrder(
+           [FromServices] IOfferServices offerServices,
+           int order_id, bool copy_folder_and_documents, bool copy_products)
+        {
+            var nextOfferNumber = await getNumber();
+            return await offerServices.CreateOfferFromOrder(order_id, nextOfferNumber, copy_folder_and_documents, copy_products);
+        }
 
 
         [HttpPost]
