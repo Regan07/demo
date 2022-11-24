@@ -73,7 +73,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("paginate_filter")]
         public async Task<ActionResult<PaginationResponse<InternalEquipmentPaginationModel>>> PaginateAndFilter(
             [FromServices] IDBProcedureRepository dBProcedureRepository,
-            EquipmentPaginationRequest paginationRequest)
+            InternalEquipmentPaginationRequest paginationRequest)
         {
             string searchTerm = string.Empty;
 
@@ -119,6 +119,8 @@ namespace Avalia.Urdal.API.Controllers
 
             parameters.Add("@sortcolumn", paginationRequest.sortBy);
             parameters.Add("@order", sortOrder);
+
+            parameters.Add("@typeId", paginationRequest.Type_Id ?? 0);
 
             bool filterServiceAgreement = (paginationRequest.ServiceAgreement != null && paginationRequest.ServiceAgreement == true);
             parameters.Add("@serviceagreement", filterServiceAgreement); // for now it added only for paginate equipments alone
@@ -166,6 +168,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 var allEquipmentsResult = await _dBRepository.GetAll();
                 var allEquipments = allEquipmentsResult.ToList();
+                var allEquipmentsWithoutReference = CommonHelper.Clone(allEquipments);
                 var equipments = allEquipments.Where(x => equipmentIds.Contains(x.Id));
                 // var allEquipmentProducts = equipmentProductRepository.GetAll();
                 var userId = _authServices.GetUserId();
@@ -182,7 +185,7 @@ namespace Avalia.Urdal.API.Controllers
                     if (!string.IsNullOrEmpty(newObj.Machine))
                     {
                         newObj.Machine = $"{newObj.Machine} ({equipmentCloneNumber})";
-                        while (allEquipments.Any(x => x.Machine == newObj.Machine))
+                        while (allEquipmentsWithoutReference.Any(x => x.Machine == newObj.Machine))
                         {
                             equipmentCloneNumber++;
                             newObj.Machine = $"{newObj.Machine} ({equipmentCloneNumber})";
@@ -191,7 +194,7 @@ namespace Avalia.Urdal.API.Controllers
                     else if (!string.IsNullOrEmpty(newObj.Number))
                     {
                         newObj.Number = $"{newObj.Number} ({equipmentCloneNumber})";
-                        while (allEquipments.Any(x => x.Number == newObj.Number))
+                        while (allEquipmentsWithoutReference.Any(x => x.Number == newObj.Number))
                         {
                             equipmentCloneNumber++;
                             newObj.Number = $"{newObj.Number} ({equipmentCloneNumber})";
@@ -200,7 +203,7 @@ namespace Avalia.Urdal.API.Controllers
                     else if (!string.IsNullOrEmpty(newObj.Serial_Number))
                     {
                         newObj.Serial_Number = $"{newObj.Serial_Number} ({equipmentCloneNumber})";
-                        while(allEquipments.Any(x => x.Serial_Number == newObj.Serial_Number)) {
+                        while(allEquipmentsWithoutReference.Any(x => x.Serial_Number == newObj.Serial_Number)) {
                             equipmentCloneNumber++;
                             newObj.Serial_Number = $"{newObj.Serial_Number} ({equipmentCloneNumber})";
                         }
@@ -210,7 +213,7 @@ namespace Avalia.Urdal.API.Controllers
                     newObj = await sharePointFolderServices.SyncInternalEquipmentFolder(newObj);
                     newObj = await _dBRepository.Add(newObj);
 
-                    allEquipments.Add(newObj);
+                    allEquipmentsWithoutReference.Add(newObj);
 
                     //copy the equipment products 
                     /*var equipmentProducts = allEquipmentProducts.FindAll(x => x.Equipment_Id == equipment.Id);

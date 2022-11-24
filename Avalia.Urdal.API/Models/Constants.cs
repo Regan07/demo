@@ -21,6 +21,11 @@ namespace Avalia.Urdal.API.Models
         public const string AVAILABLE_TENANTS = "available_tenants";
         public const string IS_SHAREPOINT_USER_FROM_ANOTHER_DOMAIN = "is_sharepoint_user_from_another_domain";
 
+        // Equipment images
+        public const string EQUIPMENT_LOCATION = "equipments";
+        public const string ORDER_LOCATION = "equipments";
+        
+        
         // checklist
         public const string CHECKLIST_PDF_TEMPALTE_LOCATION = "checklist_pdf_templates";
 
@@ -238,5 +243,7 @@ namespace Avalia.Urdal.API.Models
 
         //custom headers
         public static string OPEN_API_HEADER = "x-digitool-open-api";
+
+        public static int EVENT_TYPE_DEVIATION = 1;
     }
 }

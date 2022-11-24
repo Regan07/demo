@@ -63,6 +63,29 @@ namespace Avalia.Urdal.API.Controllers
             return result;
         }
 
+        [HttpPut("{id}")]
+        public async Task<ActionResult<OfferOrderOverview>> Put(int id, OfferOrderOverview item)
+        {
+            int userId = _authServices.GetUserId();
+            var obj = await _offerOrderRepository.GetById(id);
+            if (obj != null)
+            {
+                item.Created_By = obj.Created_By;
+                item.Created_On = obj.Created_On;
+                item.Modified_On = DateTime.Now;
+                item.Modified_By = userId;
+                var newObj = await _offerOrderRepository.Update(item);
+
+                // await _syncForIntegrations.SyncOrderProducts(item.Order_Id, new List<OrderOverview> { item });
+
+                return newObj;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
         [HttpPost]
         public async Task<ActionResult<OfferOrderOverview>> Post(OfferOrderOverview obj)
         {

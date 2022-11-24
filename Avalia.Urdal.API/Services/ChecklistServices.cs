@@ -1,0 +1,501 @@
+﻿using AutoMapper;
+using Avalia.Urdal.API.Helpers;
+using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.Models;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc;
+using Newtonsoft.Json;
+using Spire.Pdf;
+using Spire.Pdf.Fields;
+using Spire.Pdf.Graphics;
+using Spire.Pdf.Widget;
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Net.Http;
+using System.Threading.Tasks;
+
+namespace Avalia.Urdal.API.Services
+{
+    public class ChecklistServices : IChecklistServices
+    {
+        private readonly IWebHostEnvironment _hostingEnvironment;
+        private readonly ILoggerManager _logger;
+        private readonly IMapper _mapper;
+        string[]  SurveyComponentValueKeys = new string[]{ "question", "answer", "date", "signature", "comments" };
+
+        private readonly IDBRepository<OrderChecklist> _orderChecklistRepository;
+        private readonly IDBRepository<EquipmentChecklist> _equipmentChecklistRepository;
+        private readonly IDBRepository<InternalEquipmentChecklist> _internalEquipmentChecklistRepository;
+        private readonly IDBRepository<CheckList> _checklistFormsRepository;
+        private readonly IChecklistApiServices _checklistApiServices;
+        private readonly IAuthServices _authServices;
+
+        //NO DB REFERENCE SHOULD BE ADDED HERE
+        public ChecklistServices(
+                                        IWebHostEnvironment hostingEnvironment,
+                                        ILoggerManager logger,
+                                        IMapper mapper,
+                                        IDBRepository<OrderChecklist> orderChecklistRepository,
+                                        IDBRepository<EquipmentChecklist> equipmentChecklistRepository,
+                                        IDBRepository<InternalEquipmentChecklist> internalEquipmentChecklistRepository,
+                                        IChecklistApiServices checklistApiServices,
+                                        IAuthServices authServices,
+                                        IDBRepository<CheckList> checklistFormsRepository)
+        {
+            _hostingEnvironment = hostingEnvironment;
+            _logger = logger;
+            _mapper = mapper;
+            _orderChecklistRepository = orderChecklistRepository;
+            _equipmentChecklistRepository = equipmentChecklistRepository;
+            _internalEquipmentChecklistRepository = internalEquipmentChecklistRepository;
+            _checklistApiServices = checklistApiServices;
+            _authServices = authServices;
+            _checklistFormsRepository = checklistFormsRepository;
+        }
+
+        public async Task<string> MapChecklistToPdf(string pdfTemplatePath,
+            string destMappedPdfPath,
+            List<ChecklistPdfTemplateFieldDataSet> fields
+            )
+        {
+            return await Task.Run(() => mapChecklistToPdf(pdfTemplatePath, destMappedPdfPath, fields));
+        }
+        public async Task<bool> CopyChecklists(List<int> checklistIds, int module)
+        {
+            return await Task.Run(async () => {
+                bool copied = false;
+                var UserId = _authServices.GetUserId();
+                switch (module)
+                {
+                    case 1:
+                        var allOrderChecklists = await _orderChecklistRepository.GetAll();
+                        var orderChecklistsForCopy = allOrderChecklists.Where(x => checklistIds.Contains(x.Id)).ToList();
+                        foreach (var orderChecklist in orderChecklistsForCopy)
+                        {
+                            var newChecklistObj = await _checklistApiServices.CopyChecklist(orderChecklist.Checklist_Id);
+                            if (newChecklistObj != null)
+                            {
+                                orderChecklist.Id = 0;
+                                orderChecklist.Checklist_Id = newChecklistObj._id;
+                                orderChecklist.Status = null;
+                                orderChecklist.Created_On = DateTime.Now;
+                                orderChecklist.Created_By = UserId;
+                                orderChecklist.Updated_On = DateTime.Now;
+                                orderChecklist.Updated_By = UserId;
+                                await _orderChecklistRepository.Add(orderChecklist);
+                            }
+                        }
+                        copied = true;
+                        break;
+                    case 3:
+                        var allEquipmentChecklists = await _equipmentChecklistRepository.GetAll();
+                        var equipmentChecklistsForCopy = allEquipmentChecklists.Where(x => checklistIds.Contains(x.Id)).ToList();
+                        foreach (var equipmentChecklist in equipmentChecklistsForCopy)
+                        {
+                            var newChecklistObj = await _checklistApiServices.CopyChecklist(equipmentChecklist.Checklist_Id);
+                            if (newChecklistObj != null)
+                            {
+                                equipmentChecklist.Id = 0;
+                                equipmentChecklist.Checklist_Id = newChecklistObj._id;
+                                equipmentChecklist.Status = null;
+                                equipmentChecklist.Created_On = DateTime.Now;
+                                equipmentChecklist.Created_By = UserId;
+                                equipmentChecklist.Updated_On = DateTime.Now;
+                                equipmentChecklist.Updated_By = UserId;
+                                await _equipmentChecklistRepository.Add(equipmentChecklist);
+                            }
+                        }
+                        copied = true;
+                        break;
+                    case 4:
+                        var allInternalEquipmentChecklists = await _internalEquipmentChecklistRepository.GetAll();
+                        var internalEquipmentChecklistsForCopy = allInternalEquipmentChecklists.Where(x => checklistIds.Contains(x.Id)).ToList();
+                        foreach (var internalEquipmentChecklist in internalEquipmentChecklistsForCopy)
+                        {
+                            var newChecklistObj = await _checklistApiServices.CopyChecklist(internalEquipmentChecklist.Checklist_Id);
+                            if (newChecklistObj != null)
+                            {
+                                internalEquipmentChecklist.Id = 0;
+                                internalEquipmentChecklist.Checklist_Id = newChecklistObj._id;
+                                internalEquipmentChecklist.Status = null;
+                                internalEquipmentChecklist.Created_On = DateTime.Now;
+                                internalEquipmentChecklist.Created_By = UserId;
+                                internalEquipmentChecklist.Updated_On = DateTime.Now;
+                                internalEquipmentChecklist.Updated_By = UserId;
+                                await _internalEquipmentChecklistRepository.Add(internalEquipmentChecklist);
+                            }
+                        }
+                        copied = true;
+                        break;
+                }
+                return copied;
+            });
+        }
+        public async Task<bool> CopyChecklistsForms(List<int> checklistFormIds)
+        {
+            return await Task.Run(async () => {
+                var allChecklistForms = await _checklistFormsRepository.GetAll();
+                var checklistFormsForCopy = allChecklistForms.Where(x => checklistFormIds.Contains(x.Id)).ToList();
+                foreach (var checklistForm in checklistFormsForCopy)
+                {
+                    var newChecklistForm = await _checklistApiServices.CopyChecklistsForms(checklistForm.Form_Id);
+                    if (newChecklistForm != null)
+                    {
+                        checklistForm.Id = 0;
+                        checklistForm.Form_Id = newChecklistForm._id;
+                        await _checklistFormsRepository.Add(checklistForm);
+                    }
+
+                }
+                return true;
+            });
+        }
+
+
+        private string mapChecklistToPdf(string pdfTemplatePath,
+            string destMappedPdfPath,
+            List<ChecklistPdfTemplateFieldDataSet> fields
+            )
+        {
+            string pdfPath = destMappedPdfPath; // Path.Combine(CommonHelper.GetTempFolderPath(), checklistname + ".pdf");
+            if (File.Exists(pdfPath))
+            {
+                File.Delete(pdfPath);
+            }
+            File.Copy(pdfTemplatePath, pdfPath, true);
+
+            string rootPath = Directory.GetParent(_hostingEnvironment.WebRootPath).FullName;
+            Spire.License.LicenseProvider.SetLicenseFileFullPath(rootPath + "/license.elic.xml");
+            //Create a pdf document
+            PdfDocument doc = new PdfDocument();
+            //Load from file
+            doc.LoadFromFile(pdfPath);
+
+            PdfFormWidget formWidget = doc.Form as PdfFormWidget;
+
+
+            if (formWidget != null && formWidget.FieldsWidget != null && formWidget.FieldsWidget.List != null)
+            {
+                List<PdfField> fieldsToBeRemoved = new List<PdfField>();
+                List<PdfField> listOfPdfFields = new List<PdfField>();
+                for (int i = 0; i < formWidget.FieldsWidget.List.Count; i++)
+                {
+                    PdfField field = formWidget.FieldsWidget.List[i] as PdfField;
+                    if (field != null)
+                    {
+                        listOfPdfFields.Add(field);
+                    }
+                }
+                foreach(PdfField field in listOfPdfFields)
+                {
+                    try
+                    {
+                        var checklistField = fields.Find(x => x.Name == field.Name && x.Type != 19);
+                        if (checklistField != null && checklistField.Value != null)
+                        {
+                            if (checklistField.Type == FieldTypes.TEXT
+                                || checklistField.Type == FieldTypes.TEXTAREA
+                                // || (checklistField.Type == FieldTypes.SELECT && checklistField.ismultiselect == false)
+                                || checklistField.Type == FieldTypes.TIME
+                                || checklistField.Type == FieldTypes.DATETIME
+                                )
+                            {
+                                if (field is PdfTextBoxFieldWidget)
+                                {
+                                    PdfTextBoxFieldWidget textBoxField = field as PdfTextBoxFieldWidget;
+                                    textBoxField.Text = checklistField.Value.ToString();
+                                }
+                            }
+                            else if (checklistField.Type == FieldTypes.CHECKBOX)
+                            {
+                                if (field is PdfCheckBoxWidgetFieldWidget)
+                                {
+                                    PdfCheckBoxWidgetFieldWidget checkBoxField = field as PdfCheckBoxWidgetFieldWidget;
+                                    if (checklistField.selecttype == 1)
+                                    {
+                                        bool isChecked = false;
+                                        if (Boolean.TryParse(checklistField.Value.ToString(), out isChecked))
+                                        {
+                                        }
+                                        checkBoxField.Checked = isChecked;
+                                    }
+                                    else
+                                    {
+                                        /*Implement Multiple checkbox value set*/
+                                        var selectedOptionsType = checklistField.Value.GetType();
+                                        if (selectedOptionsType.Name == "JArray")
+                                        {
+                                            var selectedOptions = JsonConvert.DeserializeObject<List<string>>(JsonConvert.SerializeObject(checklistField.Value));
+                                            var index = 0;
+                                            checklistField.options.ForEach(item => {
+                                                if (selectedOptions.Contains(item.value))
+                                                {
+                                                    PdfCheckBoxWidgetWidgetItem option = checkBoxField.WidgetItems.List[index] as PdfCheckBoxWidgetWidgetItem;
+                                                    option.Checked = true;
+                                                }
+                                                index++;
+                                            });
+                                        }
+                                    }
+
+                                }
+                            }
+                            else if (checklistField.Type == FieldTypes.RADIO)
+                            {
+                                if (field is PdfRadioButtonListFieldWidget)
+                                {
+                                    PdfRadioButtonListFieldWidget radioField = field as PdfRadioButtonListFieldWidget;
+                                    var selectedValue = checklistField.Value.ToString();
+                                    if (checklistField.options != null && checklistField.options.Any(x => x.value.Equals(selectedValue)))
+                                    {
+                                        var index = checklistField.options.FindIndex(x => x.value.Equals(selectedValue));
+                                        radioField.SelectedIndex = index;
+                                    }
+                                }
+                            }
+                            else if (checklistField.Type == FieldTypes.SELECT)
+                            {
+                                if (field is PdfRadioButtonListFieldWidget)
+                                {
+                                    PdfRadioButtonListFieldWidget radioField = field as PdfRadioButtonListFieldWidget;
+                                    var selectedValue = checklistField.Value.ToString();
+                                    var parsedValue = JsonConvert.DeserializeObject<SelectBoxFieldValue>(selectedValue);
+                                    if (parsedValue.ja)
+                                    {
+                                        radioField.SelectedValue = "ja";
+                                    }
+                                    else if (parsedValue.nei)
+                                    {
+                                        radioField.SelectedValue = "nei";
+                                    }
+                                }
+                                else if (field is PdfListBoxWidgetFieldWidget)
+                                {
+                                    if (checklistField.ismultiselect)
+                                    {
+                                        var listWidget = field as PdfListBoxWidgetFieldWidget;
+                                        List<int> selectedIndexes = new List<int>();
+                                        var selectedValueString = checklistField.Value.ToString();
+                                        List<string> selectedValues = JsonConvert.DeserializeObject<List<string>>(selectedValueString);
+                                        for (var x = 0; x < listWidget.Values.List.Count; x++)
+                                        {
+                                            var widgetItem = listWidget.Values.List[x] as PdfListWidgetItem;
+
+                                            if (selectedValues.Contains(widgetItem.Value))
+                                            {
+                                                selectedIndexes.Add(x);
+                                            }
+                                        }
+                                        listWidget.SelectedIndex = selectedIndexes.ToArray();
+                                    }
+                                    else if (checklistField.ismultiselect == false)
+                                    {
+                                        var listWidget = field as PdfListBoxWidgetFieldWidget;
+                                        var selectedIndex = 0;
+                                        var selectedValue = checklistField.Value.ToString();
+                                        for (var x = 0; x < listWidget.Values.List.Count; x++)
+                                        {
+                                            var widgetItem = listWidget.Values.List[x] as PdfListWidgetItem;
+
+                                            if (widgetItem.Value == selectedValue)
+                                            {
+                                                selectedIndex = x;
+                                            }
+                                        }
+                                        listWidget.SelectedIndex = new[] { selectedIndex };
+                                        listWidget.SelectedValue = selectedValue;
+                                        listWidget.SetName(selectedValue);
+                                    }
+                                }
+                                else if (field is PdfTextBoxFieldWidget)
+                                {
+                                    PdfTextBoxFieldWidget textBoxField = field as PdfTextBoxFieldWidget;
+                                    if (checklistField.ismultiselect)
+                                    {
+                                        var selectedValueString = checklistField.Value.ToString();
+                                        List<string> selectedValues = JsonConvert.DeserializeObject<List<string>>(selectedValueString);
+                                        if (selectedValues != null && selectedValues.Count > 0)
+                                        {
+                                            textBoxField.Text = String.Join(", ", selectedValues.ToArray());
+                                        }
+                                    }
+                                    else
+                                    {
+                                        textBoxField.Text = checklistField.Value.ToString();
+                                    }
+                                }
+                            }
+                            else if (checklistField.Type == FieldTypes.SIGNATURE)
+                            {
+                                if (field is PdfButtonWidgetFieldWidget)
+                                {
+                                    PdfButtonWidgetFieldWidget fieldWidget = field as PdfButtonWidgetFieldWidget;
+                                    var signatureVal = checklistField.Value.ToString();
+                                    if (signatureVal.Contains("data:image/png;base64,"))
+                                    {
+                                        signatureVal = signatureVal.Replace("data:image/png;base64,", string.Empty);
+                                    }
+                                    var bytes = Convert.FromBase64String(signatureVal);
+                                    var contents = new StreamContent(new MemoryStream(bytes));
+                                    var signatureFilePath = SaveImage(signatureVal);
+                                    var image = PdfImage.FromFile(signatureFilePath);
+
+                                    float width = fieldWidget.Size.Width;// image.Width * 0.75f;
+                                    float height = fieldWidget.Size.Height;// image.Height * 0.75f;
+                                    var page = fieldWidget.Page;
+                                    page.Canvas.DrawImage(image, fieldWidget.Location.X, fieldWidget.Location.Y, width, height);
+
+                                    fieldsToBeRemoved.Add(field);
+                                }
+                            }
+                        }
+
+                    }
+                    catch (Exception ex)
+                    {
+                        _logger.LogError($"Error with field {field.Name} -" + ex.ToString());
+                    }
+                }
+
+                // Components not using name in field directly will be handled here // add condition above section to not enter there
+                // Type: 19, 
+                var surveyComponents = fields.FindAll(x => x.Type == 19);
+                if (surveyComponents != null && surveyComponents.Count() > 0)
+                {
+                    foreach (var surveyComponent in surveyComponents)
+                    {
+                        var surveyComponentValues = _mapper.Map<SurveyComponentValues>(surveyComponent.Value);
+                        foreach (var property in SurveyComponentValueKeys)
+                        {
+                            string surveyProperty = $"{surveyComponent.Name}[{property}]";
+                            if (property == "answer")
+                            {
+                                if (surveyComponent.selecttype == 0) // radio select
+                                {
+                                    var surveyAnswerRadioField = listOfPdfFields.FirstOrDefault(x => x.Name == surveyProperty);
+                                    if (surveyAnswerRadioField != null)
+                                    {
+                                        if (surveyAnswerRadioField is PdfRadioButtonListFieldWidget)
+                                        {
+                                            PdfRadioButtonListFieldWidget radioField = surveyAnswerRadioField as PdfRadioButtonListFieldWidget;
+                                            if (surveyComponent.options != null && surveyComponent.options.Any(x => x.value.Equals(surveyComponentValues.answer)))
+                                            {
+                                                var index = surveyComponent.options.FindIndex(x => x.value.Equals(surveyComponentValues.answer));
+                                                radioField.SelectedIndex = index;
+                                            }
+                                        }
+                                        else if (surveyAnswerRadioField is PdfTextBoxFieldWidget)
+                                        {
+                                            PdfTextBoxFieldWidget textBoxField = surveyAnswerRadioField as PdfTextBoxFieldWidget;
+                                            textBoxField.Text = surveyComponent.Value.ToString();
+                                        }
+                                    }
+                                } else if (surveyComponent.selecttype == 1) // checkbox select
+                                {
+                                    List<string> selectedOptions = null;
+                                    if (property == "answer" && surveyComponent.selecttype == 1) selectedOptions = JsonConvert.DeserializeObject<List<string>>(surveyComponentValues.answer);
+                                    foreach(var option in surveyComponent.options)
+                                    {
+                                        var checkboxFieldProperty = $"{surveyProperty}_{option.value}";
+                                        var surveyAnswerCheckboxField = listOfPdfFields.FirstOrDefault(x => x.Name == checkboxFieldProperty);
+                                        if (surveyAnswerCheckboxField != null && surveyAnswerCheckboxField is PdfCheckBoxWidgetFieldWidget)
+                                        {
+                                            PdfCheckBoxWidgetFieldWidget checkBoxField = surveyAnswerCheckboxField as PdfCheckBoxWidgetFieldWidget;
+                                            if (selectedOptions.Contains(option.value)) checkBoxField.Checked = true;
+                                        }
+                                    }
+                                }
+                            }
+                            else
+                            {
+                                var surveyOtherValueField = listOfPdfFields.FirstOrDefault(x => x.Name == surveyProperty);
+                                if (surveyOtherValueField != null && surveyOtherValueField is PdfTextBoxFieldWidget)
+                                {
+                                    PdfTextBoxFieldWidget textBoxField = surveyOtherValueField as PdfTextBoxFieldWidget;
+                                    var propertyInfo = surveyComponentValues.GetType().GetProperty(property);
+                                    if (propertyInfo != null)
+                                    {
+                                        var propValue = propertyInfo.GetValue(surveyComponentValues, null);
+                                        if (propValue != null) textBoxField.Text = propValue.ToString();
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                if (fieldsToBeRemoved != null && fieldsToBeRemoved.Count > 0)
+                {
+                    foreach (var item in fieldsToBeRemoved)
+                    {
+                        formWidget.FieldsWidget.Remove(item);
+                    }
+                }
+                doc.SaveToFile(pdfPath);
+            }
+            return pdfPath;
+        }
+        private static string SaveImage(string base64)
+        {
+            if (base64.Contains("data:image/png;base64,"))
+            {
+                base64 = base64.Replace("data:image/png;base64,", string.Empty);
+            }
+            string filePath = Path.Combine(CommonHelper.GetTempFolderPath(), Guid.NewGuid() + ".png");
+            File.WriteAllBytes(filePath, Convert.FromBase64String(base64));
+            return filePath;
+        }
+
+    }
+    
+
+    /*public static class FieldTypes
+    {
+        public const string TEXT = "textfield";
+        public const string NUMBER = "number";
+        public const string PASSWORD = "password";
+        public const string TEXTAREA = "textarea";
+        public const string SELECTBOXES = "selectboxes";
+        public const string TIME = "time";
+        public const string CHECKBOX = "checkbox";
+        public const string SELECT = "select";
+        public const string RADIO = "radio";
+        public const string CONTENT = "content";
+        public const string SIGNATURE = "signature";
+        public const string DATETIME = "datetime";
+    }*/
+    public static class FieldTypes
+    {
+        public const int TEXT = 1;
+        public const int TEXTAREA = 2;
+        public const int CHECKBOX = 3;
+        public const int RADIO = 4;
+        public const int SELECT = 5;
+        public const int DATETIME = 6; // it is actually data - in pdfmapper there is only datetime
+        public const int TIME = 7;
+        public const int DIVIDER = 11; // need to implement
+        public const int SIGNATURE = 13;
+        public const int PANEL = 14; // need to implement
+        public const int HTML = 16; // need to implement
+        public const int LABEL = 17; // need to implement
+        public const int SURVEY_COMPONENT = 19; //Advanced survey component
+    }
+    class SelectBoxFieldValue
+    {
+        public bool ja { get; set; }
+        public bool nei { get; set; }
+    }
+
+    class SurveyComponentValues
+    {
+        public string date { get;set;}
+        public string signature { get;set;}
+        public string comments { get;set; }
+        public string answer { get;set; }
+        public string question { get; set; }
+    }
+
+}

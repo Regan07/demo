@@ -1,0 +1,20 @@
+Alter table [User]
+Add
+	[Closest_Relative_1] [nvarchar](255) NULL,
+	[Closest_Relative_2] [nvarchar](255) NULL,
+	[Zip] [nvarchar](255) NULL,
+	[City] [nvarchar](255) NULL,
+	[Telephone_Relatives_1] [nvarchar](255) NULL,
+	[Telephone_Relatives_2] [nvarchar](255) NULL,
+	Date_Of_Birth [datetime] NULL,
+	[Probation] [nvarchar](255) NULL,
+	[Payment] [nvarchar](255) NULL,
+	[Overtime_50] [nvarchar](255) NULL,
+	Payment_Date [datetime] NULL,
+	[External_Id] [nvarchar](255) NULL,
+	[Work_Is_Joined] [datetime] NULL,
+	[Termintation_Period] [nvarchar](255) NULL,
+	[Wages_Per_Hour] [nvarchar](255) NULL,
+	[Overtime_100] [nvarchar](255) NULL,
+	[Working_Hours_Weekend] [decimal](18, 2) NULL,
+	[Note] [nvarchar](max) NULL

@@ -17,5 +17,6 @@ namespace Avalia.Urdal.DTO
         public bool? OpenStructure { get; set; }
         public string Type { get; set; }
         public bool BatchRequired { get; set; }
+        public bool? Equipment { get; set; }
     }
 }

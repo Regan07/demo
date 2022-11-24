@@ -287,17 +287,25 @@ namespace Avalia.Urdal.API.Controllers
                     checklist.Id = checklistItem.Id;
                     checklist.Name = checklistItem.Name;
                     checklist.Equipment_Id = checklistItem.Equipment_Id;
-                    checklist.Updated_On = checklistItem.Updated_On;
-                    checklist.Updated_By = checklistItem.Updated_By ?? 0;
                     checklist.Status = checklistItem.Status ?? 0;
                     checklist.SharePoint_Id = checklistItem.SharePoint_Id;
                     // checklist.Order_Id = checklistItem.Order_Id ?? 0;
                     checklist.IncludeFillAndDrain = checklistItem.IncludeFillAndDrain;
+                    checklist.Updated_On = checklistItem.Updated_On;
+                    checklist.Updated_By = checklistItem.Updated_By ?? 0;
                     var userobj = users.FirstOrDefault(x => x.Id == checklistItem.Updated_By);
                     if (userobj != null)
                     {
                         checklist.Updated_By_Name = userobj.Name;
                         checklist.Updated_By_Initial = userobj.Initial;
+                    }
+                    checklist.Created_On = checklistItem.Created_On;
+                    checklist.Created_By = checklistItem.Created_By ?? 0;
+                    var createdUserobj = users.FirstOrDefault(x => x.Id == checklistItem.Created_By);
+                    if (createdUserobj != null)
+                    {
+                        checklist.Created_By_Name = createdUserobj.Name;
+                        checklist.Created_By_Initial= createdUserobj.Initial;
                     }
 
                     /* Set template obj */

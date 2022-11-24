@@ -115,15 +115,23 @@ namespace Avalia.Urdal.API.Controllers
                         checklist.Equipment_Fabricate_Name = fabObj.Name;
                     }
                 }
-                checklist.Updated_On = item.Updated_On;
-                checklist.Updated_By = item.Updated_By ?? 0;
                 checklist.Status = item.Status ?? 0;
                 checklist.SharePoint_Id = item.SharePoint_Id;
+                checklist.Updated_On = item.Updated_On;
+                checklist.Updated_By = item.Updated_By ?? 0;
                 var userobj = users.FirstOrDefault(x => x.Id == item.Updated_By);
                 if (userobj != null)
                 {
                     checklist.Updated_By_Name = userobj.Name;
                     checklist.Updated_By_Initial = userobj.Initial;
+                }
+                checklist.Created_On = item.Created_On;
+                checklist.Created_By = item.Created_By ?? 0;
+                var createdUserobj = users.FirstOrDefault(x => x.Id == item.Created_By);
+                if (createdUserobj != null)
+                {
+                    checklist.Created_By_Name = createdUserobj.Name;
+                    checklist.Created_By_Initial = createdUserobj.Initial;
                 }
 
                 var drainAndFill = await _drainFillRepository.GetSingle(x => x.ChecklistId == checklist.Id);
@@ -205,6 +213,14 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     checklist.Updated_By_Name = userobj.Name;
                     checklist.Updated_By_Initial = userobj.Initial;
+                }
+                checklist.Created_On = item.Created_On;
+                checklist.Created_By = item.Created_By ?? 0;
+                var createdUserobj = users.FirstOrDefault(x => x.Id == item.Created_By);
+                if (createdUserobj != null)
+                {
+                    checklist.Created_By_Name = createdUserobj.Name;
+                    checklist.Created_By_Initial = createdUserobj.Initial;
                 }
 
                 var drainAndFill = await _drainFillRepository.GetSingle(x => x.ChecklistId == checklist.Id);

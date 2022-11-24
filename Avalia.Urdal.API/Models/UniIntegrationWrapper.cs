@@ -989,136 +989,188 @@ namespace Avalia.Urdal.API.Models
     }
 
 
-    public class UniMicroCustomerOrder
+    //public class UniMicroCustomerOrder
+    //{
+    //    public string ShippingCountryCode { get; set; }
+    //    public int CreditDays { get; set; }
+    //    public string DeliveryMethod { get; set; }
+    //    public string ShippingCountry { get; set; }
+    //    public string SupplierOrgNumber { get; set; }
+    //    public int StatusCode { get; set; }
+    //    public DateTime? UpdatedAt { get; set; }
+    //    public string InvoiceAddressLine1 { get; set; }
+    //    public double? ContributionPercent { get; set; }
+    //    public double PayableRoundingCurrencyAmount { get; set; }
+    //    public string FreeTxt { get; set; }
+    //    public bool UpdateCurrencyOnToInvoice { get; set; }
+    //    public double TaxInclusiveAmount { get; set; }
+    //    public double CurrencyExchangeRate { get; set; }
+    //    public int PaymentTermsID { get; set; }
+    //    public string PaymentTerm { get; set; }
+    //    public string OrderDate { get; set; }
+    //    public string InvoiceAddressLine3 { get; set; }
+    //    public double TaxExclusiveAmountCurrency { get; set; }
+    //    public string CustomerPerson { get; set; }
+    //    public string InvoiceCity { get; set; }
+    //    public int PaymentInfoTypeID { get; set; }
+    //    public int DefaultSellerID { get; set; }
+    //    public string ShippingAddressLine2 { get; set; }
+    //    public string InvoiceReceiverName { get; set; }
+    //    public string InvoiceCountryCode { get; set; }
+    //    public int? PrintStatus { get; set; }
+    //    public string InvoiceCountry { get; set; }
+    //    public string InvoicePostalCode { get; set; }
+    //    public string CustomerName { get; set; }
+    //    public string InvoiceAddressLine2 { get; set; }
+    //    public bool ReadyToInvoice { get; set; }
+    //    public int CustomerID { get; set; }
+    //    public int OrderNumber { get; set; }
+    //    public string SalesPerson { get; set; }
+    //    public double TaxExclusiveAmount { get; set; }
+    //    public double RestAmountCurrency { get; set; }
+    //    public string DeliveryName { get; set; }
+    //    public double RestExclusiveAmountCurrency { get; set; }
+    //    public string UpdatedBy { get; set; }
+    //    public double VatTotalsAmount { get; set; }
+    //    public string Requisition { get; set; }
+    //    public string ShippingCity { get; set; }
+    //    public double VatTotalsAmountCurrency { get; set; }
+    //    public int AccrualID { get; set; }
+    //    public double PayableRoundingAmount { get; set; }
+    //    public int DistributionPlanID { get; set; }
+    //    public string ShippingPostalCode { get; set; }
+    //    public string DeliveryTerm { get; set; }
+    //    public string InternalNote { get; set; }
+    //    public string ShippingAddressLine1 { get; set; }
+    //    public bool Deleted { get; set; }
+    //    public int ID { get; set; }
+    //    public string EmailAddress { get; set; }
+    //    public string YourReference { get; set; }
+    //    public double TaxInclusiveAmountCurrency { get; set; }
+    //    public int DeliveryTermsID { get; set; }
+    //    public int DefaultDimensionsID { get; set; }
+    //    public string OurReference { get; set; }
+    //    public string ShippingAddressLine3 { get; set; }
+    //    public bool UpdateCurrencyAmountsOnDateChange { get; set; }
+    //    public double CostPriceAmount { get; set; }
+    //    public int OrderNumberSeriesID { get; set; }
+    //    public string Comment { get; set; }
+    //    public double ContributionMarginAmount { get; set; }
+    //    public int CurrencyCodeID { get; set; }
+    //    public string ContractDocumentReference { get; set; }
+    //    public string CreatedBy { get; set; }
+    //    public string CustomerOrgNumber { get; set; }
+    //    public DateTime? CreatedAt { get; set; }
+    //    public int UseReportID { get; set; }
+    //    public DateTime? DeliveryDate { get; set; }
+    //    public UniMicroAccrual Accrual { get; set; }
+    //    public UniMicroTerms PaymentTerms { get; set; }
+    //    public UniMicroTerms DeliveryTerms { get; set; }
+    //    public UniMicroDimensions DefaultDimensions { get; set; }
+    //    public List<UniMicroCustomerOrderItem> Items { get; set; }
+    //    public UniMicroSeller DefaultSeller { get; set; }
+    //    public List<UniMicroSellerLink> Sellers { get; set; }
+    //}
+
+    //public class UniMicroCustomerOrderItem
+    //{
+    //    public int? StatusCode { get; set; }
+    //    public string BuyersItemIdentification { get; set; }
+    //    public decimal? DiscountPercent { get; set; }
+    //    public DateTime? UpdatedAt { get; set; }
+    //    public decimal? ContributionPercent { get; set; }
+    //    public decimal? SumVatCurrency { get; set; }
+    //    public int? SortIndex { get; set; }
+    //    public decimal? CurrencyExchangeRate { get; set; }
+    //    public string OrderLineReference { get; set; }
+    //    public decimal? SumTotalIncVatCurrency { get; set; }
+    //    public int? VatTypeID { get; set; }
+    //    public bool? PriceSetByUser { get; set; }
+    //    public bool? ReadyToInvoice { get; set; }
+    //    public string UpdatedBy { get; set; }
+    //    public bool? CalculateGrossPriceBasedOnNetPrice { get; set; }
+    //    public int? AccountID { get; set; }
+    //    public decimal? PriceExVat { get; set; }
+    //    public decimal? SumTotalExVat { get; set; }
+    //    public decimal? SumTotalExVatCurrency { get; set; }
+    //    public decimal? SumVat { get; set; }
+    //    public decimal? VatPercent { get; set; }
+    //    public int? ProductID { get; set; }
+    //    public int? ItemSourceID { get; set; }
+    //    public bool Deleted { get; set; }
+    //    public int ID { get; set; }
+    //    public decimal? PriceIncVat { get; set; }
+    //    public int? CustomerOrderID { get; set; }
+    //    public decimal? SumCostPrice { get; set; }
+    //    public decimal? DiscountCurrency { get; set; }
+    //    public string ItemText { get; set; }
+    //    public string Comment { get; set; }
+    //    public decimal? CostPrice { get; set; }
+    //    public decimal? PriceExVatCurrency { get; set; }
+    //    public int? CurrencyCodeID { get; set; }
+    //    public string Unit { get; set; }
+    //    public decimal? Discount { get; set; }
+    //    public int? DimensionsID { get; set; }
+    //    public double? NumberOfItems { get; set; }
+    //    public string CreatedBy { get; set; }
+    //    public decimal? ContributionMargin { get; set; }
+    //    public DateTime? CreatedAt { get; set; }
+    //    public decimal? SumTotalIncVat { get; set; }
+    //    public UniMicroDimensions Dimensions { get; set; }
+    //    // public UniMicroIt ItemSource { get; set; }
+    //}
+
+
+    public class UniMicroInvoice
     {
-        public string ShippingCountryCode { get; set; }
-        public int CreditDays { get; set; }
-        public string DeliveryMethod { get; set; }
-        public string ShippingCountry { get; set; }
-        public string SupplierOrgNumber { get; set; }
-        public int StatusCode { get; set; }
-        public DateTime? UpdatedAt { get; set; }
-        public string InvoiceAddressLine1 { get; set; }
-        public double? ContributionPercent { get; set; }
-        public double PayableRoundingCurrencyAmount { get; set; }
-        public string FreeTxt { get; set; }
-        public bool UpdateCurrencyOnToInvoice { get; set; }
-        public double TaxInclusiveAmount { get; set; }
-        public double CurrencyExchangeRate { get; set; }
-        public int PaymentTermsID { get; set; }
-        public string PaymentTerm { get; set; }
-        public string OrderDate { get; set; }
-        public string InvoiceAddressLine3 { get; set; }
-        public double TaxExclusiveAmountCurrency { get; set; }
-        public string CustomerPerson { get; set; }
-        public string InvoiceCity { get; set; }
-        public int PaymentInfoTypeID { get; set; }
-        public int DefaultSellerID { get; set; }
-        public string ShippingAddressLine2 { get; set; }
-        public string InvoiceReceiverName { get; set; }
-        public string InvoiceCountryCode { get; set; }
-        public int? PrintStatus { get; set; }
-        public string InvoiceCountry { get; set; }
-        public string InvoicePostalCode { get; set; }
-        public string CustomerName { get; set; }
-        public string InvoiceAddressLine2 { get; set; }
-        public bool ReadyToInvoice { get; set; }
-        public int CustomerID { get; set; }
-        public int OrderNumber { get; set; }
-        public string SalesPerson { get; set; }
-        public double TaxExclusiveAmount { get; set; }
-        public double RestAmountCurrency { get; set; }
-        public string DeliveryName { get; set; }
-        public double RestExclusiveAmountCurrency { get; set; }
-        public string UpdatedBy { get; set; }
-        public double VatTotalsAmount { get; set; }
-        public string Requisition { get; set; }
-        public string ShippingCity { get; set; }
-        public double VatTotalsAmountCurrency { get; set; }
-        public int AccrualID { get; set; }
-        public double PayableRoundingAmount { get; set; }
-        public int DistributionPlanID { get; set; }
-        public string ShippingPostalCode { get; set; }
-        public string DeliveryTerm { get; set; }
-        public string InternalNote { get; set; }
-        public string ShippingAddressLine1 { get; set; }
-        public bool Deleted { get; set; }
-        public int ID { get; set; }
-        public string EmailAddress { get; set; }
-        public string YourReference { get; set; }
-        public double TaxInclusiveAmountCurrency { get; set; }
-        public int DeliveryTermsID { get; set; }
-        public int DefaultDimensionsID { get; set; }
+        public string InvoiceDate { get; set; }
+        public string PaymentDueDate { get; set; }
         public string OurReference { get; set; }
-        public string ShippingAddressLine3 { get; set; }
-        public bool UpdateCurrencyAmountsOnDateChange { get; set; }
-        public double CostPriceAmount { get; set; }
-        public int OrderNumberSeriesID { get; set; }
+        public int CustomerID { get; set; }
+        public string CustomerName { get; set; }
+
+        public string YourReference { get; set; }
+
+        public List<UniMicroInvoiceItem> Items { get; set; }
+
         public string Comment { get; set; }
-        public double ContributionMarginAmount { get; set; }
-        public int CurrencyCodeID { get; set; }
-        public string ContractDocumentReference { get; set; }
-        public string CreatedBy { get; set; }
-        public string CustomerOrgNumber { get; set; }
-        public DateTime? CreatedAt { get; set; }
-        public int UseReportID { get; set; }
-        public DateTime? DeliveryDate { get; set; }
-        public UniMicroAccrual Accrual { get; set; }
-        public UniMicroTerms PaymentTerms { get; set; }
-        public UniMicroTerms DeliveryTerms { get; set; }
-        public UniMicroDimensions DefaultDimensions { get; set; }
-        public List<UniMicroCustomerOrderItem> Items { get; set; }
-        public UniMicroSeller DefaultSeller { get; set; }
-        public List<UniMicroSellerLink> Sellers { get; set; }
+        public int PaymentInfoTypeID { get; set; }
+        public int DistributionPlanID { get; set; }
     }
 
-    public class UniMicroCustomerOrderItem
+    public class UniMicroInvoiceItem
     {
-        public int? StatusCode { get; set; }
-        public string BuyersItemIdentification { get; set; }
-        public decimal? DiscountPercent { get; set; }
-        public DateTime? UpdatedAt { get; set; }
-        public decimal? ContributionPercent { get; set; }
-        public decimal? SumVatCurrency { get; set; }
-        public int? SortIndex { get; set; }
-        public decimal? CurrencyExchangeRate { get; set; }
-        public string OrderLineReference { get; set; }
-        public decimal? SumTotalIncVatCurrency { get; set; }
-        public int? VatTypeID { get; set; }
-        public bool? PriceSetByUser { get; set; }
-        public bool? ReadyToInvoice { get; set; }
-        public string UpdatedBy { get; set; }
-        public bool? CalculateGrossPriceBasedOnNetPrice { get; set; }
-        public int? AccountID { get; set; }
-        public decimal? PriceExVat { get; set; }
-        public decimal? SumTotalExVat { get; set; }
-        public decimal? SumTotalExVatCurrency { get; set; }
-        public decimal? SumVat { get; set; }
-        public decimal? VatPercent { get; set; }
-        public int? ProductID { get; set; }
-        public int? ItemSourceID { get; set; }
-        public bool Deleted { get; set; }
-        public int ID { get; set; }
-        public decimal? PriceIncVat { get; set; }
-        public int? CustomerOrderID { get; set; }
-        public decimal? SumCostPrice { get; set; }
-        public decimal? DiscountCurrency { get; set; }
+        public int ProductID { get; set; }
         public string ItemText { get; set; }
-        public string Comment { get; set; }
-        public decimal? CostPrice { get; set; }
-        public decimal? PriceExVatCurrency { get; set; }
-        public int? CurrencyCodeID { get; set; }
         public string Unit { get; set; }
-        public decimal? Discount { get; set; }
-        public int? DimensionsID { get; set; }
-        public double? NumberOfItems { get; set; }
-        public string CreatedBy { get; set; }
-        public decimal? ContributionMargin { get; set; }
-        public DateTime? CreatedAt { get; set; }
-        public decimal? SumTotalIncVat { get; set; }
-        public UniMicroDimensions Dimensions { get; set; }
-        // public UniMicroIt ItemSource { get; set; }
+        public double NumberOfItems { get; set; }
+        public decimal PriceExVat { get; set; }
+        public int AccountID { get; set; }
+        public decimal SumVat { get; set; }
+        public bool _isDirty { get; set; }
+        public decimal SumVatCurrency { get; set; }
+        public string _createguid { get; set; }
+        public int VatTypeID { get; set; }
+        public decimal PriceIncVat { get; set; }
+        public decimal PriceExVatCurrency { get; set; }
+        public decimal PriceIncVatCurrency { get; set; }
+        public decimal VatPercent { get; set; }
+        public decimal SumTotalExVat { get; set; }
+        public decimal SumTotalIncVat { get; set; }
+        public decimal SumTotalExVatCurrency { get; set; }
+        public decimal SumTotalIncVatCurrency { get; set; }
+
+        public decimal DiscountPercent { get; set; }
+        public decimal Discount { get; set; }
+        public decimal DiscountCurrency { get; set; }
+        public string Comment { get; set; }
+        public int SortIndex { get; set; }
     }
 
+    public class UniMicroInvoiceResponse : UniMicroInvoice
+    {
+        public int ID { get; set; }
+        public string InvoiceNumber { get; set; }
 
+    }
 }

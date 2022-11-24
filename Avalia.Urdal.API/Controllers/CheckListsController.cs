@@ -245,7 +245,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] ISpireDocServices spireDocServices,
             [FromServices] IModuleFolderServices sharePointFolderServices,
             [FromServices] IChecklistApiServices checklistApiServices,
-            [FromServices] IChecklistPdfMappingServices checklistPdfMappingServices,
+            [FromServices] IChecklistServices checklistPdfMappingServices,
             [FromServices] IDBRepository<OrderChecklist> orderChecklistRepository,
             [FromServices] IDBRepository<EquipmentChecklist> equipmentChecklistRepository,
             [FromBody] ChecklistPdfTemplateGeneratePdfModel model,
@@ -443,6 +443,31 @@ namespace Avalia.Urdal.API.Controllers
             }
             PdfConvert.Convert(pdfSettings);
             return filePath;
+        }
+
+        [HttpPost]
+        [Route("copy_checklists/{module}")]
+        public async Task<bool> CopyChecklists([FromServices] IChecklistServices checklistServices,
+            MultipleIntIds ids, int module)
+        {
+            bool copied = false;
+            if (ids != null && ids.ids != null && ids.ids.Count > 0)
+            {
+                copied = await checklistServices.CopyChecklists(ids.ids, module);
+            }
+            return copied;
+        }
+        [HttpPost]
+        [Route("copy_checklist_forms")]
+        public async Task<bool> CopyChecklistsForms([FromServices] IChecklistServices checklistServices,
+            MultipleIntIds ids)
+        {
+            bool copied = false;
+            if (ids != null && ids.ids != null && ids.ids.Count > 0)
+            {
+                copied = await checklistServices.CopyChecklistsForms(ids.ids);
+            }
+            return copied;
         }
     }
 }

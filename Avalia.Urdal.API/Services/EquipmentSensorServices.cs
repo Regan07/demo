@@ -1,0 +1,104 @@
+﻿using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.DAL;
+using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.Models;
+using Microsoft.Extensions.Configuration;
+using Newtonsoft.Json;
+using System;
+using System.Threading.Tasks;
+
+namespace Avalia.Urdal.API.Services
+{
+    public class EquipmentSensorServices : IEquipmentSensorServices
+    {
+        private readonly IDBRepository<Equipment> _equipmentsRepository;
+        private readonly IDBRepository<SensorData> _sensorsDataRepository;
+        private readonly IDBRepository<Event> _deviationRepository;
+        private readonly IDBRepository<EquipmentFabricate> _equipmentFabricateRepository;
+        private readonly IDBRepository<EquipmentModel> _equipmentModelsRepository;
+        private readonly IDBRepository<EquipmentType> _equipmentTypesRepository;
+        private readonly IDBRepository<EquipmentCategory> _equipmentCategoriesRepository;
+        public EquipmentSensorServices(IConfiguration configuration, string dbName)
+        {
+            _equipmentsRepository = new DBRepository<Equipment>(configuration, dbName);
+            _sensorsDataRepository = new DBRepository<SensorData>(configuration, dbName);
+            _deviationRepository = new DBRepository<Event>(configuration, dbName);
+            _equipmentFabricateRepository = new DBRepository<EquipmentFabricate>(configuration, dbName);
+            _equipmentModelsRepository = new DBRepository<EquipmentModel>(configuration, dbName);
+            _equipmentTypesRepository = new DBRepository<EquipmentType>(configuration, dbName);
+            _equipmentCategoriesRepository = new DBRepository<EquipmentCategory>(configuration, dbName);
+        }
+
+        public async Task<bool> RegisterSensorData(SensorCallbackPostModel postModel)
+        {
+            if (string.IsNullOrEmpty(postModel.sensor_id) || postModel.data == null)
+            {
+                return true;
+            }
+            var equipmentObj = await _equipmentsRepository.GetSingle(x => x.SensorId != null && x.SensorId == postModel.sensor_id);
+            if(equipmentObj == null)
+            {
+                equipmentObj = new Equipment();
+                equipmentObj.Machine = postModel.sensor_name;
+                equipmentObj.SensorId = postModel.sensor_id;
+                equipmentObj.CreateDeviationForTemperature = true;
+                equipmentObj.CreateDeviationForBattery = true;
+                equipmentObj.Number = postModel.sensor_name;
+
+                var defaultFabricateObj = await _equipmentFabricateRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
+                if(defaultFabricateObj != null)
+                {
+                    equipmentObj.Fabricate_Id = defaultFabricateObj.Id;
+                }
+
+                var defaultCategoryObj = await _equipmentCategoriesRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
+                if (defaultCategoryObj != null)
+                {
+                    equipmentObj.CategoryId = defaultCategoryObj.Id;
+                }
+
+                var defaultTypeObj = await _equipmentTypesRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
+                if (defaultTypeObj != null)
+                {
+                    equipmentObj.Type_Id = defaultTypeObj.Id;
+                }
+
+                var defaultModelObj = await _equipmentModelsRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
+                if (defaultModelObj != null)
+                {
+                    equipmentObj.Model_Id = defaultModelObj.Id;
+                }
+
+                equipmentObj = await _equipmentsRepository.Add(equipmentObj);
+            }
+
+            SensorData sensorData = new SensorData();
+            sensorData.EquipmentId = equipmentObj.Id;
+            sensorData.DateOn = postModel.timestamp;
+            sensorData.Data = JsonConvert.SerializeObject(postModel.data);
+            await _sensorsDataRepository.Add(sensorData);
+
+
+            //create deviation
+            var sensorReadingData = JsonConvert.DeserializeObject<SensorReadingData>(sensorData.Data);
+            if (sensorReadingData != null && equipmentObj.CreateDeviationForTemperature != null && (bool)equipmentObj.CreateDeviationForTemperature)
+            {
+                if ((equipmentObj.MaxTemperature != null && equipmentObj.MaxTemperature <= sensorReadingData.temperature) 
+                    || (equipmentObj.MinTemperature != null && equipmentObj.MinTemperature >= sensorReadingData.temperature))
+                {
+                    Event deviation = new Event();
+                    deviation.EquipmentId = equipmentObj.Id;
+                    deviation.Type = Constants.EVENT_TYPE_DEVIATION;
+                    deviation.Title = equipmentObj.Machine;
+                    deviation.Date = sensorData.DateOn;
+                    deviation.ModifiedAt = DateTime.Now;
+                    deviation.Description = $"Temperature reached {sensorReadingData.temperature}";
+                    await _deviationRepository.Add(deviation);
+                }
+            }
+
+            return true;
+        }
+    }
+}
