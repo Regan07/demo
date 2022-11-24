@@ -321,9 +321,16 @@ namespace Avalia.Urdal.API.Controllers
                             {
                                 item.To_Invoice = 0;
                             }
-                            if(hourObj.Amount != (float)item.Qty)
+                            var totalHours = (float)item.Qty + (hourObj.Break_Hr != null ? (float)hourObj.Break_Hr : 0);
+                            if (hourObj.Amount != (float)totalHours)
                             {
-                                hourObj.Amount = (float)item.Qty + (hourObj.Break_Hr != null ? (float)hourObj.Break_Hr : 0);
+                                hourObj.Amount = totalHours;
+
+                                if(hourObj.Start_Date != null && hourObj.End_Date != null)
+                                {
+                                    hourObj.End_Date = hourObj.Start_Date.Value.AddHours((double)hourObj.Amount);
+                                }
+
                                 needtoUpdate = true;
                             }
                             if(hourObj.To_Invoice != (float)item.To_Invoice)
