@@ -1247,7 +1247,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string SharePoint_Id { get; set; }
         public virtual string SharePoint_Link { get; set; }
         public virtual string DeclinedComments { get; set; }
-        public virtual int? OrderId { get; set; }
+        public virtual int? ChildOrderId { get; set; }
         public virtual bool? IsUserActionSubmitted { get; set; }
         public virtual int? Contact_Id { get; set; }
         public virtual int? Payment_Term { get; set; }
@@ -1256,6 +1256,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string AzureSharePath { get; set; }
         public virtual string StandardOrderText { get; set; }
         public virtual string StandardDeliveryTerms { get; set; }
+        public virtual int? ParentOrderId { get; set; }
     }
 
     /// <summary>
@@ -2924,7 +2925,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Tripletex_Url { get; set; }
         public virtual int? Project_Id { get; set; }
         public virtual bool? OccurOnSpecificDays { get; set; }
-        public virtual int? OfferId { get; set; }
+        public virtual int? ParentOfferId { get; set; }
         public virtual string Address { get; set; }
         public virtual int? ChecklistDefaultId { get; set; }
         public virtual string CustomerEmail { get; set; }
@@ -2960,6 +2961,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string BalanceComment { get; set; }
         public virtual string StandardOrderText { get; set; }
         public virtual string StandardDeliveryTerms { get; set; }
+        public virtual int? ChildOfferId { get; set; }
     }
 
     /// <summary>
