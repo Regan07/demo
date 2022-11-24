@@ -29,13 +29,16 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<EquipmentChecklist> _dBRepository;
         private readonly IConfiguration _configuration;
         private readonly IDBRepository<DrainFill> _drainFillRepository;
+        private readonly ILoggerManager _logger;
         public EquipmentChecklistsController(IDBRepository<EquipmentChecklist> dBRepository,
             IConfiguration configuration,
-            IDBRepository<DrainFill> drainFillRepository)
+            IDBRepository<DrainFill> drainFillRepository,
+            ILoggerManager logger)
         {
             _dBRepository = dBRepository;
             _configuration = configuration;
             _drainFillRepository = drainFillRepository;
+            _logger = logger;
         }
 
         [HttpGet]
@@ -118,16 +121,24 @@ namespace Avalia.Urdal.API.Controllers
                         checklist.Equipment_Fabricate_Name = fabObj.Name;
                     }
                 }
-                checklist.Updated_On = item.Updated_On;
-                checklist.Updated_By = item.Updated_By ?? 0;
                 checklist.Status = item.Status ?? 0;
                 checklist.SharePoint_Id = item.SharePoint_Id;
                 checklist.Order_Id = item.Order_Id ?? 0;
+                checklist.Updated_On = item.Updated_On;
+                checklist.Updated_By = item.Updated_By ?? 0;
                 var userobj = users.FirstOrDefault(x => x.Id == item.Updated_By);
                 if (userobj != null)
                 {
                     checklist.Updated_By_Name = userobj.Name;
                     checklist.Updated_By_Initial = userobj.Initial;
+                }
+                checklist.Created_On = item.Created_On;
+                checklist.Created_By = item.Created_By ?? 0;
+                var createdByUserobj = users.FirstOrDefault(x => x.Id == item.Created_By);
+                if (createdByUserobj != null)
+                {
+                    checklist.Created_By_Name = createdByUserobj.Name;
+                    checklist.Created_By_Initial = createdByUserobj.Initial;
                 }
                 var orderObj = orders.FirstOrDefault(x => x.Id == item.Order_Id);
                 if(orderObj != null)
@@ -210,16 +221,24 @@ namespace Avalia.Urdal.API.Controllers
                         checklist.Equipment_Fabricate_Name = fabObj.Name;
                     }
                 }
-                checklist.Updated_On = item.Updated_On;
-                checklist.Updated_By = item.Updated_By ?? 0;
                 checklist.Status = item.Status ?? 0;
                 checklist.SharePoint_Id = item.SharePoint_Id;
                 checklist.Order_Id = item.Order_Id ?? 0;
+                checklist.Updated_On = item.Updated_On;
+                checklist.Updated_By = item.Updated_By ?? 0;
                 var userobj = users.FirstOrDefault(x => x.Id == item.Updated_By);
                 if (userobj != null)
                 {
                     checklist.Updated_By_Name = userobj.Name;
                     checklist.Updated_By_Initial = userobj.Initial;
+                }
+                checklist.Created_On = item.Created_On;
+                checklist.Created_By = item.Created_By ?? 0;
+                var createdByUserobj = users.FirstOrDefault(x => x.Id == item.Created_By);
+                if (createdByUserobj != null)
+                {
+                    checklist.Created_By_Name = createdByUserobj.Name;
+                    checklist.Created_By_Initial = createdByUserobj.Initial;
                 }
                 var orderObj = orders.FirstOrDefault(x => x.Id == item.Order_Id);
                 if (orderObj != null)
@@ -403,11 +422,14 @@ namespace Avalia.Urdal.API.Controllers
 
 
         [HttpDelete("{id}")]
-        public async Task<ActionResult<bool>> Delete(int id)
+        public async Task<ActionResult<bool>> Delete(
+            [FromServices] IAuthServices authServices,
+            int id)
         {
             var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
+                _logger.LogInfo($"{authServices.GetUserId()} is deletes checklist id: {obj.Id}, name: {obj.Name}");
                 return await _dBRepository.Delete(obj);
             }
             else
@@ -418,11 +440,19 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpDelete]
         [Route("delete_multiple")]
-        public async Task<ActionResult<bool>> DeleteMultiple(MultipleIntIds ids)
+        public async Task<ActionResult<bool>> DeleteMultiple(
+            [FromServices] IAuthServices authServices,
+            MultipleIntIds ids)
         {
             if (ids != null && ids.ids != null)
             {
-                return await _dBRepository.DeleteMultiple(x => ids.ids.Contains(x.Id));
+                var checklists = await _dBRepository.GetMultiple(x => ids.ids.Contains(x.Id));
+                foreach (var checklist in checklists)
+                {
+                    _logger.LogInfo($"{authServices.GetUserId()} is deletes checklist id: {checklist.Id}, name: {checklist.Name}");
+                    await _dBRepository.Delete(checklist);
+                }
+                return true;
             }
             else
             {

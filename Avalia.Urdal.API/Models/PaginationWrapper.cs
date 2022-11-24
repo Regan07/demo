@@ -61,6 +61,23 @@ namespace Avalia.Urdal.API.Models
         public int Status { get; set; }
     }
 
+    public class InternalEquipmentPaginationRequest : PaginationRequest
+    {
+        public int? Customer_Id { get; set; }
+        public int? Order_Id { get; set; }
+        public int? Type_Id { get; set; }
+        public DateTime? From_Date { get; set; }
+        public DateTime? To_Date { get; set; }
+        public int? Building_Id { get; set; }
+        public bool? ServiceAgreement { get; set; }
+        public int? PlannedFilter { get; set; }//1-unplanned, 2-planned in 3 months
+        public int? ZipFrom { get; set; }
+        public int? ZipTo { get; set; }
+        public DateTime? Followup_From { get; set; }
+        public DateTime? Followup_To { get; set; }
+        public string DistrictSearchTerm { get; set; }
+    }
+
     public class EquipmentPaginationRequest : PaginationRequest
     {
         public int? Customer_Id { get; set; }
