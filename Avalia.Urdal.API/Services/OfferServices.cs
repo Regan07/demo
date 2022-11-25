@@ -246,13 +246,12 @@ namespace Avalia.Urdal.API.Services
             Offer offer = new Offer();
             offer.Number = nextOrderNumber;
             offer.Name = orderObj.Name ?? string.Empty;
-            offer.Status = Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED;
+            offer.Status = Constants.OFFER_STATE_DRAFT;
             if (orderObj.CustomerId != 0)
             {
                 offer.Customer_Id = orderObj.CustomerId;
             }
             var userId = _authServices.GetUserId();
-
 
             offer.Created_On = DateTime.Now;
             offer.Created_By = userId;
