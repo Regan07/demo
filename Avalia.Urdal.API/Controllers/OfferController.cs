@@ -89,6 +89,61 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
+
+        [HttpGet("get_view/{id}")]
+        public async Task<ActionResult<OfferPaginationModel>> GetDetailView(
+            [FromServices] IDBRepository<Order> orderRepository,
+            int id)
+        {
+            var obj = await _offerRepository.GetById(id);
+            if (obj != null)
+            {
+                if (string.IsNullOrEmpty(obj.SharePoint_Id))
+                {
+                    obj = await _sharePointFolderServices.SyncOfferFolder(obj);
+                    obj = await _offerRepository.Update(obj);
+                }
+                var result = JsonConvert.DeserializeObject<OfferPaginationModel>(JsonConvert.SerializeObject(obj));
+
+                if (result.Created_By != null && result.Created_By > 0)
+                {
+                    var createdByUser = await _usersRepository.GetSingle(x => x.Id == result.Created_By);
+                    if (createdByUser != null)
+                    {
+                        result.CreatedBy_Initial = createdByUser.Initial;
+                        result.CreatedBy_Name = createdByUser.Name;
+                    }
+                }
+
+                if (result.ParentOrderId != null &&  result.ParentOrderId > 0)
+                {
+                    var parentOrderObj  = await orderRepository.GetSingle(x => x.Id == result.ParentOrderId);
+                    if (parentOrderObj != null)
+                    {
+                        result.Parent_OrderName = parentOrderObj.Name;
+                        result.Parent_OrderNumber = parentOrderObj.Number ?? 0;
+                    }
+                }
+
+                if (result.ChildOrderId != null && result.ChildOrderId > 0)
+                {
+                    var childOrderObj = await orderRepository.GetSingle(x => x.Id == result.ChildOrderId);
+                    if (childOrderObj != null)
+                    {
+                        result.Child_OrderName = childOrderObj.Name;
+                        result.Child_OrderNumber = childOrderObj.Number ?? 0;
+                    }
+                }
+
+
+                return result;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
         [HttpPost]
         [Route("query")]
         public async Task<ActionResult<dynamic>> Query(
