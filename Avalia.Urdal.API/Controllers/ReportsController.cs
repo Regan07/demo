@@ -98,7 +98,6 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IHtmlToPdfConverter htmlToPdfConverter,
             [FromServices] IDBRepository<Order> ordersRepository,
             [FromServices] IDocumentManagementServices documentManagementServices,
-            [FromServices] IModuleFolderServices moduleFolderServices,
             int order_id, HtmlContentModel htmlContent)
         {
             var orderObj = await ordersRepository.GetById(order_id);
@@ -106,7 +105,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 return null;
             }
-            string pdfFile = await htmlToPdfConverter.GeneratePdfReport(htmlContent.Content, htmlContent.IsLandscape, htmlContent.VisibleFileName);
+            string pdfFile = await htmlToPdfConverter.GeneratePdfReport(htmlContent.Content, htmlContent.IsLandscape, htmlContent.FileName);
             var pathOrSharePointId = orderObj.SharePoint_Id;
             if(string.IsNullOrEmpty(pathOrSharePointId))
             {
