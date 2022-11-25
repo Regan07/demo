@@ -75,11 +75,11 @@ namespace Avalia.Urdal.API.Controllers
                     }
                     if (filter.ProductHourFilter == 1)
                     {
-                        _list = _list.Where(x => x.Entry_Id != Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT);
+                        _list = _list.Where(x => x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT);
                     }
                     if (filter.ProductHourFilter == 2)
                     {
-                        _list = _list.Where(x => x.Entry_Id == Constants.ORDER_OVERVIEW_ENTRY_TYPE_HOUR);
+                        _list = _list.Where(x => x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_HOUR);
                     }
                     if(filter.ProductGroups != null && filter.ProductGroups.Count > 0)
                     {
