@@ -65,21 +65,21 @@ namespace Avalia.Urdal.API.Controllers
             {
                 if(filter != null)
                 {
-                    if (filter.OnlyInvoiced != null && (bool)filter.OnlyInvoiced)//Invoiced
+                    if (filter.InvoicedFilter == 1)//Invoiced
                     {
                         _list = _list.Where(x => x.Invoiced != null).ToList();
                     }
-                    if (filter.OnlyNotInvoiced != null && (bool)filter.OnlyNotInvoiced)//Not Invoiced
+                    if (filter.InvoicedFilter  == 2)//Not Invoiced
                     {
                         _list = _list.Where(x => x.Invoiced == null).ToList();
                     }
-                    if(filter.OnlyHours != null && (bool)filter.OnlyHours)
-                    {
-                        _list = _list.Where(x => x.Entry_Id == Constants.ORDER_OVERVIEW_ENTRY_TYPE_HOUR);
-                    }
-                    if(filter.OnlyProducts != null && (bool)filter.OnlyProducts)
+                    if (filter.ProductHourFilter == 1)
                     {
                         _list = _list.Where(x => x.Entry_Id != Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT);
+                    }
+                    if (filter.ProductHourFilter == 2)
+                    {
+                        _list = _list.Where(x => x.Entry_Id == Constants.ORDER_OVERVIEW_ENTRY_TYPE_HOUR);
                     }
                     if(filter.ProductGroups != null && filter.ProductGroups.Count > 0)
                     {
