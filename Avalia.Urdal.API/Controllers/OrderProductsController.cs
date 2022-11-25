@@ -459,7 +459,7 @@ namespace Avalia.Urdal.API.Controllers
             //var getAllOrderProducts = await _dBRepository.GetAll();
             var getAllInvoiceItems = await _invoiceItemRepository.GetAll();
             var orderOverviewItems = await _orderOverviewRepository.GetMultiple(x => x.Entry_Type == 0 || x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT);
-
+            orderOverviewItems = orderOverviewItems.OrderBy(x => x.Order_Index);
             if (request != null)
             {
                 if (request.Products != null && request.Products.Count > 0)

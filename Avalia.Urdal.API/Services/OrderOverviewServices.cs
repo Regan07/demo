@@ -416,6 +416,7 @@ namespace Avalia.Urdal.API.Services
                     orderOverview.Supplier_InvoiceNumber = orderProduct.Supplier_InvoiceNumber;
                     orderOverview.Supplier_InvoiceId = orderProduct.Supplier_InvoiceId;
                     orderOverview.Entry_Type = Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT;
+                    orderOverview.ProductGroupId = orderProduct.ProductGroupId;
                     var productObj = await _productsRepository.GetById(orderProduct.ProductId ?? 0);
                     //decimal productTax = 0;
                     if (productObj != null)
