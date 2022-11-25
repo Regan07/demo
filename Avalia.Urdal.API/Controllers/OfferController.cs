@@ -71,7 +71,8 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet("{id}")]
-        public async Task<ActionResult<Offer>> Get(int id)
+        public async Task<ActionResult<Offer>> Get(
+            int id)
         {
             var obj = await _offerRepository.GetById(id);
             if (obj != null)

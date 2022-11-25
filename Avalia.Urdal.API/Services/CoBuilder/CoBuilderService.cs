@@ -55,31 +55,35 @@ namespace Avalia.Urdal.API.Services.CoBuilder
             {
                 string coBuilder_ProductNumber = string.Empty;
                 var productObj = await _productRepository.GetSingle(x => x.Number == productNumber);
-                string CoBuilder_GTIN = productObj.CoBuilder_GTIN ?? "";
-                if (!string.IsNullOrEmpty(CoBuilder_GTIN))
+                if(productObj != null)
                 {
-                    string token = await _coBuilderTokenService.GetTokenAsync(_cobuilderAPIConfiguration);
-                    //get prodcut number from cobilder
-                    var _productDetail = await GetProductNumberByGTIN(CoBuilder_GTIN);
-                    coBuilder_ProductNumber = _productDetail.Product.Id.ToString();
-                    if (!string.IsNullOrEmpty(token))
+                    string CoBuilder_GTIN = productObj.CoBuilder_GTIN ?? productObj.Number;
+                    if (!string.IsNullOrEmpty(CoBuilder_GTIN))
                     {
-                        if (!string.IsNullOrEmpty(coBuilder_ProductNumber))
+                        string token = await _coBuilderTokenService.GetTokenAsync(_cobuilderAPIConfiguration);
+                        //get prodcut number from cobilder
+                        var _productDetail = await GetProductNumberByGTIN(CoBuilder_GTIN);
+                        coBuilder_ProductNumber = _productDetail.Product.Id.ToString();
+                        if (!string.IsNullOrEmpty(token))
                         {
-                            var client = new HttpClient();
-                            client.DefaultRequestHeaders.Add("API-Key", _cobuilderAPIConfiguration.APIKey);
-                            client.DefaultRequestHeaders.Add("Authentication", token);
-                            var uri = _cobuilderAPIConfiguration.ApiUrl + "/ProductDocuments?productId=" + coBuilder_ProductNumber;
-
-                            HttpResponseMessage response = await client.GetAsync(uri);
-                            if (response.IsSuccessStatusCode)
+                            if (!string.IsNullOrEmpty(coBuilder_ProductNumber))
                             {
-                                productDocumentDetails = await response.Content.ReadAsAsync<CoBuilderProductDocResponse>();
-                            }
+                                var client = new HttpClient();
+                                client.DefaultRequestHeaders.Add("API-Key", _cobuilderAPIConfiguration.APIKey);
+                                client.DefaultRequestHeaders.Add("Authentication", token);
+                                var uri = _cobuilderAPIConfiguration.ApiUrl + "/ProductDocuments?productId=" + coBuilder_ProductNumber;
 
+                                HttpResponseMessage response = await client.GetAsync(uri);
+                                if (response.IsSuccessStatusCode)
+                                {
+                                    productDocumentDetails = await response.Content.ReadAsAsync<CoBuilderProductDocResponse>();
+                                }
+
+                            }
                         }
                     }
                 }
+                
                 return productDocumentDetails;
             }
             catch (Exception ex)
