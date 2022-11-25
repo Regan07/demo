@@ -56,20 +56,35 @@ namespace Avalia.Urdal.API.Controllers
         [Route("get_view/{order_id}/{invoicedFilter}")]
         public async Task<IEnumerable<OrderOverviewViewModel>> GetView(
             [FromServices]IDBProcedureRepository dBProcedureRepository,
-            int order_id,int invoicedFilter)
+            int order_id, OrderOverviewGetViewFilter filter)
         {
             DynamicParameters parameters = new DynamicParameters();
             parameters.Add("@order_id", order_id);
             var _list = await dBProcedureRepository.GetOrderOverviewView(parameters);
             if (_list != null)
             {
-                if (invoicedFilter == 1)//Invoiced
+                if(filter != null)
                 {
-                    return _list.Where(x=>x.Invoiced!=null).ToList();
-                }
-                else if (invoicedFilter == 2)//Not Invoiced
-                {
-                    return _list.Where(x => x.Invoiced == null).ToList();
+                    if (filter.InvoicedFilter == 1)//Invoiced
+                    {
+                        _list = _list.Where(x => x.Invoiced != null).ToList();
+                    }
+                    if (filter.InvoicedFilter == 2)//Not Invoiced
+                    {
+                        _list = _list.Where(x => x.Invoiced == null).ToList();
+                    }
+                    if(filter.OnlyHours != null && (bool)filter.OnlyHours)
+                    {
+                        _list = _list.Where(x => x.Entry_Id == Constants.ORDER_OVERVIEW_ENTRY_TYPE_HOUR);
+                    }
+                    if(filter.OnlyProducts != null && (bool)filter.OnlyProducts)
+                    {
+                        _list = _list.Where(x => x.Entry_Id != Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT);
+                    }
+                    if(filter.ProductGroups != null && filter.ProductGroups.Count > 0)
+                    {
+                        _list = _list.Where(x => x.ProductGroupId != null && filter.ProductGroups.Contains((int)x.ProductGroupId));
+                    }
                 }
             }
             return _list;//ALL

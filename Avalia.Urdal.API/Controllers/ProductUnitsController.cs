@@ -61,6 +61,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             var newObj = await _commonManipulations.Add(obj);
             await UpdateDefaultListItem(newObj);
+            await updateHourUnitListItem(newObj);
             return newObj;
         }
 
@@ -72,6 +73,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 var newObj = await _commonManipulations.Update(obj, parameters);
                 await UpdateDefaultListItem(newObj);
+                await updateHourUnitListItem(newObj);
                 return newObj;
             }
             else
@@ -119,6 +121,23 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         var param = new Dictionary<string, object>();
                         param.Add(nameof(item.IsDefault).ToLower(), false);
+                        await _commonManipulations.Update(item, param);
+                    }
+                }
+            }
+        }
+
+        private async Task updateHourUnitListItem(ProductUnit obj)
+        {
+            if (obj.IsHourUnit != null && (bool)obj.IsHourUnit)
+            {
+                var allRecords = await _commonManipulations.GetMultiple(x => x.IsHourUnit != null && (bool)x.IsHourUnit);
+                foreach (var item in allRecords)
+                {
+                    if (item.Id != obj.Id)
+                    {
+                        var param = new Dictionary<string, object>();
+                        param.Add(nameof(item.IsHourUnit).ToLower(), false);
                         await _commonManipulations.Update(item, param);
                     }
                 }
