@@ -65,11 +65,11 @@ namespace Avalia.Urdal.API.Controllers
             {
                 if(filter != null)
                 {
-                    if (filter.InvoicedFilter == 1)//Invoiced
+                    if (filter.OnlyInvoiced != null && (bool)filter.OnlyInvoiced)//Invoiced
                     {
                         _list = _list.Where(x => x.Invoiced != null).ToList();
                     }
-                    if (filter.InvoicedFilter == 2)//Not Invoiced
+                    if (filter.OnlyNotInvoiced != null && (bool)filter.OnlyNotInvoiced)//Not Invoiced
                     {
                         _list = _list.Where(x => x.Invoiced == null).ToList();
                     }
