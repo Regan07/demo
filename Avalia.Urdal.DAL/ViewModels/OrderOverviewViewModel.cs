@@ -18,5 +18,7 @@ namespace Avalia.Urdal.DAL.ViewModels
         public DateTime? PackedOn { get; set; }
 
         public int? CopiedToOrderNumber { get; set; }
+
+        public string ProductGroupName { get; set; }
     }
 }
