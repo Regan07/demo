@@ -256,7 +256,7 @@ namespace Avalia.Urdal.API.Services
 
             offer.Created_On = DateTime.Now;
             offer.Created_By = userId;
-            offer.Your_Reference = orderObj.Your_Reference;
+            offer.Your_Reference = orderObj.Your_Reference ?? string.Empty;
             offer.Description = orderObj.Description;
             offer.ParentOrderId = orderObj.Id;
             offer.Contact_Id = orderObj.Contact_Id;
