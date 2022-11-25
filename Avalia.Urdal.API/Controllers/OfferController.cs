@@ -93,6 +93,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet("get_view/{id}")]
         public async Task<ActionResult<OfferPaginationModel>> GetDetailView(
+            [FromServices] IDBRepository<Customer> customerRepository,
             [FromServices] IDBRepository<Order> orderRepository,
             int id)
         {
@@ -105,6 +106,15 @@ namespace Avalia.Urdal.API.Controllers
                     obj = await _offerRepository.Update(obj);
                 }
                 var result = JsonConvert.DeserializeObject<OfferPaginationModel>(JsonConvert.SerializeObject(obj));
+
+                if (result.Customer_Id != null && result.Customer_Id > 0)
+                {
+                    var customerObj = await customerRepository.GetSingle(x => x.Id == result.Customer_Id);
+                    if (customerObj != null)
+                    {
+                        result.CustomerName = customerObj.Name;
+                    }
+                }
 
                 if (result.Created_By != null && result.Created_By > 0)
                 {
