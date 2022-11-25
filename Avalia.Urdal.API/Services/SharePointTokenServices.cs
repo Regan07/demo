@@ -26,7 +26,7 @@ namespace Avalia.Urdal.API.Services
         public async Task<SharePointCredential> MakeSureCurrentUserTokens()
         {
             var userId = _authServices.GetUserId();
-            var currentUserTokenObj = await _sharePointCredentialsRepository.GetById(userId);
+            var currentUserTokenObj = await _sharePointCredentialsRepository.GetSingle(x => x.User_Id == userId);
             if (currentUserTokenObj != null)
             {
                 var fromPwaStr = _authServices.GetFromPwa();
