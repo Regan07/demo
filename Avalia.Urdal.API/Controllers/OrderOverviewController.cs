@@ -52,8 +52,8 @@ namespace Avalia.Urdal.API.Controllers
             CommonHelper.DeleteTempFiles(CommonHelper.GetTempFolderPath(), DateTime.Now.AddHours(-1), null);
         }
 
-        [HttpGet]
-        [Route("get_view/{order_id}/{invoicedFilter}")]
+        [HttpPost]
+        [Route("get_view/{order_id}")]
         public async Task<IEnumerable<OrderOverviewViewModel>> GetView(
             [FromServices]IDBProcedureRepository dBProcedureRepository,
             int order_id, OrderOverviewGetViewFilter filter)
