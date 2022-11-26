@@ -58,11 +58,11 @@ namespace Avalia.Urdal.API.Controllers
             return result.OrderBy(x => x.Id);
         }
 
-        /*[HttpPost]
+        [HttpPost]
         [Route("filter")]
-        public async Task<IEnumerable<ModuleImageModel>> FilterImages(ModuleImageSearchFilter filter)
+        public async Task<IEnumerable<OfferImageModel>> FilterImages(OfferImageSearchFilter filter)
         {
-            var result = await _dBProcedureRepository.GetEquipmentImages(filter);
+            var result = await _dBProcedureRepository.GetOfferImages(filter);
 
             if (result != null && result.Count() > 0)
             {
@@ -70,7 +70,7 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             return result;
-        }*/
+        }
 
         [HttpGet("{id}")]
         public async Task<ActionResult<OfferImage>> Get(int id)
