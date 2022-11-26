@@ -8,10 +8,8 @@ namespace Avalia.Urdal.API.Models
 
     public class OrderOverviewGetViewFilter
     {
-        public bool? OnlyInvoiced { get; set; }
-        public bool? OnlyNotInvoiced { get; set; }
-        public bool? OnlyHours { get; set; }
-        public bool? OnlyProducts { get; set; }
+        public int InvoicedFilter { get; set; }//1 = invoiced , 2 = not invoiced
+        public int ProductHourFilter { get; set; }// 1- only products, 2 - only hours
         public List<int> ProductGroups { get; set; }
     }
 }
