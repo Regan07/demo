@@ -167,7 +167,7 @@ namespace Avalia.Urdal.API.Services
                 var offerOverviews = await _offerOverviewRepository.GetMultiple(x => x.Offer_Id == offerId);
                 foreach (var item in offerProducts)
                 {
-                    var offerOverviewObj = offerOverviews.FirstOrDefault(x => x.Entry_Id == item.Id && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT);
+                    var offerOverviewObj = offerOverviews.FirstOrDefault(x => x.Entry_Type == 0 || (x.Entry_Id == item.Id && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT));
                     if (offerOverviewObj != null)
                     {
                         var orderProduct = _mapper.Map<OrderProduct>(item);
@@ -289,7 +289,7 @@ namespace Avalia.Urdal.API.Services
                 var orderOverviews = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderId);
                 foreach (var item in orderProducts)
                 {
-                    var orderOverviewObj = orderOverviews.FirstOrDefault(x => x.Entry_Id == item.Id && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT);
+                    var orderOverviewObj = orderOverviews.FirstOrDefault(x => x.Entry_Type == 0 || (x.Entry_Id == item.Id && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT));
                     if (orderOverviewObj != null)
                     {
                         var offerProduct = _mapper.Map<OfferProduct>(item);

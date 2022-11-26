@@ -75,7 +75,7 @@ namespace Avalia.Urdal.API.Controllers
                     }
                     if (filter.ProductHourFilter == 1)
                     {
-                        _list = _list.Where(x => x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT);
+                        _list = _list.Where(x => x.Entry_Type == 0 || x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT);
                     }
                     if (filter.ProductHourFilter == 2)
                     {
