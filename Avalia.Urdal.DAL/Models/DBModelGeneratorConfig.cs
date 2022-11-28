@@ -17,6 +17,21 @@ namespace Avalia.Urdal.DAL.Models
     using System.Collections.Generic;
 
     /// <summary>
+    /// A class which represents the Bin table.
+    /// </summary>
+    [Table("Bin", Schema = "dbo")]
+    public partial class Bin
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int ModuleId { get; set; }
+        public virtual string Data { get; set; }
+        public virtual int? DeletedBy { get; set; }
+        public virtual DateTime? DeletedOn { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the ProductTax table.
     /// </summary>
     [Table("ProductTax", Schema = "dbo")]

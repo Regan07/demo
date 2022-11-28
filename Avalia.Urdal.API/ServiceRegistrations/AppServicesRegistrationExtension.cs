@@ -93,6 +93,8 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<ICCSheetServices, CCSheetServices>();
 
             services.AddScoped<IVismaServices, VismaServices>();
+
+            services.AddScoped<IBinServices, BinServices>();
         }
  }
 }

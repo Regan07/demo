@@ -333,13 +333,20 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpDelete("{id}")]
-        public async Task<ActionResult<bool>> Delete(int id)
+        public async Task<ActionResult<bool>> Delete(
+            [FromServices] IBinServices binServices,
+            int id)
         {
             var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
                 await _syncForIntegrations.On_ProductDelete(obj);
-                return await _dBRepository.Delete(obj);
+                var result = await _dBRepository.Delete(obj);
+
+                //add to bin
+                await binServices.AddToBin((int)ModuleIdConstants.PRODUCT, obj);
+
+                return result;
             }
             else
             {
@@ -349,7 +356,9 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpDelete]
         [Route("delete_multiple")]
-        public async Task<ActionResult<bool>> DeleteMultiple(MultipleIntIds ids)
+        public async Task<ActionResult<bool>> DeleteMultiple(
+            [FromServices] IBinServices binServices,
+            MultipleIntIds ids)
         {
             if (ids != null && ids.ids != null)
             {
@@ -359,7 +368,17 @@ namespace Avalia.Urdal.API.Controllers
                     await _syncForIntegrations.On_ProductDelete(products.ToList());
 
                     await _productAttachmentRepository.GetMultiple(x => ids.ids.Contains(x.ProductId));
-                    await _dBRepository.DeleteMultiple(x => ids.ids.Contains(x.Id));
+
+                    foreach (var item in products)
+                    {
+                        await _dBRepository.Delete(item);
+
+                        //add to bin
+                        await binServices.AddToBin((int)ModuleIdConstants.PRODUCT, item);
+
+                    }
+
+
                     return true;
                 }
                 else
