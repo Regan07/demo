@@ -316,7 +316,7 @@ namespace Avalia.Urdal.API.Controllers
         private string getPathAndFilename(string equipmentId, string filename)
         {
             var domain = _authServices.GetDomain();
-            string mainPath = Path.Combine(this._env.WebRootPath, domain, Constants.EQUIPMENT_LOCATION, equipmentId);
+            string mainPath = Path.Combine(this._env.WebRootPath, domain, Constants.OFFER_LOCATION, equipmentId);
             if (!Directory.Exists(mainPath))
             {
                 Directory.CreateDirectory(mainPath);
