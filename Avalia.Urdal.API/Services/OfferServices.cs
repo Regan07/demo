@@ -221,6 +221,9 @@ namespace Avalia.Urdal.API.Services
                         orderOverview.Modified_On = DateTime.Now;
                         orderOverview.WarehouseId = orderProduct.WarehouseId;
                         orderOverview.LocationId = orderProduct.LocationId;
+                        orderOverview.Invoice_Id = null;
+                        orderOverview.Invoice_Item_Id = null;
+                        orderOverview.Is_Excluded = null;
 
                         orderOverview = await _orderOverviewRepository.Add(orderOverview);
                     }
@@ -309,6 +312,9 @@ namespace Avalia.Urdal.API.Services
                         orderOverview.Created_By = userId;
                         orderOverview.Modified_By = userId;
                         orderOverview.Modified_On = DateTime.Now;
+                        orderOverview.Invoice_Id = null;
+                        orderOverview.Invoice_Item_Id = null;
+                        orderOverview.Is_Excluded = null;
 
                         orderOverview = await _offerOverviewRepository.Add(orderOverview);
                     }
