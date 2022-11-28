@@ -54,6 +54,7 @@ namespace Avalia.Urdal.DAL.Interfaces
         Task<IEnumerable<CustomerRelateBuildingModel>> GetCustomerRelateBuildings(DynamicParameters parameters);
         Task<IEnumerable<OrderImageModel>> GetOrderImages(OrderImageSearchFilter filter);
         Task<IEnumerable<EquipmentImageModel>> GetEquipmentImages(EquipmentImageSearchFilter filter);
+        Task<IEnumerable<OfferImageModel>> GetOfferImages(OfferImageSearchFilter filter);
 
         Task<int> SetNotificationsInQueue();
         Task<IEnumerable<NotificationsQueueEmailModel>> GetNotificationsFromQueue();
