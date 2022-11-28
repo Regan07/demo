@@ -21,11 +21,11 @@ namespace Avalia.Urdal.API.Models
         public const string AVAILABLE_TENANTS = "available_tenants";
         public const string IS_SHAREPOINT_USER_FROM_ANOTHER_DOMAIN = "is_sharepoint_user_from_another_domain";
 
-        // Equipment images
+        // images
         public const string EQUIPMENT_LOCATION = "equipments";
-        public const string ORDER_LOCATION = "equipments";
-        
-        
+        public const string OFFER_LOCATION = "offers";
+        public const string ORDER_LOCATION = "orders";
+
         // checklist
         public const string CHECKLIST_PDF_TEMPALTE_LOCATION = "checklist_pdf_templates";
 

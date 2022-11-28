@@ -71,7 +71,8 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet("{id}")]
-        public async Task<ActionResult<Offer>> Get(int id)
+        public async Task<ActionResult<Offer>> Get(
+            int id)
         {
             var obj = await _offerRepository.GetById(id);
             if (obj != null)
@@ -82,6 +83,71 @@ namespace Avalia.Urdal.API.Controllers
                     obj = await _offerRepository.Update(obj);
                 }
                 return obj;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+
+        [HttpGet("get_view/{id}")]
+        public async Task<ActionResult<OfferPaginationModel>> GetDetailView(
+            [FromServices] IDBRepository<Customer> customerRepository,
+            [FromServices] IDBRepository<Order> orderRepository,
+            int id)
+        {
+            var obj = await _offerRepository.GetById(id);
+            if (obj != null)
+            {
+                if (string.IsNullOrEmpty(obj.SharePoint_Id))
+                {
+                    obj = await _sharePointFolderServices.SyncOfferFolder(obj);
+                    obj = await _offerRepository.Update(obj);
+                }
+                var result = JsonConvert.DeserializeObject<OfferPaginationModel>(JsonConvert.SerializeObject(obj));
+
+                if (result.Customer_Id != null && result.Customer_Id > 0)
+                {
+                    var customerObj = await customerRepository.GetSingle(x => x.Id == result.Customer_Id);
+                    if (customerObj != null)
+                    {
+                        result.CustomerName = customerObj.Name;
+                    }
+                }
+
+                if (result.Created_By != null && result.Created_By > 0)
+                {
+                    var createdByUser = await _usersRepository.GetSingle(x => x.Id == result.Created_By);
+                    if (createdByUser != null)
+                    {
+                        result.CreatedBy_Initial = createdByUser.Initial;
+                        result.CreatedBy_Name = createdByUser.Name;
+                    }
+                }
+
+                if (result.ParentOrderId != null &&  result.ParentOrderId > 0)
+                {
+                    var parentOrderObj  = await orderRepository.GetSingle(x => x.Id == result.ParentOrderId);
+                    if (parentOrderObj != null)
+                    {
+                        result.Parent_OrderName = parentOrderObj.Name;
+                        result.Parent_OrderNumber = parentOrderObj.Number ?? 0;
+                    }
+                }
+
+                if (result.ChildOrderId != null && result.ChildOrderId > 0)
+                {
+                    var childOrderObj = await orderRepository.GetSingle(x => x.Id == result.ChildOrderId);
+                    if (childOrderObj != null)
+                    {
+                        result.Child_OrderName = childOrderObj.Name;
+                        result.Child_OrderNumber = childOrderObj.Number ?? 0;
+                    }
+                }
+
+
+                return result;
             }
             else
             {
@@ -241,6 +307,17 @@ namespace Avalia.Urdal.API.Controllers
                 throw;
             }
         }
+
+        [HttpPost]
+        [Route("create_offer_from_order/{order_id}")]
+        public async Task<ActionResult<Offer>> CreateFromOrder(
+           [FromServices] IOfferServices offerServices,
+           int order_id, bool copyFoldersAndDocuments, bool copyProducts)
+        {
+            var nextOfferNumber = await getNumber();
+            return await offerServices.CreateOfferFromOrder(order_id, nextOfferNumber, copyFoldersAndDocuments, copyProducts);
+        }
+
 
         [HttpPost]
         [Route("copy_offers")]

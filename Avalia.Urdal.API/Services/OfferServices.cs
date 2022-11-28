@@ -70,7 +70,7 @@ namespace Avalia.Urdal.API.Services
             _authServices = authServices;
         }
 
-        public async Task<Order> CreateOrderFromOffer(int offerId, int nextOrderNumber)
+        public async Task<Order> CreateOrderFromOffer(int offerId, int nextOrderNumber, bool copyFoldersAndDocuments, bool copyProducts)
         {
             var offerObj = await _offersRepository.GetById(offerId);
             if(offerObj == null)
@@ -138,7 +138,7 @@ namespace Avalia.Urdal.API.Services
             order.Created_By = userId;
             order.Your_Reference = offerObj.Your_Reference;
             order.Description = offerObj.Description;
-            order.OfferId = offerObj.Id;
+            order.ParentOfferId = offerObj.Id;
             order.Contact_Id = offerObj.Contact_Id;
 
             //Order text and deliverty terms 
@@ -148,83 +148,179 @@ namespace Avalia.Urdal.API.Services
             //sync to sharepoint
             order = await _moduleFolderServices.SyncOrderFolder(order);
 
-            // copy offer documents to order
-            await _documentManagementServices.CopyFolder(offerObj.SharePoint_Id, order.SharePoint_Id, offerObj.AzureSharePath, order.AzureSharePath);
+            if(copyFoldersAndDocuments)
+            {
+                // copy offer documents to order
+                await _documentManagementServices.CopyFolder(offerObj.SharePoint_Id, order.SharePoint_Id, offerObj.AzureSharePath, order.AzureSharePath);
+            }
+            
 
             order = await _ordersRepository.Add(order);
 
             var allWarehouses = await _warehousesRepository.GetAll();
             var allWarehouseLocations = await _warehouseLocationRepository.GetAll();
 
-            //need to copy the orderproducts && orderoverviews
-            var offerProducts = await _offerProductsRepository.GetMultiple(x => x.OrderId == offerId);
-            var offerOverviews = await _offerOverviewRepository.GetMultiple(x => x.Offer_Id == offerId);
-            foreach (var item in offerProducts)
+            if(copyProducts)
             {
-                var offerOverviewObj = offerOverviews.FirstOrDefault(x => x.Entry_Id == item.Id && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT);
-                if(offerOverviewObj != null)
+                //need to copy the orderproducts && orderoverviews
+                var offerProducts = await _offerProductsRepository.GetMultiple(x => x.OrderId == offerId);
+                var offerOverviews = await _offerOverviewRepository.GetMultiple(x => x.Offer_Id == offerId);
+                foreach (var item in offerProducts)
                 {
-                    var orderProduct = _mapper.Map<OrderProduct>(item);
-                    orderProduct.Id = 0;
-                    orderProduct.OrderId = order.Id;
-
-                    if (orderProduct.ProductId != null && orderProduct.ProductId != 0)
+                    var offerOverviewObj = offerOverviews.FirstOrDefault(x => x.Entry_Type == 0 || (x.Entry_Id == item.Id && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT));
+                    if (offerOverviewObj != null)
                     {
-                        Warehouse defaultWarehouse = null;
-                        //set default warehouse and location
-                        if (allWarehouses != null && allWarehouses.Count() == 1)
+                        var orderProduct = _mapper.Map<OrderProduct>(item);
+                        orderProduct.Id = 0;
+                        orderProduct.OrderId = order.Id;
+
+                        if (orderProduct.ProductId != null && orderProduct.ProductId != 0)
                         {
-                            defaultWarehouse = allWarehouses.FirstOrDefault();
-                        }
-                        else
-                        {
-                            defaultWarehouse = allWarehouses.FirstOrDefault(x => x.IsDefault != null && (bool)x.IsDefault);
-                        }
-                        if (defaultWarehouse != null)
-                        {
-                            WarehouseLocation warehouseLocation = null;
-                            var currentWarehouseLocations = allWarehouseLocations.Where(x => x.WarehouseId == defaultWarehouse.Id);
-                            if (currentWarehouseLocations != null && currentWarehouseLocations.Count() == 1)
+                            Warehouse defaultWarehouse = null;
+                            //set default warehouse and location
+                            if (allWarehouses != null && allWarehouses.Count() == 1)
                             {
-                                warehouseLocation = currentWarehouseLocations.FirstOrDefault();
+                                defaultWarehouse = allWarehouses.FirstOrDefault();
                             }
-                            else if (currentWarehouseLocations != null)
+                            else
                             {
-                                warehouseLocation = currentWarehouseLocations.FirstOrDefault(x => (bool)x.IsDefault);
+                                defaultWarehouse = allWarehouses.FirstOrDefault(x => x.IsDefault != null && (bool)x.IsDefault);
                             }
-                            if (warehouseLocation != null)
+                            if (defaultWarehouse != null)
                             {
-                                orderProduct.WarehouseId = defaultWarehouse.Id;
-                                orderProduct.LocationId = warehouseLocation.Id;
+                                WarehouseLocation warehouseLocation = null;
+                                var currentWarehouseLocations = allWarehouseLocations.Where(x => x.WarehouseId == defaultWarehouse.Id);
+                                if (currentWarehouseLocations != null && currentWarehouseLocations.Count() == 1)
+                                {
+                                    warehouseLocation = currentWarehouseLocations.FirstOrDefault();
+                                }
+                                else if (currentWarehouseLocations != null)
+                                {
+                                    warehouseLocation = currentWarehouseLocations.FirstOrDefault(x => (bool)x.IsDefault);
+                                }
+                                if (warehouseLocation != null)
+                                {
+                                    orderProduct.WarehouseId = defaultWarehouse.Id;
+                                    orderProduct.LocationId = warehouseLocation.Id;
+                                }
                             }
                         }
+
+                        orderProduct = await _orderProductsRepository.Add(orderProduct);
+
+                        //add overview
+                        var orderOverview = _mapper.Map<OrderOverview>(offerOverviewObj);
+                        orderOverview.Id = 0;
+                        orderOverview.Order_Id = order.Id;
+                        orderOverview.Entry_Id = orderProduct.Id;
+                        orderOverview.Tripletex_Id = null;
+                        orderOverview.Tripletex_Url = null;
+                        orderOverview.Created_On = DateTime.Now;
+                        orderOverview.Created_By = userId;
+                        orderOverview.Modified_By = userId;
+                        orderOverview.Modified_On = DateTime.Now;
+                        orderOverview.WarehouseId = orderProduct.WarehouseId;
+                        orderOverview.LocationId = orderProduct.LocationId;
+
+                        orderOverview = await _orderOverviewRepository.Add(orderOverview);
                     }
-
-                    orderProduct = await _orderProductsRepository.Add(orderProduct);
-
-                    //add overview
-                    var orderOverview = _mapper.Map<OrderOverview>(offerOverviewObj);
-                    orderOverview.Id = 0;
-                    orderOverview.Order_Id = order.Id;
-                    orderOverview.Entry_Id = orderProduct.Id;
-                    orderOverview.Tripletex_Id = null;
-                    orderOverview.Tripletex_Url = null;
-                    orderOverview.Created_On = DateTime.Now;
-                    orderOverview.Created_By = userId;
-                    orderOverview.Modified_By = userId;
-                    orderOverview.Modified_On = DateTime.Now;
-                    orderOverview.WarehouseId = orderProduct.WarehouseId;
-                    orderOverview.LocationId = orderProduct.LocationId;
-                    
-                    orderOverview = await _orderOverviewRepository.Add(orderOverview);
                 }
+
             }
 
             //update orderid in offer
-            offerObj.OrderId = order.Id;
+            offerObj.ChildOrderId = order.Id;
             await _offersRepository.Update(offerObj);
 
             return order;
+        }
+
+        public async Task<Offer> CreateOfferFromOrder(int orderId, int nextOrderNumber, bool copyFoldersAndDocuments, bool copyProducts)
+        {
+            var orderObj = await _ordersRepository.GetById(orderId);
+            if (orderObj == null)
+            {
+                return null;
+            }
+
+            Offer offer = new Offer();
+            offer.Number = nextOrderNumber;
+            offer.Name = orderObj.Name ?? string.Empty;
+            offer.Status = Constants.OFFER_STATE_DRAFT;
+            if (orderObj.CustomerId != 0)
+            {
+                offer.Customer_Id = orderObj.CustomerId;
+            }
+            var userId = _authServices.GetUserId();
+
+            offer.Created_On = DateTime.Now;
+            offer.Created_By = userId;
+            offer.Your_Reference = orderObj.Your_Reference ?? string.Empty;
+            offer.Description = orderObj.Description;
+            offer.ParentOrderId = orderObj.Id;
+            offer.Contact_Id = orderObj.Contact_Id;
+
+            offer.Payment_Term = orderObj.Payment_Term;
+            offer.Our_Reference = userId;
+            offer.Project_Id = orderObj.Project_Id;
+            //Order text and deliverty terms 
+            offer.StandardOrderText = orderObj.StandardOrderText;
+            offer.StandardDeliveryTerms = orderObj.StandardDeliveryTerms;
+
+            //sync to sharepoint
+            offer = await _moduleFolderServices.SyncOfferFolder(offer);
+
+            if (copyFoldersAndDocuments)
+            {
+                // copy offer documents to order
+                await _documentManagementServices.CopyFolder(orderObj.SharePoint_Id, offer.SharePoint_Id, orderObj.AzureSharePath, offer.AzureSharePath);
+            }
+
+
+            offer = await _offersRepository.Add(offer);
+
+            var allWarehouses = await _warehousesRepository.GetAll();
+            var allWarehouseLocations = await _warehouseLocationRepository.GetAll();
+
+            if (copyProducts)
+            {
+                //need to copy the orderproducts && orderoverviews
+                var orderProducts = await _orderProductsRepository.GetMultiple(x => x.OrderId == orderId);
+                var orderOverviews = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderId);
+                foreach (var item in orderProducts)
+                {
+                    var orderOverviewObj = orderOverviews.FirstOrDefault(x => x.Entry_Type == 0 || (x.Entry_Id == item.Id && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT));
+                    if (orderOverviewObj != null)
+                    {
+                        var offerProduct = _mapper.Map<OfferProduct>(item);
+                        offerProduct.Id = 0;
+                        offerProduct.OrderId = offer.Id;
+
+                        offerProduct = await _offerProductsRepository.Add(offerProduct);
+
+                        //add overview
+                        var orderOverview = _mapper.Map<OfferOrderOverview>(orderOverviewObj);
+                        orderOverview.Id = 0;
+                        orderOverview.Offer_Id = offer.Id;
+                        orderOverview.Entry_Id = offerProduct.Id;
+                        orderOverview.Tripletex_Id = null;
+                        orderOverview.Tripletex_Url = null;
+                        orderOverview.Created_On = DateTime.Now;
+                        orderOverview.Created_By = userId;
+                        orderOverview.Modified_By = userId;
+                        orderOverview.Modified_On = DateTime.Now;
+
+                        orderOverview = await _offerOverviewRepository.Add(orderOverview);
+                    }
+                }
+
+            }
+
+            //update orderid in offer
+            orderObj.ChildOfferId = offer.Id;
+            await _ordersRepository.Update(orderObj);
+
+            return offer;
         }
 
         public async Task CopyOffers(List<int> offerIds, int nextOfferNumber)
@@ -251,6 +347,8 @@ namespace Avalia.Urdal.API.Services
                     newObj.DeclinedComments = null;
                     newObj.Status = Constants.OFFER_STATE_DRAFT;
                     newObj.IsUserActionSubmitted = false;
+                    newObj.ParentOrderId = null;
+                    newObj.ChildOrderId = null;
 
                     //sync to sharepoint
                     newObj = await _moduleFolderServices.SyncOfferFolder(newObj);

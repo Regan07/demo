@@ -13,6 +13,8 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
+using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.Models;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -89,6 +91,34 @@ namespace Avalia.Urdal.API.Controllers
             MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, $"{configuration["SystemName"]} Timerrapport", string.Empty, attachments);
             return true;
         }
+
+        [HttpPost]
+        [Route("upload_report_to_dms/{order_id}")]
+        public async Task<ActionResult<bool>> UploadRepotToDMS(
+            [FromServices] IHtmlToPdfConverter htmlToPdfConverter,
+            [FromServices] IDBRepository<Order> ordersRepository,
+            [FromServices] IDocumentManagementServices documentManagementServices,
+            int order_id, HtmlContentModel htmlContent)
+        {
+            var orderObj = await ordersRepository.GetById(order_id);
+            if(orderObj == null)
+            {
+                return null;
+            }
+            string pdfFile = await htmlToPdfConverter.GeneratePdfReport(htmlContent.Content, htmlContent.IsLandscape, htmlContent.FileName);
+            var pathOrSharePointId = orderObj.SharePoint_Id;
+            if(string.IsNullOrEmpty(pathOrSharePointId))
+            {
+                pathOrSharePointId = orderObj.AzureSharePath;
+            }
+            if(!string.IsNullOrEmpty(pathOrSharePointId))
+            {
+                await documentManagementServices.UploadFile(pathOrSharePointId, pdfFile, new Dictionary<string, object>());
+            }
+            
+            return true;
+        }
+
 
     }
 }

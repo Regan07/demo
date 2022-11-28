@@ -119,6 +119,11 @@ namespace Avalia.Urdal.API.Services
                 {
                     allProjects = allProjects.Where(x => x.Created_By == request.CreatedBy).ToList();
                 }
+
+                if(request.ProjectLeadId != null && request.ProjectLeadId != 0)
+                {
+                    allProjects = allProjects.Where(x => x.ProjectLead_Id == request.ProjectLeadId).ToList();
+                }
             }
             if(allProjects != null && allProjects.Count() > 0)
             {

@@ -5,7 +5,12 @@ namespace Avalia.Urdal.DAL.ViewModels
 {
     public class OfferPaginationModel : Offer
     {
-        public int OrderNumber { get; set; }
+        public int Child_OrderNumber { get; set; }
+        public string Child_OrderName { get; set; }
+        public int Parent_OrderNumber { get; set; }
+        public string Parent_OrderName { get; set; }
+        public string CreatedBy_Name { get; set; }
+        public string CreatedBy_Initial { get; set; }
         public string CustomerName { get; set; }
         public string Status_Name { get; set; }
         public bool IsActive { get; set; }

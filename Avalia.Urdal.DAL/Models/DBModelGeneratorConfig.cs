@@ -126,6 +126,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? Position { get; set; }
         public virtual string Tripletex_Id { get; set; }
         public virtual string Tripletex_Url { get; set; }
+        public virtual bool? IsHourUnit { get; set; }
     }
 
     /// <summary>
@@ -1087,6 +1088,10 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string ChecklistHeader { get; set; }
         public virtual string ChecklistFooter { get; set; }
         public virtual bool IsBlikraComponent { get; set; }
+        public virtual int? Created_By { get; set; }
+        public virtual DateTime? Created_On { get; set; }
+        public virtual int? Updated_By { get; set; }
+        public virtual DateTime? Updated_On { get; set; }
     }
 
     /// <summary>
@@ -1242,7 +1247,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string SharePoint_Id { get; set; }
         public virtual string SharePoint_Link { get; set; }
         public virtual string DeclinedComments { get; set; }
-        public virtual int? OrderId { get; set; }
+        public virtual int? ChildOrderId { get; set; }
         public virtual bool? IsUserActionSubmitted { get; set; }
         public virtual int? Contact_Id { get; set; }
         public virtual int? Payment_Term { get; set; }
@@ -1251,6 +1256,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string AzureSharePath { get; set; }
         public virtual string StandardOrderText { get; set; }
         public virtual string StandardDeliveryTerms { get; set; }
+        public virtual int? ParentOrderId { get; set; }
     }
 
     /// <summary>
@@ -1525,6 +1531,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? RelatedTaxProductRowId { get; set; }
         public virtual string Tripletex_Id { get; set; }
         public virtual string Tripletex_Url { get; set; }
+        public virtual int? ProductGroupId { get; set; }
     }
 
     /// <summary>
@@ -1597,6 +1604,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? Supplier_Id { get; set; }
         public virtual float? Cost { get; set; }
         public virtual string Comments { get; set; }
+        public virtual int? ProductGroupId { get; set; }
     }
 
     /// <summary>
@@ -2919,7 +2927,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Tripletex_Url { get; set; }
         public virtual int? Project_Id { get; set; }
         public virtual bool? OccurOnSpecificDays { get; set; }
-        public virtual int? OfferId { get; set; }
+        public virtual int? ParentOfferId { get; set; }
         public virtual string Address { get; set; }
         public virtual int? ChecklistDefaultId { get; set; }
         public virtual string CustomerEmail { get; set; }
@@ -2955,6 +2963,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string BalanceComment { get; set; }
         public virtual string StandardOrderText { get; set; }
         public virtual string StandardDeliveryTerms { get; set; }
+        public virtual int? ChildOfferId { get; set; }
     }
 
     /// <summary>
@@ -3157,6 +3166,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? SupplierOrderItemIdRef { get; set; }
         public virtual int? CopiedToOrderId { get; set; }
         public virtual int? CopiedFromOrderOverviewId { get; set; }
+        public virtual int? ProductGroupId { get; set; }
     }
 
     /// <summary>
@@ -3301,6 +3311,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? WarehouseId { get; set; }
         public virtual int? LocationId { get; set; }
         public virtual string BatchNumber { get; set; }
+        public virtual int? ProductGroupId { get; set; }
     }
 
     /// <summary>
@@ -3547,6 +3558,28 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? InProcess_On { get; set; }
         public virtual DateTime? Sent_On { get; set; }
         public virtual int? Number_Of_try { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the OfferImage table.
+    /// </summary>
+    [Table("OfferImage", Schema = "dbo")]
+    public partial class OfferImage
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int Offer_Id { get; set; }
+        public virtual string File_Name { get; set; }
+        public virtual string File_Path { get; set; }
+        public virtual string Comment { get; set; }
+        public virtual int? Type_Id { get; set; }
+        public virtual DateTime? Created_On { get; set; }
+        public virtual int? Created_By { get; set; }
+        public virtual string ImageType { get; set; }
+        public virtual string Image_Url { get; set; }
+        public virtual string Taken_With { get; set; }
+        public virtual DateTime? Taken_Date { get; set; }
     }
 
     /// <summary>

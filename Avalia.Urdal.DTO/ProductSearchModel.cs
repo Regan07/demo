@@ -10,6 +10,7 @@ namespace Avalia.Urdal.DTO
         public string Number { get; set; }
         public string Name { get; set; }
         public int UnitId { get; set; }
+        public int? Group_Id { get; set; }
         public string UnitName { get; set; }
         public bool IsActive { get; set; }
         public float CostPrice { get; set; }

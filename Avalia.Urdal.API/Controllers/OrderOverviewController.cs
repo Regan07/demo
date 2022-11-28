@@ -52,24 +52,39 @@ namespace Avalia.Urdal.API.Controllers
             CommonHelper.DeleteTempFiles(CommonHelper.GetTempFolderPath(), DateTime.Now.AddHours(-1), null);
         }
 
-        [HttpGet]
-        [Route("get_view/{order_id}/{invoicedFilter}")]
+        [HttpPost]
+        [Route("get_view/{order_id}")]
         public async Task<IEnumerable<OrderOverviewViewModel>> GetView(
             [FromServices]IDBProcedureRepository dBProcedureRepository,
-            int order_id,int invoicedFilter)
+            int order_id, OrderOverviewGetViewFilter filter)
         {
             DynamicParameters parameters = new DynamicParameters();
             parameters.Add("@order_id", order_id);
             var _list = await dBProcedureRepository.GetOrderOverviewView(parameters);
             if (_list != null)
             {
-                if (invoicedFilter == 1)//Invoiced
+                if(filter != null)
                 {
-                    return _list.Where(x=>x.Invoiced!=null).ToList();
-                }
-                else if (invoicedFilter == 2)//Not Invoiced
-                {
-                    return _list.Where(x => x.Invoiced == null).ToList();
+                    if (filter.InvoicedFilter == 1)//Invoiced
+                    {
+                        _list = _list.Where(x => x.Invoiced != null).ToList();
+                    }
+                    if (filter.InvoicedFilter  == 2)//Not Invoiced
+                    {
+                        _list = _list.Where(x => x.Invoiced == null).ToList();
+                    }
+                    if (filter.ProductHourFilter == 1)
+                    {
+                        _list = _list.Where(x => x.Entry_Type == 0 || x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT);
+                    }
+                    if (filter.ProductHourFilter == 2)
+                    {
+                        _list = _list.Where(x => x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_HOUR);
+                    }
+                    if(filter.ProductGroups != null && filter.ProductGroups.Count > 0)
+                    {
+                        _list = _list.Where(x => x.ProductGroupId != null && filter.ProductGroups.Contains((int)x.ProductGroupId));
+                    }
                 }
             }
             return _list;//ALL
@@ -120,7 +135,6 @@ namespace Avalia.Urdal.API.Controllers
                         var orderOverViewClone = CommonHelper.Clone(orderOverview);
                         orderOverViewClone.Id = 0;
                         orderOverViewClone.Entry_Id = 0;
-                        orderOverViewClone.Entry_Type = 0;
                         orderOverViewClone.Invoice_Id = 0;
                         orderOverViewClone.Invoice_Item_Id = 0;
                         orderOverViewClone.Created_By = userId;
@@ -128,6 +142,12 @@ namespace Avalia.Urdal.API.Controllers
                         orderOverViewClone.Modified_By = userId;
                         orderOverViewClone.Modified_On = DateTime.Now;
                         orderOverViewClone.IsPacked = null;
+                        orderOverViewClone.CopiedToOrderId = null;
+                        orderOverViewClone.CopiedToOrderId = null;
+                        orderOverViewClone.SupplierOrderId = null;
+                        orderOverViewClone.SupplierOrderItemId = null;
+                        orderOverViewClone.SupplierOrderItemIdRef = null;
+                        orderOverViewClone.Supplier_InvoiceNumber = null;
 
                         newOrderOverViews.Add(orderOverViewClone);
 
@@ -307,12 +327,43 @@ namespace Avalia.Urdal.API.Controllers
                         var hourObj = hours.FirstOrDefault(x => x.Id == item.Entry_Id);
                         if (hourObj != null)
                         {
-                            hourObj.Comments = item.Comments;
-                            hourObj.To_Invoice = (float)(item.To_Invoice ?? 0);
-                            // bulk save updates all the records, even if it not edited
-                            hourObj.Updated_By = userId;
-                            hourObj.Updated_At = DateTime.Now;
-                            await _hoursRepository.Update(hourObj);
+                            bool needtoUpdate = false;
+                            if(hourObj.Comments != item.Comments)
+                            {
+                                hourObj.Comments = item.Comments;
+                                needtoUpdate = true;
+                            }
+                            if(item.Qty == null)
+                            {
+                                item.Qty = 0;
+                            }
+                            if(item.To_Invoice == null)
+                            {
+                                item.To_Invoice = 0;
+                            }
+                            var totalHours = (float)item.Qty + (hourObj.Break_Hr != null ? (float)hourObj.Break_Hr : 0);
+                            if (hourObj.Amount != (float)totalHours)
+                            {
+                                hourObj.Amount = totalHours;
+
+                                if(hourObj.Start_Date != null && hourObj.End_Date != null)
+                                {
+                                    hourObj.End_Date = hourObj.Start_Date.Value.AddHours((double)hourObj.Amount);
+                                }
+
+                                needtoUpdate = true;
+                            }
+                            if(hourObj.To_Invoice != (float)item.To_Invoice)
+                            {
+                                hourObj.To_Invoice = (float)(item.To_Invoice ?? 0);
+                                needtoUpdate = true;
+                            }
+                            if(needtoUpdate)
+                            {
+                                hourObj.Updated_By = userId;
+                                hourObj.Updated_At = DateTime.Now;
+                                await _hoursRepository.Update(hourObj);
+                            }
                         }
                     }
                 }

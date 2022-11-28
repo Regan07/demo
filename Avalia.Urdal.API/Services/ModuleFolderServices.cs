@@ -36,7 +36,6 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Event> _eventsRepo;
         private readonly IDBRepository<Product> _productsRepository;
         private readonly IDBRepository<WarehouseOrder> _warehouseOrderRepository;
-        private readonly IDBRepository<EnabledIntegration> _enabledIntegrationsRepository;
         private readonly IAdminDBRepository<Tenant> _tenantsRepository;
 
         private int userId = 0;
@@ -63,7 +62,6 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Event> eventsRepo,
             IDBRepository<Product> productsRepository,
             IDBRepository<WarehouseOrder> warehouseOrderRepository,
-            IDBRepository<EnabledIntegration> enabledIntegrationsRepository,
             IAdminDBRepository<Tenant> tenantsRepository
             )
         {
@@ -90,7 +88,6 @@ namespace Avalia.Urdal.API.Services
             _todoRepo = todoRepo;
             _productsRepository = productsRepository;
             _warehouseOrderRepository = warehouseOrderRepository;
-            _enabledIntegrationsRepository = enabledIntegrationsRepository;
             _tenantsRepository = tenantsRepository;
 
             userId = _authServices.GetUserId();
