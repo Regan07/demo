@@ -1608,28 +1608,44 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<bool> CopyOrderOverviewsToNewOrder(Order parentOrder, Order newOrder)
         {
+            var orderProducts = await _orderProductsRepository.GetMultiple(x => x.OrderId == parentOrder.Id);
             var orderOverviews = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == parentOrder.Id);
             if(orderOverviews != null && orderOverviews.Count() > 0)
             {
-                foreach (var orderLine in orderOverviews)
+                foreach (var orderProduct in orderProducts)
                 {
-                    var newOrderLine = CommonHelper.Clone(orderLine);
-                    newOrderLine.Id = 0;
-                    newOrderLine.Order_Id = newOrder.Id;
-                    newOrderLine.Created_By = _authServices.GetUserId();
-                    newOrderLine.Created_On = DateTime.Now;
-                    newOrderLine.Modified_By = newOrderLine.Created_By;
-                    newOrderLine.Modified_On = DateTime.Now;
-                    newOrderLine.Invoice_Id = null;
-                    newOrderLine.Invoice_Item_Id = null;
-                    newOrderLine.IsPacked = null;
-                    newOrderLine.SupplierOrderId = null;
-                    newOrderLine.SupplierOrderItemId = null;
-                    newOrderLine.Supplier_InvoiceId = null;
-                    newOrderLine.Supplier_InvoiceNumber = null;
-                    newOrderLine.Tripletex_Id = null;
-                    newOrderLine.Tripletex_Url = null;
-                    await _orderOverviewRepository.Add(newOrderLine);
+                    var newOrderProduct = CommonHelper.Clone(orderProduct);
+                    newOrderProduct.Id = 0;
+                    newOrderProduct.OrderId = newOrder.Id;
+                    newOrderProduct.Invoice_Id = null;
+                    newOrderProduct.Invoice_Item_Id = null;
+                    newOrderProduct.Supplier_Id = null;
+                    newOrderProduct.Supplier_InvoiceId = null;
+                    newOrderProduct.Supplier_InvoiceNumber = null;
+                    newOrderProduct = await _orderProductsRepository.Add(newOrderProduct);
+
+                    var orderLine = orderOverviews.FirstOrDefault(x => x.Entry_Id == orderProduct.Id && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT);
+                    if( orderLine != null)
+                    {
+                        var newOrderLine = CommonHelper.Clone(orderLine);
+                        newOrderLine.Id = 0;
+                        newOrderLine.Entry_Id = newOrderProduct.Id;
+                        newOrderLine.Order_Id = newOrder.Id;
+                        newOrderLine.Created_By = _authServices.GetUserId();
+                        newOrderLine.Created_On = DateTime.Now;
+                        newOrderLine.Modified_By = newOrderLine.Created_By;
+                        newOrderLine.Modified_On = DateTime.Now;
+                        newOrderLine.Invoice_Id = null;
+                        newOrderLine.Invoice_Item_Id = null;
+                        newOrderLine.IsPacked = null;
+                        newOrderLine.SupplierOrderId = null;
+                        newOrderLine.SupplierOrderItemId = null;
+                        newOrderLine.Supplier_InvoiceId = null;
+                        newOrderLine.Supplier_InvoiceNumber = null;
+                        newOrderLine.Tripletex_Id = null;
+                        newOrderLine.Tripletex_Url = null;
+                        await _orderOverviewRepository.Add(newOrderLine);
+                    }
                 }
             }
             return true;
