@@ -135,7 +135,6 @@ namespace Avalia.Urdal.API.Controllers
                         var orderOverViewClone = CommonHelper.Clone(orderOverview);
                         orderOverViewClone.Id = 0;
                         orderOverViewClone.Entry_Id = 0;
-                        orderOverViewClone.Entry_Type = 0;
                         orderOverViewClone.Invoice_Id = 0;
                         orderOverViewClone.Invoice_Item_Id = 0;
                         orderOverViewClone.Created_By = userId;
@@ -143,6 +142,12 @@ namespace Avalia.Urdal.API.Controllers
                         orderOverViewClone.Modified_By = userId;
                         orderOverViewClone.Modified_On = DateTime.Now;
                         orderOverViewClone.IsPacked = null;
+                        orderOverViewClone.CopiedToOrderId = null;
+                        orderOverViewClone.CopiedToOrderId = null;
+                        orderOverViewClone.SupplierOrderId = null;
+                        orderOverViewClone.SupplierOrderItemId = null;
+                        orderOverViewClone.SupplierOrderItemIdRef = null;
+                        orderOverViewClone.Supplier_InvoiceNumber = null;
 
                         newOrderOverViews.Add(orderOverViewClone);
 
