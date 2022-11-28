@@ -321,7 +321,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 Directory.CreateDirectory(mainPath);
             }
-            return $"/{domain}/{Constants.EQUIPMENT_LOCATION}/{equipmentId}/{filename}";
+            return $"/{domain}/{Constants.OFFER_LOCATION}/{equipmentId}/{filename}";
         }
 
     }
