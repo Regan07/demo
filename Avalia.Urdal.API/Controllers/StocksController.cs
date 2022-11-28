@@ -287,6 +287,7 @@ namespace Avalia.Urdal.API.Controllers
                         productInStock.IsDefault = location.IsDefault;
                         var productStockInLocation = stocks.FirstOrDefault(x => x.LocationId == location.Id);
                         productInStock.On_Stock = productStockInLocation != null ? productStockInLocation.OnStock : 0;
+                        productInStockModel.Add(productInStock);
                     }
                 }
 
