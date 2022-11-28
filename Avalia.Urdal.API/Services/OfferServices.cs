@@ -347,6 +347,8 @@ namespace Avalia.Urdal.API.Services
                     newObj.DeclinedComments = null;
                     newObj.Status = Constants.OFFER_STATE_DRAFT;
                     newObj.IsUserActionSubmitted = false;
+                    newObj.ParentOrderId = null;
+                    newObj.ChildOrderId = null;
 
                     //sync to sharepoint
                     newObj = await _moduleFolderServices.SyncOfferFolder(newObj);
