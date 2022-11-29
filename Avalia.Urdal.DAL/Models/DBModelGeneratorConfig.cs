@@ -543,6 +543,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int LocationId { get; set; }
         public virtual string Content { get; set; }
         public virtual DateTime? ModifiedOn { get; set; }
+        public virtual string Title { get; set; }
+        public virtual int? ModuleId { get; set; }
     }
 
     /// <summary>
