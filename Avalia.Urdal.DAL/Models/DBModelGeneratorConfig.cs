@@ -451,6 +451,19 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the SmsSentTrack table.
+    /// </summary>
+    [Table("SmsSentTrack", Schema = "dbo")]
+    public partial class SmsSentTrack
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int SentBy { get; set; }
+        public virtual DateTime? DateOn { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the User table.
     /// </summary>
     [Table("User", Schema = "dbo")]

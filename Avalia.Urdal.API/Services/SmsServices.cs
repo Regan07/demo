@@ -1,6 +1,8 @@
 ﻿using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.Models;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
@@ -16,9 +18,15 @@ namespace Avalia.Urdal.API.Services
     public class SmsServices : ISmsServices
     {
         private readonly IClickSendConfiguration _clickSendConfiguration;
-        public SmsServices(IClickSendConfiguration clickSendConfiguration)
+        private readonly IDBRepository<SmsSentTrack> _smsSentTrackRepository;
+        private readonly IAuthServices _authServices;
+        public SmsServices(IClickSendConfiguration clickSendConfiguration,
+            IDBRepository<SmsSentTrack> smsSentTrackRepository,
+            IAuthServices authServices)
         {
             _clickSendConfiguration = clickSendConfiguration;
+            _smsSentTrackRepository = smsSentTrackRepository;
+            _authServices = authServices;
         }
 
         public async Task<List<SmsViewModel>> GetMessages(string phonenumber)
@@ -85,6 +93,12 @@ namespace Avalia.Urdal.API.Services
                     {
                         var message = result.data.messages[0];
                         smsView = mapSmsToView(message);
+
+                        //add sent track'
+                        SmsSentTrack smsSentTrack = new SmsSentTrack();
+                        smsSentTrack.SentBy = _authServices.GetUserId();
+                        smsSentTrack.DateOn = DateTime.Now;
+                        await _smsSentTrackRepository.Add(smsSentTrack);
                     }
                 } else if (!string.IsNullOrEmpty(result.response_msg))
                 {
@@ -108,7 +122,7 @@ namespace Avalia.Urdal.API.Services
             try
             {
                 HttpClient httpClient = new HttpClient();
-                httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", $"{accessToken}");
+                httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Basic", $"{accessToken}");
 
                 HttpResponseMessage response = new HttpResponseMessage();
                 var jsonData = JsonConvert.SerializeObject(formData);
