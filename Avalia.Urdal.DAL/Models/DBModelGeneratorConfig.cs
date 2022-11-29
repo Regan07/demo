@@ -532,6 +532,20 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the DefaultTermAndContent table.
+    /// </summary>
+    [Table("DefaultTermAndContent", Schema = "dbo")]
+    public partial class DefaultTermAndContent
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int LocationId { get; set; }
+        public virtual string Content { get; set; }
+        public virtual DateTime? ModifiedOn { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the UserImage table.
     /// </summary>
     [Table("UserImage", Schema = "dbo")]
