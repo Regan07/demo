@@ -152,6 +152,7 @@ namespace Avalia.Urdal.API.Services
             order.Description = offerObj.Description;
             order.ParentOfferId = offerObj.Id;
             order.Contact_Id = offerObj.Contact_Id;
+            order.Payment_Term = offerObj.Payment_Term;
 
             //Order text and deliverty terms 
             order.StandardOrderText = offerObj.StandardOrderText;
