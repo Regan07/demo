@@ -1693,6 +1693,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool IsMain { get; set; }
         public virtual float? LeadTime { get; set; }
         public virtual int? UnitId { get; set; }
+        public virtual string AlternativeProductNumber_1 { get; set; }
+        public virtual string AlternativeProductNumber_2 { get; set; }
     }
 
     /// <summary>
