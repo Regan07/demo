@@ -122,7 +122,7 @@ namespace Avalia.Urdal.API.Services
             try
             {
                 HttpClient httpClient = new HttpClient();
-                httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", $"{accessToken}");
+                httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Basic", $"{accessToken}");
 
                 HttpResponseMessage response = new HttpResponseMessage();
                 var jsonData = JsonConvert.SerializeObject(formData);
