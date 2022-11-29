@@ -47,7 +47,7 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
-        [HttpGet]
+        [HttpPost]
         [Route("get_multiple_by_location")]
         public async Task<IEnumerable<DefaultTermAndContent>> GetMultiple([FromBody] List<int> location_ids)
         {
