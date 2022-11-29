@@ -1669,16 +1669,17 @@ namespace Avalia.Urdal.API.Controllers
         [Route("create_order_from_offer/{offer_id}")]
         public async Task<ActionResult<Order>> CreateFromOffer(
             [FromServices] IOfferServices offerServices,
-            int offer_id, bool copy_folder_and_documents, bool copy_products)
+            int offer_id, bool copy_folder_and_documents, bool copy_products, bool copy_images)
         {
             var nextOrderNumber = await getNumber();
-            return await offerServices.CreateOrderFromOffer(offer_id, nextOrderNumber, copy_folder_and_documents, copy_products);
+            return await offerServices.CreateOrderFromOffer(offer_id, nextOrderNumber, copy_folder_and_documents, copy_products, copy_images);
         }
 
         [HttpDelete("{id}")]
         public async Task<ActionResult<bool>> Delete(
             [FromServices] IDBRepository<OrderEquipment> orderEquipmentRepo,
             [FromServices] IDBRepository<OrderBuilding> orderBuildingsRepo,
+            [FromServices] IBinServices binServices,
             int id)
         {
             var obj = await _dBRepository.GetById(id);
@@ -1686,11 +1687,15 @@ namespace Avalia.Urdal.API.Controllers
             {
                 await _dBRepository.Delete(obj);
 
+                //add to bin
+                await binServices.AddToBin((int)ModuleIdConstants.ORDER, obj);
+
                 await _syncForIntegrations.On_OrderDelete(obj);
 
                 //delete relation
                 await orderEquipmentRepo.DeleteMultiple(x => x.Order_Id == obj.Id);
                 await orderBuildingsRepo.DeleteMultiple(x => x.Order_Id == obj.Id);
+
 
                 return true;
             }
@@ -1705,6 +1710,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<bool>> DeleteMultiple(
             [FromServices] IDBRepository<OrderEquipment> orderEquipmentRepo,
             [FromServices] IDBRepository<OrderBuilding> orderBuildingsRepo,
+            [FromServices] IBinServices binServices,
             MultipleIntIds ids)
         {
             if (ids != null && ids.ids != null)
@@ -1720,6 +1726,8 @@ namespace Avalia.Urdal.API.Controllers
                     await _syncForIntegrations.On_OrderDelete(obj);
 
                     await _dBRepository.Delete(obj);
+
+                    await binServices.AddToBin((int)ModuleIdConstants.ORDER, obj);
                 }
                 return true;
             }

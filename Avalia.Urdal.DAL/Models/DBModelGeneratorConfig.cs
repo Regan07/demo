@@ -17,6 +17,21 @@ namespace Avalia.Urdal.DAL.Models
     using System.Collections.Generic;
 
     /// <summary>
+    /// A class which represents the Bin table.
+    /// </summary>
+    [Table("Bin", Schema = "dbo")]
+    public partial class Bin
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int ModuleId { get; set; }
+        public virtual string Data { get; set; }
+        public virtual int? DeletedBy { get; set; }
+        public virtual DateTime? DeletedOn { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the ProductTax table.
     /// </summary>
     [Table("ProductTax", Schema = "dbo")]
@@ -433,6 +448,19 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Consumer_Token { get; set; }
         public virtual string Employee_Token { get; set; }
         public virtual DateTime? SupplierInvoicesSyncedAt { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the SmsSentTrack table.
+    /// </summary>
+    [Table("SmsSentTrack", Schema = "dbo")]
+    public partial class SmsSentTrack
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int SentBy { get; set; }
+        public virtual DateTime? DateOn { get; set; }
     }
 
     /// <summary>
@@ -1678,6 +1706,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool IsMain { get; set; }
         public virtual float? LeadTime { get; set; }
         public virtual int? UnitId { get; set; }
+        public virtual string AlternativeProductNumber_1 { get; set; }
+        public virtual string AlternativeProductNumber_2 { get; set; }
     }
 
     /// <summary>

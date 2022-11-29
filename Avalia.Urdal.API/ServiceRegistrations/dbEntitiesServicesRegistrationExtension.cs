@@ -430,6 +430,12 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IDBRepository<SensorData>, DBRepository<SensorData>>();
             services.AddScoped<IPDOData<SensorData>, PDOData<SensorData>>();
 
+            services.AddScoped<IDBRepository<Bin>, DBRepository<Bin>>();
+            services.AddScoped<IPDOData<Bin>, PDOData<Bin>>();
+
+            services.AddScoped<IDBRepository<SmsSentTrack>, DBRepository<SmsSentTrack>>();
+            services.AddScoped<IPDOData<SmsSentTrack>, PDOData<SmsSentTrack>>();
+
             #region warehouse_related
 
             services.AddScoped<IDBRepository<Stock>, DBRepository<Stock>>();
