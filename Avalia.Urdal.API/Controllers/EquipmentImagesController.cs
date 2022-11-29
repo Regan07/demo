@@ -175,7 +175,7 @@ namespace Avalia.Urdal.API.Controllers
                         string fileExtension = Path.GetExtension(file.FileName);
                         string fileName = DateTime.Now.ToString("yyyyMMddHHmmssfff") + fileExtension;
 
-                        string filePath = getPathAndFilename(equipmentId.ToString(), fileName);
+                        string filePath = ModuleImagesHelper.GetEquipmentPathAndFilename(_authServices.GetDomain(), _env.WebRootPath, equipmentId.ToString(), fileName);
                         using (var stream = file.OpenReadStream())
                         {
                             try
@@ -312,16 +312,6 @@ namespace Avalia.Urdal.API.Controllers
                 _errorTrackerService.LogError(ex, this.GetType().Name + " at RotateImage ", ErrorPriority.Severe);
                 throw;
             }
-        }
-        private string getPathAndFilename(string equipmentId, string filename)
-        {
-            var domain = _authServices.GetDomain();
-            string mainPath = Path.Combine(this._env.WebRootPath, domain, Constants.EQUIPMENT_LOCATION, equipmentId);
-            if (!Directory.Exists(mainPath))
-            {
-                Directory.CreateDirectory(mainPath);
-            }
-            return $"/{domain}/{Constants.EQUIPMENT_LOCATION}/{equipmentId}/{filename}";
         }
 
     }

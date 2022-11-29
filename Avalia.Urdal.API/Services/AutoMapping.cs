@@ -48,6 +48,8 @@ namespace Avalia.Urdal.API.Services
             CreateMap<SystemConfiguration, SystemConfigViewModel>();
             CreateMap<AzureStorageSetting, AzureStorageSettingViewModel>();
             CreateMap<PackingList, PackingListViewModel>();
+            CreateMap<OrderImage, OfferImage>();
+            CreateMap<OfferImage, OrderImage>();
         }
     }
 }

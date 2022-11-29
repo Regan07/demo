@@ -1669,10 +1669,10 @@ namespace Avalia.Urdal.API.Controllers
         [Route("create_order_from_offer/{offer_id}")]
         public async Task<ActionResult<Order>> CreateFromOffer(
             [FromServices] IOfferServices offerServices,
-            int offer_id, bool copy_folder_and_documents, bool copy_products)
+            int offer_id, bool copy_folder_and_documents, bool copy_products, bool copy_images)
         {
             var nextOrderNumber = await getNumber();
-            return await offerServices.CreateOrderFromOffer(offer_id, nextOrderNumber, copy_folder_and_documents, copy_products);
+            return await offerServices.CreateOrderFromOffer(offer_id, nextOrderNumber, copy_folder_and_documents, copy_products, copy_images);
         }
 
         [HttpDelete("{id}")]

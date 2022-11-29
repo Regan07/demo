@@ -4,8 +4,10 @@ using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Microsoft.AspNetCore.Hosting;
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 
@@ -26,11 +28,14 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<CustomerAddress> _customerAddressRepository;
         private readonly IDBRepository<WarehouseLocation> _warehouseLocationRepository;
         private readonly IDBRepository<Warehouse> _warehousesRepository;
+        private readonly IDBRepository<OrderImage> _orderImagesRepository;
+        private readonly IDBRepository<OfferImage> _offerImagesRepository;
 
         private readonly IModuleFolderServices _moduleFolderServices;
         private readonly IDocumentManagementServices _documentManagementServices;
         private readonly IMapper _mapper;
         private readonly IAuthServices _authServices;
+        private readonly IHostingEnvironment _hostingEnvironment;
 
         public OfferServices(IDBRepository<Offer> offersRepository,
             IDBRepository<OfferOrderOverview> offerOverviewRepository,
@@ -47,7 +52,10 @@ namespace Avalia.Urdal.API.Services
             IModuleFolderServices moduleFolderServices,
             IDocumentManagementServices documentManagementServices,
             IDBRepository<WarehouseLocation> warehouseLocationRepository,
-            IDBRepository<Warehouse> warehousesRepository)
+            IDBRepository<Warehouse> warehousesRepository,
+            IDBRepository<OrderImage> orderImagesRepository,
+            IDBRepository<OfferImage> offerImagesRepository,
+            IHostingEnvironment hostingEnvironment)
         {
             _mapper = mapper;
             _offersRepository = offersRepository;
@@ -67,10 +75,14 @@ namespace Avalia.Urdal.API.Services
             _moduleFolderServices = moduleFolderServices;
             _documentManagementServices = documentManagementServices;
 
+            _orderImagesRepository = orderImagesRepository;
+            _offerImagesRepository = offerImagesRepository;
+
             _authServices = authServices;
+            _hostingEnvironment = hostingEnvironment;
         }
 
-        public async Task<Order> CreateOrderFromOffer(int offerId, int nextOrderNumber, bool copyFoldersAndDocuments, bool copyProducts)
+        public async Task<Order> CreateOrderFromOffer(int offerId, int nextOrderNumber, bool copyFoldersAndDocuments, bool copyProducts, bool copyImages)
         {
             var offerObj = await _offersRepository.GetById(offerId);
             if (offerObj == null)
@@ -156,6 +168,35 @@ namespace Avalia.Urdal.API.Services
 
 
             order = await _ordersRepository.Add(order);
+
+            if (copyImages)
+            {
+                var offerImages = await _offerImagesRepository.GetMultiple(x => x.Offer_Id == offerObj.Id);
+                foreach (var image in offerImages)
+                {
+                    var orderImage = _mapper.Map<OrderImage>(image);
+                    orderImage.Id = 0;
+                    orderImage.Order_Id = order.Id;
+                    string webRootPath = _hostingEnvironment.WebRootPath;
+                    string filePath = webRootPath + orderImage.File_Path;
+                    if (File.Exists(filePath))
+                    {
+                        string fileExtension = Path.GetExtension(image.File_Name);
+                        string fileName = DateTime.Now.ToString("yyyyMMddHHmmssfff") + fileExtension;
+                        string newFilePath = ModuleImagesHelper.GetOrderPathAndFilename(_authServices.GetDomain(), _hostingEnvironment.WebRootPath, order.Id.ToString(), fileName);
+                        string destImagePath = _hostingEnvironment.WebRootPath + newFilePath;
+                        if (File.Exists(destImagePath))
+                        {
+                            File.Delete(destImagePath);
+                        }
+                        File.Copy(filePath, destImagePath);
+
+                        orderImage.File_Path = newFilePath;
+                    }
+
+                    await _orderImagesRepository.Add(orderImage);
+                }
+            }
 
             var allWarehouses = await _warehousesRepository.GetAll();
             var allWarehouseLocations = await _warehouseLocationRepository.GetAll();
@@ -243,7 +284,7 @@ namespace Avalia.Urdal.API.Services
             return order;
         }
 
-        public async Task<Offer> CreateOfferFromOrder(int orderId, int nextOrderNumber, bool copyFoldersAndDocuments, bool copyProducts)
+        public async Task<Offer> CreateOfferFromOrder(int orderId, int nextOrderNumber, bool copyFoldersAndDocuments, bool copyProducts, bool copyImages)
         {
             var orderObj = await _ordersRepository.GetById(orderId);
             if (orderObj == null)
@@ -284,8 +325,37 @@ namespace Avalia.Urdal.API.Services
                 await _documentManagementServices.CopyFolder(orderObj.SharePoint_Id, offer.SharePoint_Id, orderObj.AzureSharePath, offer.AzureSharePath);
             }
 
-
             offer = await _offersRepository.Add(offer);
+
+
+            if (copyImages)
+            {
+                var orderImages = await _orderImagesRepository.GetMultiple(x => x.Order_Id == orderObj.Id);
+                foreach (var image in orderImages)
+                {
+                    var offerImage = _mapper.Map<OfferImage>(image);
+                    offerImage.Id = 0;
+                    offerImage.Offer_Id = offer.Id;
+                    string webRootPath = _hostingEnvironment.WebRootPath;
+                    string filePath = webRootPath + offerImage.File_Path;
+                    if(File.Exists(filePath))
+                    {
+                        string fileExtension = Path.GetExtension(image.File_Name);
+                        string fileName = DateTime.Now.ToString("yyyyMMddHHmmssfff") + fileExtension;
+                        string newFilePath = ModuleImagesHelper.GetOfferPathAndFilename(_authServices.GetDomain(), _hostingEnvironment.WebRootPath, offer.Id.ToString(), fileName);
+                        string destImagePath = _hostingEnvironment.WebRootPath + newFilePath;
+                        if(File.Exists(destImagePath))
+                        {
+                            File.Delete(destImagePath);
+                        }
+                        File.Copy(filePath, destImagePath);
+
+                        offerImage.File_Path = newFilePath;
+                    }
+
+                    await _offerImagesRepository.Add(offerImage);
+                }
+            }
 
             var allWarehouses = await _warehousesRepository.GetAll();
             var allWarehouseLocations = await _warehouseLocationRepository.GetAll();
