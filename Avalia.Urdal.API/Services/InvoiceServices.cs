@@ -379,7 +379,7 @@ namespace Avalia.Urdal.API.Services
                         if(item.Earning_Percentage != null && item.Earning_Percentage != 0)
                         {
                             var salePrice = item.Base_Price ?? 0;
-                            var salePriceInvEarning = salePrice + (Math.Round(salePrice * (decimal)item.Earning_Percentage/100, 2));
+                            var salePriceInvEarning = salePrice + (Math.Round(salePrice * (decimal)item.Earning_Percentage/100, 2, MidpointRounding.AwayFromZero));
                             invoiceItem.Base_Price = salePriceInvEarning;
                         }
 

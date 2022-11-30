@@ -87,9 +87,9 @@ namespace Avalia.Urdal.API.Services
                 if (currentSheetItems != null)
                 {
                     var totalOfStock = currentSheetItems.Sum(x => (x.SalesPrice ?? 0) * x.OnStock);
-                    listModel.Total = Math.Round(totalOfStock, 2);
+                    listModel.Total = Math.Round(totalOfStock, 2, MidpointRounding.AwayFromZero);
                     var totalOfCounted = currentSheetItems.Sum(x => x.SalesPrice * x.Counted ?? 0);
-                    listModel.Difference = Math.Round(totalOfCounted - totalOfStock, 2);
+                    listModel.Difference = Math.Round(totalOfCounted - totalOfStock, 2, MidpointRounding.AwayFromZero);
                     listModel.Total_Counted = totalOfCounted;
                 }
 
@@ -386,7 +386,7 @@ namespace Avalia.Urdal.API.Services
                     listModel.CreatedOn = getCCSheets[i].CreatedOn;
                     if (getAllCountOnWarehouse != 0)
                     {
-                        listModel.Counted = Math.Round((getAllCountedCount / getAllCountOnWarehouse) * 100);
+                        listModel.Counted = Math.Round((getAllCountedCount / getAllCountOnWarehouse) * 100, MidpointRounding.AwayFromZero);
                     }
                     else
                     {
@@ -412,7 +412,7 @@ namespace Avalia.Urdal.API.Services
         {
             var allProducts = await _productManipulations.GetAll();
             var checkProductGroupCondition = false;
-            var allStocks = await _receivedOrdersManipulations.GetMultiple(x => x.WarehouseId == sheet.WarehouseId && (x.ReceivedQty + x.AdjustedQty ?? 0) > 0);
+            var allStocks = await _receivedOrdersManipulations.GetMultiple(x => x.WarehouseId == sheet.WarehouseId);// && (x.ReceivedQty + x.AdjustedQty ?? 0) > 0
             var allProductsByGroup = new List<Product>();
             if (sheet != null && sheet.ProductGroupIds != null)
             {
@@ -449,14 +449,14 @@ namespace Avalia.Urdal.API.Services
                         float receivedQties = currentReceivedItem.ReceivedQty;
                         float adjustedQties = currentReceivedItem.AdjustedQty != null ? (float)currentReceivedItem.AdjustedQty : 0;
                         var stock = receivedQties + adjustedQties;
-                        if (stock > 0)
+                        if (stock != 0)
                         {
                             float costPrice = currentReceivedItem.CostPriceNOK ?? 0; // getProduct.CostPrice ?? 0;//for updating on live //  
                             costValue = costValue + (stock * costPrice);
                             productStock = productStock + stock;
                         }
                     }
-                    if (productStock > 0)
+                    if (productStock != 0)
                     {
                         CCSheetItem sheetItem = new CCSheetItem();
                         sheetItem.CCSheetId = sheet.Id;
@@ -466,7 +466,7 @@ namespace Avalia.Urdal.API.Services
                         sheetItem.BatchNumber = item.Key.BatchNumber;
                         sheetItem.Counted = null;
 
-                        sheetItem.SalesPrice = (float)Math.Round(costValue / (productStock == 0 ? 1 : productStock), 2);
+                        sheetItem.SalesPrice = (float)Math.Round(costValue / (productStock == 0 ? 1 : productStock), 2, MidpointRounding.AwayFromZero);
 
                         if (checkProductGroupCondition)
                         {

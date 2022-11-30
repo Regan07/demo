@@ -219,9 +219,9 @@ namespace Avalia.Urdal.API.Services
                         unitName = unitObj.Name;
                     }
                     worksheet.Cells[$"D{row}"].Value = unitName;
-                    float salePrice = (float)Math.Round(product.SalesPrice ?? 0, 2);
+                    float salePrice = (float)Math.Round(product.SalesPrice ?? 0, 2, MidpointRounding.AwayFromZero);
 
-                    var salePriceFormat = CommonHelper.FormatNumberToNorwegianFormat(Math.Round(salePrice, 2));
+                    var salePriceFormat = CommonHelper.FormatNumberToNorwegianFormat(Math.Round(salePrice, 2, MidpointRounding.AwayFromZero));
                     worksheet.Cells[$"E{row}"].Value = salePriceFormat;
 
                     bool netPriceIsSet = false;
@@ -231,7 +231,7 @@ namespace Avalia.Urdal.API.Services
                     {
                         discount = discountObj.Discount;
                     }
-                    float basePrice = (float)Math.Round(product.BasePrice ?? 0, 2);
+                    float basePrice = (float)Math.Round(product.BasePrice ?? 0, 2, MidpointRounding.AwayFromZero);
                     var customerNetPrice = getCustomerNetPrice(product.Id, customerObj.Id, allCustomerPrices.ToList());
                     if (customerNetPrice != null && customerNetPrice.SalesPrice != 0 && customerNetPrice.SalesPrice > product.CostPrice)
                     {
@@ -240,10 +240,10 @@ namespace Avalia.Urdal.API.Services
                         netPriceIsSet = true;
                     }
 
-                    var basePriceFormat = CommonHelper.FormatNumberToNorwegianFormat(Math.Round(basePrice, 2));
+                    var basePriceFormat = CommonHelper.FormatNumberToNorwegianFormat(Math.Round(basePrice, 2, MidpointRounding.AwayFromZero));
                     worksheet.Cells[$"F{row}"].Value = basePriceFormat;
 
-                    var discountFormat = CommonHelper.FormatNumberToNorwegianFormat(Math.Round(discount, 2));
+                    var discountFormat = CommonHelper.FormatNumberToNorwegianFormat(Math.Round(discount, 2, MidpointRounding.AwayFromZero));
                     if (netPriceIsSet)
                     {
                         worksheet.Cells[$"G{row}"].Value = string.Empty;
@@ -260,7 +260,7 @@ namespace Avalia.Urdal.API.Services
                     else
                     {
                         float salPriceExVat = salePrice * (100 - discount) / 100;
-                        var salPriceExVatFormat = CommonHelper.FormatNumberToNorwegianFormat(Math.Round(salPriceExVat, 2));
+                        var salPriceExVatFormat = CommonHelper.FormatNumberToNorwegianFormat(Math.Round(salPriceExVat, 2, MidpointRounding.AwayFromZero));
                         worksheet.Cells[$"H{row}"].Value = salPriceExVatFormat;
                     }
                 }
@@ -460,30 +460,30 @@ namespace Avalia.Urdal.API.Services
                     worksheet.Cells[$"G{row}"].Value = products[i].UnitId;
                     worksheet.Cells[$"H{row}"].Value = products[i].HS;
                     worksheet.Cells[$"I{row}"].Value = products[i].COO;
-                    worksheet.Cells[$"J{row}"].Value = Math.Round(products[i].CostPrice ?? 0, 2);
-                    worksheet.Cells[$"K{row}"].Value = Math.Round(products[i].GrosMargin ?? 0, 2);
-                    worksheet.Cells[$"L{row}"].Value = Math.Round(products[i].SalesPrice ?? 0, 2);
-                    worksheet.Cells[$"M{row}"].Value = Math.Round(products[i].SalesPriceIncVat ?? 0, 2);
+                    worksheet.Cells[$"J{row}"].Value = Math.Round(products[i].CostPrice ?? 0, 2, MidpointRounding.AwayFromZero);
+                    worksheet.Cells[$"K{row}"].Value = Math.Round(products[i].GrosMargin ?? 0, 2, MidpointRounding.AwayFromZero);
+                    worksheet.Cells[$"L{row}"].Value = Math.Round(products[i].SalesPrice ?? 0, 2, MidpointRounding.AwayFromZero);
+                    worksheet.Cells[$"M{row}"].Value = Math.Round(products[i].SalesPriceIncVat ?? 0, 2, MidpointRounding.AwayFromZero);
 
-                    worksheet.Cells[$"N{row}"].Value = Math.Round(products[i].BasePrice ?? 0, 2);
+                    worksheet.Cells[$"N{row}"].Value = Math.Round(products[i].BasePrice ?? 0, 2, MidpointRounding.AwayFromZero);
                     worksheet.Cells[$"O{row}"].Value = products[i].PriceValidFrom != null ? products[i].PriceValidFrom.Value.ToString("dd.MM.yyyy") : string.Empty;
                     worksheet.Cells[$"P{row}"].Value = products[i].VATId;
                     worksheet.Cells[$"Q{row}"].Value = products[i].SalesAccountId;
-                    worksheet.Cells[$"R{row}"].Value = Math.Round(products[i].Available ?? 0, 2);
-                    worksheet.Cells[$"S{row}"].Value = Math.Round(products[i].MinStock ?? 0, 2);
-                    worksheet.Cells[$"T{row}"].Value = Math.Round(products[i].OrderQty ?? 0, 2);
-                    worksheet.Cells[$"U{row}"].Value = Math.Round(products[i].Length ?? 0, 2);
-                    worksheet.Cells[$"V{row}"].Value = Math.Round(products[i].Width ?? 0, 2);
-                    worksheet.Cells[$"W{row}"].Value = Math.Round(products[i].Thickness ?? 0, 2);
-                    worksheet.Cells[$"X{row}"].Value = Math.Round(products[i].Weight ?? 0, 2);
-                    worksheet.Cells[$"Y{row}"].Value = Math.Round(products[i].Radius ?? 0, 2);
-                    worksheet.Cells[$"Z{row}"].Value = Math.Round(products[i].Area ?? 0, 2);
-                    worksheet.Cells[$"AA{row}"].Value = Math.Round(products[i].MinLength ?? 0, 2);
-                    worksheet.Cells[$"AB{row}"].Value = Math.Round(products[i].MinWidth ?? 0, 2);
-                    worksheet.Cells[$"AC{row}"].Value = Math.Round(products[i].MinThickness ?? 0, 2);
-                    worksheet.Cells[$"AD{row}"].Value = Math.Round(products[i].MaxLength ?? 0, 2);
-                    worksheet.Cells[$"AE{row}"].Value = Math.Round(products[i].MaxWidth ?? 0, 2);
-                    worksheet.Cells[$"AF{row}"].Value = Math.Round(products[i].MaxThickness ?? 0, 2);
+                    worksheet.Cells[$"R{row}"].Value = Math.Round(products[i].Available ?? 0, 2, MidpointRounding.AwayFromZero);
+                    worksheet.Cells[$"S{row}"].Value = Math.Round(products[i].MinStock ?? 0, 2, MidpointRounding.AwayFromZero);
+                    worksheet.Cells[$"T{row}"].Value = Math.Round(products[i].OrderQty ?? 0, 2, MidpointRounding.AwayFromZero);
+                    worksheet.Cells[$"U{row}"].Value = Math.Round(products[i].Length ?? 0, 2, MidpointRounding.AwayFromZero);
+                    worksheet.Cells[$"V{row}"].Value = Math.Round(products[i].Width ?? 0, 2, MidpointRounding.AwayFromZero);
+                    worksheet.Cells[$"W{row}"].Value = Math.Round(products[i].Thickness ?? 0, 2, MidpointRounding.AwayFromZero);
+                    worksheet.Cells[$"X{row}"].Value = Math.Round(products[i].Weight ?? 0, 2, MidpointRounding.AwayFromZero);
+                    worksheet.Cells[$"Y{row}"].Value = Math.Round(products[i].Radius ?? 0, 2, MidpointRounding.AwayFromZero);
+                    worksheet.Cells[$"Z{row}"].Value = Math.Round(products[i].Area ?? 0, 2, MidpointRounding.AwayFromZero);
+                    worksheet.Cells[$"AA{row}"].Value = Math.Round(products[i].MinLength ?? 0, 2, MidpointRounding.AwayFromZero);
+                    worksheet.Cells[$"AB{row}"].Value = Math.Round(products[i].MinWidth ?? 0, 2, MidpointRounding.AwayFromZero);
+                    worksheet.Cells[$"AC{row}"].Value = Math.Round(products[i].MinThickness ?? 0, 2, MidpointRounding.AwayFromZero);
+                    worksheet.Cells[$"AD{row}"].Value = Math.Round(products[i].MaxLength ?? 0, 2, MidpointRounding.AwayFromZero);
+                    worksheet.Cells[$"AE{row}"].Value = Math.Round(products[i].MaxWidth ?? 0, 2, MidpointRounding.AwayFromZero);
+                    worksheet.Cells[$"AF{row}"].Value = Math.Round(products[i].MaxThickness ?? 0, 2, MidpointRounding.AwayFromZero);
                     // Main Supplier
                     ProductSupplier productSupplier = new ProductSupplier();
                     productSupplier = await _productSupplierRepository.GetSingle(x => x.ProductId == products[i].Id && (bool)x.IsMain);
@@ -492,11 +492,11 @@ namespace Avalia.Urdal.API.Services
                         worksheet.Cells[$"AG{row}"].Value = productSupplier.SupplierId;
                         worksheet.Cells[$"AH{row}"].Value = productSupplier.ArticleNumber;
                         worksheet.Cells[$"AI{row}"].Value = productSupplier.ArticleName;
-                        worksheet.Cells[$"AJ{row}"].Value = Math.Round(productSupplier.SupplierPrice ?? 0, 2);
-                        worksheet.Cells[$"AK{row}"].Value = Math.Round(productSupplier.SupplierDiscount ?? 0, 2);
-                        worksheet.Cells[$"AL{row}"].Value = Math.Round(productSupplier.Discounted ?? 0, 2);
-                        worksheet.Cells[$"AM{row}"].Value = Math.Round(productSupplier.ShipmentAddon ?? 0, 2);
-                        worksheet.Cells[$"AN{row}"].Value = Math.Round(productSupplier.Other ?? 0, 2);
+                        worksheet.Cells[$"AJ{row}"].Value = Math.Round(productSupplier.SupplierPrice ?? 0, 2, MidpointRounding.AwayFromZero);
+                        worksheet.Cells[$"AK{row}"].Value = Math.Round(productSupplier.SupplierDiscount ?? 0, 2, MidpointRounding.AwayFromZero);
+                        worksheet.Cells[$"AL{row}"].Value = Math.Round(productSupplier.Discounted ?? 0, 2, MidpointRounding.AwayFromZero);
+                        worksheet.Cells[$"AM{row}"].Value = Math.Round(productSupplier.ShipmentAddon ?? 0, 2, MidpointRounding.AwayFromZero);
+                        worksheet.Cells[$"AN{row}"].Value = Math.Round(productSupplier.Other ?? 0, 2, MidpointRounding.AwayFromZero);
 
                         var getList = getCurrencyList.Where(x => x.CurrencyId == productSupplier.CurrencyId).OrderByDescending(x => x.ValidFrom).ToList();
                         var getRate = getList.Find(x => x.ValidFrom <= DateTime.Today);
@@ -509,8 +509,8 @@ namespace Avalia.Urdal.API.Services
                             }
                         }
 
-                        worksheet.Cells[$"AP{row}"].Value = Math.Round(productSupplier.RealCost ?? 0, 2);
-                        worksheet.Cells[$"AQ{row}"].Value = Math.Round(productSupplier.RealCostNOK ?? 0, 2);
+                        worksheet.Cells[$"AP{row}"].Value = Math.Round(productSupplier.RealCost ?? 0, 2, MidpointRounding.AwayFromZero);
+                        worksheet.Cells[$"AQ{row}"].Value = Math.Round(productSupplier.RealCostNOK ?? 0, 2, MidpointRounding.AwayFromZero);
 
                         var unitMatrixObj = allUnitMatrixes.FirstOrDefault(x => x.Id == productSupplier.UnitId);
                         if (unitMatrixObj != null)
@@ -586,11 +586,11 @@ namespace Avalia.Urdal.API.Services
                         worksheet.Cells[$"C{row}"].Value = productSuppliers[i].SupplierId;
                         worksheet.Cells[$"D{row}"].Value = productSuppliers[i].ArticleNumber;
                         worksheet.Cells[$"E{row}"].Value = productSuppliers[i].ArticleName;
-                        worksheet.Cells[$"F{row}"].Value = Math.Round(productSuppliers[i].SupplierPrice ?? 0, 2);
-                        worksheet.Cells[$"G{row}"].Value = Math.Round(productSuppliers[i].SupplierDiscount ?? 0, 2);
-                        worksheet.Cells[$"H{row}"].Value = Math.Round(productSuppliers[i].Discounted ?? 0, 2);
-                        worksheet.Cells[$"I{row}"].Value = Math.Round(productSuppliers[i].ShipmentAddon ?? 0, 2);
-                        worksheet.Cells[$"J{row}"].Value = Math.Round(productSuppliers[i].Other ?? 0, 2);
+                        worksheet.Cells[$"F{row}"].Value = Math.Round(productSuppliers[i].SupplierPrice ?? 0, 2, MidpointRounding.AwayFromZero);
+                        worksheet.Cells[$"G{row}"].Value = Math.Round(productSuppliers[i].SupplierDiscount ?? 0, 2, MidpointRounding.AwayFromZero);
+                        worksheet.Cells[$"H{row}"].Value = Math.Round(productSuppliers[i].Discounted ?? 0, 2, MidpointRounding.AwayFromZero);
+                        worksheet.Cells[$"I{row}"].Value = Math.Round(productSuppliers[i].ShipmentAddon ?? 0, 2, MidpointRounding.AwayFromZero);
+                        worksheet.Cells[$"J{row}"].Value = Math.Round(productSuppliers[i].Other ?? 0, 2, MidpointRounding.AwayFromZero);
                         // Get currency id from Currency Table
                         var getList = getCurrencyList.Where(x => x.CurrencyId == productSuppliers[i].CurrencyId).OrderByDescending(x => x.ValidFrom).ToList();
                         var getRate = getList.Find(x => x.ValidFrom <= DateTime.Today);
@@ -656,11 +656,11 @@ namespace Avalia.Urdal.API.Services
                     {
                         worksheet.Cells[$"A{row}"].Value = productSuppliers[i].ArticleNumber;
                         worksheet.Cells[$"B{row}"].Value = productSuppliers[i].ArticleName;
-                        worksheet.Cells[$"C{row}"].Value = Math.Round(productSuppliers[i].SupplierPrice ?? 0, 2);
-                        worksheet.Cells[$"D{row}"].Value = Math.Round(productSuppliers[i].SupplierDiscount ?? 0, 2);
-                        worksheet.Cells[$"E{row}"].Value = Math.Round(productSuppliers[i].Discounted ?? 0, 2);
-                        worksheet.Cells[$"F{row}"].Value = Math.Round(productSuppliers[i].ShipmentAddon ?? 0, 2);
-                        worksheet.Cells[$"G{row}"].Value = Math.Round(productSuppliers[i].Other ?? 0, 2);
+                        worksheet.Cells[$"C{row}"].Value = Math.Round(productSuppliers[i].SupplierPrice ?? 0, 2, MidpointRounding.AwayFromZero);
+                        worksheet.Cells[$"D{row}"].Value = Math.Round(productSuppliers[i].SupplierDiscount ?? 0, 2, MidpointRounding.AwayFromZero);
+                        worksheet.Cells[$"E{row}"].Value = Math.Round(productSuppliers[i].Discounted ?? 0, 2, MidpointRounding.AwayFromZero);
+                        worksheet.Cells[$"F{row}"].Value = Math.Round(productSuppliers[i].ShipmentAddon ?? 0, 2, MidpointRounding.AwayFromZero);
+                        worksheet.Cells[$"G{row}"].Value = Math.Round(productSuppliers[i].Other ?? 0, 2, MidpointRounding.AwayFromZero);
                         if (productSuppliers[i].IsMain && product != null)
                         {
                             worksheet.Cells[$"H{row}"].Value = product.HS;
@@ -897,7 +897,7 @@ namespace Avalia.Urdal.API.Services
                             var unitMatrixObj = allUnitMatrices.FirstOrDefault(x => x.Id == productSupplier.UnitId);
                             if (unitMatrixObj != null && productSupplier.RealCostNOK != null && unitMatrixObj.Qty != null && unitMatrixObj.Qty != 0)
                             {
-                                existingObj.CostPrice = (float)Math.Round((productSupplier.RealCostNOK ?? 0) / (unitMatrixObj.Qty ?? 0), 2);
+                                existingObj.CostPrice = (float)Math.Round((productSupplier.RealCostNOK ?? 0) / (unitMatrixObj.Qty ?? 0), 2, MidpointRounding.AwayFromZero);
                             }
                             else
                             {
@@ -929,11 +929,11 @@ namespace Avalia.Urdal.API.Services
                             //round the values
                             if (existingObj.SalesPrice != null)
                             {
-                                existingObj.SalesPrice = (float)Math.Round(existingObj.SalesPrice ?? 0, 2);
+                                existingObj.SalesPrice = (float)Math.Round(existingObj.SalesPrice ?? 0, 2, MidpointRounding.AwayFromZero);
                             }
                             if (existingObj.SalesPriceIncVat != null)
                             {
-                                existingObj.SalesPriceIncVat = (float)Math.Round(existingObj.SalesPriceIncVat ?? 0, 2);
+                                existingObj.SalesPriceIncVat = (float)Math.Round(existingObj.SalesPriceIncVat ?? 0, 2, MidpointRounding.AwayFromZero);
                             }
 
                             if (canDoThePricesUpdateNow)
@@ -1818,7 +1818,7 @@ namespace Avalia.Urdal.API.Services
                         float supplierPrice = productSupplier.SupplierPrice ?? 0;
                         float supplierDiscount = productSupplier.SupplierDiscount ?? 0;
                         var calculatedDiscount = supplierPrice * (100 - supplierDiscount) / 100;
-                        productSupplier.Discounted = (float)Math.Round((float)calculatedDiscount, 2);
+                        productSupplier.Discounted = (float)Math.Round((float)calculatedDiscount, 2, MidpointRounding.AwayFromZero);
                     }
 
                     if (supplier.RealCost != null && supplier.RealCost != 0)
@@ -1899,7 +1899,7 @@ namespace Avalia.Urdal.API.Services
                     float supplierPrice = productSupplier.SupplierPrice ?? 0;
                     float supplierDiscount = productSupplier.SupplierDiscount ?? 0;
                     var calculatedDiscount = supplierPrice * (100 - supplierDiscount) / 100;
-                    productSupplier.Discounted = (float)Math.Round((float)calculatedDiscount, 2);
+                    productSupplier.Discounted = (float)Math.Round((float)calculatedDiscount, 2, MidpointRounding.AwayFromZero);
                 }
 
                 if (supplier.RealCost != null && supplier.RealCost != 0)
@@ -2074,7 +2074,7 @@ namespace Avalia.Urdal.API.Services
                         var calculatedDiscount = getSupplier.SupplierPrice * (100 - getSupplier.SupplierDiscount) / 100;
                         if (calculatedDiscount != null)
                         {
-                            getSupplier.Discounted = (float)Math.Round((float)calculatedDiscount, 2);
+                            getSupplier.Discounted = (float)Math.Round((float)calculatedDiscount, 2, MidpointRounding.AwayFromZero);
                         }
                     }
                     else

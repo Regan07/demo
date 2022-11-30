@@ -104,7 +104,7 @@ namespace Avalia.Urdal.API.Services
                     }
                     report.Start_Date = item.Start_Date != null ? item.Start_Date.Value.ToString("dd.MM.yyyy") : string.Empty;
                     report.End_Date = item.End_Date != null ? item.End_Date.Value.ToString("dd.MM.yyyy") : string.Empty;
-                    report.Amount = item.Amount != null ? Math.Round((double)item.Amount, 2).ToString() : string.Empty;
+                    report.Amount = item.Amount != null ? Math.Round((double)item.Amount, 2, MidpointRounding.AwayFromZero).ToString() : string.Empty;
                     report.Rate = string.Empty;
                     report.Supplier_Number = string.Empty;
                     report.Customer_Number = integrationSetting != null ? integrationSetting.CustomerNumber : string.Empty;
@@ -172,7 +172,7 @@ namespace Avalia.Urdal.API.Services
                     }
                     report.Start_Date = item.Start_Date != null ? item.Start_Date.Value.ToString("dd.MM.yyyy") : string.Empty;
                     report.End_Date = item.End_Date != null ? item.End_Date.Value.ToString("dd.MM.yyyy") : string.Empty;
-                    report.Amount = item.Amount != null ? Math.Round((double)item.Amount, 2).ToString() : string.Empty;
+                    report.Amount = item.Amount != null ? Math.Round((double)item.Amount, 2, MidpointRounding.AwayFromZero).ToString() : string.Empty;
                     report.Rate = string.Empty;
                     report.Supplier_Number = string.Empty;
                     report.Customer_Number = integrationSetting != null ? integrationSetting.CustomerNumber : string.Empty;

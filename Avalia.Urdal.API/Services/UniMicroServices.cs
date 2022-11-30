@@ -700,7 +700,7 @@ namespace Avalia.Urdal.API.Services
 
                     if (uniMicroOrderItem.VatPercent != 0)
                     {
-                        uniMicroOrderItem.PriceIncVat = uniMicroOrderItem.PriceExVat + Math.Round(((invoiceItem.Base_Price ?? 0) * (decimal)uniMicroOrderItem.VatPercent / 100), 2);
+                        uniMicroOrderItem.PriceIncVat = uniMicroOrderItem.PriceExVat + Math.Round(((invoiceItem.Base_Price ?? 0) * (decimal)uniMicroOrderItem.VatPercent / 100), 2, MidpointRounding.AwayFromZero);
                     }
                     else
                     {

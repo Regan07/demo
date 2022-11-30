@@ -1392,13 +1392,13 @@ namespace Avalia.Urdal.API.Services
                             case "cbc:LineExtensionAmount":
                                 if (float.TryParse(node.InnerText, NumberStyles.Any, CultureInfo.InvariantCulture, out value))
                                 {
-                                    float price = (float)Math.Round(value / orderProduct.Qty, 2);
+                                    float price = (float)Math.Round(value / orderProduct.Qty, 2, MidpointRounding.AwayFromZero);
                                     orderProduct.Cost = price;
                                     orderProduct.Price = price;
                                 }
                                 else if (float.TryParse(node.InnerText, NumberStyles.Float, CultureInfo.InvariantCulture, out value))
                                 {
-                                    float price = (float)Math.Round(value / orderProduct.Qty, 2);
+                                    float price = (float)Math.Round(value / orderProduct.Qty, 2, MidpointRounding.AwayFromZero);
                                     orderProduct.Cost = price;
                                     orderProduct.Price = price;
                                 }

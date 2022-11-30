@@ -119,18 +119,10 @@ namespace Avalia.Urdal.API.Services
                 sumExVat = CommonHelper.Truncate((decimal)sumExVat, 2);
                 decimal sumMva = getInvoice.GetInvoiceMVA.Value;
                 sumMva = CommonHelper.Truncate((decimal)sumMva, 2);
-                var getTotalAmount = Math.Round(sumExVat + sumMva, 2);
+                var getTotalAmount = Math.Round(sumExVat + sumMva, 2, MidpointRounding.AwayFromZero);
 
-                decimal totalSumWithoutDecimal = 0;
-                if(getTotalAmount < 0)
-                {
-                    totalSumWithoutDecimal = Math.Ceiling(getTotalAmount);
-                }
-                else
-                {
-                    totalSumWithoutDecimal = Math.Floor(getTotalAmount);
-                }
-                decimal roundValue = Math.Round(totalSumWithoutDecimal - getTotalAmount, 2);
+                decimal totalSumRoundedValue = Math.Round(getTotalAmount, MidpointRounding.AwayFromZero);
+                decimal roundValue = Math.Round(totalSumRoundedValue - getTotalAmount, 2, MidpointRounding.AwayFromZero);
 
                 string paymentAutoCode = InvoiceHelper.CreateInvoiceKIDNumber(getInvoice.InvoiceEHF.Number, customer.Custom_Number != null ? customer.Custom_Number.ToString() : string.Empty);
                 XNamespace rootXmlns = $"urn:oasis:names:specification:ubl:schema:xsd:{nameSpace}";
@@ -307,7 +299,7 @@ namespace Avalia.Urdal.API.Services
                         new XElement(cbcXmlns + "ChargeTotalAmount", new XAttribute("currencyID", "NOK"), "0.00"),
                         new XElement(cbcXmlns + "PrepaidAmount", new XAttribute("currencyID", "NOK"), "0"),
                         getInvoice.InvoiceEHF.Rounding_Value != null ? new XElement(cbcXmlns + "PayableRoundingAmount", new XAttribute("currencyID", "NOK"), roundValue.ToString("0.00", CultureInfo.InvariantCulture)) : null,
-                        getInvoice.GetInvoiceSumExVat + getInvoice.GetInvoiceMVA != null ? new XElement(cbcXmlns + "PayableAmount", new XAttribute("currencyID", "NOK"), totalSumWithoutDecimal.ToString("0.00", CultureInfo.InvariantCulture)) : null
+                        getInvoice.GetInvoiceSumExVat + getInvoice.GetInvoiceMVA != null ? new XElement(cbcXmlns + "PayableAmount", new XAttribute("currencyID", "NOK"), totalSumRoundedValue.ToString("0.00", CultureInfo.InvariantCulture)) : null
                     ),
                     GetInvoiceLines(getInvoice.ListOfInvoiceItemEHF.ToList(), invoiceParams.Type)
                 );

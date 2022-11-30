@@ -317,7 +317,7 @@ namespace Avalia.Urdal.API.Services
                     fikenLine.vatInPercent = invoiceItem.Vat ?? 0;
                     if(fikenLine.vatInPercent > 0)
                     {
-                       // fikenLine.vat = Math.Round(fikenLine.unitPrice * fikenLine.vatInPercent / 100, 2);
+                        // fikenLine.vat = Math.Round(fikenLine.unitPrice * fikenLine.vatInPercent / 100, 2, MidpointRounding.AwayFromZero);
                     }
 
                     //fikenLine.gross = invoiceItem.Price ?? 0;

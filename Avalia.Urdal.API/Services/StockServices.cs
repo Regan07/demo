@@ -494,7 +494,7 @@ namespace Avalia.Urdal.API.Services
                         inventory.Available = productStock;
                         inventory.TotalInventory = costValue;
 
-                        inventory.CostPrice = (float)Math.Round(costValue / (productStock == 0 ? 1 : productStock), 2);
+                        inventory.CostPrice = (float)Math.Round(costValue / (productStock == 0 ? 1 : productStock), 2, MidpointRounding.AwayFromZero);
 
                         //inventory.TotalInventory = inventory.Available * inventory.CostPrice;
                         inventoryRecord.InventoryRecords.Add(inventory);
@@ -657,8 +657,8 @@ namespace Avalia.Urdal.API.Services
                 worksheet.Cells[$"E{row}"].Value = "lokasjoner";
                 worksheet.Cells[$"E{row}"].Style.Font.Bold = true;
                 row++;
-                float totalInventory = (float)Math.Round(inventory.TotalInventory, 2);
-                var totalInventoryValue = CommonHelper.FormatNumberToNorwegianFormat(Math.Round(totalInventory, 2));
+                float totalInventory = (float)Math.Round(inventory.TotalInventory, 2, MidpointRounding.AwayFromZero);
+                var totalInventoryValue = CommonHelper.FormatNumberToNorwegianFormat(Math.Round(totalInventory, 2, MidpointRounding.AwayFromZero));
                 worksheet.Cells[$"B{row}"].Value = totalInventoryValue;
                 worksheet.Cells[$"B{row}"].Style.HorizontalAlignment = ExcelHorizontalAlignment.Right;
 
@@ -700,13 +700,13 @@ namespace Avalia.Urdal.API.Services
                     worksheet.Cells[$"F{row}"].Value = item.Location;
                     worksheet.Cells[$"G{row}"].Value = item.Available;
 
-                    float costPrice = (float)Math.Round(item.CostPrice, 2);
-                    var costPriceValue = CommonHelper.FormatNumberToNorwegianFormat(Math.Round(costPrice, 2));
+                    float costPrice = (float)Math.Round(item.CostPrice, 2, MidpointRounding.AwayFromZero);
+                    var costPriceValue = CommonHelper.FormatNumberToNorwegianFormat(Math.Round(costPrice, 2, MidpointRounding.AwayFromZero));
                     worksheet.Cells[$"H{row}"].Value = costPriceValue;
                     worksheet.Cells[$"H{row}"].Style.HorizontalAlignment = ExcelHorizontalAlignment.Right;
 
-                    float inventoryTotal = (float)Math.Round(item.TotalInventory, 2);
-                    var inventoryTotalValue = CommonHelper.FormatNumberToNorwegianFormat(Math.Round(inventoryTotal, 2));
+                    float inventoryTotal = (float)Math.Round(item.TotalInventory, 2, MidpointRounding.AwayFromZero);
+                    var inventoryTotalValue = CommonHelper.FormatNumberToNorwegianFormat(Math.Round(inventoryTotal, 2, MidpointRounding.AwayFromZero));
                     worksheet.Cells[$"I{row}"].Value = inventoryTotalValue;
                     worksheet.Cells[$"I{row}"].Style.HorizontalAlignment = ExcelHorizontalAlignment.Right;
                 }
@@ -773,8 +773,8 @@ namespace Avalia.Urdal.API.Services
                     worksheet.Cells[$"I{row}"].Value = item.MinimumQty;
                     worksheet.Cells[$"J{row}"].Value = item.OrderQty;
                     worksheet.Cells[$"K{row}"].Value = item.Available;
-                    float monthsUsage = (float)Math.Round(item.MonthsUsage, 2);
-                    var monthsUsageValue = CommonHelper.FormatNumberToNorwegianFormat(Math.Round(monthsUsage, 2));
+                    float monthsUsage = (float)Math.Round(item.MonthsUsage, 2, MidpointRounding.AwayFromZero);
+                    var monthsUsageValue = CommonHelper.FormatNumberToNorwegianFormat(Math.Round(monthsUsage, 2, MidpointRounding.AwayFromZero));
                     worksheet.Cells[$"L{row}"].Value = monthsUsageValue;
                     worksheet.Cells[$"L{row}"].Style.HorizontalAlignment = ExcelHorizontalAlignment.Right;
                 }

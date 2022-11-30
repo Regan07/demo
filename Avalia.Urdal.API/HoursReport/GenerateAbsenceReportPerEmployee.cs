@@ -33,7 +33,7 @@ namespace Avalia.Urdal.API.HoursReport
                 {
                     worksheet.Cells[$"A{row}"].Value = item.EmployeeName;
                     worksheet.Cells[$"A{row}"].AutoFitColumns();
-                    var sumVal = Math.Round(item.Hours.Sum(x => x.Amount) ?? 0, 2);
+                    var sumVal = Math.Round(item.Hours.Sum(x => x.Amount) ?? 0, 2, MidpointRounding.AwayFromZero);
                     if (sumVal != 0)
                     {
                         worksheet.Cells[$"B{row}"].Value = sumVal;
@@ -101,7 +101,7 @@ namespace Avalia.Urdal.API.HoursReport
                         worksheet.Cells[$"D{row}"].Value = hour.End_Date != null ? Convert.ToDateTime(hour.End_Date).ToString("dd.MM.yyyy HH:mm:ss") : string.Empty;
                         worksheet.Cells[$"D{row}"].AutoFitColumns();
                         {
-                            var value = Math.Round(hour.Amount ?? 0, 2);
+                            var value = Math.Round(hour.Amount ?? 0, 2, MidpointRounding.AwayFromZero);
                             worksheet.Cells[$"E{row}"].Value = value;
                             worksheet.Cells[$"E{row}"].AutoFitColumns();
                             worksheet.Cells[$"E{row}"].Style.Numberformat.Format = "# ###.00";
@@ -123,7 +123,7 @@ namespace Avalia.Urdal.API.HoursReport
                     var sumTextCell = worksheet.Cells[$"A{row}:D{row}"];
                     sumTextCell.Merge = true;
                     sumTextCell.Value = "Sum";
-                    var sumVal = Math.Round(item.Hours.Sum(x => x.Amount) ?? 0, 2);
+                    var sumVal = Math.Round(item.Hours.Sum(x => x.Amount) ?? 0, 2, MidpointRounding.AwayFromZero);
                     if (sumVal != 0)
                     {
                         worksheet.Cells[$"E{row}"].Value = sumVal;
