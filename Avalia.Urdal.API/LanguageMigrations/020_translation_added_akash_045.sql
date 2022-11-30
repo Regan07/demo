@@ -579,3 +579,8 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'produ
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'product', N'alternativeProductNumber_2', N'Alternative partnr 2', N'Alternativ varenr 2')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'calendar' AND [Key] = 'scheduler')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'calendar', N'scheduler', N'Scheduler', N'Scheduler')
+END;
