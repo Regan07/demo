@@ -1943,7 +1943,8 @@ namespace Avalia.Urdal.API.Services
             string _sessionToken = await returnSessionToken();
 
             //check if invoice exist without in sync with Tripletex
-            var invoices = await _invoicesRepository.GetMultiple(x => x.Id != invoice.Id && x.Number != null && x.Number > 0 && x.Number < invoice.Number && string.IsNullOrEmpty(x.Tripletex_Id));
+            var invoices = await _invoicesRepository.GetMultiple(x => x.Id != invoice.Id && x.Number != null 
+                                    && x.Number > 0 && x.Number < invoice.Number && string.IsNullOrEmpty(x.Tripletex_Id));
             if (invoices != null && invoices.Count() > 0)
             {
                 throw new Exception("Action not allowed! Invoices found that are not in sync with Tripletex. They need to be synced first.");
@@ -1965,7 +1966,7 @@ namespace Avalia.Urdal.API.Services
 
                 var tripletexOrderWithLines = _mapper.Map<TripletexOrderWithOrderLines>(tripletexOrder);
 
-                var orderProducts = await _invoiceItemsRepository.GetMultiple(x => x.Invoice_Id == invoice.Id);
+                var orderProducts = await _invoiceItemsRepository.GetMultiple(x => x.Invoice_Id == invoice.Id && (x.Parent_Row == null || x.Parent_Row == 0));
                 var orderLines = new List<TripletexOrderLine>();
                 var allProducts = await _productsRepository.GetAll();
                 //var vatTypes = GetTripletexEntities<TripletexVatType>(tripletexConfiguration.Api_Url + "/ledger/vatType");
