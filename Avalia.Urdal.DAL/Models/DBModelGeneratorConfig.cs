@@ -561,6 +561,22 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the OrderHistory table.
+    /// </summary>
+    [Table("OrderHistory", Schema = "dbo")]
+    public partial class OrderHistory
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int OrderId { get; set; }
+        public virtual int? Status { get; set; }
+        public virtual string Comments { get; set; }
+        public virtual int? UpdatedBy { get; set; }
+        public virtual DateTime? UpdatedOn { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the UserRole table.
     /// </summary>
     [Table("UserRole", Schema = "dbo")]
@@ -573,6 +589,22 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsActive { get; set; }
         public virtual int? Position { get; set; }
         public virtual bool? IsDefault { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the OfferHistory table.
+    /// </summary>
+    [Table("OfferHistory", Schema = "dbo")]
+    public partial class OfferHistory
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int OfferId { get; set; }
+        public virtual int? Status { get; set; }
+        public virtual string Comments { get; set; }
+        public virtual int? UpdatedBy { get; set; }
+        public virtual DateTime? UpdatedOn { get; set; }
     }
 
     /// <summary>

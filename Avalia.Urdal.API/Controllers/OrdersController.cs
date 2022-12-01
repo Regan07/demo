@@ -50,6 +50,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<OrderEquipment> _orderEquipmentsRepository;
         private readonly IDBRepository<OrderBuilding> _orderBuildingsRepository;
         private readonly IDBRepository<OrderParticipantStatu> _orderParticipantStatusRepository;
+        private readonly IDBRepository<OrderHistory> _orderHistoriesRepository;
 
         private readonly IDocumentManagementServices _documentManagementServices;
         private readonly IOrderOverviewServices _orderOverviewServices;
@@ -75,6 +76,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<CheckList> checklistRepository,
             IDBRepository<OrderChecklist> orderChecklistRepository,
             IDBRepository<OrderParticipantStatu> orderParticipantStatusRepository,
+            IDBRepository<OrderHistory> orderHistoriesRepository,
             IDBRepository<SystemConfiguration> systemConfigRepository,
             IDocumentManagementServices documentManagementServices,
             IModuleFolderServices sharePointFolderServices,
@@ -94,6 +96,7 @@ namespace Avalia.Urdal.API.Controllers
             _orderChecklistRepository = orderChecklistRepository;
             _dBRepository = dBRepository;
             _orderStatusRepository = orderStatusRepository;
+            _orderHistoriesRepository = orderHistoriesRepository;
             _authServices = authServices;
             _productRepo = productRepo;
             _configuration = configuration;
@@ -728,6 +731,10 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             var newObj = await _dBRepository.Add(obj);
+
+            //add history
+            await addHistory(newObj, "Created");
+
             if (equipment_id > 0)
             {
                 //add orderequipment relation
@@ -982,6 +989,9 @@ namespace Avalia.Urdal.API.Controllers
 
                     var newObj = await _dBRepository.Add(obj);
 
+                    //add history
+                    await addHistory(newObj, "Created from equipment");
+
                     createdOrders.Add(newObj);
                     createdOrderIds.Add(newObj.Id);
 
@@ -1144,6 +1154,9 @@ namespace Avalia.Urdal.API.Controllers
                     obj = await _syncForIntegrations.On_OrderCreate(obj);
 
                     var newObj = await _dBRepository.Add(obj);
+
+                    //add history
+                    await addHistory(newObj, "Created from facility");
 
                     createdOrders.Add(newObj);
                     createdOrderIds.Add(newObj.Id);
@@ -1450,6 +1463,11 @@ namespace Avalia.Urdal.API.Controllers
                         await _orderOverviewServices.UpdateOverViewItems(order.Id, orderEquipmentFirstRecord.Equipment_Id, isfromequipmentrental);
                     }
                 }
+
+
+                //add history
+                await addHistory(newObj);
+
                 return newObj;
             }
             else
@@ -1657,6 +1675,9 @@ namespace Avalia.Urdal.API.Controllers
                 //participant states in seperate table
                 await Task.Run(() => manageParticipantStates(newObj));
 
+                //add history
+                await addHistory(newObj);
+
                 return newObj;
             }
             else
@@ -1672,7 +1693,12 @@ namespace Avalia.Urdal.API.Controllers
             int offer_id, bool copy_folder_and_documents, bool copy_products, bool copy_images)
         {
             var nextOrderNumber = await getNumber();
-            return await offerServices.CreateOrderFromOffer(offer_id, nextOrderNumber, copy_folder_and_documents, copy_products, copy_images);
+            var newObj = await offerServices.CreateOrderFromOffer(offer_id, nextOrderNumber, copy_folder_and_documents, copy_products, copy_images);
+
+            //add history
+            await addHistory(newObj, "Created from offer");
+
+            return newObj;
         }
 
         [HttpDelete("{id}")]
@@ -2125,6 +2151,24 @@ namespace Avalia.Urdal.API.Controllers
             ordersTotal.AdjustmentOrderTotal = getAdjustmentCount;
             ordersTotal.StoreSaleTotal = getStoreSaleCount;
             return ordersTotal;
+        }
+
+        private async Task addHistory(Order obj, string comments = null)
+        {
+            OrderHistory orderHistory = new OrderHistory();
+            orderHistory.OrderId = obj.Id;
+            orderHistory.Status = obj.Status;
+            orderHistory.UpdatedOn = DateTime.Now;
+            orderHistory.UpdatedBy = _authServices.GetUserId();
+            if (!string.IsNullOrEmpty(comments))
+            {
+                orderHistory.Comments = comments;
+            }
+            else
+            {
+                orderHistory.Comments = "Updated";
+            }
+            await _orderHistoriesRepository.Add(orderHistory);
         }
 
         #region Privatemethods

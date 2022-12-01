@@ -8,6 +8,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
     {
         Task<Order> CreateOrderFromOffer(int offerId, int nextOrderNumber, bool copyFoldersAndDocuments, bool copyProducts, bool copyImages);
         Task<Offer> CreateOfferFromOrder(int orderId, int nextOrderNumber, bool copyFoldersAndDocuments, bool copyProducts, bool copyImages);
-        Task CopyOffers(List<int> offerIds, int nextOfferNumber);
+        Task<List<Offer>> CopyOffers(List<int> offerIds, int nextOfferNumber);
     }
 }
