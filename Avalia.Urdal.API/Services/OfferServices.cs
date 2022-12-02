@@ -409,8 +409,9 @@ namespace Avalia.Urdal.API.Services
             return offer;
         }
 
-        public async Task CopyOffers(List<int> offerIds, int nextOfferNumber)
+        public async Task<List<Offer>> CopyOffers(List<int> offerIds, int nextOfferNumber)
         {
+            List<Offer> result = new List<Offer>();
             if (offerIds != null && offerIds.Count > 0)
             {
                 var offers = await _offersRepository.GetMultiple(x => offerIds.Contains(x.Id));
@@ -440,6 +441,8 @@ namespace Avalia.Urdal.API.Services
                     newObj = await _moduleFolderServices.SyncOfferFolder(newObj);
 
                     newObj = await _offersRepository.Add(newObj);
+
+                    result.Add(newObj);
 
                     //copy the offer products 
                     var offerProducts = allOfferProducts.Where(x => x.OrderId == offer.Id);
@@ -473,6 +476,7 @@ namespace Avalia.Urdal.API.Services
                     nextOfferNumber++;
                 }
             }
+            return result;
         }
     }
 }

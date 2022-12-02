@@ -41,14 +41,14 @@ namespace Avalia.Urdal.API.HoursReport
                 {
                     worksheet.Cells[$"A{row}"].Value = $"{item.OrderNumber}";// {item.OrderName}
                     worksheet.Cells[$"A{row}"].AutoFitColumns();
-                    var sumVal = Math.Round(item.Hours.Sum(x => x.Amount) ?? 0, 2);
+                    var sumVal = Math.Round(item.Hours.Sum(x => x.Amount) ?? 0, 2, MidpointRounding.AwayFromZero);
                     if (sumVal != 0)
                     {
                         worksheet.Cells[$"B{row}"].Value = sumVal;
                         worksheet.Cells[$"B{row}"].AutoFitColumns();
                         worksheet.Cells[$"B{row}"].Style.Numberformat.Format = "# ###.00";
                     }
-                    var invoiceVal = Math.Round(item.Hours.Sum(x => x.To_Invoice) ?? 0, 2);
+                    var invoiceVal = Math.Round(item.Hours.Sum(x => x.To_Invoice) ?? 0, 2, MidpointRounding.AwayFromZero);
                     if (invoiceVal != 0)
                     {
                         worksheet.Cells[$"C{row}"].Value = invoiceVal;
@@ -205,7 +205,7 @@ namespace Avalia.Urdal.API.HoursReport
                                         break;
                                     case "amount":
                                         {
-                                            var amount = Math.Round(hour.Amount ?? 0, 2);
+                                            var amount = Math.Round(hour.Amount ?? 0, 2, MidpointRounding.AwayFromZero);
                                             if (amount != 0)
                                             {
                                                 value = amount;
@@ -215,7 +215,7 @@ namespace Avalia.Urdal.API.HoursReport
                                         break;
                                     case "to_invoice":
                                         {
-                                            var to_invoice = Math.Round(hour.To_Invoice ?? 0, 2);
+                                            var to_invoice = Math.Round(hour.To_Invoice ?? 0, 2, MidpointRounding.AwayFromZero);
                                             if (to_invoice != 0)
                                             {
                                                 value = to_invoice;
@@ -300,7 +300,7 @@ namespace Avalia.Urdal.API.HoursReport
                             {
                                 case "amount":
                                     {
-                                        var totalAmount = Math.Round(item.Hours.Sum(x => x.Amount) ?? 0, 2);
+                                        var totalAmount = Math.Round(item.Hours.Sum(x => x.Amount) ?? 0, 2, MidpointRounding.AwayFromZero);
                                         if (totalAmount != 0)
                                         {
                                             value = totalAmount;
@@ -310,7 +310,7 @@ namespace Avalia.Urdal.API.HoursReport
                                     break;
                                 case "to_invoice":
                                     {
-                                        var totalToInvoice = Math.Round(item.Hours.Sum(x => x.To_Invoice) ?? 0, 2);
+                                        var totalToInvoice = Math.Round(item.Hours.Sum(x => x.To_Invoice) ?? 0, 2, MidpointRounding.AwayFromZero);
                                         if (totalToInvoice != 0)
                                         {
                                             value = totalToInvoice;
@@ -320,7 +320,7 @@ namespace Avalia.Urdal.API.HoursReport
                                     break;
                                 case "houradditions":
                                     {
-                                        additionSum = Math.Round(additionSum, 2);
+                                        additionSum = Math.Round(additionSum, 2, MidpointRounding.AwayFromZero);
                                         if (additionSum != 0)
                                         {
                                             value = additionSum;

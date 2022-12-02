@@ -309,7 +309,7 @@ namespace Avalia.Urdal.API.Controllers
                             //calculate the price inc.vat
                             float finalSalePrice = product.SalesPrice ?? 0;
                             float productVat = product.VATId ?? 0;
-                            product.SalesPriceIncVat = (float)Math.Round((finalSalePrice * (productVat + 100) / 100), 2);
+                            product.SalesPriceIncVat = (float)Math.Round((finalSalePrice * (productVat + 100) / 100), 2, MidpointRounding.AwayFromZero);
 
                             product.PriceValidFrom = model.Date;
 

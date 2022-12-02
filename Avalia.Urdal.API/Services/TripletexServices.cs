@@ -39,6 +39,8 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Project> _projectsRepository;
         private readonly IDBRepository<User> _usersRepository;
 
+        private readonly IDBProcedureRepository _dBProcedureRepository;
+
         private readonly IDBRepository<InvoiceItem> _invoiceItemsRepository;
 
         private readonly ILoggerManager _logger;
@@ -63,6 +65,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Project> projectsRepository,
             IDBRepository<User> usersRepository,
             IDBRepository<InvoiceItem> invoiceItemsRepository,
+            IDBProcedureRepository dBProcedureRepository,
             ILoggerManager logger)
         {
             _configuration = configuration;
@@ -80,6 +83,8 @@ namespace Avalia.Urdal.API.Services
             _projectsRepository = projectsRepository;
             _usersRepository = usersRepository;
             _invoiceItemsRepository = invoiceItemsRepository;
+
+            _dBProcedureRepository = dBProcedureRepository;
             _logger = logger;
 
         }
@@ -107,6 +112,7 @@ namespace Avalia.Urdal.API.Services
             _projectsRepository = new DBRepository<Project>(_configuration, dbName);
             _usersRepository = new DBRepository<User>(_configuration, dbName);
             _invoiceItemsRepository = new DBRepository<InvoiceItem>(_configuration, dbName);
+            _dBProcedureRepository = new DBProcedureRepository(_configuration, dbName);
         }
 
         private async Task<TripletexSetting> getTripletexConfiguration()
@@ -382,10 +388,20 @@ namespace Avalia.Urdal.API.Services
                         var physicalAddress = new TripletexCustomerAddress();
                         if (!string.IsNullOrEmpty(addressObj.Tripletex_Id))
                         {
-                            int id = 0;
-                            if (int.TryParse(addressObj.Tripletex_Id, out id))
+                            if(tripletexCustomer.id != 0)
                             {
-                                physicalAddress.id = id;
+                                int id = 0;
+                                if (int.TryParse(addressObj.Tripletex_Id, out id))
+                                {
+                                    physicalAddress.id = id;
+                                }
+                            }
+                            else
+                            {
+                                //this address must be having deleted id, so reset it
+                                addressObj.Tripletex_Id = null;
+                                addressObj.Tripletex_Url = null;
+                                await _customerAddressRepository.Update(addressObj);
                             }
                         }
                         physicalAddress.addressLine1 = addressObj.Address1;
@@ -403,10 +419,20 @@ namespace Avalia.Urdal.API.Services
                         var postalAddress = new TripletexCustomerAddress();
                         if (!string.IsNullOrEmpty(addressObj.Tripletex_Id))
                         {
-                            int id = 0;
-                            if (int.TryParse(addressObj.Tripletex_Id, out id))
+                            if(tripletexCustomer.id != 0)
                             {
-                                postalAddress.id = id;
+                                int id = 0;
+                                if (int.TryParse(addressObj.Tripletex_Id, out id))
+                                {
+                                    postalAddress.id = id;
+                                }
+                            }
+                            else
+                            {
+                                //this address must be having deleted id, so reset it
+                                addressObj.Tripletex_Id = null;
+                                addressObj.Tripletex_Url = null;
+                                await _customerAddressRepository.Update(addressObj);
                             }
                         }
                         postalAddress.addressLine1 = addressObj.Address1;
@@ -488,11 +514,18 @@ namespace Avalia.Urdal.API.Services
 
         public async Task SyncCustomerFromTripletex(TripletexCustomer tripletexObj)
         {
-            var customerObj = await _customerRepository.GetSingle(x => x.Tripletex_Id == tripletexObj.id.ToString());
-            if (customerObj == null)
+            var customerObjId = await _dBProcedureRepository.UpsertCustomerForTripletex(tripletexObj.id.ToString());
+
+            bool isNew = false;
+
+            var dbObj = await _customerRepository.GetById(customerObjId);
+            if(dbObj != null && string.IsNullOrEmpty(dbObj.Name))
             {
-                customerObj = new Customer();
+                isNew = true;
             }
+            
+            var customerObj = new Customer();
+            customerObj.Id = customerObjId;
 
             customerObj.Tripletex_Id = tripletexObj.id.ToString();
             customerObj.Tripletex_Url = tripletexObj.url;
@@ -544,10 +577,9 @@ namespace Avalia.Urdal.API.Services
             }
 
 
-            if (customerObj.Id == 0)
+            if (isNew)
             {
-                customerObj = await _customerRepository.Add(customerObj);
-
+                customerObj = await _customerRepository.Update(customerObj);
                 await CreateMainAddressAndFacilityAddress(customerObj);
 
                 //sync the addresses
@@ -1923,7 +1955,8 @@ namespace Avalia.Urdal.API.Services
             string _sessionToken = await returnSessionToken();
 
             //check if invoice exist without in sync with Tripletex
-            var invoices = await _invoicesRepository.GetMultiple(x => x.Id != invoice.Id && x.Number != null && x.Number > 0 && x.Number < invoice.Number && string.IsNullOrEmpty(x.Tripletex_Id));
+            var invoices = await _invoicesRepository.GetMultiple(x => x.Id != invoice.Id && x.Number != null 
+                                    && x.Number > 0 && x.Number < invoice.Number && string.IsNullOrEmpty(x.Tripletex_Id));
             if (invoices != null && invoices.Count() > 0)
             {
                 throw new Exception("Action not allowed! Invoices found that are not in sync with Tripletex. They need to be synced first.");
@@ -1945,7 +1978,7 @@ namespace Avalia.Urdal.API.Services
 
                 var tripletexOrderWithLines = _mapper.Map<TripletexOrderWithOrderLines>(tripletexOrder);
 
-                var orderProducts = await _invoiceItemsRepository.GetMultiple(x => x.Invoice_Id == invoice.Id);
+                var orderProducts = await _invoiceItemsRepository.GetMultiple(x => x.Invoice_Id == invoice.Id && (x.Parent_Row == null || x.Parent_Row == 0));
                 var orderLines = new List<TripletexOrderLine>();
                 var allProducts = await _productsRepository.GetAll();
                 //var vatTypes = GetTripletexEntities<TripletexVatType>(tripletexConfiguration.Api_Url + "/ledger/vatType");

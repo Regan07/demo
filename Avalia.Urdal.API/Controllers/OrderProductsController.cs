@@ -753,7 +753,7 @@ namespace Avalia.Urdal.API.Controllers
                     worksheet.Cells[$"C{row}"].Value = productName;
                     worksheet.Cells[$"C{row}"].AutoFitColumns();
                     {
-                        var value = Math.Round(item.UsedQty, 2);
+                        var value = Math.Round(item.UsedQty, 2, MidpointRounding.AwayFromZero);
                         if(value != 0)
                         {
                             worksheet.Cells[$"D{row}"].Value = value;
@@ -763,7 +763,7 @@ namespace Avalia.Urdal.API.Controllers
                         
                     }
                     {
-                        var value = Math.Round(item.Cost ?? 0, 2);
+                        var value = Math.Round(item.Cost ?? 0, 2, MidpointRounding.AwayFromZero);
                         if(value != 0)
                         {
                             worksheet.Cells[$"E{row}"].Value = value;
@@ -772,7 +772,7 @@ namespace Avalia.Urdal.API.Controllers
                         }
                     }
                     {
-                        var value = Math.Round(item.Sale_Price ?? 0, 2);
+                        var value = Math.Round(item.Sale_Price ?? 0, 2, MidpointRounding.AwayFromZero);
                         if(value != 0)
                         {
                             worksheet.Cells[$"F{row}"].Value = value;
@@ -782,7 +782,7 @@ namespace Avalia.Urdal.API.Controllers
                        
                     }
                     {
-                        var value = Math.Round(item.Db ?? 0, 2);
+                        var value = Math.Round(item.Db ?? 0, 2, MidpointRounding.AwayFromZero);
                         if(value != 0)
                         {
                             worksheet.Cells[$"G{row}"].Value = value;
@@ -799,7 +799,7 @@ namespace Avalia.Urdal.API.Controllers
                 }
                 row++;
                 {
-                    var value = Math.Round(records.Sum(x => x.UsedQty), 2);
+                    var value = Math.Round(records.Sum(x => x.UsedQty), 2, MidpointRounding.AwayFromZero);
                     if(value != 0)
                     {
                         worksheet.Cells[$"D{row}"].Value = value;
@@ -810,7 +810,7 @@ namespace Avalia.Urdal.API.Controllers
                     
                 }
                 {
-                    var value = Math.Round(records.Sum(x => x.Cost ?? 0), 2);
+                    var value = Math.Round(records.Sum(x => x.Cost ?? 0), 2, MidpointRounding.AwayFromZero);
                     if(value != 0)
                     {
                         worksheet.Cells[$"E{row}"].Value = value;
@@ -821,7 +821,7 @@ namespace Avalia.Urdal.API.Controllers
                     
                 }
                 {
-                    var value = Math.Round(records.Sum(x => x.Sale_Price ?? 0), 2);
+                    var value = Math.Round(records.Sum(x => x.Sale_Price ?? 0), 2, MidpointRounding.AwayFromZero);
                     if(value != 0)
                     {
                         worksheet.Cells[$"F{row}"].Value = value;
@@ -832,7 +832,7 @@ namespace Avalia.Urdal.API.Controllers
                     
                 }
                 {
-                    var value = Math.Round(records.Sum(x => x.Db ?? 0), 2);
+                    var value = Math.Round(records.Sum(x => x.Db ?? 0), 2, MidpointRounding.AwayFromZero);
                     if(value != 0)
                     {
                         worksheet.Cells[$"G{row}"].Value = value;
@@ -885,7 +885,7 @@ namespace Avalia.Urdal.API.Controllers
                             worksheet.Cells[$"D{row}"].AutoFitColumns();
 
                             {
-                                var value = Math.Round(item.UsedQty, 2);
+                                var value = Math.Round(item.UsedQty, 2, MidpointRounding.AwayFromZero);
                                 if (value != 0)
                                 {
                                     worksheet.Cells[$"E{row}"].Value = value;
@@ -895,7 +895,7 @@ namespace Avalia.Urdal.API.Controllers
 
                             }
                             {
-                                var value = Math.Round(item.Cost ?? 0, 2);
+                                var value = Math.Round(item.Cost ?? 0, 2, MidpointRounding.AwayFromZero);
                                 if (value != 0)
                                 {
                                     worksheet.Cells[$"F{row}"].Value = value;
@@ -904,7 +904,7 @@ namespace Avalia.Urdal.API.Controllers
                                 }
                             }
                             {
-                                var value = Math.Round(item.Sale_Price ?? 0, 2);
+                                var value = Math.Round(item.Sale_Price ?? 0, 2, MidpointRounding.AwayFromZero);
                                 if (value != 0)
                                 {
                                     worksheet.Cells[$"G{row}"].Value = value;
@@ -914,7 +914,7 @@ namespace Avalia.Urdal.API.Controllers
 
                             }
                             {
-                                var value = Math.Round(item.Db ?? 0, 2);
+                                var value = Math.Round(item.Db ?? 0, 2, MidpointRounding.AwayFromZero);
                                 if (value != 0)
                                 {
                                     worksheet.Cells[$"H{row}"].Value = value;
@@ -929,7 +929,7 @@ namespace Avalia.Urdal.API.Controllers
                         worksheet.Cells[$"D{row}"].Value = "Total:";
 
                         {
-                            var value = Math.Round(record.Products.Sum(x => x.UsedQty), 2);
+                            var value = Math.Round(record.Products.Sum(x => x.UsedQty), 2, MidpointRounding.AwayFromZero);
                             if (value != 0)
                             {
                                 worksheet.Cells[$"E{row}"].Value = value;
@@ -939,7 +939,7 @@ namespace Avalia.Urdal.API.Controllers
 
                         }
                         {
-                            var value = Math.Round(record.Products.Sum(x => x.Cost ?? 0), 2);
+                            var value = Math.Round(record.Products.Sum(x => x.Cost ?? 0), 2, MidpointRounding.AwayFromZero);
                             if (value != 0)
                             {
                                 worksheet.Cells[$"F{row}"].Value = value;
@@ -948,7 +948,7 @@ namespace Avalia.Urdal.API.Controllers
                             }
                         }
                         {
-                            var value = Math.Round(record.Products.Sum(x => x.Sale_Price ?? 0), 2);
+                            var value = Math.Round(record.Products.Sum(x => x.Sale_Price ?? 0), 2, MidpointRounding.AwayFromZero);
                             if (value != 0)
                             {
                                 worksheet.Cells[$"G{row}"].Value = value;
@@ -958,7 +958,7 @@ namespace Avalia.Urdal.API.Controllers
 
                         }
                         {
-                            var value = Math.Round(record.Products.Sum(x => x.Db ?? 0), 2);
+                            var value = Math.Round(record.Products.Sum(x => x.Db ?? 0), 2, MidpointRounding.AwayFromZero);
                             if (value != 0)
                             {
                                 worksheet.Cells[$"H{row}"].Value = value;

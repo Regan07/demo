@@ -436,6 +436,15 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IDBRepository<SmsSentTrack>, DBRepository<SmsSentTrack>>();
             services.AddScoped<IPDOData<SmsSentTrack>, PDOData<SmsSentTrack>>();
 
+            services.AddScoped<IDBRepository<DefaultTermAndContent>, DBRepository<DefaultTermAndContent>>();
+            services.AddScoped<IPDOData<DefaultTermAndContent>, PDOData<DefaultTermAndContent>>();
+
+            services.AddScoped<IDBRepository<OrderHistory>, DBRepository<OrderHistory>>();
+            services.AddScoped<IPDOData<OrderHistory>, PDOData<OrderHistory>>();
+
+            services.AddScoped<IDBRepository<OfferHistory>, DBRepository<OfferHistory>>();
+            services.AddScoped<IPDOData<OfferHistory>, PDOData<OfferHistory>>();
+
             #region warehouse_related
 
             services.AddScoped<IDBRepository<Stock>, DBRepository<Stock>>();

@@ -356,7 +356,7 @@ namespace Avalia.Urdal.API.Services
                     row++;
                     worksheet.Cells[$"{columns[totalColumnStartIndex]}{row}"].Value = "Total";
                     var sum = orderItems.Sum(x => x.TotalPrice);
-                    var sumVal = Math.Round(sum, 2);
+                    var sumVal = Math.Round(sum, 2, MidpointRounding.AwayFromZero);
                     if (sumVal != 0)
                     {
                         worksheet.Cells[$"{columns[totalColumnStartIndex + 1]}{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(sumVal, true);
@@ -676,7 +676,7 @@ namespace Avalia.Urdal.API.Services
                                             productCurrencyName = currency.Name;
                                         }
                                         totalQty = (item.Qty * item.UnitQty) ?? 0;
-                                        totalPrice = (float)Math.Round(totalQty * discountedPrice, 2);
+                                        totalPrice = (float)Math.Round(totalQty * discountedPrice, 2, MidpointRounding.AwayFromZero);
                                         grandTotal = grandTotal + totalPrice;
                                     }
 
@@ -972,7 +972,7 @@ namespace Avalia.Urdal.API.Services
                     }
                 }
 
-                orderItemsModel.TotalPrice = (float)Math.Round(totalOrdered * discountedPrice, 2);
+                orderItemsModel.TotalPrice = (float)Math.Round(totalOrdered * discountedPrice, 2, MidpointRounding.AwayFromZero);
 
                 var productObj = allStocks.FirstOrDefault(x => x.ProductId == item.ProductId && x.WarehouseId == orderObj.WarehouseId);
                 if (productObj != null)
@@ -1123,7 +1123,7 @@ namespace Avalia.Urdal.API.Services
                         discountedPrice = discounted;
                     }
                 }
-                orderItemsModel.TotalPrice = (float)Math.Round(totalOrdered * discountedPrice, 2);
+                orderItemsModel.TotalPrice = (float)Math.Round(totalOrdered * discountedPrice, 2, MidpointRounding.AwayFromZero);
 
                 if (productSupplier != null && productSupplier.CurrencyId > 0)
                 {

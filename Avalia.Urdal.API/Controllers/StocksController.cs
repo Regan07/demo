@@ -32,6 +32,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<WarehouseLocation> _warehouseLocationManipulations;
         private readonly IDBRepository<OrderOverview> _orderMaterialsManipulations;
         private readonly IDBRepository<WarehouseOrder> _warehouseOrdersRepository;
+        private readonly IDBRepository<WarehouseReceivedOrder> _warehouseReceiveRepository;
         private readonly IDBRepository<WarehouseOrderItem> _warehouseOrderItemsRepository;
         private readonly IDBRepository<Order> _ordersRepository;
         private readonly IStockServices _stockServices;
@@ -43,6 +44,7 @@ namespace Avalia.Urdal.API.Controllers
              IDBRepository<WarehouseOrder> warehouseOrdersRepository,
             IDBRepository<WarehouseOrderItem> warehouseOrderItemsRepository,
             IDBRepository<Order> ordersRepository,
+            IDBRepository<WarehouseReceivedOrder> warehouseReceiveRepository,
             IStockServices stockServices,
             ILoggerManager logger)
         {
@@ -52,6 +54,7 @@ namespace Avalia.Urdal.API.Controllers
             _warehouseOrdersRepository = warehouseOrdersRepository;
             _warehouseOrderItemsRepository = warehouseOrderItemsRepository;
             _ordersRepository = ordersRepository;
+            _warehouseReceiveRepository = warehouseReceiveRepository;
             _stockServices = stockServices;
             _logger = logger;
         }
@@ -340,6 +343,38 @@ namespace Avalia.Urdal.API.Controllers
 
             return productInStockModel;
         }
+
+        [HttpGet]
+        [Route("get_product_by_warehouse_and_location")]
+        public async Task<ActionResult<List<ProductInStockModel>>> GetByWarehouse(int product_id, int warehouse_id, int locationid)
+        {
+            List<ProductInStockModel> productInStockModel = new List<ProductInStockModel>();
+            var stockObj = await _warehouseReceiveRepository.GetMultiple(x => x.WarehouseId == warehouse_id && x.ProductId == product_id && x.LocationId == locationid);
+            var locations = stockObj.GroupBy(x => x.LocationId);
+            var getAllLocations = _warehouseLocationManipulations.GetAll().Result.OrderBy(x => x.Name).ToList();
+            if (locations != null)
+            {
+                foreach (var locationItem in locations)
+                {
+                    var batchNumbers = locationItem.GroupBy(x => x.BatchNumber);
+                    foreach (var batchItem in batchNumbers)
+                    {
+                        ProductInStockModel productInStock = new ProductInStockModel();
+                        productInStock.Id = product_id;
+                        productInStock.Warehouse_Id = warehouse_id;
+                        productInStock.LocationId = locationItem.Key;
+                        var getLocation = getAllLocations.Find(x => x.Id == locationItem.Key);
+                        if (getLocation != null) productInStock.Location_Name = getLocation.Name;
+                        else productInStock.Location_Name = "";
+                        productInStock.BatchNumber = batchItem.Key;
+                        productInStock.On_Stock = batchItem.Sum(x => (x.ReceivedQty + x.AdjustedQty));
+                        productInStockModel.Add(productInStock);
+                    }
+                }
+            }
+            return productInStockModel;
+        }
+
 
         [HttpGet]
         [Route("get_product_stock_count")]

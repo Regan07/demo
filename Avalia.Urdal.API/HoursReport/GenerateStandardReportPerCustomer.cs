@@ -55,14 +55,14 @@ namespace Avalia.Urdal.API.TimeSheetReportServices
                         worksheet.Cells[$"A{row}"].AutoFitColumns();
                         worksheet.Cells[$"B{row}"].Value = $"{order.WorkTypeName}";// {order.OrderName}
                         worksheet.Cells[$"B{row}"].AutoFitColumns();
-                        var sumVal = Math.Round(order.Hours.Sum(x => x.Amount) ?? 0, 2);
+                        var sumVal = Math.Round(order.Hours.Sum(x => x.Amount) ?? 0, 2, MidpointRounding.AwayFromZero);
                         if (sumVal != 0)
                         {
                             worksheet.Cells[$"C{row}"].Value = sumVal;
                             worksheet.Cells[$"C{row}"].AutoFitColumns();
                             worksheet.Cells[$"C{row}"].Style.Numberformat.Format = "# ###.00";
                         }
-                        var invoiceVal = Math.Round(order.Hours.Sum(x => x.To_Invoice) ?? 0, 2);
+                        var invoiceVal = Math.Round(order.Hours.Sum(x => x.To_Invoice) ?? 0, 2, MidpointRounding.AwayFromZero);
                         if (invoiceVal != 0)
                         {
                             worksheet.Cells[$"D{row}"].Value = invoiceVal;
@@ -183,7 +183,7 @@ namespace Avalia.Urdal.API.TimeSheetReportServices
                                             break;
                                         case "amount":
                                             {
-                                                var amount = Math.Round(hour.Amount ?? 0, 2);
+                                                var amount = Math.Round(hour.Amount ?? 0, 2, MidpointRounding.AwayFromZero);
                                                 if (amount != 0)
                                                 {
                                                     value = amount;
@@ -193,7 +193,7 @@ namespace Avalia.Urdal.API.TimeSheetReportServices
                                             break;
                                         case "to_invoice":
                                             {
-                                                var to_invoice = Math.Round(hour.To_Invoice ?? 0, 2);
+                                                var to_invoice = Math.Round(hour.To_Invoice ?? 0, 2, MidpointRounding.AwayFromZero);
                                                 if (to_invoice != 0)
                                                 {
                                                     value = to_invoice;
@@ -250,7 +250,7 @@ namespace Avalia.Urdal.API.TimeSheetReportServices
                                 {
                                     case "amount":
                                         {
-                                            var totalAmount = Math.Round(order.Hours.Sum(x => x.Amount) ?? 0, 2);
+                                            var totalAmount = Math.Round(order.Hours.Sum(x => x.Amount) ?? 0, 2, MidpointRounding.AwayFromZero);
                                             if (totalAmount != 0)
                                             {
                                                 value = totalAmount;
@@ -260,7 +260,7 @@ namespace Avalia.Urdal.API.TimeSheetReportServices
                                         break;
                                     case "to_invoice":
                                         {
-                                            var totalToInvoice = Math.Round(order.Hours.Sum(x => x.To_Invoice) ?? 0, 2);
+                                            var totalToInvoice = Math.Round(order.Hours.Sum(x => x.To_Invoice) ?? 0, 2, MidpointRounding.AwayFromZero);
                                             if (totalToInvoice != 0)
                                             {
                                                 value = totalToInvoice;
@@ -303,7 +303,7 @@ namespace Avalia.Urdal.API.TimeSheetReportServices
                             {
                                 case "amount":
                                     {
-                                        orderSum = Math.Round(orderSum, 2);
+                                        orderSum = Math.Round(orderSum, 2, MidpointRounding.AwayFromZero);
                                         if (orderSum != 0)
                                         {
                                             value = orderSum;
@@ -313,7 +313,7 @@ namespace Avalia.Urdal.API.TimeSheetReportServices
                                     break;
                                 case "to_invoice":
                                     {
-                                        invoiceSum = Math.Round(invoiceSum, 2);
+                                        invoiceSum = Math.Round(invoiceSum, 2, MidpointRounding.AwayFromZero);
                                         if (invoiceSum != 0)
                                         {
                                             value = invoiceSum;

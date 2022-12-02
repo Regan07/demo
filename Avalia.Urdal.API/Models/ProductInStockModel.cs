@@ -15,6 +15,7 @@ namespace Avalia.Urdal.API.Models
         public float? On_Stock { get; set; }
         public string Location_Name { get; set; }
         public bool? IsDefault { get; set; }
+        public string BatchNumber { get; set; }
     }
 
     public class ProductWithLocations

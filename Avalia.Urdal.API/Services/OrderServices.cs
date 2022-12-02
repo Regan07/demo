@@ -509,7 +509,7 @@ namespace Avalia.Urdal.API.Services
                     worksheet.Cells[$"E{row}"].Value = CommonHelper.GetOrderStatus(item.Status ?? 0);
                     worksheet.Cells[$"E{row}"].AutoFitColumns();
                     {
-                        var value = Math.Round(item.TotalHours, 2);
+                        var value = Math.Round(item.TotalHours, 2, MidpointRounding.AwayFromZero);
                         if (value != 0)
                         {
                             worksheet.Cells[$"F{row}"].Value = value;
@@ -519,7 +519,7 @@ namespace Avalia.Urdal.API.Services
 
                     }
                     {
-                        var value = Math.Round(item.HoursCost, 2);
+                        var value = Math.Round(item.HoursCost, 2, MidpointRounding.AwayFromZero);
                         if (value != 0)
                         {
                             worksheet.Cells[$"G{row}"].Value = value;
@@ -528,7 +528,7 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
                     {
-                        var value = Math.Round(item.MaterialCost, 2);
+                        var value = Math.Round(item.MaterialCost, 2, MidpointRounding.AwayFromZero);
                         if (value != 0)
                         {
                             worksheet.Cells[$"H{row}"].Value = value;
@@ -537,7 +537,7 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
                     {
-                        var value = Math.Round(item.Invoiced_Excl_Vat, 2);
+                        var value = Math.Round(item.Invoiced_Excl_Vat, 2, MidpointRounding.AwayFromZero);
                         if (value != 0)
                         {
                             worksheet.Cells[$"I{row}"].Value = value;
@@ -547,7 +547,7 @@ namespace Avalia.Urdal.API.Services
 
                     }
                     {
-                        var value = Math.Round(item.Invoiced_Incl_Vat, 2);
+                        var value = Math.Round(item.Invoiced_Incl_Vat, 2, MidpointRounding.AwayFromZero);
                         if (value != 0)
                         {
                             worksheet.Cells[$"J{row}"].Value = value;
@@ -556,7 +556,7 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
                     {
-                        var value = Math.Round(item.Total_Uninvoiced_Cost, 2);
+                        var value = Math.Round(item.Total_Uninvoiced_Cost, 2, MidpointRounding.AwayFromZero);
                         if (value != 0)
                         {
                             worksheet.Cells[$"K{row}"].Value = value;
@@ -565,7 +565,7 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
                     {
-                        var value = Math.Round(item.Total_Cost, 2);
+                        var value = Math.Round(item.Total_Cost, 2, MidpointRounding.AwayFromZero);
                         if (value != 0)
                         {
                             worksheet.Cells[$"L{row}"].Value = value;
@@ -575,7 +575,7 @@ namespace Avalia.Urdal.API.Services
 
                     }
                     {
-                        var value = Math.Round(item.TotalCostOnlySupplierInvoiceAndHours, 2);
+                        var value = Math.Round(item.TotalCostOnlySupplierInvoiceAndHours, 2, MidpointRounding.AwayFromZero);
                         if (value != 0)
                         {
                             worksheet.Cells[$"M{row}"].Value = value;
@@ -585,7 +585,7 @@ namespace Avalia.Urdal.API.Services
 
                     }
                     {
-                        var value = Math.Round(item.Total_Db, 2);
+                        var value = Math.Round(item.Total_Db, 2, MidpointRounding.AwayFromZero);
                         if (value != 0)
                         {
                             worksheet.Cells[$"N{row}"].Value = value;
@@ -621,7 +621,7 @@ namespace Avalia.Urdal.API.Services
                         worksheet.Cells[$"A{row}"].AutoFitColumns();
                         var qtyValue = worksheet.Cells[$"C{row}:D{row}"];
                         qtyValue.Merge = true;
-                        worksheet.Cells[$"C{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(Math.Round(product.Qty, 2));
+                        worksheet.Cells[$"C{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(Math.Round(product.Qty, 2, MidpointRounding.AwayFromZero));
                         worksheet.Cells[$"C{row}"].AutoFitColumns();
                         var dateValue = worksheet.Cells[$"E{row}:F{row}"];
                         dateValue.Merge = true;
@@ -663,7 +663,7 @@ namespace Avalia.Urdal.API.Services
                     worksheet.Cells[$"C{row}"].Value = item.ProjectLeadName;
                     worksheet.Cells[$"C{row}"].AutoFitColumns();
                     {
-                        var value = Math.Round(item.Invoiced_Excl_Vat, 2);
+                        var value = Math.Round(item.Invoiced_Excl_Vat, 2, MidpointRounding.AwayFromZero);
                         if (value != 0)
                         {
                             worksheet.Cells[$"D{row}"].Value = value;
@@ -672,7 +672,7 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
                     {
-                        var value = Math.Round(item.TotalCostOnlySupplierInvoiceAndHours, 2);
+                        var value = Math.Round(item.TotalCostOnlySupplierInvoiceAndHours, 2, MidpointRounding.AwayFromZero);
                         if (value != 0)
                         {
                             worksheet.Cells[$"E{row}"].Value = value;
@@ -682,7 +682,7 @@ namespace Avalia.Urdal.API.Services
                     }
                     {
                         var actualSale = item.Invoiced_Excl_Vat - item.TotalCostOnlySupplierInvoiceAndHours;
-                        var value = Math.Round(actualSale, 2);
+                        var value = Math.Round(actualSale, 2, MidpointRounding.AwayFromZero);
                         if (value != 0)
                         {
                             worksheet.Cells[$"F{row}"].Value = value;
@@ -715,7 +715,7 @@ namespace Avalia.Urdal.API.Services
                         worksheet.Cells[$"A{row}"].AutoFitColumns();
                         var qtyValue = worksheet.Cells[$"C{row}:D{row}"];
                         qtyValue.Merge = true;
-                        worksheet.Cells[$"C{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(Math.Round(product.Qty, 2));
+                        worksheet.Cells[$"C{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(Math.Round(product.Qty, 2, MidpointRounding.AwayFromZero));
                         worksheet.Cells[$"C{row}"].AutoFitColumns();
                         var dateValue = worksheet.Cells[$"E{row}:F{row}"];
                         dateValue.Merge = true;

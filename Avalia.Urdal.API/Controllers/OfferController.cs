@@ -41,6 +41,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<User> _usersRepository;
         private readonly IConfiguration _configuration;
         private readonly IWebHostEnvironment _hostingEnvironment;
+        private readonly IDBRepository<OfferHistory> _offerHistoriesRepository;
         private int userId = 0;
         public OfferController(IDBRepository<Offer> offerRepository,
             IAuthServices authServices, IErrorTrackerService errorTrackerService,
@@ -48,7 +49,8 @@ namespace Avalia.Urdal.API.Controllers
               IOfferOrderOverviewService offerOrderOverviewService,
             IDBRepository<User> usersRepository,
             IConfiguration configuration,
-            IWebHostEnvironment hostingEnvironment
+            IWebHostEnvironment hostingEnvironment,
+            IDBRepository<OfferHistory> offerHistoriesRepository
             )
         {
             _configuration = configuration;
@@ -59,6 +61,7 @@ namespace Avalia.Urdal.API.Controllers
             _sharePointFolderServices = sharePointFolderServices;
             _offerOrderOverviewService = offerOrderOverviewService;
             _hostingEnvironment = hostingEnvironment;
+            _offerHistoriesRepository = offerHistoriesRepository;
 
             userId = _authServices.GetUserId();
         }
@@ -251,6 +254,10 @@ namespace Avalia.Urdal.API.Controllers
                 obj = await _sharePointFolderServices.SyncOfferFolder(obj);
 
                 var newObj = await _offerRepository.Add(obj);
+
+                //add history
+                await addHistory(newObj, "Created");
+
                 return newObj;
             }
             catch (Exception ex)
@@ -293,7 +300,10 @@ namespace Avalia.Urdal.API.Controllers
                     
                     var newObj = await _sharePointFolderServices.SyncOfferFolder(obj);
                     newObj = await _offerRepository.Update(newObj);
-                    
+
+                    //add history
+                    await addHistory(newObj);
+
                     return newObj;
                 }
                 else
@@ -315,7 +325,12 @@ namespace Avalia.Urdal.API.Controllers
            int order_id, bool copyFoldersAndDocuments, bool copyProducts, bool copy_images)
         {
             var nextOfferNumber = await getNumber();
-            return await offerServices.CreateOfferFromOrder(order_id, nextOfferNumber, copyFoldersAndDocuments, copyProducts, copy_images);
+            var newObj = await offerServices.CreateOfferFromOrder(order_id, nextOfferNumber, copyFoldersAndDocuments, copyProducts, copy_images);
+
+            //add history
+            await addHistory(newObj, "Created from order");
+
+            return newObj;
         }
 
         [HttpPost]
@@ -324,7 +339,11 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IOfferServices offerServices,
             [FromBody] List<int> offerIds)
         {
-            await offerServices.CopyOffers(offerIds, await getNumber());
+            var newOffers = await offerServices.CopyOffers(offerIds, await getNumber());
+            foreach (var item in newOffers)
+            {
+                await addHistory(item, "Created");
+            }
             return true;
         }
 
@@ -502,6 +521,9 @@ namespace Avalia.Urdal.API.Controllers
                     obj.IsUserActionSubmitted = null;
                     await _offerRepository.Update(obj);
                 }
+
+                //add history
+                await addHistory(obj, "Sent");
                 
                 return true;
             }
@@ -668,6 +690,24 @@ namespace Avalia.Urdal.API.Controllers
             });
 
             return filePath;
+        }
+
+        private async Task addHistory(Offer obj, string comments = null)
+        {
+            OfferHistory offerHistory = new OfferHistory();
+            offerHistory.OfferId = obj.Id;
+            offerHistory.Status = obj.Status;
+            offerHistory.UpdatedOn = DateTime.Now;
+            offerHistory.UpdatedBy = _authServices.GetUserId();
+            if(!string.IsNullOrEmpty(comments))
+            {
+                offerHistory.Comments = comments;
+            }
+            else
+            {
+                offerHistory.Comments = "Updated";
+            }
+            await _offerHistoriesRepository.Add(offerHistory);
         }
     }
 }

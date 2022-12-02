@@ -17,7 +17,7 @@ namespace Avalia.Urdal.API.Helpers
     {
         public static decimal Truncate(decimal d, byte decimals)
         {
-            decimal r = Math.Round(d, decimals);
+            decimal r = Math.Round(d, decimals, MidpointRounding.AwayFromZero);
             if (d > 0 && r > d)
             {
                 return r - new decimal(1, 0, 0, false, decimals);

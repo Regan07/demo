@@ -61,10 +61,10 @@ namespace Avalia.Urdal.API.ReportServices
                                 worksheet.Cells[$"B{row}"].Value = item.Description;
                                 worksheet.Column(2).Width = 30;
                                 // cost price
-                                worksheet.Cells[$"C{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(Math.Round((item.CostPrice ?? 0), 2));
+                                worksheet.Cells[$"C{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(Math.Round((item.CostPrice ?? 0), 2, MidpointRounding.AwayFromZero));
                                 worksheet.Column(3).Width = 15;
                                 // sale price
-                                worksheet.Cells[$"D{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(Math.Round((item.SalePrice ?? 0), 2));
+                                worksheet.Cells[$"D{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(Math.Round((item.SalePrice ?? 0), 2, MidpointRounding.AwayFromZero));
                                 worksheet.Column(4).Width = 15;
                                 //warehouse
                                 worksheet.Cells[$"E{row}"].Value = record.WarehouseName;
@@ -76,14 +76,14 @@ namespace Avalia.Urdal.API.ReportServices
                                 worksheet.Cells[$"G{row}"].Value = recordWithbatch.BatchNumber;
                                 worksheet.Column(7).Width = 15;
                                 //on stock
-                                worksheet.Cells[$"H{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(Math.Round(recordWithbatch.OnStock ?? 0, 2));
+                                worksheet.Cells[$"H{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(Math.Round(recordWithbatch.OnStock ?? 0, 2, MidpointRounding.AwayFromZero));
                                 worksheet.Column(8).Width = 15;
                                 //on order
-                                worksheet.Cells[$"I{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(Math.Round(recordWithbatch.OnCustomerOrder ?? 0, 2));
+                                worksheet.Cells[$"I{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(Math.Round(recordWithbatch.OnCustomerOrder ?? 0, 2, MidpointRounding.AwayFromZero));
                                 worksheet.Column(9).Width = 15;
 
-                                double onStock = Math.Round(recordWithbatch.OnStock ?? 0, 2);
-                                double onOrder = Math.Round(recordWithbatch.OnCustomerOrder ?? 0, 2);
+                                double onStock = Math.Round(recordWithbatch.OnStock ?? 0, 2, MidpointRounding.AwayFromZero);
+                                double onOrder = Math.Round(recordWithbatch.OnCustomerOrder ?? 0, 2, MidpointRounding.AwayFromZero);
                                 double available = onStock - onOrder;
                                 //available
                                 worksheet.Cells[$"J{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(available);
@@ -99,10 +99,10 @@ namespace Avalia.Urdal.API.ReportServices
                             worksheet.Cells[$"B{row}"].Value = item.Description;
                             worksheet.Column(2).Width = 30;
                             // cost price
-                            worksheet.Cells[$"C{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(Math.Round((item.CostPrice ?? 0), 2));
+                            worksheet.Cells[$"C{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(Math.Round((item.CostPrice ?? 0), 2, MidpointRounding.AwayFromZero));
                             worksheet.Column(3).Width = 15;
                             // sale price
-                            worksheet.Cells[$"D{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(Math.Round((item.SalePrice ?? 0), 2));
+                            worksheet.Cells[$"D{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(Math.Round((item.SalePrice ?? 0), 2, MidpointRounding.AwayFromZero));
                             worksheet.Column(4).Width = 15;
                             //warehouse
                             worksheet.Cells[$"E{row}"].Value = record.WarehouseName;
@@ -114,13 +114,13 @@ namespace Avalia.Urdal.API.ReportServices
                             worksheet.Cells[$"G{row}"].Value = string.Empty;
                             worksheet.Column(7).Width = 15;
                             //on stock
-                            worksheet.Cells[$"H{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(Math.Round(record.OnStock, 2));
+                            worksheet.Cells[$"H{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(Math.Round(record.OnStock, 2, MidpointRounding.AwayFromZero));
                             worksheet.Column(8).Width = 15;
                             //on order
-                            worksheet.Cells[$"I{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(Math.Round(record.OnCustomerOrder, 2));
+                            worksheet.Cells[$"I{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(Math.Round(record.OnCustomerOrder, 2, MidpointRounding.AwayFromZero));
                             worksheet.Column(9).Width = 15;
-                            double onStock = Math.Round(record.OnStock, 2);
-                            double onOrder = Math.Round(record.OnCustomerOrder, 2);
+                            double onStock = Math.Round(record.OnStock, 2, MidpointRounding.AwayFromZero);
+                            double onOrder = Math.Round(record.OnCustomerOrder, 2, MidpointRounding.AwayFromZero);
                             double available = onStock - onOrder;
                             //available
                             worksheet.Cells[$"J{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(available);

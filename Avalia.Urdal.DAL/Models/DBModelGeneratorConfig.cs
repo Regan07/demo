@@ -532,6 +532,22 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the DefaultTermAndContent table.
+    /// </summary>
+    [Table("DefaultTermAndContent", Schema = "dbo")]
+    public partial class DefaultTermAndContent
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int LocationId { get; set; }
+        public virtual string Content { get; set; }
+        public virtual DateTime? ModifiedOn { get; set; }
+        public virtual string Title { get; set; }
+        public virtual int? ModuleId { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the UserImage table.
     /// </summary>
     [Table("UserImage", Schema = "dbo")]
@@ -542,6 +558,22 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Id { get; set; }
         public virtual int UserId { get; set; }
         public virtual string FilePath { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the OrderHistory table.
+    /// </summary>
+    [Table("OrderHistory", Schema = "dbo")]
+    public partial class OrderHistory
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int OrderId { get; set; }
+        public virtual int? Status { get; set; }
+        public virtual string Comments { get; set; }
+        public virtual int? UpdatedBy { get; set; }
+        public virtual DateTime? UpdatedOn { get; set; }
     }
 
     /// <summary>
@@ -557,6 +589,22 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsActive { get; set; }
         public virtual int? Position { get; set; }
         public virtual bool? IsDefault { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the OfferHistory table.
+    /// </summary>
+    [Table("OfferHistory", Schema = "dbo")]
+    public partial class OfferHistory
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int OfferId { get; set; }
+        public virtual int? Status { get; set; }
+        public virtual string Comments { get; set; }
+        public virtual int? UpdatedBy { get; set; }
+        public virtual DateTime? UpdatedOn { get; set; }
     }
 
     /// <summary>
