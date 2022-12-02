@@ -39,6 +39,8 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Project> _projectsRepository;
         private readonly IDBRepository<User> _usersRepository;
 
+        private readonly IDBProcedureRepository _dBProcedureRepository;
+
         private readonly IDBRepository<InvoiceItem> _invoiceItemsRepository;
 
         private readonly ILoggerManager _logger;
@@ -63,6 +65,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Project> projectsRepository,
             IDBRepository<User> usersRepository,
             IDBRepository<InvoiceItem> invoiceItemsRepository,
+            IDBProcedureRepository dBProcedureRepository,
             ILoggerManager logger)
         {
             _configuration = configuration;
@@ -80,6 +83,8 @@ namespace Avalia.Urdal.API.Services
             _projectsRepository = projectsRepository;
             _usersRepository = usersRepository;
             _invoiceItemsRepository = invoiceItemsRepository;
+
+            _dBProcedureRepository = dBProcedureRepository;
             _logger = logger;
 
         }
@@ -107,6 +112,7 @@ namespace Avalia.Urdal.API.Services
             _projectsRepository = new DBRepository<Project>(_configuration, dbName);
             _usersRepository = new DBRepository<User>(_configuration, dbName);
             _invoiceItemsRepository = new DBRepository<InvoiceItem>(_configuration, dbName);
+            _dBProcedureRepository = new DBProcedureRepository(_configuration, dbName);
         }
 
         private async Task<TripletexSetting> getTripletexConfiguration()
@@ -508,11 +514,18 @@ namespace Avalia.Urdal.API.Services
 
         public async Task SyncCustomerFromTripletex(TripletexCustomer tripletexObj)
         {
-            var customerObj = await _customerRepository.GetSingle(x => x.Tripletex_Id == tripletexObj.id.ToString());
-            if (customerObj == null)
+            var customerObjId = await _dBProcedureRepository.UpsertCustomerForTripletex(tripletexObj.id.ToString());
+
+            bool isNew = false;
+
+            var dbObj = await _customerRepository.GetById(customerObjId);
+            if(dbObj != null && string.IsNullOrEmpty(dbObj.Name))
             {
-                customerObj = new Customer();
+                isNew = true;
             }
+            
+            var customerObj = new Customer();
+            customerObj.Id = customerObjId;
 
             customerObj.Tripletex_Id = tripletexObj.id.ToString();
             customerObj.Tripletex_Url = tripletexObj.url;
@@ -564,10 +577,9 @@ namespace Avalia.Urdal.API.Services
             }
 
 
-            if (customerObj.Id == 0)
+            if (isNew)
             {
-                customerObj = await _customerRepository.Add(customerObj);
-
+                customerObj = await _customerRepository.Update(customerObj);
                 await CreateMainAddressAndFacilityAddress(customerObj);
 
                 //sync the addresses
