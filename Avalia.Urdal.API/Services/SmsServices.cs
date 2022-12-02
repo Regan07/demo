@@ -33,16 +33,34 @@ namespace Avalia.Urdal.API.Services
         {
             List<SmsViewModel> messages = new List<SmsViewModel>();
             var authToken = getAuthToken();
-            string url = "https://rest.clicksend.com/v3/sms/history?date_from=&date_to=";
-            var messagesResponse = await MakeAPIRequest("GET", url, authToken, null);
-            var messageResult = JsonConvert.DeserializeObject<ClickSendMessageListResponse>(messagesResponse);
-            if (messageResult != null && messageResult.data != null && messageResult.data.data != null)
+            int pageNumber = 1;
+            string url = $"https://rest.clicksend.com/v3/sms/history?page={pageNumber}&date_from=&date_to=&limit=100";
+            var messageResult = await getAllSmsMessages(url, pageNumber, authToken, new List<ClickSendSms>());
+            if (messageResult != null && messageResult.Count > 0)
             {
-                var records = messageResult.data.data.FindAll(x => x.to == phonenumber || x.to.EndsWith(phonenumber));
+                var records = messageResult.FindAll(x => x.to == phonenumber || x.to.EndsWith(phonenumber));
                 foreach (var item in records)
                 {
                     var smsView = mapSmsToView(item);
                     messages.Add(smsView);
+                }
+            }
+            return messages;
+        }
+
+        private async Task<List<ClickSendSms>> getAllSmsMessages(string url, int pageNumber, string authToken, List<ClickSendSms> messages)
+        {
+            var messagesResponse = await MakeAPIRequest("GET", url, authToken, null);
+            var messageResult = JsonConvert.DeserializeObject<ClickSendMessageListResponse>(messagesResponse);
+            if (messageResult != null && messageResult.data != null && messageResult.data.data != null && messageResult.data.data.Count > 0)
+            {
+                var records = messageResult.data.data;
+                messages.AddRange(records);
+                if(!string.IsNullOrEmpty(messageResult.data.next_page_url))
+                {
+                    pageNumber++;
+                    url = $"https://rest.clicksend.com/v3/sms/history?page={pageNumber}&date_from=&date_to=&limit=100";
+                    await getAllSmsMessages(url, pageNumber, authToken, messages);
                 }
             }
             return messages;

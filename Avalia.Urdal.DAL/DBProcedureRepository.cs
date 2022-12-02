@@ -489,6 +489,23 @@ namespace Avalia.Urdal.DAL
         }
 
 
+        public async Task<int> UpsertCustomerForTripletex(string tripletexId)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+
+                string _query = string.Empty;
+                _query = @"BEGIN IF NOT EXISTS (SELECT * FROM Customer WHERE Tripletex_Id = @tripletexid) 
+                                    BEGIN INSERT INTO Customer (Tripletex_Id) OUTPUT Inserted.Id VALUES (@tripletexid) END ELSE SELECT Customer.Id FROM Customer WHERE Tripletex_Id = @tripletexid END";
+                DynamicParameters parameters = new DynamicParameters();
+
+                parameters.Add("@tripletexid", tripletexId);
+                var result = await _con.QueryAsync<int>(_query, parameters, commandType: CommandType.Text);
+                return result.FirstOrDefault();
+            }
+        }
+
         #endregion
         #region Notifications
         public async Task<int> SetNotificationsInQueue()
