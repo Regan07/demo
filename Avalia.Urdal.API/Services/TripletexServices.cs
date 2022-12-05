@@ -515,6 +515,8 @@ namespace Avalia.Urdal.API.Services
         public async Task SyncCustomerFromTripletex(TripletexCustomer tripletexObj)
         {
             var customerObjId = await _dBProcedureRepository.UpsertCustomerForTripletex(tripletexObj.id.ToString());
+            var customerObj = new Customer();
+            customerObj.Id = customerObjId;
 
             bool isNew = false;
 
@@ -523,9 +525,6 @@ namespace Avalia.Urdal.API.Services
             {
                 isNew = true;
             }
-            
-            var customerObj = new Customer();
-            customerObj.Id = customerObjId;
 
             customerObj.Tripletex_Id = tripletexObj.id.ToString();
             customerObj.Tripletex_Url = tripletexObj.url;
