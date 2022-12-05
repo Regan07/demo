@@ -26,6 +26,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<OrderType> _orderTypeRepository;
         private readonly IDBRepository<OrderOverview> _orderOverviewRepository;
         private readonly IDBRepository<CustomerAddress> _customerAddressRepository;
+        private readonly IDBRepository<Contact> _customerContactsRepository;
         private readonly IDBRepository<WarehouseLocation> _warehouseLocationRepository;
         private readonly IDBRepository<Warehouse> _warehousesRepository;
         private readonly IDBRepository<OrderImage> _orderImagesRepository;
@@ -55,6 +56,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Warehouse> warehousesRepository,
             IDBRepository<OrderImage> orderImagesRepository,
             IDBRepository<OfferImage> offerImagesRepository,
+            IDBRepository<Contact> customerContactsRepository,
             IHostingEnvironment hostingEnvironment)
         {
             _mapper = mapper;
@@ -71,6 +73,7 @@ namespace Avalia.Urdal.API.Services
             _customerAddressRepository = customerAddressRepository;
             _warehouseLocationRepository = warehouseLocationRepository;
             _warehousesRepository = warehousesRepository;
+            _customerContactsRepository = customerContactsRepository;
 
             _moduleFolderServices = moduleFolderServices;
             _documentManagementServices = documentManagementServices;
@@ -110,6 +113,16 @@ namespace Avalia.Urdal.API.Services
                         }
 
                     }
+                }
+            }
+            if (offerObj.Contact_Id != null)
+            {
+                order.Contact_Id = offerObj.Contact_Id ?? 0;
+                var customerContact = await _customerContactsRepository.GetSingle(x => x.Id == offerObj.Contact_Id);
+                if (customerContact != null)
+                {
+                    order.CustomerPhone = customerContact.MobilePhone;
+                    order.CustomerEmail = customerContact.Email;
                 }
             }
 
