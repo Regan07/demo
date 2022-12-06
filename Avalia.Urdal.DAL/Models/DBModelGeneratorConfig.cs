@@ -1297,6 +1297,9 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Admin_Message { get; set; }
         public virtual bool? Show_Admin_Message { get; set; }
         public virtual float? Default_Break_Hour { get; set; }
+        public virtual string CaseBusiness { get; set; }
+        public virtual string CaseBusinessDepartment { get; set; }
+        public virtual string CertificationBody { get; set; }
     }
 
     /// <summary>
