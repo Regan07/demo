@@ -111,13 +111,13 @@ namespace Avalia.Urdal.API.Controllers
             if (obj != null)
             {
                 var productGroupIds = model.ProductGroupIds;
-                if (productGroupIds != null && productGroupIds.Count > 0)
+                if (productGroupIds != null && productGroupIds.Count > 0 && !string.IsNullOrEmpty(obj.ProductGroupIds))
                 {
                     var groupIds = JsonConvert.DeserializeObject<List<int>>(obj.ProductGroupIds);
                     var unUsedGroups = productGroupIds.Where(x => groupIds.Contains(x)).ToList();
                     return unUsedGroups.Count > 0;
                 }
-                else if(model.LocationIds != null && model.LocationIds.Count > 0)
+                else if(model.LocationIds != null && model.LocationIds.Count > 0 && !string.IsNullOrEmpty(obj.LocationIds))
                 {
                     var locationIdsValue = model.LocationIds;
                     var locationIds = JsonConvert.DeserializeObject<List<int>>(obj.LocationIds);
