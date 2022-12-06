@@ -148,6 +148,7 @@ namespace Avalia.Urdal.API.Services
                 wrapper.ProductGroupNames = new List<string>();
                 if (sheetObj.ProductGroupIds != null)
                 {
+                    wrapper.ProductGroupIds = sheetObj.ProductGroupIds;
                     List<string> groupNames = new List<string>();
                     var groups = JsonConvert.DeserializeObject<List<int>>(sheetObj.ProductGroupIds);
                     foreach (var group in groups)
