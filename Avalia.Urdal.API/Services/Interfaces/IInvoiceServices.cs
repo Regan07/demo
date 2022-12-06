@@ -11,6 +11,8 @@ namespace Avalia.Urdal.API.Services.Interfaces
     {
         Task<Invoice> CreateInvoiceFromOrderOverview(int order_id, bool include_hours_and_products, List<int> specificOrderLines);
         Task<bool> CanCreateInvoice(int order_id);
+
+        Task<IEnumerable<Invoice>> GetExistingStandardInvoices(int orderId);
         //Invoice CreateInvoiceFromOrder(int id, bool include_hours_and_products);
         Task<Invoice> CreateAkontoInvoice(int order_id);
        // string ExportInvoiceForVisma(List<int> invoiceIds);
