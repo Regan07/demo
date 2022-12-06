@@ -105,17 +105,29 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("having_incomplete_sheet/{id}")]
-        public async Task<ActionResult<bool>> HavingInCompleteSheet(int id, [FromBody] List<int> productGroupIds)
+        public async Task<ActionResult<bool>> HavingInCompleteSheet(int id, CheckHavingInCompleteCCSheetModel model)
         {
             var obj = await _commonManipulations.GetSingle(x => x.WarehouseId == id && x.Status.Equals(Constants.CCSHEET_STATE_ON_GOING));
             if (obj != null)
             {
-                if (productGroupIds != null && productGroupIds.Count > 0)
+                if(model != null)
                 {
-                    var groupIds = JsonConvert.DeserializeObject<List<int>>(obj.ProductGroupIds);
-                    var unUsedGroups = productGroupIds.Where(x => groupIds.Contains(x)).ToList();
-                    return unUsedGroups.Count > 0;
+                    var productGroupIds = model.ProductGroupIds;
+                    if (productGroupIds != null && productGroupIds.Count > 0)
+                    {
+                        var groupIds = JsonConvert.DeserializeObject<List<int>>(obj.ProductGroupIds);
+                        var unUsedGroups = productGroupIds.Where(x => groupIds.Contains(x)).ToList();
+                        return unUsedGroups.Count > 0;
+                    }
+                    var locationIdsValue = model.LocationIds;
+                    if(locationIdsValue != null && locationIdsValue.Count > 0)
+                    {
+                        var locationIds = JsonConvert.DeserializeObject<List<int>>(obj.LocationIds);
+                        var unUsedLocations = locationIdsValue.Where(x => locationIds.Contains(x)).ToList();
+                        return unUsedLocations.Count > 0;
+                    }
                 }
+                
                 else return true;
             }
             else

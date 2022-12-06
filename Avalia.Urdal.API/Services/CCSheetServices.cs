@@ -123,6 +123,7 @@ namespace Avalia.Urdal.API.Services
         {
             CCSheetWrapper wrapper = new CCSheetWrapper();
             var allProductGroups = await _productGroupRepo.GetAll();
+            var allLocations = await _warehouseLocationManipulations.GetAll();
             var sheetObj = await _cCSheetManipulations.GetById(sheetId);
             if (sheetObj != null)
             {
@@ -161,6 +162,21 @@ namespace Avalia.Urdal.API.Services
                     }
                     wrapper.ProductGroupNames = groupNames;
                 }
+                if(!string.IsNullOrEmpty(sheetObj.LocationIds))
+                {
+                    wrapper.LocationIds = sheetObj.LocationIds;
+                    List<string> locationNames = new List<string>();
+                    var locations = JsonConvert.DeserializeObject<List<int>>(sheetObj.LocationIds);
+                    foreach (var location in locations)
+                    {
+                        var locationObj = allLocations.FirstOrDefault(x => x.Id == location);
+                        if (locationObj != null)
+                        {
+                            locationNames.Add(locationObj.Name);
+                        }
+                    }
+                    wrapper.LocationNames = locationNames;
+                }
                 // CCSheet type => partial/full/quick
                 wrapper.Type = Constants.CCSHEET_TYPE_FULL;
                 if (sheetObj.ProductGroupIds != null)
@@ -177,8 +193,6 @@ namespace Avalia.Urdal.API.Services
                 }
 
                 wrapper.Stocks = new List<CCSheetItemModel>();
-
-                var allLocations = await _warehouseLocationManipulations.GetAll();
 
                 var allStocks = await _cCSheetItemManipulations.GetMultiple(x => x.CCSheetId == sheetObj.Id);
                 var allProducts = await _productManipulations.GetAll();
