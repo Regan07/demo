@@ -768,6 +768,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? ModifiedBy { get; set; }
         public virtual string ProductGroupIds { get; set; }
         public virtual bool? IsQuickCount { get; set; }
+        public virtual string LocationIds { get; set; }
     }
 
     /// <summary>

@@ -436,6 +436,16 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
+            //filter by location
+            if (sheet != null && !string.IsNullOrEmpty(sheet.LocationIds))
+            {
+                var locations = JsonConvert.DeserializeObject<List<int>>(sheet.LocationIds);
+                if(locations != null && locations.Count > 0)
+                {
+                    allStocks = allStocks.Where(x => locations.Contains(x.LocationId));
+                }
+            }
+
             var groupedList = allStocks.GroupBy(x => new { x.ProductId, x.LocationId, x.BatchNumber });
             foreach (var item in groupedList)
             {
