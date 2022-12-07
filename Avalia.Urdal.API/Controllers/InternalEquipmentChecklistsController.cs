@@ -316,6 +316,7 @@ namespace Avalia.Urdal.API.Controllers
                     if (checklistObj.Status != null) obj.Status = checklistObj.Status;
                     if (!string.IsNullOrEmpty(checklistObj.Name)) obj.Name = checklistObj.Name;
                     obj.HasOpenDeviation = checklistObj.HasOpenDeviation;
+                    obj.ChecklistProgressPercentage= checklistObj.ChecklistProgressPercentage;
                 }
                 obj.Updated_On = DateTime.Now;
                 var userId = authServices.GetUserId();

@@ -105,6 +105,7 @@ namespace Avalia.Urdal.API.Controllers
                 checklist.IncludeFillAndDrain = item.IncludeFillAndDrain;
                 checklist.NameEdited = item.NameEdited;
                 checklist.HasOpenDeviation = item.HasOpenDeviation;
+                checklist.ChecklistProgressPercentage = item.ChecklistProgressPercentage;
                 checklist.Updated_On = item.Updated_On;
                 checklist.Updated_By = item.Updated_By ?? 0;
                 var userobj = users.FirstOrDefault(x => x.Id == item.Updated_By);
@@ -148,6 +149,7 @@ namespace Avalia.Urdal.API.Controllers
                 checklist.Equipment_Id = item.Equipment_Id;
                 checklist.IncludeFillAndDrain = item.IncludeFillAndDrain;
                 checklist.HasOpenDeviation = item.HasOpenDeviation;
+                checklist.ChecklistProgressPercentage = item.ChecklistProgressPercentage;
 
                 var equipmentObj = equipments.FirstOrDefault(x => x.Id == item.Equipment_Id);
                 if (equipmentObj != null)
@@ -293,6 +295,7 @@ namespace Avalia.Urdal.API.Controllers
                 checklist.IncludeFillAndDrain = item.IncludeFillAndDrain;
                 checklist.NameEdited = item.NameEdited;
                 checklist.HasOpenDeviation = item.HasOpenDeviation;
+                checklist.ChecklistProgressPercentage = item.ChecklistProgressPercentage;
                 checklist.Updated_On = item.Updated_On;
                 checklist.Updated_By = item.Updated_By ?? 0;
                 var userobj = users.FirstOrDefault(x => x.Id == item.Updated_By);
@@ -347,6 +350,8 @@ namespace Avalia.Urdal.API.Controllers
                         checklist.Equipment_Barcode = equipment.Barcode;
                         checklist.Equipment_SharePoint_Id = equipment.SharePoint_Id;
                         checklist.IncludeFillAndDrain = item.IncludeFillAndDrain;
+                        // checklist.HasOpenDeviation = item.HasOpenDeviation; enable it if getting any issue
+                        checklist.ChecklistProgressPercentage = item.ChecklistProgressPercentage;
                         var modelObj = models.FirstOrDefault(x => x.Id == equipment.Model_Id);
                         if (modelObj != null)
                         {
@@ -496,6 +501,7 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     if (checklistObj.Status != null) obj.Status = checklistObj.Status;
                     obj.HasOpenDeviation = checklistObj.HasOpenDeviation;
+                    obj.ChecklistProgressPercentage = checklistObj.ChecklistProgressPercentage;
                 }
                 obj.Updated_On = DateTime.Now;
                 var userId = authServices.GetUserId();

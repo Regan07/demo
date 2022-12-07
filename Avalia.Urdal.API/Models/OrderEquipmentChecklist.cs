@@ -20,6 +20,7 @@ namespace Avalia.Urdal.API.Models
         public bool Is_User_Included_In_Order { get; set; }
         public int ChecklistModule { get; set; }
         public bool? HasOpenDeviation { get; set; }
+        public decimal? ChecklistProgressPercentage { get; set; }
     }
 
     public class EquipmentChecklistViewModel
