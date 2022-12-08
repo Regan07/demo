@@ -150,6 +150,7 @@ namespace Avalia.Urdal.API.Controllers
                 checklist.IncludeFillAndDrain = item.IncludeFillAndDrain;
                 checklist.HasOpenDeviation = item.HasOpenDeviation;
                 checklist.ChecklistProgressPercentage = item.ChecklistProgressPercentage;
+                checklist.NameEdited = item.NameEdited;
 
                 var equipmentObj = equipments.FirstOrDefault(x => x.Id == item.Equipment_Id);
                 if (equipmentObj != null)
@@ -343,6 +344,7 @@ namespace Avalia.Urdal.API.Controllers
                         checklist.Status = item.Status ?? 0;
                         checklist.Id = item.Id;
                         checklist.Name = item.Name;
+                        checklist.NameEdited = item.NameEdited;
                         checklist.Equipment_Id = item.Equipment_Id;
                         checklist.Equipment_Name = equipment.Machine;
                         checklist.Equipment_Number = equipment.Number;
