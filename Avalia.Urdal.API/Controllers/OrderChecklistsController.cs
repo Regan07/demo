@@ -349,6 +349,7 @@ namespace Avalia.Urdal.API.Controllers
                         checklist.Equipment_Serial_Number = equipment.Serial_Number;
                         checklist.Equipment_Barcode = equipment.Barcode;
                         checklist.Equipment_SharePoint_Id = equipment.SharePoint_Id;
+                        checklist.Equipment_HourMeter = equipment.HourMeter;
                         checklist.IncludeFillAndDrain = item.IncludeFillAndDrain;
                         // checklist.HasOpenDeviation = item.HasOpenDeviation; enable it if getting any issue
                         checklist.ChecklistProgressPercentage = item.ChecklistProgressPercentage;
