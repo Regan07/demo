@@ -2,6 +2,7 @@
 using Avalia.Urdal.API._24SevenIntegration.AuthReference;
 using Avalia.Urdal.API._24SevenIntegration.CompanyReference;
 using Avalia.Urdal.API._24SevenIntegration.InvoiceReference;
+using Avalia.Urdal.API._24SevenIntegration.ProductService;
 using Avalia.Urdal.API._24SevenIntegration.TransactionReference;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
@@ -25,6 +26,10 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<TwentyFourSevenConfiguration> _twenty4SevenConfigRepository;
         private readonly IDBRepository<CustomerAddress> _customerAddressRepository;
         private readonly IDBRepository<Customer> _customerRepository;
+        private readonly IDBRepository<InvoiceItem> _invoiceItemsRepository;
+        private readonly IDBRepository<ProductGroup> _productGroupsRepository;
+        private readonly IDBRepository<DAL.Models.Product> _productsRepository;
+        private readonly IDBRepository<Invoice> _invoicesRepository;
 
         private const string SessionCookieName = "ASP.NET_SessionId";
         private const string DomainName = "24sevenoffice.com";
@@ -44,11 +49,19 @@ namespace Avalia.Urdal.API.Services
 
         public TwentyFourSevenServices(IDBRepository<TwentyFourSevenConfiguration> twenty4SevenConfigRepository,
             IDBRepository<CustomerAddress> customerAddressRepository,
-            IDBRepository<Customer> customerRepository)
+            IDBRepository<Customer> customerRepository,
+            IDBRepository<InvoiceItem> invoiceItemsRepository,
+            IDBRepository<ProductGroup> productGroupsRepository,
+            IDBRepository<DAL.Models.Product> productsRepository,
+            IDBRepository<Invoice> invoicesRepository)
         {
             _customerRepository = customerRepository;
             _customerAddressRepository = customerAddressRepository;
             _twenty4SevenConfigRepository = twenty4SevenConfigRepository;
+            _invoiceItemsRepository = invoiceItemsRepository;
+            _productGroupsRepository = productGroupsRepository;
+            _productsRepository = productsRepository;
+            _invoicesRepository = invoicesRepository;
         }
 
         private async Task<string> getTwenty4SevenSessionId()
@@ -278,154 +291,345 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        public async Task<int> CreateInvoiceJournal(List<Invoice> invoices)
+        public async Task<_24SevenIntegration.ProductService.Product> SyncProduct(DAL.Models.Product product)
         {
             string sessionId = await getTwenty4SevenSessionId();
-            try
+            var productClient = new ProductServiceSoapClient(ProductServiceSoapClient.EndpointConfiguration.ProductServiceSoap);
+            productClient.Endpoint.EndpointBehaviors.Add(new CookieBehavior(getCookie(sessionId, productClient.Endpoint.Address.Uri)));
+
+            _24SevenIntegration.ProductService.Product tsProduct = new _24SevenIntegration.ProductService.Product();
+            if(product.TwentyFour7Id != null && product.TwentyFour7Id != 0)
             {
-                if (invoices != null && invoices.Count > 0)
+                tsProduct.Id = (int)product.TwentyFour7Id;
+            }
+            tsProduct.Name = product.Name;
+            tsProduct.No = product.Number;
+            if(product.CostPrice != null)
+            {
+                tsProduct.Cost = (decimal)product.CostPrice;
+            }
+            if(product.SalesPrice != null)
+            {
+                tsProduct.Price = (decimal)product.SalesPrice;
+            }
+            if(product.VATId != null)
+            {
+                tsProduct.TaxRate = (int)product.VATId;
+            }
+            tsProduct.Description = product.Description;
+            if(product.Weight != null)
+            {
+                tsProduct.Weight = (decimal)product.Weight;
+            }
+            tsProduct.ProductCode = product.Number;
+
+            if(product.Group_Id != null)
+            {
+                //make sure the category (group in Digitool)
+                var productGroup = await _productGroupsRepository.GetById((int)product.Group_Id);
+                if(productGroup != null)
                 {
-                    var accountClient = new AccountServiceSoapClient(AccountServiceSoapClient.EndpointConfiguration.AccountServiceSoap);
-                    accountClient.Endpoint.EndpointBehaviors.Add(new CookieBehavior(getCookie(sessionId, accountClient.Endpoint.Address.Uri)));
-
-                    BundleList bundleList = new BundleList();
-                    bundleList.AllowDifference = false;
-                    bundleList.DirectLedger = false;
-                    bundleList.SaveOption = 0;
-
-                    bundleList.Bundles = null;
-
-                    List<Bundle> bundlesList = new List<Bundle>();
-
-                    foreach (var invoice in invoices)
+                    if(productGroup.TwentyFour7Id != null && productGroup.TwentyFour7Id != 0)
                     {
-                        if (invoice.Invoice_Date == null)
-                        {
-                            invoice.Invoice_Date = DateTime.Now;
-                        }
-                        if (invoice.Due_Date == null)
-                        {
-                            invoice.Due_Date = DateTime.Now.AddDays(1);
-                        }
-
-                        Bundle bundle = new Bundle();
-                        bundle.YearId = DateTime.Now.Year;
-                        if (invoice.Type == Constants.INVOICE_TYPE_INVOICE)
-                        {
-                            bundle.Sort = -6;//Utgående faktura
-                        }
-                        else if (invoice.Type == Constants.INVOICE_TYPE_CREDITNOTE)
-                        {
-                            bundle.Sort = -3;//Utgående kreditnota
-                        }
-                        bundle.Name = $"Bundle posting on {DateTime.Now.ToString("dd.MM.yyyy")}";
-
-                        List<Voucher> vouchersList = new List<Voucher>();
-
-                        Voucher voucher = new Voucher();
-                        voucher.TransactionNo = invoice.Number ?? 0;
-                        voucher.Sort = -1;
-
-                        var vat = invoice.Grand_Total + invoice.Rounding_Value - invoice.Total_Sum;
-                        var roundVal = invoice.Rounding_Value ?? 0;
-                        var grandTotal = invoice.Grand_Total ?? 0;
-                        decimal invoiceAmount = grandTotal + roundVal;
-                        var invoiceSumWithoutVat = invoice.Total_Sum ?? 0;
-
-                        // Total for Invoice
-                        List<Entry> entriesList = new List<Entry>();
-                        Entry debitEntry = new Entry();
-                        debitEntry.Date = invoice.Invoice_Date.Value;
-                        debitEntry.AccountId = 1500;
-
-                        var customerObj = await _customerRepository.GetSingle(x => x.Id == (invoice.Customer_Id ?? 0));
-                        var customerTwenty4SevenId = customerObj != null && customerObj.TwentyFour7Id != null && customerObj.TwentyFour7Id > 0 ? customerObj.TwentyFour7Id : 0;
-                        debitEntry.CustomerId = (int)customerTwenty4SevenId;
-                        debitEntry.Comment = string.Empty;
-                        debitEntry.Amount = invoiceAmount;
-                        debitEntry.CurrencyRate = 1;
-                        debitEntry.CurrencyUnit = 1;
-                        debitEntry.CurrencyId = "NOK";
-                        debitEntry.DueDate = invoice.Due_Date.Value;
-                        debitEntry.InvoiceReferenceNo = invoice.Number.ToString();
-                        entriesList.Add(debitEntry);
-
-
-                        // We have to split it by Accountno from Materials (split by total)
-                        Entry creditEntry = new Entry();
-                        creditEntry.Date = invoice.Invoice_Date.Value;
-                        creditEntry.AccountId = 3010;
-                        creditEntry.CustomerId = (int)customerTwenty4SevenId;
-                        creditEntry.Comment = string.Empty;
-                        creditEntry.Amount = invoiceSumWithoutVat * -1;
-                        creditEntry.CurrencyRate = 1;
-                        creditEntry.CurrencyUnit = 1;
-                        creditEntry.CurrencyId = "NOK";
-                        creditEntry.DueDate = invoice.Due_Date.Value;
-                        creditEntry.InvoiceReferenceNo = invoice.Number.ToString();
-                        entriesList.Add(creditEntry);
-
-                        if (vat != 0)
-                        {
-                            creditEntry.TaxNo = "3";
-
-                            Entry taxEntry = new Entry();
-                            taxEntry.Date = invoice.Invoice_Date.Value;
-                            taxEntry.AccountId = 2700;
-                            taxEntry.CustomerId = (int)customerTwenty4SevenId;
-                            taxEntry.Comment = string.Empty;
-                            taxEntry.Amount = (vat ?? 0) * -1;
-                            taxEntry.CurrencyRate = 1;
-                            taxEntry.CurrencyUnit = 1;
-                            taxEntry.CurrencyId = "NOK";
-                            taxEntry.DueDate = invoice.Due_Date.Value;
-                            entriesList.Add(taxEntry);
-                        }
-                        if (vat == 0)
-                        {
-                            /*if (invoiceView.IsForeignCustomer)
-                            {
-                                creditEntry.TaxNo = "52";
-                            }
-                            else*/
-                            {
-                                creditEntry.TaxNo = "5";
-                            }
-                            creditEntry.AccountId = 3100;
-
-                            //Entry taxEntry = new Entry();
-                            //taxEntry.Date = invoice.Invoice_Date.Value;
-                            //taxEntry.AccountId = 0;
-                            //taxEntry.CustomerId = invoice.Customer_Id;
-                            //taxEntry.Comment = string.Empty;
-                            //taxEntry.Amount = (vat ?? 0) * -1;
-                            //taxEntry.CurrencyRate = 1;
-                            //taxEntry.CurrencyUnit = 1;
-                            //taxEntry.CurrencyId = "NOK";
-                            //taxEntry.DueDate = invoice.Due_Date.Value;
-                            //entriesList.Add(taxEntry);
-                        }
-                        voucher.Entries = entriesList.ToArray();
-                        vouchersList.Add(voucher);
-
-                        bundle.Vouchers = vouchersList.ToArray();
-
-                        bundlesList.Add(bundle);
-
+                        tsProduct.CategoryId = (int)productGroup.TwentyFour7Id;
                     }
-                    bundleList.Bundles = bundlesList.ToArray();
+                    else
+                    {
+                        //need to sync this
+                        _24SevenIntegration.ProductService.Category category = new _24SevenIntegration.ProductService.Category();
+                        category.No = productGroup.Number;
+                        category.Name = productGroup.Name;
+                        var categories = await productClient.SaveCategoriesAsync(new _24SevenIntegration.ProductService.Category[] { category });
+                        if (categories != null && categories.Length > 0)
+                        {
+                            var categoryObj = categories[0];
+                            if (categoryObj.APIException != null)
+                            {
+                                throw new Exception(categoryObj.APIException.Message);
+                            }
+                            productGroup.TwentyFour7Id = categoryObj.Id;
 
-                    var saveReposponse = await accountClient.SaveBundleListAsync(bundleList);
-                    return (int)saveReposponse.Type;
+                            await _productGroupsRepository.Update(productGroup);
+
+                            tsProduct.CategoryId = categoryObj.Id;
+                        }
+                        else
+                        {
+                            throw new Exception("Something went wrong when creating category!");
+                        }
+                    }
+                }
+
+            }
+            
+
+            var products = await productClient.SaveProductsAsync(new _24SevenIntegration.ProductService.Product[] { tsProduct });
+            if (products != null && products.Length > 0)
+            {
+                var resultObj = products[0];
+                if (resultObj.APIException != null)
+                {
+                    throw new Exception(resultObj.APIException.Message);
+                }
+
+                return resultObj;
+            }
+            else
+            {
+                throw new Exception("Something went wrong!");
+            }
+        }
+
+        public async Task<Invoice> SyncInvoice(Invoice invoice)
+        {
+            string sessionId = await getTwenty4SevenSessionId();
+            var invoiceClient = new InvoiceServiceSoapClient(InvoiceServiceSoapClient.EndpointConfiguration.InvoiceServiceSoap);
+            invoiceClient.Endpoint.EndpointBehaviors.Add(new CookieBehavior(getCookie(sessionId, invoiceClient.Endpoint.Address.Uri)));
+
+            InvoiceOrder invoiceOrder = new InvoiceOrder();
+            invoiceOrder.ReferenceNumber = invoice.Number.Value.ToString();
+
+            var customerObj = await _customerRepository.GetSingle(x => x.Id == (invoice.Customer_Id ?? 0));
+            if(customerObj != null && customerObj.TwentyFour7Id !=  null && customerObj.TwentyFour7Id != 0)
+            {
+                invoiceOrder.CustomerId = (int)customerObj.TwentyFour7Id;
+            }
+            if(invoice.Invoice_Date != null)
+            {
+                invoiceOrder.DateInvoiced = invoice.Invoice_Date.Value;
+            }
+            if(invoice.Due_Date != null)
+            {
+                invoiceOrder.DeliveryDate = invoice.Due_Date.Value;
+            }
+
+            invoiceOrder.YourReference = invoice.Your_Reference;
+            invoiceOrder.OrderStatus = OrderSlipStateType.Invoiced;
+            invoiceOrder.PaymentTime = invoice.Payment_Term ?? 0;
+            invoiceOrder.InvoiceText = invoice.Comments;
+
+            List<InvoiceRow> invoiceRows = new List<InvoiceRow>();
+
+            var invoiceItems = await _invoiceItemsRepository.GetMultiple(x => x.Invoice_Id == invoice.Id);
+
+            var allProducts = await _productsRepository.GetAll();
+
+            foreach (var item in invoiceItems)
+            {
+                InvoiceRow invoiceRow = new InvoiceRow();
+                invoiceRow.DiscountRate = item.Discount ?? 0;
+                invoiceRow.Quantity = item.Qty ?? 0;
+                invoiceRow.Price = item.Base_Price ?? 0;
+                invoiceRow.Cost = item.Net_Price ?? 0;
+                invoiceRow.Name = item.Description;
+                invoiceRow.VatRate = item.Vat ?? 0;
+                invoiceRow.ProductNo = item.Number;
+                invoiceRow.Type = RowType.Normal;
+                invoiceRow.ProductId = 0;
+                if(item.Product_Id != null)
+                {
+                    var productObj = allProducts.FirstOrDefault(x => x.Id == item.Product_Id);
+
+                    if (productObj != null && productObj.TwentyFour7Id != null && productObj.TwentyFour7Id != 0)
+                    {
+                        invoiceRow.ProductId = (int)productObj.TwentyFour7Id;
+                    }
+                }
+
+                if(invoice.Type == Constants.INVOICE_TYPE_CREDITNOTE)
+                {
+                    invoiceRow.Cost = invoiceRow.Cost * -1;
+                    invoiceRow.DiscountRate = invoiceRow.DiscountRate * -1;
+                }
+
+                invoiceRows.Add(invoiceRow);
+            }
+
+            //is creditnote
+            if(invoice.Type == Constants.INVOICE_TYPE_CREDITNOTE && invoice.Invoice_Ref != null)
+            {
+
+
+
+                var refInvoiceObj = await _invoicesRepository.GetById((int)invoice.Invoice_Ref);
+                if(refInvoiceObj != null && refInvoiceObj.TwentyFour7Id != null && refInvoiceObj.TwentyFour7Id != 0)
+                {
+                    invoiceOrder.ReferenceInvoiceId = (int)refInvoiceObj.TwentyFour7Id;
                 }
             }
-            catch (Exception ex)
-            {
-                throw ex;
-            }
 
-            return 500;
+            invoiceOrder.InvoiceRows = invoiceRows.ToArray();
+
+            InvoiceOrder[] invoiceOrders = new InvoiceOrder[1];
+            invoiceOrders[0] = invoiceOrder;
+            var invoices = await invoiceClient.SaveInvoicesAsync(invoiceOrders);
+
+            if (invoices != null && invoices.Length > 0)
+            {
+                var resultObj = invoices[0];
+                if (resultObj.APIException != null)
+                {
+                    throw new Exception(resultObj.APIException.Message);
+                }
+                invoice.TwentyFour7Id = resultObj.InvoiceId;
+
+                await _invoicesRepository.Update(invoice);
+            }
+            else
+            {
+                throw new Exception("Something went wrong!");
+            }
+            return invoice;
         }
+
+        //public async Task<int> CreateInvoiceJournal(List<Invoice> invoices)
+        //{
+        //    string sessionId = await getTwenty4SevenSessionId();
+        //    try
+        //    {
+        //        if (invoices != null && invoices.Count > 0)
+        //        {
+        //            var accountClient = new AccountServiceSoapClient(AccountServiceSoapClient.EndpointConfiguration.AccountServiceSoap);
+        //            accountClient.Endpoint.EndpointBehaviors.Add(new CookieBehavior(getCookie(sessionId, accountClient.Endpoint.Address.Uri)));
+
+        //            BundleList bundleList = new BundleList();
+        //            bundleList.AllowDifference = false;
+        //            bundleList.DirectLedger = false;
+        //            bundleList.SaveOption = 0;
+
+        //            bundleList.Bundles = null;
+
+        //            List<Bundle> bundlesList = new List<Bundle>();
+
+        //            foreach (var invoice in invoices)
+        //            {
+        //                if (invoice.Invoice_Date == null)
+        //                {
+        //                    invoice.Invoice_Date = DateTime.Now;
+        //                }
+        //                if (invoice.Due_Date == null)
+        //                {
+        //                    invoice.Due_Date = DateTime.Now.AddDays(1);
+        //                }
+
+        //                Bundle bundle = new Bundle();
+        //                bundle.YearId = DateTime.Now.Year;
+        //                if (invoice.Type == Constants.INVOICE_TYPE_INVOICE)
+        //                {
+        //                    bundle.Sort = -6;//Utgående faktura
+        //                }
+        //                else if (invoice.Type == Constants.INVOICE_TYPE_CREDITNOTE)
+        //                {
+        //                    bundle.Sort = -3;//Utgående kreditnota
+        //                }
+        //                bundle.Name = $"Bundle posting on {DateTime.Now.ToString("dd.MM.yyyy")}";
+
+        //                List<Voucher> vouchersList = new List<Voucher>();
+
+        //                Voucher voucher = new Voucher();
+        //                voucher.TransactionNo = invoice.Number ?? 0;
+        //                voucher.Sort = -1;
+
+        //                var vat = invoice.Grand_Total + invoice.Rounding_Value - invoice.Total_Sum;
+        //                var roundVal = invoice.Rounding_Value ?? 0;
+        //                var grandTotal = invoice.Grand_Total ?? 0;
+        //                decimal invoiceAmount = grandTotal + roundVal;
+        //                var invoiceSumWithoutVat = invoice.Total_Sum ?? 0;
+
+        //                // Total for Invoice
+        //                List<Entry> entriesList = new List<Entry>();
+        //                Entry debitEntry = new Entry();
+        //                debitEntry.Date = invoice.Invoice_Date.Value;
+        //                debitEntry.AccountId = 1500;
+
+        //                var customerObj = await _customerRepository.GetSingle(x => x.Id == (invoice.Customer_Id ?? 0));
+        //                var customerTwenty4SevenId = customerObj != null && customerObj.TwentyFour7Id != null && customerObj.TwentyFour7Id > 0 ? customerObj.TwentyFour7Id : 0;
+        //                debitEntry.CustomerId = (int)customerTwenty4SevenId;
+        //                debitEntry.Comment = string.Empty;
+        //                debitEntry.Amount = invoiceAmount;
+        //                debitEntry.CurrencyRate = 1;
+        //                debitEntry.CurrencyUnit = 1;
+        //                debitEntry.CurrencyId = "NOK";
+        //                debitEntry.DueDate = invoice.Due_Date.Value;
+        //                debitEntry.InvoiceReferenceNo = invoice.Number.ToString();
+        //                entriesList.Add(debitEntry);
+
+
+        //                // We have to split it by Accountno from Materials (split by total)
+        //                Entry creditEntry = new Entry();
+        //                creditEntry.Date = invoice.Invoice_Date.Value;
+        //                creditEntry.AccountId = 3010;
+        //                creditEntry.CustomerId = (int)customerTwenty4SevenId;
+        //                creditEntry.Comment = string.Empty;
+        //                creditEntry.Amount = invoiceSumWithoutVat * -1;
+        //                creditEntry.CurrencyRate = 1;
+        //                creditEntry.CurrencyUnit = 1;
+        //                creditEntry.CurrencyId = "NOK";
+        //                creditEntry.DueDate = invoice.Due_Date.Value;
+        //                creditEntry.InvoiceReferenceNo = invoice.Number.ToString();
+        //                entriesList.Add(creditEntry);
+
+        //                if (vat != 0)
+        //                {
+        //                    creditEntry.TaxNo = "3";
+
+        //                    Entry taxEntry = new Entry();
+        //                    taxEntry.Date = invoice.Invoice_Date.Value;
+        //                    taxEntry.AccountId = 2700;
+        //                    taxEntry.CustomerId = (int)customerTwenty4SevenId;
+        //                    taxEntry.Comment = string.Empty;
+        //                    taxEntry.Amount = (vat ?? 0) * -1;
+        //                    taxEntry.CurrencyRate = 1;
+        //                    taxEntry.CurrencyUnit = 1;
+        //                    taxEntry.CurrencyId = "NOK";
+        //                    taxEntry.DueDate = invoice.Due_Date.Value;
+        //                    entriesList.Add(taxEntry);
+        //                }
+        //                if (vat == 0)
+        //                {
+        //                    /*if (invoiceView.IsForeignCustomer)
+        //                    {
+        //                        creditEntry.TaxNo = "52";
+        //                    }
+        //                    else*/
+        //                    {
+        //                        creditEntry.TaxNo = "5";
+        //                    }
+        //                    creditEntry.AccountId = 3100;
+
+        //                    //Entry taxEntry = new Entry();
+        //                    //taxEntry.Date = invoice.Invoice_Date.Value;
+        //                    //taxEntry.AccountId = 0;
+        //                    //taxEntry.CustomerId = invoice.Customer_Id;
+        //                    //taxEntry.Comment = string.Empty;
+        //                    //taxEntry.Amount = (vat ?? 0) * -1;
+        //                    //taxEntry.CurrencyRate = 1;
+        //                    //taxEntry.CurrencyUnit = 1;
+        //                    //taxEntry.CurrencyId = "NOK";
+        //                    //taxEntry.DueDate = invoice.Due_Date.Value;
+        //                    //entriesList.Add(taxEntry);
+        //                }
+        //                voucher.Entries = entriesList.ToArray();
+        //                vouchersList.Add(voucher);
+
+        //                bundle.Vouchers = vouchersList.ToArray();
+
+        //                bundlesList.Add(bundle);
+
+        //            }
+        //            bundleList.Bundles = bundlesList.ToArray();
+
+        //            var saveReposponse = await accountClient.SaveBundleListAsync(bundleList);
+        //            return (int)saveReposponse.Type;
+        //        }
+        //    }
+        //    catch (Exception ex)
+        //    {
+        //        throw ex;
+        //    }
+
+        //    return 500;
+        //}
 
         private CookieContainer getCookie(string sessionId, Uri uri)
         {

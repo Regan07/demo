@@ -2655,6 +2655,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Fiken_Id { get; set; }
         public virtual bool? Exported_For_Visma { get; set; }
         public virtual long? Duett_Voucher_Id { get; set; }
+        public virtual long? TwentyFour7Id { get; set; }
     }
 
     /// <summary>
@@ -3539,6 +3540,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Fiken_Id { get; set; }
         public virtual long? Duett_Id { get; set; }
         public virtual bool? Equipment { get; set; }
+        public virtual long? TwentyFour7Id { get; set; }
     }
 
     /// <summary>
@@ -3611,6 +3613,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsDefault { get; set; }
         public virtual int? Position { get; set; }
         public virtual string Number { get; set; }
+        public virtual long? TwentyFour7Id { get; set; }
     }
 
     /// <summary>

@@ -1318,7 +1318,6 @@ namespace Avalia.Urdal.API.Services
                 tripletexProduct.isInactive = true;
             }
 
-
             return tripletexProduct;
         }
 
