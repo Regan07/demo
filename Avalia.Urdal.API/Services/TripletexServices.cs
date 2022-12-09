@@ -1514,19 +1514,22 @@ namespace Avalia.Urdal.API.Services
                     
                 }
             }
-
-            if (order.Contact_Id != null && order.Contact_Id != 0)
+            if(order.CustomerId == invoice.Customer_Id)
             {
-                var customerContact = await _contactRepository.GetById(order.Contact_Id ?? 0);
-                if (customerContact != null)
+                //if only the invoice customer is same, then set the contact
+                if (order.Contact_Id != null && order.Contact_Id != 0)
                 {
-                    var contactId = 0;
-                    if (int.TryParse(customerContact.Tripletex_Id, out contactId))
+                    var customerContact = await _contactRepository.GetById(order.Contact_Id ?? 0);
+                    if (customerContact != null)
                     {
-                        TripletexEntity tripletexContact = new TripletexEntity();
-                        tripletexContact.id = contactId;
-                        tripletexContact.url = customerContact.Tripletex_Url;
-                        tripletexOrder.contact = tripletexContact;
+                        var contactId = 0;
+                        if (int.TryParse(customerContact.Tripletex_Id, out contactId))
+                        {
+                            TripletexEntity tripletexContact = new TripletexEntity();
+                            tripletexContact.id = contactId;
+                            tripletexContact.url = customerContact.Tripletex_Url;
+                            tripletexOrder.contact = tripletexContact;
+                        }
                     }
                 }
             }
