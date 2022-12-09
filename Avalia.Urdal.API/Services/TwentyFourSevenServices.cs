@@ -425,7 +425,7 @@ namespace Avalia.Urdal.API.Services
                 invoiceRow.VatRate = item.Vat ?? 0;
                 invoiceRow.ProductNo = item.Number;
                 invoiceRow.Type = RowType.Normal;
-
+                invoiceRow.ProductId = 0;
                 if(item.Product_Id != null)
                 {
                     var productObj = allProducts.FirstOrDefault(x => x.Id == item.Product_Id);
