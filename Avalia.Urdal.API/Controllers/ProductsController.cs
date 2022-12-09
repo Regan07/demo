@@ -35,19 +35,25 @@ namespace Avalia.Urdal.API.Controllers
     {
         private readonly IDBRepository<Product> _dBRepository;
         private readonly IDBRepository<ProductAttachment> _productAttachmentRepository;
-        private readonly IDBRepository<ProductPriceHistory> _productPriceHistoryRepository;
+        private readonly IDBRepository<Stock> _stocksRepository;
         private readonly ISyncForIntegrations _syncForIntegrations;
+        private readonly IDBRepository<WarehouseOrderItem> _warehouseOrderItemsRepository;
+        private readonly IDBRepository<OrderOverview> _orderOverviewRepository;
         private readonly IConfiguration _configuration;
         public ProductsController(IDBRepository<Product> dBRepository,
             IDBRepository<ProductAttachment> productAttachmentRepository,
-            IDBRepository<ProductPriceHistory> productPriceHistoryRepository,
+            IDBRepository<Stock> stocksRepository,
+            IDBRepository<WarehouseOrderItem> warehouseOrderItemsRepository,
+            IDBRepository<OrderOverview> orderOverviewRepository,
             ISyncForIntegrations syncForIntegrations,
             IConfiguration configuration)
         {
-            _productPriceHistoryRepository = productPriceHistoryRepository;
+            _stocksRepository = stocksRepository;
             _configuration = configuration;
             _productAttachmentRepository = productAttachmentRepository;
             _dBRepository = dBRepository;
+            _warehouseOrderItemsRepository = warehouseOrderItemsRepository;
+            _orderOverviewRepository = orderOverviewRepository;
             _syncForIntegrations = syncForIntegrations;
         }
 
@@ -340,6 +346,8 @@ namespace Avalia.Urdal.API.Controllers
             var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
+                bool canDelete = await canDeleteProduct(obj);
+
                 await _syncForIntegrations.On_ProductDelete(obj);
                 var result = await _dBRepository.Delete(obj);
 
@@ -365,6 +373,11 @@ namespace Avalia.Urdal.API.Controllers
                 var products = await _dBRepository.GetMultiple(x => ids.ids.Contains(x.Id));
                 if (products != null && products.Count() > 0)
                 {
+                    foreach (var item in products)
+                    {
+                       await canDeleteProduct(item);
+                    }
+
                     await _syncForIntegrations.On_ProductDelete(products.ToList());
 
                     await _productAttachmentRepository.GetMultiple(x => ids.ids.Contains(x.ProductId));
@@ -635,6 +648,29 @@ namespace Avalia.Urdal.API.Controllers
             {
                 throw new Exception("No ids found!");
             }
+        }
+
+        private async Task<bool> canDeleteProduct(Product obj)
+        {
+            var stocks = await _stocksRepository.GetMultiple(x => x.ProductId == obj.Id);
+            if(stocks != null && stocks.Count() > 0 && stocks.Any(x => x.OnStock > 0))
+            {
+                throw new Exception("Product is in stock!");
+            }
+
+            var orderOverviews = await _orderOverviewRepository.GetMultiple(x => x.Product_Id != null && x.Product_Id == obj.Id);
+            if(orderOverviews != null && orderOverviews.Count() > 0)
+            {
+                throw new Exception("Product is in use!");
+            }
+
+            var warehouseItems = await _warehouseOrderItemsRepository.GetMultiple(x => x.ProductId == obj.Id);
+            if(orderOverviews != null && orderOverviews.Count() > 0)
+            {
+                throw new Exception("Product is in use!");
+            }
+
+            return true;
         }
 
     }
