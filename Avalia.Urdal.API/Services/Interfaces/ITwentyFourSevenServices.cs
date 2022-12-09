@@ -1,6 +1,7 @@
 ﻿using Avalia.Urdal.API._24SevenIntegration.AccountReference;
 using Avalia.Urdal.API._24SevenIntegration.AuthReference;
 using Avalia.Urdal.API._24SevenIntegration.CompanyReference;
+using Avalia.Urdal.API._24SevenIntegration.InvoiceReference;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.DAL.Models;
 using System.Collections.Generic;
@@ -16,7 +17,8 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<TaxCodeElement[]> GetTaxCodes();
         Task<Company> SyncCustomer(Customer customer);
         Task DeleteCustomer(List<Customer> customers);
-        Task<int> CreateInvoiceJournal(List<Invoice> invoices);
-        Task SyncInvoice(Invoice invoice);
+        //Task<int> CreateInvoiceJournal(List<Invoice> invoices);
+        Task<Invoice> SyncInvoice(Invoice invoice);
+        Task<_24SevenIntegration.ProductService.Product> SyncProduct(DAL.Models.Product product);
     }
 }

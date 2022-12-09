@@ -701,6 +701,15 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
+            if(_enabledIntegrations.Contains(Integrations.TWENTY_FOUR_SEVEN))
+            {
+                var tsProduct = await _twentyFourSevenServices.SyncProduct(product);
+                if(tsProduct != null)
+                {
+                    product.TwentyFour7Id = tsProduct.Id;
+                }
+            }
+
             return product;
         }
 
@@ -757,7 +766,17 @@ namespace Avalia.Urdal.API.Services
             if (_enabledIntegrations.Contains(Integrations.DUETT))
             {
                 var duettProduct = await _duettServices.SyncProduct(product);
-                updateNeeded = true;
+                //updateNeeded = true;
+            }
+
+            if (_enabledIntegrations.Contains(Integrations.TWENTY_FOUR_SEVEN))
+            {
+                var tsProduct = await _twentyFourSevenServices.SyncProduct(product);
+                if (tsProduct != null && (product.TwentyFour7Id == null || product.TwentyFour7Id == 0))
+                {
+                    product.TwentyFour7Id = tsProduct.Id;
+                    updateNeeded = true;
+                }
             }
 
             if (updateNeeded)
@@ -960,7 +979,7 @@ namespace Avalia.Urdal.API.Services
                 {
                     // var invoiceId = await _twentyFourSevenServices.CreateInvoiceJournal(new List<Invoice>() { invoice });
 
-                    await _twentyFourSevenServices.SyncInvoice(invoice);
+                    invoice = await _twentyFourSevenServices.SyncInvoice(invoice);
 
                     // create invoice journal didn't return any references
                 }
