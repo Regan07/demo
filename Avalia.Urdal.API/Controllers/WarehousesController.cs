@@ -117,7 +117,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             var ongoingSheets = await ccSheetRepo.GetMultiple(x => (x.Status.Equals(Constants.CCSHEET_STATE_ON_GOING)
                     || x.Status.Equals(Constants.CCSHEET_STATE_COUNTED)
-                    || x.Status.Equals(Constants.CCSHEET_STATE_RECOUNT)) && x.ProductGroupIds == null
+                    || x.Status.Equals(Constants.CCSHEET_STATE_RECOUNT)) && x.ProductGroupIds == null && x.LocationIds == null
                     );
             List<int> ongoingWarehouseIds = new List<int>();
             if (ongoingSheets != null)

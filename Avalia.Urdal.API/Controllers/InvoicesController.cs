@@ -479,7 +479,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("can_create_akonto_invoice/{order_id}")]
         public async Task<ActionResult<bool>> CanCreateAkontoInvoice(int order_id)
         {
-            var invoices = await _dBRepository.GetMultiple(x => x.Order_Id == order_id && (x.Is_Akonto == null || !(bool)x.Is_Akonto));
+            var invoices = await _invoiceServices.GetExistingStandardInvoices(order_id);
             if (invoices != null && invoices.Count() > 0)
             {
                 return false;

@@ -189,7 +189,7 @@ namespace Avalia.Urdal.API.Services
                 if (_enabledIntegrations.Contains(Integrations.POWEROFFICE))
                 {
                     var customerObj = await _powerOfficeServices.UpdateCustomer(customer);
-                    if (customerObj != null && string.IsNullOrEmpty(customerObj.Id) && string.IsNullOrEmpty(customer.External_Id))
+                    if (customerObj != null && !string.IsNullOrEmpty(customerObj.Id) && string.IsNullOrEmpty(customer.External_Id))
                     {
                         customer.External_Id = customerObj.Id;
                         updateNeeded = true;
@@ -928,7 +928,7 @@ namespace Avalia.Urdal.API.Services
                 if (_enabledIntegrations.Contains(Integrations.POWEROFFICE) && string.IsNullOrEmpty(invoice.External_Id))
                 {
                     var invoiceItems = await _invoiceItemsRepository.GetMultiple(x => x.Invoice_Id == invoice.Id);
-                    await _powerOfficeServices.AddOutgoingInvoiceVoucher(invoice, invoiceItems.ToList()); //commenting out for testing tripletex invoice
+                    await _powerOfficeServices.AddOutgoingInvoiceVoucher(invoice, invoiceItems.ToList()); 
                 }
 
                 if (_enabledIntegrations.Contains(Integrations.UNIMICRO) && invoice.UniMicro_Id == 0)

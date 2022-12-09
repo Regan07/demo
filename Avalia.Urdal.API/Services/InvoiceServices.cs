@@ -229,14 +229,19 @@ namespace Avalia.Urdal.API.Services
                 List<InvoiceItem> invoiceItems = new List<InvoiceItem>();
                 var allUnits = await _unitsRepository.GetAll();
                 var allProducts = await _productRepository.GetAll();
+
+                var allOrderOverviews = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == order_id);
                 //add akonto rows
 
                 //check if a normal invoice is created already, if yes dont consider the akonto rows, because those rows must
                 //have been used already
-                var normalInvoices = await _invoiceRepository.GetMultiple(x => x.Id != invoice.Id && x.Order_Id == order_id
-                && x.Type == Constants.INVOICE_TYPE_INVOICE
-                && (x.Has_CreditNote == null || (x.Has_CreditNote != null && !(bool)x.Has_CreditNote))
-                && (x.Is_Akonto == null || (x.Is_Akonto != null && !(bool)x.Is_Akonto)));
+                var normalInvoices = await GetExistingStandardInvoices(order_id);
+                normalInvoices = normalInvoices.Where(x => x.Id != invoice.Id);
+
+                //_invoiceRepository.GetMultiple(x => x.Id != invoice.Id && x.Order_Id == order_id
+                //&& x.Type == Constants.INVOICE_TYPE_INVOICE
+                //&& (x.Has_CreditNote == null || (x.Has_CreditNote != null && !(bool)x.Has_CreditNote))
+                //&& (x.Is_Akonto == null || (x.Is_Akonto != null && !(bool)x.Is_Akonto)));
 
                 if (normalInvoices == null || normalInvoices.Count() == 0)
                 {
@@ -257,7 +262,16 @@ namespace Avalia.Urdal.API.Services
                             invoiceItem.Entered_Qty = invoiceItem.Qty;
                             invoiceItem.Description = item.Description;
                             invoiceItem.Number = item.Number;
-                            invoiceItem.Comments = item.Comments;
+
+                            var relatedOrdreOverviewObj = allOrderOverviews.FirstOrDefault(x => x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_INVOICE && x.Entry_Id == item.Id);
+                            if(relatedOrdreOverviewObj != null)
+                            {
+                                invoiceItem.Comments = relatedOrdreOverviewObj.Comments;//take comments from orderoverview, since now we allow editing only comments for aknoto rows on overview
+                            }
+                            else
+                            {
+                                invoiceItem.Comments = item.Comments;
+                            }
 
                             invoiceItem.Discount = item.Discount;
                             invoiceItem.Unit_Id = item.Unit_Id;
@@ -310,7 +324,7 @@ namespace Avalia.Urdal.API.Services
                     var orderHours = await _hoursRepository.GetMultiple(x => x.Order_Id == order_id);
                     var orderProducts = await _orderProductRepository.GetMultiple(x => x.OrderId == order_id);
 
-                    var orderOverviewsResult = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == order_id
+                    var orderOverviewsResult = allOrderOverviews.Where(x => x.Order_Id == order_id
                                                     && (x.Invoice_Id == null || x.Invoice_Id == 0)
                                                     // && (x.Is_Excluded == null || (x.Is_Excluded != null && !(bool)x.Is_Excluded))
                                                     && (x.Is_Excluded != true)
@@ -525,6 +539,15 @@ namespace Avalia.Urdal.API.Services
             return false;
         }
 
+        public async Task<IEnumerable<Invoice>> GetExistingStandardInvoices(int orderId)
+        {
+            var normalInvoices = await _invoiceRepository.GetMultiple(x => x.Order_Id == orderId
+               && x.Type == Constants.INVOICE_TYPE_INVOICE
+               && (x.Has_CreditNote == null || (x.Has_CreditNote != null && !(bool)x.Has_CreditNote))
+               && (x.Is_Akonto == null || (x.Is_Akonto != null && !(bool)x.Is_Akonto)));
+            return normalInvoices;
+        }
+
         public async Task<Invoice> CreateAkontoInvoice(int order_id)
         {
             Invoice invoice = new Invoice();
@@ -629,8 +652,11 @@ namespace Avalia.Urdal.API.Services
             invoiceItem.Cost = 0;
             invoiceItem.Net_Price = 0;
             invoiceItem.Vat = 25;
-            var stkUnitId = _configuration.GetValue<int>("Stk_Unit_Id");
-            invoiceItem.Unit_Id = stkUnitId;
+            var defaultUnitObj = await _unitsRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
+            if(defaultUnitObj != null)
+            {
+                invoiceItem.Unit_Id = defaultUnitObj.Id;
+            }
             var unitObj = await _unitsRepository.GetById(invoiceItem.Unit_Id ?? 0);
             if (unitObj != null)
             {

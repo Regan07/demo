@@ -433,7 +433,7 @@ namespace Avalia.Urdal.API.Controllers
                 fileName = "report_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm") + ".pdf";
             }
             string filePath = Path.Combine(filesLocation, fileName);
-            string rawhtmlContent = htmlContent.Content;
+            string rawhtmlContent = CommonHelper.Base64Decode(htmlContent.Content);
             var pdfSettings = new PdfConversionSettings
             {
                 Title = title,
@@ -447,11 +447,11 @@ namespace Avalia.Urdal.API.Controllers
             }
             if (!string.IsNullOrEmpty(header))
             {
-                pdfSettings.PageHeaderHtml = header;
+                pdfSettings.PageHeaderHtml = CommonHelper.Base64Decode(header);
             }
             if (!string.IsNullOrEmpty(footer))
             {
-                pdfSettings.PageFooterHtml = footer;
+                pdfSettings.PageFooterHtml = CommonHelper.Base64Decode(footer);
             }
             PdfConvert.Convert(pdfSettings);
             return filePath;

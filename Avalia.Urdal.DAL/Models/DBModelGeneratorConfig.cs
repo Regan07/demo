@@ -768,6 +768,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? ModifiedBy { get; set; }
         public virtual string ProductGroupIds { get; set; }
         public virtual bool? IsQuickCount { get; set; }
+        public virtual string LocationIds { get; set; }
     }
 
     /// <summary>
@@ -795,6 +796,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? Created_By { get; set; }
         public virtual DateTime? Created_On { get; set; }
         public virtual bool? HasOpenDeviation { get; set; }
+        public virtual decimal? ChecklistProgressPercentage { get; set; }
     }
 
     /// <summary>
@@ -1297,6 +1299,9 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Admin_Message { get; set; }
         public virtual bool? Show_Admin_Message { get; set; }
         public virtual float? Default_Break_Hour { get; set; }
+        public virtual string CaseBusiness { get; set; }
+        public virtual string CaseBusinessDepartment { get; set; }
+        public virtual string CertificationBody { get; set; }
     }
 
     /// <summary>
@@ -2362,6 +2367,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? Created_By { get; set; }
         public virtual DateTime? Created_On { get; set; }
         public virtual bool? HasOpenDeviation { get; set; }
+        public virtual decimal? ChecklistProgressPercentage { get; set; }
     }
 
     /// <summary>
@@ -3148,6 +3154,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? Created_By { get; set; }
         public virtual DateTime? Created_On { get; set; }
         public virtual bool? HasOpenDeviation { get; set; }
+        public virtual decimal? ChecklistProgressPercentage { get; set; }
     }
 
     /// <summary>

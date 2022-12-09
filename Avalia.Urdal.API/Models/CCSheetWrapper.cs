@@ -22,6 +22,9 @@ namespace Avalia.Urdal.API.Models
         public User ModifiedBy { get; set; }
         public string ProductGroupIds { get; set; }
         public List<string> ProductGroupNames { get; set; }
+
+        public string LocationIds { get; set; }
+        public List<string> LocationNames { get; set; }
     }
 
     public class CCSheetListModel : CCSheet
@@ -74,5 +77,11 @@ namespace Avalia.Urdal.API.Models
         public int CCSheetId { get; set; }
         public WarehouseOrder Order { get; set; }
         public List<WarehouseOrderItemSaveModel> OrderItems { get; set; }
+    }
+
+    public class CheckHavingInCompleteCCSheetModel
+    {
+        public List<int> ProductGroupIds { get; set; }
+        public List<int> LocationIds { get; set; }
     }
 }
