@@ -338,4 +338,8 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'repor
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'reports', N'monthUsage', N'12 months usage', N'12 months usage')
 END;
-        
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'withProductNumber')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'order', N'withProductNumber', N'With product number', N'Med produktnummer')
+END;
