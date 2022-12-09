@@ -25,6 +25,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<TwentyFourSevenConfiguration> _twenty4SevenConfigRepository;
         private readonly IDBRepository<CustomerAddress> _customerAddressRepository;
         private readonly IDBRepository<Customer> _customerRepository;
+        private readonly IDBRepository<InvoiceItem> _invoiceItemsRepository;
 
         private const string SessionCookieName = "ASP.NET_SessionId";
         private const string DomainName = "24sevenoffice.com";
@@ -44,11 +45,13 @@ namespace Avalia.Urdal.API.Services
 
         public TwentyFourSevenServices(IDBRepository<TwentyFourSevenConfiguration> twenty4SevenConfigRepository,
             IDBRepository<CustomerAddress> customerAddressRepository,
-            IDBRepository<Customer> customerRepository)
+            IDBRepository<Customer> customerRepository,
+            IDBRepository<InvoiceItem> invoiceItemsRepository)
         {
             _customerRepository = customerRepository;
             _customerAddressRepository = customerAddressRepository;
             _twenty4SevenConfigRepository = twenty4SevenConfigRepository;
+            _invoiceItemsRepository = invoiceItemsRepository;
         }
 
         private async Task<string> getTwenty4SevenSessionId()
@@ -276,6 +279,56 @@ namespace Avalia.Urdal.API.Services
 
                 var result = await companyClient.DeleteCompaniesAsync(companies.ToArray());
             }
+        }
+
+        public async Task SyncInvoice(Invoice invoice)
+        {
+            var invoiceClient = new InvoiceServiceSoapClient(InvoiceServiceSoapClient.EndpointConfiguration.InvoiceServiceSoap);
+            InvoiceOrder invoiceOrder = new InvoiceOrder();
+            invoiceOrder.ReferenceNumber = invoice.Number.Value.ToString();
+
+            var customerObj = await _customerRepository.GetSingle(x => x.Id == (invoice.Customer_Id ?? 0));
+            if(customerObj != null && customerObj.TwentyFour7Id !=  null && customerObj.TwentyFour7Id != 0)
+            {
+                invoiceOrder.CustomerId = (int)customerObj.TwentyFour7Id;
+            }
+            if(invoice.Invoice_Date != null)
+            {
+                invoiceOrder.DateInvoiced = invoice.Invoice_Date.Value;
+            }
+            if(invoice.Due_Date != null)
+            {
+                invoiceOrder.DeliveryDate = invoice.Due_Date.Value;
+            }
+
+            invoiceOrder.YourReference = invoice.Your_Reference;
+            invoiceOrder.OrderStatus = OrderSlipStateType.ForInvoicing;
+
+
+            List<InvoiceRow> invoiceRows = new List<InvoiceRow>();
+
+
+            var invoiceItems = await _invoiceItemsRepository.GetMultiple(x => x.Invoice_Id == invoice.Id);
+
+            foreach(var item in invoiceItems)
+            {
+                InvoiceRow invoiceRow = new InvoiceRow();
+                invoiceRow.DiscountRate = item.Discount ?? 0;
+                invoiceRow.Quantity = item.Qty ?? 0;
+                invoiceRow.Price = item.Base_Price ?? 0;
+                invoiceRow.Cost = item.Net_Price ?? 0;
+                invoiceRow.Name = item.Description;
+                invoiceRow.VatRate = item.Vat ?? 0;
+                invoiceRow.ProductNo = item.Number;
+
+                invoiceRows.Add(invoiceRow);
+            }
+
+            invoiceOrder.InvoiceRows = invoiceRows.ToArray();
+
+            InvoiceOrder[] invoiceOrders = new InvoiceOrder[1];
+            invoiceOrders[0]= invoiceOrder;
+            var result = await invoiceClient.SaveInvoicesAsync(invoiceOrders);
         }
 
         public async Task<int> CreateInvoiceJournal(List<Invoice> invoices)

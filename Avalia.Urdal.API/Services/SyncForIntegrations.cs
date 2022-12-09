@@ -958,7 +958,9 @@ namespace Avalia.Urdal.API.Services
 
                 if (_enabledIntegrations.Contains(Integrations.TWENTY_FOUR_SEVEN))
                 {
-                    var invoiceId = await _twentyFourSevenServices.CreateInvoiceJournal(new List<Invoice>() { invoice });
+                    // var invoiceId = await _twentyFourSevenServices.CreateInvoiceJournal(new List<Invoice>() { invoice });
+
+                    await _twentyFourSevenServices.SyncInvoice(invoice);
 
                     // create invoice journal didn't return any references
                 }

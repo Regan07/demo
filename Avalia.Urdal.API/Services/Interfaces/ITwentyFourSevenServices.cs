@@ -17,5 +17,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<Company> SyncCustomer(Customer customer);
         Task DeleteCustomer(List<Customer> customers);
         Task<int> CreateInvoiceJournal(List<Invoice> invoices);
+        Task SyncInvoice(Invoice invoice);
     }
 }
