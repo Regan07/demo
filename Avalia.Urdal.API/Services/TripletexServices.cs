@@ -575,7 +575,6 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
-
             if (isNew)
             {
                 customerObj = await _customerRepository.Update(customerObj);
@@ -1483,9 +1482,9 @@ namespace Avalia.Urdal.API.Services
                 tripletexOrder.id = id;
                 tripletexOrder.url = order.Tripletex_Url;
             }
-            if (order.CustomerId != 0)
+            if (invoice.Customer_Id != null && invoice.Customer_Id != 0)
             {
-                var customerObj = await _customerRepository.GetById(order.CustomerId);
+                var customerObj = await _customerRepository.GetById((int)invoice.Customer_Id);
                 if (customerObj != null )
                 {
                     if(!string.IsNullOrEmpty(customerObj.Tripletex_Id))

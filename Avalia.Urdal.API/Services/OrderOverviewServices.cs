@@ -423,8 +423,22 @@ namespace Avalia.Urdal.API.Services
                     {
                         orderOverview.Product_Id = productObj.Id;
                         orderOverview.Is_Rate = productObj.Is_Rate;
-                        orderOverview.Number = productObj.Number;
-                        orderOverview.Description = productObj.Name;
+                        if(string.IsNullOrEmpty(orderProduct.ProductNumber))
+                        {
+                            orderOverview.Number = productObj.Number;
+                        }
+                        else
+                        {
+                            orderOverview.Number = orderProduct.ProductNumber;
+                        }
+                        if(string.IsNullOrEmpty(orderProduct.Product_Text))
+                        {
+                            orderOverview.Description = productObj.Name;
+                        }
+                        else
+                        {
+                            orderOverview.Description = orderProduct.Product_Text;
+                        }
 
                        // productTax = productObj.Tax ?? 0;
 
@@ -1469,6 +1483,9 @@ namespace Avalia.Urdal.API.Services
                             if (orderObj.StartDate != null && orderObj.EndDate != null)
                             {
                                 orderProduct.Qty = (float)((orderObj.EndDate.Value.Date - orderObj.StartDate.Value.Date).TotalDays + 1);
+
+                                orderProduct.ProductNumber = productObj.Number;
+                                orderProduct.Product_Text = $"({orderObj.StartDate.Value.ToString("dd.MM")}-{orderObj.EndDate.Value.ToString("dd.MM")}) {productObj.Name}";
                             }
                             if (productObj.InsuranceRate != null && productObj.InsuranceRate > 0)
                             {

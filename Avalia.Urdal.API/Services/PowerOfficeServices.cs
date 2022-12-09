@@ -1214,11 +1214,11 @@ namespace Avalia.Urdal.API.Services
 
             invoiceObj.External_Id = invoicenNew.Id.ToString(); // converted into string to avoid issues
 
-            if (_configuration["AppMode"] == "1")
-            {
-                string jsonObject = Newtonsoft.Json.JsonConvert.SerializeObject(outgoingInvoice);
-                _errorTrackerService.LogError(Newtonsoft.Json.JsonConvert.SerializeObject(outgoingInvoice), "Payload for " + invoiceObj.Number.ToString() + " invoice", ErrorPriority.Log);
-            }
+            //if (_configuration["AppMode"] == "1")
+            //{
+            //    string jsonObject = Newtonsoft.Json.JsonConvert.SerializeObject(outgoingInvoice);
+            //    _errorTrackerService.LogError(Newtonsoft.Json.JsonConvert.SerializeObject(outgoingInvoice), "Payload for " + invoiceObj.Number.ToString() + " invoice", ErrorPriority.Log);
+            //}
 
             return true;
         }
