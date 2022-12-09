@@ -293,6 +293,8 @@ namespace Avalia.Urdal.API.Controllers
                     checklist.IncludeFillAndDrain = checklistItem.IncludeFillAndDrain;
                     checklist.Updated_On = checklistItem.Updated_On;
                     checklist.Updated_By = checklistItem.Updated_By ?? 0;
+                    checklist.HasOpenDeviation = checklistItem.HasOpenDeviation;
+                    checklist.ChecklistProgressPercentage= checklistItem.ChecklistProgressPercentage;
                     var userobj = users.FirstOrDefault(x => x.Id == checklistItem.Updated_By);
                     if (userobj != null)
                     {

@@ -796,6 +796,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? Created_By { get; set; }
         public virtual DateTime? Created_On { get; set; }
         public virtual bool? HasOpenDeviation { get; set; }
+        public virtual decimal? ChecklistProgressPercentage { get; set; }
     }
 
     /// <summary>
@@ -2366,6 +2367,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? Created_By { get; set; }
         public virtual DateTime? Created_On { get; set; }
         public virtual bool? HasOpenDeviation { get; set; }
+        public virtual decimal? ChecklistProgressPercentage { get; set; }
     }
 
     /// <summary>
@@ -3152,6 +3154,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? Created_By { get; set; }
         public virtual DateTime? Created_On { get; set; }
         public virtual bool? HasOpenDeviation { get; set; }
+        public virtual decimal? ChecklistProgressPercentage { get; set; }
     }
 
     /// <summary>
