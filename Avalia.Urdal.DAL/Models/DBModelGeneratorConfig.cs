@@ -944,6 +944,23 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the Notification table.
+    /// </summary>
+    [Table("Notification", Schema = "dbo")]
+    public partial class Notification
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Title { get; set; }
+        public virtual DateTime? DateAt { get; set; }
+        public virtual int? ForUserId { get; set; }
+        public virtual bool? IsRead { get; set; }
+        public virtual int? ModuleId { get; set; }
+        public virtual int? RecordId { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the AbsenceType table.
     /// </summary>
     [Table("AbsenceType", Schema = "dbo")]
