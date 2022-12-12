@@ -52,30 +52,6 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
-        //[Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
-        //[HttpPost]
-        //public async Task<ActionResult<Translation>> Post(Translation obj)
-        //{
-        //    var newObj = await _dBRepository.Add(obj);
-        //    return newObj;
-        //}
-
-        //[Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
-        //[HttpPut("{id}")]
-        //public async Task<ActionResult<Translation>> Put(int id, [FromBody] Dictionary<string, object> parameters)
-        //{
-        //    var obj = await _dBRepository.GetById(id);
-        //    if (obj != null)
-        //    {
-        //        var newObj = await _dBRepository.Update(obj, parameters);
-        //        return newObj;
-        //    }
-        //    else
-        //    {
-        //        return NotFound();
-        //    }
-        //}
-
         [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
         [HttpPost]
         [Route("bulk_save")]
