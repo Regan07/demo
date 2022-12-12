@@ -110,5 +110,7 @@ namespace Avalia.Urdal.DTO
 
         public string SupplierName { get; set; }
         public string SupplierArticleNumber { get; set; }
+        public string AlternativeProductNumber_1 { get; set; }
+        public string AlternativeProductNumber_2 { get; set; }
     }
 }

@@ -1,0 +1,2 @@
+﻿INSERT [dbo].[ListConfiguration] ([VisibleColumns], [Module]) VALUES (N'["supplierarticlenumber","number","suppliername","name","productgroupname","type","costprice","grosmargin","salesprice","vatid","salespriceincvat","pricevalidfrom","ispackage","alternativeproductnumber_2","alternativeproductnumber_1","isactive","actions"]', N'products_list')
+GO
