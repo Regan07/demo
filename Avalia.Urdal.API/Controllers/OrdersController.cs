@@ -186,21 +186,6 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@typeid", paginationRequest.TypeId);
             parameters.Add("@search", searchTerm);
 
-            //restrict controlled & invoiced status orders to technician
-            var userObj = await _usersRepository.GetById(userId);
-            if (paginationRequest.CustomerId == 0 &&
-                (paginationRequest.Status == null || paginationRequest.Status.Count == 0)
-                && userObj != null && userObj.Role_Id == Constants.USER_ROLE_TECHNICIAN)
-            {
-                if (paginationRequest.Status == null)
-                {
-                    paginationRequest.Status = new List<int>();
-                }
-                paginationRequest.Status.Add(Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED);
-                paginationRequest.Status.Add(Constants.CUSTOMER_ORDER_STATUS_ON_GOING);
-                paginationRequest.Status.Add(Constants.CUSTOMER_ORDER_STATUS_COMPLETED);
-            }
-
             string status = string.Empty;
             if (paginationRequest.Status != null && paginationRequest.Status.Count > 0)
             {
@@ -245,103 +230,15 @@ namespace Avalia.Urdal.API.Controllers
             }
             parameters.Add("@ids", ids);
 
+            parameters.Add("@user_id", userId);
+            parameters.Add("@myOrderOnly", paginationRequest.OnlyMyOrders ? 1 : 0);
+            parameters.Add("@unAssignedOrderOnly", paginationRequest.OnlyUnAssignedOrders ? 1 : 0);
+
             orderPaginationResult.items = await dBProcedureRepository.PaginateOrders(parameters);
             orderPaginationResult.total = orderPaginationResult.items != null && orderPaginationResult.items.Count() > 0 ? (int)orderPaginationResult.items.FirstOrDefault().Total : 0;
             return orderPaginationResult;
         }
 
-        [HttpPost]
-        [Route("paginate_filter_for_pwa")]
-        public async Task<ActionResult<PaginationResponse<OrderPaginationModel>>> PaginateAndFilterForPwa(
-            [FromServices] IDBProcedureRepository dBProcedureRepository,
-            OrderPaginationRequest paginationRequest)
-        {
-            int start = 0;
-            int length = 10;
-            string searchTerm = string.Empty;
-
-            int sortOrder = 0;//0 - ASC , 1 - DESC
-            if (paginationRequest.descending)
-            {
-                sortOrder = 1;
-            }
-
-            start = paginationRequest.page;
-            length = paginationRequest.rowsPerPage;
-
-            if (length <= 0)
-            {
-                length = Int32.MaxValue;
-            }
-
-            if (length == 0)
-            {
-                length = 1;//for safety
-            }
-
-            int offset = (start * length) - length;
-            if (offset < 0)
-            {
-                offset = 0;
-            }
-
-            if (!string.IsNullOrEmpty(paginationRequest.search))
-            {
-                searchTerm = paginationRequest.search;
-            }
-
-            string responsible = string.Empty;
-            if (paginationRequest.ResponsibleId != null && paginationRequest.ResponsibleId.Count > 0)
-            {
-                responsible = string.Join(",", paginationRequest.ResponsibleId);
-            }
-
-            string status = string.Empty;
-            if (paginationRequest.Status == null || paginationRequest.Status.Count == 0)
-            {
-                if (paginationRequest.Status == null)
-                {
-                    paginationRequest.Status = new List<int>();
-                }
-                paginationRequest.Status.Add(Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED);
-                paginationRequest.Status.Add(Constants.CUSTOMER_ORDER_STATUS_ON_GOING);
-            }
-            
-            if (paginationRequest.Status != null && paginationRequest.Status.Count > 0)
-            {
-                status = string.Join(",", paginationRequest.Status.Select(x => x.ToString()));
-            }
-
-            string ids = string.Empty;
-            if (paginationRequest.Ids != null && paginationRequest.Ids.Count > 0)
-            {
-                ids = string.Join(",", paginationRequest.Ids.Select(x => x.ToString()));
-            }
-
-            DynamicParameters parameters = new DynamicParameters();
-            parameters.Add("@offset", offset);
-            parameters.Add("@limit", length);
-            parameters.Add("@search", searchTerm);
-            parameters.Add("@sortcolumn", paginationRequest.sortBy);
-            parameters.Add("@order", sortOrder);
-            parameters.Add("@customerid", paginationRequest.CustomerId);
-            parameters.Add("@responsibleid", responsible);
-            parameters.Add("@projectleadid", paginationRequest.ProjectLeadId);
-            parameters.Add("@typeid", paginationRequest.TypeId);
-            parameters.Add("@status", status);
-            parameters.Add("@fromdate", paginationRequest.DateFrom != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.DateFrom) : "1950-01-01 00:00:00");//take last 20 years if date is null
-            parameters.Add("@tilldate", paginationRequest.DateTo != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.DateTo) : "9999-01-01 00:00:00");//"9999-01-01 00:00:00"//CommonHelper.GetSQLDateTime(DateTime.Now)
-            parameters.Add("@zipfrom", paginationRequest.ZipFrom != null && paginationRequest.ZipFrom > 0 ? paginationRequest.ZipFrom : 0);
-            parameters.Add("@zipto", paginationRequest.ZipTo != null && paginationRequest.ZipTo > 0 ? paginationRequest.ZipTo : 0);
-            parameters.Add("@ids", ids);
-            parameters.Add("@user_id", userId);
-
-            PaginationResponse<OrderPaginationModel> orderPaginationResult = new PaginationResponse<OrderPaginationModel>();
-
-            orderPaginationResult.items = await dBProcedureRepository.PaginateOrdersForPwa(parameters);
-            orderPaginationResult.total = orderPaginationResult.items != null && orderPaginationResult.items.Count() > 0 ? (int)orderPaginationResult.items.FirstOrDefault().Total : 0;
-            return orderPaginationResult;
-        }
 
         [HttpGet]
         [Route("get_my_orders")]

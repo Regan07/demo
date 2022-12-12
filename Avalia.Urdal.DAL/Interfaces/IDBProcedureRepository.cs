@@ -22,11 +22,7 @@ namespace Avalia.Urdal.DAL.Interfaces
         Task<IEnumerable<OfferPaginationModel>> PaginateOffers(DynamicParameters parameters);
         Task<int> GetProjectsPaginationCount(DynamicParameters parameters);
         Task<IEnumerable<ProjectPaginationModel>> PaginateProjects(DynamicParameters parameters);
-        Task<int> GetOrdersPaginationCountForPwa(DynamicParameters parameters);
-        Task<IEnumerable<OrderPaginationModel>> PaginateOrdersForPwa(DynamicParameters parameters);
-        Task<int> GetProductsPaginationCount(DynamicParameters parameters);
         Task<IEnumerable<ProductPaginationModel>> PaginateProducts(DynamicParameters parameters);
-        Task<IEnumerable<OrdersInEquipment>> GetOrdersInEquipment(DynamicParameters parameters);
         Task<IEnumerable<HoursInDetail>> GetHoursWithFiltersInDetails(DynamicParameters parameters);
         Task<IEnumerable<HoursInDetail>> GetHoursWithFiltersForReport(DynamicParameters parameters);
         Task<decimal> GetTotalHoursBetweenDates(DynamicParameters parameters);
