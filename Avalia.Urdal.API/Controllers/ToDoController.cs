@@ -32,6 +32,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<ToDo> _toDoList;
         private readonly IDBRepository<ToDoStatusType> _toDoStatusRepo;
         private readonly IDBRepository<User> _userRepo;
+        private readonly IDBRepository<Notification> _notificationRepository;
         private readonly IAuthServices _authServices;
         private readonly IConfiguration _configuration;
         private readonly IDocumentManagementServices _documentManagementServices;
@@ -41,6 +42,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<ToDo> toDoList,
             IDBRepository<ToDoStatusType> toDoStatusRepo,
             IDBRepository<User> userRepo,
+            IDBRepository<Notification> notificationRepository,
             IAuthServices authServices,
             IConfiguration configuration,
             IDocumentManagementServices documentManagementServices,
@@ -52,6 +54,7 @@ namespace Avalia.Urdal.API.Controllers
             _userRepo = userRepo;
             _authServices = authServices;
             _configuration = configuration;
+            _notificationRepository = notificationRepository;
             _documentManagementServices = documentManagementServices;
             _sharePointFolderServices = sharePointFolderServices;
             _smtpMailboxServices = smtpMailboxServices;
@@ -126,6 +129,8 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             parameters.Add("@projectId", paginationRequest.ProjectId != null && paginationRequest.ProjectId > 0 ? paginationRequest.ProjectId : 0);
+            parameters.Add("@customerId", paginationRequest.CustomerId != null && paginationRequest.CustomerId > 0 ? paginationRequest.CustomerId : 0);
+            parameters.Add("@equipmentId", paginationRequest.EquipmentId != null && paginationRequest.EquipmentId > 0 ? paginationRequest.EquipmentId : 0);
 
             return await dBProcedureRepository.GetToDoPaginationList(parameters);
         }
@@ -153,6 +158,9 @@ namespace Avalia.Urdal.API.Controllers
             obj = await _sharePointFolderServices.SyncTodoFolder(obj);
 
             var newObj = await _toDoList.Add(obj);
+
+            //add notification
+            await addNotification($"You are assigned to task '{obj.Title}'", newObj.Id, newObj.AssignedTo ?? 0);
 
             // send mail to assigned user
             var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
@@ -267,5 +275,16 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
+        private async Task addNotification(string message, int recordId, int toUserId)
+        {
+            Notification notification = new Notification();
+            notification.ModuleId = (int)ModuleIdConstants.TASK;
+            notification.RecordId = recordId;
+            notification.ForUserId = toUserId;
+            notification.Title = message;
+            notification.DateAt = DateTime.Now;
+            notification.IsRead = false;
+            await _notificationRepository.Add(notification);
+        }
     }
 }

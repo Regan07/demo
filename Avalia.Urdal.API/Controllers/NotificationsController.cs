@@ -51,7 +51,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<IEnumerable<Notification>> GetForCurrentUser()
         {
             var userId = _authServices.GetUserId();
-            var records = await _notificationRepository.GetMultiple(x => x.ForUserId != null && x.ForUserId == userId && (x.IsRead == null || (bool)x.IsRead));
+            var records = await _notificationRepository.GetMultiple(x => x.ForUserId != null && x.ForUserId == userId && (x.IsRead == null || !(bool)x.IsRead));
             return records.OrderByDescending(x => x.DateAt);
         }
 
