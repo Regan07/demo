@@ -49,7 +49,7 @@ namespace Avalia.Urdal.API.ReportServices
                     worksheet.Cells[$"C{row}"].Value = record.No_Value;
                 }
                 
-                for (int i = 0; i < 3; i++)
+                for (int i = 1; i < 4; i++)
                 {
                     worksheet.Column(i).Width = 30;
                 }
