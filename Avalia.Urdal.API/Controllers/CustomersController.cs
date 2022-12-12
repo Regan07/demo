@@ -420,7 +420,7 @@ namespace Avalia.Urdal.API.Controllers
                 return false;
             }
 
-            var buildings = await _buildingsRepository.GetSingle(x => x.Customer_Id == customer.Id);
+            var buildings = await _buildingsRepository.GetSingle(x => x.Customer_Id == customer.Id && x.Building_Id != 0);
             if (buildings != null)
             {
                 return false;
