@@ -18,6 +18,8 @@ namespace Avalia.Urdal.DTO.ToDo
         public string TaskStatus { get; set; }
         public bool IsNotificationSent { get; set; }
         public DateTime? DueDate { get; set; }
+        public string CustomerName { get; set; }
+        public string EquipmentName { get; set; }
     }
    
 }
