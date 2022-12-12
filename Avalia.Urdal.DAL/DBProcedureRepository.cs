@@ -93,33 +93,6 @@ namespace Avalia.Urdal.DAL
                 return await _con.QueryAsync<ProjectPaginationModel>("P_PaginateProjects", parameters, commandType: CommandType.StoredProcedure);
             }
         }
-        public async Task<int> GetOrdersPaginationCountForPwa(DynamicParameters parameters)
-        {
-            using (var _con = new SqlConnection(_connString))
-            {
-                _con.Open();
-                var result = await _con.QueryAsync<int>("P_GetOrderPaginationTotalCountForPWA", parameters, commandType: CommandType.StoredProcedure);
-                return result.FirstOrDefault();
-            }
-        }
-
-        public async Task<IEnumerable<OrderPaginationModel>> PaginateOrdersForPwa(DynamicParameters parameters)
-        {
-            using (var _con = new SqlConnection(_connString))
-            {
-                _con.Open();
-                return await _con.QueryAsync<OrderPaginationModel>("P_PaginateOrdersForPWA", parameters, commandType: CommandType.StoredProcedure);
-            }
-        }
-        public async Task<int> GetProductsPaginationCount(DynamicParameters parameters)
-        {
-            using (var _con = new SqlConnection(_connString))
-            {
-                _con.Open();
-                var result = await _con.QueryAsync<int>("P_GetProductPaginationTotalCount", parameters, commandType: CommandType.StoredProcedure);
-                return result.FirstOrDefault();
-            }
-        }
 
         public async Task<IEnumerable<ProductPaginationModel>> PaginateProducts(DynamicParameters parameters)
         {
@@ -127,15 +100,6 @@ namespace Avalia.Urdal.DAL
             {
                 _con.Open();
                 return await _con.QueryAsync<ProductPaginationModel>("P_PaginateProducts", parameters, commandType: CommandType.StoredProcedure);
-            }
-        }
-
-        public async Task<IEnumerable<OrdersInEquipment>> GetOrdersInEquipment(DynamicParameters parameters)
-        {
-            using (var _con = new SqlConnection(_connString))
-            {
-                _con.Open();
-                return await _con.QueryAsync<OrdersInEquipment>("P_GetOrdersInEquipment", parameters, commandType: CommandType.StoredProcedure);
             }
         }
 

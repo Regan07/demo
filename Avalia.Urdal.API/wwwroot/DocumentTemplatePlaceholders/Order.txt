@@ -3,6 +3,8 @@
 {"title":"Navn","name":"Name"},
 {"title":"Startdato","name":"StartDate"},
 {"title":"Sluttdato","name":"EndDate"},
+{"title":"Start ved","name":"StartAt"},
+{"title":"Slutt kl","name":"EndAt"},
 {"title":"Status","name":"Status"},
 {"title":"Beskrivelse","name":"Description"},
 {"title":"Heading","name":"Heading"},
