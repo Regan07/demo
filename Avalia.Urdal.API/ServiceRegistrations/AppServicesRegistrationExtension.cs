@@ -62,6 +62,7 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IHoursService, HoursService>();
             services.AddScoped<ICommonSettingService, CommonSettingService>();
             services.AddScoped<IBuildingServices, BuildingServices>();
+            services.AddScoped<ITranslationsReportServices, TranslationsReportServices>();
             services.AddScoped<IProjectServices, ProjectServices>();
             services.AddScoped<IApi1881Services, Api1881Services>();
             services.AddScoped<ISmsServices, SmsServices>();

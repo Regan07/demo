@@ -1,13 +1,18 @@
 ﻿using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.ReportServices.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
+using System.Net.Http.Headers;
 using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
@@ -45,28 +50,6 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
-        //[HttpPost]
-        //public async Task<ActionResult<Translation>> Post(Translation obj)
-        //{
-        //    var newObj = await _dBRepository.Add(obj);
-        //    return newObj;
-        //}
-
-        //[HttpPut("{id}")]
-        //public async Task<ActionResult<Translation>> Put(int id, [FromBody] Dictionary<string, object> parameters)
-        //{
-        //    var obj = await _dBRepository.GetById(id);
-        //    if (obj != null)
-        //    {
-        //        var newObj = await _dBRepository.Update(obj, parameters);
-        //        return newObj;
-        //    }
-        //    else
-        //    {
-        //        return NotFound();
-        //    }
-        //}
-
         [HttpPost]
         [Route("bulk_save")]
         public async Task<ActionResult<bool>> BulkUpdate([FromBody] List<Avalia.Urdal.DAL.Models.Translation> list)
@@ -86,6 +69,47 @@ namespace Avalia.Urdal.API.Controllers
                 }
             }
             return true;
+        }
+
+        [HttpPost, DisableRequestSizeLimit]
+        [Route("import")]
+        public async Task<ActionResult<bool>> ImportExcel([FromServices] ITranslationsReportServices translationsReportServices)
+        {
+            var files = Request.Form.Files;
+            if (files != null && files.Count > 0)
+            {
+                for (int i = 0; i < files.Count; i++)
+                {
+                    var file = files[i];
+                    string storagePath = CommonHelper.GetTempFolderPath();
+                    if (!Directory.Exists(storagePath))
+                    {
+                        Directory.CreateDirectory(storagePath);
+                    }
+                    if (file.Length > 0)
+                    {
+                        string fileName = ContentDispositionHeaderValue.Parse(file.ContentDisposition).FileName.Trim('"');
+                        string newFileName = Guid.NewGuid() + Path.GetExtension(fileName);
+                        string fullPath = Path.Combine(storagePath, newFileName);
+                        using (var stream = new FileStream(fullPath, FileMode.Create))
+                        {
+                            await file.CopyToAsync(stream);
+                        }
+
+
+                        await translationsReportServices.ImportTranslations(fullPath);
+                    }
+                }
+            }
+            return true;
+        }
+
+        [HttpPost]
+        [Route("export")]
+        public async Task<string> Export([FromServices] ITranslationsReportServices translationsReportServices)
+        {
+            var filePath = await translationsReportServices.GenerateExcel();
+            return Path.GetFileName(filePath);
         }
     }
 }
