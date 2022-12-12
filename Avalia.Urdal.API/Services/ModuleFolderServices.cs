@@ -26,6 +26,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Building> _buildingsRepository;
         private readonly IDBRepository<InternalEquipment> _internalEquipmentRepository;
         private readonly IDBRepository<Order> _ordersRepository;
+        private readonly IDBRepository<OrderStatusList> _orderStatusListRepository;
         private readonly IDBRepository<Equipment> _equipmentRepo;
         private readonly IDBRepository<ChemicalList> _chemicalListRepo;
         private readonly IDBRepository<Expertise> _expertiseRepo;
@@ -52,6 +53,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<OrderEquipment> orderEquipmentRepository,
             IDBRepository<Building> buildingsRepository,
             IDBRepository<Order> ordersRepository,
+            IDBRepository<OrderStatusList> orderStatusListRepository,
             IDBRepository<Equipment> equipmentRepo,
             IDBRepository<ChemicalList> chemicalListRepo,
             IDBRepository<Expertise> expertiseRepo,
@@ -78,6 +80,7 @@ namespace Avalia.Urdal.API.Services
             _orderEquipmentRepository = orderEquipmentRepository;
             _buildingsRepository = buildingsRepository;
             _ordersRepository = ordersRepository;
+            _orderStatusListRepository = orderStatusListRepository;
             _equipmentRepo = equipmentRepo;
             _chemicalListRepo = chemicalListRepo;
             _expertiseRepo = expertiseRepo;
@@ -543,28 +546,44 @@ namespace Avalia.Urdal.API.Services
             return moduleFieldValues;
         }
 
-        private string getOrderStatusTextById(int status)
+        private async Task<string> getOrderStatusTextById(int status)
         {
-            switch (status)
+            var result = "";
+            if (status > 7)
             {
-                case 1:
-                    return "Venter på tildeling"; // toBeAssigned
-                case 2:
-                    return "I gang"; // onGoing
-                case 3:
-                    return "Ferdig"; // completed
-                case 4:
-                    return "Kontrollert"; // controlled
-                case 5:
-                    return "Fakturert"; // invoiced
-                case 6:
-                    return "Maskinen er på service"; // onService
-                case 7:
-                    return "Pause"; // paused
-                default:
-                    return "";
-
+                var statusObj = await _orderStatusListRepository.GetSingle(x => x.Status == status);
+                if (statusObj != null)
+                {
+                    result = statusObj.Name;
+                }
+            } else
+            {
+                switch (status)
+                {
+                    case 1:
+                        result = "Venter på tildeling"; // toBeAssigned
+                        break;
+                    case 2:
+                        result = "I gang"; // onGoing
+                        break;
+                    case 3:
+                        result = "Ferdig"; // completed
+                        break;
+                    case 4:
+                        result = "Kontrollert"; // controlled
+                        break;
+                    case 5:
+                        result = "Fakturert"; // invoiced
+                        break;
+                    case 6:
+                        result = "Maskinen er på service"; // onService
+                        break;
+                    case 7:
+                        result = "Pause"; // paused
+                        break;
+                }
             }
+            return result;
         }
 
         private async Task<int> getDMSType()
