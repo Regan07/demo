@@ -42,7 +42,7 @@ BEGIN
 		LEFT JOIN [dbo].[Order] as project on project.Id = tDo.ProjectId
 		LEFT JOIN Customer ON Customer.Id = tDo.CustomerId
 		LEFT JOIN Equipment ON Equipment.Id = tDo.EquipmentId
-		INNER JOIN ToDoStatusType as taskStatus on taskStatus.id= tDo.TaskStatusId
+		LEFT JOIN ToDoStatusType as taskStatus on taskStatus.id= tDo.TaskStatusId
     )  
     SELECT  
         Id,  
