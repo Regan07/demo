@@ -63,5 +63,32 @@ namespace Avalia.Urdal.API.Controllers
             var records = await _notificationRepository.GetMultiple(x => x.ForUserId != null && x.ForUserId == userId);
             return records.OrderByDescending(x =>x.DateAt);
         }
+
+        [HttpPost]
+        [Route("set_all_as_read")]
+        public async Task<bool> SetAllAsRead()
+        {
+            var userId = _authServices.GetUserId();
+            var records = await _notificationRepository.GetMultiple(x => x.ForUserId != null && x.ForUserId == userId && (x.IsRead == null || !(bool)x.IsRead));
+            foreach (var item in records)
+            {
+                item.IsRead = true;
+                await _notificationRepository.Update(item);
+            }
+            return true;
+        }
+
+        [HttpPost]
+        [Route("set_as_read/{id}")]
+        public async Task<bool> SetAsRead(int id)
+        {
+            var record = await _notificationRepository.GetById(id);
+            if(record != null)
+            {
+                record.IsRead = true;
+                await _notificationRepository.Update(record);
+            }
+            return true;
+        }
     }
 }
