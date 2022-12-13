@@ -34,6 +34,7 @@ BEGIN
 			tDo.EquipmentId,
 			Customer.Name as CustomerName,
 			Equipment.Machine as EquipmentName,
+			taskStatus.name as TaskStatus,
 		IIF(@AssignedTo = 0, @AssignedTo, tDo.AssignedTo) AS AssignedFilter,
 		IIF(@TaskStatus = '',@TaskStatus, tDo.TaskStatusId) AS TaskStatusFilter,
 		IIF(@DueDate ='1900-01-01', cast(@DueDate as date), tDo.DueDate) AS DueDateFilter
@@ -60,6 +61,7 @@ BEGIN
 		EquipmentId,
 		CustomerName,
 		EquipmentName,
+		TaskStatus,
 		count(Id) over() as Total
     FROM Records  
     WHERE  
@@ -72,14 +74,16 @@ BEGIN
 	AND
         (
         Title LIKE '%'+@search+'%'
-        --OR assignedToName LIKE '%'+@search+'%'
-        --OR TaskStatus LIKE '%'+@search+'%'
-        ) 
+        OR assignedToName LIKE '%'+@search+'%'
+        OR TaskStatus LIKE '%'+@search+'%'
+    ) 
     ORDER BY  
     CASE WHEN @sortcolumn = 'id' AND @order = 0 THEN Id END ASC,
     CASE WHEN @sortcolumn = 'id' AND @order = 1 THEN Id END DESC,
     CASE WHEN @sortcolumn = 'assignedToName' AND @order = 0 THEN assignedToName END ASC,
     CASE WHEN @sortcolumn = 'assignedToName' AND @order = 1 THEN assignedToName END DESC,
+	CASE WHEN @sortcolumn = 'taskstatus' AND @order = 0 THEN TaskStatus END ASC,
+    CASE WHEN @sortcolumn = 'taskstatus' AND @order = 1 THEN TaskStatus END DESC,
 	CASE WHEN @sortcolumn = 'ordernumber' AND @order = 0 THEN OrderNumber END ASC,
     CASE WHEN @sortcolumn = 'ordernumber' AND @order = 1 THEN OrderNumber END DESC,
 	CASE WHEN @sortcolumn = 'ordername' AND @order = 0 THEN OrderName END ASC,
