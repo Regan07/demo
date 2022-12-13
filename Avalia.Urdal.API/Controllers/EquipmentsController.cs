@@ -423,6 +423,7 @@ namespace Avalia.Urdal.API.Controllers
             Equipment obj)
         {
             obj.UpdatedBy = _authServices.GetUserId();
+            obj.Pnr = await getNumber();
             var newObj = await _dBRepository.Add(obj);
 
             //sync to sharepoint
@@ -452,6 +453,23 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             return model;
+        }
+
+        private async Task<int> getNumber()
+        {
+            int numStarts = 1000;
+
+            var allRecords = await _dBRepository.GetAll();
+            if (allRecords != null && allRecords.Count() > 0)
+            {
+                numStarts = (int)allRecords.Max(x => x.Pnr ?? 0);
+            }
+
+            if (numStarts == 0) numStarts = 1000;
+
+            numStarts = numStarts + 1;
+
+            return numStarts;
         }
 
 

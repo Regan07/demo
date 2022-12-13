@@ -2358,6 +2358,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual double? MinBattery { get; set; }
         public virtual bool? CreateDeviationForTemperature { get; set; }
         public virtual bool? CreateDeviationForBattery { get; set; }
+        public virtual int? Pnr { get; set; }
     }
 
     /// <summary>
