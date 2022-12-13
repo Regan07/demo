@@ -496,6 +496,7 @@ namespace Avalia.Urdal.DAL
         #region Todo
         public async Task<ToDoResult> GetToDoPaginationList(DynamicParameters parameters)
         {
+
             using (var _con = new SqlConnection(_connString))
             {
                 _con.Open();
@@ -507,6 +508,15 @@ namespace Avalia.Urdal.DAL
                     _totalRecord = 0;
                 }
                 return new ToDoResult { result = response, TotalRecords = _totalRecord };
+            }
+        }
+
+        public async Task<IEnumerable<ToDoPaginationModel>> PaginateTasks(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                return await _con.QueryAsync<ToDoPaginationModel>("P_PaginateTasks", parameters, commandType: CommandType.StoredProcedure);
             }
         }
 
