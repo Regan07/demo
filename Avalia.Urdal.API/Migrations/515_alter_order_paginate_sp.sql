@@ -155,6 +155,9 @@ BEGIN
 		OR Heading LIKE '%'+@search+'%'
         OR ResponsibleName LIKE '%'+@search+'%'
 		OR Participant_Name LIKE '%'+@search+'%'
+		OR Equipment_Serial_Number LIKE '%'+@search+'%'
+		OR EF.Name LIKE '%'+@search+'%'
+		OR EM.Name LIKE '%'+@search+'%'
 		OR ProjectLead_Name LIKE '%'+@search+'%'
         OR CONVERT(VARCHAR(25), Records.StartDate, 126) LIKE '%'+@search+'%'
         OR Type LIKE '%'+@search+'%'
@@ -192,6 +195,12 @@ BEGIN
     CASE WHEN @sortcolumn = 'description' AND @order = 1 THEN Description END DESC,
 	CASE WHEN @sortcolumn = 'tasks_performed' AND @order = 0 THEN Tasks_Performed END ASC,
     CASE WHEN @sortcolumn = 'tasks_performed' AND @order = 1 THEN Tasks_Performed END DESC,
+	CASE WHEN @sortcolumn = 'equipment_serial_number' AND @order = 0 THEN Equipment_Serial_Number END ASC,
+    CASE WHEN @sortcolumn = 'equipment_serial_number' AND @order = 1 THEN Equipment_Serial_Number END DESC,
+	CASE WHEN @sortcolumn = 'equipment_fabricate_name' AND @order = 0 THEN EF.Name END ASC,
+    CASE WHEN @sortcolumn = 'equipment_fabricate_name' AND @order = 1 THEN EF.Name END DESC,
+	CASE WHEN @sortcolumn = 'equipment_model_name' AND @order = 0 THEN EM.Name END ASC,
+    CASE WHEN @sortcolumn = 'equipment_model_name' AND @order = 1 THEN EM.Name END DESC,
 	CASE WHEN @sortcolumn = 'projectlead_name' AND @order = 0 THEN ProjectLead_Name END ASC,
     CASE WHEN @sortcolumn = 'projectlead_name' AND @order = 1 THEN ProjectLead_Name END DESC
     offset @offset rows
