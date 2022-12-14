@@ -444,6 +444,11 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
+            if (tripletexCustomer.postalAddress == null || string.IsNullOrEmpty(tripletexCustomer.postalAddress.postalCode))//if there is no postaddress, then it cannot be EHF
+            {
+                tripletexCustomer.invoiceSendMethod = "EMAIL";
+            }
+
             return tripletexCustomer;
         }
 
