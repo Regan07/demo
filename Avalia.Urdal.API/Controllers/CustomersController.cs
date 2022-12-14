@@ -145,22 +145,16 @@ namespace Avalia.Urdal.API.Controllers
             {
                 obj.Custom_Number = await getNumber();
             }
-
-
-            // sync to integrations // need to call this after creating the address
-            //obj = await _syncForIntegrations.On_CustomerCreate(newObj); // no need of calling this here since it will get synced while creating main address
+            // sync to integrations
+            obj = await _syncForIntegrations.On_CustomerCreate(obj);
 
             obj = await sharePointFolderServices.SyncCustomerFolder(obj);
 
             var newObj = await _dBRepository.Add(obj);
 
-            // no need of 
             await customerServices.CreateMainAddressAndFacilityAddress(newObj);
 
-            //need to call this since the customer object would be updated
-            newObj = await _dBRepository.GetById(newObj.Id);
-
-            return newObj;
+            return await _dBRepository.GetById(newObj.Id);
         }
 
         [HttpPost]
