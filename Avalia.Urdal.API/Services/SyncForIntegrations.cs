@@ -292,7 +292,7 @@ namespace Avalia.Urdal.API.Services
                 }
                 if (_enabledIntegrations.Contains(Integrations.TWENTY_FOUR_SEVEN))
                 {
-                    await _twentyFourSevenServices.DeleteCustomer(new List<Customer>() { customer });
+                    await _twentyFourSevenServices.SyncCustomer(customer);
                 }
             }
 
