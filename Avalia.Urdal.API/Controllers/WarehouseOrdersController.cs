@@ -435,7 +435,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<ProductWarehouseLocation> productDefaultRepository,
             [FromServices] IDBRepository<WarehouseOrder> warehouseorderRepository,
             [FromServices] IDBRepository<Stock> stockServices,
-            int order_id)
+            int order_id, bool transfer_receive)
         {
             var result = new List<ProductDefaultLocation>();
             var orderItems = await orderItemRepository.GetMultiple(x => x.OrderId == order_id);
@@ -444,11 +444,12 @@ namespace Avalia.Urdal.API.Controllers
             {
                 var warehouseLocations = await warehouseLocationRepository.GetAll();
                 var productDefaultLocation = await productDefaultRepository.GetAll();
-                var stockList = await stockServices.GetMultiple(x => x.WarehouseId == orderObj.WarehouseId);
+                var warehouseIdToCheck = orderObj.Type == Constants.ORDER_TYPE_TRANSFER && transfer_receive ? orderObj.DestinationWarehouseId : orderObj.WarehouseId;
+                var stockList = await stockServices.GetMultiple(x => x.WarehouseId == warehouseIdToCheck);
                 foreach (var item in orderItems)
                 {
                     var stockObj = stockList.Where(x => x.ProductId == item.ProductId);
-                    var defaultLocation = productDefaultLocation.FirstOrDefault(x => x.WarehouseId == orderObj.WarehouseId && x.ProductId == item.ProductId);
+                    var defaultLocation = productDefaultLocation.FirstOrDefault(x => x.WarehouseId == warehouseIdToCheck && x.ProductId == item.ProductId);
                     if (defaultLocation != null)
                     {
                         var location = new ProductDefaultLocation();
