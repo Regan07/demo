@@ -516,6 +516,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Color { get; set; }
         public virtual double? Cost_Per_Hour { get; set; }
         public virtual string AzureSharePath { get; set; }
+        public virtual long? PowerOfficeCode { get; set; }
     }
 
     /// <summary>
@@ -3334,6 +3335,9 @@ namespace Avalia.Urdal.DAL.Models
         public virtual long? AutoNumber { get; set; }
         public virtual int? ReportedById { get; set; }
         public virtual int? EquipmentId { get; set; }
+        public virtual decimal? InternalCost { get; set; }
+        public virtual decimal? CustomerCost { get; set; }
+        public virtual bool? AddCostToOverview { get; set; }
     }
 
     /// <summary>

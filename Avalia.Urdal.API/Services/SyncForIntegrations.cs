@@ -950,8 +950,7 @@ namespace Avalia.Urdal.API.Services
 
                 if (_enabledIntegrations.Contains(Integrations.POWEROFFICE) && string.IsNullOrEmpty(invoice.External_Id))
                 {
-                    var invoiceItems = await _invoiceItemsRepository.GetMultiple(x => x.Invoice_Id == invoice.Id);
-                    await _powerOfficeServices.AddOutgoingInvoiceVoucher(invoice, invoiceItems.ToList()); 
+                    await _powerOfficeServices.AddOutgoingInvoiceVoucher(invoice);
                 }
 
                 if (_enabledIntegrations.Contains(Integrations.UNIMICRO) && invoice.UniMicro_Id == 0)

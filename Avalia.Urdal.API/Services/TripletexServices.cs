@@ -541,7 +541,14 @@ namespace Avalia.Urdal.API.Services
             {
                 foreach (var item in customer)
                 {
-                    await SyncCustomerFromTripletex(item);
+                    try
+                    {
+                        await SyncCustomerFromTripletex(item);
+                    }
+                    catch (Exception ex)
+                    {
+                        _logger.LogError($"SyncAllCustomersFromTripletex() - CustomerName: {item.name}, Error: {ex.ToString()}");
+                    }
                     //Thread.Sleep(2000);
                 }
             }
@@ -561,7 +568,14 @@ namespace Avalia.Urdal.API.Services
             {
                 foreach (var item in customer)
                 {
-                    await SyncCustomerFromTripletex(item);
+                    try
+                    {
+                        await SyncCustomerFromTripletex(item);
+                    }
+                    catch(Exception ex)
+                    {
+                        _logger.LogError($"SyncAllSuppliersFromTripletex() - SupplierName: {item.name}, Error: {ex.ToString()}");
+                    }
                     //Thread.Sleep(2000);
                 }
             }

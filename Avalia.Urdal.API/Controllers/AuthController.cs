@@ -46,10 +46,12 @@ namespace Avalia.Urdal.API.Controllers
             _systemUsersRepository = systemUsersRepository;
         }
 
+        [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
         [HttpGet]
         [Route("test")]
-        public ActionResult<bool> Test()
+        public async Task<ActionResult<bool>> Test([FromServices] IPowerOfficeServices powerOfficeServices)
         {
+            await powerOfficeServices.TestPO();
             int value = 0;
             bool test = CommonHelper.ParseInt("123454545", out value);
             return true;
