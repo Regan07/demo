@@ -145,8 +145,6 @@ namespace Avalia.Urdal.API.Controllers
             {
                 obj.Custom_Number = await getNumber();
             }
-
-            
             // sync to integrations
             obj = await _syncForIntegrations.On_CustomerCreate(obj);
 
@@ -156,7 +154,7 @@ namespace Avalia.Urdal.API.Controllers
 
             await customerServices.CreateMainAddressAndFacilityAddress(newObj);
 
-            return newObj;
+            return await _dBRepository.GetById(newObj.Id);
         }
 
         [HttpPost]

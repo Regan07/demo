@@ -32,8 +32,8 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<CustomerAddress> _customerAddressManipulations;
         private readonly IDBRepository<Order> _ordersRepository;
         private readonly IDBRepository<Invoice> _invoicesRepository;
-        private readonly IConfiguration _configuration;
-        private readonly IErrorTrackerService _errorTrackerService;
+        private readonly IDBRepository<InvoiceItem> _invoiceItemsRepository;
+        private readonly IDBRepository<User> _usersRepository;
         private readonly ILoggerManager _logger;
 
         public PowerOfficeServices(
@@ -47,6 +47,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<DAL.Models.WorkType> workTypeManipulations,
             IDBRepository<Order> ordersRepository,
             IDBRepository<Invoice> invoicesRepository,
+            IDBRepository<InvoiceItem> invoiceItemsRepository,
+            IDBRepository<User> usersRepository,
             IConfiguration configuration,
               IErrorTrackerService errorTrackerService,
               ILoggerManager logger
@@ -58,9 +60,9 @@ namespace Avalia.Urdal.API.Services
             _customerAddressManipulations = customerAddressManipulations;
             _ordersRepository = ordersRepository;
             _invoicesRepository = invoicesRepository;
-            _configuration = configuration;
+            _invoiceItemsRepository = invoiceItemsRepository;
+            _usersRepository = usersRepository;
             _workTypeManipulations = workTypeManipulations;
-            _errorTrackerService = errorTrackerService;
             _logger = logger;
 
             
@@ -185,9 +187,9 @@ namespace Avalia.Urdal.API.Services
         //    return await CreateAJournalEntry(invoice, reportContent);
         //}
 
-        public async Task<bool> AddOutgoingInvoiceVoucher(Invoice invoice, List<InvoiceItem> invoiceItems)
+        public async Task<bool> AddOutgoingInvoiceVoucher(Invoice invoice)
         {
-            return await CreateOutgoingInvoiceAndReverse(invoice, invoiceItems);
+            return await CreateOutgoingInvoiceAndReverse(invoice);
         }
 
         //public async Task<List<InvoiceItem>> AddInvoiceItems(string invoiceId, List<InvoiceItem> invoiceItems)
@@ -210,7 +212,9 @@ namespace Avalia.Urdal.API.Services
         private async Task<bool> Test()
         {
             var api = await Authenticate();
-            var customerList = api.Customer.Get().ToList();
+            var customerList = api.Voucher.OutgoingInvoice.Get().ToList();
+
+            var invoiceswithTerms = customerList.Where(x => x.DeliveryTerm != null);
             return true;
         }
 
@@ -434,18 +438,12 @@ namespace Avalia.Urdal.API.Services
             if (customerFromDb.Customer_Type != null && customerFromDb.Customer_Type == Constants.CUSTOMER_TYPE_PRIVATE.ToString())
             {
                 _customer.IsPerson = true;
-                _customer.FirstName = ""; // customerFromDb.FirstName ??
+                string firstName = string.Empty;
                 string lastName = string.Empty;
-                if (customerFromDb.Name.Contains(' '))
-                {
-                    lastName = customerFromDb.Name.Split(' ').Last().Trim();
-                    _customer.FirstName = customerFromDb.Name.Split(lastName).FirstOrDefault().Trim();
-                }
-                else
-                {
-                    lastName = customerFromDb.Name;
-                }
-                _customer.LastName = ""; //customerFromDb.LastName ??
+                CommonHelper.GetFirstAndLastNameFromName(customerFromDb.Name, out firstName, out lastName);
+
+                _customer.FirstName = firstName;
+                _customer.LastName = lastName;
             }
             return _customer;
         }
@@ -930,12 +928,15 @@ namespace Avalia.Urdal.API.Services
 
         #region JournalHandlers
 
-        private async Task<bool> CreateOutgoingInvoiceAndReverse(Invoice invoiceObj, List<InvoiceItem> invoiceItems)
+        private async Task<bool> CreateOutgoingInvoiceAndReverse(Invoice invoiceObj)
         {
             var _powerOfficeConfiguration = await getPowerOfficeConfiguration();
             var api = await Authenticate();
             OutgoingInvoiceVoucher outgoingInvoice = new OutgoingInvoiceVoucher();
             int customerNumber = 0;
+
+            var invoiceItems = await _invoiceItemsRepository.GetMultiple(x => x.Invoice_Id == invoiceObj.Id && (x.Parent_Row == null || x.Parent_Row == 0));
+
             var contactObj = await _customerManipulations.GetSingle(x => x.Id == invoiceObj.Customer_Id); // contactId changed into customerId
             if (contactObj != null)
             {
@@ -996,6 +997,15 @@ namespace Avalia.Urdal.API.Services
             outgoingInvoice.VoucherDate = DateTime.Today;
             outgoingInvoice.Cid = InvoiceHelper.CreateInvoiceKIDNumber(invoiceObj.Number.ToString(), customerNumber.ToString());
 
+            if(invoiceObj.Our_Reference != null && invoiceObj.Our_Reference != 0)
+            {
+                var userObj = await _usersRepository.GetById((int)invoiceObj.Our_Reference);
+                if(userObj != null && userObj.PowerOfficeCode != null && userObj.PowerOfficeCode != 0)
+                {
+                    outgoingInvoice.OurReferenceEmployeeCode = (long)userObj.PowerOfficeCode;
+                }
+            }
+
             if (invoiceObj.Type == Constants.INVOICE_TYPE_INVOICE)
             {
                 outgoingInvoice.CustomMatchingReference = invoiceObj.Number.ToString();
@@ -1032,7 +1042,7 @@ namespace Avalia.Urdal.API.Services
             }
             outgoingInvoice.Lines = new List<OutgoingInvoiceVoucherLine>();
             var lines = new List<OutgoingInvoiceVoucherLine>();
-            if (invoiceItems != null && invoiceItems.Count > 0 && outgoingInvoice != null)
+            if (invoiceItems != null && invoiceItems.Count() > 0 && outgoingInvoice != null)
             {
                 // var products = _productManipulations.GetAll();
                 var powerOfficeProducts = api.Product.Get().ToList();
