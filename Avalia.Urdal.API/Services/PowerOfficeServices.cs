@@ -32,8 +32,9 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<CustomerAddress> _customerAddressManipulations;
         private readonly IDBRepository<Order> _ordersRepository;
         private readonly IDBRepository<Invoice> _invoicesRepository;
-        private readonly IConfiguration _configuration;
-        private readonly IErrorTrackerService _errorTrackerService;
+        private readonly IDBRepository<InvoiceItem> _invoiceItemsRepository;
+        private readonly IDBRepository<User> _usersRepository;
+        private readonly IDBRepository<ProductUnit> _productUnitsRepository;
         private readonly ILoggerManager _logger;
 
         public PowerOfficeServices(
@@ -47,6 +48,9 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<DAL.Models.WorkType> workTypeManipulations,
             IDBRepository<Order> ordersRepository,
             IDBRepository<Invoice> invoicesRepository,
+            IDBRepository<InvoiceItem> invoiceItemsRepository,
+            IDBRepository<User> usersRepository,
+            IDBRepository<ProductUnit> productUnitsRepository,
             IConfiguration configuration,
               IErrorTrackerService errorTrackerService,
               ILoggerManager logger
@@ -58,12 +62,13 @@ namespace Avalia.Urdal.API.Services
             _customerAddressManipulations = customerAddressManipulations;
             _ordersRepository = ordersRepository;
             _invoicesRepository = invoicesRepository;
-            _configuration = configuration;
+            _invoiceItemsRepository = invoiceItemsRepository;
+            _usersRepository = usersRepository;
             _workTypeManipulations = workTypeManipulations;
-            _errorTrackerService = errorTrackerService;
+            _productUnitsRepository = productUnitsRepository;
             _logger = logger;
 
-            
+
 
             //TestPO();
         }
@@ -185,9 +190,9 @@ namespace Avalia.Urdal.API.Services
         //    return await CreateAJournalEntry(invoice, reportContent);
         //}
 
-        public async Task<bool> AddOutgoingInvoiceVoucher(Invoice invoice, List<InvoiceItem> invoiceItems)
+        public async Task<bool> AddOutgoingInvoiceVoucher(Invoice invoice)
         {
-            return await CreateOutgoingInvoiceAndReverse(invoice, invoiceItems);
+            return await CreateOutgoingInvoiceAndReverse(invoice);
         }
 
         //public async Task<List<InvoiceItem>> AddInvoiceItems(string invoiceId, List<InvoiceItem> invoiceItems)
@@ -210,7 +215,9 @@ namespace Avalia.Urdal.API.Services
         private async Task<bool> Test()
         {
             var api = await Authenticate();
-            var customerList = api.Customer.Get().ToList();
+            var customerList = api.Voucher.OutgoingInvoice.Get().ToList();
+
+            var invoiceswithTerms = customerList.Where(x => x.DeliveryTerm != null);
             return true;
         }
 
@@ -303,7 +310,7 @@ namespace Avalia.Urdal.API.Services
                             response.Code = newObj.Code;
                         }
                     }
-                    catch 
+                    catch
                     {
 
                     }
@@ -341,7 +348,7 @@ namespace Avalia.Urdal.API.Services
                         return api.Customer.Delete(customerObj);
                     }
                 }
-                catch 
+                catch
                 {
 
                 }
@@ -431,21 +438,15 @@ namespace Avalia.Urdal.API.Services
             _customer.InvoiceEmailAddress = customerFromDb.Email;
             _customer.PhoneNumber = customerFromDb.Phone;
             _customer.PaymentTerms = customerFromDb.PaymentTerm;
-            if (customerFromDb.Customer_Type != null && customerFromDb.Customer_Type == Constants.CUSTOMER_TYPE_PRIVATE.ToString())
+            if (customerFromDb.IsPrivateCustomer != null && (bool)customerFromDb.IsPrivateCustomer)
             {
                 _customer.IsPerson = true;
-                _customer.FirstName = ""; // customerFromDb.FirstName ??
+                string firstName = string.Empty;
                 string lastName = string.Empty;
-                if (customerFromDb.Name.Contains(' '))
-                {
-                    lastName = customerFromDb.Name.Split(' ').Last().Trim();
-                    _customer.FirstName = customerFromDb.Name.Split(lastName).FirstOrDefault().Trim();
-                }
-                else
-                {
-                    lastName = customerFromDb.Name;
-                }
-                _customer.LastName = ""; //customerFromDb.LastName ??
+                CommonHelper.GetFirstAndLastNameFromName(customerFromDb.Name, out firstName, out lastName);
+
+                _customer.FirstName = firstName;
+                _customer.LastName = lastName;
             }
             return _customer;
         }
@@ -536,24 +537,24 @@ namespace Avalia.Urdal.API.Services
             }
 
             //get by number
-            if(newProject == null)
+            if (newProject == null)
             {
                 try
                 {
-                   // _logger.LogInfo("get by number section is executing..");
+                    // _logger.LogInfo("get by number section is executing..");
                     string projectCode = order.Number.ToString();
                     newProject = api.Project.Get().FirstOrDefault(x => x.Code == projectCode);
                     //_logger.LogInfo(JsonConvert.SerializeObject(newProject));
                 }
-                catch(Exception ex)
+                catch (Exception ex)
                 {
-                    _logger.LogError("Error when trying to get project by number : "+ ex.ToString());
+                    _logger.LogError("Error when trying to get project by number : " + ex.ToString());
                 }
             }
 
             if (newProject == null)
             {
-                newProject = new GoApi.Projects.Project();  
+                newProject = new GoApi.Projects.Project();
             }
 
             if (order.Number != null)
@@ -561,12 +562,12 @@ namespace Avalia.Urdal.API.Services
                 newProject.Code = order.Number.ToString();
             }
             string orderName = order.Name;
-            if(string.IsNullOrEmpty(orderName) && order.Number != null)
+            if (string.IsNullOrEmpty(orderName) && order.Number != null)
             {
                 //if the name is empty then set the order's number as the name
                 orderName = order.Number.ToString();
             }
-            if(string.IsNullOrEmpty(orderName))
+            if (string.IsNullOrEmpty(orderName))
             {
                 orderName = "(no name)";
             }
@@ -576,7 +577,7 @@ namespace Avalia.Urdal.API.Services
             if (order.CustomerId != 0)
             {
                 var customerObj = await _customerManipulations.GetById(order.CustomerId);
-                
+
                 if (customerObj != null)
                 {
                     long poId = CommonHelper.ParseStringToLong(customerObj.External_Id);
@@ -930,12 +931,15 @@ namespace Avalia.Urdal.API.Services
 
         #region JournalHandlers
 
-        private async Task<bool> CreateOutgoingInvoiceAndReverse(Invoice invoiceObj, List<InvoiceItem> invoiceItems)
+        private async Task<bool> CreateOutgoingInvoiceAndReverse(Invoice invoiceObj)
         {
             var _powerOfficeConfiguration = await getPowerOfficeConfiguration();
             var api = await Authenticate();
             OutgoingInvoiceVoucher outgoingInvoice = new OutgoingInvoiceVoucher();
             int customerNumber = 0;
+
+            var invoiceItems = await _invoiceItemsRepository.GetMultiple(x => x.Invoice_Id == invoiceObj.Id && (x.Parent_Row == null || x.Parent_Row == 0));
+
             var contactObj = await _customerManipulations.GetSingle(x => x.Id == invoiceObj.Customer_Id); // contactId changed into customerId
             if (contactObj != null)
             {
@@ -995,6 +999,15 @@ namespace Avalia.Urdal.API.Services
             outgoingInvoice.DepartmentCode = _powerOfficeConfiguration.DepartmentCode;
             outgoingInvoice.VoucherDate = DateTime.Today;
             outgoingInvoice.Cid = InvoiceHelper.CreateInvoiceKIDNumber(invoiceObj.Number.ToString(), customerNumber.ToString());
+            outgoingInvoice.CustomerReference = invoiceObj.Your_Reference ?? String.Empty;
+            if (invoiceObj.Our_Reference != null && invoiceObj.Our_Reference != 0)
+            {
+                var userObj = await _usersRepository.GetById((int)invoiceObj.Our_Reference);
+                if (userObj != null && userObj.PowerOfficeCode != null && userObj.PowerOfficeCode != 0)
+                {
+                    outgoingInvoice.OurReferenceEmployeeCode = (long)userObj.PowerOfficeCode;
+                }
+            }
 
             if (invoiceObj.Type == Constants.INVOICE_TYPE_INVOICE)
             {
@@ -1032,7 +1045,7 @@ namespace Avalia.Urdal.API.Services
             }
             outgoingInvoice.Lines = new List<OutgoingInvoiceVoucherLine>();
             var lines = new List<OutgoingInvoiceVoucherLine>();
-            if (invoiceItems != null && invoiceItems.Count > 0 && outgoingInvoice != null)
+            if (invoiceItems != null && invoiceItems.Count() > 0 && outgoingInvoice != null)
             {
                 // var products = _productManipulations.GetAll();
                 var powerOfficeProducts = api.Product.Get().ToList();
@@ -1398,7 +1411,8 @@ namespace Avalia.Urdal.API.Services
             var productList = api.Product.Get().ToList();
             var getProduct = productList.FirstOrDefault(x => x.Id.ToString() == product.External_Id);
             var updateProduct = mapProduct(product, getProduct);
-            return api.Product.Save(updateProduct);
+            var resultProduct = await api.Product.SaveAsync(updateProduct);
+            return resultProduct;
         }
 
         private GoApi.Products.Product mapProduct(DAL.Models.Product product, GoApi.Products.Product poProduct)
@@ -1410,6 +1424,12 @@ namespace Avalia.Urdal.API.Services
             _product.CostPrice = product.CostPrice != null ? (decimal)product.CostPrice : 0;
             _product.SalesPrice = product.SalesPrice != null ? (decimal)product.SalesPrice : 0;
             _product.Description = product.Description;
+            _product.IsActive = true;
+
+            //if
+            //var unitObj = _productUnitsRepository.GetById(product.UnitId);
+
+            //_product.Unit = 
             return _product;
         }
         #endregion ProductHandlers

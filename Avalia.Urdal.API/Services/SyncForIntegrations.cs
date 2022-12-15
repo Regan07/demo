@@ -672,7 +672,7 @@ namespace Avalia.Urdal.API.Services
 
             if (_enabledIntegrations.Contains(Integrations.POWEROFFICE))
             {
-                var newProductId = _powerOfficeServices.CreateProduct(product);
+                var newProductId = await _powerOfficeServices.CreateProduct(product);
                 if (newProductId != null)
                 {
                     product.External_Id = newProductId.Id.ToString();
@@ -740,7 +740,7 @@ namespace Avalia.Urdal.API.Services
 
             if (_enabledIntegrations.Contains(Integrations.POWEROFFICE))
             {
-                var productObj = _powerOfficeServices.UpdateProduct(product);
+                var productObj = await _powerOfficeServices.UpdateProduct(product);
                 if (productObj != null && string.IsNullOrEmpty(product.External_Id))
                 {
                     product.External_Id = productObj.Id.ToString();
@@ -950,8 +950,7 @@ namespace Avalia.Urdal.API.Services
 
                 if (_enabledIntegrations.Contains(Integrations.POWEROFFICE) && string.IsNullOrEmpty(invoice.External_Id))
                 {
-                    var invoiceItems = await _invoiceItemsRepository.GetMultiple(x => x.Invoice_Id == invoice.Id);
-                    await _powerOfficeServices.AddOutgoingInvoiceVoucher(invoice, invoiceItems.ToList()); 
+                    await _powerOfficeServices.AddOutgoingInvoiceVoucher(invoice); 
                 }
 
                 if (_enabledIntegrations.Contains(Integrations.UNIMICRO) && invoice.UniMicro_Id == 0)
