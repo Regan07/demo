@@ -209,7 +209,7 @@ namespace Avalia.Urdal.API.Controllers
                                         if (System.IO.File.Exists(SourcePath)) System.IO.File.Delete(SourcePath);
                                         scaleImage.Save(SourcePath);
                                         string DestPath = this._env.WebRootPath + filePath;
-                                        await Task.Run(() => CompressImage(SourcePath, DestPath));
+                                        Task.Run(() => CompressImage(SourcePath, DestPath));
                                     }
                                     catch { }
                                 }

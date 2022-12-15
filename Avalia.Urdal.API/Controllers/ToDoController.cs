@@ -20,6 +20,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using static Avalia.Urdal.API.Models.PaginationWrapper;
+using Avalia.Urdal.DAL.ViewModels;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -92,7 +93,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("paginate_filter")]
-        public async Task<ActionResult<ToDoResult>> PaginateAndFilter(
+        public async Task<ActionResult<PaginationResponse<ToDoPaginationModel>>> PaginateAndFilter(
             [FromServices] IDBProcedureRepository dBProcedureRepository,
             ToDoSearchRequest paginationRequest)
         {
@@ -131,8 +132,10 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@projectId", paginationRequest.ProjectId != null && paginationRequest.ProjectId > 0 ? paginationRequest.ProjectId : 0);
             parameters.Add("@customerId", paginationRequest.CustomerId != null && paginationRequest.CustomerId > 0 ? paginationRequest.CustomerId : 0);
             parameters.Add("@equipmentId", paginationRequest.EquipmentId != null && paginationRequest.EquipmentId > 0 ? paginationRequest.EquipmentId : 0);
-
-            return await dBProcedureRepository.GetToDoPaginationList(parameters);
+            PaginationResponse<ToDoPaginationModel> todoPaginationResult = new PaginationResponse<ToDoPaginationModel>();
+            todoPaginationResult.items = await dBProcedureRepository.PaginateTasks(parameters);
+            todoPaginationResult.total = todoPaginationResult.items != null && todoPaginationResult.items.Count() > 0 ? (int)todoPaginationResult.items.FirstOrDefault().Total : 0;
+            return todoPaginationResult;
         }
 
         [HttpPost]
