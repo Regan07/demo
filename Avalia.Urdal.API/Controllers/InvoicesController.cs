@@ -766,7 +766,8 @@ namespace Avalia.Urdal.API.Controllers
                 return NotFound();
             }
             var getSettingsData = JsonConvert.DeserializeObject<CommonSetting>(invoiceObj.CommonSettingData);
-            string pdfPath = GeneratePdfReport(invoiceObj, htmlContent.Content, htmlContent.FileName, getSettingsData);
+            var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
+            string pdfPath = GeneratePdfReport(invoiceObj, htmlContent.Content, htmlContent.FileName, getSettingsData, systemConfig);
 
             var checklists = await _invoiceChecklistRepository.GetMultiple(x => x.Invoice_Id == id);
             var equipmentChecklists = await _equipmentChecklistRepository.GetAll();
@@ -903,7 +904,8 @@ namespace Avalia.Urdal.API.Controllers
                 return NotFound();
             }
             var getSettingsData = JsonConvert.DeserializeObject<CommonSetting>(invoiceObj.CommonSettingData);
-            string pdfPath = GeneratePdfReport(invoiceObj, htmlContent.Content, htmlContent.FileName, getSettingsData);
+            var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
+            string pdfPath = GeneratePdfReport(invoiceObj, htmlContent.Content, htmlContent.FileName, getSettingsData, systemConfig);
 
             var checklists = await _invoiceChecklistRepository.GetMultiple(x => x.Invoice_Id == id);
             var equipmentChecklists = await _equipmentChecklistRepository.GetAll();
@@ -992,7 +994,7 @@ namespace Avalia.Urdal.API.Controllers
             return Path.GetFileName(pdfPath);
         }
 
-        private string GeneratePdfReport(Invoice invoiceObj, string content, string fileName, CommonSetting generalSetting)
+        private string GeneratePdfReport(Invoice invoiceObj, string content, string fileName, CommonSetting generalSetting, SystemConfiguration systemConfig)
         {
             string tempDir = CommonHelper.GetTempFolderPath();
             string reportFileName = "Rapport_Faktura_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm") + ".pdf";
@@ -1069,6 +1071,11 @@ namespace Avalia.Urdal.API.Controllers
             footerText = footerText.Replace("{{kidNumber}}", kidNumber);
             footerText = footerText.Replace("{{organization_number}}", generalSetting.OrganizationNumber);
 
+            // Hide the footer above section for urdal invoice template 
+            if (systemConfig != null && systemConfig.Invoice_Pdf_Template_File_Id == 2)
+            {
+                footerText = footerText.Replace("{{hide-element}}", "hide-element");
+            } else footerText = footerText.Replace("{{hide-element}}", "");
             PdfConvert.Convert(new PdfConversionSettings
             {
                 Title = $"{_configuration["SystemName"]} Rapport",
