@@ -1410,6 +1410,10 @@ namespace Avalia.Urdal.API.Services
             var api = await Authenticate();
             var productList = api.Product.Get().ToList();
             var getProduct = productList.FirstOrDefault(x => x.Id.ToString() == product.External_Id);
+            if(getProduct == null && !string.IsNullOrEmpty(product.Number))
+            {
+                getProduct = productList.FirstOrDefault(x => x.Code == product.Number);
+            }
             var updateProduct = mapProduct(product, getProduct);
             var resultProduct = await api.Product.SaveAsync(updateProduct);
             return resultProduct;
