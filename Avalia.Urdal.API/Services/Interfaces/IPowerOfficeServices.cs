@@ -37,7 +37,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         //Task<List<InvoiceItem>> AddInvoiceItems(string invoiceId, List<InvoiceItem> invoiceItems);
         //Task<bool> DeleteInvoiceItem(Invoice invoice, long itemId);
         //Task<bool> AddJournal(Invoice invoice, string reportContent);
-        Task<bool> AddOutgoingInvoiceVoucher(Invoice invoice, List<InvoiceItem> invoiceItems);
+        Task<bool> AddOutgoingInvoiceVoucher(Invoice invoice);
 
         Task<string> DownloadSupplierInoiceImage(long voucherNo, string filePath);
     }

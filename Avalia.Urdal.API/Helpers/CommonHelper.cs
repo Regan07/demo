@@ -470,6 +470,39 @@ namespace Avalia.Urdal.API.Helpers
             return initial;
         }
 
+        public static void GetFirstAndLastNameFromName(string name, out string firstName, out string lastName)
+        {
+            firstName = string.Empty;
+            lastName = string.Empty;
+            if (name.Contains(' '))
+            {
+                var splitted = name.Split(' ');
+                int count = 0;
+                foreach (var item in splitted)
+                {
+                    if (!string.IsNullOrEmpty(item))
+                    {
+                        if (count == 0)
+                        {
+                            firstName = item;
+                        }
+                        else
+                        {
+                            lastName = lastName + item + ' ';
+                        }
+                        count++;
+                    }
+                }
+            }
+            else
+            {
+                firstName = name;
+            }
+
+            firstName = firstName.Trim();
+            lastName = lastName.Trim();
+        }
+
         public static int CountWorkingDays(DateTime firstDay, DateTime lastDay, params DateTime[] bankHolidays)
         {
             firstDay = firstDay.Date;
