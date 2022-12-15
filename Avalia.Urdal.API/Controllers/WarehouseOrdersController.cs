@@ -427,6 +427,88 @@ namespace Avalia.Urdal.API.Controllers
             return result;
         }
 
+        [HttpGet]
+        [Route("get_product_lines_default_location")]
+        public async Task<ActionResult<List<ProductDefaultLocation>>> GetProductLinesDefaultLocation(
+            [FromServices] IDBRepository<WarehouseOrderItem> orderItemRepository,
+            [FromServices] IDBRepository<WarehouseLocation> warehouseLocationRepository,
+            [FromServices] IDBRepository<ProductWarehouseLocation> productDefaultRepository,
+            [FromServices] IDBRepository<WarehouseOrder> warehouseorderRepository,
+            [FromServices] IDBRepository<Stock> stockServices,
+            int order_id)
+        {
+            var result = new List<ProductDefaultLocation>();
+            var orderItems = await orderItemRepository.GetMultiple(x => x.OrderId == order_id);
+            var orderObj = await warehouseorderRepository.GetById(order_id);
+            if (orderObj != null && orderObj.WarehouseId > 0 && orderItems.Count() > 0)
+            {
+                var warehouseLocations = await warehouseLocationRepository.GetAll();
+                var productDefaultLocation = await productDefaultRepository.GetAll();
+                var stockList = await stockServices.GetMultiple(x => x.WarehouseId == orderObj.WarehouseId);
+                foreach (var item in orderItems)
+                {
+                    var stockObj = stockList.Where(x => x.ProductId == item.ProductId);
+                    var defaultLocation = productDefaultLocation.FirstOrDefault(x => x.WarehouseId == orderObj.WarehouseId && x.ProductId == item.ProductId);
+                    if (defaultLocation != null)
+                    {
+                        var location = new ProductDefaultLocation();
+                        location.OrderItemId = item.Id;
+                        location.Id = defaultLocation.LocationId;
+                        location.Name = warehouseLocations.FirstOrDefault(y => y.Id == location.Id)?.Name;
+                        if (stockObj != null)
+                        {
+                            var getStock = stockObj.FirstOrDefault(x => x.LocationId == location.Id);
+                            if (getStock != null)
+                            {
+                                location.OnStock = getStock.OnStock;
+                            }
+                            else
+                            {
+                                location.OnStock = 0;
+                            }
+                        }
+                        result.Add(location);
+                    }
+                }
+            }
+            return result;
+        }
+
+
+        [HttpGet]
+        [Route("get_product_default_location")]
+        public async Task<ActionResult<ProductDefaultLocation>> GetProductDefaultLocation(
+            [FromServices] IDBRepository<WarehouseOrderItem> orderItemRepository,
+            [FromServices] IDBRepository<WarehouseLocation> warehouseLocationRepository,
+            [FromServices] IDBRepository<ProductWarehouseLocation> productDefaultRepository,
+            [FromServices] IDBRepository<Stock> stockServices,
+            int product_id, int warehouse_id)
+        {
+            var location = new ProductDefaultLocation();
+            var warehouseLocations = await warehouseLocationRepository.GetAll();
+            var productDefaultLocation = await productDefaultRepository.GetAll();
+            var defaultLocation = productDefaultLocation.FirstOrDefault(x => x.WarehouseId == warehouse_id && x.ProductId == product_id);
+            if (defaultLocation != null)
+            {
+                location.Id = defaultLocation.LocationId;
+                location.Name = warehouseLocations.FirstOrDefault(y => y.Id == defaultLocation.LocationId)?.Name;
+                var stockObj = await stockServices.GetMultiple(x => x.WarehouseId == warehouse_id && x.ProductId == product_id);
+                if (stockObj != null)
+                {
+                    var getStock = stockObj.FirstOrDefault(x => x.LocationId == location.Id);
+                    if (getStock != null)
+                    {
+                        location.OnStock = getStock.OnStock;
+                    }
+                    else
+                    {
+                        location.OnStock = 0;
+                    }
+                }
+            }
+            return location;
+        }
+
 
         [HttpPut("{id}")]
         public async Task<ActionResult<WarehouseOrder>> Put(int id, [FromBody] Dictionary<string, object> parameters)

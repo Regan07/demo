@@ -1,0 +1,2 @@
+﻿Update [dbo].[Translation] Set En_Value = 'Not all checkpoints radio button values are selected', No_Value = 'Ikke alle sjekkpunkter s alternativknapp verdier er valgt' Where SectionKey = 'checklist' AND [Key] = 'radioStatusNotSelected'
+GO

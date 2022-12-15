@@ -127,6 +127,11 @@ namespace Avalia.Urdal.API.Models
         public string LocationName { get; set; }
         public float Qty { get; set; }
     }
+    public class ProductDefaultLocation : WarehouseLocation
+    {
+        public int OrderItemId { get; set; }
+        public float? OnStock { get; set; }
+    }
 
     public class WarehouseOrderItemWithSupplier : WarehouseOrderItemSaveModel
     {
