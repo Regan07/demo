@@ -416,7 +416,6 @@ namespace Avalia.Urdal.API.Controllers
             return true;
         }
 
-
         [HttpDelete("{id}")]
         public async Task<ActionResult<bool>> Delete(int id)
         {
@@ -435,15 +434,29 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpDelete]
         [Route("delete_multiple")]
-        public async Task<ActionResult<bool>> DeleteMultiple(MultipleIntIds ids)
+        public async Task<ActionResult<bool>> DeleteMultiple(InvoiceItemDeleteModel model)
         {
-            if (ids != null && ids.ids != null)
+            var ids = model.ids;
+            if (ids != null && ids.Count > 0)
             {
-                var objs = await _dBRepository.GetMultiple(x => ids.ids.Contains(x.Id));
+                var objs = await _dBRepository.GetMultiple(x => ids.Contains(x.Id));
                 foreach (var obj in objs)
                 {
                     await _dBRepository.Delete(obj);
                     await deleteRelatedTaxRow(obj);
+
+                    if(!model.delete_only_parent_row)
+                    {
+                        //then need to delete its children as well
+                        var allChildren = await _dBRepository.GetMultiple(x => x.Parent_Row != null && x.Parent_Row == obj.Id);
+                        if(allChildren != null && allChildren.Count() > 0)
+                        {
+                            foreach (var item in allChildren)
+                            {
+                                await _dBRepository.Delete(item);
+                            }
+                        }
+                    }
                 }
                 return true;
             }
