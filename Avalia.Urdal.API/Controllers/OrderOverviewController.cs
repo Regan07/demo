@@ -458,12 +458,8 @@ namespace Avalia.Urdal.API.Controllers
                         }
                     }
                 }
-                return true;
             }
-            else
-            {
-                return NotFound();
-            }
+            return true;
         }
 
         [HttpPost, DisableRequestSizeLimit]
