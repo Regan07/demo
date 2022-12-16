@@ -56,6 +56,20 @@ namespace Avalia.Urdal.API.Services
             sheet.ModifiedBy = _authServices.GetUserId();
             sheet.Status = Constants.CCSHEET_STATE_ON_GOING;
 
+            if(!string.IsNullOrEmpty(sheet.GroupIds) && string.IsNullOrEmpty(sheet.LocationIds))
+            {
+                var locationGroups = JsonConvert.DeserializeObject<List<int>>(sheet.GroupIds);
+                if(locationGroups != null && locationGroups.Count > 0)
+                {
+                    var locations = await _warehouseLocationManipulations.GetMultiple(x => x.GroupId != null && locationGroups.Contains((int)x.GroupId));
+                    if(locations != null && locations.Count() > 0)
+                    {
+                        var allLocationIds = locations.Select(x => x.Id).ToList();
+                        sheet.LocationIds = JsonConvert.SerializeObject(allLocationIds);
+                    }
+                }
+            }
+
             var newObj = await _cCSheetManipulations.Add(sheet);
             if (newObj.IsQuickCount == null || (newObj.IsQuickCount != null && !(bool)newObj.IsQuickCount))
             {
