@@ -195,16 +195,6 @@ namespace Avalia.Urdal.API.Services
             return await CreateOutgoingInvoiceAndReverse(invoice);
         }
 
-        //public async Task<List<InvoiceItem>> AddInvoiceItems(string invoiceId, List<InvoiceItem> invoiceItems)
-        //{
-        //    return await CreateInvoiceItem(invoiceId, invoiceItems);
-        //}
-
-        //public async Task<bool> DeleteInvoiceItem(Invoice invoice, long itemId)
-        //{
-        //    return await RemoveInvoiceItem(invoice, itemId);
-        //}
-
         public async Task<string> DownloadSupplierInoiceImage(long voucherNo, string filePath)
         {
             return await downloadSupplierInvoiceImage(voucherNo, filePath);
@@ -1235,7 +1225,7 @@ namespace Avalia.Urdal.API.Services
             var invoicenNew = api.Voucher.OutgoingInvoice.Save(outgoingInvoice);
 
             invoiceObj.External_Id = invoicenNew.Id.ToString(); // converted into string to avoid issues
-
+            await _invoicesRepository.Update(invoiceObj);
             //if (_configuration["AppMode"] == "1")
             //{
             //    string jsonObject = Newtonsoft.Json.JsonConvert.SerializeObject(outgoingInvoice);
@@ -1419,6 +1409,10 @@ namespace Avalia.Urdal.API.Services
             var api = await Authenticate();
             var productList = api.Product.Get().ToList();
             var getProduct = productList.FirstOrDefault(x => x.Id.ToString() == product.External_Id);
+            if(getProduct == null && !string.IsNullOrEmpty(product.Number))
+            {
+                getProduct = productList.FirstOrDefault(x => x.Code == product.Number);
+            }
             var updateProduct = mapProduct(product, getProduct);
             var resultProduct = await api.Product.SaveAsync(updateProduct);
             return resultProduct;

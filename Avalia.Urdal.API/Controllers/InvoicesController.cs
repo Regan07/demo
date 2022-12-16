@@ -396,11 +396,6 @@ namespace Avalia.Urdal.API.Controllers
             var invoiceObj = await _dBRepository.GetById(id);
             if(invoiceObj != null)
             {
-                if (!string.IsNullOrEmpty(invoiceObj.Tripletex_Id))
-                {
-                    throw new Exception("The invoice is already synced to Tripletex");
-                }
-
                 invoiceObj = await _syncForIntegrations.SyncInvoice(invoiceObj);
                 return invoiceObj;
             }
