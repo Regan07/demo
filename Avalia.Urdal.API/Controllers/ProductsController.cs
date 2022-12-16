@@ -201,6 +201,38 @@ namespace Avalia.Urdal.API.Controllers
             return newObj;
         }
 
+        [HttpPost]
+        [Route("save_for_simplified")]
+        public async Task<ActionResult<Product>> SaveForSimplified([FromServices] IAuthServices authServices,
+                                        Product obj)
+        {
+            if (obj != null)
+            {
+                obj.CreatedAt = DateTime.Now;
+                obj.CreatedBy = authServices.GetUserId();
+                obj.UpdatedAt = DateTime.Now;
+                obj.UpdatedBy = authServices.GetUserId();
+            }
+            // sync to integrations
+            obj = await _syncForIntegrations.On_ProductCreate(obj);
+            var newObj = await _dBRepository.Add(obj);
+
+            //add unit matrix
+            //UnitMatrix unitMatrix = new UnitMatrix();
+            //unitMatrix.ProductId = product.Id;
+            //unitMatrix.UnitId = product.UnitId;
+            //unitMatrix.IsSaleUnit = true;
+            //unitMatrix.IsSupplier = true;
+            //unitMatrix.Qty = 1;
+            //unitMatrix.OrderQty = 50;
+            //unitMatrix.MinQty = 1;
+            //unitMatrix = unitMatrixRepository.Add(unitMatrix);
+
+            //add product supplier
+
+            return newObj;
+        }
+
         [HttpPut("{id}")]
         public async Task<ActionResult<Product>> Put([FromServices] IProductServices productServices,
             [FromServices] IAuthServices authServices,

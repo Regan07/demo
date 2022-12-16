@@ -52,5 +52,17 @@ namespace Avalia.Urdal.API.Controllers
             }
             return true;
         }
+
+        [HttpPost]
+        [Route("receive_from_mailparser")]
+        public async Task<ActionResult<bool>> ReceiveFromMailParser(
+            [FromServices] IAdminDBRepository<Tenant> adminRepository,
+            string domain, [FromForm] SensorCallbackPostModel model)//async Task<
+        {
+            _logger.LogInfo("sensors_data event is called, Domain : " + domain);
+            _logger.LogInfo("sensors_data event is called, Data: " + JsonConvert.SerializeObject(model));
+
+            return true;
+        }
     }
 }
