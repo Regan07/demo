@@ -207,6 +207,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string AzureSharePath { get; set; }
         public virtual int? CustomerId { get; set; }
         public virtual int? EquipmentId { get; set; }
+        public virtual string Comments { get; set; }
     }
 
     /// <summary>
