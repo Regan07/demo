@@ -597,6 +597,76 @@ namespace Avalia.Urdal.API.Services
             return true;
         }
 
+        public async Task AddOrUpdateFromDeviation(Event deviationObj, bool isDelete = false)
+        {
+            if(deviationObj != null && deviationObj.AddCostToOverview != null && (bool)deviationObj.AddCostToOverview && deviationObj.ProjectId != null && deviationObj.ProjectId != 0)
+            {
+                int orderId = (int)deviationObj.ProjectId;
+
+                OrderOverview orderOverview = await _orderOverviewRepository.GetSingle(x => x.Entry_Id == deviationObj.Id && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_DEVIATON);
+
+                if(isDelete && orderOverview != null)
+                {
+                    //delete it if the deviation is deleted
+                    if(orderOverview.Invoice_Id == null || orderOverview.Invoice_Id == 0)
+                    {
+                        await _orderOverviewRepository.Delete(orderOverview);
+                    }
+                    return;
+                }
+
+                if (orderOverview == null)
+                {
+                    orderOverview = new OrderOverview();
+                }
+                orderOverview.Order_Id = orderId;
+                orderOverview.Entry_Id = deviationObj.Id;
+                orderOverview.Entry_Type = Constants.ORDER_OVERVIEW_ENTRY_TYPE_DEVIATON;
+                orderOverview.Description = deviationObj.Title;
+                if(deviationObj.AutoNumber != null && deviationObj.AutoNumber != 0)
+                {
+                    orderOverview.Number = deviationObj.AutoNumber.Value.ToString();
+                }
+                
+                //var defaultUnit = await _unitsRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
+                //if (defaultUnit != null)
+                //{
+                //    orderOverview.Unit_Id = defaultUnit.Id;
+                //}
+                orderOverview.Vat = 25;
+
+                orderOverview.Comments = deviationObj.Description;
+                orderOverview.Qty = 1;
+                orderOverview.Entered_Qty = orderOverview.Qty;
+                orderOverview.To_Invoice = orderOverview.Qty;
+                orderOverview.Net_Price = deviationObj.InternalCost != null ? (decimal)deviationObj.InternalCost : 0;
+                orderOverview.Base_Price = deviationObj.CustomerCost != null ? (decimal)deviationObj.CustomerCost : 0;
+                orderOverview.Discount = 0;
+                orderOverview.Earning_Percentage = 0;
+
+                orderOverview = DoAllSummingForOrderOverview(orderOverview);
+                
+                orderOverview.Modified_On = DateTime.Now;
+                orderOverview.Modified_By = _authServices.GetUserId();
+
+                if (orderOverview.Id == 0)
+                {
+                    orderOverview.Created_On = DateTime.Now;
+                    orderOverview.Created_By = _authServices.GetUserId();
+                    orderOverview.Order_Index = Int32.MaxValue;
+                    orderOverview = await _orderOverviewRepository.Add(orderOverview);
+
+                    //set order
+                    await SetOrderIndexForNewRows(orderOverview);
+                }
+                else
+                {
+                    orderOverview = await _orderOverviewRepository.Update(orderOverview);
+                }
+
+            }
+        }
+
         public OrderOverview DoAllSummingForOrderOverview(OrderOverview orderOverview)
         {
             orderOverview.Cost = orderOverview.Qty * orderOverview.Net_Price;
