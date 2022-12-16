@@ -41,6 +41,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<Order> _orderRepository;
         private readonly IDocumentManagementServices _documentManagementServices;
         private readonly IModuleFolderServices _sharePointFolderServices;
+        private readonly IOrderOverviewServices _orderOverviewServices;
         private readonly IConfiguration _configuration;
         private readonly IErrorTrackerService _errorTrackerService;
         private readonly IWebHostEnvironment _env;
@@ -52,6 +53,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<EventCategory> eventCategoryRepository,
             IDocumentManagementServices documentManagementServices,
             IModuleFolderServices sharePointFolderServices,
+            IOrderOverviewServices orderOverviewServices,
             IErrorTrackerService errorTrackerService,
             IWebHostEnvironment env)
         {
@@ -63,6 +65,7 @@ namespace Avalia.Urdal.API.Controllers
             _dBRepository = dBRepository;
             _documentManagementServices = documentManagementServices;
             _sharePointFolderServices = sharePointFolderServices;
+            _orderOverviewServices = orderOverviewServices;
             _errorTrackerService = errorTrackerService;
             _env = env;
         }
@@ -307,7 +310,8 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         public async Task<ActionResult<Event>> Post([FromServices] ISmtpMailboxServices smtpMailboxServices,
                                         [FromServices] IDBRepository<User> userRepository,
-                                        [FromServices] IModuleFolderServices sharePointFolderServices, Event obj)
+                                        [FromServices] IModuleFolderServices sharePointFolderServices,
+                                        Event obj)
         {
             try
             {
@@ -319,6 +323,10 @@ namespace Avalia.Urdal.API.Controllers
                 obj = await sharePointFolderServices.SyncEventsFolder(obj);
                 obj.ModifiedAt = DateTime.Now;
                 var newObj = await _dBRepository.Add(obj);
+
+                //add deviation cost to orderoverview
+                await _orderOverviewServices.AddOrUpdateFromDeviation(newObj);
+
                 var notificationObj = await _notificationSettingRepository.GetSingle(x => x.Id != 0);
                 var noti = await _notificationSettingRepository.GetAll();
                 if (notificationObj != null)
@@ -362,7 +370,9 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPut("{id}")]
-        public async Task<ActionResult<Event>> Put(int id, [FromBody] Dictionary<string, object> parameters)
+        public async Task<ActionResult<Event>> Put(int id,
+            
+            [FromBody] Dictionary<string, object> parameters)
         {
             try
             {
@@ -384,6 +394,9 @@ namespace Avalia.Urdal.API.Controllers
                         await _documentManagementServices.RenameFolder(newObj.SharePoint_Id, newObj.AzureSharePath, oldTitle, newObj.Title);
                     }
 
+                    //add deviation cost to orderoverview
+                    await _orderOverviewServices.AddOrUpdateFromDeviation(newObj);
+
                     return newObj;
                 }
                 else
@@ -404,7 +417,12 @@ namespace Avalia.Urdal.API.Controllers
             var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
-                return await _dBRepository.Delete(obj);
+                await _dBRepository.Delete(obj);
+
+                //delete orderoverview
+                await _orderOverviewServices.AddOrUpdateFromDeviation(obj, isDelete: true);
+
+                return true;
             }
             else
             {
@@ -491,7 +509,16 @@ namespace Avalia.Urdal.API.Controllers
         {
             if (ids != null && ids.ids != null)
             {
-                return await _dBRepository.DeleteMultiple(x => ids.ids.Contains(x.Id));
+                var records = await _dBRepository.GetMultiple(x => ids.ids.Contains(x.Id));
+                foreach (var record in records)
+                {
+                    await _dBRepository.Delete(record);
+
+                    //delete orderoverview
+                    await _orderOverviewServices.AddOrUpdateFromDeviation(record, isDelete: true);
+                }
+
+                return true;
             }
             else
             {
