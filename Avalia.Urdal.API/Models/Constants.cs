@@ -114,6 +114,7 @@ namespace Avalia.Urdal.API.Models
         public static int ORDER_OVERVIEW_ENTRY_TYPE_HOUR = 2;
         public static int ORDER_OVERVIEW_ENTRY_TYPE_INVOICE = 3;
         public static int ORDER_OVERVIEW_ENTRY_TYPE_DRAINFILL = 4;
+        public static int ORDER_OVERVIEW_ENTRY_TYPE_DEVIATON = 5;
 
         public static int DRAINFILL_TYPE_REUSE = 1;
         public static int DRAINFILL_TYPE_RETURN = 2;
@@ -130,6 +131,7 @@ namespace Avalia.Urdal.API.Models
         public static int CUSTOMER_VISITING_ADDRESS = 2;
         public static int CUSTOMER_PROJECT_ADDRESS = 3;
         public static int CUSTOMER_DISTRICT_ADDRESS = 4;
+        public static int CUSTOMER_INVOICE_ADDRESS = 5;
 
         // customer order status
         public static int CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED = 1;
@@ -229,10 +231,10 @@ namespace Avalia.Urdal.API.Models
         public static string WIKI_STATUS_PUBLISHED = "published";
 
         // TWENTY_FOUR_SEVEN Integration 
-        public const string TWENTY_FOUR_SEVEN_ADDRESS_TYPE_DELIVERY = "delivery";
-        public const string TWENTY_FOUR_SEVEN_ADDRESS_TYPE_VISIT = "visit";
-        public const string TWENTY_FOUR_SEVEN_ADDRESS_TYPE_INVOICE = "invoice";
-        public const string TWENTY_FOUR_SEVEN_ADDRESS_TYPE_POST = "post";
+        //public const string TWENTY_FOUR_SEVEN_ADDRESS_TYPE_DELIVERY = "delivery";
+        //public const string TWENTY_FOUR_SEVEN_ADDRESS_TYPE_VISIT = "visit";
+        //public const string TWENTY_FOUR_SEVEN_ADDRESS_TYPE_INVOICE = "invoice";
+        //public const string TWENTY_FOUR_SEVEN_ADDRESS_TYPE_POST = "post";
         //Invoice type
         public const int TWENTY_FOUR_SEVEN_INVOICE_TYPE_INVOICE = 1;
         public const int TWENTY_FOUR_SEVEN_INVOICE_TYPE_CREDITNOTE = 2;

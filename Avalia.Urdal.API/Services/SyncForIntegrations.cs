@@ -103,7 +103,7 @@ namespace Avalia.Urdal.API.Services
                 if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
                 {
                     //call this if only customer has no address, because it will be called again when you create address in next from customerscontroller
-                    if(string.IsNullOrEmpty(customer.Address))
+                    if (string.IsNullOrEmpty(customer.Address))
                     {
                         var newContactObj = await _tripletexServices.SyncCustomer(customer);
                         if (newContactObj != null)
@@ -672,7 +672,7 @@ namespace Avalia.Urdal.API.Services
 
             if (_enabledIntegrations.Contains(Integrations.POWEROFFICE))
             {
-                var newProductId = _powerOfficeServices.CreateProduct(product);
+                var newProductId = await _powerOfficeServices.CreateProduct(product);
                 if (newProductId != null)
                 {
                     product.External_Id = newProductId.Id.ToString();
@@ -705,10 +705,10 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
-            if(_enabledIntegrations.Contains(Integrations.TWENTY_FOUR_SEVEN))
+            if (_enabledIntegrations.Contains(Integrations.TWENTY_FOUR_SEVEN))
             {
                 var tsProduct = await _twentyFourSevenServices.SyncProduct(product);
-                if(tsProduct != null)
+                if (tsProduct != null)
                 {
                     product.TwentyFour7Id = tsProduct.Id;
                 }
@@ -740,7 +740,7 @@ namespace Avalia.Urdal.API.Services
 
             if (_enabledIntegrations.Contains(Integrations.POWEROFFICE))
             {
-                var productObj = _powerOfficeServices.UpdateProduct(product);
+                var productObj = await _powerOfficeServices.UpdateProduct(product);
                 if (productObj != null && string.IsNullOrEmpty(product.External_Id))
                 {
                     product.External_Id = productObj.Id.ToString();
@@ -942,19 +942,31 @@ namespace Avalia.Urdal.API.Services
             var _enabledIntegrations = await GetEnabledIntegrations();
             if (invoice.Status == Constants.INVOICE_STATUS_COMPLETED)
             {
-                if (_enabledIntegrations.Contains(Integrations.TRIPLETEX) && string.IsNullOrEmpty(invoice.Tripletex_Id))
+                if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
                 {
+                    if (!string.IsNullOrEmpty(invoice.Tripletex_Id))
+                    {
+                        throw new Exception("The invoice is already synced to ERP");
+                    }
                     //sync to tripletex
                     invoice = await _tripletexServices.SyncInvoice(invoice);
                 }
 
-                if (_enabledIntegrations.Contains(Integrations.POWEROFFICE) && string.IsNullOrEmpty(invoice.External_Id))
+                if (_enabledIntegrations.Contains(Integrations.POWEROFFICE))
                 {
+                    if (!string.IsNullOrEmpty(invoice.External_Id))
+                    {
+                        throw new Exception("The invoice is already synced to ERP");
+                    }
                     await _powerOfficeServices.AddOutgoingInvoiceVoucher(invoice);
                 }
 
-                if (_enabledIntegrations.Contains(Integrations.UNIMICRO) && invoice.UniMicro_Id == 0)
+                if (_enabledIntegrations.Contains(Integrations.UNIMICRO))
                 {
+                    if (invoice.UniMicro_Id != 0)
+                    {
+                        throw new Exception("The invoice is already synced to ERP");
+                    }
                     var invoiceObj = await _uniMicroServices.SyncInvoice(invoice);
                     if (invoiceObj != null)
                     {
@@ -965,6 +977,10 @@ namespace Avalia.Urdal.API.Services
 
                 if (_enabledIntegrations.Contains(Integrations.FIKEN))
                 {
+                    if (!string.IsNullOrEmpty(invoice.Fiken_Id))
+                    {
+                        throw new Exception("The invoice is already synced to ERP");
+                    }
                     string invoiceId = await _fikenServices.SyncInvoice(invoice);
                     if (!string.IsNullOrEmpty(invoiceId))
                     {
@@ -980,18 +996,19 @@ namespace Avalia.Urdal.API.Services
 
                 if (_enabledIntegrations.Contains(Integrations.TWENTY_FOUR_SEVEN))
                 {
-                    // var invoiceId = await _twentyFourSevenServices.CreateInvoiceJournal(new List<Invoice>() { invoice });
-
+                    if (invoice.TwentyFour7Id != null && invoice.TwentyFour7Id != 0)
+                    {
+                        throw new Exception("The invoice is already synced to ERP");
+                    }
                     invoice = await _twentyFourSevenServices.SyncInvoice(invoice);
-
-                    // create invoice journal didn't return any references
                 }
-            }
 
-            if (_enabledIntegrations.Contains(Integrations.DUETT))
-            {
-                if (invoice.Status == Constants.INVOICE_STATUS_COMPLETED)
+                if (_enabledIntegrations.Contains(Integrations.DUETT))
                 {
+                    if (invoice.Duett_Voucher_Id != null && invoice.Duett_Voucher_Id != 0)
+                    {
+                        throw new Exception("The invoice is already synced to ERP");
+                    }
                     var overAllVoucher = await _duettServices.SyncVoucher(invoice);
                     if (overAllVoucher.Count > 0)
                     {
@@ -1004,6 +1021,7 @@ namespace Avalia.Urdal.API.Services
                     }
                 }
             }
+
             return invoice;
         }
 
@@ -1017,6 +1035,36 @@ namespace Avalia.Urdal.API.Services
                 {
                     return true;
                 }
+            }
+            if (_enabledIntegrations.Contains(Integrations.POWEROFFICE))
+            {
+                var invoices = await _invoicesRepository.GetMultiple(x => x.Number != null && x.Number > 0 && string.IsNullOrEmpty(x.External_Id));
+                if (invoices != null && invoices.Count() > 0)
+                {
+                    return true;
+                }
+            }
+
+            if (_enabledIntegrations.Contains(Integrations.UNIMICRO))
+            {
+                
+            }
+
+            if (_enabledIntegrations.Contains(Integrations.FIKEN))
+            {
+            }
+
+            if (_enabledIntegrations.Contains(Integrations.VISMA))
+            {
+            }
+
+            if (_enabledIntegrations.Contains(Integrations.TWENTY_FOUR_SEVEN))
+            {
+            }
+
+            if (_enabledIntegrations.Contains(Integrations.DUETT))
+            {
+                
             }
             return false;
         }

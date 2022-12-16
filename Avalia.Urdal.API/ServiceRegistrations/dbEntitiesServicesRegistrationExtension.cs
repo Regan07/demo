@@ -50,6 +50,12 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IDBRepository<EquipmentImage>, DBRepository<EquipmentImage>>();
             services.AddScoped<IPDOData<EquipmentImage>, PDOData<EquipmentImage>>();
 
+            services.AddScoped<IDBRepository<EquipmentDetail>, DBRepository<EquipmentDetail>>();
+            services.AddScoped<IPDOData<EquipmentDetail>, PDOData<EquipmentDetail>>();
+
+            services.AddScoped<IDBRepository<EquipmentDetailType>, DBRepository<EquipmentDetailType>>();
+            services.AddScoped<IPDOData<EquipmentDetailType>, PDOData<EquipmentDetailType>>();
+
             services.AddScoped<IDBRepository<AutoGenerateNumber>, DBRepository<AutoGenerateNumber>>();
             services.AddScoped<IPDOData<AutoGenerateNumber>, PDOData<AutoGenerateNumber>>();
 
@@ -447,6 +453,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<IDBRepository<Notification>, DBRepository<Notification>>();
             services.AddScoped<IPDOData<Notification>, PDOData<Notification>>();
+
+            services.AddScoped<IDBRepository<WarehouseLocationGroup>, DBRepository<WarehouseLocationGroup>>();
+            services.AddScoped<IPDOData<WarehouseLocationGroup>, PDOData<WarehouseLocationGroup>>();
 
             #region warehouse_related
 
