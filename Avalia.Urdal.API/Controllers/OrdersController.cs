@@ -629,6 +629,9 @@ namespace Avalia.Urdal.API.Controllers
 
             var newObj = await _dBRepository.Add(obj);
 
+            //do auto add products
+            await _orderOverviewServices.AutoAddProductsToOrderOnCreation(newObj);
+
             //add history
             await addHistory(newObj, "Created");
 
@@ -886,6 +889,9 @@ namespace Avalia.Urdal.API.Controllers
 
                     var newObj = await _dBRepository.Add(obj);
 
+                    //do auto add products
+                    await _orderOverviewServices.AutoAddProductsToOrderOnCreation(newObj);
+
                     //add history
                     await addHistory(newObj, "Created from equipment");
 
@@ -912,6 +918,7 @@ namespace Avalia.Urdal.API.Controllers
                         //include the equipment products to orderoverview
                         await orderOverviewServices.AddProductsToOrderFromEquipment(equipment.Id, newObj.Id, allProducts.ToList(), userId);
                     }
+
                 }
             }
             if (createdOrderIds != null && createdOrderIds.Count > 0)
@@ -1051,6 +1058,9 @@ namespace Avalia.Urdal.API.Controllers
                     obj = await _syncForIntegrations.On_OrderCreate(obj);
 
                     var newObj = await _dBRepository.Add(obj);
+
+                    //do auto add products
+                    await _orderOverviewServices.AutoAddProductsToOrderOnCreation(newObj);
 
                     //add history
                     await addHistory(newObj, "Created from facility");
