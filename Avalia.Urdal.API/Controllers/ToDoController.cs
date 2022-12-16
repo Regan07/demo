@@ -139,7 +139,8 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
-        public async Task<ActionResult<ToDo>> Post(ToDo obj)
+        public async Task<ActionResult<ToDo>> Post(ToDo obj,
+            [FromServices] IDBRepository<Order> _ordersRepository)
         {
             obj.CreatedBy = _authServices.GetUserId();
             obj.CreatedDate = DateTime.Now;
@@ -156,10 +157,12 @@ namespace Avalia.Urdal.API.Controllers
                     obj.CompleteDate = DateTime.Now;
                 }
             }
+            // if order id set then set customer id also
+            var orderObj = await _ordersRepository.GetById(obj.ProjectId ?? 0);
+            if (orderObj != null && orderObj.CustomerId != 0) obj.CustomerId = orderObj.CustomerId;
 
             // sync to sharepoint
             obj = await _sharePointFolderServices.SyncTodoFolder(obj);
-
             var newObj = await _toDoList.Add(obj);
 
             //add notification
