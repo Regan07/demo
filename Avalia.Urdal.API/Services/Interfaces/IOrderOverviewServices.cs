@@ -29,6 +29,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
 
         Task<bool> CopyOrderOverviewsToNewOrder(Order parentOrder, Order newOrder);
         Task<bool> AutoAddProductsToOrderOnCreation(Order order);
+        Task AddOrUpdateFromDeviation(Event deviationObj, bool isDelete = false);
         OrderOverview DoAllSummingForOrderOverview(OrderOverview orderOverview);
 
         

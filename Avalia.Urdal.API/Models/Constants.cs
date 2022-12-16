@@ -114,6 +114,7 @@ namespace Avalia.Urdal.API.Models
         public static int ORDER_OVERVIEW_ENTRY_TYPE_HOUR = 2;
         public static int ORDER_OVERVIEW_ENTRY_TYPE_INVOICE = 3;
         public static int ORDER_OVERVIEW_ENTRY_TYPE_DRAINFILL = 4;
+        public static int ORDER_OVERVIEW_ENTRY_TYPE_DEVIATON = 5;
 
         public static int DRAINFILL_TYPE_REUSE = 1;
         public static int DRAINFILL_TYPE_RETURN = 2;

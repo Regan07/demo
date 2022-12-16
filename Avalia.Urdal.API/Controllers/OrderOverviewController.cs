@@ -32,12 +32,14 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<OrderOverview> _dBRepository;
         private readonly IDBRepository<Order> _ordersRepository;
         private readonly IDBRepository<Hour> _hoursRepository;
+        private readonly IDBRepository<Event> _deviationsRepository;
         private readonly ISyncForIntegrations _syncForIntegrations;
         private readonly IAuthServices _authServices;
         public OrderOverviewController(IOrderOverviewServices orderOverviewServices,
             IDBRepository<OrderOverview> dBRepository,
             IDBRepository<Order> ordersRepository,
             IDBRepository<Hour> hoursRepository,
+            IDBRepository<Event> deviationsRepository,
             ISyncForIntegrations syncForIntegrations,
             IAuthServices authServices)
         {
@@ -46,6 +48,7 @@ namespace Avalia.Urdal.API.Controllers
             _authServices = authServices;
             _ordersRepository = ordersRepository;
             _hoursRepository = hoursRepository;
+            _deviationsRepository = deviationsRepository;
             _syncForIntegrations = syncForIntegrations;
 
             //delete temp files older than 1 hr
@@ -284,7 +287,7 @@ namespace Avalia.Urdal.API.Controllers
 
             await _syncForIntegrations.SyncOrderProducts(order_id, items);
             await syncHourEntries(result);
-            
+            await syncDeviationEntries(result);
             return result;
         }
 
@@ -303,6 +306,7 @@ namespace Avalia.Urdal.API.Controllers
 
                 await _syncForIntegrations.SyncOrderProducts(newObj.Order_Id, new List<OrderOverview> { newObj });
                 await syncHourEntries(new List<OrderOverview> { newObj });
+                await syncDeviationEntries(new List<OrderOverview> { newObj });
 
                 return newObj;
             }
@@ -364,6 +368,31 @@ namespace Avalia.Urdal.API.Controllers
                                 hourObj.Updated_At = DateTime.Now;
                                 await _hoursRepository.Update(hourObj);
                             }
+                        }
+                    }
+                }
+            }
+        }
+
+        private async Task syncDeviationEntries(List<OrderOverview> items)
+        {
+            if (items != null && items.Count > 0)
+            {
+                var deviationItems = items.FindAll(x => x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_DEVIATON);
+                if (deviationItems.Count > 0)
+                {
+                    var deviationIds = deviationItems.Select(x => x.Entry_Id).ToList();
+                    var deviations = await _deviationsRepository.GetMultiple(x => deviationIds.Contains(x.Id));
+                    foreach (var item in deviationItems)
+                    {
+                        var deviationObj = deviations.FirstOrDefault(x => x.Id == item.Entry_Id);
+                        if (deviationObj != null)
+                        {
+                            deviationObj.Title = item.Description;
+                            deviationObj.Description = item.Comments;
+                            deviationObj.InternalCost = item.Net_Price;
+                            deviationObj.CustomerCost = item.Base_Price;
+                            await _deviationsRepository.Update(deviationObj);
                         }
                     }
                 }

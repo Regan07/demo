@@ -61,7 +61,7 @@ namespace Avalia.Urdal.API.Services
                 var locationGroups = JsonConvert.DeserializeObject<List<int>>(sheet.GroupIds);
                 if(locationGroups != null && locationGroups.Count > 0)
                 {
-                    var locations = await _warehouseLocationManipulations.GetMultiple(x => x.GroupId != null && locationGroups.Contains((int)x.GroupId));
+                    var locations = await _warehouseLocationManipulations.GetMultiple(x => x.GroupId != null && locationGroups.Contains((int)x.GroupId) && x.WarehouseId == sheet.WarehouseId);
                     if(locations != null && locations.Count() > 0)
                     {
                         var allLocationIds = locations.Select(x => x.Id).ToList();
