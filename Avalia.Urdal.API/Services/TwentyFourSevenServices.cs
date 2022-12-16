@@ -235,7 +235,7 @@ namespace Avalia.Urdal.API.Services
                         {
                             company.Addresses.Delivery = address;
                         }
-                        else if (item.Type == Constants.CUSTOMER_PROJECT_ADDRESS)//invoice Constants.TWENTY_FOUR_SEVEN_ADDRESS_TYPE_INVOICE
+                        else if (item.Type == Constants.CUSTOMER_INVOICE_ADDRESS)//invoice Constants.TWENTY_FOUR_SEVEN_ADDRESS_TYPE_INVOICE
                         {
                             company.Addresses.Invoice = address;
                         }
