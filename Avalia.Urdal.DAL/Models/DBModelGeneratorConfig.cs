@@ -853,6 +853,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string DashboardColumns { get; set; }
         public virtual bool? Equipment_Having_Sensors { get; set; }
         public virtual string EnabledDashboards { get; set; }
+        public virtual string ProductViewType { get; set; }
     }
 
     /// <summary>
