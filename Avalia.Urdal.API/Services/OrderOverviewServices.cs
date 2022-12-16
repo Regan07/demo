@@ -619,6 +619,11 @@ namespace Avalia.Urdal.API.Services
                 {
                     orderOverview = new OrderOverview();
                 }
+                else if(orderOverview.Invoice_Id != null && orderOverview.Invoice_Id != 0)
+                {
+                    //if it is already invoiced, then dont update
+                    return;
+                }
                 orderOverview.Order_Id = orderId;
                 orderOverview.Entry_Id = deviationObj.Id;
                 orderOverview.Entry_Type = Constants.ORDER_OVERVIEW_ENTRY_TYPE_DEVIATON;

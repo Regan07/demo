@@ -59,8 +59,8 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IAdminDBRepository<Tenant> adminRepository,
             string domain, [FromForm] SensorCallbackPostModel model)//async Task<
         {
-            _logger.LogInfo("sensors_data event is called, Domain : " + domain);
-            _logger.LogInfo("sensors_data event is called, Data: " + JsonConvert.SerializeObject(model));
+            _logger.LogInfo("receive_from_mailparser event is called, Domain : " + domain);
+            _logger.LogInfo("receive_from_mailparser event is called, Data: " + JsonConvert.SerializeObject(model));
 
             return true;
         }

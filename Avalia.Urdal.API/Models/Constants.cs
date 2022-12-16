@@ -247,5 +247,8 @@ namespace Avalia.Urdal.API.Models
         public static string OPEN_API_HEADER = "x-digitool-open-api";
 
         public static int EVENT_TYPE_DEVIATION = 1;
+
+        public static string PRODUCT_VIEW_TYPE_SIMPLIFIED = "simplified_form";
+        public static string PRODUCT_VIEW_TYPE_ADVANCED = "advanced_form";
     }
 }
