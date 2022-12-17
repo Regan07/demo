@@ -13,6 +13,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
+using Newtonsoft.Json;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -23,9 +24,12 @@ namespace Avalia.Urdal.API.Controllers
     public class SmsController : ControllerBase
     {
         private readonly ISmsServices _smsServices;
-        public SmsController(ISmsServices smsServices)
+        private readonly IDBRepository<SmsSentTrack> _smsSentTrackRepository;
+        public SmsController(ISmsServices smsServices,
+            IDBRepository<SmsSentTrack> smsSentTrackRepository)
         {
             _smsServices = smsServices;
+            _smsSentTrackRepository = smsSentTrackRepository;
         }
 
 
@@ -33,8 +37,23 @@ namespace Avalia.Urdal.API.Controllers
         [Route("get_message/{phonenumber}")]
         public async Task<List<SmsViewModel>> GetMessage(string phonenumber)
         {
-            // Return all messages from twilio depends on given number
-            return await _smsServices.GetMessages(phonenumber);
+            // Return all messages
+            var result = new List<SmsViewModel>();
+            var smsSentTracks = await _smsSentTrackRepository.GetMultiple(x => !string.IsNullOrEmpty(x.To) && x.To.ToLower().Contains(phonenumber.ToLower()));
+            if (smsSentTracks != null && smsSentTracks.Count() > 0)
+            {
+                foreach (var smsTrack in smsSentTracks)
+                {
+                    if (!string.IsNullOrEmpty(smsTrack.SmsModel))
+                    {
+                        var model = JsonConvert.DeserializeObject<SmsViewModel>(smsTrack.SmsModel);
+                        result.Add(model);
+                    }
+                }
+            }
+            return result;
+            
+            // return await _smsServices.GetMessages(phonenumber);
         }
 
         [HttpPost]

@@ -493,6 +493,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Id { get; set; }
         public virtual int SentBy { get; set; }
         public virtual DateTime? DateOn { get; set; }
+        public virtual string To { get; set; }
+        public virtual string SmsModel { get; set; }
     }
 
     /// <summary>

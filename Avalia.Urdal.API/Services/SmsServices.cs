@@ -112,10 +112,12 @@ namespace Avalia.Urdal.API.Services
                         var message = result.data.messages[0];
                         smsView = mapSmsToView(message);
 
-                        //add sent track'
+                        //add sent track
                         SmsSentTrack smsSentTrack = new SmsSentTrack();
                         smsSentTrack.SentBy = _authServices.GetUserId();
                         smsSentTrack.DateOn = DateTime.Now;
+                        smsSentTrack.To = composeSms.to;
+                        smsSentTrack.SmsModel = JsonConvert.SerializeObject(smsView);
                         await _smsSentTrackRepository.Add(smsSentTrack);
                     }
                 } else if (!string.IsNullOrEmpty(result.response_msg))
