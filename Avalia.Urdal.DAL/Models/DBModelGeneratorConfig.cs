@@ -1567,6 +1567,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual long? TwentyFour7Id { get; set; }
         public virtual bool? IsFavourite { get; set; }
         public virtual long? Duett_Id { get; set; }
+        public virtual string Phone_Dialcode { get; set; }
     }
 
     /// <summary>
