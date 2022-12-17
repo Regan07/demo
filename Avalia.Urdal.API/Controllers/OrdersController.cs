@@ -1175,6 +1175,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPut("{id}")]
         public async Task<ActionResult<Order>> Put(
             [FromServices] IDBRepository<ResourcePlanning> resourcePlanningRepository,
+            [FromServices] IDBRepository<ToDo> tasksRepository,
             int id, Order order, bool isfromequipmentrental)
         {
             var obj = await _dBRepository.GetById(id);
@@ -1183,6 +1184,8 @@ namespace Avalia.Urdal.API.Controllers
             if (obj != null)
             {
                 var oldProjectId = obj.Project_Id;
+                int oldCustomerId = obj.CustomerId;
+
                 bool eventOccuresOnSpecificDay = obj.OccurOnSpecificDays ?? false;
 
                 order.Number = obj.Number;
@@ -1374,6 +1377,20 @@ namespace Avalia.Urdal.API.Controllers
 
                 //add history
                 await addHistory(newObj);
+
+                if(oldCustomerId != newObj.CustomerId)
+                {
+                    //then need to change customer in all tasks of this order
+                    var tasks = await tasksRepository.GetMultiple(x => x.ProjectId != null && x.ProjectId == newObj.Id);
+                    if(tasks != null)
+                    {
+                        foreach (var item in tasks)
+                        {
+                            item.CustomerId = newObj.CustomerId;
+                            await tasksRepository.Update(item);
+                        }
+                    }
+                }
 
                 return newObj;
             }
