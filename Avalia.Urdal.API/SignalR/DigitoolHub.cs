@@ -13,6 +13,7 @@ namespace Avalia.Urdal.API.SignalR
     public class DigitoolHub : Hub<IDigitoolHub>
     {
         public static List<SignalRConnection> connections = new List<SignalRConnection>();
+
         public async Task SendTaskAssignedNotification(int to_user_id)
         {
             var domain = getDomain();

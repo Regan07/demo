@@ -41,6 +41,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<OrderOverview> _orderOverviewRepository;
         private readonly IDBRepository<UnitMatrix> _unitMatrixRepository;
         private readonly IDBRepository<ProductSupplier> _productSupplierRepository;
+        private readonly IDBRepository<CurrencyList> _currencyListRepository;
         private readonly IConfiguration _configuration;
         public ProductsController(IDBRepository<Product> dBRepository,
             IDBRepository<ProductAttachment> productAttachmentRepository,
@@ -49,6 +50,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<OrderOverview> orderOverviewRepository,
             IDBRepository<UnitMatrix> unitMatrixRepository,
             IDBRepository<ProductSupplier> productSupplierRepository,
+            IDBRepository<CurrencyList> currencyListRepository,
             ISyncForIntegrations syncForIntegrations,
             IConfiguration configuration)
         {
@@ -59,6 +61,7 @@ namespace Avalia.Urdal.API.Controllers
             _warehouseOrderItemsRepository = warehouseOrderItemsRepository;
             _orderOverviewRepository = orderOverviewRepository;
             _productSupplierRepository = productSupplierRepository;
+            _currencyListRepository = currencyListRepository;
             _unitMatrixRepository = unitMatrixRepository;
             _syncForIntegrations = syncForIntegrations;
         }
@@ -193,7 +196,6 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         public async Task<ActionResult<Product>> Post([FromServices] IAuthServices authServices, 
                 [FromServices] IDBRepository<SystemConfiguration> _systemConfigurationRepository,
-                [FromServices] IDBRepository<CurrencyList> _currencyListRepository,
                                         Product obj)
         {
             if (obj != null)
@@ -222,38 +224,7 @@ namespace Avalia.Urdal.API.Controllers
                 unitMatrix.MinQty = 1;
                 unitMatrix = await _unitMatrixRepository.Add(unitMatrix);
 
-                //add product supplier
-                if (newObj.Supplier_Id != null && newObj.Supplier_Id != 0)
-                {
-                    ProductSupplier supplier = new ProductSupplier();
-                    supplier.ProductId = newObj.Id;
-
-                    supplier.SupplierId = newObj.Supplier_Id ?? 0;
-                    supplier.ArticleNumber = newObj.Number;
-                    supplier.ArticleName = newObj.Name;
-
-                    var currencyObj = await _currencyListRepository.GetSingle(x => x.Name == Constants.CURRENCY_NOK);
-                    if (currencyObj != null)
-                    {
-                        supplier.CurrencyId = currencyObj.Id;
-                    }
-
-                    supplier.UnitId = unitMatrix.Id;
-
-                    float? costPrice = newObj.CostPrice;
-                    supplier.SupplierPrice = costPrice;
-
-                    supplier.SupplierDiscount = 0;
-
-                    supplier.RealCost = costPrice;
-                    supplier.IsMain = true;
-                    supplier.Discounted = supplier.RealCost;
-                    supplier.ShipmentAddon = 0;
-                    supplier.Other = 0;
-                    supplier.RealCost = supplier.Discounted;
-                    supplier.RealCostNOK = costPrice;
-                    supplier = await _productSupplierRepository.Add(supplier);
-                }
+                await addProductSupplier(newObj, unitMatrix.Id);
             }
             return newObj;
         }
@@ -280,6 +251,7 @@ namespace Avalia.Urdal.API.Controllers
                 var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
                 if (systemConfig != null && systemConfig.ProductViewType != null && systemConfig.ProductViewType == Constants.PRODUCT_VIEW_TYPE_SIMPLIFIED)
                 {
+                    int unitMatrixId = 0;
                     if(oldObj.UnitId != newObj.UnitId)
                     {
                         var unitMatrixObj = await _unitMatrixRepository.GetSingle(x => x.ProductId != null && x.ProductId == newObj.Id && x.UnitId != null && x.UnitId == oldObj.UnitId);
@@ -287,6 +259,28 @@ namespace Avalia.Urdal.API.Controllers
                         {
                             unitMatrixObj.UnitId = newObj.UnitId;
                             await _unitMatrixRepository.Update(unitMatrixObj);
+                            unitMatrixId = unitMatrixObj.Id;
+                        }
+                        else
+                        {
+                            unitMatrixObj = await _unitMatrixRepository.GetSingle(x => x.ProductId != null && x.ProductId == newObj.Id && x.UnitId != null && x.UnitId == newObj.UnitId);
+                            if(unitMatrixObj != null)
+                            {
+                                unitMatrixId = unitMatrixObj.Id;
+                            }
+                            else
+                            {
+                                UnitMatrix unitMatrix = new UnitMatrix();
+                                unitMatrix.ProductId = newObj.Id;
+                                unitMatrix.UnitId = newObj.UnitId;
+                                unitMatrix.IsSaleUnit = true;
+                                unitMatrix.IsSupplier = true;
+                                unitMatrix.Qty = 1;
+                                unitMatrix.OrderQty = 1;
+                                unitMatrix.MinQty = 1;
+                                unitMatrix = await _unitMatrixRepository.Add(unitMatrix);
+                                unitMatrixId = unitMatrix.Id;
+                            }
                         }
                     }
 
@@ -298,6 +292,14 @@ namespace Avalia.Urdal.API.Controllers
                             productSupplier.SupplierId = (int)newObj.Supplier_Id;
                             await _productSupplierRepository.Update(productSupplier);
                         }
+                        else
+                        {
+                            productSupplier = await _productSupplierRepository.GetSingle(x => x.ProductId != null && x.ProductId == newObj.Id && x.SupplierId == newObj.Supplier_Id);
+                            if(productSupplier == null)
+                            {
+                                await addProductSupplier(newObj, unitMatrixId);
+                            }
+                        }
                     }
                 }
 
@@ -306,6 +308,42 @@ namespace Avalia.Urdal.API.Controllers
             else
             {
                 return NotFound();
+            }
+        }
+
+        private async Task addProductSupplier(Product newObj, int unitMatrixId)
+        {
+            //add product supplier
+            if (newObj.Supplier_Id != null && newObj.Supplier_Id != 0)
+            {
+                ProductSupplier supplier = new ProductSupplier();
+                supplier.ProductId = newObj.Id;
+
+                supplier.SupplierId = newObj.Supplier_Id ?? 0;
+                supplier.ArticleNumber = newObj.Number;
+                supplier.ArticleName = newObj.Name;
+
+                var currencyObj = await _currencyListRepository.GetSingle(x => x.Name == Constants.CURRENCY_NOK);
+                if (currencyObj != null)
+                {
+                    supplier.CurrencyId = currencyObj.Id;
+                }
+
+                supplier.UnitId = unitMatrixId;
+
+                float? costPrice = newObj.CostPrice;
+                supplier.SupplierPrice = costPrice;
+
+                supplier.SupplierDiscount = 0;
+
+                supplier.RealCost = costPrice;
+                supplier.IsMain = true;
+                supplier.Discounted = supplier.RealCost;
+                supplier.ShipmentAddon = 0;
+                supplier.Other = 0;
+                supplier.RealCost = supplier.Discounted;
+                supplier.RealCostNOK = costPrice;
+                supplier = await _productSupplierRepository.Add(supplier);
             }
         }
 

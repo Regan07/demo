@@ -1067,10 +1067,15 @@ namespace Avalia.Urdal.API.Controllers
             footerText = footerText.Replace("{{organization_number}}", generalSetting.OrganizationNumber);
 
             // Hide the footer above section for urdal invoice template 
-            if (systemConfig != null && systemConfig.Invoice_Pdf_Template_File_Id == 2)
+            if (systemConfig != null && systemConfig.Invoice_Pdf_Template_File_Id != null && systemConfig.Invoice_Pdf_Template_File_Id == 2)//2-urdal template
             {
                 footerText = footerText.Replace("{{hide-element}}", "hide-element");
-            } else footerText = footerText.Replace("{{hide-element}}", "");
+            } 
+            else
+            {
+                footerText = footerText.Replace("{{hide-element}}", string.Empty);
+            }
+                
             PdfConvert.Convert(new PdfConversionSettings
             {
                 Title = $"{_configuration["SystemName"]} Rapport",
