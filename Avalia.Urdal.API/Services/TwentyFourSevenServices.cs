@@ -380,7 +380,7 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        public async Task<Invoice> SyncInvoice(Invoice invoice)
+        public async Task<Invoice> SyncInvoice(Invoice invoice, IEnumerable<InvoiceItem> invoiceItems)
         {
             string sessionId = await getTwenty4SevenSessionId();
             var invoiceClient = new InvoiceServiceSoapClient(InvoiceServiceSoapClient.EndpointConfiguration.InvoiceServiceSoap);
@@ -409,8 +409,6 @@ namespace Avalia.Urdal.API.Services
             invoiceOrder.InvoiceText = invoice.Comments;
 
             List<InvoiceRow> invoiceRows = new List<InvoiceRow>();
-
-            var invoiceItems = await _invoiceItemsRepository.GetMultiple(x => x.Invoice_Id == invoice.Id);
 
             var allProducts = await _productsRepository.GetAll();
 
@@ -463,6 +461,8 @@ namespace Avalia.Urdal.API.Services
             InvoiceOrder[] invoiceOrders = new InvoiceOrder[1];
             invoiceOrders[0] = invoiceOrder;
             var invoices = await invoiceClient.SaveInvoicesAsync(invoiceOrders);
+
+            //invoiceClient.GetInvoicesAsync(new InvoiceSearchParameters().ChangedAfter, )
 
             if (invoices != null && invoices.Length > 0)
             {

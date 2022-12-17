@@ -238,7 +238,7 @@ namespace Avalia.Urdal.API.Services
         }
 
 
-        public async Task<string> SyncInvoice(Invoice invoice)
+        public async Task<string> SyncInvoice(Invoice invoice, IEnumerable<InvoiceItem> invoiceItems)
         {
             if(invoice.Type == Constants.INVOICE_TYPE_INVOICE)
             {
@@ -275,7 +275,6 @@ namespace Avalia.Urdal.API.Services
 
                 var allProducts = await _productsRepository.GetAll();
 
-                var invoiceItems = await _invoiceItemsRepository.GetMultiple(x => x.Invoice_Id == invoice.Id);
                 foreach (var invoiceItem in invoiceItems)
                 {
                     FikenInvoiceLine fikenLine = new FikenInvoiceLine();

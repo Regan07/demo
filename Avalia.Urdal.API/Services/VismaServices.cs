@@ -53,15 +53,13 @@ namespace Avalia.Urdal.API.Services
             _logger = logger;
         }
 
-        public async Task<Invoice> Export(Invoice invoice)
+        public async Task<Invoice> Export(Invoice invoice, IEnumerable<InvoiceItem> invoiceItems)
         {
             var vismaConfig = await _vismaConfigRepository.GetSingle(x => x.Id != 0);
             if(vismaConfig == null)
             {
                 throw new Exception("No visma configuration found!");
             }
-
-            var invoiceItems = await _invoiceItemsRepository.GetMultiple(x => x.Invoice_Id == invoice.Id);
 
             var config = new CsvConfiguration(CultureInfo.InvariantCulture)
             {

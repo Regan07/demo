@@ -22,7 +22,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
       //  TripletexOrder SyncOrder(Order order, List<OrderOverview> orderProducts);
       //  void syncOrderProducts(TripletexEntity order, List<OrderOverview> orderProducts);
 
-        Task<Invoice> SyncInvoice(Invoice invoice);
+        Task<Invoice> SyncInvoice(Invoice invoice, IEnumerable<InvoiceItem> invoiceItems);
 
         Task SyncOrderFromTripletex(TripletexOrderWithLines tripletexOrder);
         Task DeleteOrder(Order order);

@@ -622,7 +622,7 @@ namespace Avalia.Urdal.API.Services
 
         #region Invoice
 
-        public async Task<UniMicroInvoiceResponse> SyncInvoice(Invoice invoice)
+        public async Task<UniMicroInvoiceResponse> SyncInvoice(Invoice invoice, IEnumerable<InvoiceItem> invoiceItems)
         {
             if(invoice.Type == Constants.INVOICE_TYPE_INVOICE)
             {
@@ -648,7 +648,6 @@ namespace Avalia.Urdal.API.Services
                 uniMicroInvoice.DistributionPlanID = 5;//need to verify
                 uniMicroInvoice.Items = new List<UniMicroInvoiceItem>();
 
-                var invoiceItems = await _invoiceItemsRepository.GetMultiple(x => x.Invoice_Id == invoice.Id);
                 var allProducts = await _productsRepository.GetAll();
                 var allUnits = await _productUnitsRepository.GetAll();
                 int sortOrder = 1;

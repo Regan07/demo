@@ -514,7 +514,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         [Route("export_for_visma")]
         public async Task<ActionResult<bool>> ExportForVisma(
-            [FromServices] IVismaServices vismaServices,
+            [FromServices] ISyncForIntegrations syncForIntegrations,
             MultipleIntIds ids)
         {
             if (ids != null && ids.ids != null && ids.ids.Count > 0)
@@ -524,7 +524,7 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     foreach (var invoice in invoices)
                     {
-                        await vismaServices.Export(invoice);
+                        await syncForIntegrations.SyncInvoice(invoice);
                     }
                 }
                 return true;

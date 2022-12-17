@@ -190,9 +190,9 @@ namespace Avalia.Urdal.API.Services
         //    return await CreateAJournalEntry(invoice, reportContent);
         //}
 
-        public async Task<bool> AddOutgoingInvoiceVoucher(Invoice invoice)
+        public async Task<bool> SyncInvoice(Invoice invoice, IEnumerable<InvoiceItem> invoiceItems)
         {
-            return await CreateOutgoingInvoiceAndReverse(invoice);
+            return await CreateOutgoingInvoiceAndReverse(invoice, invoiceItems);
         }
 
         public async Task<string> DownloadSupplierInoiceImage(long voucherNo, string filePath)
@@ -921,14 +921,12 @@ namespace Avalia.Urdal.API.Services
 
         #region JournalHandlers
 
-        private async Task<bool> CreateOutgoingInvoiceAndReverse(Invoice invoiceObj)
+        private async Task<bool> CreateOutgoingInvoiceAndReverse(Invoice invoiceObj, IEnumerable<InvoiceItem> invoiceItems)
         {
             var _powerOfficeConfiguration = await getPowerOfficeConfiguration();
             var api = await Authenticate();
             OutgoingInvoiceVoucher outgoingInvoice = new OutgoingInvoiceVoucher();
             int customerNumber = 0;
-
-            var invoiceItems = await _invoiceItemsRepository.GetMultiple(x => x.Invoice_Id == invoiceObj.Id && (x.Parent_Row == null || x.Parent_Row == 0));
 
             var contactObj = await _customerManipulations.GetSingle(x => x.Id == invoiceObj.Customer_Id); // contactId changed into customerId
             if (contactObj != null)
