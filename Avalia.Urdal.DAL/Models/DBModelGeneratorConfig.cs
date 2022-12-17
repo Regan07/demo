@@ -3120,6 +3120,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string StandardOrderText { get; set; }
         public virtual string StandardDeliveryTerms { get; set; }
         public virtual int? ChildOfferId { get; set; }
+        public virtual string CustomerPhone_Dialcode { get; set; }
     }
 
     /// <summary>

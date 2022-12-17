@@ -1,3 +1,3 @@
-﻿Alter table Customer
+﻿Alter table [Order]
 Add
-	[Phone_Dialcode] varchar(100)
+	[CustomerPhone_Dialcode] varchar(100)
