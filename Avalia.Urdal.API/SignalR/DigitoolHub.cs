@@ -17,10 +17,13 @@ namespace Avalia.Urdal.API.SignalR
         public async Task SendTaskAssignedNotification(int to_user_id)
         {
             var domain = getDomain();
-            var connection = connections.FirstOrDefault(x => x.Domain == domain && x.UserId == to_user_id);
-            if(connection != null)
+            var connectionsList = connections.Where(x => x.Domain == domain && x.UserId == to_user_id);
+            if(connectionsList != null)
             {
-                await Clients.Client(connection.ConnectionId).ReceiveTaskAssignedNotification("");
+                foreach (var connection in connectionsList)
+                {
+                    await Clients.Client(connection.ConnectionId).ReceiveTaskAssignedNotification("");
+                }
             }
         }
 
