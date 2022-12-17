@@ -101,7 +101,7 @@ namespace Avalia.Urdal.API.Services
             var invoicesWithoutSyncAvailable = await _syncForIntegrations.NotSyncedInvoiceExists();
             if (invoicesWithoutSyncAvailable)
             {
-                throw new Exception("Action not allowed! Invoices found that are not in sync with Tripletex.");
+                throw new Exception("Action not allowed! Invoices found that are not in sync with integrated ERP.");
             }
 
             var canCreateInvoice = await CanCreateInvoice(order_id);

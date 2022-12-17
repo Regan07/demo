@@ -21,6 +21,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using static Avalia.Urdal.API.Models.PaginationWrapper;
 using Avalia.Urdal.DAL.ViewModels;
+using Avalia.Urdal.API.SignalR;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -164,6 +165,12 @@ namespace Avalia.Urdal.API.Controllers
             // sync to sharepoint
             obj = await _sharePointFolderServices.SyncTodoFolder(obj);
             var newObj = await _toDoList.Add(obj);
+
+            //if(newObj.AssignedTo != null)
+            //{
+            //    //notify assigned to
+            //    await digitoolHub.SendTaskAssignedNotification((int)newObj.AssignedTo);
+            //}
 
             //add notification
             await addNotification($"You are assigned to task '{obj.Title}'", newObj.Id, newObj.AssignedTo ?? 0);

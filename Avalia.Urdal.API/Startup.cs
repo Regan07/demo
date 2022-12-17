@@ -27,6 +27,7 @@ using Microsoft.OpenApi.Models;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Newtonsoft.Json;
+using Avalia.Urdal.API.SignalR;
 //using Quartz;
 
 namespace Avalia.Urdal.API
@@ -113,6 +114,9 @@ namespace Avalia.Urdal.API
                 option.OperationFilter<AuthorizationOperationFilter>();
             });
 
+            //signalR
+            services.AddSignalR();
+
             //auto mapper
             services.AddAutoMapper(typeof(Startup));
 
@@ -192,6 +196,7 @@ namespace Avalia.Urdal.API
 
             app.UseEndpoints(endpoints =>
             {
+                endpoints.MapHub<DigitoolHub>("/digitoolhub"); //Signal R implementation
                 endpoints.MapControllers();
             });
         }

@@ -1602,6 +1602,9 @@ namespace Avalia.Urdal.API.Controllers
             var nextOrderNumber = await getNumber();
             var newObj = await offerServices.CreateOrderFromOffer(offer_id, nextOrderNumber, copy_folder_and_documents, copy_products, copy_images);
 
+            //auto add products
+            await _orderOverviewServices.AutoAddProductsToOrderOnCreation(newObj);
+
             //add history
             await addHistory(newObj, "Created from offer");
 
