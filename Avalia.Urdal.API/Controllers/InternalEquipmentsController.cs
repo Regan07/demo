@@ -267,7 +267,7 @@ namespace Avalia.Urdal.API.Controllers
         private async Task<string> ConstructXlsx(IEnumerable<InternalEquipmentPaginationModel> internalEquipments)
         {
             string tempDir = CommonHelper.GetTempFolderPath();
-            string filePath = tempDir + "Internal_Equipments_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
+            string filePath = tempDir + "Internal_Equipments_Report_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
             FileInfo file = new FileInfo(filePath);
 
             using (ExcelPackage package = new ExcelPackage(file))
