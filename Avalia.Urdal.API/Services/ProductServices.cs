@@ -323,6 +323,8 @@ namespace Avalia.Urdal.API.Services
             var getCurrencyList = await _currencyManipulations.GetAll();
             var currencyNames = await _currencyNamesRepository.GetAll();
             var allUnitMatrixes = await _unitMatrixRepository.GetAll();
+            var allProductGroups = await _productGroupsRepository.GetAll();
+            var allUnits = await _productUnitRepository.GetAll();
 
             string tempDir = CommonHelper.GetTempFolderPath();
             string filePath = tempDir + "products_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
@@ -456,8 +458,29 @@ namespace Avalia.Urdal.API.Services
                     worksheet.Cells[$"C{row}"].Value = products[i].Name;
                     worksheet.Cells[$"D{row}"].Value = products[i].ShortName;
                     worksheet.Cells[$"E{row}"].Value = products[i].Type;
-                    worksheet.Cells[$"F{row}"].Value = products[i].Group_Id;
-                    worksheet.Cells[$"G{row}"].Value = products[i].UnitId;
+                    
+                    var productGroupName = string.Empty;
+                    if (products[i].Group_Id != null && products[i].Group_Id > 0)
+                    {
+                        var productGroupObj = allProductGroups.FirstOrDefault(x => x.Id == products[i].Group_Id);
+                        if (productGroupObj != null)
+                        {
+                            productGroupName = productGroupObj.Name;
+                        }
+                    }
+                    worksheet.Cells[$"F{row}"].Value = productGroupName;
+
+                    var productUnitName = string.Empty;
+                    if (products[i].UnitId != null && products[i].UnitId > 0)
+                    {
+                        var productUnitObj = allUnits.FirstOrDefault(x => x.Id == products[i].UnitId);
+                        if (productUnitObj != null)
+                        {
+                            productUnitName = productUnitObj.Name;
+                        }
+                    }
+                    worksheet.Cells[$"G{row}"].Value = productUnitName;
+
                     worksheet.Cells[$"H{row}"].Value = products[i].HS;
                     worksheet.Cells[$"I{row}"].Value = products[i].COO;
                     worksheet.Cells[$"J{row}"].Value = Math.Round(products[i].CostPrice ?? 0, 2, MidpointRounding.AwayFromZero);
@@ -515,7 +538,17 @@ namespace Avalia.Urdal.API.Services
                         var unitMatrixObj = allUnitMatrixes.FirstOrDefault(x => x.Id == productSupplier.UnitId);
                         if (unitMatrixObj != null)
                         {
-                            worksheet.Cells[$"AR{row}"].Value = unitMatrixObj.UnitId;
+
+                            var supplierUnitName = string.Empty;
+                            if (unitMatrixObj.UnitId != null && unitMatrixObj.UnitId > 0)
+                            {
+                                var supplierUnitObj = allUnits.FirstOrDefault(x => x.Id == unitMatrixObj.UnitId);
+                                if (supplierUnitObj != null)
+                                {
+                                    supplierUnitName = supplierUnitObj.Name;
+                                }
+                            }
+                            worksheet.Cells[$"AR{row}"].Value = supplierUnitName;
                         }
                     }
                     worksheet.Cells[$"AS{row}"].Value = products[i].StockItem?.ToString();
@@ -1006,6 +1039,8 @@ namespace Avalia.Urdal.API.Services
             var allCurrencyList = await _currencyManipulations.GetAll();
             var allCurrencyNames = await _currencyNamesRepository.GetAll();
             var allUnitMatrixes = await _unitMatrixRepository.GetAll();
+            var allProductGroups = await _productGroupsRepository.GetAll();
+            var allUnits = await _productUnitRepository.GetAll();
 
             List<ProductWithSupplier> productWithSuppliers = new List<ProductWithSupplier>();
             FileInfo file = new FileInfo(filePath);
@@ -1053,22 +1088,38 @@ namespace Avalia.Urdal.API.Services
                             model.Type = value;
                         }
                         {
-                            //ProductGroupId
+                            //ProductGroupName
                             var value = cells[$"F{row}"].Text;
-                            int parsedValue = 0;
+                            if (!string.IsNullOrEmpty(value))
+                            {
+                                var productGroupObj = allProductGroups.FirstOrDefault(x => x.Name == value.Trim());
+                                if (productGroupObj != null)
+                                {
+                                    model.Group_Id = productGroupObj.Id;
+                                }
+                            }
+                            /* int parsedValue = 0;
                             if (int.TryParse(value, out parsedValue))
                             {
                                 model.Group_Id = parsedValue;
-                            }
+                            } */
                         }
                         {
-                            //UnitId
+                            //UnitName
                             var value = cells[$"G{row}"].Text;
-                            int parsedValue = 0;
+                            if (!string.IsNullOrEmpty(value))
+                            {
+                                var unitObj = allUnits.FirstOrDefault(x => x.Name == value.Trim());
+                                if (unitObj != null)
+                                {
+                                    model.UnitId = unitObj.Id;
+                                }
+                            }
+                            /*int parsedValue = 0;
                             if (int.TryParse(value, out parsedValue))
                             {
                                 model.UnitId = parsedValue;
-                            }
+                            }*/
                         }
                         {
                             //HS
@@ -1517,9 +1568,21 @@ namespace Avalia.Urdal.API.Services
                             }
                         }
                         {
-                            //Supplier unit
+                            //Supplier unit name
                             var value = cells[$"AR{row}"].Text;
-                            int parsedValue = 0;
+                            if (!string.IsNullOrEmpty(value))
+                            {
+                                var unitObj = allUnits.FirstOrDefault(x => x.Name == value.Trim());
+                                if (unitObj != null)
+                                {
+                                    var unitMatrixObj = allUnitMatrixes.FirstOrDefault(x => x.ProductId == model.Id && x.UnitId == unitObj.Id);
+                                    if (unitMatrixObj != null)
+                                    {
+                                        supplier.UnitId = unitMatrixObj.Id;
+                                    }
+                                }
+                            }
+                            /*int parsedValue = 0;
                             if (int.TryParse(value, out parsedValue))
                             {
                                 var unitMatrixObj = allUnitMatrixes.FirstOrDefault(x => x.ProductId == model.Id && x.UnitId == parsedValue);
@@ -1527,7 +1590,7 @@ namespace Avalia.Urdal.API.Services
                                 {
                                     supplier.UnitId = unitMatrixObj.Id;
                                 }
-                            }
+                            }*/
                         }
                         {
                             //StockItem
