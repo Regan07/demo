@@ -28,6 +28,7 @@ using Microsoft.IdentityModel.Tokens;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Newtonsoft.Json;
 using Avalia.Urdal.API.SignalR;
+using System.Threading.Tasks;
 //using Quartz;
 
 namespace Avalia.Urdal.API
@@ -91,6 +92,19 @@ namespace Avalia.Urdal.API
                         ValidIssuer = Configuration["Issuer"],
                         ValidAudience = Configuration["Audience"],
                         IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(Configuration["SigningKey"]))
+                    };
+
+                    jwtBearerOptions.Events = new JwtBearerEvents
+                    {
+                        OnMessageReceived = context =>
+                        {
+                            var accessToken = context.Request.Query["access_token"];
+                            if (string.IsNullOrEmpty(accessToken) == false)
+                            {
+                                context.Token = accessToken;
+                            }
+                            return Task.CompletedTask;
+                        }
                     };
 
                 });
