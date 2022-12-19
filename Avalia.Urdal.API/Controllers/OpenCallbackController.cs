@@ -57,7 +57,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("receive_from_mailparser")]
         public async Task<ActionResult<bool>> ReceiveFromMailParser(
             [FromServices] IAdminDBRepository<Tenant> adminRepository,
-            string domain, [FromForm] SensorCallbackPostModel model)//async Task<
+            string domain, [FromForm] SolheimMailParserModel model)//async Task<
         {
             _logger.LogInfo("receive_from_mailparser event is called, Domain : " + domain);
             _logger.LogInfo("receive_from_mailparser event is called, Data: " + JsonConvert.SerializeObject(model));
