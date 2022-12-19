@@ -278,46 +278,6 @@ namespace Avalia.Urdal.API.Services
             return customerNetPrices.Where(x => x.CustomerId == customerId && x.ProductId == productid && x.ValidUntil >= DateTime.Now.Date).OrderByDescending(x => x.ValidUntil).FirstOrDefault();
         }
 
-        /*public List<ProductStockWrapper> GetStockByProduct(int productId)
-        {
-            List<ProductStockWrapper> productStocks = new List<ProductStockWrapper>();
-            var getAllCustomerOrders = _orderRepository.GetAll();
-            var getAllOrders = _warehouseOrderRepository.GetAll();
-            var getAllWarehouses = _warehouseRepository.GetAll();
-            var getAllLocations = _locationRepository.GetAll();
-
-            var getHistory = _productStockHistoryRepository.GetMultiple(x => x.ProductId == productId).ToList();
-            if (getHistory != null)
-            {
-                foreach (var item in getHistory)
-                {
-                    dynamic getOrderObj = null;
-                    if (item.Type == Constants.WAREHOUSE)
-                    {
-                        getOrderObj = getAllOrders.Find(x => x.Id == item.OrderId);
-                    } else if (item.Type == Constants.CUSTOMER)
-                    {
-                        getOrderObj = getAllCustomerOrders.Find(x => x.Id == item.OrderId);
-                    }
-                    var getWarehouseObj = getAllWarehouses.Find(x => x.Id == item.WarehouseId);
-                    var getLocationObj = getAllLocations.Find(x => x.Id == item.LocationId);
-                    ProductStockWrapper stock = new ProductStockWrapper();
-                    stock.OrderId = item.OrderId;
-                    stock.OrderNumber = getOrderObj != null ? getOrderObj.Number : "";
-                    stock.WarehouseId = item.WarehouseId;
-                    stock.WarehouseName = getWarehouseObj != null ? getWarehouseObj.Name : "";
-                    stock.LocationId = item.LocationId;
-                    stock.LocationName = getLocationObj != null ? getLocationObj.Name : "";
-                    stock.Qty = item.Qty;
-                    stock.BatchNumber = item.BatchNumber;
-                    stock.Date = item.Date;
-                    stock.Type = item.Type;
-                    productStocks.Add(stock);
-                }
-            }
-            return productStocks.OrderByDescending(x => x.Date).ToList();
-        }*/
-
         private async Task<string> ConstructXlsx(List<Product> products)
         {
             var getCurrencyList = await _currencyManipulations.GetAll();

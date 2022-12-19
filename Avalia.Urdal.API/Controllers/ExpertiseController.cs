@@ -19,6 +19,7 @@ using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
 using Avalia.Urdal.DAL.ViewModels;
 using Dapper;
+using OfficeOpenXml;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -29,21 +30,24 @@ namespace Avalia.Urdal.API.Controllers
     public class ExpertiseController : ControllerBase
     {
         private readonly IDBRepository<Expertise> _dBRepository;
-        private readonly IDBRepository<ExpertiseAttachment> _expertiseAttachmentRepository;
+        private readonly IDBRepository<ExpertiseType> _expertiseTypeRepository;
+        private readonly IDBRepository<User> _userRepository;
         private readonly IModuleFolderServices _sharePointFolderServices;
         private readonly IDocumentManagementServices _documentManagementServices;
-        private readonly IConfiguration _configuration;
+        private readonly IDBProcedureRepository _dBProcedureRepository;
         public ExpertiseController(IDBRepository<Expertise> dBRepository,
+            IDBRepository<ExpertiseType> expertiseTypeRepository,
+            IDBRepository<User> userRepository,
+            IDBProcedureRepository dBProcedureRepository,
             IModuleFolderServices sharePointFolderServices,
-            IDocumentManagementServices documentManagementServices,
-            IDBRepository<ExpertiseAttachment> expertiseAttachmentRepository,
-            IConfiguration configuration)
+            IDocumentManagementServices documentManagementServices)
         {
-            _configuration = configuration;
             _sharePointFolderServices = sharePointFolderServices;
             _documentManagementServices = documentManagementServices;
-            _expertiseAttachmentRepository = expertiseAttachmentRepository;
+            _dBProcedureRepository = dBProcedureRepository;
             _dBRepository = dBRepository;
+            _expertiseTypeRepository = expertiseTypeRepository;
+            _userRepository = userRepository;
         }
 
         [HttpGet]
@@ -70,9 +74,12 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("paginate_filter")]
-        public async Task<ActionResult<PaginationResponse<ExpertisePaginationModel>>> PaginateAndFilter(
-         [FromServices] IDBProcedureRepository dBProcedureRepository,
-         ExpertisePaginationRequest paginationRequest)
+        public async Task<ActionResult<PaginationResponse<ExpertisePaginationModel>>> PaginateAndFilter(ExpertisePaginationRequest paginationRequest)
+        {
+            return await PaginateExpertise(paginationRequest);
+        }
+
+        private async Task<PaginationResponse<ExpertisePaginationModel>> PaginateExpertise(ExpertisePaginationRequest paginationRequest)
         {
             string searchTerm = string.Empty;
             int sortOrder = 0;//0 - ASC , 1 - DESC
@@ -111,8 +118,9 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@userId", paginationRequest.UserId ?? 0);
             parameters.Add("@typeId", paginationRequest.TypeId ?? 0);
 
-            expertisePaginationResult.items = await dBProcedureRepository.PaginateExpertise(parameters);
+            expertisePaginationResult.items = await _dBProcedureRepository.PaginateExpertise(parameters);
             expertisePaginationResult.total = expertisePaginationResult.items != null && expertisePaginationResult.items.Count() > 0 ? (int)expertisePaginationResult.items.FirstOrDefault().Total : 0;
+
             return expertisePaginationResult;
         }
 
@@ -187,6 +195,82 @@ namespace Avalia.Urdal.API.Controllers
             {
                 return NotFound();
             }
+        }
+
+        [HttpPost]
+        [Route("export")]
+        public async Task<string> ExportXlsx(ExpertisePaginationRequest paginationRequest)
+        {
+            var expertises = await PaginateExpertise(paginationRequest);
+            var filePath = await ConstructXlsx(expertises.items);
+            return Path.GetFileName(filePath);
+        }
+
+
+        private async Task<string> ConstructXlsx(IEnumerable<ExpertisePaginationModel> expertises)
+        {
+            string tempDir = CommonHelper.GetTempFolderPath();
+            string filePath = tempDir + "Expertise_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
+            FileInfo file = new FileInfo(filePath);
+
+            using (ExcelPackage package = new ExcelPackage(file))
+            {
+                // add a new worksheet to the empty workbook
+                ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("ProductSuppliersPrices");
+                int row = 0;
+                //Headers
+                row++;
+                worksheet.Cells[$"A{row}"].Value = "Title";
+                worksheet.Cells[$"A{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"B{row}"].Value = "Employee";
+                worksheet.Cells[$"B{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"C{row}"].Value = "Expertise Type";
+                worksheet.Cells[$"C{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"D{row}"].Value = "Expires";
+                worksheet.Cells[$"D{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"E{row}"].Value = "Description";
+                worksheet.Cells[$"E{row}"].Style.Font.Bold = true;
+
+
+                if (expertises.Count() > 0)
+                {
+                    var allUsers = await _userRepository.GetAll();
+                    var allExpertiseTypes = await _expertiseTypeRepository.GetAll();
+                    // store product meta data 
+                    foreach(var expertise in expertises)
+                    {
+                        row++;
+                        worksheet.Cells[$"A{row}"].Value = expertise.Title;
+
+                        if (!string.IsNullOrEmpty(expertise.User_Name))
+                        { 
+                            worksheet.Cells[$"B{row}"].Value = expertise.User_Name;
+                        }
+
+                        if (!string.IsNullOrEmpty(expertise.Type_Name))
+                        {
+                            worksheet.Cells[$"C{row}"].Value = expertise.Type_Name;
+                        }
+
+                        if (expertise.Expires != null)
+                        {
+                            worksheet.Cells[$"D{row}"].Value = expertise.Expires.Value.ToString("dd.MM.yyyy");
+                        }
+
+                        if (!string.IsNullOrEmpty(expertise.Description))
+                        {
+                            worksheet.Cells[$"E{row}"].Value = expertise.Description;
+                        }
+                    }
+                }
+
+                for (int i = 1; i <= 5; i++)
+                {
+                    worksheet.Column(i).AutoFit();
+                }
+                package.Save(); //Save the workbook.
+            }
+            return filePath;
         }
     }
 }
