@@ -130,11 +130,12 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("bulk_save_for_creditnote/{id}")]
-        public async Task<ActionResult<IEnumerable<InvoiceItem>>> BulkSaveForCredit(
+        public async Task<ActionResult<InvoiceAndInvoiceItems>> BulkSaveForCredit(
             [FromServices] IDBRepository<Invoice> invoicesRepository,
             [FromServices] ISyncForIntegrations syncForIntegrations,
             int id, InvoiceItemBulkSave items)
         {
+            InvoiceAndInvoiceItems response = new InvoiceAndInvoiceItems();
             List<InvoiceItem> result = new List<InvoiceItem>();
             if (items != null && items.Items != null)
             {
@@ -152,6 +153,8 @@ namespace Avalia.Urdal.API.Controllers
                     newInvoiceItem.Invoice_Id = id;
                     newInvoiceItem.Id = 0;
                     newInvoiceItem = await _dBRepository.Add(newInvoiceItem);
+                    result.Add(newInvoiceItem);
+
                     if (newInvoiceItem != null)
                     {
                         var childRecords = allInvoiceItems.Where(x => x.Parent_Row != null && x.Parent_Row == itemId);
@@ -164,6 +167,7 @@ namespace Avalia.Urdal.API.Controllers
                                 newChildInvoiceItem.Id = 0;
                                 newChildInvoiceItem.Parent_Row = newInvoiceItem.Id;
                                 newChildInvoiceItem = await _dBRepository.Add(newChildInvoiceItem);
+                                result.Add(newChildInvoiceItem);
                             }
                         }
                     }
@@ -178,16 +182,17 @@ namespace Avalia.Urdal.API.Controllers
                         item.Invoice_Id = id;
                         item.Id = 0;
                         var newInvoiceItemObj = await _dBRepository.Add(item);
+                        result.Add(newInvoiceItemObj);
                     }
                 }
 
                 //sync to tripletex
                 //sync to tripletex
-                await syncForIntegrations.SyncInvoice(invoiceObj);
-
+                invoiceObj = await syncForIntegrations.SyncInvoice(invoiceObj);
+                response.Invoice = invoiceObj;
             }
-
-            return result;
+            response.InvoiceItems = result;
+            return response;
         }
 
         [HttpPut("{id}")]

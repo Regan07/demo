@@ -190,7 +190,7 @@ namespace Avalia.Urdal.API.Services
         //    return await CreateAJournalEntry(invoice, reportContent);
         //}
 
-        public async Task<bool> SyncInvoice(Invoice invoice, IEnumerable<InvoiceItem> invoiceItems)
+        public async Task<Invoice> SyncInvoice(Invoice invoice, IEnumerable<InvoiceItem> invoiceItems)
         {
             return await CreateOutgoingInvoiceAndReverse(invoice, invoiceItems);
         }
@@ -921,7 +921,7 @@ namespace Avalia.Urdal.API.Services
 
         #region JournalHandlers
 
-        private async Task<bool> CreateOutgoingInvoiceAndReverse(Invoice invoiceObj, IEnumerable<InvoiceItem> invoiceItems)
+        private async Task<Invoice> CreateOutgoingInvoiceAndReverse(Invoice invoiceObj, IEnumerable<InvoiceItem> invoiceItems)
         {
             var _powerOfficeConfiguration = await getPowerOfficeConfiguration();
             var api = await Authenticate();
@@ -1223,14 +1223,14 @@ namespace Avalia.Urdal.API.Services
             var invoicenNew = api.Voucher.OutgoingInvoice.Save(outgoingInvoice);
 
             invoiceObj.External_Id = invoicenNew.Id.ToString(); // converted into string to avoid issues
-            await _invoicesRepository.Update(invoiceObj);
+            invoiceObj = await _invoicesRepository.Update(invoiceObj);
             //if (_configuration["AppMode"] == "1")
             //{
             //    string jsonObject = Newtonsoft.Json.JsonConvert.SerializeObject(outgoingInvoice);
             //    _errorTrackerService.LogError(Newtonsoft.Json.JsonConvert.SerializeObject(outgoingInvoice), "Payload for " + invoiceObj.Number.ToString() + " invoice", ErrorPriority.Log);
             //}
 
-            return true;
+            return invoiceObj;
         }
 
         private async Task<string> getInvoiceItemExternal_IdFromProductOrWorkType(int? Id)
