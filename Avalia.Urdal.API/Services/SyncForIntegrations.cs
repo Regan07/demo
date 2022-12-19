@@ -969,7 +969,7 @@ namespace Avalia.Urdal.API.Services
                     {
                         throw new Exception("Action not allowed! Invoices found that are not in sync with PowerOffice. They need to be synced first.");
                     }
-                    await _powerOfficeServices.SyncInvoice(invoice, invoiceItems);
+                    invoice = await _powerOfficeServices.SyncInvoice(invoice, invoiceItems);
                 }
 
                 if (_enabledIntegrations.Contains(Integrations.UNIMICRO))

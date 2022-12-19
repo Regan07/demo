@@ -1,0 +1,1 @@
+﻿Update Invoice Set External_Id = Number where Status = 'completed' and External_Id is null
