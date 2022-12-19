@@ -40,6 +40,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             _dBProcedureRepository = dBProcedureRepository;
             _authServices = authServices;
+            _dBProcedureRepository = dBProcedureRepository;
             _dBRepository = dBRepository;
         }
 
@@ -259,12 +260,12 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<string> ExportXlsx(InternalEquipmentPaginationRequest paginationRequest)
         {
             var intenalEquipments = await PaginateInternalEquipments(paginationRequest);
-            var filePath = await ConstructXlsx(intenalEquipments.items);
+            var filePath = ConstructXlsx(intenalEquipments.items);
             return Path.GetFileName(filePath);
         }
 
 
-        private async Task<string> ConstructXlsx(IEnumerable<InternalEquipmentPaginationModel> internalEquipments)
+        private string ConstructXlsx(IEnumerable<InternalEquipmentPaginationModel> internalEquipments)
         {
             string tempDir = CommonHelper.GetTempFolderPath();
             string filePath = tempDir + "Internal_Equipments_Report_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
