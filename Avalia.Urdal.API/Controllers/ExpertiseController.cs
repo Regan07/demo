@@ -234,9 +234,6 @@ namespace Avalia.Urdal.API.Controllers
 
                 if (expertises.Count() > 0)
                 {
-                    var allUsers = await _userRepository.GetAll();
-                    var allExpertiseTypes = await _expertiseTypeRepository.GetAll();
-                    // store product meta data 
                     foreach(var expertise in expertises)
                     {
                         row++;

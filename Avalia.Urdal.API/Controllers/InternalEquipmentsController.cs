@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using AutoMapper;
@@ -17,6 +18,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Newtonsoft.Json;
+using OfficeOpenXml;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
 using static Avalia.Urdal.API.Models.PaginationWrapper;
@@ -30,10 +32,13 @@ namespace Avalia.Urdal.API.Controllers
     public class InternalEquipmentsController : ControllerBase
     {
         private readonly IDBRepository<InternalEquipment> _dBRepository;
+        private readonly IDBProcedureRepository _dBProcedureRepository;
         private readonly IAuthServices _authServices;
         public InternalEquipmentsController(IDBRepository<InternalEquipment> dBRepository,
+            IDBProcedureRepository dBProcedureRepository,
             IAuthServices authServices)
         {
+            _dBProcedureRepository = dBProcedureRepository;
             _authServices = authServices;
             _dBRepository = dBRepository;
         }
@@ -72,69 +77,10 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         [Route("paginate_filter")]
         public async Task<ActionResult<PaginationResponse<InternalEquipmentPaginationModel>>> PaginateAndFilter(
-            [FromServices] IDBProcedureRepository dBProcedureRepository,
             InternalEquipmentPaginationRequest paginationRequest)
         {
-            string searchTerm = string.Empty;
-
-            int sortOrder = 0;//0 - ASC , 1 - DESC
-            if (paginationRequest.descending)
-            {
-                sortOrder = 1;
-            }
-
-            int start = paginationRequest.page;
-            int length = paginationRequest.rowsPerPage;
-
-            if (!string.IsNullOrEmpty(paginationRequest.search))
-            {
-                searchTerm = paginationRequest.search;
-            }
-
-            PaginationResponse<InternalEquipmentPaginationModel> productsPaginationResult = new PaginationResponse<InternalEquipmentPaginationModel>();
             
-            DynamicParameters parameters = new DynamicParameters();
-            
-            parameters.Add("@search", searchTerm);
-            parameters.Add("@plannedfilter", paginationRequest.PlannedFilter ?? 0);
-
-            if (length <= 0)
-            {
-                length = Int32.MaxValue;
-            }
-
-            if (length == 0)
-            {
-                length = 1;//for safety
-            }
-
-            int offset = (start * length) - length;
-            if (offset < 0)
-            {
-                offset = 0;
-            }
-
-            parameters.Add("@offset", offset);
-            parameters.Add("@limit", length);
-
-            parameters.Add("@sortcolumn", paginationRequest.sortBy);
-            parameters.Add("@order", sortOrder);
-
-            parameters.Add("@typeId", paginationRequest.Type_Id ?? 0);
-
-            bool filterServiceAgreement = (paginationRequest.ServiceAgreement != null && paginationRequest.ServiceAgreement == true);
-            parameters.Add("@serviceagreement", filterServiceAgreement); // for now it added only for paginate equipments alone
-
-            parameters.Add("@followupFrom", paginationRequest.Followup_From != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.Followup_From) : "1950-01-01 00:00:00");//take last 20 years if date is null
-            parameters.Add("@followupTo", paginationRequest.Followup_To != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.Followup_To) : "9999-01-01 00:00:00");//"9999-01-01 00:00:00"
-
-            parameters.Add("@nextVisitFrom", paginationRequest.From_Date != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.From_Date) : "1950-01-01 00:00:00");//take last 20 years if date is null
-            parameters.Add("@nextVisitTo", paginationRequest.To_Date != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.To_Date) : "9999-01-01 00:00:00");//"9999-01-01 00:00:00"
-
-            productsPaginationResult.items = await dBProcedureRepository.PaginateInternalEquipments(parameters);
-            productsPaginationResult.total = productsPaginationResult.items != null && productsPaginationResult.items.Count() > 0 ? (int)productsPaginationResult.items.FirstOrDefault().Total : 0;
-            
-            return productsPaginationResult;
+            return await PaginateInternalEquipments(paginationRequest);
         }
 
         [HttpPost]
@@ -231,36 +177,6 @@ namespace Avalia.Urdal.API.Controllers
             return true;
         }
 
-        [HttpPost]
-        [Route("clean_up_sharepoint_folders")]
-        public async Task<ActionResult<bool>> CleanUpSharePointFolders(
-            [FromServices] IModuleFolderServices sharePointFolderServices,
-            [FromServices] IAuthServices authServices,
-            [FromServices] ILoggerManager logger)
-        {
-
-            var allEquipments = await _dBRepository.GetAll();
-            var userId = authServices.GetUserId();
-
-            foreach (var item in allEquipments)
-            {
-                try
-                {
-
-                    item.SharePoint_Id = null;
-                    item.SharePoint_Link = null;
-                    var newObj = await sharePointFolderServices.SyncInternalEquipmentFolder(item);
-                    await _dBRepository.Update(newObj);
-                }
-                catch (Exception ex)
-                {
-                    logger.LogError(ex.ToString());
-                }
-            }
-            return true;
-        }
-
-
         [HttpPut("{id}")]
         public async Task<ActionResult<InternalEquipment>> Put(
             [FromServices] IModuleFolderServices sharePointFolderServices,
@@ -335,6 +251,136 @@ namespace Avalia.Urdal.API.Controllers
             {
                 return NotFound();
             }
+        }
+
+
+        [HttpPost]
+        [Route("export")]
+        public async Task<string> ExportXlsx(InternalEquipmentPaginationRequest paginationRequest)
+        {
+            var intenalEquipments = await PaginateInternalEquipments(paginationRequest);
+            var filePath = await ConstructXlsx(intenalEquipments.items);
+            return Path.GetFileName(filePath);
+        }
+
+
+        private async Task<string> ConstructXlsx(IEnumerable<InternalEquipmentPaginationModel> internalEquipments)
+        {
+            string tempDir = CommonHelper.GetTempFolderPath();
+            string filePath = tempDir + "Internal_Equipments_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
+            FileInfo file = new FileInfo(filePath);
+
+            using (ExcelPackage package = new ExcelPackage(file))
+            {
+                // add a new worksheet to the empty workbook
+                ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("ProductSuppliersPrices");
+                int row = 0;
+                //Headers
+                row++;
+                worksheet.Cells[$"A{row}"].Value = "Serial Number";
+                worksheet.Cells[$"A{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"B{row}"].Value = "Equipment Name";
+                worksheet.Cells[$"B{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"C{row}"].Value = "Equipment Type";
+                worksheet.Cells[$"C{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"D{row}"].Value = "Last Inspected";
+                worksheet.Cells[$"D{row}"].Style.Font.Bold = true;
+
+
+                if (internalEquipments.Count() > 0)
+                {
+                    foreach (var internalEquipment in internalEquipments)
+                    {
+                        row++;
+                        worksheet.Cells[$"A{row}"].Value = internalEquipment.Serial_Number;
+
+                        if (!string.IsNullOrEmpty(internalEquipment.Machine))
+                        {
+                            worksheet.Cells[$"B{row}"].Value = internalEquipment.Machine;
+                        }
+
+                        if (!string.IsNullOrEmpty(internalEquipment.Type_Name))
+                        {
+                            worksheet.Cells[$"C{row}"].Value = internalEquipment.Type_Name;
+                        }
+
+                        if (internalEquipment.LastService != null)
+                        {
+                            worksheet.Cells[$"D{row}"].Value = internalEquipment.LastService.Value.ToString("dd.MM.yyyy");
+                        }
+                    }
+                }
+
+                for (int i = 1; i <= 5; i++)
+                {
+                    worksheet.Column(i).AutoFit();
+                }
+                package.Save(); //Save the workbook.
+            }
+            return filePath;
+        }
+
+        private async  Task<PaginationResponse<InternalEquipmentPaginationModel>> PaginateInternalEquipments (InternalEquipmentPaginationRequest paginationRequest)
+        {
+            string searchTerm = string.Empty;
+
+            int sortOrder = 0;//0 - ASC , 1 - DESC
+            if (paginationRequest.descending)
+            {
+                sortOrder = 1;
+            }
+
+            int start = paginationRequest.page;
+            int length = paginationRequest.rowsPerPage;
+
+            if (!string.IsNullOrEmpty(paginationRequest.search))
+            {
+                searchTerm = paginationRequest.search;
+            }
+
+            PaginationResponse<InternalEquipmentPaginationModel> productsPaginationResult = new PaginationResponse<InternalEquipmentPaginationModel>();
+
+            DynamicParameters parameters = new DynamicParameters();
+
+            parameters.Add("@search", searchTerm);
+            parameters.Add("@plannedfilter", paginationRequest.PlannedFilter ?? 0);
+
+            if (length <= 0)
+            {
+                length = Int32.MaxValue;
+            }
+
+            if (length == 0)
+            {
+                length = 1;//for safety
+            }
+
+            int offset = (start * length) - length;
+            if (offset < 0)
+            {
+                offset = 0;
+            }
+
+            parameters.Add("@offset", offset);
+            parameters.Add("@limit", length);
+
+            parameters.Add("@sortcolumn", paginationRequest.sortBy);
+            parameters.Add("@order", sortOrder);
+
+            parameters.Add("@typeId", paginationRequest.Type_Id ?? 0);
+
+            bool filterServiceAgreement = (paginationRequest.ServiceAgreement != null && paginationRequest.ServiceAgreement == true);
+            parameters.Add("@serviceagreement", filterServiceAgreement); // for now it added only for paginate equipments alone
+
+            parameters.Add("@followupFrom", paginationRequest.Followup_From != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.Followup_From) : "1950-01-01 00:00:00");//take last 20 years if date is null
+            parameters.Add("@followupTo", paginationRequest.Followup_To != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.Followup_To) : "9999-01-01 00:00:00");//"9999-01-01 00:00:00"
+
+            parameters.Add("@nextVisitFrom", paginationRequest.From_Date != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.From_Date) : "1950-01-01 00:00:00");//take last 20 years if date is null
+            parameters.Add("@nextVisitTo", paginationRequest.To_Date != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.To_Date) : "9999-01-01 00:00:00");//"9999-01-01 00:00:00"
+
+            productsPaginationResult.items = await _dBProcedureRepository.PaginateInternalEquipments(parameters);
+            productsPaginationResult.total = productsPaginationResult.items != null && productsPaginationResult.items.Count() > 0 ? (int)productsPaginationResult.items.FirstOrDefault().Total : 0;
+            return productsPaginationResult;
         }
     }
 }
