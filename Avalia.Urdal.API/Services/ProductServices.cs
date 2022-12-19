@@ -24,6 +24,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Currency> _currencyManipulations;
         private readonly IDBRepository<CurrencyList> _currencyNamesRepository;
         private readonly IDBRepository<GrossMargin> _grossMarginRepository;
+        private readonly IDBRepository<SalesAccount> _saleAccountRepository;
         private readonly ILoggerManager _logger;
         private readonly ISmtpConfiguration _smtpConfiguration;
         private readonly IDBRepository<User> _usersRepository;
@@ -40,6 +41,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Currency> currencyManipulations,
             IDBRepository<CurrencyList> currencyNamesRepository,
             IDBRepository<GrossMargin> grossMarginRepository,
+            IDBRepository<SalesAccount> saleAccountRepository,
             ILoggerManager logger,
             ISmtpConfiguration smtpConfiguration,
             IDBRepository<User> usersRepository,
@@ -57,6 +59,7 @@ namespace Avalia.Urdal.API.Services
             _currencyManipulations = currencyManipulations;
             _currencyNamesRepository = currencyNamesRepository;
             _grossMarginRepository = grossMarginRepository;
+            _saleAccountRepository = saleAccountRepository;
             _logger = logger;
             _smtpConfiguration = smtpConfiguration;
             _usersRepository = usersRepository;
@@ -278,46 +281,6 @@ namespace Avalia.Urdal.API.Services
             return customerNetPrices.Where(x => x.CustomerId == customerId && x.ProductId == productid && x.ValidUntil >= DateTime.Now.Date).OrderByDescending(x => x.ValidUntil).FirstOrDefault();
         }
 
-        /*public List<ProductStockWrapper> GetStockByProduct(int productId)
-        {
-            List<ProductStockWrapper> productStocks = new List<ProductStockWrapper>();
-            var getAllCustomerOrders = _orderRepository.GetAll();
-            var getAllOrders = _warehouseOrderRepository.GetAll();
-            var getAllWarehouses = _warehouseRepository.GetAll();
-            var getAllLocations = _locationRepository.GetAll();
-
-            var getHistory = _productStockHistoryRepository.GetMultiple(x => x.ProductId == productId).ToList();
-            if (getHistory != null)
-            {
-                foreach (var item in getHistory)
-                {
-                    dynamic getOrderObj = null;
-                    if (item.Type == Constants.WAREHOUSE)
-                    {
-                        getOrderObj = getAllOrders.Find(x => x.Id == item.OrderId);
-                    } else if (item.Type == Constants.CUSTOMER)
-                    {
-                        getOrderObj = getAllCustomerOrders.Find(x => x.Id == item.OrderId);
-                    }
-                    var getWarehouseObj = getAllWarehouses.Find(x => x.Id == item.WarehouseId);
-                    var getLocationObj = getAllLocations.Find(x => x.Id == item.LocationId);
-                    ProductStockWrapper stock = new ProductStockWrapper();
-                    stock.OrderId = item.OrderId;
-                    stock.OrderNumber = getOrderObj != null ? getOrderObj.Number : "";
-                    stock.WarehouseId = item.WarehouseId;
-                    stock.WarehouseName = getWarehouseObj != null ? getWarehouseObj.Name : "";
-                    stock.LocationId = item.LocationId;
-                    stock.LocationName = getLocationObj != null ? getLocationObj.Name : "";
-                    stock.Qty = item.Qty;
-                    stock.BatchNumber = item.BatchNumber;
-                    stock.Date = item.Date;
-                    stock.Type = item.Type;
-                    productStocks.Add(stock);
-                }
-            }
-            return productStocks.OrderByDescending(x => x.Date).ToList();
-        }*/
-
         private async Task<string> ConstructXlsx(List<Product> products)
         {
             var getCurrencyList = await _currencyManipulations.GetAll();
@@ -325,6 +288,8 @@ namespace Avalia.Urdal.API.Services
             var allUnitMatrixes = await _unitMatrixRepository.GetAll();
             var allProductGroups = await _productGroupsRepository.GetAll();
             var allUnits = await _productUnitRepository.GetAll();
+            var allCustomers = await _customersRepository.GetAll();
+            var allSaleAccounts = await _saleAccountRepository.GetAll();
 
             string tempDir = CommonHelper.GetTempFolderPath();
             string filePath = tempDir + "products_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
@@ -350,9 +315,9 @@ namespace Avalia.Urdal.API.Services
                 worksheet.Cells[$"D{row}"].Style.Font.Bold = true;
                 worksheet.Cells[$"E{row}"].Value = nameof(Product.Type);
                 worksheet.Cells[$"E{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"F{row}"].Value = nameof(Product.Group_Id);
+                worksheet.Cells[$"F{row}"].Value = "Group";
                 worksheet.Cells[$"F{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"G{row}"].Value = nameof(Product.UnitId);
+                worksheet.Cells[$"G{row}"].Value = "Unit";
                 worksheet.Cells[$"G{row}"].Style.Font.Bold = true;
                 worksheet.Cells[$"H{row}"].Value = nameof(Product.HS);
                 worksheet.Cells[$"H{row}"].Style.Font.Bold = true;
@@ -373,7 +338,7 @@ namespace Avalia.Urdal.API.Services
                 worksheet.Cells[$"O{row}"].Style.Font.Bold = true;
                 worksheet.Cells[$"P{row}"].Value = nameof(Product.VATId);
                 worksheet.Cells[$"P{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"Q{row}"].Value = nameof(Product.SalesAccountId);
+                worksheet.Cells[$"Q{row}"].Value = "Sales Account";
                 worksheet.Cells[$"Q{row}"].Style.Font.Bold = true;
                 worksheet.Cells[$"R{row}"].Value = nameof(Product.Available);
                 worksheet.Cells[$"R{row}"].Style.Font.Bold = true;
@@ -405,7 +370,7 @@ namespace Avalia.Urdal.API.Services
                 worksheet.Cells[$"AE{row}"].Style.Font.Bold = true;
                 worksheet.Cells[$"AF{row}"].Value = $"{nameof(Product.MaxThickness)} (m)";
                 worksheet.Cells[$"AF{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"AG{row}"].Value = "Supplier Id";
+                worksheet.Cells[$"AG{row}"].Value = "Supplier";
                 worksheet.Cells[$"AG{row}"].Style.Font.Bold = true;
                 worksheet.Cells[$"AH{row}"].Value = nameof(ProductSupplier.ArticleNumber);
                 worksheet.Cells[$"AH{row}"].Style.Font.Bold = true;
@@ -421,7 +386,7 @@ namespace Avalia.Urdal.API.Services
                 worksheet.Cells[$"AM{row}"].Style.Font.Bold = true;
                 worksheet.Cells[$"AN{row}"].Value = nameof(ProductSupplier.Other);
                 worksheet.Cells[$"AN{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"AO{row}"].Value = nameof(ProductSupplier.CurrencyId);
+                worksheet.Cells[$"AO{row}"].Value = "Currency";
                 worksheet.Cells[$"AO{row}"].Style.Font.Bold = true;
                 worksheet.Cells[$"AP{row}"].Value = nameof(ProductSupplier.RealCost);
                 worksheet.Cells[$"AP{row}"].Style.Font.Bold = true;
@@ -491,7 +456,18 @@ namespace Avalia.Urdal.API.Services
                     worksheet.Cells[$"N{row}"].Value = Math.Round(products[i].BasePrice ?? 0, 2, MidpointRounding.AwayFromZero);
                     worksheet.Cells[$"O{row}"].Value = products[i].PriceValidFrom != null ? products[i].PriceValidFrom.Value.ToString("dd.MM.yyyy") : string.Empty;
                     worksheet.Cells[$"P{row}"].Value = products[i].VATId;
-                    worksheet.Cells[$"Q{row}"].Value = products[i].SalesAccountId;
+
+                    var saleAccountName = string.Empty;
+                    if (products[i].SalesAccountId != null && products[i].SalesAccountId > 0)
+                    {
+                        var saleAccountObj = allSaleAccounts.FirstOrDefault(x => x.Id == products[i].SalesAccountId);
+                        if (saleAccountObj != null)
+                        {
+                            saleAccountName = saleAccountObj.Name;
+                        }
+                    }
+                    worksheet.Cells[$"Q{row}"].Value = saleAccountName;
+
                     worksheet.Cells[$"R{row}"].Value = Math.Round(products[i].Available ?? 0, 2, MidpointRounding.AwayFromZero);
                     worksheet.Cells[$"S{row}"].Value = Math.Round(products[i].MinStock ?? 0, 2, MidpointRounding.AwayFromZero);
                     worksheet.Cells[$"T{row}"].Value = Math.Round(products[i].OrderQty ?? 0, 2, MidpointRounding.AwayFromZero);
@@ -512,7 +488,17 @@ namespace Avalia.Urdal.API.Services
                     productSupplier = await _productSupplierRepository.GetSingle(x => x.ProductId == products[i].Id && (bool)x.IsMain);
                     if (productSupplier != null)
                     {
-                        worksheet.Cells[$"AG{row}"].Value = productSupplier.SupplierId;
+                        var supplierName = string.Empty;
+                        if (productSupplier.SupplierId > 0)
+                        {
+                            var supplierObj = allCustomers.FirstOrDefault(x => x.Id == productSupplier.SupplierId);
+                            if (supplierObj != null)
+                            {
+                                supplierName = supplierObj.Name;
+                            }
+                        }
+                        worksheet.Cells[$"AG{row}"].Value = supplierName;
+                        
                         worksheet.Cells[$"AH{row}"].Value = productSupplier.ArticleNumber;
                         worksheet.Cells[$"AI{row}"].Value = productSupplier.ArticleName;
                         worksheet.Cells[$"AJ{row}"].Value = Math.Round(productSupplier.SupplierPrice ?? 0, 2, MidpointRounding.AwayFromZero);
@@ -1041,6 +1027,8 @@ namespace Avalia.Urdal.API.Services
             var allUnitMatrixes = await _unitMatrixRepository.GetAll();
             var allProductGroups = await _productGroupsRepository.GetAll();
             var allUnits = await _productUnitRepository.GetAll();
+            var allCustomers = await _customersRepository.GetAll();
+            var allSaleAccounts = await _saleAccountRepository.GetAll();
 
             List<ProductWithSupplier> productWithSuppliers = new List<ProductWithSupplier>();
             FileInfo file = new FileInfo(filePath);
@@ -1098,11 +1086,6 @@ namespace Avalia.Urdal.API.Services
                                     model.Group_Id = productGroupObj.Id;
                                 }
                             }
-                            /* int parsedValue = 0;
-                            if (int.TryParse(value, out parsedValue))
-                            {
-                                model.Group_Id = parsedValue;
-                            } */
                         }
                         {
                             //UnitName
@@ -1115,11 +1098,6 @@ namespace Avalia.Urdal.API.Services
                                     model.UnitId = unitObj.Id;
                                 }
                             }
-                            /*int parsedValue = 0;
-                            if (int.TryParse(value, out parsedValue))
-                            {
-                                model.UnitId = parsedValue;
-                            }*/
                         }
                         {
                             //HS
@@ -1134,7 +1112,6 @@ namespace Avalia.Urdal.API.Services
                         {
                             //CostPrice
                             var value = cells[$"J{row}"].Text;
-                            // _logger.LogInfo("Cost ori: " + value);
                             float parsedValue = 0;
                             if (float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
                             {
@@ -1144,7 +1121,6 @@ namespace Avalia.Urdal.API.Services
                             {
                                 model.CostPrice = parsedValue;
                             }
-                            //_logger.LogInfo("Cost parse: " + model.CostPrice);
                         }
                         {
                             // GrosMargin
@@ -1162,7 +1138,6 @@ namespace Avalia.Urdal.API.Services
                         {
                             // SalesPrice   
                             var value = cells[$"L{row}"].Text;
-                            // _logger.LogInfo("SalesPrice value ori: " + value);
                             float parsedValue = 0;
                             if (float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
                             {
@@ -1172,12 +1147,10 @@ namespace Avalia.Urdal.API.Services
                             {
                                 model.SalesPrice = parsedValue;
                             }
-                            // _logger.LogInfo("SalesPrice parse: " + model.SalesPrice);
                         }
                         {
                             // Sales Inc VAT   
                             var value = cells[$"M{row}"].Text;
-                            // _logger.LogInfo("SalesPrice value ori: " + value);
                             float parsedValue = 0;
                             if (float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
                             {
@@ -1187,12 +1160,10 @@ namespace Avalia.Urdal.API.Services
                             {
                                 model.SalesPriceIncVat = parsedValue;
                             }
-                            // _logger.LogInfo("SalesPrice parse: " + model.SalesPrice);
                         }
                         {
                             // BasePrice   
                             var value = cells[$"N{row}"].Text;
-                            // _logger.LogInfo("SalesPrice value ori: " + value);
                             float parsedValue = 0;
                             if (float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
                             {
@@ -1202,7 +1173,6 @@ namespace Avalia.Urdal.API.Services
                             {
                                 model.BasePrice = parsedValue;
                             }
-                            // _logger.LogInfo("SalesPrice parse: " + model.SalesPrice);
                         }
                         {
                             //PriceValidFrom
@@ -1216,7 +1186,6 @@ namespace Avalia.Urdal.API.Services
                                 else
                                 {
                                     string strVal = cells[$"O{row}"].Text;
-                                    // _logger.LogInfo("Date value ori: " + value);
                                     if (!string.IsNullOrEmpty(strVal))
                                     {
                                         var priceValidFrom = DateTime.ParseExact(strVal, "dd.MM.yyyy", CultureInfo.InvariantCulture);
@@ -1224,8 +1193,6 @@ namespace Avalia.Urdal.API.Services
                                     }
                                 }
                             }
-
-                            // _logger.LogInfo("Date value parsed: " + model.PriceValidFrom);
                         }
                         {
                             //VATId
@@ -1238,11 +1205,14 @@ namespace Avalia.Urdal.API.Services
                         }
                         {
                             //SalesAccountId
-                            var value = cells[$"Q{row}"].Text;
-                            int parsedValue = 0;
-                            if (int.TryParse(value, out parsedValue))
+                            var saleAccountName = cells[$"Q{row}"].Text.Trim();
+                            if (!string.IsNullOrEmpty(saleAccountName))
                             {
-                                model.SalesAccountId = parsedValue;
+                                var saleAccountObj = allSaleAccounts.FirstOrDefault(x => x.Name == saleAccountName);
+                                if (saleAccountObj != null)
+                                {
+                                    model.SalesAccountId = saleAccountObj.Id;
+                                }
                             }
                         }
                         {
@@ -1444,13 +1414,17 @@ namespace Avalia.Urdal.API.Services
                         ProductSupplier supplier = new ProductSupplier();
                         supplier.IsMain = true;
 
-                        // SupplierId
-                        var supplierId = cells[$"AG{row}"].Text;
-                        var supplierValue = supplierId;
-                        int supplierParsedValue = 0;
-                        if (int.TryParse(supplierValue, out supplierParsedValue))
                         {
-                            supplier.SupplierId = supplierParsedValue;
+                            // SupplierId
+                            var supplierName = cells[$"AG{row}"].Text.Trim();
+                            if (!string.IsNullOrEmpty(supplierName))
+                            {
+                                var supplierObj = allCustomers.FirstOrDefault(x => x.Name == supplierName);
+                                if (supplierObj != null)
+                                {
+                                    supplier.SupplierId = supplierObj.Id;
+                                }
+                            }
                         }
                         {
                             //ArticleNumber
