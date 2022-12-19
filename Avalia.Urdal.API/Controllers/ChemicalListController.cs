@@ -216,7 +216,7 @@ namespace Avalia.Urdal.API.Controllers
                         }
 
                         string risk = string.Empty;
-                        if (!string.IsNullOrEmpty(chemicalList.Category_Ids))
+                        if (!string.IsNullOrEmpty(chemicalList.Risk_Ids))
                         {
                             var riskIds = JsonConvert.DeserializeObject<List<int>>(chemicalList.Risk_Ids);
                             if (riskIds != null && riskIds.Count > 0)
@@ -248,12 +248,12 @@ namespace Avalia.Urdal.API.Controllers
                         worksheet.Cells[$"E{row}"].Value = category;
 
                         string danger = string.Empty;
-                        if (!string.IsNullOrEmpty(chemicalList.Category_Ids))
+                        if (!string.IsNullOrEmpty(chemicalList.Danger_Ids))
                         {
-                            var dangerIds = JsonConvert.DeserializeObject<List<int>>(chemicalList.Risk_Ids);
+                            var dangerIds = JsonConvert.DeserializeObject<List<int>>(chemicalList.Danger_Ids);
                             if (dangerIds != null && dangerIds.Count > 0)
                             {
-                                var dangerObjs = allRisks.Where(x => dangerIds.Contains(x.Id));
+                                var dangerObjs = allDangers.Where(x => dangerIds.Contains(x.Id));
                                 if (dangerObjs != null & dangerObjs.Count() > 0)
                                 {
                                     danger = String.Join(", ", dangerObjs.Select(x => x.Name).ToArray());
@@ -261,7 +261,7 @@ namespace Avalia.Urdal.API.Controllers
                             }
                         }
 
-                        worksheet.Cells[$"E{row}"].Value = danger;
+                        worksheet.Cells[$"F{row}"].Value = danger;
                     }
                 }
 
