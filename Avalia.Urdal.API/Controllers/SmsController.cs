@@ -1,19 +1,15 @@
-﻿using System;
+﻿using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.Models;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Newtonsoft.Json;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using Avalia.Urdal.API.Filters;
-using Avalia.Urdal.API.Models;
-using Avalia.Urdal.API.Services.Interfaces;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Avalia.Urdal.DAL.Interfaces;
-using Avalia.Urdal.DAL.Models;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Mvc;
-using ProcessDrive.Libs.PDOData;
-using ProcessDrive.Libs.PDOData.Models;
-using Newtonsoft.Json;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -42,6 +38,7 @@ namespace Avalia.Urdal.API.Controllers
             var smsSentTracks = await _smsSentTrackRepository.GetMultiple(x => !string.IsNullOrEmpty(x.To) && x.To == obj.Phone);
             if (smsSentTracks != null && smsSentTracks.Count() > 0)
             {
+                smsSentTracks = smsSentTracks.OrderByDescending(x => x.DateOn);
                 foreach (var smsTrack in smsSentTracks)
                 {
                     if (!string.IsNullOrEmpty(smsTrack.SmsModel))
@@ -52,7 +49,7 @@ namespace Avalia.Urdal.API.Controllers
                 }
             }
             return result;
-            
+
             // return await _smsServices.GetMessages(phonenumber);
         }
 
