@@ -154,7 +154,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("paginate_filter")]
         public async Task<ActionResult<PaginationResponse<OrderPaginationModel>>> PaginateAndFilter(
             [FromServices] IDBProcedureRepository dBProcedureRepository,
-            OrderPaginationRequest paginationRequest)
+            OrderPaginationRequest paginationRequest, bool fromPwa)
         {
             int start = 0;
             int length = 10;
@@ -234,8 +234,17 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@myOrderOnly", paginationRequest.OnlyMyOrders ? 1 : 0);
             parameters.Add("@unAssignedOrderOnly", paginationRequest.OnlyUnAssignedOrders ? 1 : 0);
 
-            orderPaginationResult.items = await dBProcedureRepository.PaginateOrders(parameters);
+            if (fromPwa == true)
+            {
+                orderPaginationResult.items = await dBProcedureRepository.PaginateOrdersForPWA(parameters);
+            }
+            else
+            {
+                orderPaginationResult.items = await dBProcedureRepository.PaginateOrders(parameters);
+            }
+
             orderPaginationResult.total = orderPaginationResult.items != null && orderPaginationResult.items.Count() > 0 ? (int)orderPaginationResult.items.FirstOrDefault().Total : 0;
+
             return orderPaginationResult;
         }
 
