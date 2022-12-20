@@ -389,35 +389,6 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
-    /// A class which represents the EquipmentDetail table.
-    /// </summary>
-    [Table("EquipmentDetail", Schema = "dbo")]
-    public partial class EquipmentDetail
-    {
-        [Key]
-        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-        public virtual int Id { get; set; }
-        public virtual string Name { get; set; }
-        public virtual bool IsActive { get; set; }
-        public virtual bool IsDefault { get; set; }
-    }
-
-    /// <summary>
-    /// A class which represents the EquipmentDetailType table.
-    /// </summary>
-    [Table("EquipmentDetailType", Schema = "dbo")]
-    public partial class EquipmentDetailType
-    {
-        [Key]
-        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-        public virtual int Id { get; set; }
-        public virtual int EquipmentId { get; set; }
-        public virtual int EquipmentDetailId { get; set; }
-        public virtual string Text { get; set; }
-        public virtual string SerialNo { get; set; }
-    }
-
-    /// <summary>
     /// A class which represents the UserAccess table.
     /// </summary>
     [Table("UserAccess", Schema = "dbo")]
@@ -1806,6 +1777,20 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the EquipmentDetail table.
+    /// </summary>
+    [Table("EquipmentDetail", Schema = "dbo")]
+    public partial class EquipmentDetail
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual bool IsActive { get; set; }
+        public virtual bool IsDefault { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the ProductSupplier table.
     /// </summary>
     [Table("ProductSupplier", Schema = "dbo")]
@@ -1965,6 +1950,21 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? Position { get; set; }
         public virtual bool? IsActive { get; set; }
         public virtual bool? IsDefault { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the EquipmentDetailType table.
+    /// </summary>
+    [Table("EquipmentDetailType", Schema = "dbo")]
+    public partial class EquipmentDetailType
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int EquipmentId { get; set; }
+        public virtual int EquipmentDetailId { get; set; }
+        public virtual string Text { get; set; }
+        public virtual string SerialNo { get; set; }
     }
 
     /// <summary>
@@ -2196,6 +2196,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual float? SalePrice { get; set; }
         public virtual bool? IsUpdated { get; set; }
         public virtual float? SalesPriceIncVat { get; set; }
+        public virtual int? UpdatedBy { get; set; }
     }
 
     /// <summary>

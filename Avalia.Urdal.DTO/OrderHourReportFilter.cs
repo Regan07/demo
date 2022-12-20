@@ -11,6 +11,7 @@ namespace Avalia.Urdal.DTO
         public List<int> Projects { get; set; }
         public List<int> Customers { get; set; }
         public bool ShowOnlySum { get; set; }
+        public bool ShowOnlySumWithoutOrders { get; set; }
         public List<int> Employees { get; set; }
         public DateTime? From { get; set; }
         public DateTime? Till { get; set; }

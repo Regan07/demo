@@ -78,6 +78,66 @@ namespace Avalia.Urdal.API.TimeSheetReportServices
             return filePath;
         }
 
+        public string GenerateWithOnlySumWithoutOrders(List<HourReportsByEmployee> records)
+        {
+            string tempDir = CommonHelper.GetTempFolderPath();
+            string filePath = tempDir + "Rapport_Timeføring_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
+            FileInfo file = new FileInfo(filePath);
+            using (ExcelPackage package = new ExcelPackage(file))
+            {
+                // add a new worksheet to the empty workbook
+                ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("Rapport");
+                int row = 0;
+                foreach (var item in records)
+                {
+                    //project row
+                    row++;
+                    var projectCell = worksheet.Cells[$"A{row}:C{row}"];
+                    projectCell.Merge = true;
+                    projectCell.Value = $"Bruker: {item.EmployeeName}";
+                    Color colFromHex = System.Drawing.ColorTranslator.FromHtml("#3c8dbc");
+                    projectCell.Style.Fill.PatternType = ExcelFillStyle.Solid;
+                    projectCell.Style.Fill.BackgroundColor.SetColor(colFromHex);
+
+                    //Headers
+                    row++;
+                    worksheet.Cells[$"A{row}"].Value = "Arbeidstype";
+                    worksheet.Cells[$"A{row}"].Style.Font.Bold = true;
+                    worksheet.Cells[$"B{row}"].Value = "Totalt";
+                    worksheet.Cells[$"B{row}"].Style.Font.Bold = true;
+                    worksheet.Cells[$"C{row}"].Value = "Faktura";
+                    worksheet.Cells[$"C{row}"].Style.Font.Bold = true;
+
+                    foreach (var order in item.Orders)
+                    {
+                        row++;
+
+                        worksheet.Cells[$"B{row}"].Value = $"{order.WorkTypeName}";// {order.OrderName}
+                        worksheet.Cells[$"B{row}"].AutoFitColumns();
+
+
+                        var sumVal = Math.Round(order.Hours.Sum(x => x.Amount) ?? 0, 2, MidpointRounding.AwayFromZero);
+                        if (sumVal != 0)
+                        {
+                            worksheet.Cells[$"C{row}"].Value = sumVal;
+                            worksheet.Cells[$"C{row}"].AutoFitColumns();
+                            worksheet.Cells[$"C{row}"].Style.Numberformat.Format = "# ###.00";
+                        }
+                        var invoiceVal = Math.Round(order.Hours.Sum(x => x.To_Invoice) ?? 0, 2, MidpointRounding.AwayFromZero);
+                        if (invoiceVal != 0)
+                        {
+                            worksheet.Cells[$"D{row}"].Value = invoiceVal;
+                            worksheet.Cells[$"D{row}"].AutoFitColumns();
+                            worksheet.Cells[$"D{row}"].Style.Numberformat.Format = "# ###.00";
+                        }
+                    }
+                }
+
+                package.Save(); //Save the workbook.
+            }
+            return filePath;
+        }
+
         public string GenerateWithDetails(List<HourReportsByEmployee> records, List<string> reportHeaders, List<string> columns)
         {
             string tempDir = CommonHelper.GetTempFolderPath();

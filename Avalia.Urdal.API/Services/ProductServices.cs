@@ -772,6 +772,7 @@ namespace Avalia.Urdal.API.Services
 
                 //add product price history
                 productPriceHistory.IsUpdated = canDoTheUpdateNow;
+                productPriceHistory.UpdatedBy = _authServices.GetUserId();
                 await _productPriceHistoryRepository.Add(productPriceHistory);
             }
             return newObject;

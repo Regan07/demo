@@ -371,7 +371,7 @@ namespace Avalia.Urdal.API.Controllers
                     await MakeSureSharePointCreds(_sharePointCredential, user, authResult.AccessToken, authResult.RefreshToken, expiresIn, login.FromPwa);
                 }
                 string roleid = string.Empty;
-                if (user.Role_Id != null)
+                if (user.Role_Id != null && (user.IsAdmin == null || user.IsAdmin == false))
                 {
                     roleid = Convert.ToInt32(user.Role_Id).ToString();
                     if (user.Role_Id == 1)
