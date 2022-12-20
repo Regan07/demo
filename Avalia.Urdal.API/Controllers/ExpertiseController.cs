@@ -202,15 +202,15 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<string> ExportXlsx(ExpertisePaginationRequest paginationRequest)
         {
             var expertises = await PaginateExpertise(paginationRequest);
-            var filePath = await ConstructXlsx(expertises.items);
+            var filePath = ConstructXlsx(expertises.items);
             return Path.GetFileName(filePath);
         }
 
 
-        private async Task<string> ConstructXlsx(IEnumerable<ExpertisePaginationModel> expertises)
+        private string ConstructXlsx(IEnumerable<ExpertisePaginationModel> expertises)
         {
             string tempDir = CommonHelper.GetTempFolderPath();
-            string filePath = tempDir + "Expertise_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
+            string filePath = tempDir + "Expertise_Report_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
             FileInfo file = new FileInfo(filePath);
 
             using (ExcelPackage package = new ExcelPackage(file))
@@ -234,8 +234,6 @@ namespace Avalia.Urdal.API.Controllers
 
                 if (expertises.Count() > 0)
                 {
-                    var allUsers = await _userRepository.GetAll();
-                    var allExpertiseTypes = await _expertiseTypeRepository.GetAll();
                     // store product meta data 
                     foreach(var expertise in expertises)
                     {

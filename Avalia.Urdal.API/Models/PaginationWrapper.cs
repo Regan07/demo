@@ -50,6 +50,7 @@ namespace Avalia.Urdal.API.Models
         public DateTime? DateFrom { get; set; }
         public DateTime? DateTo { get; set; }
         public List<int> Ids { get; set; }
+        public bool? FromPwa { get; internal set; }
     }
 
     public class ProductPaginationRequest : PaginationRequest
