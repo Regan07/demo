@@ -38,6 +38,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBProcedureRepository dBProcedureRepository,
             IAuthServices authServices)
         {
+            _dBProcedureRepository = dBProcedureRepository;
             _authServices = authServices;
             _dBProcedureRepository = dBProcedureRepository;
             _dBRepository = dBRepository;
@@ -77,69 +78,10 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         [Route("paginate_filter")]
         public async Task<ActionResult<PaginationResponse<InternalEquipmentPaginationModel>>> PaginateAndFilter(
-            [FromServices] IDBProcedureRepository dBProcedureRepository,
             InternalEquipmentPaginationRequest paginationRequest)
         {
-            string searchTerm = string.Empty;
-
-            int sortOrder = 0;//0 - ASC , 1 - DESC
-            if (paginationRequest.descending)
-            {
-                sortOrder = 1;
-            }
-
-            int start = paginationRequest.page;
-            int length = paginationRequest.rowsPerPage;
-
-            if (!string.IsNullOrEmpty(paginationRequest.search))
-            {
-                searchTerm = paginationRequest.search;
-            }
-
-            PaginationResponse<InternalEquipmentPaginationModel> productsPaginationResult = new PaginationResponse<InternalEquipmentPaginationModel>();
             
-            DynamicParameters parameters = new DynamicParameters();
-            
-            parameters.Add("@search", searchTerm);
-            parameters.Add("@plannedfilter", paginationRequest.PlannedFilter ?? 0);
-
-            if (length <= 0)
-            {
-                length = Int32.MaxValue;
-            }
-
-            if (length == 0)
-            {
-                length = 1;//for safety
-            }
-
-            int offset = (start * length) - length;
-            if (offset < 0)
-            {
-                offset = 0;
-            }
-
-            parameters.Add("@offset", offset);
-            parameters.Add("@limit", length);
-
-            parameters.Add("@sortcolumn", paginationRequest.sortBy);
-            parameters.Add("@order", sortOrder);
-
-            parameters.Add("@typeId", paginationRequest.Type_Id ?? 0);
-
-            bool filterServiceAgreement = (paginationRequest.ServiceAgreement != null && paginationRequest.ServiceAgreement == true);
-            parameters.Add("@serviceagreement", filterServiceAgreement); // for now it added only for paginate equipments alone
-
-            parameters.Add("@followupFrom", paginationRequest.Followup_From != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.Followup_From) : "1950-01-01 00:00:00");//take last 20 years if date is null
-            parameters.Add("@followupTo", paginationRequest.Followup_To != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.Followup_To) : "9999-01-01 00:00:00");//"9999-01-01 00:00:00"
-
-            parameters.Add("@nextVisitFrom", paginationRequest.From_Date != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.From_Date) : "1950-01-01 00:00:00");//take last 20 years if date is null
-            parameters.Add("@nextVisitTo", paginationRequest.To_Date != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.To_Date) : "9999-01-01 00:00:00");//"9999-01-01 00:00:00"
-
-            productsPaginationResult.items = await dBProcedureRepository.PaginateInternalEquipments(parameters);
-            productsPaginationResult.total = productsPaginationResult.items != null && productsPaginationResult.items.Count() > 0 ? (int)productsPaginationResult.items.FirstOrDefault().Total : 0;
-            
-            return productsPaginationResult;
+            return await PaginateInternalEquipments(paginationRequest);
         }
 
         [HttpPost]
@@ -235,36 +177,6 @@ namespace Avalia.Urdal.API.Controllers
             }
             return true;
         }
-
-        [HttpPost]
-        [Route("clean_up_sharepoint_folders")]
-        public async Task<ActionResult<bool>> CleanUpSharePointFolders(
-            [FromServices] IModuleFolderServices sharePointFolderServices,
-            [FromServices] IAuthServices authServices,
-            [FromServices] ILoggerManager logger)
-        {
-
-            var allEquipments = await _dBRepository.GetAll();
-            var userId = authServices.GetUserId();
-
-            foreach (var item in allEquipments)
-            {
-                try
-                {
-
-                    item.SharePoint_Id = null;
-                    item.SharePoint_Link = null;
-                    var newObj = await sharePointFolderServices.SyncInternalEquipmentFolder(item);
-                    await _dBRepository.Update(newObj);
-                }
-                catch (Exception ex)
-                {
-                    logger.LogError(ex.ToString());
-                }
-            }
-            return true;
-        }
-
 
         [HttpPut("{id}")]
         public async Task<ActionResult<InternalEquipment>> Put(
