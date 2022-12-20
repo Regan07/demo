@@ -33,13 +33,13 @@ namespace Avalia.Urdal.API.Controllers
         }
 
 
-        [HttpGet]
-        [Route("get_message/{phonenumber}")]
-        public async Task<List<SmsViewModel>> GetMessage(string phonenumber)
+        [HttpPost]
+        [Route("get_messages")]
+        public async Task<List<SmsViewModel>> GetMessage(SmsRequestModel obj)
         {
             // Return all messages
             var result = new List<SmsViewModel>();
-            var smsSentTracks = await _smsSentTrackRepository.GetMultiple(x => !string.IsNullOrEmpty(x.To) && x.To.ToLower().Contains(phonenumber.ToLower()));
+            var smsSentTracks = await _smsSentTrackRepository.GetMultiple(x => !string.IsNullOrEmpty(x.To) && x.To == obj.Phone);
             if (smsSentTracks != null && smsSentTracks.Count() > 0)
             {
                 foreach (var smsTrack in smsSentTracks)
