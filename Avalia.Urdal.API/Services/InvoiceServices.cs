@@ -972,7 +972,7 @@ namespace Avalia.Urdal.API.Services
                 var orderObj = await _orderRepository.GetById(invoice.Order_Id);
                 if (orderObj != null)
                 {
-                    string parentId = null;// orderObj.SharePoint_Id;
+                    string parentId = orderObj.SharePoint_Id;
                     if(string.IsNullOrEmpty(parentId))
                     {
                         parentId = orderObj.AzureSharePath;
