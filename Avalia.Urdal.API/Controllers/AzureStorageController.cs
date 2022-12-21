@@ -254,6 +254,16 @@ namespace Avalia.Urdal.API.Controllers
             return Path.GetFileName(filePath);
         }
 
+        [HttpGet]
+        [Route("download_by_fullpath")]
+        public async Task<ActionResult<string>> DownloadByFullPath(string path)//file id
+        {
+            string file_name = Path.GetFileName(path);
+            string current_folder_path = Path.GetDirectoryName(path);
+            string filePath = await _azureStorageServices.DownloadFile(current_folder_path, file_name);
+            return Path.GetFileName(filePath);
+        }
+
         [HttpDelete]
         [Route("delete")]
         public async Task<ActionResult<bool>> Delete(string path, bool isdirectory)//file id
