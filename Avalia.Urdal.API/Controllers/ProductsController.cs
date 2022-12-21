@@ -350,6 +350,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         [Route("mass_adjust_prices")]
         public async Task<ActionResult<bool>> MassAdjustPrices(
+            [FromServices] IAuthServices authServices,
             [FromServices] IDBRepository<ProductSupplier> productSuppliersRepository,
             [FromServices] IDBRepository<Currency> currencyRepository,
             [FromServices] IDBRepository<GrossMargin> _grossMarginRepository,
@@ -449,6 +450,7 @@ namespace Avalia.Urdal.API.Controllers
                             productPriceHistory.CostPrice = product.CostPrice;
                             productPriceHistory.GrosMargin = product.GrosMargin;
                             productPriceHistory.SalePrice = product.SalesPrice;
+                            productPriceHistory.UpdatedBy = authServices.GetUserId();
                         }
                         //add product price history
                         productPriceHistory.IsUpdated = canDoTheUpdateNow;
