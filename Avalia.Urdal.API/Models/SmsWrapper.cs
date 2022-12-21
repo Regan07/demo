@@ -7,6 +7,11 @@ namespace Avalia.Urdal.API.Models
 
     }
 
+    public class SmsRequestModel
+    {
+        public string Phone { get; set; }
+    }
+
     public class SmsViewModel
     {
         public string Body { get; set; }

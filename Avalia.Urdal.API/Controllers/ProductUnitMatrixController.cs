@@ -116,23 +116,26 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("bulk_save")]
-        public async Task<ActionResult<bool>> BulkUpdate([FromBody] List<UnitMatrix> list)
+        public async Task<ActionResult<List<UnitMatrix>>> BulkUpdate([FromBody] List<UnitMatrix> list)
         {
+            var result = new List<UnitMatrix>();
             if (list != null)
             {
                 for (int i = 0; i < list.Count; i++)
                 {
                     if (list[i].Id != 0)
                     {
-                        await _commonManipulations.Update(list[i]);
+                       var obj = await _commonManipulations.Update(list[i]);
+                        result.Add(obj);
                     }
                     else
                     {
-                        await _commonManipulations.Add(list[i]);
+                        var obj = await _commonManipulations.Add(list[i]);
+                        result.Add(obj);
                     }
                 }
             }
-            return true;
+            return result;
         }
     }
 }
