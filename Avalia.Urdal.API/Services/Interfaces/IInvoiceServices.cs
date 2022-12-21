@@ -19,5 +19,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         //string CreateInvoiceKIDNumber(string invoiceNumber, string customerAccNo);
         Task<string> ExportToUni(List<int> invoiceIds);
         Task<string> ExportInvoicesAsExcel(MultipleIntIds ids);
+
+        Task<SharePointIdAndAzurePath> UploadInvoicePdfToDMS(Invoice invoice, string fileName);
     }
 }

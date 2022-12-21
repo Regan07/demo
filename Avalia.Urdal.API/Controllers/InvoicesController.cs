@@ -576,14 +576,16 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     result.Status = 500;
                 }
+                //update ehf count in invoice
+                var invoiceObj = await _dBRepository.GetById(invoiceParams.Id);
+
                 //add share activity
                 if (recordsCount.InvoiceEHF != null)
                 {
                     string subject = $"FakturaNr.:{recordsCount.InvoiceEHF.Number}";
-                    await addInvoiceSendActivity(invoiceParams.Id, Constants.INVOICE_COMPLETION_TYPE_SAVE_AND_EHF, subject, null);
+                    await addInvoiceSendActivity(invoiceObj, Constants.INVOICE_COMPLETION_TYPE_SAVE_AND_EHF, subject, null, Path.GetFileName(pdfPath));
                 }
-                //update ehf count in invoice
-                var invoiceObj = await _dBRepository.GetById(invoiceParams.Id);
+                
                 if (invoiceObj != null)
                 {
                     if (invoiceObj.EHFSentCount == null)
@@ -669,7 +671,8 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     actionType = Constants.INVOICE_COMPLETION_TYPE_REMINDER_SENT;
                 }
-                await addInvoiceSendActivity(invoice_id, actionType, share.Subject, share.To);
+                var invoiceObj = await _dBRepository.GetById(invoice_id);
+                await addInvoiceSendActivity(invoiceObj, actionType, share.Subject, share.To, Path.GetFileName(filePath));
 
                 actionResult.Status = 200;
             }
@@ -1219,17 +1222,31 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
-        private async Task addInvoiceSendActivity(int invoiceId, int type, string subject, List<string> recipients)
+        private async Task addInvoiceSendActivity(Invoice invoiceObj, int type, string subject, List<string> recipients, string pdfName)
         {
             InvoiceActivity invoiceActivity = new InvoiceActivity();
             invoiceActivity.Date_On = DateTime.Now;
-            invoiceActivity.Invoice_Id = invoiceId;
+            invoiceActivity.Invoice_Id = invoiceObj.Id;
             invoiceActivity.Subject = subject;
             invoiceActivity.Type = type;
             invoiceActivity.UserId = _authServices.GetUserId();
             if (recipients != null)
             {
                 invoiceActivity.Recepient = JsonConvert.SerializeObject(recipients);
+            }
+
+            //upload the invoice pdf to sharepoint 
+            var docUploadResult = await _invoiceServices.UploadInvoicePdfToDMS(invoiceObj, pdfName);
+            if (docUploadResult != null)
+            {
+                if (!string.IsNullOrEmpty(docUploadResult.SharePointId))
+                {
+                    invoiceActivity.SharePointId = docUploadResult.SharePointId;
+                }
+                else if (!string.IsNullOrEmpty(docUploadResult.AzurePath))
+                {
+                    invoiceActivity.AzurePath = docUploadResult.AzurePath;
+                }
             }
 
             await _invoiceActivitiesRepository.Add(invoiceActivity);

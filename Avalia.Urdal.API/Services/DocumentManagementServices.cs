@@ -147,6 +147,10 @@ namespace Avalia.Urdal.API.Services
             else if (dmsType == Constants.DMS_TYPE_AZURE_SHARE)
             {
                 var azureProperties = new Dictionary<string, string>();
+                if(properties == null)
+                {
+                    properties = new Dictionary<string, object>();
+                }
                 foreach (var item in properties)
                 {
                     azureProperties.Add(item.Key, item.Value.ToString());
