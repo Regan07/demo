@@ -446,9 +446,6 @@ namespace Avalia.Urdal.API.Services
             //is creditnote
             if(invoice.Type == Constants.INVOICE_TYPE_CREDITNOTE && invoice.Invoice_Ref != null)
             {
-
-
-
                 var refInvoiceObj = await _invoicesRepository.GetById((int)invoice.Invoice_Ref);
                 if(refInvoiceObj != null && refInvoiceObj.TwentyFour7Id != null && refInvoiceObj.TwentyFour7Id != 0)
                 {

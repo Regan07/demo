@@ -32,6 +32,8 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task AddOrUpdateFromDeviation(Event deviationObj, bool isDelete = false);
         OrderOverview DoAllSummingForOrderOverview(OrderOverview orderOverview);
 
-        
+        Task MakeSureTheProductExistsInStock(List<OrderOverview> orderOverviews);
+
+
     }
 }

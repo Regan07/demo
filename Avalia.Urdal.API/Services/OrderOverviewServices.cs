@@ -518,8 +518,6 @@ namespace Avalia.Urdal.API.Services
                         orderOverview = await _orderOverviewRepository.Update(orderOverview);
                     }
 
-                    //make sure the product exists in stock
-                    await makeSureTheProductExistsInStock(orderOverview);
 
                     results.Add(orderOverview);
                     
@@ -535,6 +533,10 @@ namespace Avalia.Urdal.API.Services
                 //set order index
                 //SetOrderIndex(orderOverviews);
             }
+
+            //make sure the products exists in stock
+            await MakeSureTheProductExistsInStock(results);
+
             return results;
         }
 
@@ -710,22 +712,25 @@ namespace Avalia.Urdal.API.Services
             return orderOverview;
         }
 
-        private async Task makeSureTheProductExistsInStock(OrderOverview orderOverview)
+        public async Task MakeSureTheProductExistsInStock(List<OrderOverview> orderOverviews)
         {
-            if(orderOverview.Product_Id != null && orderOverview.Product_Id != 0 && orderOverview.WarehouseId != null && orderOverview.LocationId != null)
+            var allStocks = await _stockRepository.GetAll();
+            foreach (var orderOverview in orderOverviews)
             {
-                var stockObj = await _stockRepository.GetSingle(x => x.ProductId == orderOverview.Product_Id && x.WarehouseId == orderOverview.WarehouseId && x.LocationId == orderOverview.LocationId);
-                if(stockObj == null)
+                if (orderOverview.Product_Id != null && orderOverview.Product_Id != 0 && orderOverview.WarehouseId != null && orderOverview.LocationId != null)
                 {
-                    stockObj = new Stock();
-                    stockObj.ProductId = (int)orderOverview.Product_Id;
-                    stockObj.WarehouseId = (int)orderOverview.WarehouseId;
-                    stockObj.LocationId = (int)orderOverview.LocationId;
-                    stockObj.OnStock = 0;
-                    await _stockRepository.Add(stockObj);
+                    var stockObj = allStocks.FirstOrDefault(x => x.ProductId == orderOverview.Product_Id && x.WarehouseId == orderOverview.WarehouseId && x.LocationId == orderOverview.LocationId);
+                    if (stockObj == null)
+                    {
+                        stockObj = new Stock();
+                        stockObj.ProductId = (int)orderOverview.Product_Id;
+                        stockObj.WarehouseId = (int)orderOverview.WarehouseId;
+                        stockObj.LocationId = (int)orderOverview.LocationId;
+                        stockObj.OnStock = 0;
+                        await _stockRepository.Add(stockObj);
+                    }
                 }
             }
-            
         }
 
         public async Task<bool> UpdateOverViewItems(int orderId, int equipmentId, bool isFromEquipmentRental)
