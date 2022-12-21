@@ -667,15 +667,17 @@ BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'common', N'text', N'Text', N'Text')
 END;
 
-
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'integration' AND [Key] = 'takeInvoiceNumberFromTwentyFourSeven')
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'integration', N'takeInvoiceNumberFromTwentyFourSeven', N'Take next invoice number from 24seven', N'Take next invoice number from 24seven')
 END;
-
 
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'integration' AND [Key] = 'lastInvoiceDateOnTwentyFourSeven')
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'integration', N'lastInvoiceDateOnTwentyFourSeven', N'Last invoice date on 24seven', N'Last invoice date on 24seven')
 END;
 
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'reports' AND [Key] = 'onlySumWithoutOrders')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'reports', N'onlySumWithoutOrders', N'Show only sum without orders', N'Show only sum without orders')
+END;
