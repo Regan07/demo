@@ -83,13 +83,14 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         [Route("sync_all_customers")]
         public ActionResult<bool> Sync_All_Customers(
-            [FromServices] ITripletexServices _tripletexServices
+            [FromServices] ITripletexServices _tripletexServices,
+            bool sync_only_new
             )
         {
             Task.Run(() =>
             {
-                _tripletexServices.SyncAllCustomersFromTripletex();
-                _tripletexServices.SyncAllSuppliersFromTripletex();
+                _tripletexServices.SyncAllCustomersFromTripletex(sync_only_new);
+                _tripletexServices.SyncAllSuppliersFromTripletex(sync_only_new);
             });
             return true;
         }
@@ -97,9 +98,9 @@ namespace Avalia.Urdal.API.Controllers
         [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
         [HttpPost]
         [Route("sync_all_products")]
-        public ActionResult<bool> Sync_All_Products([FromServices] ITripletexServices _tripletexServices)
+        public ActionResult<bool> Sync_All_Products([FromServices] ITripletexServices _tripletexServices, bool sync_only_new)
         {
-            Task.Run(() => _tripletexServices.SyncAllProductsFromTripletex());
+            Task.Run(() => _tripletexServices.SyncAllProductsFromTripletex(sync_only_new));
             return true;
         }
 

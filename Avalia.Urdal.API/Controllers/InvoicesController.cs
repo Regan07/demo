@@ -415,6 +415,7 @@ namespace Avalia.Urdal.API.Controllers
                 obj.Invoice_Date = invoice.Invoice_Date;
                 obj.Due_Date = invoice.Due_Date;
                 obj.Completed_Date = invoice.Completed_Date;
+                obj.Payment_Term = invoice.Payment_Term;
                 await _dBRepository.Update(obj);
             }
             else

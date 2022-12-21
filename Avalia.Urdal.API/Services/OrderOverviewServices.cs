@@ -758,6 +758,12 @@ namespace Avalia.Urdal.API.Services
                         if (orderObj.StartDate != null && orderObj.EndDate != null)
                         {
                             orderOverview.Qty = (decimal)((orderObj.EndDate.Value.Date - orderObj.StartDate.Value.Date).TotalDays + 1);
+
+                            if(productObj != null)
+                            {
+                                orderOverview.Number = productObj.Number;
+                                orderOverview.Description = $"({orderObj.StartDate.Value.ToString("dd.MM")}-{orderObj.EndDate.Value.ToString("dd.MM")}) {productObj.Name}";
+                            }
                         }
                     }
                     orderOverview.Entered_Qty = orderOverview.Qty;

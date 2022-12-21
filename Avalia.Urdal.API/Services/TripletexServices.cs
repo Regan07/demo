@@ -527,7 +527,7 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        public async Task SyncAllCustomersFromTripletex()
+        public async Task SyncAllCustomersFromTripletex(bool sync_only_new)
         {
             var tripletexConfiguration = await getTripletexConfiguration();
             string url = tripletexConfiguration.Api_Url + "/customer";
@@ -539,6 +539,10 @@ namespace Avalia.Urdal.API.Services
             var customer = getRecordsFromTripletex(token, url, 0, _fetchTripletexRecordsCount, new List<TripletexCustomer>());
             if (customer != null && customer.Count > 0)
             {
+                _logger.LogInfo("Total customers found = " + customer.Count);
+
+                
+
                 foreach (var item in customer)
                 {
                     try
@@ -554,7 +558,7 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        public async Task SyncAllSuppliersFromTripletex()
+        public async Task SyncAllSuppliersFromTripletex(bool sync_only_new)
         {
             var tripletexConfiguration = await getTripletexConfiguration();
             string url = tripletexConfiguration.Api_Url + "/supplier";
@@ -566,6 +570,7 @@ namespace Avalia.Urdal.API.Services
             var customer = getRecordsFromTripletex(token, url, 0, _fetchTripletexRecordsCount, new List<TripletexCustomer>());
             if (customer != null && customer.Count > 0)
             {
+                _logger.LogInfo("Total suppliers found = " + customer.Count);
                 foreach (var item in customer)
                 {
                     try
@@ -1104,7 +1109,7 @@ namespace Avalia.Urdal.API.Services
 
         #region Product
 
-        public async Task SyncAllProductsFromTripletex()
+        public async Task SyncAllProductsFromTripletex(bool sync_only_new)
         {
             var tripletexConfiguration = await getTripletexConfiguration();
             string url = tripletexConfiguration.Api_Url + "/product";

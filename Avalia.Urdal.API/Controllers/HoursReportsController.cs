@@ -468,7 +468,18 @@ namespace Avalia.Urdal.API.Controllers
             string reportFile = string.Empty;
             if (filter.ShowOnlySum)
             {
-                reportFile = generator.GenerateWithOnlySum(records);
+                if (filter.ShowOnlySumWithoutOrders)
+                {
+                    reportFile = generator.GenerateWithOnlySumWithoutOrders(records);
+                }
+                else
+                {
+                    reportFile = generator.GenerateWithOnlySum(records);
+                }
+            }
+            else if(filter.ShowOnlySumWithoutOrders)
+            {
+                reportFile = generator.GenerateWithOnlySumWithoutOrders(records);
             }
             else
             {
