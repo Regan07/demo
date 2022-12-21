@@ -369,6 +369,8 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@order", sortOrder);
 
             parameters.Add("@typeId", paginationRequest.Type_Id ?? 0);
+            parameters.Add("@fabricateId", paginationRequest.FabricateId ?? 0);
+            parameters.Add("@modelId", paginationRequest.ModelId ?? 0);
 
             bool filterServiceAgreement = (paginationRequest.ServiceAgreement != null && paginationRequest.ServiceAgreement == true);
             parameters.Add("@serviceagreement", filterServiceAgreement); // for now it added only for paginate equipments alone

@@ -68,6 +68,8 @@ namespace Avalia.Urdal.API.Models
     {
         public int? Customer_Id { get; set; }
         public int? Order_Id { get; set; }
+        public int? FabricateId { get; set; }
+        public int? ModelId { get; set; }
         public int? Type_Id { get; set; }
         public DateTime? From_Date { get; set; }
         public DateTime? To_Date { get; set; }
@@ -84,6 +86,9 @@ namespace Avalia.Urdal.API.Models
     public class EquipmentPaginationRequest : PaginationRequest
     {
         public int? Customer_Id { get; set; }
+        public int? FabricateId { get; set; }
+        public int? ModelId { get; set; }
+        public int? TypeId { get; set; }
         public int? Order_Id { get; set; }
         public DateTime? From_Date { get; set; }
         public DateTime? To_Date { get; set; }

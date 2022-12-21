@@ -403,6 +403,9 @@ namespace Avalia.Urdal.API.Controllers
                 parameters.Add("@zipto", paginationRequest.ZipTo != null && paginationRequest.ZipTo > 0 ? paginationRequest.ZipTo : 0);
 
                 parameters.Add("@customer_id", paginationRequest.Customer_Id ?? 0);
+                parameters.Add("@typeId", paginationRequest.TypeId ?? 0);
+                parameters.Add("@fabricateId", paginationRequest.FabricateId ?? 0);
+                parameters.Add("@modelId", paginationRequest.ModelId ?? 0);
 
                 bool filterServiceAgreement = (paginationRequest.ServiceAgreement != null && paginationRequest.ServiceAgreement == true);
                 parameters.Add("@serviceagreement", filterServiceAgreement); // for now it added only for paginate equipments alone
