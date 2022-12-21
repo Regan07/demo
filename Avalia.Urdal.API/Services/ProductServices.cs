@@ -883,6 +883,7 @@ namespace Avalia.Urdal.API.Services
                     await addOrUpdateProductUnitMatrix(existingObj, allUnitMatrices.ToList());
                     ProductPriceHistory productPriceHistory = new ProductPriceHistory();
                     productPriceHistory.WayOfUpdate = Constants.PRODUCT_PRICE_IMPORT_BY_IMPORT;
+                    productPriceHistory.UpdatedBy = _authServices.GetUserId();
                     productPriceHistory.ProductId = existingObj.Id;
                     productPriceHistory.PriceValidFrom = product.PriceValidFrom ?? DateTime.MinValue;
                     productPriceHistory.IsUpdated = canDoThePricesUpdateNow;
