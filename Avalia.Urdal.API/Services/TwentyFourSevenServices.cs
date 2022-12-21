@@ -509,6 +509,16 @@ namespace Avalia.Urdal.API.Services
             {
                 throw new Exception("Something went wrong!");
             }
+
+
+            //update the last invoice date in config
+            var _twenty4SevenConfiguration = await _twenty4SevenConfigRepository.GetSingle(x => x.Id != 0);
+            if(_twenty4SevenConfiguration != null)
+            {
+                _twenty4SevenConfiguration.LastInvoiceDateOnTwentyFourSeven = DateTime.Now.Date;
+                await _twenty4SevenConfigRepository.Update(_twenty4SevenConfiguration);
+            }
+
             return invoice;
         }
 
