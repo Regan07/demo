@@ -112,23 +112,23 @@ namespace Avalia.Urdal.API.TimeSheetReportServices
                     {
                         row++;
 
-                        worksheet.Cells[$"B{row}"].Value = $"{order.WorkTypeName}";// {order.OrderName}
-                        worksheet.Cells[$"B{row}"].AutoFitColumns();
+                        worksheet.Cells[$"A{row}"].Value = $"{order.WorkTypeName}";// {order.OrderName}
+                        worksheet.Cells[$"A{row}"].AutoFitColumns();
 
 
                         var sumVal = Math.Round(order.Hours.Sum(x => x.Amount) ?? 0, 2, MidpointRounding.AwayFromZero);
                         if (sumVal != 0)
                         {
-                            worksheet.Cells[$"C{row}"].Value = sumVal;
-                            worksheet.Cells[$"C{row}"].AutoFitColumns();
-                            worksheet.Cells[$"C{row}"].Style.Numberformat.Format = "# ###.00";
+                            worksheet.Cells[$"B{row}"].Value = sumVal;
+                            worksheet.Cells[$"B{row}"].AutoFitColumns();
+                            worksheet.Cells[$"B{row}"].Style.Numberformat.Format = "# ###.00";
                         }
                         var invoiceVal = Math.Round(order.Hours.Sum(x => x.To_Invoice) ?? 0, 2, MidpointRounding.AwayFromZero);
                         if (invoiceVal != 0)
                         {
-                            worksheet.Cells[$"D{row}"].Value = invoiceVal;
-                            worksheet.Cells[$"D{row}"].AutoFitColumns();
-                            worksheet.Cells[$"D{row}"].Style.Numberformat.Format = "# ###.00";
+                            worksheet.Cells[$"C{row}"].Value = invoiceVal;
+                            worksheet.Cells[$"C{row}"].AutoFitColumns();
+                            worksheet.Cells[$"C{row}"].Style.Numberformat.Format = "# ###.00";
                         }
                     }
                 }

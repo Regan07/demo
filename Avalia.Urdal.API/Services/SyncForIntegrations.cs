@@ -937,6 +937,19 @@ namespace Avalia.Urdal.API.Services
 
         #region Invoice
 
+        public async Task<int> GetLastInvoiceNumberFromERP()
+        {
+            int lastInvoiceNumber = 0;
+
+            var _enabledIntegrations = await GetEnabledIntegrations();
+            if (_enabledIntegrations.Contains(Integrations.TWENTY_FOUR_SEVEN))
+            {
+                lastInvoiceNumber = await _twentyFourSevenServices.GetLastInvoiceNumber();
+            }
+
+            return lastInvoiceNumber;
+        }
+
         public async Task<Invoice> SyncInvoice(Invoice invoice)
         {
             var _enabledIntegrations = await GetEnabledIntegrations();
@@ -1167,5 +1180,7 @@ namespace Avalia.Urdal.API.Services
         }
 
         #endregion
+    
+    
     }
 }

@@ -49,9 +49,9 @@ namespace Avalia.Urdal.API.Controllers
         [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
         [HttpGet]
         [Route("test")]
-        public async Task<ActionResult<bool>> Test([FromServices] IPowerOfficeServices powerOfficeServices)
+        public async Task<ActionResult<bool>> Test([FromServices] ITwentyFourSevenServices twentyFourSevenServices)
         {
-            await powerOfficeServices.TestPO();
+            var result = await twentyFourSevenServices.GetLastInvoiceNumber();
             int value = 0;
             bool test = CommonHelper.ParseInt("123454545", out value);
             return true;

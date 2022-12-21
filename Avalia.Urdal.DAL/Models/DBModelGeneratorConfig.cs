@@ -2043,6 +2043,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string IdentityId { get; set; }
         public virtual string SessionId { get; set; }
         public virtual DateTime? SessionValidTill { get; set; }
+        public virtual bool? TakeInvoiceNumberFromTwentyFourSeven { get; set; }
+        public virtual DateTime? LastInvoiceDateOnTwentyFourSeven { get; set; }
     }
 
     /// <summary>

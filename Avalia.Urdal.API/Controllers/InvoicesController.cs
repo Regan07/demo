@@ -1105,19 +1105,14 @@ namespace Avalia.Urdal.API.Controllers
         private async Task<int> GetInvoiceOrCreditNoteNumber()
         {
             int numStarts = 0;
-            //if (_configuration["AppMode"] == "1")
-            //{
 
-            //    try
-            //    {
-            //        numStarts = Convert.ToInt32(_configuration["PO_InvoiceOrCreditNote_StartNumber"]); // 30000;
-            //    }
-            //    catch
-            //    {
+            int lastNumberFromERP = await _syncForIntegrations.GetLastInvoiceNumberFromERP();
+            if(lastNumberFromERP > 0)
+            {
+                lastNumberFromERP = lastNumberFromERP + 1;
+                return lastNumberFromERP;
+            }
 
-            //        numStarts = 0;
-            //    }
-            //}
             try
             {
                 numStarts = Convert.ToInt32(_configuration["PO_InvoiceOrCreditNote_StartNumber"]); // 30000;
@@ -1148,15 +1143,6 @@ namespace Avalia.Urdal.API.Controllers
             {
                 numStarts_fromDB = numStarts;
             }
-            //if (_configuration["AppMode"] == "1")
-            //{
-            //     if ( numStarts_fromDB< numStarts)
-            //    {
-            //        numStarts_fromDB = numStarts;
-            //    }
-            //     numStarts_fromDB = numStarts_fromDB + 1;
-            //}
-
 
             numStarts_fromDB = numStarts_fromDB + 1;// always set the last number so it will take the next number if you want 1001, then set 1000 in the DB settings table
             return numStarts_fromDB;

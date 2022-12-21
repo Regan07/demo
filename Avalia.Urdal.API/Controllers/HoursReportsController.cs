@@ -216,6 +216,7 @@ namespace Avalia.Urdal.API.Controllers
                             var orderObj = item.FirstOrDefault();
                             if (orderObj != null)
                             {
+                                //hourRecord.WorkTypeId = orderObj.Work_Id;
                                 hourRecord.WorkTypeName = orderObj.WorkTypeName;
                                 if (orderObj.Order_Id != null)
                                 {

@@ -134,6 +134,39 @@ namespace Avalia.Urdal.API.Services
             return result;
         }
 
+        public async Task<int> GetLastInvoiceNumber()
+        {
+            string sessionId = await getTwenty4SevenSessionId();
+
+            var _twenty4SevenConfiguration = await _twenty4SevenConfigRepository.GetSingle(x => x.Id != 0);
+            if(_twenty4SevenConfiguration == null || _twenty4SevenConfiguration.TakeInvoiceNumberFromTwentyFourSeven == null || _twenty4SevenConfiguration.TakeInvoiceNumberFromTwentyFourSeven == false)
+            {
+                return 0;
+            }
+
+            var invoiceClient = new InvoiceServiceSoapClient(InvoiceServiceSoapClient.EndpointConfiguration.InvoiceServiceSoap);
+            invoiceClient.Endpoint.EndpointBehaviors.Add(new CookieBehavior(getCookie(sessionId, invoiceClient.Endpoint.Address.Uri)));
+
+            InvoiceSearchParameters invoiceSearchParameters = new InvoiceSearchParameters();
+            if(_twenty4SevenConfiguration.LastInvoiceDateOnTwentyFourSeven != null)
+            {
+                invoiceSearchParameters.ChangedAfter = _twenty4SevenConfiguration.LastInvoiceDateOnTwentyFourSeven.Value.Date.AddDays(-1);
+            }
+            else
+            {
+                invoiceSearchParameters.ChangedAfter = DateTime.Now.AddMonths(-2);
+            }
+
+            var result = await invoiceClient.GetInvoicesAsync(invoiceSearchParameters, new string[] { "InvoiceId" }, null);
+
+            if(result != null && result.Length > 0)
+            {
+                var maxInvNumber = result.Max(x => x.InvoiceId);
+                return maxInvNumber;
+            }
+            return 0;
+        }
+
         public async Task<Company[]> GetCompanies()
         {
             string sessionId = await getTwenty4SevenSessionId();
