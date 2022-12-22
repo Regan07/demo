@@ -457,16 +457,16 @@ namespace Avalia.Urdal.API.Services
                     worksheet.Cells[$"O{row}"].Value = products[i].PriceValidFrom != null ? products[i].PriceValidFrom.Value.ToString("dd.MM.yyyy") : string.Empty;
                     worksheet.Cells[$"P{row}"].Value = products[i].VATId;
 
-                    var saleAccountName = string.Empty;
+                    var saleAccountNumber = 0;
                     if (products[i].SalesAccountId != null && products[i].SalesAccountId > 0)
                     {
                         var saleAccountObj = allSaleAccounts.FirstOrDefault(x => x.Id == products[i].SalesAccountId);
                         if (saleAccountObj != null)
                         {
-                            saleAccountName = saleAccountObj.Name;
+                            saleAccountNumber = saleAccountObj.AccountNumber;
                         }
                     }
-                    worksheet.Cells[$"Q{row}"].Value = saleAccountName;
+                    worksheet.Cells[$"Q{row}"].Value = saleAccountNumber > 0 ? saleAccountNumber : string.Empty;
 
                     worksheet.Cells[$"R{row}"].Value = Math.Round(products[i].Available ?? 0, 2, MidpointRounding.AwayFromZero);
                     worksheet.Cells[$"S{row}"].Value = Math.Round(products[i].MinStock ?? 0, 2, MidpointRounding.AwayFromZero);
@@ -821,7 +821,7 @@ namespace Avalia.Urdal.API.Services
                     existingObj.HS = string.IsNullOrEmpty(product.HS) ? existingObj.HS : product.HS;
                     existingObj.COO = string.IsNullOrEmpty(product.COO) ? existingObj.COO : product.COO;
                     existingObj.BasePrice = product.BasePrice != null && product.BasePrice != 0 ? product.BasePrice : existingObj.BasePrice;
-                    existingObj.VATId = product.VATId != null ? product.VATId : existingObj.VATId;
+                    existingObj.VATId = product.VATId != null ? product.VATId : (existingObj.VATId ?? 0);
                     if (product.SalesAccountId != null && product.SalesAccountId != 0)
                     {
                         existingObj.SalesAccountId = product.SalesAccountId;
@@ -858,10 +858,10 @@ namespace Avalia.Urdal.API.Services
                     if (canDoThePricesUpdateNow)
                     {
                         existingObj.PriceValidFrom = product.PriceValidFrom != null ? product.PriceValidFrom : existingObj.PriceValidFrom;
-                        existingObj.CostPrice = product.CostPrice != null && product.CostPrice != 0 ? product.CostPrice : existingObj.CostPrice;
-                        existingObj.GrosMargin = product.GrosMargin != null && product.GrosMargin != 0 ? product.GrosMargin : existingObj.GrosMargin;
-                        existingObj.SalesPrice = product.SalesPrice != null && product.SalesPrice != 0 ? product.SalesPrice : existingObj.SalesPrice;
-                        existingObj.SalesPriceIncVat = product.SalesPriceIncVat != null && product.SalesPriceIncVat != 0 ? product.SalesPriceIncVat : existingObj.SalesPriceIncVat;
+                        existingObj.CostPrice = product.CostPrice != null && product.CostPrice != 0 ? product.CostPrice : existingObj.CostPrice ?? 0;
+                        existingObj.GrosMargin = product.GrosMargin != null && product.GrosMargin != 0 ? product.GrosMargin : existingObj.GrosMargin ?? 0;
+                        existingObj.SalesPrice = product.SalesPrice != null && product.SalesPrice != 0 ? product.SalesPrice : existingObj.SalesPrice ?? 0;
+                        existingObj.SalesPriceIncVat = product.SalesPriceIncVat != null ? product.SalesPriceIncVat : existingObj.SalesPriceIncVat; //  && product.SalesPriceIncVat != 0
                     }
 
                     // SAVE NEW OR UPDATE EXISTING
@@ -1207,10 +1207,11 @@ namespace Avalia.Urdal.API.Services
                         }
                         {
                             //SalesAccountId
-                            var saleAccountName = cells[$"Q{row}"].Text.Trim();
-                            if (!string.IsNullOrEmpty(saleAccountName))
+                            var saleAccountNumber = cells[$"Q{row}"].Text;
+                            int parsedValue = 0;
+                            if (int.TryParse(saleAccountNumber, out parsedValue))
                             {
-                                var saleAccountObj = allSaleAccounts.FirstOrDefault(x => x.Name == saleAccountName);
+                                var saleAccountObj = allSaleAccounts.FirstOrDefault(x => x.AccountNumber == parsedValue);
                                 if (saleAccountObj != null)
                                 {
                                     model.SalesAccountId = saleAccountObj.Id;
@@ -1617,9 +1618,13 @@ namespace Avalia.Urdal.API.Services
                             //IsActive
                             var value = cells[$"AX{row}"].Text;
                             bool parsedValue = false;
+                            int parsedIntValue = 0;
                             if (bool.TryParse(value, out parsedValue))
                             {
                                 model.IsActive = parsedValue;
+                            } else if (int.TryParse(value, out parsedIntValue))
+                            {
+                                model.IsActive = parsedIntValue == 1;
                             }
                         }
                         {
