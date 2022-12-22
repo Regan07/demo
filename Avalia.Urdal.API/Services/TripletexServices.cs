@@ -546,7 +546,7 @@ namespace Avalia.Urdal.API.Services
                     try
                     {
                         var existingObj = allCustomers.FirstOrDefault(x => x.Tripletex_Id != null && x.Tripletex_Id == item.id.ToString());
-                        if(existingObj == null)
+                        if(existingObj == null || string.IsNullOrEmpty(existingObj.Name))
                         {
                             await SyncCustomerFromTripletex(item);
                         }
@@ -579,7 +579,7 @@ namespace Avalia.Urdal.API.Services
                     try
                     {
                         var existingObj = allCustomers.FirstOrDefault(x => x.Tripletex_Id != null && x.Tripletex_Id == item.id.ToString());
-                        if (existingObj == null)
+                        if (existingObj == null || string.IsNullOrEmpty(existingObj.Name))
                         {
                             await SyncCustomerFromTripletex(item);
                         }
