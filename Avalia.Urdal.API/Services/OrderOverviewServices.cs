@@ -41,6 +41,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Warehouse> _warehousesRepository;
         private readonly IDBRepository<PackingList> _packingListRepository;
         private readonly IDBRepository<PackingListItem> _packingListItemsRepository;
+        private readonly IDBRepository<ProductWarehouseLocation> _productWarehouseLocationRepository;
         private readonly ILoggerManager _logger;
         private readonly IAuthServices _authServices;
 
@@ -68,6 +69,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Warehouse> warehousesRepository,
             IDBRepository<PackingList> packingListRepository,
             IDBRepository<PackingListItem> packingListItemsRepository,
+            IDBRepository<ProductWarehouseLocation> productWarehouseLocationRepository,
             ILoggerManager logger,
             IAuthServices authServices)
         {
@@ -94,6 +96,7 @@ namespace Avalia.Urdal.API.Services
             _warehousesRepository = warehousesRepository;
             _packingListRepository = packingListRepository;
             _packingListItemsRepository = packingListItemsRepository;
+            _productWarehouseLocationRepository = productWarehouseLocationRepository;
             _logger = logger;
             _authServices = authServices;
         }
@@ -547,6 +550,7 @@ namespace Avalia.Urdal.API.Services
             {
                 var allWarehouses = await _warehousesRepository.GetAll();
                 var allWarehouseLocations = await _warehouseLocationRepository.GetAll();
+                var allProductWarehouseLocations = await _productWarehouseLocationRepository.GetAll();
                 List<OrderProduct> orderProducts = new List<OrderProduct>();
                 foreach (var item in productsCanBeAutoAdded)
                 {
@@ -562,6 +566,17 @@ namespace Avalia.Urdal.API.Services
                     orderProduct.OrderId = order.Id;
                     orderProduct.UserId = _authServices.GetUserId();
 
+                    var productWarehouseLocation = await _productWarehouseLocationRepository.GetSingle(x =>x.ProductId == item.Id);
+                    int defaultWarehouseId = 0;
+                    int defaultLocationId = 0;
+
+                    if(productWarehouseLocation != null)
+                    {
+                        defaultWarehouseId = productWarehouseLocation.WarehouseId;
+                        defaultLocationId = productWarehouseLocation.LocationId;
+                    }
+
+
                     Warehouse defaultWarehouse = null;
                     //set default warehouse and location
                     if (allWarehouses != null && allWarehouses.Count() == 1)
@@ -570,7 +585,15 @@ namespace Avalia.Urdal.API.Services
                     }
                     else
                     {
-                        defaultWarehouse = allWarehouses.FirstOrDefault(x => x.IsDefault != null && (bool)x.IsDefault);
+                        if(defaultWarehouseId != 0)
+                        {
+                            defaultWarehouse = allWarehouses.FirstOrDefault(x => x.Id == defaultWarehouseId);
+                        }
+                        
+                        if(defaultWarehouse == null)
+                        {
+                            defaultWarehouse = allWarehouses.FirstOrDefault(x => x.IsDefault != null && (bool)x.IsDefault);
+                        }
                     }
                     if (defaultWarehouse != null)
                     {
@@ -582,7 +605,15 @@ namespace Avalia.Urdal.API.Services
                         }
                         else if (currentWarehouseLocations != null)
                         {
-                            warehouseLocation = currentWarehouseLocations.FirstOrDefault(x => (bool)x.IsDefault);
+                            if(defaultLocationId != 0)
+                            {
+                                warehouseLocation = currentWarehouseLocations.First(x => x.Id == defaultLocationId);
+                            }
+                            
+                            if(warehouseLocation == null)
+                            {
+                                warehouseLocation = currentWarehouseLocations.FirstOrDefault(x => (bool)x.IsDefault);
+                            }
                         }
                         if (warehouseLocation != null)
                         {
