@@ -1573,45 +1573,70 @@ namespace Avalia.Urdal.API.Services
                             //StockItem
                             var value = cells[$"AS{row}"].Text;
                             bool parsedValue = false;
+                            int parsedIntValue = 0;
                             if (bool.TryParse(value, out parsedValue))
                             {
                                 model.StockItem = parsedValue;
+                            }
+                            else if (int.TryParse(value, out parsedIntValue))
+                            {
+                                model.StockItem = parsedIntValue == 1;
                             }
                         }
                         {
                             //InventoryItem
                             var value = cells[$"AT{row}"].Text;
                             bool parsedValue = false;
+                            int parsedIntValue = 0;
                             if (bool.TryParse(value, out parsedValue))
                             {
                                 model.InventoryItem = parsedValue;
+                            }
+                            else if (int.TryParse(value, out parsedIntValue))
+                            {
+                                model.InventoryItem = parsedIntValue == 1;
                             }
                         }
                         {
                             //CertificateRequired
                             var value = cells[$"AU{row}"].Text;
                             bool parsedValue = false;
+                            int parsedIntValue = 0;
                             if (bool.TryParse(value, out parsedValue))
                             {
                                 model.CertificateRequired = parsedValue;
+                            }
+                            else if (int.TryParse(value, out parsedIntValue))
+                            {
+                                model.CertificateRequired = parsedIntValue == 1;
                             }
                         }
                         {
                             //IsPackage
                             var value = cells[$"AV{row}"].Text;
                             bool parsedValue = false;
+                            int parsedIntValue = 0;
                             if (bool.TryParse(value, out parsedValue))
                             {
                                 model.IsPackage = parsedValue;
+                            }
+                            else if (int.TryParse(value, out parsedIntValue))
+                            {
+                                model.IsPackage = parsedIntValue == 1;
                             }
                         }
                         {
                             //BatchRequired
                             var value = cells[$"AW{row}"].Text;
                             bool parsedValue = false;
+                            int parsedIntValue = 0;
                             if (bool.TryParse(value, out parsedValue))
                             {
                                 model.BatchRequired = parsedValue;
+                            }
+                            else if (int.TryParse(value, out parsedIntValue))
+                            {
+                                model.BatchRequired = parsedIntValue == 1;
                             }
                         }
                         {
@@ -1636,9 +1661,14 @@ namespace Avalia.Urdal.API.Services
                             //Open Structure
                             var value = cells[$"AZ{row}"].Text;
                             bool parsedValue = false;
+                            int parsedIntValue = 0;
                             if (bool.TryParse(value, out parsedValue))
                             {
                                 model.OpenStructure = parsedValue;
+                            }
+                            else if (int.TryParse(value, out parsedIntValue))
+                            {
+                                model.OpenStructure = parsedIntValue == 1;
                             }
                         }
 
