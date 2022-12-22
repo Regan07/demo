@@ -693,3 +693,8 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'admin
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'admin', N'hideAddHoursFromOverview', N'hide add hours from overview', N'hide add hours from overview')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'equipment' AND [Key] = 'genertatePnr')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'equipment', N'genertatePnr', N'Genertate Pnr', N'Genertate Pnr')
+END;
