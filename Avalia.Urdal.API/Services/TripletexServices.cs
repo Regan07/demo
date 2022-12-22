@@ -539,11 +539,17 @@ namespace Avalia.Urdal.API.Services
             var customer = getRecordsFromTripletex(token, url, 0, _fetchTripletexRecordsCount, new List<TripletexCustomer>());
             if (customer != null && customer.Count > 0)
             {
+                _logger.LogInfo("Total customers count == " + customer.Count);
+                var allCustomers = await _customerRepository.GetAll();
                 foreach (var item in customer)
                 {
                     try
                     {
-                        await SyncCustomerFromTripletex(item);
+                        var existingObj = allCustomers.FirstOrDefault(x => x.Tripletex_Id != null && x.Tripletex_Id == item.id.ToString());
+                        if(existingObj == null)
+                        {
+                            await SyncCustomerFromTripletex(item);
+                        }
                     }
                     catch (Exception ex)
                     {
@@ -566,11 +572,17 @@ namespace Avalia.Urdal.API.Services
             var customer = getRecordsFromTripletex(token, url, 0, _fetchTripletexRecordsCount, new List<TripletexCustomer>());
             if (customer != null && customer.Count > 0)
             {
+                _logger.LogInfo("Total suppliers count = " + customer.Count);
+                var allCustomers = await _customerRepository.GetAll();
                 foreach (var item in customer)
                 {
                     try
                     {
-                        await SyncCustomerFromTripletex(item);
+                        var existingObj = allCustomers.FirstOrDefault(x => x.Tripletex_Id != null && x.Tripletex_Id == item.id.ToString());
+                        if (existingObj == null)
+                        {
+                            await SyncCustomerFromTripletex(item);
+                        }
                     }
                     catch(Exception ex)
                     {
