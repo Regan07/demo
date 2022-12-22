@@ -746,12 +746,15 @@ namespace Avalia.Urdal.API.Controllers
         [Route("create_orders_from_equipment")]
         public async Task<IEnumerable<int>> CreateOrders(
             [FromServices] IDBRepository<Equipment> equipmentsRepository,
+            [FromServices] IDBRepository<EquipmentFabricate> equipmentFabricateRepository,
+            [FromServices] IDBRepository<EquipmentModel> equipmentModelRepository,
             [FromServices] IDBRepository<OrderType> orderTypesRepository,
             [FromServices] IDBRepository<Customer> customerRepository,
             [FromServices] IDBRepository<CustomerAddress> customerAddressRepository,
             [FromServices] IDBRepository<OrderCategory> orderCategoryRepository,
             [FromServices] IDBRepository<OrderEquipment> orderEquipmentsRepository,
             [FromServices] IDBRepository<OrderBuilding> orderBuildingRepository,
+            [FromServices] IDBRepository<Translation> translationRepository,
             [FromServices] IOrderOverviewServices orderOverviewServices,
             [FromBody] List<int> equipment_ids, bool include_equipment_products
             )
@@ -765,6 +768,9 @@ namespace Avalia.Urdal.API.Controllers
                 var defaultCategory = await orderCategoryRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
                 var allProducts = await _productRepo.GetAll();
                 var allCustomers = await customerRepository.GetAll();
+                var allTranslations = await translationRepository.GetAll();
+                var allFabricates = await equipmentFabricateRepository.GetAll();
+                var allModels = await equipmentModelRepository.GetAll();
 
                 foreach (var equipment in allEquipments)
                 {
@@ -896,6 +902,42 @@ namespace Avalia.Urdal.API.Controllers
 
                     obj = await _syncForIntegrations.On_OrderCreate(obj);
 
+                    // construct description
+                    /*var transltionObjsForDescription = allTranslations.Where(x => (x.SectionKey == "equipment" && x.Key == "serialNumber")
+                    || (x.SectionKey == "equipment" && x.Key == "hourmeter")
+                    || (x.SectionKey == "equipment" && x.Key == "producer")
+                    || (x.SectionKey == "products" && x.Key == "model")
+                    || (x.SectionKey == "equipment" && x.Key == "pnr"));
+                    var serialNoTranslation = transltionObjsForDescription.FirstOrDefault(x => (x.SectionKey == "equipment" && x.Key == "serialNumber"))?.No_Value;
+                    if (string.IsNullOrEmpty(serialNoTranslation)) serialNoTranslation = "Serial Number";
+                    var hourMeterTranslation = transltionObjsForDescription.FirstOrDefault(x => (x.SectionKey == "equipment" && x.Key == "hourmeter"))?.No_Value;
+                    if (string.IsNullOrEmpty(hourMeterTranslation)) hourMeterTranslation = "Hourmeter";
+                    var fabricateTranslation = transltionObjsForDescription.FirstOrDefault(x => (x.SectionKey == "equipment" && x.Key == "producer"))?.No_Value;
+                    if (string.IsNullOrEmpty(fabricateTranslation)) fabricateTranslation = "Fabricate";
+                    string fabricateName = string.Empty;
+                    if (equipment.Fabricate_Id != null && equipment.Fabricate_Id > 0)
+                    {
+                        var equipmentFabricate = allFabricates.FirstOrDefault(x => x.Id == equipment.Fabricate_Id);
+                        if (equipmentFabricate != null)
+                        {
+                            fabricateName = equipmentFabricate.Name;
+                        }
+                    }
+                    var modelTranslation = transltionObjsForDescription.FirstOrDefault(x => (x.SectionKey == "products" && x.Key == "model"))?.No_Value;
+                    if (string.IsNullOrEmpty(modelTranslation)) modelTranslation = "Model";
+                    string modelName = string.Empty;
+                    if (equipment.Model_Id != null && equipment.Model_Id > 0)
+                    {
+                        var equipmentModel = allModels.FirstOrDefault(x => x.Id == equipment.Model_Id);
+                        if (equipmentModel != null)
+                        {
+                            modelName = equipmentModel.Name;
+                        }
+                    }
+                    var pnrTranslation = transltionObjsForDescription.FirstOrDefault(x => (x.SectionKey == "equipment" && x.Key == "pnr"))?.No_Value;
+                    if (string.IsNullOrEmpty(pnrTranslation)) pnrTranslation = "Pnr";*/
+                    obj.Description = constructOrderDescriptionFromEquipment(equipment, allTranslations, allFabricates, allModels);
+
                     var newObj = await _dBRepository.Add(obj);
 
                     //do auto add products
@@ -941,6 +983,49 @@ namespace Avalia.Urdal.API.Controllers
                 await Task.Run(() => createDefaultChecklists(createdOrders));
             }
             return createdOrderIds;
+        }
+
+        private string constructOrderDescriptionFromEquipment (Equipment equipment, IEnumerable<Translation> allTranslations, IEnumerable<EquipmentFabricate> allFabricates, IEnumerable<EquipmentModel> allModels)
+        {
+            // construct description
+            var transltionObjsForDescription = allTranslations.Where(x => (x.SectionKey == "equipment" && x.Key == "serialNumber")
+            || (x.SectionKey == "equipment" && x.Key == "hourmeter")
+            || (x.SectionKey == "equipment" && x.Key == "producer")
+            || (x.SectionKey == "products" && x.Key == "model")
+            || (x.SectionKey == "equipment" && x.Key == "pnr"));
+            var serialNoTranslation = transltionObjsForDescription.FirstOrDefault(x => (x.SectionKey == "equipment" && x.Key == "serialNumber"))?.No_Value;
+            if (string.IsNullOrEmpty(serialNoTranslation)) serialNoTranslation = "Serial Number";
+            var hourMeterTranslation = transltionObjsForDescription.FirstOrDefault(x => (x.SectionKey == "equipment" && x.Key == "hourmeter"))?.No_Value;
+            if (string.IsNullOrEmpty(hourMeterTranslation)) hourMeterTranslation = "Hourmeter";
+            var fabricateTranslation = transltionObjsForDescription.FirstOrDefault(x => (x.SectionKey == "equipment" && x.Key == "producer"))?.No_Value;
+            if (string.IsNullOrEmpty(fabricateTranslation)) fabricateTranslation = "Fabricate";
+            string fabricateName = string.Empty;
+            if (equipment.Fabricate_Id != null && equipment.Fabricate_Id > 0)
+            {
+                var equipmentFabricate = allFabricates.FirstOrDefault(x => x.Id == equipment.Fabricate_Id);
+                if (equipmentFabricate != null)
+                {
+                    fabricateName = equipmentFabricate.Name;
+                }
+            }
+            var modelTranslation = transltionObjsForDescription.FirstOrDefault(x => (x.SectionKey == "products" && x.Key == "model"))?.No_Value;
+            if (string.IsNullOrEmpty(modelTranslation)) modelTranslation = "Model";
+            string modelName = string.Empty;
+            if (equipment.Model_Id != null && equipment.Model_Id > 0)
+            {
+                var equipmentModel = allModels.FirstOrDefault(x => x.Id == equipment.Model_Id);
+                if (equipmentModel != null)
+                {
+                    modelName = equipmentModel.Name;
+                }
+            }
+            var pnrTranslation = transltionObjsForDescription.FirstOrDefault(x => (x.SectionKey == "equipment" && x.Key == "pnr"))?.No_Value;
+            if (string.IsNullOrEmpty(pnrTranslation)) pnrTranslation = "Pnr";
+            return $"{serialNoTranslation} : {equipment.Serial_Number}" + @"
+" + $"{hourMeterTranslation} : {(equipment.HourMeter != null && equipment.HourMeter > 0 ? equipment.HourMeter : string.Empty)}" + @"
+" + $"{fabricateTranslation}: {fabricateName}" + @"
+" + $"{modelTranslation} : {modelName}" + @"
+" + $"{pnrTranslation} :  {(equipment.Pnr != null && equipment.Pnr > 0 ? equipment.Pnr : string.Empty)}";
         }
 
         [HttpPost]
