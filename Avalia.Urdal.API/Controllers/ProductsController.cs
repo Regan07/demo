@@ -454,6 +454,7 @@ namespace Avalia.Urdal.API.Controllers
                         }
                         //add product price history
                         productPriceHistory.IsUpdated = canDoTheUpdateNow;
+                        productPriceHistory.CreatedAt = DateTime.Now;
                         await productsPriceHistoryRepository.Add(productPriceHistory);
                     }
                 }
