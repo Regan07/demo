@@ -20,14 +20,17 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<AzureStorageSetting> _azureStorageSettingsRepository;
         private readonly IAuthServices _authServices;
         private readonly IMapper _mapper;
+        private readonly ILoggerManager _logger;
 
         public AzureStorageServices(IDBRepository<AzureStorageSetting> azureStorageSettingsRepository,
             IAuthServices authServices,
-            IMapper mapper)
+            IMapper mapper,
+            ILoggerManager logger)
         {
             _azureStorageSettingsRepository = azureStorageSettingsRepository;
             _authServices = authServices;
             _mapper = mapper;
+            _logger = logger;
         }
 
         private async Task<AzureStorageSettingViewModel> getSetting()
@@ -122,7 +125,10 @@ namespace Avalia.Urdal.API.Services
         {
             var setting = await getSetting();
 
-            if(string.IsNullOrEmpty(path))
+
+            _logger.LogInfo($"FindOrCreateFolder(): share={setting.ShareName}, path ={path}, folderName ={folderName}, oldNameInCaseToRename={oldNameInCaseToRename}");
+
+            if (string.IsNullOrEmpty(path))
             {
                 path = string.Empty;
             }
