@@ -31,14 +31,16 @@ namespace Avalia.Urdal.API.Services
         private readonly IDocumentManagementServices _documentManagementServices;
         private readonly IDBRepository<EhfConfiguration> _ehfConfigurationRepository;
         private readonly IAuthServices _authServices;
-        private readonly IHostingEnvironment _hostingEnvironment; 
+        private readonly IHostingEnvironment _hostingEnvironment;
+        private readonly IDBRepository<SystemConfiguration> _systemConfigurationRepository;
         public EHFServices(
             ILoggerManager logger,
             ISmtpConfiguration smtpConfiguration,
             IConfiguration configuration, IDocumentManagementServices documentManagementServices,
             IDBRepository<EhfConfiguration> ehfConfigurationRepository,
             IAuthServices authServices,
-            IHostingEnvironment hostingEnvironment)
+            IHostingEnvironment hostingEnvironment,
+            IDBRepository<SystemConfiguration> systemConfigurationRepository)
         {
             _logger = logger;
             _smtpConfiguration = smtpConfiguration;
@@ -47,6 +49,7 @@ namespace Avalia.Urdal.API.Services
             _ehfConfigurationRepository = ehfConfigurationRepository;
             _authServices = authServices;
             _hostingEnvironment = hostingEnvironment;
+            _systemConfigurationRepository = systemConfigurationRepository;
         }
 
         public async Task<bool> GenerateEHFInvoiceReport(string filePath, InvoiceResultEHF getInvoice, InvoiceParams invoiceParams)
@@ -124,7 +127,7 @@ namespace Avalia.Urdal.API.Services
                 decimal totalSumRoundedValue = Math.Round(getTotalAmount, MidpointRounding.AwayFromZero);
                 decimal roundValue = Math.Round(totalSumRoundedValue - getTotalAmount, 2, MidpointRounding.AwayFromZero);
 
-                string paymentAutoCode = InvoiceHelper.CreateInvoiceKIDNumber(getInvoice.InvoiceEHF.Number, customer.Custom_Number != null ? customer.Custom_Number.ToString() : string.Empty);
+                string paymentAutoCode = InvoiceHelper.CreateInvoiceKIDNumber(getInvoice.InvoiceEHF.Number, customer.Custom_Number != null ? customer.Custom_Number.ToString() : string.Empty, await _systemConfigurationRepository.GetSingle(x => x.Id != 0));
                 XNamespace rootXmlns = $"urn:oasis:names:specification:ubl:schema:xsd:{nameSpace}";
                 XmlWriterSettings settings = new XmlWriterSettings();
                 settings.Indent = true;

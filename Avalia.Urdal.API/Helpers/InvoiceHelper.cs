@@ -1,39 +1,36 @@
-﻿using System;
+﻿using Avalia.Urdal.API.Models;
+using Avalia.Urdal.DAL.Models;
+using System;
 using System.Collections.Generic;
 
 namespace Avalia.Urdal.API.Helpers
 {
     public static class InvoiceHelper
     {
-        public static string CreateInvoiceKIDNumber(string invoiceNumber, string customerAccNo)
+        public static string CreateDefaultInvoiceKIDNumber(string invoiceNumber, string customerAccNo)
         {
             if (string.IsNullOrEmpty(invoiceNumber))
             {
                 invoiceNumber = "00000";
             }
-            //if (customerAccNo == null)
-            //{
-            //    customerAccNo = string.Empty;
-            //}
-            //int customerAccLength = 6;
-            //customerAccNo = customerAccNo.PadLeft(customerAccLength, '0');
-            //if (customerAccNo.Length > customerAccLength)
-            //{
-            //    customerAccNo = customerAccNo.Substring(0, customerAccLength);
-            //}
-            //int invoiceNumLength = 9;
-
-            //invoiceNumber = invoiceNumber.PadRight(invoiceNumLength, '0');//11.4.2022 CHANGING THE KID NUMBER GENERATION WITH JUST 0s AS SUGGESTED BY KENT #14456
-            //if (invoiceNumber.Length > invoiceNumLength)
-            //{
-            //    invoiceNumber = invoiceNumber.Substring(0, invoiceNumLength);
-            //}
-            //invoiceNumber = customerAccNo + invoiceNumber;//as informed by Vitali on 30.8.2021, task#11795
-
             invoiceNumber = invoiceNumber + "1";//as informed by Kent on 30.4.22
             var value = checkKidDigit(invoiceNumber);
             invoiceNumber = invoiceNumber + value;
             return invoiceNumber;
+        }
+
+        public static string CreateInvoiceKIDNumber(string invoiceNumber, string customerAccNo, SystemConfiguration systemConfiguration)
+        {
+            if (string.IsNullOrEmpty(invoiceNumber))
+            {
+                invoiceNumber = "00000";
+            }
+
+            if (systemConfiguration != null && systemConfiguration.KidNumberTemplate != null && systemConfiguration.KidNumberTemplate == Constants.KID_TEMPLATE_TRUCKTECH && systemConfiguration.CustomerNumberForKidNumberGeneration != null)
+            {
+                return CreateInvoiceKIDNumberForTruckTech(invoiceNumber, systemConfiguration.CustomerNumberForKidNumberGeneration.ToString());
+            }
+            return CreateDefaultInvoiceKIDNumber(invoiceNumber, customerAccNo);
         }
 
         public static string CreateInvoiceKIDNumberForTruckTech(string invoiceNumber, string customerAccNo)//ex: invoice=112600 , kid=9097200112600003, customeracc = 0972

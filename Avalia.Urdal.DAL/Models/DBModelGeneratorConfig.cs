@@ -860,6 +860,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string ProductViewType { get; set; }
         public virtual bool? Hide_Add_Hours_From_Overview { get; set; }
         public virtual bool? Hide_Add_Rates_From_Overview { get; set; }
+        public virtual int? KidNumberTemplate { get; set; }
+        public virtual int? CustomerNumberForKidNumberGeneration { get; set; }
     }
 
     /// <summary>
@@ -2204,7 +2206,6 @@ namespace Avalia.Urdal.DAL.Models
         public virtual float? SalesPriceIncVat { get; set; }
         public virtual int? UpdatedBy { get; set; }
         public virtual DateTime? CreatedAt { get; set; }
-
     }
 
     /// <summary>

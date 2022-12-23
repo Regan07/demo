@@ -131,7 +131,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 customerAccNumber = customerObj.Custom_Number.ToString();
             }
-            return InvoiceHelper.CreateInvoiceKIDNumber(invoice_number, customerAccNumber);
+            return InvoiceHelper.CreateInvoiceKIDNumber(invoice_number, customerAccNumber, await _systemConfigurationRepository.GetSingle(x => x.Id != 0));
         }
 
         [HttpPost]
@@ -1042,7 +1042,7 @@ namespace Avalia.Urdal.API.Controllers
                 customerAccNumber = customerObj.Custom_Number.ToString();
             }
 
-            string kidNumber = InvoiceHelper.CreateInvoiceKIDNumber(invoiceNumber, customerAccNumber);
+            string kidNumber = InvoiceHelper.CreateInvoiceKIDNumber(invoiceNumber, customerAccNumber, systemConfig);
 
             var footerTemplateFile = _hostingEnvironment.WebRootPath + "/InvoicePDFTemplates/PdfFooterTemplate.txt";
             var footerText = string.Empty;
