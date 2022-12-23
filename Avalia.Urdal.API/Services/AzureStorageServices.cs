@@ -126,7 +126,6 @@ namespace Avalia.Urdal.API.Services
             var setting = await getSetting();
 
 
-            _logger.LogInfo($"FindOrCreateFolder(): share={setting.ShareName}, path ={path}, folderName ={folderName}, oldNameInCaseToRename={oldNameInCaseToRename}");
 
             if (string.IsNullOrEmpty(path))
             {
@@ -154,6 +153,9 @@ namespace Avalia.Urdal.API.Services
                     return existingFolder;
                 }
             }
+
+
+            _logger.LogInfo($"FindOrCreateFolder(): share={setting.ShareName}, path ={path}, folderName ={folderName}, oldNameInCaseToRename={oldNameInCaseToRename}");
 
             var newSubFolder = shareDirectoryClient.GetSubdirectoryClient(folderName);
             await newSubFolder.CreateIfNotExistsAsync();
