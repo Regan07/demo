@@ -228,7 +228,7 @@ namespace Avalia.Urdal.API.Controllers
                     getProduct = await _productRepository.Update(getProduct);
 
                     //need to update the price history
-                    await _productServices.HandlePriceHistoryUpdateOnProductOrSupplierUpdate(oldObject, getProduct);
+                    await _productServices.HandlePriceHistoryUpdateOnProductOrSupplierUpdate(oldObject, getProduct, null);
                 }
                 var allRecords = await _dBRepository.GetMultiple(x => x.IsMain && x.ProductId == obj.ProductId);
                 foreach (var item in allRecords)

@@ -13,7 +13,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<ProductExportResultModel> ExportProductsAsXlsx(List<int> ids);
         Task<string> ExportProductSupplierPricesAsXlsx(int id);
         Task<string> ExportProductSuppliersAsXlsx(int id);
-        Task<Product> HandlePriceHistoryUpdateOnProductOrSupplierUpdate(Product oldObject, Product newObject);
+        Task<Product> HandlePriceHistoryUpdateOnProductOrSupplierUpdate(Product oldObject, Product newObject, string wayOfUpdate);
         Task ImportProducts(string filePath);
         Task ImportProductSuppliers(string filePath);
         Task<string> ExportForCustomer(int customerId);

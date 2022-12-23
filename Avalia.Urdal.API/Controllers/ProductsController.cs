@@ -244,7 +244,7 @@ namespace Avalia.Urdal.API.Controllers
                 obj.UpdatedBy = authServices.GetUserId();
                 var newObj = await _dBRepository.Update(obj, parameters);
                 // updating price history
-                await productServices.HandlePriceHistoryUpdateOnProductOrSupplierUpdate(oldObj, newObj);
+                await productServices.HandlePriceHistoryUpdateOnProductOrSupplierUpdate(oldObj, newObj, null);
                 //sync for integrations
                 newObj = await _syncForIntegrations.On_ProductUpdate(newObj);
 

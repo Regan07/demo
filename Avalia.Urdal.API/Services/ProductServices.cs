@@ -723,7 +723,7 @@ namespace Avalia.Urdal.API.Services
             await saveWithSupplierForProduct(supplierId, suppliers, currencies.ToList());
         }
 
-        public async Task<Product> HandlePriceHistoryUpdateOnProductOrSupplierUpdate(Product oldObject, Product newObject)
+        public async Task<Product> HandlePriceHistoryUpdateOnProductOrSupplierUpdate(Product oldObject, Product newObject, string wayOfUpdate)
         {
             if (newObject.PriceValidFrom != null
                 &&
@@ -744,7 +744,7 @@ namespace Avalia.Urdal.API.Services
                 ProductPriceHistory productPriceHistory = new ProductPriceHistory();
                 productPriceHistory.ProductId = newObject.Id;
                 productPriceHistory.PriceValidFrom = newObject.PriceValidFrom.Value.Date;
-                productPriceHistory.WayOfUpdate = Constants.PRODUCT_PRICE_IMPORT_BY_DIRECT_UPDATE;
+                productPriceHistory.WayOfUpdate = !string.IsNullOrEmpty(wayOfUpdate) ? wayOfUpdate : Constants.PRODUCT_PRICE_IMPORT_BY_DIRECT_UPDATE;
                 productPriceHistory.CostPrice = newObject.CostPrice;
                 productPriceHistory.GrosMargin = newObject.GrosMargin;
                 productPriceHistory.SalePrice = newObject.SalesPrice;
@@ -2193,7 +2193,7 @@ namespace Avalia.Urdal.API.Services
                             }
 
                             var newProductObj = await _productRepository.Update(supplierProduct);
-                            await HandlePriceHistoryUpdateOnProductOrSupplierUpdate(oldProductObj, newProductObj);
+                            await HandlePriceHistoryUpdateOnProductOrSupplierUpdate(oldProductObj, newProductObj, Constants.PRODUCT_PRICE_IMPORT_BY_IMPORT);
                         }
                     }
                 }
