@@ -481,3 +481,9 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'wareh
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'warehouse', N'manageWarehouse', N'Manage warehouse', N'Manage warehouse')
 END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'admin' AND [Key] = 'invoiceOptions')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'admin', N'invoiceOptions', N'Invoice options', N'Invoice options')
+END;
