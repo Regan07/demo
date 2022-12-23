@@ -53,7 +53,7 @@ namespace Avalia.Urdal.API.Services
             {
                 domain = domain.TrimEnd('-');
             }
-            if(domain == "https---www-mklima-no")//had to do this to fix multikima
+            if(domain == "https---www-mklima-no")//had to do this to fix for multikima tenant
             {
                 domain = "mklima-no";
             }
@@ -65,7 +65,6 @@ namespace Avalia.Urdal.API.Services
         {
 
             var setting = await getSetting();
-            _logger.LogInfo("MakeSureShare() : share=" + setting.ShareName);
             ShareClient share = new ShareClient(setting.ConnectionString, setting.ShareName);
             share.CreateIfNotExists();
         }
@@ -159,9 +158,6 @@ namespace Avalia.Urdal.API.Services
                     return existingFolder;
                 }
             }
-
-
-            _logger.LogInfo($"FindOrCreateFolder(): share={setting.ShareName}, path ={path}, folderName ={folderName}, oldNameInCaseToRename={oldNameInCaseToRename}");
 
             var newSubFolder = shareDirectoryClient.GetSubdirectoryClient(folderName);
             await newSubFolder.CreateIfNotExistsAsync();
