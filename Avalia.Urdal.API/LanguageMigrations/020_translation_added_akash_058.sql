@@ -698,3 +698,8 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'equip
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'equipment', N'genertatePnr', N'Genertate Pnr', N'Genertate Pnr')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'fillDescriptionFromEquipment')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'order', N'fillDescriptionFromEquipment', N'Fill description from equipment', N'Fill description from equipment')
+END;

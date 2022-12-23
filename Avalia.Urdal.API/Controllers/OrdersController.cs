@@ -44,6 +44,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<Product> _productRepo;
         private readonly IDBRepository<Customer> _customerRepository;
         private readonly IDBRepository<User> _usersRepository;
+        private readonly IDBRepository<Translation> _translationsRepository;
         private readonly IDBRepository<CheckList> _checklistRepository;
         private readonly IDBRepository<OrderChecklist> _orderChecklistRepository;
         private readonly IDBRepository<OrderStatusNotification> _orderStatusRepository;
@@ -70,6 +71,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<Customer> customerRepository,
             IDBRepository<User> usersRepository,
             IDBRepository<OrderOverview> orderOverviewRepository,
+            IDBRepository<Translation> translationsRepository,
             IDBRepository<OrderEquipment> orderEquipmentsRepository,
             IDBRepository<OrderBuilding> orderBuildingsRepository,
             IDBRepository<OrderStatusNotification> orderStatusRepository,
@@ -98,6 +100,7 @@ namespace Avalia.Urdal.API.Controllers
             _orderStatusRepository = orderStatusRepository;
             _orderHistoriesRepository = orderHistoriesRepository;
             _authServices = authServices;
+            _translationsRepository = translationsRepository;
             _productRepo = productRepo;
             _configuration = configuration;
             _customerRepository = customerRepository;
@@ -768,9 +771,13 @@ namespace Avalia.Urdal.API.Controllers
                 var defaultCategory = await orderCategoryRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
                 var allProducts = await _productRepo.GetAll();
                 var allCustomers = await customerRepository.GetAll();
-                var allTranslations = await translationRepository.GetAll();
                 var allFabricates = await equipmentFabricateRepository.GetAll();
                 var allModels = await equipmentModelRepository.GetAll();
+                var transltionObjsForDescription = await translationRepository.GetMultiple(x => (x.SectionKey == "equipment" && x.Key == "serialNumber")
+                                                                                                        || (x.SectionKey == "equipment" && x.Key == "hourmeter")
+                                                                                                        || (x.SectionKey == "equipment" && x.Key == "producer")
+                                                                                                        || (x.SectionKey == "products" && x.Key == "model")
+                                                                                                        || (x.SectionKey == "equipment" && x.Key == "pnr"));
 
                 foreach (var equipment in allEquipments)
                 {
@@ -902,41 +909,7 @@ namespace Avalia.Urdal.API.Controllers
 
                     obj = await _syncForIntegrations.On_OrderCreate(obj);
 
-                    // construct description
-                    /*var transltionObjsForDescription = allTranslations.Where(x => (x.SectionKey == "equipment" && x.Key == "serialNumber")
-                    || (x.SectionKey == "equipment" && x.Key == "hourmeter")
-                    || (x.SectionKey == "equipment" && x.Key == "producer")
-                    || (x.SectionKey == "products" && x.Key == "model")
-                    || (x.SectionKey == "equipment" && x.Key == "pnr"));
-                    var serialNoTranslation = transltionObjsForDescription.FirstOrDefault(x => (x.SectionKey == "equipment" && x.Key == "serialNumber"))?.No_Value;
-                    if (string.IsNullOrEmpty(serialNoTranslation)) serialNoTranslation = "Serial Number";
-                    var hourMeterTranslation = transltionObjsForDescription.FirstOrDefault(x => (x.SectionKey == "equipment" && x.Key == "hourmeter"))?.No_Value;
-                    if (string.IsNullOrEmpty(hourMeterTranslation)) hourMeterTranslation = "Hourmeter";
-                    var fabricateTranslation = transltionObjsForDescription.FirstOrDefault(x => (x.SectionKey == "equipment" && x.Key == "producer"))?.No_Value;
-                    if (string.IsNullOrEmpty(fabricateTranslation)) fabricateTranslation = "Fabricate";
-                    string fabricateName = string.Empty;
-                    if (equipment.Fabricate_Id != null && equipment.Fabricate_Id > 0)
-                    {
-                        var equipmentFabricate = allFabricates.FirstOrDefault(x => x.Id == equipment.Fabricate_Id);
-                        if (equipmentFabricate != null)
-                        {
-                            fabricateName = equipmentFabricate.Name;
-                        }
-                    }
-                    var modelTranslation = transltionObjsForDescription.FirstOrDefault(x => (x.SectionKey == "products" && x.Key == "model"))?.No_Value;
-                    if (string.IsNullOrEmpty(modelTranslation)) modelTranslation = "Model";
-                    string modelName = string.Empty;
-                    if (equipment.Model_Id != null && equipment.Model_Id > 0)
-                    {
-                        var equipmentModel = allModels.FirstOrDefault(x => x.Id == equipment.Model_Id);
-                        if (equipmentModel != null)
-                        {
-                            modelName = equipmentModel.Name;
-                        }
-                    }
-                    var pnrTranslation = transltionObjsForDescription.FirstOrDefault(x => (x.SectionKey == "equipment" && x.Key == "pnr"))?.No_Value;
-                    if (string.IsNullOrEmpty(pnrTranslation)) pnrTranslation = "Pnr";*/
-                    obj.Description = constructOrderDescriptionFromEquipment(equipment, allTranslations, allFabricates, allModels);
+                    obj.Description = constructOrderDescriptionFromEquipment(equipment, transltionObjsForDescription, allFabricates, allModels);
 
                     var newObj = await _dBRepository.Add(obj);
 
@@ -985,14 +958,40 @@ namespace Avalia.Urdal.API.Controllers
             return createdOrderIds;
         }
 
-        private string constructOrderDescriptionFromEquipment (Equipment equipment, IEnumerable<Translation> allTranslations, IEnumerable<EquipmentFabricate> allFabricates, IEnumerable<EquipmentModel> allModels)
+        [HttpGet]
+        [Route("get_description_from_order_equipment/{order_id}")]
+        public async Task<ActionResult<string>> GetDescriptionFromOrderEquipment(
+            [FromServices] IDBRepository<EquipmentFabricate> equipmentFabricateRepository,
+            [FromServices] IDBRepository<EquipmentModel> equipmentModelRepository,
+            [FromServices] IDBRepository<Equipment> equipmentRepository,
+            [FromServices] IDBRepository<Translation> translationRepository,
+            int order_id)
+        {
+            var description = string.Empty;
+            var firstOrderEquipment = await _orderEquipmentsRepository.GetSingle(x => x.Order_Id == order_id);
+            if (firstOrderEquipment != null)
+            {
+                var equipmentObj = await equipmentRepository.GetSingle(x => x.Id == firstOrderEquipment.Equipment_Id);
+                if (equipmentObj != null)
+                {
+                    var allFabricates = await equipmentFabricateRepository.GetAll();
+                    var allModels = await equipmentModelRepository.GetAll();
+                    var transltionObjsForDescription = await translationRepository.GetMultiple(x => (x.SectionKey == "equipment" && x.Key == "serialNumber")
+                                                                                                        || (x.SectionKey == "equipment" && x.Key == "hourmeter")
+                                                                                                        || (x.SectionKey == "equipment" && x.Key == "producer")
+                                                                                                        || (x.SectionKey == "products" && x.Key == "model")
+                                                                                                        || (x.SectionKey == "equipment" && x.Key == "pnr"));
+                    description = constructOrderDescriptionFromEquipment(equipmentObj, transltionObjsForDescription, allFabricates, allModels);
+                }
+            }
+
+            return description;
+        }
+
+
+        private string constructOrderDescriptionFromEquipment (Equipment equipment, IEnumerable<Translation> transltionObjsForDescription, IEnumerable<EquipmentFabricate> allFabricates, IEnumerable<EquipmentModel> allModels)
         {
             // construct description
-            var transltionObjsForDescription = allTranslations.Where(x => (x.SectionKey == "equipment" && x.Key == "serialNumber")
-            || (x.SectionKey == "equipment" && x.Key == "hourmeter")
-            || (x.SectionKey == "equipment" && x.Key == "producer")
-            || (x.SectionKey == "products" && x.Key == "model")
-            || (x.SectionKey == "equipment" && x.Key == "pnr"));
             var serialNoTranslation = transltionObjsForDescription.FirstOrDefault(x => (x.SectionKey == "equipment" && x.Key == "serialNumber"))?.No_Value;
             if (string.IsNullOrEmpty(serialNoTranslation)) serialNoTranslation = "Serial Number";
             var hourMeterTranslation = transltionObjsForDescription.FirstOrDefault(x => (x.SectionKey == "equipment" && x.Key == "hourmeter"))?.No_Value;
