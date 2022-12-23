@@ -20,18 +20,21 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<CustomerAddress> _customerAddressRepository;
         private readonly IDBRepository<ProductUnit> _productUnitRepository;
         private readonly IDBRepository<Customer> _customerRepository;
+        private readonly IDBRepository<SystemConfiguration> _systemConfigurationRepository;
         public DuettServices(
             IDBRepository<DuettConfiguration> duettConfiguration,
             IDBRepository<Contact> contactRepository,
             IDBRepository<CustomerAddress> customerAddressRepository,
             IDBRepository<ProductUnit> productUnitRepository,
-            IDBRepository<Customer> customerRepository)
+            IDBRepository<Customer> customerRepository,
+            IDBRepository<SystemConfiguration> systemConfigurationRepository)
         {
             _duettConfiguration = duettConfiguration;
             _contactRepository = contactRepository;
             _customerAddressRepository = customerAddressRepository;
             _productUnitRepository = productUnitRepository;
             _customerRepository = customerRepository;
+            _systemConfigurationRepository = systemConfigurationRepository;
         }
         public async Task<DuettCustomerModel> SyncCustomer(Customer customer)
         {
@@ -151,7 +154,7 @@ namespace Avalia.Urdal.API.Services
 
             List<DuettVoucherLines> duettVouchers = new List<DuettVoucherLines>();
             var productLines = new DuettVoucherLines();
-            productLines.kid = InvoiceHelper.CreateInvoiceKIDNumber(Convert.ToString(invoice.Number), Convert.ToString(customerRef.Custom_Number));
+            productLines.kid = InvoiceHelper.CreateInvoiceKIDNumber(Convert.ToString(invoice.Number), Convert.ToString(customerRef.Custom_Number), await _systemConfigurationRepository.GetSingle(x => x.Id != 0));
             productLines.voucherType = 0; // 0 for now, Need to confirm
             productLines.description = invoice.Comments;
             productLines.amount = (double)invoice.Grand_Total;
