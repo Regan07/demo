@@ -53,7 +53,7 @@ namespace Avalia.Urdal.API.Services
             {
                 domain = domain.TrimEnd('-');
             }
-            if(domain == "https---www-mklima-no-share")//had to do this to fix multikima
+            if(domain == "https---www-mklima-no")//had to do this to fix multikima
             {
                 domain = "mklima-no";
             }
