@@ -63,7 +63,9 @@ namespace Avalia.Urdal.API.Services
 
         public async Task MakeSureShare()
         {
+
             var setting = await getSetting();
+            _logger.LogInfo("MakeSureShare() : share=" + setting.ShareName);
             ShareClient share = new ShareClient(setting.ConnectionString, setting.ShareName);
             share.CreateIfNotExists();
         }
