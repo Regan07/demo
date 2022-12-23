@@ -858,6 +858,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? Equipment_Having_Sensors { get; set; }
         public virtual string EnabledDashboards { get; set; }
         public virtual string ProductViewType { get; set; }
+        public virtual bool? Hide_Add_Hours_From_Overview { get; set; }
+        public virtual bool? Hide_Add_Rates_From_Overview { get; set; }
     }
 
     /// <summary>
@@ -2201,6 +2203,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsUpdated { get; set; }
         public virtual float? SalesPriceIncVat { get; set; }
         public virtual int? UpdatedBy { get; set; }
+        public virtual DateTime? CreatedAt { get; set; }
+
     }
 
     /// <summary>

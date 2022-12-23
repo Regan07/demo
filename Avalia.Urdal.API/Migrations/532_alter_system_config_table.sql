@@ -1,0 +1,4 @@
+﻿Alter table SystemConfiguration
+Add
+	Hide_Add_Hours_From_Overview bit,
+	Hide_Add_Rates_From_Overview bit

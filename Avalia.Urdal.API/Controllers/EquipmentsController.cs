@@ -352,6 +352,14 @@ namespace Avalia.Urdal.API.Controllers
             return result;
         }
 
+        [HttpGet]
+        [Route("get_next_pnr")]
+        public async Task<ActionResult<int>> GetNextPnr()
+        {
+            var nextAvailablePnr = await getNumber();
+            return nextAvailablePnr;
+        }
+
         [HttpPost]
         [Route("paginate_filter")]
         public async Task<ActionResult<PaginationResponse<EquipmentPaginationModel>>> PaginateAndFilter(
@@ -426,7 +434,17 @@ namespace Avalia.Urdal.API.Controllers
             Equipment obj)
         {
             obj.UpdatedBy = _authServices.GetUserId();
-            obj.Pnr = await getNumber();
+
+            if (obj.Pnr != null && obj.Pnr > 0)
+            {
+                var samePnrEquipment = await _dBRepository.GetSingle(x => x.Pnr == obj.Pnr);
+                if (samePnrEquipment != null)
+                {
+                    // don't change this message, web has conditions with message content
+                    throw new Exception("Pnr Exists with another equipment. Please generate new one");
+                }
+            }
+
             var newObj = await _dBRepository.Add(obj);
 
             //sync to sharepoint
@@ -655,12 +673,22 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IModuleFolderServices sharePointFolderServices,
             [FromServices] IDBRepository<User> userRepository,
             [FromServices]IDBRepository<CustomerBuilding> customerBuildingRepository,
-            int id, [FromBody] Dictionary<string, object> parameters)
+            int id, Equipment parameters)
         {
             var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
-                var newObj = await _dBRepository.Update(obj, parameters);
+                if (parameters.Pnr != null && parameters.Pnr > 0)
+                {
+                    var samePnrEquipment = await _dBRepository.GetSingle(x => x.Id != id && x.Pnr == parameters.Pnr);
+                    if (samePnrEquipment != null)
+                    {
+                        // don't change this message, web has conditions with message content
+                        throw new Exception("Pnr Exists with another equipment. Please generate new one");
+                    }
+                }
+
+                var newObj = await _dBRepository.Update(parameters);
                 //check for customer building existense
                 if (newObj.Building_Id != null && newObj.Customer_Id != null)
                 {
