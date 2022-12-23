@@ -46,12 +46,18 @@ namespace Avalia.Urdal.API.Controllers
             _systemUsersRepository = systemUsersRepository;
         }
 
-        [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+        //[Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
         [HttpGet]
         [Route("test")]
-        public async Task<ActionResult<bool>> Test([FromServices] IPowerOfficeServices powerOfficeServices)
+        public async Task<ActionResult<bool>> Test()//[FromServices] ITwentyFourSevenServices twentyFourSevenServices
         {
-            await powerOfficeServices.TestPO();
+            InvoiceHelper.CreateInvoiceKIDNumberForTruckTech("112600", "0972");
+
+            string path = "Kunder/New twenty four seven customer 1/Ordre/10095 - tfs test 1/Fakturaer/100022/faktura_100022-21.12.2022 15.59.56.pdf";
+            string kdfkdsfk = Path.GetFileName(path);
+            string dir = Path.GetDirectoryName(path);
+
+           // var result = await twentyFourSevenServices.GetLastInvoiceNumber();
             int value = 0;
             bool test = CommonHelper.ParseInt("123454545", out value);
             return true;
@@ -371,7 +377,7 @@ namespace Avalia.Urdal.API.Controllers
                     await MakeSureSharePointCreds(_sharePointCredential, user, authResult.AccessToken, authResult.RefreshToken, expiresIn, login.FromPwa);
                 }
                 string roleid = string.Empty;
-                if (user.Role_Id != null)
+                if (user.Role_Id != null && (user.IsAdmin == null || user.IsAdmin == false))
                 {
                     roleid = Convert.ToInt32(user.Role_Id).ToString();
                     if (user.Role_Id == 1)

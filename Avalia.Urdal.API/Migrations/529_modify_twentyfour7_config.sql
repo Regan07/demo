@@ -1,0 +1,4 @@
+﻿Alter table TwentyFourSevenConfiguration
+Add
+	TakeInvoiceNumberFromTwentyFourSeven bit,
+	LastInvoiceDateOnTwentyFourSeven datetime

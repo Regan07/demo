@@ -35,6 +35,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<InvoiceItem> _invoiceItemsRepository;
         private readonly IDBRepository<User> _usersRepository;
         private readonly IDBRepository<ProductUnit> _productUnitsRepository;
+        private readonly IDBRepository<SystemConfiguration> _systemConfigurationRepository;
         private readonly ILoggerManager _logger;
 
         public PowerOfficeServices(
@@ -51,6 +52,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<InvoiceItem> invoiceItemsRepository,
             IDBRepository<User> usersRepository,
             IDBRepository<ProductUnit> productUnitsRepository,
+            IDBRepository<SystemConfiguration> systemConfigurationRepository,
             IConfiguration configuration,
               IErrorTrackerService errorTrackerService,
               ILoggerManager logger
@@ -66,6 +68,7 @@ namespace Avalia.Urdal.API.Services
             _usersRepository = usersRepository;
             _workTypeManipulations = workTypeManipulations;
             _productUnitsRepository = productUnitsRepository;
+            _systemConfigurationRepository = systemConfigurationRepository;
             _logger = logger;
 
 
@@ -986,7 +989,7 @@ namespace Avalia.Urdal.API.Services
             outgoingInvoice.DueDate = invoiceObj.Due_Date;
             outgoingInvoice.DepartmentCode = _powerOfficeConfiguration.DepartmentCode;
             outgoingInvoice.VoucherDate = DateTime.Today;
-            outgoingInvoice.Cid = InvoiceHelper.CreateInvoiceKIDNumber(invoiceObj.Number.ToString(), customerNumber.ToString());
+            outgoingInvoice.Cid = InvoiceHelper.CreateInvoiceKIDNumber(invoiceObj.Number.ToString(), customerNumber.ToString(), await _systemConfigurationRepository.GetSingle(x => x.Id != 0));
             outgoingInvoice.CustomerReference = invoiceObj.Your_Reference ?? String.Empty;
             if (invoiceObj.Our_Reference != null && invoiceObj.Our_Reference != 0)
             {

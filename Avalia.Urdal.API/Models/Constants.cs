@@ -250,5 +250,11 @@ namespace Avalia.Urdal.API.Models
 
         public static string PRODUCT_VIEW_TYPE_SIMPLIFIED = "simplified_form";
         public static string PRODUCT_VIEW_TYPE_ADVANCED = "advanced_form";
+
+        public static string ORDER_INVOICE_FOLDER = "Fakturaer";
+
+        //kid templates
+        public static int KID_TEMPLATE_DEFAULT = 0;
+        public static int KID_TEMPLATE_TRUCKTECH = 1;
     }
 }

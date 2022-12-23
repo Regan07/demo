@@ -44,6 +44,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IMapper _mapper;
         private readonly IConfiguration _configuration;
         private readonly ISyncForIntegrations _syncForIntegrations;
+        private readonly IDocumentManagementServices _documentManagementServices;
         public InvoiceServices(
             IAuthServices authServices,
             IDBRepository<Invoice> invoiceRepository,
@@ -66,7 +67,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Project> projectsRepository,
             IMapper mapper,
             IConfiguration configuration,
-            ISyncForIntegrations syncForIntegrations
+            ISyncForIntegrations syncForIntegrations,
+            IDocumentManagementServices documentManagementServices
            )
         {
             _authServices = authServices;
@@ -91,6 +93,7 @@ namespace Avalia.Urdal.API.Services
             _mapper = mapper;
             _configuration = configuration;
             _syncForIntegrations = syncForIntegrations;
+            _documentManagementServices = documentManagementServices;
         }
 
         public async Task<Invoice> CreateInvoiceFromOrderOverview(int order_id, bool include_hours_and_products, List<int> specificOrderLines)
@@ -958,6 +961,50 @@ namespace Avalia.Urdal.API.Services
                 }
             }
             return filePath;
+        }
+
+        public async Task<SharePointIdAndAzurePath> UploadInvoicePdfToDMS(Invoice invoice, string fileName)
+        {
+            string tempDir = CommonHelper.GetTempFolderPath();
+            string pdfPath = Path.Combine(tempDir, fileName);
+            if (File.Exists(pdfPath) && invoice.Number != null)
+            {
+                var orderObj = await _orderRepository.GetById(invoice.Order_Id);
+                if (orderObj != null)
+                {
+                    string parentId = orderObj.SharePoint_Id;
+                    if(string.IsNullOrEmpty(parentId))
+                    {
+                        parentId = orderObj.AzureSharePath;
+                    }
+                    if(!string.IsNullOrEmpty(parentId))
+                    {
+                        string invoiceFolderPath = await _documentManagementServices.FindOrCreateFolder(orderObj.SharePoint_Id, orderObj.AzureSharePath, Constants.ORDER_INVOICE_FOLDER);
+                        if(invoiceFolderPath != null)
+                        {
+                            string respectiveInvoicePath = await _documentManagementServices.FindOrCreateFolder(invoiceFolderPath, invoiceFolderPath, invoice.Number.Value.ToString());
+                            if(!string.IsNullOrEmpty(respectiveInvoicePath))
+                            {
+                                string newPdfPath = Path.Combine(tempDir, $"{Path.GetFileNameWithoutExtension(pdfPath)}-{DateTime.Now.ToString("dd.MM.yyyy HH.mm.ss")}.pdf");
+
+                                if(File.Exists(newPdfPath))
+                                {
+                                    File.Delete(newPdfPath);
+                                }
+
+                                File.Copy(pdfPath, newPdfPath, true);
+
+                                if(File.Exists(newPdfPath))
+                                {
+                                    var result = await _documentManagementServices.UploadFile(respectiveInvoicePath, newPdfPath, null);
+                                    return result;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            return null;
         }
 
     }

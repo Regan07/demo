@@ -209,30 +209,30 @@ namespace Avalia.Urdal.API.Controllers
             obj = await _syncForIntegrations.On_ProductCreate(obj);
             var newObj = await _dBRepository.Add(obj);
 
-            //check if it is simplified view and update unitmatrix and productsupplier
-            var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
-            if(systemConfig != null && systemConfig.ProductViewType != null && systemConfig.ProductViewType == Constants.PRODUCT_VIEW_TYPE_SIMPLIFIED)
-            {
-                //add unit matrix
-                UnitMatrix unitMatrix = new UnitMatrix();
-                unitMatrix.ProductId = newObj.Id;
-                unitMatrix.UnitId = newObj.UnitId;
-                unitMatrix.IsSaleUnit = true;
-                unitMatrix.IsSupplier = true;
-                unitMatrix.Qty = 1;
-                unitMatrix.OrderQty = 1;
-                unitMatrix.MinQty = 1;
-                unitMatrix = await _unitMatrixRepository.Add(unitMatrix);
+            ////check if it is simplified view and update unitmatrix and productsupplier
+            //var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
+            //if(systemConfig != null && systemConfig.ProductViewType != null && systemConfig.ProductViewType == Constants.PRODUCT_VIEW_TYPE_SIMPLIFIED)
+            //{
+            //    //add unit matrix
+            //    UnitMatrix unitMatrix = new UnitMatrix();
+            //    unitMatrix.ProductId = newObj.Id;
+            //    unitMatrix.UnitId = newObj.UnitId;
+            //    unitMatrix.IsSaleUnit = true;
+            //    unitMatrix.IsSupplier = true;
+            //    unitMatrix.Qty = 1;
+            //    unitMatrix.OrderQty = 1;
+            //    unitMatrix.MinQty = 1;
+            //    unitMatrix = await _unitMatrixRepository.Add(unitMatrix);
 
-                await addProductSupplier(newObj, unitMatrix.Id);
-            }
+            //    await addProductSupplier(newObj, unitMatrix.Id);
+            //}
             return newObj;
         }
 
         [HttpPut("{id}")]
         public async Task<ActionResult<Product>> Put([FromServices] IProductServices productServices,
             [FromServices] IAuthServices authServices,
-            [FromServices] IDBRepository<SystemConfiguration> _systemConfigurationRepository,
+           // [FromServices] IDBRepository<SystemConfiguration> _systemConfigurationRepository,
             int id, [FromBody] Dictionary<string, object> parameters)
         {
             var obj = await _dBRepository.GetById(id);
@@ -244,64 +244,64 @@ namespace Avalia.Urdal.API.Controllers
                 obj.UpdatedBy = authServices.GetUserId();
                 var newObj = await _dBRepository.Update(obj, parameters);
                 // updating price history
-                await productServices.HandlePriceHistoryUpdateOnProductOrSupplierUpdate(oldObj, newObj);
+                await productServices.HandlePriceHistoryUpdateOnProductOrSupplierUpdate(oldObj, newObj, null);
                 //sync for integrations
                 newObj = await _syncForIntegrations.On_ProductUpdate(newObj);
 
-                var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
-                if (systemConfig != null && systemConfig.ProductViewType != null && systemConfig.ProductViewType == Constants.PRODUCT_VIEW_TYPE_SIMPLIFIED)
-                {
-                    int unitMatrixId = 0;
-                    if(oldObj.UnitId != newObj.UnitId)
-                    {
-                        var unitMatrixObj = await _unitMatrixRepository.GetSingle(x => x.ProductId != null && x.ProductId == newObj.Id && x.UnitId != null && x.UnitId == oldObj.UnitId);
-                        if(unitMatrixObj != null)
-                        {
-                            unitMatrixObj.UnitId = newObj.UnitId;
-                            await _unitMatrixRepository.Update(unitMatrixObj);
-                            unitMatrixId = unitMatrixObj.Id;
-                        }
-                        else
-                        {
-                            unitMatrixObj = await _unitMatrixRepository.GetSingle(x => x.ProductId != null && x.ProductId == newObj.Id && x.UnitId != null && x.UnitId == newObj.UnitId);
-                            if(unitMatrixObj != null)
-                            {
-                                unitMatrixId = unitMatrixObj.Id;
-                            }
-                            else
-                            {
-                                UnitMatrix unitMatrix = new UnitMatrix();
-                                unitMatrix.ProductId = newObj.Id;
-                                unitMatrix.UnitId = newObj.UnitId;
-                                unitMatrix.IsSaleUnit = true;
-                                unitMatrix.IsSupplier = true;
-                                unitMatrix.Qty = 1;
-                                unitMatrix.OrderQty = 1;
-                                unitMatrix.MinQty = 1;
-                                unitMatrix = await _unitMatrixRepository.Add(unitMatrix);
-                                unitMatrixId = unitMatrix.Id;
-                            }
-                        }
-                    }
+                //var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
+                //if (systemConfig != null && systemConfig.ProductViewType != null && systemConfig.ProductViewType == Constants.PRODUCT_VIEW_TYPE_SIMPLIFIED)
+                //{
+                //    int unitMatrixId = 0;
+                //    if(oldObj.UnitId != newObj.UnitId)
+                //    {
+                //        var unitMatrixObj = await _unitMatrixRepository.GetSingle(x => x.ProductId != null && x.ProductId == newObj.Id && x.UnitId != null && x.UnitId == oldObj.UnitId);
+                //        if(unitMatrixObj != null)
+                //        {
+                //            unitMatrixObj.UnitId = newObj.UnitId;
+                //            await _unitMatrixRepository.Update(unitMatrixObj);
+                //            unitMatrixId = unitMatrixObj.Id;
+                //        }
+                //        else
+                //        {
+                //            unitMatrixObj = await _unitMatrixRepository.GetSingle(x => x.ProductId != null && x.ProductId == newObj.Id && x.UnitId != null && x.UnitId == newObj.UnitId);
+                //            if(unitMatrixObj != null)
+                //            {
+                //                unitMatrixId = unitMatrixObj.Id;
+                //            }
+                //            else
+                //            {
+                //                UnitMatrix unitMatrix = new UnitMatrix();
+                //                unitMatrix.ProductId = newObj.Id;
+                //                unitMatrix.UnitId = newObj.UnitId;
+                //                unitMatrix.IsSaleUnit = true;
+                //                unitMatrix.IsSupplier = true;
+                //                unitMatrix.Qty = 1;
+                //                unitMatrix.OrderQty = 1;
+                //                unitMatrix.MinQty = 1;
+                //                unitMatrix = await _unitMatrixRepository.Add(unitMatrix);
+                //                unitMatrixId = unitMatrix.Id;
+                //            }
+                //        }
+                //    }
 
-                    if(newObj.Supplier_Id != null && oldObj.Supplier_Id != newObj.Supplier_Id)
-                    {
-                        var productSupplier = await _productSupplierRepository.GetSingle(x => x.ProductId != null && x.ProductId == newObj.Id && x.SupplierId == oldObj.Supplier_Id);
-                        if(productSupplier != null)
-                        {
-                            productSupplier.SupplierId = (int)newObj.Supplier_Id;
-                            await _productSupplierRepository.Update(productSupplier);
-                        }
-                        else
-                        {
-                            productSupplier = await _productSupplierRepository.GetSingle(x => x.ProductId != null && x.ProductId == newObj.Id && x.SupplierId == newObj.Supplier_Id);
-                            if(productSupplier == null)
-                            {
-                                await addProductSupplier(newObj, unitMatrixId);
-                            }
-                        }
-                    }
-                }
+                //    if(newObj.Supplier_Id != null && oldObj.Supplier_Id != newObj.Supplier_Id)
+                //    {
+                //        var productSupplier = await _productSupplierRepository.GetSingle(x => x.ProductId != null && x.ProductId == newObj.Id && x.SupplierId == oldObj.Supplier_Id);
+                //        if(productSupplier != null)
+                //        {
+                //            productSupplier.SupplierId = (int)newObj.Supplier_Id;
+                //            await _productSupplierRepository.Update(productSupplier);
+                //        }
+                //        else
+                //        {
+                //            productSupplier = await _productSupplierRepository.GetSingle(x => x.ProductId != null && x.ProductId == newObj.Id && x.SupplierId == newObj.Supplier_Id);
+                //            if(productSupplier == null)
+                //            {
+                //                await addProductSupplier(newObj, unitMatrixId);
+                //            }
+                //        }
+                //    }
+                //}
 
                 return newObj;
             }
@@ -350,6 +350,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         [Route("mass_adjust_prices")]
         public async Task<ActionResult<bool>> MassAdjustPrices(
+            [FromServices] IAuthServices authServices,
             [FromServices] IDBRepository<ProductSupplier> productSuppliersRepository,
             [FromServices] IDBRepository<Currency> currencyRepository,
             [FromServices] IDBRepository<GrossMargin> _grossMarginRepository,
@@ -449,9 +450,11 @@ namespace Avalia.Urdal.API.Controllers
                             productPriceHistory.CostPrice = product.CostPrice;
                             productPriceHistory.GrosMargin = product.GrosMargin;
                             productPriceHistory.SalePrice = product.SalesPrice;
+                            productPriceHistory.UpdatedBy = authServices.GetUserId();
                         }
                         //add product price history
                         productPriceHistory.IsUpdated = canDoTheUpdateNow;
+                        productPriceHistory.CreatedAt = DateTime.Now;
                         await productsPriceHistoryRepository.Add(productPriceHistory);
                     }
                 }

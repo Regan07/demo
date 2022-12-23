@@ -32,10 +32,10 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task SyncCustomerFromTripletex(TripletexCustomer tripletexObj);
         Task SyncProductFromTripletex(TripletexSupplierProduct tripletexObj, List<Customer> allCustomers);
         Task<bool> SyncContactByCustomer(TripletexContact tripletexContact);
-        Task SyncAllCustomersFromTripletex();
-        Task SyncAllSuppliersFromTripletex();
+        Task SyncAllCustomersFromTripletex(bool sync_only_new);
+        Task SyncAllSuppliersFromTripletex(bool sync_only_new);
         Task SyncAllOrdersFromTripletex();
-        Task SyncAllProductsFromTripletex();
+        Task SyncAllProductsFromTripletex(bool sync_only_new);
         Task BulkSyncProductsToTripletex();
         Task SyncAllUnitFromTripletex();
         Task<bool> SyncAllProjectsFromTripletex();

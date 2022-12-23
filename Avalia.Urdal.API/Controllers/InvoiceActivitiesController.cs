@@ -135,7 +135,9 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("add_download_log/{invoice_id}")]
-        public async Task<ActionResult<bool>> AddDownloadLog(int invoice_id)
+        public async Task<ActionResult<bool>> AddDownloadLog(
+            [FromServices] IInvoiceServices invoiceServices,
+            int invoice_id, string pdf_file_name)
         {
             var invoiceObj = await _invoicesRepository.GetById(invoice_id);
             if(invoiceObj != null)
@@ -148,7 +150,23 @@ namespace Avalia.Urdal.API.Controllers
                 invoiceActivity.UserId = _authServices.GetUserId();
                 invoiceActivity.Recepient = "Lastet ned";
 
-            await _invoiceActivitiesRepository.Add(invoiceActivity);
+                //upload the invoice pdf to sharepoint 
+                var docUploadResult = await invoiceServices.UploadInvoicePdfToDMS(invoiceObj, pdf_file_name);
+                if (docUploadResult != null)
+                {
+                    if (!string.IsNullOrEmpty(docUploadResult.SharePointId))
+                    {
+                        invoiceActivity.SharePointId = docUploadResult.SharePointId;
+                    }
+                    else if (!string.IsNullOrEmpty(docUploadResult.AzurePath))
+                    {
+                        invoiceActivity.AzurePath = docUploadResult.AzurePath;
+                    }
+                }
+
+                await _invoiceActivitiesRepository.Add(invoiceActivity);
+
+               
             }
             return true;
         }

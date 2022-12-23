@@ -27,6 +27,10 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string CreatedByName { get; set; }
         public string CreatedByInitial { get; set; }
 
+        public string EquipmentNumber { get; set; }
+        public int? EquipmentPnr { get; set; }
+
+
         public string CompletedByName { get; set; }
         public string CompletedByInitial { get; set; }
 

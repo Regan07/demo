@@ -186,13 +186,13 @@ namespace Avalia.Urdal.API.Services
                                             var getOnStock = getListOfQty.Sum(x => x.ReceivedQty + x.AdjustedQty);
                                             // var getListOnCustomerOrder = getAllOrderMaterials.Where(x => !x.IsApproved && x.ProductId == entry.ProductId && x.WarehouseId == entry.WarehouseId && x.LocationId == entry.LocationId && x.BatchNumber == batch.Key);
 
-                                            var getListOnCustomerOrder = getAllOrderMaterials.Where(x => x.Product_Id == item.ProductId && x.WarehouseId == entry.WarehouseId && x.LocationId == entry.LocationId);
-                                            var onCustomerQty = getListOnCustomerOrder.Sum(x => x.Qty ?? 0);
+                                            var getListOnCustomerOrderPerBatch = getAllOrderMaterials.Where(x => x.Product_Id == item.ProductId && x.WarehouseId == entry.WarehouseId && x.LocationId == entry.LocationId);
+                                            var onCustomerQtyPerBatch = getListOnCustomerOrderPerBatch.Sum(x => x.Qty ?? 0);
 
                                             //if (getOnStock > 0)
                                             //{
                                             float OnCustomerOrderVal = 0;
-                                            OnCustomerOrderVal = (float)onCustomerQty;
+                                            OnCustomerOrderVal = (float)onCustomerQtyPerBatch;
                                             receivedOrderWrappers.Add(new ReceivedOrderWrapper { BatchNumber = batch.Key, OnStock = getOnStock, OnCustomerOrder = OnCustomerOrderVal });
                                             stockPerLocation.ReceivedOrderWithBatches = receivedOrderWrappers;
                                             // }
@@ -202,7 +202,9 @@ namespace Avalia.Urdal.API.Services
                                     // if (getOnStockOnLocation > 0)
                                     //  {
                                     stockPerLocation.OnStock = getOnStockOnLocation;
-                                    stockPerLocation.OnCustomerOrder = 0;
+                                    var getListOnCustomerOrder = getAllOrderMaterials.Where(x => x.Product_Id == item.ProductId && x.WarehouseId == entry.WarehouseId && x.LocationId == entry.LocationId);
+                                    var onCustomerQty = getListOnCustomerOrder.Sum(x => x.Qty ?? 0);
+                                    stockPerLocation.OnCustomerOrder = (float)onCustomerQty;
                                     stockPerLocation.Available = getOnStockOnLocation;
                                     product.StocksPerLocation.Add(stockPerLocation);
                                     //  }

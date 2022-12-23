@@ -131,7 +131,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 customerAccNumber = customerObj.Custom_Number.ToString();
             }
-            return InvoiceHelper.CreateInvoiceKIDNumber(invoice_number, customerAccNumber);
+            return InvoiceHelper.CreateInvoiceKIDNumber(invoice_number, customerAccNumber, await _systemConfigurationRepository.GetSingle(x => x.Id != 0));
         }
 
         [HttpPost]
@@ -415,6 +415,7 @@ namespace Avalia.Urdal.API.Controllers
                 obj.Invoice_Date = invoice.Invoice_Date;
                 obj.Due_Date = invoice.Due_Date;
                 obj.Completed_Date = invoice.Completed_Date;
+                obj.Payment_Term = invoice.Payment_Term;
                 await _dBRepository.Update(obj);
             }
             else
@@ -576,14 +577,16 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     result.Status = 500;
                 }
+                //update ehf count in invoice
+                var invoiceObj = await _dBRepository.GetById(invoiceParams.Id);
+
                 //add share activity
                 if (recordsCount.InvoiceEHF != null)
                 {
                     string subject = $"FakturaNr.:{recordsCount.InvoiceEHF.Number}";
-                    await addInvoiceSendActivity(invoiceParams.Id, Constants.INVOICE_COMPLETION_TYPE_SAVE_AND_EHF, subject, null);
+                    await addInvoiceSendActivity(invoiceObj, Constants.INVOICE_COMPLETION_TYPE_SAVE_AND_EHF, subject, null, Path.GetFileName(pdfPath));
                 }
-                //update ehf count in invoice
-                var invoiceObj = await _dBRepository.GetById(invoiceParams.Id);
+                
                 if (invoiceObj != null)
                 {
                     if (invoiceObj.EHFSentCount == null)
@@ -669,7 +672,8 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     actionType = Constants.INVOICE_COMPLETION_TYPE_REMINDER_SENT;
                 }
-                await addInvoiceSendActivity(invoice_id, actionType, share.Subject, share.To);
+                var invoiceObj = await _dBRepository.GetById(invoice_id);
+                await addInvoiceSendActivity(invoiceObj, actionType, share.Subject, share.To, Path.GetFileName(filePath));
 
                 actionResult.Status = 200;
             }
@@ -1038,7 +1042,7 @@ namespace Avalia.Urdal.API.Controllers
                 customerAccNumber = customerObj.Custom_Number.ToString();
             }
 
-            string kidNumber = InvoiceHelper.CreateInvoiceKIDNumber(invoiceNumber, customerAccNumber);
+            string kidNumber = InvoiceHelper.CreateInvoiceKIDNumber(invoiceNumber, customerAccNumber, systemConfig);
 
             var footerTemplateFile = _hostingEnvironment.WebRootPath + "/InvoicePDFTemplates/PdfFooterTemplate.txt";
             var footerText = string.Empty;
@@ -1105,19 +1109,14 @@ namespace Avalia.Urdal.API.Controllers
         private async Task<int> GetInvoiceOrCreditNoteNumber()
         {
             int numStarts = 0;
-            //if (_configuration["AppMode"] == "1")
-            //{
 
-            //    try
-            //    {
-            //        numStarts = Convert.ToInt32(_configuration["PO_InvoiceOrCreditNote_StartNumber"]); // 30000;
-            //    }
-            //    catch
-            //    {
+            int lastNumberFromERP = await _syncForIntegrations.GetLastInvoiceNumberFromERP();
+            if(lastNumberFromERP > 0)
+            {
+                lastNumberFromERP = lastNumberFromERP + 1;
+                return lastNumberFromERP;
+            }
 
-            //        numStarts = 0;
-            //    }
-            //}
             try
             {
                 numStarts = Convert.ToInt32(_configuration["PO_InvoiceOrCreditNote_StartNumber"]); // 30000;
@@ -1148,15 +1147,6 @@ namespace Avalia.Urdal.API.Controllers
             {
                 numStarts_fromDB = numStarts;
             }
-            //if (_configuration["AppMode"] == "1")
-            //{
-            //     if ( numStarts_fromDB< numStarts)
-            //    {
-            //        numStarts_fromDB = numStarts;
-            //    }
-            //     numStarts_fromDB = numStarts_fromDB + 1;
-            //}
-
 
             numStarts_fromDB = numStarts_fromDB + 1;// always set the last number so it will take the next number if you want 1001, then set 1000 in the DB settings table
             return numStarts_fromDB;
@@ -1233,17 +1223,31 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
-        private async Task addInvoiceSendActivity(int invoiceId, int type, string subject, List<string> recipients)
+        private async Task addInvoiceSendActivity(Invoice invoiceObj, int type, string subject, List<string> recipients, string pdfName)
         {
             InvoiceActivity invoiceActivity = new InvoiceActivity();
             invoiceActivity.Date_On = DateTime.Now;
-            invoiceActivity.Invoice_Id = invoiceId;
+            invoiceActivity.Invoice_Id = invoiceObj.Id;
             invoiceActivity.Subject = subject;
             invoiceActivity.Type = type;
             invoiceActivity.UserId = _authServices.GetUserId();
             if (recipients != null)
             {
                 invoiceActivity.Recepient = JsonConvert.SerializeObject(recipients);
+            }
+
+            //upload the invoice pdf to sharepoint 
+            var docUploadResult = await _invoiceServices.UploadInvoicePdfToDMS(invoiceObj, pdfName);
+            if (docUploadResult != null)
+            {
+                if (!string.IsNullOrEmpty(docUploadResult.SharePointId))
+                {
+                    invoiceActivity.SharePointId = docUploadResult.SharePointId;
+                }
+                else if (!string.IsNullOrEmpty(docUploadResult.AzurePath))
+                {
+                    invoiceActivity.AzurePath = docUploadResult.AzurePath;
+                }
             }
 
             await _invoiceActivitiesRepository.Add(invoiceActivity);
