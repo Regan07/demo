@@ -78,20 +78,32 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
-        public async Task<ActionResult<Currency>> Post(Currency obj)
+        public async Task<ActionResult<Currency>> Post(Currency obj, bool update_all_prices = false)
         {
             obj.CreatedAt = DateTime.Now;
             var newObj = await _commonManipulations.Add(obj);
+
+            if (update_all_prices)
+            {
+
+            }
+
             return newObj;
         }
 
         [HttpPut("{id}")]
-        public async Task<ActionResult<Currency>> Put(int id, [FromBody] Dictionary<string, object> parameters)
+        public async Task<ActionResult<Currency>> Put(int id, [FromBody] Dictionary<string, object> parameters, bool update_all_prices = false)
         {
             var obj = await _commonManipulations.GetById(id);
             if (obj != null)
             {
                 var newObj = await _commonManipulations.Update(obj, parameters);
+
+                if(update_all_prices)
+                {
+
+                }
+
                 return newObj;
             }
             else
