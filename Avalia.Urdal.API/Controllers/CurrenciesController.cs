@@ -11,6 +11,7 @@ using ProcessDrive.Libs.PDOData;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using ProcessDrive.Libs.PDOData.Models;
 using System.Threading.Tasks;
+using Avalia.Urdal.API.Services.Interfaces;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -23,13 +24,16 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<ProductSupplier> _productSupplierManipulations;
         private readonly IDBRepository<CurrencyList> _currencyListManipulations;
         private readonly IDBRepository<Currency> _commonManipulations;
+        private readonly IProductServices _productServices;
         public CurrenciesController(IDBRepository<Currency> commonManipulations,
             IDBRepository<CurrencyList> currencyListManipulations,
-            IDBRepository<ProductSupplier> productSupplierManipulations)
+            IDBRepository<ProductSupplier> productSupplierManipulations,
+            IProductServices productServices)
         {
             _commonManipulations = commonManipulations;
             _currencyListManipulations = currencyListManipulations;
             _productSupplierManipulations = productSupplierManipulations;
+            _productServices = productServices;
         }
 
         [HttpGet]
@@ -85,7 +89,7 @@ namespace Avalia.Urdal.API.Controllers
 
             if (update_all_prices)
             {
-
+                await _productServices.UpdateAllProductsOnCurrencyUpdate(newObj);
             }
 
             return newObj;
@@ -101,7 +105,7 @@ namespace Avalia.Urdal.API.Controllers
 
                 if(update_all_prices)
                 {
-
+                    await _productServices.UpdateAllProductsOnCurrencyUpdate(newObj);
                 }
 
                 return newObj;

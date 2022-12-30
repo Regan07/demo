@@ -2011,6 +2011,50 @@ namespace Avalia.Urdal.API.Services
         }
 
 
+        public async Task UpdateAllProductsOnCurrencyUpdate(Currency currency)
+        {
+            if(currency.ExchangeRate != 0)
+            {
+                var allProductSuppliers = await _productSupplierRepository.GetMultiple(x => x.CurrencyId != null && x.CurrencyId == currency.CurrencyId);
+                var allProducts = await _productRepository.GetAll();
+
+                foreach (var item in allProductSuppliers)
+                {
+                    if (item.RealCost != null)
+                    {
+                        item.RealCostNOK = (float)item.RealCost * currency.ExchangeRate;
+                        await _productSupplierRepository.Update(item);
+
+                        if(item.IsMain)
+                        {
+                            var product = allProducts.FirstOrDefault(x => x.Id == item.ProductId);
+                            if(product != null)
+                            {
+                                product.CostPrice = item.RealCostNOK;
+                                float salesPrice;
+                                // calculate the sales_price based on updated gross margin
+                                if (product.GrosMargin > 0)
+                                {
+                                    salesPrice = ((product.CostPrice * (100 + product.GrosMargin)) / 100) ?? 0;
+                                }
+                                else
+                                {
+                                    salesPrice = product.CostPrice ?? 0;
+                                }
+                                product.SalesPrice = salesPrice;
+                                // calculate the sales_price_including_vat based on updated gross margin
+                                var vatValue = product.VATId;
+                                float salesPriceIncVat = (product.SalesPrice * (vatValue + 100) / 100) ?? 0;
+                                product.SalesPriceIncVat = salesPriceIncVat;
+                                await _productRepository.Update(product);
+                            }
+                        }
+                    }
+                }
+            }
+            
+        }
+
         private List<ProductSupplierImport> ExtractDataFromXlsxForProductSupplier(string filePath)
         {
             List<ProductSupplierImport> suppliers = new List<ProductSupplierImport>();
