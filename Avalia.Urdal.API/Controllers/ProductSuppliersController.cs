@@ -215,7 +215,7 @@ namespace Avalia.Urdal.API.Controllers
                     }
                     else
                     {
-                        getProduct.GrosMargin = null;
+                        getProduct.GrosMargin = getProduct.GrosMargin ?? null;
                     }
                     getProduct.CostPrice = obj.RealCostNOK;
                     var salesPrice = obj.RealCostNOK;
