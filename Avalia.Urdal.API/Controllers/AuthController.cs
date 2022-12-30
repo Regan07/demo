@@ -51,6 +51,8 @@ namespace Avalia.Urdal.API.Controllers
         [Route("test")]
         public async Task<ActionResult<bool>> Test()//[FromServices] ITwentyFourSevenServices twentyFourSevenServices
         {
+            InvoiceHelper.CreateInvoiceKIDNumberForTruckTech("112600", "0972");
+
             string path = "Kunder/New twenty four seven customer 1/Ordre/10095 - tfs test 1/Fakturaer/100022/faktura_100022-21.12.2022 15.59.56.pdf";
             string kdfkdsfk = Path.GetFileName(path);
             string dir = Path.GetDirectoryName(path);
