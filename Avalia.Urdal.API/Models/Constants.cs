@@ -126,6 +126,11 @@ namespace Avalia.Urdal.API.Models
         public static int CUSTOMER_TYPE_PRIVATE = 1;
         public static int CUSTOMER_TYPE_BUSINESS = 2;
 
+        // customer sale type
+        public static string CUSTOMER_CREDIT_SALE_TYPE = "credit_sale";
+        public static string CUSTOMER_CASH_SALE_TYPE = "cash_sale";
+        public static string CUSTOMER_NORMAL_SALE_TYPE = "normal_sale";
+
         // customer address type
         public static int CUSTOMER_POSTAL_ADDRESS = 1;
         public static int CUSTOMER_VISITING_ADDRESS = 2;
