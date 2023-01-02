@@ -995,6 +995,12 @@ namespace Avalia.Urdal.API.Controllers
 
         private string GeneratePdfReport(Invoice invoiceObj, string content, string fileName, CommonSetting generalSetting, SystemConfiguration systemConfig)
         {
+            int Invoice_Pdf_Template_File_Id = 0;
+
+            if (systemConfig != null && systemConfig.Invoice_Pdf_Template_File_Id != null)
+            {
+                Invoice_Pdf_Template_File_Id = systemConfig.Invoice_Pdf_Template_File_Id ?? 0;
+            }
             string tempDir = CommonHelper.GetTempFolderPath();
             string reportFileName = "Rapport_Faktura_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm") + ".pdf";
             if (!string.IsNullOrEmpty(fileName))
@@ -1010,8 +1016,12 @@ namespace Avalia.Urdal.API.Controllers
 
             string htmlContent = CommonHelper.Base64Decode(content);
             PdfConvert pdfConvert = new PdfConvert();
-
-            var headerTemplateFile = _hostingEnvironment.WebRootPath + "/InvoicePDFTemplates/PdfHeaderTemplate.txt";
+            string invoiceTemplateHeaderFileName = "PdfHeaderTemplate.txt";
+            if (invoiceObj.Type == Constants.INVOICE_TYPE_INVOICE && Invoice_Pdf_Template_File_Id == 3) //3-trucktech template
+            {
+                invoiceTemplateHeaderFileName = "PdfHeaderTemplate_TruckTech.txt";
+            }
+            var headerTemplateFile = _hostingEnvironment.WebRootPath + "/InvoicePDFTemplates/"+ invoiceTemplateHeaderFileName;
             var headerText = string.Empty;
             //Read License template file 
             using (var sr = new StreamReader(headerTemplateFile, Encoding.UTF8))
@@ -1043,8 +1053,12 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             string kidNumber = InvoiceHelper.CreateInvoiceKIDNumber(invoiceNumber, customerAccNumber, systemConfig);
-
-            var footerTemplateFile = _hostingEnvironment.WebRootPath + "/InvoicePDFTemplates/PdfFooterTemplate.txt";
+            string invoiceTemplateFooterFileName = "PdfFooterTemplate.txt";
+            if (invoiceObj.Type == Constants.INVOICE_TYPE_INVOICE && Invoice_Pdf_Template_File_Id == 3) //3-trucktech template
+            {
+                invoiceTemplateFooterFileName = "PdfFooterTemplate_TruckTech.txt";
+            }
+            var footerTemplateFile = _hostingEnvironment.WebRootPath + "/InvoicePDFTemplates/" + invoiceTemplateFooterFileName;
             var footerText = string.Empty;
             //Read License template file 
             using (var sr = new StreamReader(footerTemplateFile, Encoding.UTF8))
@@ -1070,8 +1084,16 @@ namespace Avalia.Urdal.API.Controllers
             footerText = footerText.Replace("{{kidNumber}}", kidNumber);
             footerText = footerText.Replace("{{organization_number}}", generalSetting.OrganizationNumber);
 
+            if (Invoice_Pdf_Template_File_Id == 3) //3-trucktech template
+            {
+                footerText = footerText.Replace("{{company_name}}", generalSetting.PartyName);
+                footerText = footerText.Replace("{{website}}", generalSetting.WebSite_Url);
+                footerText = footerText.Replace("{{IBAN}}", generalSetting.Financial_Payment_Identifier_International);
+                footerText = footerText.Replace("{{SWIFT}}", generalSetting.Swift);
+            }
+
             // Hide the footer above section for urdal invoice template 
-            if (systemConfig != null && systemConfig.Invoice_Pdf_Template_File_Id != null && systemConfig.Invoice_Pdf_Template_File_Id == 2)//2-urdal template
+            if (Invoice_Pdf_Template_File_Id == 2)//2-urdal template
             {
                 footerText = footerText.Replace("{{hide-element}}", "hide-element");
             } 
