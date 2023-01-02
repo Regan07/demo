@@ -38,6 +38,8 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Product> _productsRepository;
         private readonly IDBRepository<WarehouseOrder> _warehouseOrderRepository;
         private readonly IAdminDBRepository<Tenant> _tenantsRepository;
+        private readonly IDBRepository<DAL.Models.Translation> _translationRepo;
+
 
         private int userId = 0;
 
@@ -64,6 +66,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Event> eventsRepo,
             IDBRepository<Product> productsRepository,
             IDBRepository<WarehouseOrder> warehouseOrderRepository,
+            IDBRepository<DAL.Models.Translation> translationRepo,
             IAdminDBRepository<Tenant> tenantsRepository
             )
         {
@@ -92,7 +95,7 @@ namespace Avalia.Urdal.API.Services
             _productsRepository = productsRepository;
             _warehouseOrderRepository = warehouseOrderRepository;
             _tenantsRepository = tenantsRepository;
-
+            _translationRepo = translationRepo;
             userId = _authServices.GetUserId();
         }
 
@@ -548,42 +551,24 @@ namespace Avalia.Urdal.API.Services
 
         private async Task<string> getOrderStatusTextById(int status)
         {
-            var result = "";
-            if (status > 7)
+            var statusText = "";
+            if (status > 0)
             {
                 var statusObj = await _orderStatusListRepository.GetSingle(x => x.Status == status);
                 if (statusObj != null)
                 {
-                    result = statusObj.Name;
-                }
-            } else
-            {
-                switch (status)
-                {
-                    case 1:
-                        result = "Venter på tildeling"; // toBeAssigned
-                        break;
-                    case 2:
-                        result = "I gang"; // onGoing
-                        break;
-                    case 3:
-                        result = "Ferdig"; // completed
-                        break;
-                    case 4:
-                        result = "Kontrollert"; // controlled
-                        break;
-                    case 5:
-                        result = "Fakturert"; // invoiced
-                        break;
-                    case 6:
-                        result = "Maskinen er på service"; // onService
-                        break;
-                    case 7:
-                        result = "Pause"; // paused
-                        break;
+                    statusText = statusObj.Name;
+                    if (statusObj.Status < 8)
+                    {
+                        var translationObj = await _translationRepo.GetSingle(x => x.SectionKey == "orderStatus" && x.Key == statusObj.Name);
+                        if (translationObj != null)
+                        {
+                            statusText = translationObj.No_Value;
+                        }
+                    }
                 }
             }
-            return result;
+            return statusText;
         }
 
         private async Task<int> getDMSType()

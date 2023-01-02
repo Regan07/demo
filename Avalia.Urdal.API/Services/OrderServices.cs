@@ -1053,7 +1053,7 @@ namespace Avalia.Urdal.API.Services
                 var cells = workSheet.Cells;
                 bool read = true;
                 var allOrderStatuses = await _orderStatusRepo.GetAll();
-                var statusTranslations = await _translationRepo.GetMultiple(x => x.SectionKey == "common" && Constants.DEFAULT_STATUS_TRANSLATION_KEYS.Contains(x.Key));
+                var statusTranslations = await _translationRepo.GetMultiple(x => x.SectionKey == "orderStatus" && Constants.DEFAULT_STATUS_TRANSLATION_KEYS.Contains(x.Key));
 
                 int row = 1;//start from the 2nd row
                 while (read)
@@ -1122,17 +1122,6 @@ namespace Avalia.Urdal.API.Services
                             var value = cells[$"H{row}"].Text;
                             order.EndDate = CommonHelper.ParseStringToDate(value);
                         }
-
-                        /*{
-                            //Status
-                            var value = cells[$"I{row}"].Text;
-                            int parsedValue = 0;
-                            if (int.TryParse(value, out parsedValue))
-                            {
-                                order.Status = parsedValue;
-                            }
-
-                        }*/
 
                         //Status
                         {
