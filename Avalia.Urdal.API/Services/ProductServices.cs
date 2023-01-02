@@ -2047,6 +2047,28 @@ namespace Avalia.Urdal.API.Services
                                 float salesPriceIncVat = (product.SalesPrice * (vatValue + 100) / 100) ?? 0;
                                 product.SalesPriceIncVat = salesPriceIncVat;
                                 await _productRepository.Update(product);
+
+                                //add the price history
+                                ProductPriceHistory productPriceHistory = new ProductPriceHistory();
+                                productPriceHistory.ProductId = product.Id;
+                                productPriceHistory.PriceValidFrom = product.PriceValidFrom != null ? product.PriceValidFrom.Value.Date : DateTime.Now.Date;
+                                productPriceHistory.WayOfUpdate = Constants.PRODUCT_PRICE_IMPORT_BY_DIRECT_UPDATE;
+                                productPriceHistory.CostPrice = product.CostPrice;
+                                productPriceHistory.GrosMargin = product.GrosMargin;
+                                productPriceHistory.SalePrice = product.SalesPrice;
+                                productPriceHistory.SalesPriceIncVat = product.SalesPriceIncVat;
+
+                                productPriceHistory.SupplierId = item.SupplierId;
+                                productPriceHistory.SupplierPrice = item.SupplierPrice;
+                                productPriceHistory.Discounted = item.Discounted;
+                                productPriceHistory.RealCost = item.RealCost;
+                                productPriceHistory.RealCostNOK = item.RealCostNOK;
+
+                                //add product price history
+                                productPriceHistory.IsUpdated = true;
+                                productPriceHistory.UpdatedBy = _authServices.GetUserId();
+                                productPriceHistory.CreatedAt = DateTime.Now;
+                                await _productPriceHistoryRepository.Add(productPriceHistory);
                             }
                         }
                     }
