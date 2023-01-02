@@ -1332,6 +1332,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string CaseBusiness { get; set; }
         public virtual string CaseBusinessDepartment { get; set; }
         public virtual string CertificationBody { get; set; }
+        public virtual string Swift { get; set; }
     }
 
     /// <summary>
