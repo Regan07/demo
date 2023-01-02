@@ -1,0 +1,105 @@
+﻿ALTER PROCEDURE [dbo].[P_PaginateCCSheetItems]
+	-- Add the parameters for the stored procedure here
+	@ccsheet_id int,
+	@location_id int,
+	@get_only_mismatching bit,
+	@offset int,
+	@limit int,
+	@sortcolumn varchar(50),
+	@order int,
+	@search varchar(255)
+AS
+BEGIN
+	-- SET NOCOUNT ON added to prevent extra result sets from
+	-- interfering with SELECT statements.
+	SET NOCOUNT ON;
+
+    -- Insert statements for procedure here
+	WITH Records AS(
+	SELECT 
+	CCSheetItem.Id,
+	CCSheetItem.BatchNumber,
+	CCSheetItem.CCSheetId,
+	CCSheetItem.Counted,
+	CCSheetItem.LocationId,
+	CCSheetItem.OnStock,
+	CCSheetItem.ProductId,
+	CCSheetItem.SalesPrice,
+	Product.Number as ProductNumber,
+	Product.Name as ProductName,
+	Product.BatchRequired as ProductHasBatch,
+	ProductUnit.Name as ProductUnit,
+	WarehouseLocation.Name as LocationName,
+	(Select TOP(1) ProductSupplier.Id FROM ProductSupplier WHERE ProductSupplier.ProductId = CCSheetItem.ProductId Order By ProductSupplier.IsMain desc) as ProductSupplierId,
+	IIF(@get_only_mismatching = 1, IIF(CCSheetItem.OnStock - CCSheetItem.Counted = 0, 0, 1), 0) AS CountedFilter
+	FROM CCSheetItem
+	LEFT JOIN Product ON CCSheetItem.ProductId = Product.Id
+	LEFT JOIN ProductUnit On ProductUnit.Id = Product.UnitId
+	LEFT JOIN WarehouseLocation ON WarehouseLocation.Id = CCSheetItem.LocationId
+	WHERE CCSheetItem.CCSheetId = @ccsheet_id 
+	AND ( @location_id = 0 or CCSheetItem.LocationId = @location_id) 
+	)
+
+	SELECT 
+	Records.Id,
+	Records.BatchNumber,
+	Records.CCSheetId,
+	Records.Counted,
+	Records.LocationId,
+	Records.OnStock,
+	Records.ProductId,
+	Records.SalesPrice,
+	Records.ProductNumber,
+	Records.ProductName,
+	Records.ProductHasBatch,
+	Records.ProductUnit,
+	Records.LocationName,
+	ProductSupplier.AlternativeProductNumber_1,
+	ProductSupplier.AlternativeProductNumber_2,
+	ProductSupplier.ArticleNumber as SupplierArticleNumber,
+	count(Records.Id) over() as Total
+	FROM Records
+	LEFT JOIN ProductSupplier ON ProductSupplier.Id = Records.ProductSupplierId
+	WHERE
+	@get_only_mismatching = Records.CountedFilter
+	AND
+	(
+        BatchNumber LIKE '%'+@search+'%'
+		OR LocationName LIKE '%'+@search+'%'
+		OR Counted LIKE '%'+@search+'%'
+		OR OnStock LIKE '%'+@search+'%'
+		OR SalesPrice LIKE '%'+@search+'%'
+		OR ProductNumber LIKE '%'+@search+'%'
+		OR ArticleNumber LIKE '%'+@search+'%'
+		OR AlternativeProductNumber_1 LIKE '%'+@search+'%'
+		OR AlternativeProductNumber_2 LIKE '%'+@search+'%'
+		OR ProductName LIKE '%'+@search+'%'
+		OR ProductUnit LIKE '%'+@search+'%'
+    )
+	ORDER BY
+	CASE WHEN @sortcolumn = 'productname' AND @order = 0 THEN ProductName END ASC,
+    CASE WHEN @sortcolumn = 'productname' AND @order = 1 THEN ProductName END DESC,
+	CASE WHEN @sortcolumn = 'batchnumber' AND @order = 0 THEN BatchNumber END ASC,
+    CASE WHEN @sortcolumn = 'batchnumber' AND @order = 1 THEN BatchNumber END DESC,
+	CASE WHEN @sortcolumn = 'counted' AND @order = 0 THEN Counted END ASC,
+    CASE WHEN @sortcolumn = 'counted' AND @order = 1 THEN Counted END DESC,
+	CASE WHEN @sortcolumn = 'onstock' AND @order = 0 THEN OnStock END ASC,
+    CASE WHEN @sortcolumn = 'onstock' AND @order = 1 THEN OnStock END DESC,
+	CASE WHEN @sortcolumn = 'salesprice' AND @order = 0 THEN SalesPrice END ASC,
+    CASE WHEN @sortcolumn = 'salesprice' AND @order = 1 THEN SalesPrice END DESC,
+    CASE WHEN @sortcolumn = 'productnumber' AND @order = 0 THEN ProductNumber END ASC,
+    CASE WHEN @sortcolumn = 'productnumber' AND @order = 1 THEN ProductNumber END DESC,
+	CASE WHEN @sortcolumn = 'productunit' AND @order = 0 THEN ProductUnit END ASC,
+    CASE WHEN @sortcolumn = 'productunit' AND @order = 1 THEN ProductUnit END DESC,
+	CASE WHEN @sortcolumn = 'locationname' AND @order = 0 THEN LocationName END ASC,
+    CASE WHEN @sortcolumn = 'locationname' AND @order = 1 THEN LocationName END DESC,
+	CASE WHEN @sortcolumn = 'alternativeproductnumber_1' AND @order = 0 THEN AlternativeProductNumber_1 END ASC,
+	CASE WHEN @sortcolumn = 'alternativeproductnumber_1' AND @order = 1 THEN AlternativeProductNumber_1 END DESC,
+	CASE WHEN @sortcolumn = 'alternativeproductnumber_2' AND @order = 0 THEN AlternativeProductNumber_2 END ASC,
+	CASE WHEN @sortcolumn = 'alternativeproductnumber_2' AND @order = 1 THEN AlternativeProductNumber_2 END DESC,
+	CASE WHEN @sortcolumn = 'supplierarticlenumber' AND @order = 0 THEN ArticleNumber END ASC,
+	CASE WHEN @sortcolumn = 'supplierarticlenumber' AND @order = 1 THEN ArticleNumber END DESC
+    offset @offset rows
+    FETCH NEXT @limit rows only
+
+END

@@ -94,12 +94,8 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@get_only_mismatching", getOnlyMismatching);
             parameters.Add("@search", searchTerm);
             PaginationResponse<CCSheetItemPaginationModel> paginationResult = new PaginationResponse<CCSheetItemPaginationModel>();
-            //paginationResult.total = dBProcedureRepository.GetCCSheetItemPaginationsCount(parameters);
 
-            if (length < 0)
-            {
-                length = Int32.MaxValue;
-            }
+            if (length < 0) length = Int32.MaxValue;
 
             if (length == 0)
             {
