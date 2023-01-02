@@ -2011,6 +2011,72 @@ namespace Avalia.Urdal.API.Services
         }
 
 
+        public async Task UpdateAllProductsOnCurrencyUpdate(Currency currency)
+        {
+            if(currency.ExchangeRate != 0)
+            {
+                var allProductSuppliers = await _productSupplierRepository.GetMultiple(x => x.CurrencyId != null && x.CurrencyId == currency.CurrencyId);
+                var allProducts = await _productRepository.GetAll();
+
+                foreach (var item in allProductSuppliers)
+                {
+                    if (item.RealCost != null)
+                    {
+                        item.RealCostNOK = (float)item.RealCost * currency.ExchangeRate;
+                        await _productSupplierRepository.Update(item);
+
+                        if(item.IsMain)
+                        {
+                            var product = allProducts.FirstOrDefault(x => x.Id == item.ProductId);
+                            if(product != null)
+                            {
+                                product.CostPrice = item.RealCostNOK;
+                                float salesPrice;
+                                // calculate the sales_price based on updated gross margin
+                                if (product.GrosMargin > 0)
+                                {
+                                    salesPrice = ((product.CostPrice * (100 + product.GrosMargin)) / 100) ?? 0;
+                                }
+                                else
+                                {
+                                    salesPrice = product.CostPrice ?? 0;
+                                }
+                                product.SalesPrice = salesPrice;
+                                // calculate the sales_price_including_vat based on updated gross margin
+                                var vatValue = product.VATId;
+                                float salesPriceIncVat = (product.SalesPrice * (vatValue + 100) / 100) ?? 0;
+                                product.SalesPriceIncVat = salesPriceIncVat;
+                                await _productRepository.Update(product);
+
+                                //add the price history
+                                ProductPriceHistory productPriceHistory = new ProductPriceHistory();
+                                productPriceHistory.ProductId = product.Id;
+                                productPriceHistory.PriceValidFrom = product.PriceValidFrom != null ? product.PriceValidFrom.Value.Date : DateTime.Now.Date;
+                                productPriceHistory.WayOfUpdate = Constants.PRODUCT_PRICE_IMPORT_BY_DIRECT_UPDATE;
+                                productPriceHistory.CostPrice = product.CostPrice;
+                                productPriceHistory.GrosMargin = product.GrosMargin;
+                                productPriceHistory.SalePrice = product.SalesPrice;
+                                productPriceHistory.SalesPriceIncVat = product.SalesPriceIncVat;
+
+                                productPriceHistory.SupplierId = item.SupplierId;
+                                productPriceHistory.SupplierPrice = item.SupplierPrice;
+                                productPriceHistory.Discounted = item.Discounted;
+                                productPriceHistory.RealCost = item.RealCost;
+                                productPriceHistory.RealCostNOK = item.RealCostNOK;
+
+                                //add product price history
+                                productPriceHistory.IsUpdated = true;
+                                productPriceHistory.UpdatedBy = _authServices.GetUserId();
+                                productPriceHistory.CreatedAt = DateTime.Now;
+                                await _productPriceHistoryRepository.Add(productPriceHistory);
+                            }
+                        }
+                    }
+                }
+            }
+            
+        }
+
         private List<ProductSupplierImport> ExtractDataFromXlsxForProductSupplier(string filePath)
         {
             List<ProductSupplierImport> suppliers = new List<ProductSupplierImport>();

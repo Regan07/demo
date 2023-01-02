@@ -19,5 +19,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<string> ExportForCustomer(int customerId);
         Task ImportSuppliersPrices(string filePath, int supplierId);
         Task RecalculateProductPrices(GrossMargin margin);
+        Task UpdateAllProductsOnCurrencyUpdate(Currency currency);
     }
 }

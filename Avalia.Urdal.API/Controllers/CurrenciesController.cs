@@ -11,6 +11,7 @@ using ProcessDrive.Libs.PDOData;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using ProcessDrive.Libs.PDOData.Models;
 using System.Threading.Tasks;
+using Avalia.Urdal.API.Services.Interfaces;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -23,13 +24,16 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<ProductSupplier> _productSupplierManipulations;
         private readonly IDBRepository<CurrencyList> _currencyListManipulations;
         private readonly IDBRepository<Currency> _commonManipulations;
+        private readonly IProductServices _productServices;
         public CurrenciesController(IDBRepository<Currency> commonManipulations,
             IDBRepository<CurrencyList> currencyListManipulations,
-            IDBRepository<ProductSupplier> productSupplierManipulations)
+            IDBRepository<ProductSupplier> productSupplierManipulations,
+            IProductServices productServices)
         {
             _commonManipulations = commonManipulations;
             _currencyListManipulations = currencyListManipulations;
             _productSupplierManipulations = productSupplierManipulations;
+            _productServices = productServices;
         }
 
         [HttpGet]
@@ -78,20 +82,32 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
-        public async Task<ActionResult<Currency>> Post(Currency obj)
+        public async Task<ActionResult<Currency>> Post(Currency obj, bool update_all_prices = false)
         {
             obj.CreatedAt = DateTime.Now;
             var newObj = await _commonManipulations.Add(obj);
+
+            if (update_all_prices)
+            {
+                await _productServices.UpdateAllProductsOnCurrencyUpdate(newObj);
+            }
+
             return newObj;
         }
 
         [HttpPut("{id}")]
-        public async Task<ActionResult<Currency>> Put(int id, [FromBody] Dictionary<string, object> parameters)
+        public async Task<ActionResult<Currency>> Put(int id, [FromBody] Dictionary<string, object> parameters, bool update_all_prices = false)
         {
             var obj = await _commonManipulations.GetById(id);
             if (obj != null)
             {
                 var newObj = await _commonManipulations.Update(obj, parameters);
+
+                if(update_all_prices)
+                {
+                    await _productServices.UpdateAllProductsOnCurrencyUpdate(newObj);
+                }
+
                 return newObj;
             }
             else
