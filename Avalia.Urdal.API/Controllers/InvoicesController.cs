@@ -163,6 +163,7 @@ namespace Avalia.Urdal.API.Controllers
             obj.Exported_For_Uni = false;
             obj.Exported_For_Visma = null;
             obj.Duett_Voucher_Id = null;
+            obj.TwentyFour7Id = null;
 
             var newObj = await _dBRepository.Add(obj);
             if (newObj.Status == Constants.INVOICE_STATUS_COMPLETED

@@ -212,6 +212,12 @@ namespace Avalia.Urdal.API.Services
             company.Name = customer.Name;
             company.FirstName = "";
             company.NickName = "";
+
+            if(customer.PaymentTerm != null)
+            {
+                company.PaymentTime = (Int16)customer.PaymentTerm;
+            }
+
             if (!string.IsNullOrEmpty(customer.Email) || !string.IsNullOrEmpty(customer.Invoice_Email))
             {
                 company.EmailAddresses = new EmailAddresses();
