@@ -18,6 +18,7 @@ using System.IO;
 using System.Net.Http.Headers;
 using Avalia.Urdal.DTO;
 using Dapper;
+using Avalia.Urdal.DAL.ViewModels;
 
 namespace Avalia.Urdal.API.Controllers
 {
