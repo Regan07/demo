@@ -1545,6 +1545,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual long? Duett_Id { get; set; }
         public virtual string Phone_Dialcode { get; set; }
         public virtual int? CurrencyId { get; set; }
+        public virtual string Country { get; set; }
+        public virtual int? ResponsibleId { get; set; }
     }
 
     /// <summary>

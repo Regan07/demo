@@ -18,6 +18,7 @@ using System.IO;
 using System.Net.Http.Headers;
 using Avalia.Urdal.DTO;
 using Dapper;
+using Avalia.Urdal.DAL.ViewModels;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -58,43 +59,6 @@ namespace Avalia.Urdal.API.Controllers
             return result.OrderBy(x => x.Name).ToList();
         }
 
-
-        [HttpGet]
-        [Route("get_customer_default_address/{id}")]
-        public async Task<ActionResult<string>> GetCustomerDefaultAddress(int id)
-        {
-            var addressString = string.Empty;
-            var customerObj = await _dBRepository.GetById(id);
-            if (customerObj != null)
-            {
-                if (string.IsNullOrEmpty(customerObj.Address))
-                {
-                    var customerAddresses = await _customerAddressRepository.GetMultiple(x => x.Customer_Id == customerObj.Id);
-                    if (customerAddresses != null && customerAddresses.Count() > 0)
-                    {
-                        var defaultAddress = customerAddresses.FirstOrDefault(x => x.IsDefault != null && (bool)x.IsDefault);
-                        if (defaultAddress == null)
-                        {
-                            defaultAddress = customerAddresses.FirstOrDefault();
-                        }
-                        if (defaultAddress != null)
-                        {
-                            var addressProps = new List<string>() { defaultAddress.Address1, defaultAddress.Address2, defaultAddress.City, defaultAddress.PostCode };
-                            addressProps = addressProps.FindAll(x => !string.IsNullOrEmpty(x));
-                            addressString = String.Join(", ", addressProps.ToArray());
-                        }
-                    }
-                }
-                else
-                {
-                    var addressProps = new List<string>() { customerObj.Address, customerObj.City, customerObj.PostCode };
-                    addressProps = addressProps.FindAll(x => !string.IsNullOrEmpty(x));
-                    addressString = String.Join(", ", addressProps.ToArray());
-                }
-            }
-
-            return addressString;
-        }
 
         [HttpGet("{id}")]
         public async Task<ActionResult<Customer>> Get(
@@ -226,6 +190,7 @@ namespace Avalia.Urdal.API.Controllers
                     custoemrAddressObj.Address1 = newObj.Address;
                     custoemrAddressObj.PostCode = newObj.PostCode;
                     custoemrAddressObj.City = newObj.City;
+                    custoemrAddressObj.Country = newObj.Country;
                 }
 
                 //sync to integrations
