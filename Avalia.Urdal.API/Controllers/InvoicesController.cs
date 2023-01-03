@@ -1017,7 +1017,7 @@ namespace Avalia.Urdal.API.Controllers
             string htmlContent = CommonHelper.Base64Decode(content);
             PdfConvert pdfConvert = new PdfConvert();
             string invoiceTemplateHeaderFileName = "PdfHeaderTemplate.txt";
-            if (invoiceObj.Type == Constants.INVOICE_TYPE_INVOICE && Invoice_Pdf_Template_File_Id == 3) //3-trucktech template
+            if (Invoice_Pdf_Template_File_Id == 3) //3-trucktech template // invoiceObj.Type == Constants.INVOICE_TYPE_INVOICE && 
             {
                 invoiceTemplateHeaderFileName = "PdfHeaderTemplate_TruckTech.txt";
             }
@@ -1054,7 +1054,7 @@ namespace Avalia.Urdal.API.Controllers
 
             string kidNumber = InvoiceHelper.CreateInvoiceKIDNumber(invoiceNumber, customerAccNumber, systemConfig);
             string invoiceTemplateFooterFileName = "PdfFooterTemplate.txt";
-            if (invoiceObj.Type == Constants.INVOICE_TYPE_INVOICE && Invoice_Pdf_Template_File_Id == 3) //3-trucktech template
+            if (Invoice_Pdf_Template_File_Id == 3) //3-trucktech template // invoiceObj.Type == Constants.INVOICE_TYPE_INVOICE && 
             {
                 invoiceTemplateFooterFileName = "PdfFooterTemplate_TruckTech.txt";
             }
