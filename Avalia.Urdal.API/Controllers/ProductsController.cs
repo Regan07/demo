@@ -553,12 +553,18 @@ namespace Avalia.Urdal.API.Controllers
         [Route("search_product_with_supplier")]
         public async Task<IEnumerable<ProductWithSupplierModel>> SearchProductWithSupplier(
             [FromServices] IDBProcedureRepository dBProcedureRepository,
-            string searchTerm, bool excludeopenstructure = false)
+            ProductWithSupplierModelFilter filter)
         {
             DynamicParameters parameters = new DynamicParameters();
-            parameters.Add("@term", searchTerm);
+            parameters.Add("@term", filter.SearchTerm);
             IEnumerable<ProductWithSupplierModel> productSearchModels = new List<ProductWithSupplierModel>();
             productSearchModels = await dBProcedureRepository.SearchProductWithSupplier(parameters);
+
+            if(filter.Group_Ids != null && filter.Group_Ids.Count > 0)
+            {
+                productSearchModels = productSearchModels.Where(x => x.Group_Id != null && filter.Group_Ids.Contains((int)x.Group_Id));
+            }
+
             return productSearchModels;
         }
 
