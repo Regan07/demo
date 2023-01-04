@@ -414,6 +414,13 @@ namespace Avalia.Urdal.API.Services
                 worksheet.Cells[$"AZ{row}"].Value = nameof(Product.OpenStructure);
                 worksheet.Cells[$"AZ{row}"].Style.Font.Bold = true;
 
+
+                // Supplier alt partnumber 1 and partnumber  2
+                worksheet.Cells[$"BA{row}"].Value = "Alternative Product Number 1";
+                worksheet.Cells[$"BA{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"BB{row}"].Value = "Alternative Product Number 2";
+                worksheet.Cells[$"BB{row}"].Style.Font.Bold = true;
+
                 // store product meta data 
                 for (int i = 0; i < products.Count; i++)
                 {
@@ -469,8 +476,18 @@ namespace Avalia.Urdal.API.Services
                     worksheet.Cells[$"Q{row}"].Value = saleAccountNumber > 0 ? saleAccountNumber : string.Empty;
 
                     worksheet.Cells[$"R{row}"].Value = Math.Round(products[i].Available ?? 0, 2, MidpointRounding.AwayFromZero);
-                    worksheet.Cells[$"S{row}"].Value = Math.Round(products[i].MinStock ?? 0, 2, MidpointRounding.AwayFromZero);
-                    worksheet.Cells[$"T{row}"].Value = Math.Round(products[i].OrderQty ?? 0, 2, MidpointRounding.AwayFromZero);
+
+                    /* Minstock and Order qty */
+                    float? minStock = 0;
+                    float? orderQty = 0;
+                    var productUnitMatrixObj = allUnitMatrixes.FirstOrDefault(x => x.ProductId == products[i].Id && (x.IsSaleUnit ?? false));
+                    if (productUnitMatrixObj != null)
+                    {
+                        minStock = productUnitMatrixObj.MinQty;
+                        orderQty = productUnitMatrixObj.OrderQty;
+                    }
+                    worksheet.Cells[$"S{row}"].Value = Math.Round(minStock ?? 0, 2, MidpointRounding.AwayFromZero);
+                    worksheet.Cells[$"T{row}"].Value = Math.Round(orderQty ?? 0, 2, MidpointRounding.AwayFromZero);
                     worksheet.Cells[$"U{row}"].Value = Math.Round(products[i].Length ?? 0, 2, MidpointRounding.AwayFromZero);
                     worksheet.Cells[$"V{row}"].Value = Math.Round(products[i].Width ?? 0, 2, MidpointRounding.AwayFromZero);
                     worksheet.Cells[$"W{row}"].Value = Math.Round(products[i].Thickness ?? 0, 2, MidpointRounding.AwayFromZero);
@@ -488,16 +505,16 @@ namespace Avalia.Urdal.API.Services
                     productSupplier = await _productSupplierRepository.GetSingle(x => x.ProductId == products[i].Id && (bool)x.IsMain);
                     if (productSupplier != null)
                     {
-                        var supplierName = string.Empty;
+                        int? supplierNumber = null;
                         if (productSupplier.SupplierId > 0)
                         {
                             var supplierObj = allCustomers.FirstOrDefault(x => x.Id == productSupplier.SupplierId);
                             if (supplierObj != null)
                             {
-                                supplierName = supplierObj.Name;
+                                supplierNumber = supplierObj.Custom_Number;
                             }
                         }
-                        worksheet.Cells[$"AG{row}"].Value = supplierName;
+                        worksheet.Cells[$"AG{row}"].Value = supplierNumber;
 
                         worksheet.Cells[$"AH{row}"].Value = productSupplier.ArticleNumber;
                         worksheet.Cells[$"AI{row}"].Value = productSupplier.ArticleName;
@@ -536,6 +553,8 @@ namespace Avalia.Urdal.API.Services
                             }
                             worksheet.Cells[$"AR{row}"].Value = supplierUnitName;
                         }
+                        worksheet.Cells[$"BA{row}"].Value = productSupplier.AlternativeProductNumber_1;
+                        worksheet.Cells[$"BB{row}"].Value = productSupplier.AlternativeProductNumber_2;
                     }
                     worksheet.Cells[$"AS{row}"].Value = products[i].StockItem?.ToString();
                     worksheet.Cells[$"AT{row}"].Value = products[i].InventoryItem?.ToString();
@@ -546,7 +565,7 @@ namespace Avalia.Urdal.API.Services
                     worksheet.Cells[$"AY{row}"].Value = products[i].Barcode?.ToString();
                     worksheet.Cells[$"AZ{row}"].Value = products[i].OpenStructure.ToString();
                 }
-                for (int i = 1; i <= 52; i++)
+                for (int i = 1; i <= 54; i++)
                 {
                     worksheet.Column(i).AutoFit();
                 }
@@ -995,16 +1014,21 @@ namespace Avalia.Urdal.API.Services
                     unitObj = new UnitMatrix();
                     unitObj.ProductId = product.Id;
                     unitObj.UnitId = product.UnitId;
+                    unitObj.MinQty = product.MinStock;
+                    unitObj.OrderQty = product.OrderQty;
+                    unitObj.IsSupplier = true;
                     unitObj.IsSaleUnit = true;
                     await _unitMatrixRepository.Add(unitObj);
                 }
                 else
                 {
+                    unitObj.MinQty = product.MinStock;
+                    unitObj.OrderQty = product.OrderQty;
                     if (unitObj.UnitId != product.UnitId)
                     {
                         unitObj.UnitId = product.UnitId;
-                        await _unitMatrixRepository.Update(unitObj);
                     }
+                    await _unitMatrixRepository.Update(unitObj);
                 }
             }
         }
@@ -1421,10 +1445,12 @@ namespace Avalia.Urdal.API.Services
 
                         {
                             // SupplierId
-                            var supplierName = cells[$"AG{row}"].Text.Trim();
-                            if (!string.IsNullOrEmpty(supplierName))
+                            var supplierNumber = cells[$"AG{row}"].Text.Trim();
+                            int parsedIntsupplierNumberValue = 0;
+
+                            if (int.TryParse(supplierNumber, out parsedIntsupplierNumberValue))
                             {
-                                var supplierObj = allCustomers.FirstOrDefault(x => x.Name == supplierName);
+                                var supplierObj = allCustomers.FirstOrDefault(x => x.Custom_Number == parsedIntsupplierNumberValue);
                                 if (supplierObj != null)
                                 {
                                     supplier.SupplierId = supplierObj.Id;
@@ -1570,6 +1596,16 @@ namespace Avalia.Urdal.API.Services
                                     supplier.UnitId = unitMatrixObj.Id;
                                 }
                             }*/
+                        }
+                        /* Alternate Part number 1 */
+                        {
+                            var value = cells[$"BA{row}"].Text;
+                            supplier.AlternativeProductNumber_1 = value;
+                        }
+                        /* Alternate Part number 2 */
+                        {
+                            var value = cells[$"BB{row}"].Text;
+                            supplier.AlternativeProductNumber_2 = value;
                         }
                         {
                             //StockItem
@@ -1867,6 +1903,8 @@ namespace Avalia.Urdal.API.Services
             productSupplier.SupplierDiscount = (supplier.SupplierDiscount != null && supplier.SupplierDiscount != 0) ? supplier.SupplierDiscount : existingSupplier.SupplierDiscount;
             productSupplier.ShipmentAddon = (supplier.ShipmentAddon != null && supplier.ShipmentAddon != 0) ? supplier.ShipmentAddon : existingSupplier.ShipmentAddon;
             productSupplier.Other = (supplier.Other != null && supplier.Other != 0) ? supplier.Other : existingSupplier.Other;
+            productSupplier.AlternativeProductNumber_1 = supplier.AlternativeProductNumber_1;
+            productSupplier.AlternativeProductNumber_2 = supplier.AlternativeProductNumber_2;
 
             if (priceValidFrom == null)
             {
