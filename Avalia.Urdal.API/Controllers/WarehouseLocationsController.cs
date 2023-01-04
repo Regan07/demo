@@ -88,10 +88,11 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("export")]
-        public async Task<ActionResult<string>> ExportWarehouseLocations()
+        public async Task<ActionResult<string>> ExportWarehouseLocations(List<int> ids)
         {
             var getWarehouseLocationsEnumList = await _commonManipulations.GetAll();
             var getWarehouseLocations = getWarehouseLocationsEnumList.ToList();
+            if (ids != null && ids.Count() > 0) getWarehouseLocations = getWarehouseLocations.Where(x => ids.Contains(x.Id)).ToList();
             string filePath = await _warehouseServices.ExportWarehouseLocations(getWarehouseLocations);
             return Path.GetFileName(filePath);
         }

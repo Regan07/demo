@@ -267,11 +267,11 @@ namespace Avalia.Urdal.API.Services
                         worksheet.Cells[$"H{row}"].Value = salPriceExVatFormat;
                     }
                 }
-                package.Save(); //Save the workbook.
                 for (int i = 1; i <= 8; i++)
                 {
                     worksheet.Column(i).AutoFit();
                 }
+                package.Save(); //Save the workbook.
             }
             return filePath;
         }
