@@ -1029,7 +1029,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("create_orders_from_facility")]
-        public async Task<ActionResult<int>> CreateOrdersFromFacility(
+        public async Task<ActionResult<IEnumerable<int>>> CreateOrdersFromFacility(
            [FromServices] IDBRepository<Building> buildingRepository,
            [FromServices] IDBRepository<CustomerBuilding> customerBuildingRepository,
            [FromServices] IDBRepository<OrderType> orderTypesRepository,
@@ -1115,6 +1115,8 @@ namespace Avalia.Urdal.API.Controllers
                     obj.Updated_On = DateTime.Now;
                     obj.Created_By = userId;
                     obj.Created_On = DateTime.Now;
+                    // 17431 - facilty address comments to order internal comments 
+                    obj.Internal_Comments = item.Comment;
                     obj.Number = await getNumber();
                     //sync to sharepoint
                     obj = await _sharePointFolderServices.SyncOrderFolder(obj); //commenting as asked in task 8670, to create only during doc uploading
@@ -1197,14 +1199,14 @@ namespace Avalia.Urdal.API.Controllers
             }
             if (createdOrderIds != null && createdOrderIds.Count > 0)
             {
-                return createdOrderIds[0];
+                return createdOrderIds;
             }
             if (createdOrders != null && createdOrders.Count > 0)
             {
                 // create default checklists
                 await Task.Run(() => createDefaultChecklists(createdOrders));
             }
-            return 0;
+            return createdOrderIds;
         }
 
         [HttpPost]

@@ -450,12 +450,29 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     var stockObj = stockList.Where(x => x.ProductId == item.ProductId);
                     var defaultLocation = productDefaultLocation.FirstOrDefault(x => x.WarehouseId == warehouseIdToCheck && x.ProductId == item.ProductId);
+                    var location = new ProductDefaultLocation();
                     if (defaultLocation != null)
                     {
-                        var location = new ProductDefaultLocation();
                         location.OrderItemId = item.Id;
                         location.Id = defaultLocation.LocationId;
                         location.Name = warehouseLocations.FirstOrDefault(y => y.Id == location.Id)?.Name;
+                        
+                    } else if (warehouseIdToCheck != null)
+                    {
+                        var warehouseLocationsToSet = warehouseLocations.Where(x => x.WarehouseId == warehouseIdToCheck);
+                        if (warehouseLocationsToSet.Count() > 0)
+                        {
+                            var defaultwarehouseLocationToSet = warehouseLocationsToSet.First(x => x.IsActive && x.IsDefault);
+                            if (defaultwarehouseLocationToSet != null)
+                            {
+                                location.OrderItemId = item.Id;
+                                location.Id = defaultwarehouseLocationToSet.Id;
+                                location.Name = defaultwarehouseLocationToSet.Name;
+                            }
+                        }
+                    }
+                    if (location.Id > 0)
+                    {
                         if (stockObj != null)
                         {
                             var getStock = stockObj.FirstOrDefault(x => x.LocationId == location.Id);
@@ -489,11 +506,27 @@ namespace Avalia.Urdal.API.Controllers
             var warehouseLocations = await warehouseLocationRepository.GetAll();
             var productDefaultLocation = await productDefaultRepository.GetAll();
             var defaultLocation = productDefaultLocation.FirstOrDefault(x => x.WarehouseId == warehouse_id && x.ProductId == product_id);
+            var stockObj = await stockServices.GetMultiple(x => x.WarehouseId == warehouse_id && x.ProductId == product_id);
             if (defaultLocation != null)
             {
                 location.Id = defaultLocation.LocationId;
                 location.Name = warehouseLocations.FirstOrDefault(y => y.Id == defaultLocation.LocationId)?.Name;
-                var stockObj = await stockServices.GetMultiple(x => x.WarehouseId == warehouse_id && x.ProductId == product_id);
+            }
+            else if (warehouse_id > 0)
+            {
+                var warehouseLocationsToSet = warehouseLocations.Where(x => x.WarehouseId == warehouse_id);
+                if (warehouseLocationsToSet.Count() > 0)
+                {
+                    var defaultwarehouseLocationToSet = warehouseLocationsToSet.First(x => x.IsActive && x.IsDefault);
+                    if (defaultwarehouseLocationToSet != null)
+                    {
+                        location.Id = defaultwarehouseLocationToSet.Id;
+                        location.Name = defaultwarehouseLocationToSet.Name;
+                    }
+                }
+            }
+            if (location.Id > 0)
+            {
                 if (stockObj != null)
                 {
                     var getStock = stockObj.FirstOrDefault(x => x.LocationId == location.Id);

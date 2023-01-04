@@ -45,6 +45,7 @@ namespace Avalia.Urdal.API.Services.Customers
                 customerAddress.Address1 = customer.Address;
                 customerAddress.PostCode = customer.PostCode;
                 customerAddress.City = customer.City;
+                customerAddress.Country = customer.Country;
                 customerAddress.IsMain = true;
                 customerAddress.IsDefault = true;
                 customerAddress.Customer_Id = customer.Id;

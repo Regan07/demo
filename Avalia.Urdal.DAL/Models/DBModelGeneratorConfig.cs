@@ -1332,6 +1332,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string CaseBusiness { get; set; }
         public virtual string CaseBusinessDepartment { get; set; }
         public virtual string CertificationBody { get; set; }
+        public virtual string Swift { get; set; }
     }
 
     /// <summary>
@@ -1544,6 +1545,9 @@ namespace Avalia.Urdal.DAL.Models
         public virtual long? Duett_Id { get; set; }
         public virtual string Phone_Dialcode { get; set; }
         public virtual int? CurrencyId { get; set; }
+        public virtual string Country { get; set; }
+        public virtual int? ResponsibleId { get; set; }
+        public virtual string DefaultSaleType { get; set; }
     }
 
     /// <summary>
