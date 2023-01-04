@@ -848,8 +848,8 @@ namespace Avalia.Urdal.API.Services
                     }
                     //Stocks
                     existingObj.Available = product.Available != null && product.Available != 0 ? product.Available : existingObj.Available;
-                    existingObj.MinStock = product.MinStock != null && product.MinStock != 0 ? product.MinStock : existingObj.MinStock;
-                    existingObj.OrderQty = product.OrderQty != null && product.OrderQty != 0 ? product.OrderQty : existingObj.OrderQty;
+                    existingObj.MinStock = product.MinStock != null ? product.MinStock : existingObj.MinStock;
+                    existingObj.OrderQty = product.OrderQty != null ? product.OrderQty : existingObj.OrderQty;
                     // Measures
                     existingObj.Length = product.Length != null && product.Length != 0 ? product.Length : existingObj.Length;
                     existingObj.Width = product.Width != null && product.Width != 0 ? product.Width : existingObj.Width;
