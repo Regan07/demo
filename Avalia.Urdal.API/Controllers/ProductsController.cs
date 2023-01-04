@@ -556,7 +556,7 @@ namespace Avalia.Urdal.API.Controllers
             ProductWithSupplierModelFilter filter)
         {
             DynamicParameters parameters = new DynamicParameters();
-            parameters.Add("@term", filter.SearchTerm);
+            parameters.Add("@search", filter.SearchTerm);
             IEnumerable<ProductWithSupplierModel> productSearchModels = new List<ProductWithSupplierModel>();
             productSearchModels = await dBProcedureRepository.SearchProductWithSupplier(parameters);
 
