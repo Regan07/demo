@@ -726,6 +726,15 @@ namespace Avalia.Urdal.DAL
             }
         }
 
+        public async Task<IEnumerable<ProductWithSupplierModel>> SearchProductWithSupplier(DynamicParameters parameters)//added
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                return await _con.QueryAsync<ProductWithSupplierModel>("P_SearchProductWithSupplier", parameters, commandType: CommandType.StoredProcedure);
+            }
+        }
+
         public async Task<IEnumerable<ProductSearchModel>> SearchForProductBySupplier(DynamicParameters parameters)//added
         {
             using (var _con = new SqlConnection(_connString))

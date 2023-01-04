@@ -79,6 +79,7 @@ namespace Avalia.Urdal.DAL.Interfaces
 
         Task<IEnumerable<ProductSearchModel>> SearchForProduct(DynamicParameters parameters);
         Task<IEnumerable<ProductSearchModel>> SearchForProductBySupplier(DynamicParameters parameters);
+        Task<IEnumerable<ProductWithSupplierModel>> SearchProductWithSupplier(DynamicParameters parameters);
         Task<ProductWrapper> GetProductInformation(DynamicParameters parameters);
 
         Task<IEnumerable<CCSheetItemPaginationModel>> PaginateCCSheetItem(DynamicParameters parameters);
