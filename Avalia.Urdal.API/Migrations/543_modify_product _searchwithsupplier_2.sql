@@ -31,7 +31,7 @@ BEGIN
 	  Group_Id
 	FROM Records
 	LEFT JOIN ProductSupplier ON ProductSupplier.Id = Records.ProductSupplierId
-	AND 
+	WHERE 
 		(
 		Number LIKE '%'+@search+'%'
 		OR Records.Name LIKE '%'+@search+'%'
