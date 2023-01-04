@@ -455,10 +455,6 @@ namespace Avalia.Urdal.API.Services
                             {
                                 model.GroupId = locationGroup.Id;
                             }
-                            else
-                            {
-                                throw new Exception("Wrong group value found!, Please check the values!");
-                            }
                         }
                         {
                             var value = cells[$"E{row}"].Text;
