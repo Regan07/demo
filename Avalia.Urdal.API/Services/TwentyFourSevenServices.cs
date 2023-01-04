@@ -429,10 +429,23 @@ namespace Avalia.Urdal.API.Services
             invoiceOrder.ReferenceNumber = invoice.Number.Value.ToString();
 
             var customerObj = await _customerRepository.GetSingle(x => x.Id == (invoice.Customer_Id ?? 0));
-            if(customerObj != null && customerObj.TwentyFour7Id !=  null && customerObj.TwentyFour7Id != 0)
+            if(customerObj != null )
             {
-                invoiceOrder.CustomerId = (int)customerObj.TwentyFour7Id;
+                if (customerObj.TwentyFour7Id != null && customerObj.TwentyFour7Id != 0)
+                {
+                    invoiceOrder.CustomerId = (int)customerObj.TwentyFour7Id;
+                }
+                else
+                {
+                    //sync to twentyfour7
+                    var companyObj = await SyncCustomer(customerObj);
+                    customerObj.TwentyFour7Id = companyObj.Id;
+                    await _customerRepository.Update(customerObj);
+
+                    invoiceOrder.CustomerId = companyObj.Id;
+                }
             }
+            
             if(invoice.Invoice_Date != null)
             {
                 invoiceOrder.DateInvoiced = invoice.Invoice_Date.Value;
@@ -467,9 +480,24 @@ namespace Avalia.Urdal.API.Services
                 {
                     var productObj = allProducts.FirstOrDefault(x => x.Id == item.Product_Id);
 
-                    if (productObj != null && productObj.TwentyFour7Id != null && productObj.TwentyFour7Id != 0)
+                    if (productObj != null)
                     {
-                        invoiceRow.ProductId = (int)productObj.TwentyFour7Id;
+                        if (productObj.TwentyFour7Id != null && productObj.TwentyFour7Id != 0)
+                        {
+                            invoiceRow.ProductId = (int)productObj.TwentyFour7Id;
+                        }
+                        else
+                        {
+                            //sync the product
+                            var _247Product = await SyncProduct(productObj);
+                            if (_247Product != null)
+                            {
+                                invoiceRow.ProductId = _247Product.Id;
+
+                                productObj.TwentyFour7Id = _247Product.Id;
+                                await _productsRepository.Update(productObj);
+                            }
+                        }
                     }
                 }
 
