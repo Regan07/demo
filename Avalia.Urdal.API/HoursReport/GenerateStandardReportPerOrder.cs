@@ -17,10 +17,10 @@ namespace Avalia.Urdal.API.HoursReport
     {
         private readonly List<string> _excelColumns = new List<string>() { "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z" };
         
-        public string GenerateWithOnlySum(List<HourReportsByWorkType> records, List<HourAddition> hourAdditions, bool havingProjectModule)
+        public string GenerateWithOnlySum(List<HourReportsByWorkType> records, List<HourAddition> hourAdditions, bool havingProjectModule, string fileName)
         {
             string tempDir = CommonHelper.GetTempFolderPath();
-            string filePath = tempDir + "Rapport_Timeføring_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
+            string filePath = tempDir + fileName + ".xlsx";
             FileInfo file = new FileInfo(filePath);
             using (ExcelPackage package = new ExcelPackage(file))
             {
@@ -98,10 +98,10 @@ namespace Avalia.Urdal.API.HoursReport
             return filePath;
         }
 
-        public string GenerateWithDetails(List<HourReportsByWorkType> records, List<string> reportHeaders, List<string> columns, List<HourAddition> hourAdditions, bool havingProjectModule)
+        public string GenerateWithDetails(List<HourReportsByWorkType> records, List<string> reportHeaders, List<string> columns, List<HourAddition> hourAdditions, bool havingProjectModule, string fileName)
         {
             string tempDir = CommonHelper.GetTempFolderPath();
-            string filePath = tempDir + "Rapport_Timeføring_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
+            string filePath = tempDir + fileName + ".xlsx";
             FileInfo file = new FileInfo(filePath);
             using (ExcelPackage package = new ExcelPackage(file))
             {

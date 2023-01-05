@@ -462,13 +462,23 @@ namespace Avalia.Urdal.API.Controllers
             GenerateStandardReportPerOrder generator = new GenerateStandardReportPerOrder();
             var records = await GetStandardReportResultPerOrder(filter);
             string reportFile = string.Empty;
+            string nameAppendDateString = string.Empty;
+            if (filter.From != null && filter.Till != null)
+            {
+                var fromDate = filter.From ?? DateTime.MinValue;
+                var tillDate = filter.Till ?? DateTime.MinValue;
+                nameAppendDateString = $"{fromDate.ToString("dd-MM-yyyy", CultureInfo.InvariantCulture)}-{tillDate.ToString("dd-MM-yyyy", CultureInfo.InvariantCulture)}";
+            }
+            string fileName = "Rapport_Timeføring_";
+            if (!string.IsNullOrEmpty(nameAppendDateString)) fileName += nameAppendDateString;
+            else fileName += DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss");
             if (filter.ShowOnlySum)
             {
-                reportFile = generator.GenerateWithOnlySum(records, hourAdditions, havingProjectModule);
+                reportFile = generator.GenerateWithOnlySum(records, hourAdditions, havingProjectModule, fileName);
             }
             else
             {
-                reportFile = generator.GenerateWithDetails(records, _reportHeaders, filter.Columns, hourAdditions, havingProjectModule);
+                reportFile = generator.GenerateWithDetails(records, _reportHeaders, filter.Columns, hourAdditions, havingProjectModule, fileName);
             }
             return reportFile;
         }
@@ -513,13 +523,23 @@ namespace Avalia.Urdal.API.Controllers
             GenerateStandardReportPerCustomer generator = new GenerateStandardReportPerCustomer();
             var records = await GetStandardReportResultPerCustomer(filter);
             string reportFile = string.Empty;
+            string nameAppendDateString = string.Empty;
+            if (filter.From != null && filter.Till != null)
+            {
+                var fromDate = filter.From ?? DateTime.MinValue;
+                var tillDate = filter.Till ?? DateTime.MinValue;
+                nameAppendDateString = $"{fromDate.ToString("dd-MM-yyyy", CultureInfo.InvariantCulture)}-{tillDate.ToString("dd-MM-yyyy", CultureInfo.InvariantCulture)}";
+            }
+            string fileName = "Rapport_Timeføring_";
+            if (!string.IsNullOrEmpty(nameAppendDateString)) fileName += nameAppendDateString;
+            else fileName += DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss");
             if (filter.ShowOnlySum)
             {
-                reportFile = generator.GenerateWithOnlySum(records);
+                reportFile = generator.GenerateWithOnlySum(records, fileName);
             }
             else
             {
-                reportFile = generator.GenerateWithDetails(records, _reportHeaders, filter.Columns);
+                reportFile = generator.GenerateWithDetails(records, _reportHeaders, filter.Columns, fileName);
             }
             return reportFile;
         }
