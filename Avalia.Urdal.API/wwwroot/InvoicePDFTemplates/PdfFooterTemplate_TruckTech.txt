@@ -63,11 +63,14 @@
             .text-right {
                 text-align: right;
             }
+            .align-top-vertically {
+                vertical-align: top;
+            }
         </style>
     </head>
     <body onload="setFooter()">
         <form id="firstPage">
-            <table align="center" border="0" cellpadding="4" cellspacing="0" class="bordertop table table-hover custom-table rep-style border-none" height="10px" width="100%">
+            <table align="center" border="0" cellpadding="4" cellspacing="0" class="{{bordertop}} table table-hover custom-table rep-style border-none" height="10px" width="100%">
                 <tr class="border-none">
                     <td align="left" class="border-none" valign="top" width="100%">
                         <span>{{standard_invoice_text}}</span>
@@ -75,7 +78,7 @@
                 </tr>
             </table>
             <table align="center" border="0" cellpadding="1" cellspacing="0" class="table bordertop table-bordered table-hover custom-table rep-style" width="100%">
-                <tbody>
+                <tbody class="align-top-vertically">
                     <tr width="100%" >
                     <td width="25%">
                         <div>
@@ -104,7 +107,7 @@
                         <div>
                             <div class="mb-1">
                             <p class="fw-bold mb-0">Orgnr</p>
-                            <p class="fw-bold mb-0">{{organization_number}}</p>
+                            <p class="fw-bold mb-0">{{organization_number}}MVA</p>
                             </div>
                             <div class="mb-1">
                             <p class="fw-bold mb-0">Foretaksregisteret</p>
