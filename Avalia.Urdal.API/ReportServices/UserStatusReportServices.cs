@@ -200,12 +200,12 @@ namespace Avalia.Urdal.API.ReportServices
             return result;
         }
 
-        public async Task<string> GenerateExcel(EmployeeStatusReportFilter filter)
+        public async Task<string> GenerateExcel(EmployeeStatusReportFilter filter, string fileName)
         {
             var records = await GetReport(filter);
 
             string tempDir = CommonHelper.GetTempFolderPath();
-            string filePath = tempDir + "Rapport_Timeføring_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
+            string filePath = tempDir + fileName + ".xlsx";
             FileInfo file = new FileInfo(filePath);
             using (ExcelPackage package = new ExcelPackage(file))
             {

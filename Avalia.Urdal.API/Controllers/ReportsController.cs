@@ -15,6 +15,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using System.Globalization;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -45,7 +46,9 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<string>> GetEmployeeStatusReportExcel(
             EmployeeStatusReportFilter filter)
         {
-            return Path.GetFileName(await _userStatusReportServices.GenerateExcel(filter));
+
+            string fileName = $"Rapport_Timeføring_{filter.StartDate.ToString("dd-MM-yyyy", CultureInfo.InvariantCulture)}-{filter.TillDate.ToString("dd-MM-yyyy", CultureInfo.InvariantCulture)}";
+            return Path.GetFileName(await _userStatusReportServices.GenerateExcel(filter, fileName));
         }
 
         [HttpPost]
@@ -57,10 +60,10 @@ namespace Avalia.Urdal.API.Controllers
             EmployeeStatusReportShareModel shareReportModel)
         {
             List<AttachmentModel> attachments = new List<AttachmentModel>();
-            string fileName = string.IsNullOrEmpty(shareReportModel.VisibleFileName) ? "Rapport_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm") : shareReportModel.VisibleFileName;
+            string fileName = $"Rapport_Timeføring_{shareReportModel.StartDate.Date}-{shareReportModel.TillDate.Date}";
             if (shareReportModel.FileSendType == 1)//pdf only
             {
-                string pdfFile = await htmlToPdfConverter.GeneratePdfReport(shareReportModel.Content, shareReportModel.IsLandscape, fileName);
+                string pdfFile = await htmlToPdfConverter.GeneratePdfReport(shareReportModel.Content, shareReportModel.IsLandscape, fileName + ".pdf");
                 AttachmentModel attachment = new AttachmentModel();
                 attachment.OriginalFileName = Path.GetFileName(pdfFile);
                 attachment.PhysicalPath = pdfFile;
@@ -68,7 +71,7 @@ namespace Avalia.Urdal.API.Controllers
             }
             else if (shareReportModel.FileSendType == 2)//only xlsx
             {
-                string xlsxFile = await _userStatusReportServices.GenerateExcel(shareReportModel);
+                string xlsxFile = await _userStatusReportServices.GenerateExcel(shareReportModel, fileName);
                 AttachmentModel attachment = new AttachmentModel();
                 attachment.OriginalFileName = Path.GetFileName(xlsxFile);
                 attachment.PhysicalPath = xlsxFile;
@@ -76,12 +79,12 @@ namespace Avalia.Urdal.API.Controllers
             }
             else if (shareReportModel.FileSendType == 3)//both
             {
-                string pdfFile = await htmlToPdfConverter.GeneratePdfReport(shareReportModel.Content, shareReportModel.IsLandscape, fileName);
+                string pdfFile = await htmlToPdfConverter.GeneratePdfReport(shareReportModel.Content, shareReportModel.IsLandscape, fileName + ".pdf");
                 AttachmentModel attachment = new AttachmentModel();
                 attachment.OriginalFileName = Path.GetFileName(pdfFile);
                 attachment.PhysicalPath = pdfFile;
                 attachments.Add(attachment);
-                string xlsxFile = await _userStatusReportServices.GenerateExcel(shareReportModel);
+                string xlsxFile = await _userStatusReportServices.GenerateExcel(shareReportModel, fileName);
                 AttachmentModel attachment2 = new AttachmentModel();
                 attachment2.OriginalFileName = Path.GetFileName(xlsxFile);
                 attachment2.PhysicalPath = xlsxFile;
