@@ -417,8 +417,8 @@ namespace Avalia.Urdal.API.Controllers
                 string fileName = "Rapport_Vareforbruk_";
                 if (!string.IsNullOrEmpty(nameAppendDateString)) fileName += nameAppendDateString;
                 else fileName += DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss");
-                string fileNameExcel = fileName + ".pdf";
-                string fileNamePdf = fileName + ".xlsx";
+                string fileNameExcel = fileName + ".xlsx";
+                string fileNamePdf = fileName + ".pdf";
                 string pdfFile = GeneratePdfReport(shareReportModel.Content, fileNamePdf);
                 AttachmentModel attachment = new AttachmentModel();
                 attachment.OriginalFileName = Path.GetFileName(pdfFile);
@@ -475,8 +475,8 @@ namespace Avalia.Urdal.API.Controllers
                 string fileName = "Rapport_Vareforbruk_";
                 if (!string.IsNullOrEmpty(nameAppendDateString)) fileName += nameAppendDateString;
                 else fileName += DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss");
-                string fileNameExcel = fileName + ".pdf";
-                string fileNamePdf = fileName + ".xlsx";
+                string fileNameExcel = fileName + ".xlsx";
+                string fileNamePdf = fileName + ".pdf";
                 string pdfFile = GeneratePdfReport(shareReportModel.Content, fileNamePdf);
                 AttachmentModel attachment = new AttachmentModel();
                 attachment.OriginalFileName = Path.GetFileName(pdfFile);
