@@ -47,7 +47,7 @@ namespace Avalia.Urdal.API.Controllers
             EmployeeStatusReportFilter filter)
         {
 
-            string fileName = $"Rapport_Timeføring_{filter.StartDate.ToString("dd-MM-yyyy", CultureInfo.InvariantCulture)}-{filter.TillDate.ToString("dd-MM-yyyy", CultureInfo.InvariantCulture)}";
+            string fileName = $"Rapport_Timeføring_{filter.StartDate.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture)}-{filter.TillDate.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture)}";
             return Path.GetFileName(await _userStatusReportServices.GenerateExcel(filter, fileName));
         }
 
@@ -60,7 +60,7 @@ namespace Avalia.Urdal.API.Controllers
             EmployeeStatusReportShareModel shareReportModel)
         {
             List<AttachmentModel> attachments = new List<AttachmentModel>();
-            string fileName = $"Rapport_Timeføring_{shareReportModel.StartDate.ToString("dd-MM-yyyy", CultureInfo.InvariantCulture)}-{shareReportModel.TillDate.ToString("dd-MM-yyyy", CultureInfo.InvariantCulture)}";
+            string fileName = $"Rapport_Timeføring_{shareReportModel.StartDate.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture)}-{shareReportModel.TillDate.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture)}";
             if (shareReportModel.FileSendType == 1)//pdf only
             {
                 string pdfFile = await htmlToPdfConverter.GeneratePdfReport(shareReportModel.Content, shareReportModel.IsLandscape, fileName);

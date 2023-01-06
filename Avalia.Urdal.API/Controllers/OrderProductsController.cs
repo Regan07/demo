@@ -345,7 +345,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 var fromDate = filter.Start ?? DateTime.MinValue;
                 var tillDate = filter.End ?? DateTime.MinValue;
-                nameAppendDateString = $"{fromDate.ToString("dd-MM-yyyy", CultureInfo.InvariantCulture)}-{tillDate.ToString("dd-MM-yyyy", CultureInfo.InvariantCulture)}";
+                nameAppendDateString = $"{fromDate.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture)}-{tillDate.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture)}";
             }
             string fileName = "Rapport_Vareforbruk_";
             if (!string.IsNullOrEmpty(nameAppendDateString)) fileName += nameAppendDateString;
@@ -364,7 +364,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 var fromDate = filter.Start ?? DateTime.MinValue;
                 var tillDate = filter.End ?? DateTime.MinValue;
-                nameAppendDateString = $"{fromDate.ToString("dd-MM-yyyy", CultureInfo.InvariantCulture)}-{tillDate.ToString("dd-MM-yyyy", CultureInfo.InvariantCulture)}";
+                nameAppendDateString = $"{fromDate.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture)}-{tillDate.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture)}";
             }
             string fileName = "Rapport_Vareforbruk_";
             if (!string.IsNullOrEmpty(nameAppendDateString)) fileName += nameAppendDateString;
@@ -385,7 +385,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 var fromDate = shareReportModel.Start ?? DateTime.MinValue;
                 var tillDate = shareReportModel.End ?? DateTime.MinValue;
-                nameAppendDateString = $"{fromDate.ToString("dd-MM-yyyy", CultureInfo.InvariantCulture)}-{tillDate.ToString("dd-MM-yyyy", CultureInfo.InvariantCulture)}";
+                nameAppendDateString = $"{fromDate.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture)}-{tillDate.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture)}";
             }
             if (shareReportModel.FileSendType == 1)//pdf only
             {

@@ -66,7 +66,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 var fromDate = shareReportModel.From ?? DateTime.MinValue;
                 var tillDate = shareReportModel.Till ?? DateTime.MinValue;
-                nameAppendDateString = $"{fromDate.ToString("dd-MM-yyyy", CultureInfo.InvariantCulture)}-{tillDate.ToString("dd-MM-yyyy", CultureInfo.InvariantCulture)}";
+                nameAppendDateString = $"{fromDate.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture)}-{tillDate.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture)}";
             }
 
             string fileName = "Rapport_Timeføring_";
@@ -117,7 +117,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 var fromDate = filter.From ?? DateTime.MinValue;
                 var tillDate = filter.Till ?? DateTime.MinValue;
-                nameAppendDateString = $"{fromDate.ToString("dd-MM-yyyy", CultureInfo.InvariantCulture)}-{tillDate.ToString("dd-MM-yyyy", CultureInfo.InvariantCulture)}";
+                nameAppendDateString = $"{fromDate.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture)}-{tillDate.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture)}";
             }
             string fileName = "Rapport_Timeføring_";
             if (!string.IsNullOrEmpty(nameAppendDateString)) fileName += nameAppendDateString;
