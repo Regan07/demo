@@ -20,6 +20,10 @@ namespace Avalia.Urdal.API.TimeSheetReportServices
         {
             string tempDir = CommonHelper.GetTempFolderPath();
             string filePath = tempDir + fileName + ".xlsx";
+            if (File.Exists(filePath))
+            {
+                File.Delete(filePath);
+            }
             FileInfo file = new FileInfo(filePath);
             using (ExcelPackage package = new ExcelPackage(file))
             {
@@ -81,6 +85,10 @@ namespace Avalia.Urdal.API.TimeSheetReportServices
         {
             string tempDir = CommonHelper.GetTempFolderPath();
             string filePath = tempDir + fileName + ".xlsx";
+            if (File.Exists(filePath))
+            {
+                File.Delete(filePath);
+            }
             FileInfo file = new FileInfo(filePath);
             using (ExcelPackage package = new ExcelPackage(file))
             {
