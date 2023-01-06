@@ -445,13 +445,14 @@ namespace Avalia.Urdal.API.Controllers
             List<AttachmentModel> attachments = new List<AttachmentModel>();
             string nameAppendDateString = string.Empty;
             if (shareReportModel.Start != null && shareReportModel.End != null) nameAppendDateString = $"{shareReportModel.Start.Value.Date}-{shareReportModel.End.Value.Date}";
+            string fileName = "Rapport_Vareforbruk_";
+            if (!string.IsNullOrEmpty(nameAppendDateString)) fileName += nameAppendDateString;
+            else fileName += DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss");
+            string fileNameExcel = fileName + ".xlsx";
+            string fileNamePdf = fileName + ".pdf";
             if (shareReportModel.FileSendType == 1)//pdf only
             {
-                string fileName = "Rapport_Vareforbruk_";
-                if (!string.IsNullOrEmpty(nameAppendDateString)) fileName += nameAppendDateString;
-                else fileName += DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss");
-                fileName += ".pdf";
-                string pdfFile = GeneratePdfReport(shareReportModel.Content, fileName);
+                string pdfFile = GeneratePdfReport(shareReportModel.Content, fileNamePdf);
                 AttachmentModel attachment = new AttachmentModel();
                 attachment.OriginalFileName = Path.GetFileName(pdfFile);
                 attachment.PhysicalPath = pdfFile;
@@ -460,11 +461,7 @@ namespace Avalia.Urdal.API.Controllers
             else if (shareReportModel.FileSendType == 2)//only xlsx
             {
                 var results = await GetProductUsagePerEmployeeReportResult(shareReportModel.Request);
-                string fileName = "Rapport_Vareforbruk_";
-                if (!string.IsNullOrEmpty(nameAppendDateString)) fileName += nameAppendDateString;
-                else fileName += DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss");
-                fileName += ".xlsx";
-                string xlsxFile = GenerateExcelForProductUsage(results, fileName);
+                string xlsxFile = GenerateExcelForProductUsage(results, fileNameExcel);
                 AttachmentModel attachment = new AttachmentModel();
                 attachment.OriginalFileName = Path.GetFileName(xlsxFile);
                 attachment.PhysicalPath = xlsxFile;
@@ -472,11 +469,6 @@ namespace Avalia.Urdal.API.Controllers
             }
             else if (shareReportModel.FileSendType == 3)//both
             {
-                string fileName = "Rapport_Vareforbruk_";
-                if (!string.IsNullOrEmpty(nameAppendDateString)) fileName += nameAppendDateString;
-                else fileName += DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss");
-                string fileNameExcel = fileName + ".xlsx";
-                string fileNamePdf = fileName + ".pdf";
                 string pdfFile = GeneratePdfReport(shareReportModel.Content, fileNamePdf);
                 AttachmentModel attachment = new AttachmentModel();
                 attachment.OriginalFileName = Path.GetFileName(pdfFile);
