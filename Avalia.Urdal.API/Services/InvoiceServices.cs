@@ -173,9 +173,20 @@ namespace Avalia.Urdal.API.Services
                     }
                 }
 
-                //take and set the address
-                var customerAddress = await _customerAddressRepository.GetSingle(x => x.Customer_Id == invoice.Customer_Id &&
-                                            x.IsDefault != null && (bool)x.IsDefault);
+                var customerAddress = await _customerAddressRepository.GetById(order.DeliveryAddress);
+
+                if(customerAddress == null)
+                {
+                    customerAddress = await _customerAddressRepository.GetSingle(x => x.Type == Constants.CUSTOMER_INVOICE_ADDRESS);
+                }
+                
+                if(customerAddress == null)
+                {
+                    //take and set the address
+                    customerAddress = await _customerAddressRepository.GetSingle(x => x.Customer_Id == invoice.Customer_Id &&
+                                                x.IsDefault != null && (bool)x.IsDefault);
+                }
+                
                 if (customerAddress == null)
                 {
                     customerAddress = await _customerAddressRepository.GetSingle(x => x.Customer_Id == invoice.Customer_Id);
