@@ -25,6 +25,8 @@ namespace Avalia.Urdal.DTO
         public string Order_Number { get; set; }
         public string Ref_Invoice_Number { get; set; }
         public string ProjectData { get; set; }
+
+        public string Comments { get; set; }
     }
 
     public class InvoiceItemEHF
