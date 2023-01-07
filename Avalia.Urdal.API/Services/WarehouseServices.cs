@@ -25,7 +25,6 @@ namespace Avalia.Urdal.API.Services
     {
         private readonly IDBRepository<Warehouse> _warehouseManipulations;
         private readonly IDBRepository<WarehouseOrder> _warehouseOrderManipulations;
-        private readonly IDBRepository<WarehouseLocation> _locationManipulations;
         private readonly IDBRepository<WarehouseOrderItem> _warehouseOrderItemManipulations;
         private readonly IDBRepository<CommonSetting> _commonSettingManipulations;
         private readonly IDBRepository<Customer> _customerManipulations;
@@ -41,6 +40,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<ProductUnit> _unitsRepository;
         private readonly IDBRepository<Product> _productRepository;
         private readonly IDBRepository<WarehouseLocation> _warehouseLocationRepository;
+        private readonly IDBRepository<WarehouseLocationGroup> _warehouseLocationGroupRepository;
 
         private readonly IDBRepository<WarehouseReceivedOrder> _receivedOrderManipulations;
         private readonly IDBRepository<WarehouseOrder> _orderManipulations;
@@ -67,6 +67,7 @@ namespace Avalia.Urdal.API.Services
              IDBRepository<Contact> contactRepository,
              IDBRepository<User> userRepository,
              IDBRepository<WarehouseLocation> warehouseLocationRepository,
+             IDBRepository<WarehouseLocationGroup> warehouseLocationGroupRepository,
              IDBRepository<CurrencyList> currencyListManipulations,
              IDBRepository<WarehousePurchaseOrder> purchaseOrdersRepository,
              IDBRepository<ProductSupplier> productSuppliersRepository,
@@ -90,9 +91,9 @@ namespace Avalia.Urdal.API.Services
              ISmtpConfiguration smtpConfiguration)
         {
             _warehouseLocationRepository = warehouseLocationRepository;
+            _warehouseLocationGroupRepository = warehouseLocationGroupRepository;
             _warehouseOrderItemManipulations = warehouseOrderItemManipulations;
             _warehouseManipulations = warehouseManipulations;
-            _locationManipulations = locationManipulations;
             _warehouseOrderManipulations = warehouseOrderManipulations;
             _commonSettingManipulations = commonSettingManipulations;
             _customerManipulations = customerManipulations;
@@ -396,10 +397,10 @@ namespace Avalia.Urdal.API.Services
                 {
                     if (item.Id != 0)
                     {
-                        await _locationManipulations.Update(item);
+                        await _warehouseLocationRepository.Update(item);
                     } else
                     {
-                        await _locationManipulations.Add(item);
+                        await _warehouseLocationRepository.Add(item);
                     }
                 }
             }
@@ -410,6 +411,7 @@ namespace Avalia.Urdal.API.Services
         {
             List<WarehouseLocation> locations = new List<WarehouseLocation>();
             var getAllWarehouse = await _warehouseManipulations.GetAll();
+            var locationGroups = await _warehouseLocationGroupRepository.GetAll();
             FileInfo file = new FileInfo(filePath);
             using (ExcelPackage package = new ExcelPackage(file))
             {
@@ -448,10 +450,18 @@ namespace Avalia.Urdal.API.Services
                         }
                         {
                             var value = cells[$"D{row}"].Text;
-                            model.IsActive = value == "1" ? true : false;
+                            var locationGroup = locationGroups.FirstOrDefault(x => x.Name == value);
+                            if (locationGroup != null)
+                            {
+                                model.GroupId = locationGroup.Id;
+                            }
                         }
                         {
                             var value = cells[$"E{row}"].Text;
+                            model.IsActive = value == "1" ? true : false;
+                        }
+                        {
+                            var value = cells[$"F{row}"].Text;
                             model.IsDefault = value == "1" ? true : false;
                         }
                         locations.Add(model);
@@ -501,6 +511,7 @@ namespace Avalia.Urdal.API.Services
         private async Task<string> ConstructLocationsXlsx(List<WarehouseLocation> locations)
         {
             var getWarehouse = await _warehouseManipulations.GetAll();
+            var locationGroups = await _warehouseLocationGroupRepository.GetAll();
 
             string tempDir = CommonHelper.GetTempFolderPath();
             string filePath = tempDir + "Warehouse_Locations_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
@@ -519,19 +530,27 @@ namespace Avalia.Urdal.API.Services
                 worksheet.Cells[$"B{row}"].Style.Font.Bold = true;
                 worksheet.Cells[$"C{row}"].Value = "Warehouse Name";
                 worksheet.Cells[$"C{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"D{row}"].Value = "Is active";
+                worksheet.Cells[$"D{row}"].Value = "Group Name";
                 worksheet.Cells[$"D{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"E{row}"].Value = "Is default";
+                worksheet.Cells[$"E{row}"].Value = "Is active";
                 worksheet.Cells[$"E{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"F{row}"].Value = "Is default";
+                worksheet.Cells[$"F{row}"].Style.Font.Bold = true;
                 for (int i = 0; i < locations.Count; i++)
                 {
                     row++;
                     var getWarehouseName = getWarehouse.ToList().Find(x => x.Id == locations[i].WarehouseId);
+                    var locationGroup = locationGroups.ToList().Find(x => x.Id == locations[i].GroupId);
                     worksheet.Cells[$"A{row}"].Value = locations[i].Id;
                     worksheet.Cells[$"B{row}"].Value = locations[i].Name;
                     worksheet.Cells[$"C{row}"].Value = getWarehouseName != null ? getWarehouseName.Name : string.Empty;
-                    worksheet.Cells[$"D{row}"].Value = locations[i].IsActive ? 1 : 0;
-                    worksheet.Cells[$"E{row}"].Value = locations[i].IsDefault ? 1 : 0;
+                    worksheet.Cells[$"D{row}"].Value = locationGroup != null ? locationGroup.Name : string.Empty;
+                    worksheet.Cells[$"E{row}"].Value = locations[i].IsActive ? 1 : 0;
+                    worksheet.Cells[$"F{row}"].Value = locations[i].IsDefault ? 1 : 0;
+                }
+                for (int i = 1; i <= 6; i++)
+                {
+                    worksheet.Column(i).AutoFit();
                 }
                 package.Save(); //Save the workbook.
             }

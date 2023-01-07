@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
@@ -60,9 +61,20 @@ namespace Avalia.Urdal.API.Controllers
             ShareReportModel shareReportModel)
         {
             List<AttachmentModel> attachments = new List<AttachmentModel>();
+            string nameAppendDateString = string.Empty;
+            if (shareReportModel.From != null && shareReportModel.Till != null)
+            {
+                var fromDate = shareReportModel.From ?? DateTime.MinValue;
+                var tillDate = shareReportModel.Till ?? DateTime.MinValue;
+                nameAppendDateString = $"{fromDate.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture)}-{tillDate.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture)}";
+            }
+
+            string fileName = "Rapport_Timeføring_";
+            if (!string.IsNullOrEmpty(nameAppendDateString)) fileName += nameAppendDateString;
+            else fileName += DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss");
             if (shareReportModel.FileSendType == 1)//pdf only
             {
-                string pdfFile = GeneratePdfReport(shareReportModel.Content);
+                string pdfFile = GeneratePdfReport(shareReportModel.Content, fileName);
                 AttachmentModel attachment = new AttachmentModel();
                 attachment.OriginalFileName = Path.GetFileName(pdfFile);
                 attachment.PhysicalPath = pdfFile;
@@ -78,7 +90,7 @@ namespace Avalia.Urdal.API.Controllers
             }
             else if (shareReportModel.FileSendType == 3)//both
             {
-                string pdfFile = GeneratePdfReport(shareReportModel.Content);
+                string pdfFile = GeneratePdfReport(shareReportModel.Content, fileName);
                 AttachmentModel attachment = new AttachmentModel();
                 attachment.OriginalFileName = Path.GetFileName(pdfFile);
                 attachment.PhysicalPath = pdfFile;
@@ -99,13 +111,24 @@ namespace Avalia.Urdal.API.Controllers
             GenerateAbsenceReportPerEmployee generator = new GenerateAbsenceReportPerEmployee();
             var records = await GetReportResultPerEmployee(filter);
             string reportFile = string.Empty;
+
+            string nameAppendDateString = string.Empty;
+            if (filter.From != null && filter.Till != null)
+            {
+                var fromDate = filter.From ?? DateTime.MinValue;
+                var tillDate = filter.Till ?? DateTime.MinValue;
+                nameAppendDateString = $"{fromDate.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture)}-{tillDate.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture)}";
+            }
+            string fileName = "Rapport_Timeføring_";
+            if (!string.IsNullOrEmpty(nameAppendDateString)) fileName += nameAppendDateString;
+            else fileName += DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss");
             if (filter.ShowOnlySum)
             {
-                reportFile = generator.GenerateWithOnlySum(records);
+                reportFile = generator.GenerateWithOnlySum(records, fileName);
             }
             else
             {
-                reportFile = generator.GenerateWithDetails(records);
+                reportFile = generator.GenerateWithDetails(records, fileName);
             }
 
             return reportFile;
@@ -169,10 +192,10 @@ namespace Avalia.Urdal.API.Controllers
 
             return hours.ToList();
         }
-        private string GeneratePdfReport(string content)
+        private string GeneratePdfReport(string content, string fileName)
         {
             string tempDir = CommonHelper.GetTempFolderPath();
-            string filePath = tempDir + "Rapport_Timeføring_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm") + ".pdf";
+            string filePath = tempDir + fileName + ".pdf";
 
             string htmlContent = CommonHelper.Base64Decode(content);
             PdfConvert.Convert(new PdfConversionSettings

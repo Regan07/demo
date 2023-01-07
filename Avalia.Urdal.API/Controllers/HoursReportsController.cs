@@ -20,6 +20,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
 using Shark.PdfConvert;
+using System.Globalization;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -108,9 +109,19 @@ namespace Avalia.Urdal.API.Controllers
 
             var hourAdditionsList = await _hourAdditionsRepository.GetAll();
             List<AttachmentModel> attachments = new List<AttachmentModel>();
+            string nameAppendDateString = string.Empty;
+            if (shareReportModel.From != null && shareReportModel.Till != null)
+            {
+                var fromDate = shareReportModel.From ?? DateTime.MinValue;
+                var tillDate = shareReportModel.Till ?? DateTime.MinValue;
+                nameAppendDateString = $"{fromDate.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture)}-{tillDate.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture)}";
+            }
+            string fileName = "Rapport_Timeføring_";
+            if (!string.IsNullOrEmpty(nameAppendDateString)) fileName += nameAppendDateString;
+            else fileName += DateTime.Now.ToString("dd.MM.yyyy.h.mm");
             if (shareReportModel.FileSendType == 1)//pdf only
             {
-                string pdfFile = GeneratePdfReport(shareReportModel.Content);
+                string pdfFile = GeneratePdfReport(shareReportModel.Content, fileName);
                 AttachmentModel attachment = new AttachmentModel();
                 attachment.OriginalFileName = Path.GetFileName(pdfFile);
                 attachment.PhysicalPath = pdfFile;
@@ -126,7 +137,7 @@ namespace Avalia.Urdal.API.Controllers
             }
             else if (shareReportModel.FileSendType == 3)//both
             {
-                string pdfFile = GeneratePdfReport(shareReportModel.Content);
+                string pdfFile = GeneratePdfReport(shareReportModel.Content, fileName);
                 AttachmentModel attachment = new AttachmentModel();
                 attachment.OriginalFileName = Path.GetFileName(pdfFile);
                 attachment.PhysicalPath = pdfFile;
@@ -451,13 +462,14 @@ namespace Avalia.Urdal.API.Controllers
             GenerateStandardReportPerOrder generator = new GenerateStandardReportPerOrder();
             var records = await GetStandardReportResultPerOrder(filter);
             string reportFile = string.Empty;
+            string fileName = getReportFileName(filter);
             if (filter.ShowOnlySum)
             {
-                reportFile = generator.GenerateWithOnlySum(records, hourAdditions, havingProjectModule);
+                reportFile = generator.GenerateWithOnlySum(records, hourAdditions, havingProjectModule, fileName);
             }
             else
             {
-                reportFile = generator.GenerateWithDetails(records, _reportHeaders, filter.Columns, hourAdditions, havingProjectModule);
+                reportFile = generator.GenerateWithDetails(records, _reportHeaders, filter.Columns, hourAdditions, havingProjectModule, fileName);
             }
             return reportFile;
         }
@@ -466,24 +478,25 @@ namespace Avalia.Urdal.API.Controllers
             GenerateStandardReportPerEmployee generator = new GenerateStandardReportPerEmployee();
             var records = await GetStandardReportResultPerEmployee(filter);
             string reportFile = string.Empty;
+            string fileName = getReportFileName(filter);
             if (filter.ShowOnlySum)
             {
                 if (filter.ShowOnlySumWithoutOrders)
                 {
-                    reportFile = generator.GenerateWithOnlySumWithoutOrders(records);
+                    reportFile = generator.GenerateWithOnlySumWithoutOrders(records, fileName);
                 }
                 else
                 {
-                    reportFile = generator.GenerateWithOnlySum(records);
+                    reportFile = generator.GenerateWithOnlySum(records, fileName);
                 }
             }
             else if(filter.ShowOnlySumWithoutOrders)
             {
-                reportFile = generator.GenerateWithOnlySumWithoutOrders(records);
+                reportFile = generator.GenerateWithOnlySumWithoutOrders(records, fileName);
             }
             else
             {
-                reportFile = generator.GenerateWithDetails(records, _reportHeaders, filter.Columns);
+                reportFile = generator.GenerateWithDetails(records, _reportHeaders, filter.Columns, fileName);
             }
             return reportFile;
         }
@@ -492,13 +505,14 @@ namespace Avalia.Urdal.API.Controllers
             GenerateStandardReportPerCustomer generator = new GenerateStandardReportPerCustomer();
             var records = await GetStandardReportResultPerCustomer(filter);
             string reportFile = string.Empty;
+            string fileName = getReportFileName(filter);
             if (filter.ShowOnlySum)
             {
-                reportFile = generator.GenerateWithOnlySum(records);
+                reportFile = generator.GenerateWithOnlySum(records, fileName);
             }
             else
             {
-                reportFile = generator.GenerateWithDetails(records, _reportHeaders, filter.Columns);
+                reportFile = generator.GenerateWithDetails(records, _reportHeaders, filter.Columns, fileName);
             }
             return reportFile;
         }
@@ -508,13 +522,14 @@ namespace Avalia.Urdal.API.Controllers
             GenerateStandardReportPerProject generator = new GenerateStandardReportPerProject();
             var records = await GetStandardReportResultPerProject(filter);
             string reportFile = string.Empty;
+            string fileName = getReportFileName(filter);
             if (filter.ShowOnlySum)
             {
-                reportFile = generator.GenerateWithOnlySum(records, hourAdditions);
+                reportFile = generator.GenerateWithOnlySum(records, hourAdditions, fileName);
             }
             else
             {
-                reportFile = generator.GenerateWithDetails(records, _reportHeaders, filter.Columns, hourAdditions);
+                reportFile = generator.GenerateWithDetails(records, _reportHeaders, filter.Columns, hourAdditions, fileName);
             }
             return reportFile;
         }
@@ -595,10 +610,10 @@ namespace Avalia.Urdal.API.Controllers
 
             return hours;
         }
-        private string GeneratePdfReport(string content)
+        private string GeneratePdfReport(string content, string fileName)
         {
             string tempDir = CommonHelper.GetTempFolderPath();
-            string filePath = tempDir + "Rapport_Ordre_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm") + ".pdf";
+            string filePath = tempDir + fileName + ".pdf";
 
             string htmlContent = CommonHelper.Base64Decode(content);
             PdfConvert.Convert(new PdfConversionSettings
@@ -610,6 +625,20 @@ namespace Avalia.Urdal.API.Controllers
             });
 
             return filePath;
+        }
+        private string getReportFileName(OrderHourReportFilter filter)
+        {
+            string nameAppendDateString = string.Empty;
+            if (filter.From != null && filter.Till != null)
+            {
+                var fromDate = filter.From ?? DateTime.MinValue;
+                var tillDate = filter.Till ?? DateTime.MinValue;
+                nameAppendDateString = $"{fromDate.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture)}-{tillDate.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture)}";
+            }
+            string fileName = "Rapport_Timeføring_";
+            if (!string.IsNullOrEmpty(nameAppendDateString)) fileName += nameAppendDateString;
+            else fileName += DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss");
+            return fileName;
         }
     }
 }

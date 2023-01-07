@@ -28,4 +28,8 @@ namespace Avalia.Urdal.API.Models
         public DateTime? Start { get; set; }
         public DateTime? End { get; set; }
     }
+    public class KidNumberStringObject
+    {
+        public string KidNumber { get; set; }
+    }
 }

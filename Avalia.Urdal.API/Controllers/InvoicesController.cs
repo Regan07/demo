@@ -121,17 +121,19 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("get_kid_number")]
-        public async Task<ActionResult<string>> GetKidNumber(
+        public async Task<ActionResult<KidNumberStringObject>> GetKidNumber(
             [FromServices] IDBRepository<Customer> customerRepository,
             string invoice_number, int customer_id)
         {
+            KidNumberStringObject kidNumberObject = new KidNumberStringObject();
             string customerAccNumber = string.Empty;
             var customerObj = await customerRepository.GetById(customer_id);
             if (customerObj != null && customerObj.Custom_Number != null)
             {
                 customerAccNumber = customerObj.Custom_Number.ToString();
             }
-            return InvoiceHelper.CreateInvoiceKIDNumber(invoice_number, customerAccNumber, await _systemConfigurationRepository.GetSingle(x => x.Id != 0));
+            kidNumberObject.KidNumber = InvoiceHelper.CreateInvoiceKIDNumber(invoice_number, customerAccNumber, await _systemConfigurationRepository.GetSingle(x => x.Id != 0));
+            return kidNumberObject;
         }
 
         [HttpPost]
@@ -1070,13 +1072,13 @@ namespace Avalia.Urdal.API.Controllers
             {
                 generalSetting = new CommonSetting();
             }
-
+            var postAddress = Regex.Replace(generalSetting.Post_Address, @"\r\n?|\n", "<br />");
             // Get invoice total
             footerText = footerText.Replace("{{comments}}", comments);
             footerText = footerText.Replace("{{standard_invoice_text}}", generalSetting.Standard_Invoice_Text);
             footerText = footerText.Replace("{{phone}}", generalSetting.ContactTelephone);
             footerText = footerText.Replace("{{company_information}}", generalSetting.Company_Information);
-            footerText = footerText.Replace("{{post_address}}", generalSetting.Post_Address);
+            footerText = footerText.Replace("{{post_address}}", postAddress);
             footerText = footerText.Replace("{{email}}", generalSetting.ContactEmail);
             footerText = footerText.Replace("{{vat}}", generalSetting.VAT);
             footerText = footerText.Replace("{{account_number}}", generalSetting.Financial_Payment_Identifier);
@@ -1091,6 +1093,7 @@ namespace Avalia.Urdal.API.Controllers
                 footerText = footerText.Replace("{{website}}", generalSetting.WebSite_Url);
                 footerText = footerText.Replace("{{IBAN}}", generalSetting.Financial_Payment_Identifier_International);
                 footerText = footerText.Replace("{{SWIFT}}", generalSetting.Swift);
+                footerText = footerText.Replace("{{bordertop}}", string.IsNullOrEmpty(generalSetting.Standard_Invoice_Text) ? string.Empty : "bordertop");
             }
 
             // Hide the footer above section for urdal invoice template 
