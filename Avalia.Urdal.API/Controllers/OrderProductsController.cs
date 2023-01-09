@@ -381,12 +381,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             List<AttachmentModel> attachments = new List<AttachmentModel>();
             string nameAppendDateString = string.Empty;
-            if (shareReportModel.Start != null && shareReportModel.End != null)
-            {
-                var fromDate = shareReportModel.Start ?? DateTime.MinValue;
-                var tillDate = shareReportModel.End ?? DateTime.MinValue;
-                nameAppendDateString = $"{fromDate.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture)}-{tillDate.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture)}";
-            }
+            if (shareReportModel.Start != null && shareReportModel.End != null) nameAppendDateString = $"{shareReportModel.Start.Value.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture)}-{shareReportModel.End.Value.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture)}";
             if (shareReportModel.FileSendType == 1)//pdf only
             {
                 string fileName = "Rapport_Vareforbruk_";
@@ -444,7 +439,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             List<AttachmentModel> attachments = new List<AttachmentModel>();
             string nameAppendDateString = string.Empty;
-            if (shareReportModel.Start != null && shareReportModel.End != null) nameAppendDateString = $"{shareReportModel.Start.Value.Date}-{shareReportModel.End.Value.Date}";
+            if (shareReportModel.Start != null && shareReportModel.End != null) nameAppendDateString = $"{shareReportModel.Start.Value.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture)}-{shareReportModel.End.Value.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture)}";
             string fileName = "Rapport_Vareforbruk_";
             if (!string.IsNullOrEmpty(nameAppendDateString)) fileName += nameAppendDateString;
             else fileName += DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss");
