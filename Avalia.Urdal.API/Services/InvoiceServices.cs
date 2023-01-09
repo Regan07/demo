@@ -177,7 +177,7 @@ namespace Avalia.Urdal.API.Services
 
                 if(customerAddress == null)
                 {
-                    customerAddress = await _customerAddressRepository.GetSingle(x => x.Type == Constants.CUSTOMER_INVOICE_ADDRESS);
+                    customerAddress = await _customerAddressRepository.GetSingle(x => x.Customer_Id == invoice.Customer_Id && x.Type == Constants.CUSTOMER_INVOICE_ADDRESS);
                 }
                 
                 if(customerAddress == null)
