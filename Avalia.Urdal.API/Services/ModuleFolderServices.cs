@@ -39,8 +39,6 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<WarehouseOrder> _warehouseOrderRepository;
         private readonly IAdminDBRepository<Tenant> _tenantsRepository;
         private readonly IDBRepository<DAL.Models.Translation> _translationRepo;
-        private readonly ILoggerManager _logger;
-
 
         private int userId = 0;
 
@@ -68,11 +66,9 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Product> productsRepository,
             IDBRepository<WarehouseOrder> warehouseOrderRepository,
             IDBRepository<DAL.Models.Translation> translationRepo,
-            IAdminDBRepository<Tenant> tenantsRepository,
-            ILoggerManager logger
+            IAdminDBRepository<Tenant> tenantsRepository
             )
         {
-            _logger = logger;
             _sharePointFolderServices = sharePointFolderServices;
             _azureFolderServices = azureFolderServices;
             _authServices = authServices;
@@ -278,13 +274,10 @@ namespace Avalia.Urdal.API.Services
             {
                 case (int)ModuleIdConstants.ORDER: //Order
                     {
-                        _logger.LogInfo("Order is called!");
-
                         var obj = await _ordersRepository.GetById(recordId);
 
                         if (obj != null)
                         {
-                            _logger.LogInfo("Order obj is found!");
 
                             moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
 
@@ -414,7 +407,6 @@ namespace Avalia.Urdal.API.Services
                                     moduleFieldValues["projectleader"] = projectLeaderName;
                                 }
                             }
-                            _logger.LogInfo("reached line 417");
 
                             var orderEquipmentObj = await _orderEquipmentRepository.GetSingle(x => x.Order_Id == obj.Id);
                             if (orderEquipmentObj != null)
@@ -459,8 +451,6 @@ namespace Avalia.Urdal.API.Services
                                     moduleFieldValues["equipmentyear"] = equipmentObj.Year;
                                 }
                             }
-                            _logger.LogInfo("reached line 462");
-
                         }
                     }
                     break;
@@ -556,8 +546,6 @@ namespace Avalia.Urdal.API.Services
                     moduleFieldValues[item.Key] = item.Value;
                 }
             }
-            _logger.LogInfo("reached before return statement : "+ JsonConvert.SerializeObject(moduleFieldValues));
-
             return moduleFieldValues;
         }
 
