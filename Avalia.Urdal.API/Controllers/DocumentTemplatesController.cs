@@ -268,14 +268,17 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("get_module_field_values")]
-        public async Task<TemplateFieldsResult> GetModuleFieldValues(
+        public async Task<bool> GetModuleFieldValues(
             [FromServices] IModuleFolderServices sharePointFolderServices,
+            [FromServices] ILoggerManager logger,
             int module, int record_id)
         {
             var result = await sharePointFolderServices.GetSharepointModuleFieldValues(module, record_id, new Dictionary<string, string>());
             TemplateFieldsResult model = new TemplateFieldsResult();
             model.Values = result;
-            return model;
+            logger.LogInfo("res: " + JsonConvert.SerializeObject(model));
+
+            return true;
         }
     }
 }
