@@ -40,7 +40,6 @@ namespace Avalia.Urdal.API.Services
         private readonly IAdminDBRepository<Tenant> _tenantsRepository;
         private readonly IDBRepository<DAL.Models.Translation> _translationRepo;
 
-
         private int userId = 0;
 
         public ModuleFolderServices(ISharePointFolderServices sharePointFolderServices,
@@ -279,10 +278,11 @@ namespace Avalia.Urdal.API.Services
 
                         if (obj != null)
                         {
+
                             moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
 
                             // status
-                            moduleFieldValues["status"] = getOrderStatusTextById(obj.Status ?? 0);
+                            moduleFieldValues["status"] = await getOrderStatusTextById(obj.Status ?? 0);
                             var allUsers = await _usersRepo.GetAll();
 
                             // cusotmer

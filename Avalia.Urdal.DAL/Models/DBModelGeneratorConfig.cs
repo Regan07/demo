@@ -862,6 +862,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? Hide_Add_Rates_From_Overview { get; set; }
         public virtual int? KidNumberTemplate { get; set; }
         public virtual int? CustomerNumberForKidNumberGeneration { get; set; }
+        public virtual bool? MakeEquipmentNumberAutoIncrement { get; set; }
+        public virtual int? NextEquipmentNumber { get; set; }
     }
 
     /// <summary>
@@ -2760,6 +2762,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? Salary_Approved_At { get; set; }
         public virtual bool? IsAddedToOverview { get; set; }
         public virtual string HourAdditions { get; set; }
+        public virtual string InternalComments { get; set; }
     }
 
     /// <summary>
@@ -3275,6 +3278,21 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the EquipmentHistory table.
+    /// </summary>
+    [Table("EquipmentHistory", Schema = "dbo")]
+    public partial class EquipmentHistory
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int EquipmentId { get; set; }
+        public virtual string Comments { get; set; }
+        public virtual int? UpdatedBy { get; set; }
+        public virtual DateTime? UpdatedOn { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the OrderOverview table.
     /// </summary>
     [Table("OrderOverview", Schema = "dbo")]
@@ -3341,6 +3359,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? CopiedToOrderId { get; set; }
         public virtual int? CopiedFromOrderOverviewId { get; set; }
         public virtual int? ProductGroupId { get; set; }
+        public virtual string InternalComments { get; set; }
     }
 
     /// <summary>
@@ -3633,6 +3652,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? Equipment { get; set; }
         public virtual long? TwentyFour7Id { get; set; }
         public virtual bool? AutoAddToOrder { get; set; }
+        public virtual string AutoAddOrderTypes { get; set; }
     }
 
     /// <summary>

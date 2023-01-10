@@ -31,15 +31,19 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IMapper _mapper;
         private readonly IAuthServices _authServices;
         private readonly IDBRepository<ProductTax> _productTaxRepository;
+        private readonly IDBRepository<EquipmentHistory> _equipmentHistoriesRepository;
+
         public EquipmentsController(IDBRepository<Equipment> dBRepository,
             IAuthServices authServices,
             IDBRepository<ProductTax> productTaxRepository,
-            IMapper mapper)
+            IMapper mapper,
+            IDBRepository<EquipmentHistory> equipmentHistoriesRepository)
         {
             _authServices = authServices;
             _dBRepository = dBRepository;
             _productTaxRepository = productTaxRepository;
             _mapper = mapper;
+            _equipmentHistoriesRepository = equipmentHistoriesRepository;
         }
 
         [HttpGet]
@@ -445,6 +449,9 @@ namespace Avalia.Urdal.API.Controllers
             newObj = await sharePointFolderServices.SyncEquipmentFolder(newObj);
             await _dBRepository.Update(newObj);
 
+            //add history
+            await addHistory(newObj, "Created");
+
             //check for customer building existense
             if (newObj.Building_Id != null && newObj.Customer_Id != null)
             {
@@ -542,6 +549,9 @@ namespace Avalia.Urdal.API.Controllers
                     //sync to sharepoint
                     newObj = await sharePointFolderServices.SyncEquipmentFolder(newObj);
                     newObj = await _dBRepository.Add(newObj);
+
+                    //add history
+                    await addHistory(newObj, "Created");
 
                     allEquipments.Add(newObj);
 
@@ -700,7 +710,10 @@ namespace Avalia.Urdal.API.Controllers
                 newObj.UpdatedBy = _authServices.GetUserId();
                 //sync to sharepoint
                 newObj = await sharePointFolderServices.SyncEquipmentFolder(newObj);
-                await _dBRepository.Update(newObj);
+                newObj = await _dBRepository.Update(newObj);
+
+                //add history
+                await addHistory(newObj);
 
                 EquipmentViewWithBuilding model = new EquipmentViewWithBuilding();
                 model = _mapper.Map<EquipmentViewWithBuilding>(newObj);
@@ -727,6 +740,10 @@ namespace Avalia.Urdal.API.Controllers
             {
                 obj.FollowUp = equipment.FollowUp;
                 await _dBRepository.Update(obj);
+
+                //add history
+                await addHistory(obj);
+
                 isSet = true;
             }
             return isSet;
@@ -815,5 +832,21 @@ namespace Avalia.Urdal.API.Controllers
             return null;
         }
 
+        private async Task addHistory(Equipment obj, string comments = null)
+        {
+            EquipmentHistory hisitoryObj = new EquipmentHistory();
+            hisitoryObj.EquipmentId = obj.Id;
+            hisitoryObj.UpdatedOn = DateTime.Now;
+            hisitoryObj.UpdatedBy = _authServices.GetUserId();
+            if (!string.IsNullOrEmpty(comments))
+            {
+                hisitoryObj.Comments = comments;
+            }
+            else
+            {
+                hisitoryObj.Comments = "Updated";
+            }
+            await _equipmentHistoriesRepository.Add(hisitoryObj);
+        }
     }
 }
