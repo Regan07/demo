@@ -26,14 +26,15 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<TwentyFourSevenConfiguration> _twenty4SevenConfigRepository;
         private readonly IDBRepository<CustomerAddress> _customerAddressRepository;
         private readonly IDBRepository<Customer> _customerRepository;
-        private readonly IDBRepository<InvoiceItem> _invoiceItemsRepository;
+        private readonly IDBRepository<Hour> _hoursRepository;
         private readonly IDBRepository<ProductGroup> _productGroupsRepository;
         private readonly IDBRepository<DAL.Models.Product> _productsRepository;
         private readonly IDBRepository<Invoice> _invoicesRepository;
+        private readonly IDBRepository<WorkType> _workTypesRepository;
 
         private const string SessionCookieName = "ASP.NET_SessionId";
         private const string DomainName = "24sevenoffice.com";
-        
+
         // Documentation Link
         // https://developer.24sevenoffice.com/docs/
 
@@ -50,18 +51,20 @@ namespace Avalia.Urdal.API.Services
         public TwentyFourSevenServices(IDBRepository<TwentyFourSevenConfiguration> twenty4SevenConfigRepository,
             IDBRepository<CustomerAddress> customerAddressRepository,
             IDBRepository<Customer> customerRepository,
-            IDBRepository<InvoiceItem> invoiceItemsRepository,
+            IDBRepository<Hour> hoursRepository,
             IDBRepository<ProductGroup> productGroupsRepository,
             IDBRepository<DAL.Models.Product> productsRepository,
-            IDBRepository<Invoice> invoicesRepository)
+            IDBRepository<Invoice> invoicesRepository,
+            IDBRepository<WorkType> workTypesRepository)
         {
             _customerRepository = customerRepository;
             _customerAddressRepository = customerAddressRepository;
             _twenty4SevenConfigRepository = twenty4SevenConfigRepository;
-            _invoiceItemsRepository = invoiceItemsRepository;
+            _hoursRepository = hoursRepository;
             _productGroupsRepository = productGroupsRepository;
             _productsRepository = productsRepository;
             _invoicesRepository = invoicesRepository;
+            _workTypesRepository = workTypesRepository;
         }
 
         private async Task<string> getTwenty4SevenSessionId()
@@ -98,10 +101,10 @@ namespace Avalia.Urdal.API.Services
             cred.IdentityId = new Guid(identityId);
 
             AuthenticateSoap authServices = new AuthenticateSoapClient(AuthenticateSoapClient.EndpointConfiguration.AuthenticateSoap);
-            
+
             authModel.SessionId = await authServices.LoginAsync(cred);
             authModel.SessionValidTill = DateTime.Now.AddHours(24).AddMinutes(-5);
-            
+
             if (string.IsNullOrEmpty(authModel.SessionId)) throw new Exception("Error logging into WebService, Username/Password perhaps wrong?");
 
             return authModel;
@@ -118,13 +121,13 @@ namespace Avalia.Urdal.API.Services
 
             AuthenticateSoap authServices = new AuthenticateSoapClient(AuthenticateSoapClient.EndpointConfiguration.AuthenticateSoap);
             var identities = await authServices.GetIdentitiesWithCredentialAsync(cred);
-            if(identities != null && identities.Count() > 0)
+            if (identities != null && identities.Count() > 0)
             {
                 foreach (var item in identities)
                 {
                     TwentyFourSevenTenant tenant = new TwentyFourSevenTenant();
                     tenant.Id = item.Id.ToString();
-                    if(item.Client != null)
+                    if (item.Client != null)
                     {
                         tenant.Name = item.Client.Name;
                     }
@@ -139,7 +142,7 @@ namespace Avalia.Urdal.API.Services
             string sessionId = await getTwenty4SevenSessionId();
 
             var _twenty4SevenConfiguration = await _twenty4SevenConfigRepository.GetSingle(x => x.Id != 0);
-            if(_twenty4SevenConfiguration == null || _twenty4SevenConfiguration.TakeInvoiceNumberFromTwentyFourSeven == null || _twenty4SevenConfiguration.TakeInvoiceNumberFromTwentyFourSeven == false)
+            if (_twenty4SevenConfiguration == null || _twenty4SevenConfiguration.TakeInvoiceNumberFromTwentyFourSeven == null || _twenty4SevenConfiguration.TakeInvoiceNumberFromTwentyFourSeven == false)
             {
                 return 0;
             }
@@ -148,7 +151,7 @@ namespace Avalia.Urdal.API.Services
             invoiceClient.Endpoint.EndpointBehaviors.Add(new CookieBehavior(getCookie(sessionId, invoiceClient.Endpoint.Address.Uri)));
 
             InvoiceSearchParameters invoiceSearchParameters = new InvoiceSearchParameters();
-            if(_twenty4SevenConfiguration.LastInvoiceDateOnTwentyFourSeven != null)
+            if (_twenty4SevenConfiguration.LastInvoiceDateOnTwentyFourSeven != null)
             {
                 invoiceSearchParameters.ChangedAfter = _twenty4SevenConfiguration.LastInvoiceDateOnTwentyFourSeven.Value.Date.AddDays(-1);
             }
@@ -159,7 +162,7 @@ namespace Avalia.Urdal.API.Services
 
             var result = await invoiceClient.GetInvoicesAsync(invoiceSearchParameters, new string[] { "InvoiceId" }, null);
 
-            if(result != null && result.Length > 0)
+            if (result != null && result.Length > 0)
             {
                 var maxInvNumber = result.Max(x => x.InvoiceId);
                 return maxInvNumber;
@@ -213,7 +216,7 @@ namespace Avalia.Urdal.API.Services
             company.FirstName = "";
             company.NickName = "";
 
-            if(customer.PaymentTerm != null)
+            if (customer.PaymentTerm != null)
             {
                 company.PaymentTime = (Int16)customer.PaymentTerm;
             }
@@ -238,7 +241,7 @@ namespace Avalia.Urdal.API.Services
             {
                 company.Type = CompanyType.Business;
             }
-            if(customer.IsPrivateCustomer != null && (bool)customer.IsPrivateCustomer)
+            if (customer.IsPrivateCustomer != null && (bool)customer.IsPrivateCustomer)
             {
                 company.Type = CompanyType.Consumer;
             }
@@ -270,7 +273,7 @@ namespace Avalia.Urdal.API.Services
                     address.PostalArea = item.City;
                     if (item.Type != null && item.Type > 0)
                     {
-                        if (item.Type ==  Constants.CUSTOMER_POSTAL_ADDRESS)//delivery Constants.TWENTY_FOUR_SEVEN_ADDRESS_TYPE_DELIVERY
+                        if (item.Type == Constants.CUSTOMER_POSTAL_ADDRESS)//delivery Constants.TWENTY_FOUR_SEVEN_ADDRESS_TYPE_DELIVERY
                         {
                             company.Addresses.Delivery = address;
                         }
@@ -291,7 +294,7 @@ namespace Avalia.Urdal.API.Services
                     }
                 }
             }
-            
+
             var companies = await companyClient.SaveCompaniesAsync(new Company[] { company });
             if (companies != null && companies.Length > 0)
             {
@@ -337,38 +340,38 @@ namespace Avalia.Urdal.API.Services
             productClient.Endpoint.EndpointBehaviors.Add(new CookieBehavior(getCookie(sessionId, productClient.Endpoint.Address.Uri)));
 
             _24SevenIntegration.ProductService.Product tsProduct = new _24SevenIntegration.ProductService.Product();
-            if(product.TwentyFour7Id != null && product.TwentyFour7Id != 0)
+            if (product.TwentyFour7Id != null && product.TwentyFour7Id != 0)
             {
                 tsProduct.Id = (int)product.TwentyFour7Id;
             }
             tsProduct.Name = product.Name;
             tsProduct.No = product.Number;
-            if(product.CostPrice != null)
+            if (product.CostPrice != null)
             {
                 tsProduct.Cost = (decimal)product.CostPrice;
             }
-            if(product.SalesPrice != null)
+            if (product.SalesPrice != null)
             {
                 tsProduct.Price = (decimal)product.SalesPrice;
             }
-            if(product.VATId != null)
+            if (product.VATId != null)
             {
                 tsProduct.TaxRate = (int)product.VATId;
             }
             tsProduct.Description = product.Description;
-            if(product.Weight != null)
+            if (product.Weight != null)
             {
                 tsProduct.Weight = (decimal)product.Weight;
             }
             tsProduct.ProductCode = product.Number;
 
-            if(product.Group_Id != null)
+            if (product.Group_Id != null)
             {
                 //make sure the category (group in Digitool)
                 var productGroup = await _productGroupsRepository.GetById((int)product.Group_Id);
-                if(productGroup != null)
+                if (productGroup != null)
                 {
-                    if(productGroup.TwentyFour7Id != null && productGroup.TwentyFour7Id != 0)
+                    if (productGroup.TwentyFour7Id != null && productGroup.TwentyFour7Id != 0)
                     {
                         tsProduct.CategoryId = (int)productGroup.TwentyFour7Id;
                     }
@@ -400,7 +403,89 @@ namespace Avalia.Urdal.API.Services
                 }
 
             }
-            
+
+
+            var products = await productClient.SaveProductsAsync(new _24SevenIntegration.ProductService.Product[] { tsProduct });
+            if (products != null && products.Length > 0)
+            {
+                var resultObj = products[0];
+                if (resultObj.APIException != null)
+                {
+                    throw new Exception(resultObj.APIException.Message);
+                }
+
+                return resultObj;
+            }
+            else
+            {
+                throw new Exception("Something went wrong!");
+            }
+        }
+
+        public async Task<_24SevenIntegration.ProductService.Product> SyncWorkTypeAsProduct(WorkType product)
+        {
+            string sessionId = await getTwenty4SevenSessionId();
+            var productClient = new ProductServiceSoapClient(ProductServiceSoapClient.EndpointConfiguration.ProductServiceSoap);
+            productClient.Endpoint.EndpointBehaviors.Add(new CookieBehavior(getCookie(sessionId, productClient.Endpoint.Address.Uri)));
+
+            _24SevenIntegration.ProductService.Product tsProduct = new _24SevenIntegration.ProductService.Product();
+            if (product.TwentyFour7Id != null && product.TwentyFour7Id != 0)
+            {
+                tsProduct.Id = (int)product.TwentyFour7Id;
+            }
+            tsProduct.Name = product.Name;
+            tsProduct.No = product.Number;
+            if (product.Price != null)
+            {
+                tsProduct.Cost = (decimal)product.Price;
+            }
+            if (product.Sale_Price != null)
+            {
+                tsProduct.Price = (decimal)product.Sale_Price;
+            }
+            tsProduct.TaxRate = 25;//set as default
+            tsProduct.Description = product.Name;
+            tsProduct.ProductCode = product.Number;
+
+            if (product.Group_Id != null)
+            {
+                //make sure the category (group in Digitool)
+                var productGroup = await _productGroupsRepository.GetById((int)product.Group_Id);
+                if (productGroup != null)
+                {
+                    if (productGroup.TwentyFour7Id != null && productGroup.TwentyFour7Id != 0)
+                    {
+                        tsProduct.CategoryId = (int)productGroup.TwentyFour7Id;
+                    }
+                    else
+                    {
+                        //need to sync this
+                        _24SevenIntegration.ProductService.Category category = new _24SevenIntegration.ProductService.Category();
+                        category.No = productGroup.Number;
+                        category.Name = productGroup.Name;
+                        var categories = await productClient.SaveCategoriesAsync(new _24SevenIntegration.ProductService.Category[] { category });
+                        if (categories != null && categories.Length > 0)
+                        {
+                            var categoryObj = categories[0];
+                            if (categoryObj.APIException != null)
+                            {
+                                throw new Exception(categoryObj.APIException.Message);
+                            }
+                            productGroup.TwentyFour7Id = categoryObj.Id;
+
+                            await _productGroupsRepository.Update(productGroup);
+
+                            tsProduct.CategoryId = categoryObj.Id;
+                        }
+                        else
+                        {
+                            throw new Exception("Something went wrong when creating category!");
+                        }
+                    }
+                }
+
+            }
+
 
             var products = await productClient.SaveProductsAsync(new _24SevenIntegration.ProductService.Product[] { tsProduct });
             if (products != null && products.Length > 0)
@@ -429,7 +514,7 @@ namespace Avalia.Urdal.API.Services
             invoiceOrder.ReferenceNumber = invoice.Number.Value.ToString();
 
             var customerObj = await _customerRepository.GetSingle(x => x.Id == (invoice.Customer_Id ?? 0));
-            if(customerObj != null )
+            if (customerObj != null)
             {
                 if (customerObj.TwentyFour7Id != null && customerObj.TwentyFour7Id != 0)
                 {
@@ -445,12 +530,12 @@ namespace Avalia.Urdal.API.Services
                     invoiceOrder.CustomerId = companyObj.Id;
                 }
             }
-            
-            if(invoice.Invoice_Date != null)
+
+            if (invoice.Invoice_Date != null)
             {
                 invoiceOrder.DateInvoiced = invoice.Invoice_Date.Value;
             }
-            if(invoice.Due_Date != null)
+            if (invoice.Due_Date != null)
             {
                 invoiceOrder.DeliveryDate = invoice.Due_Date.Value;
             }
@@ -463,6 +548,8 @@ namespace Avalia.Urdal.API.Services
             List<InvoiceRow> invoiceRows = new List<InvoiceRow>();
 
             var allProducts = await _productsRepository.GetAll();
+            var allWorkTypes = await _workTypesRepository.GetAll();
+            var allHours = await _hoursRepository.GetAll();
 
             foreach (var item in invoiceItems)
             {
@@ -476,7 +563,8 @@ namespace Avalia.Urdal.API.Services
                 invoiceRow.ProductNo = item.Number;
                 invoiceRow.Type = RowType.Normal;
                 invoiceRow.ProductId = 0;
-                if(item.Product_Id != null)
+
+                if (item.Product_Id != null)
                 {
                     var productObj = allProducts.FirstOrDefault(x => x.Id == item.Product_Id);
 
@@ -500,8 +588,35 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
                 }
+                else if (item.Hour_Ref_Id != null)
+                {
+                    var hourObj = allHours.FirstOrDefault(x => x.Id == item.Hour_Ref_Id);
+                    if (hourObj != null && hourObj.Work_Id != null)
+                    {
+                        var workTypeObj = allWorkTypes.FirstOrDefault(x => x.Id == hourObj.Work_Id);
+                        if (workTypeObj != null)
+                        {
+                            if (workTypeObj.TwentyFour7Id != null && workTypeObj.TwentyFour7Id != 0) 
+                            {
+                                invoiceRow.ProductId = (int)workTypeObj.TwentyFour7Id;
+                            }
+                            else
+                            {
+                                //sync the product
+                                var _247Product = await SyncWorkTypeAsProduct(workTypeObj);
+                                if (_247Product != null)
+                                {
+                                    invoiceRow.ProductId = _247Product.Id;
 
-                if(invoice.Type == Constants.INVOICE_TYPE_CREDITNOTE)
+                                    workTypeObj.TwentyFour7Id = _247Product.Id;
+                                    await _workTypesRepository.Update(workTypeObj);
+                                }
+                            }
+                        }
+                    }
+                }
+
+                if (invoice.Type == Constants.INVOICE_TYPE_CREDITNOTE)
                 {
                     invoiceRow.Cost = invoiceRow.Cost * -1;
                     invoiceRow.DiscountRate = invoiceRow.DiscountRate * -1;
@@ -511,10 +626,10 @@ namespace Avalia.Urdal.API.Services
             }
 
             //is creditnote
-            if(invoice.Type == Constants.INVOICE_TYPE_CREDITNOTE && invoice.Invoice_Ref != null)
+            if (invoice.Type == Constants.INVOICE_TYPE_CREDITNOTE && invoice.Invoice_Ref != null)
             {
                 var refInvoiceObj = await _invoicesRepository.GetById((int)invoice.Invoice_Ref);
-                if(refInvoiceObj != null && refInvoiceObj.TwentyFour7Id != null && refInvoiceObj.TwentyFour7Id != 0)
+                if (refInvoiceObj != null && refInvoiceObj.TwentyFour7Id != null && refInvoiceObj.TwentyFour7Id != 0)
                 {
                     invoiceOrder.ReferenceInvoiceId = (int)refInvoiceObj.TwentyFour7Id;
                 }
@@ -547,7 +662,7 @@ namespace Avalia.Urdal.API.Services
 
             //update the last invoice date in config
             var _twenty4SevenConfiguration = await _twenty4SevenConfigRepository.GetSingle(x => x.Id != 0);
-            if(_twenty4SevenConfiguration != null)
+            if (_twenty4SevenConfiguration != null)
             {
                 _twenty4SevenConfiguration.LastInvoiceDateOnTwentyFourSeven = DateTime.Now.Date;
                 await _twenty4SevenConfigRepository.Update(_twenty4SevenConfiguration);
