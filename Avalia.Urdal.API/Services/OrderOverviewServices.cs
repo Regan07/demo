@@ -562,7 +562,7 @@ namespace Avalia.Urdal.API.Services
                         canAutoAddThisProduct = autoAddOrderTypes.Contains(order.Type_Id ?? 0);
                     } else
                     {
-                        canAutoAddThisProduct = true;
+                        canAutoAddThisProduct = false;
                     }
                     if (canAutoAddThisProduct)
                     {
