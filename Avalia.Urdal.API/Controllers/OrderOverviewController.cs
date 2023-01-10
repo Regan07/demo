@@ -338,6 +338,11 @@ namespace Avalia.Urdal.API.Controllers
                                 hourObj.Comments = item.Comments;
                                 needtoUpdate = true;
                             }
+                            if(hourObj.InternalComments != item.InternalComments)
+                            {
+                                hourObj.InternalComments = item.InternalComments;
+                                needtoUpdate = true;
+                            }
                             if(item.Qty == null)
                             {
                                 item.Qty = 0;

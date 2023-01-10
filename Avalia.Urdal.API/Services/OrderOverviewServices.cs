@@ -1121,6 +1121,7 @@ namespace Avalia.Urdal.API.Services
                             }
                             comments = comments + $" {hour.Comments}";
                             orderOverview.Comments = comments;
+                            orderOverview.InternalComments = hour.InternalComments;
                             orderOverview.Qty = hour.Amount != null ? (decimal)hour.Amount : 0;
                             orderOverview.Qty = orderOverview.Qty -(hour.Break_Hr != null ? (decimal)hour.Break_Hr : 0);
                             orderOverview.Entered_Qty = orderOverview.Qty;

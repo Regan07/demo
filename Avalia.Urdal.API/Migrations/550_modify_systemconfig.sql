@@ -1,0 +1,4 @@
+﻿Alter table SystemConfiguration
+Add
+	MakeEquipmentNumberAutoIncrement bit,
+	NextEquipmentNumber int
