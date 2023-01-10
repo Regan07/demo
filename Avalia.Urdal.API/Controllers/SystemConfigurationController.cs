@@ -37,6 +37,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet]
         public async Task<ActionResult<SystemConfigViewModel>> Get(
             [FromServices]IAdminDBRepository<Tenant> adminDBRepository,
+            [FromServices] IDBRepository<InvoiceSetting> invoiceSettingsRepository,
             [FromServices]IAuthServices authServices,
             [FromServices]IMapper mapper
             )
@@ -54,6 +55,12 @@ namespace Avalia.Urdal.API.Controllers
             if(tenantObj != null)
             {
                 viewModel.NotUsingSharePoint = tenantObj.NotUsingSharePoint;
+            }
+
+            var invoiceSettingObj = await invoiceSettingsRepository.GetSingle(x => x.Id != 0);
+            if (invoiceSettingObj != null)
+            {
+                viewModel.DefaultPaymentTerm = invoiceSettingObj.DefaultPaymentTerm;
             }
             return viewModel;
         }
