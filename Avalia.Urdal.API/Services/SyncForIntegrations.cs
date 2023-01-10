@@ -1176,6 +1176,20 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
+            if (_enabledIntegrations.Contains(Integrations.TWENTY_FOUR_SEVEN))
+            {
+                var tsProduct = await _twentyFourSevenServices.SyncWorkTypeAsProduct(obj);
+                if (tsProduct != null)
+                {
+                    obj.TwentyFour7Id = tsProduct.Id;
+
+                    if(obj.Id != 0)
+                    {
+                        await _workTypesRepository.Update(obj);
+                    }
+                }
+            }
+
             return obj;
         }
 

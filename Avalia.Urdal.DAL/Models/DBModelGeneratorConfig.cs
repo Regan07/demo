@@ -634,6 +634,9 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Number { get; set; }
         public virtual bool? IsOvertime { get; set; }
         public virtual string External_Id { get; set; }
+
+        public virtual int? Group_Id { get; set; }
+        public virtual long? TwentyFour7Id { get; set; }
     }
 
     /// <summary>
