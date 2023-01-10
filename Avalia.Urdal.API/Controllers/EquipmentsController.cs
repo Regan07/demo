@@ -32,18 +32,24 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IAuthServices _authServices;
         private readonly IDBRepository<ProductTax> _productTaxRepository;
         private readonly IDBRepository<EquipmentHistory> _equipmentHistoriesRepository;
+        private readonly IDBRepository<SystemConfiguration> _systemConfigurationRepository;
+        private readonly IDBProcedureRepository _dBProcedureRepository;
 
         public EquipmentsController(IDBRepository<Equipment> dBRepository,
             IAuthServices authServices,
             IDBRepository<ProductTax> productTaxRepository,
             IMapper mapper,
-            IDBRepository<EquipmentHistory> equipmentHistoriesRepository)
+            IDBRepository<EquipmentHistory> equipmentHistoriesRepository,
+            IDBRepository<SystemConfiguration> systemConfigurationRepository,
+            IDBProcedureRepository dBProcedureRepository)
         {
             _authServices = authServices;
             _dBRepository = dBRepository;
             _productTaxRepository = productTaxRepository;
             _mapper = mapper;
             _equipmentHistoriesRepository = equipmentHistoriesRepository;
+            _systemConfigurationRepository = systemConfigurationRepository;
+            _dBProcedureRepository = dBProcedureRepository;
         }
 
         [HttpGet]
@@ -443,6 +449,12 @@ namespace Avalia.Urdal.API.Controllers
                 }
             }
 
+            var nextNumber = await getNextNumber();
+            if(nextNumber != 0)
+            {
+                obj.Number = nextNumber.ToString();
+            }
+
             var newObj = await _dBRepository.Add(obj);
 
             //sync to sharepoint
@@ -519,6 +531,14 @@ namespace Avalia.Urdal.API.Controllers
                     newObj.UpdatedBy = userId;
                     int equipmentCloneNumber = 1;
 
+                    bool createNumber = true;
+                    var nextNumber = await getNextNumber();
+                    if (nextNumber != 0)
+                    {
+                        newObj.Number = nextNumber.ToString();
+                        createNumber = false;
+                    }
+
                     if (!string.IsNullOrEmpty(newObj.Machine))
                     {
                         newObj.Machine = $"{newObj.Machine} ({equipmentCloneNumber})";
@@ -528,7 +548,7 @@ namespace Avalia.Urdal.API.Controllers
                             newObj.Machine = $"{newObj.Machine} ({equipmentCloneNumber})";
                         }
                     }
-                    else if (!string.IsNullOrEmpty(newObj.Number))
+                    else if (!string.IsNullOrEmpty(newObj.Number) && createNumber)
                     {
                         newObj.Number = $"{newObj.Number} ({equipmentCloneNumber})";
                         while (allEquipments.Any(x => x.Number == newObj.Number))
@@ -847,6 +867,24 @@ namespace Avalia.Urdal.API.Controllers
                 hisitoryObj.Comments = "Updated";
             }
             await _equipmentHistoriesRepository.Add(hisitoryObj);
+        }
+
+        private async Task<int> getNextNumber()
+        {
+            var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
+            if (systemConfig != null && systemConfig.MakeEquipmentNumberAutoIncrement != null && (bool)systemConfig.MakeEquipmentNumberAutoIncrement)
+            {
+                var nextNumber = systemConfig.NextEquipmentNumber ?? 0;
+
+                var lastEquipmentNumber = await _dBProcedureRepository.GetLastEquipmentNumber();
+
+                if(lastEquipmentNumber >= nextNumber)
+                {
+                    nextNumber = lastEquipmentNumber + 1;
+                }
+                return nextNumber;
+            }
+            return 0;
         }
     }
 }

@@ -63,6 +63,8 @@ namespace Avalia.Urdal.DAL.Interfaces
 
         Task<int> UpsertCustomerForTripletex(string tripletexId);
 
+        Task<int> GetLastEquipmentNumber();
+
         #region WarehouseProcedures
 
         Task<IEnumerable<WarehouseOrderPaginationModel>> PaginateWarehouseOrders(DynamicParameters parameters);

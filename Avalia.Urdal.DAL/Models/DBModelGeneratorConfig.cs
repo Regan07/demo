@@ -2997,6 +2997,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Mail_Subject { get; set; }
         public virtual string Mail_Body { get; set; }
         public virtual string Mail_Signature { get; set; }
+        public virtual int? DefaultPaymentTerm { get; set; }
     }
 
     /// <summary>
