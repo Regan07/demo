@@ -289,7 +289,7 @@ namespace Avalia.Urdal.API.Services
                             moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
 
                             // status
-                            moduleFieldValues["status"] = getOrderStatusTextById(obj.Status ?? 0);
+                            moduleFieldValues["status"] = await getOrderStatusTextById(obj.Status ?? 0);
                             var allUsers = await _usersRepo.GetAll();
 
                             // cusotmer
