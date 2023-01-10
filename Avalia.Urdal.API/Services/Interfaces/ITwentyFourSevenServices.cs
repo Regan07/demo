@@ -21,6 +21,8 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<Invoice> SyncInvoice(Invoice invoice, IEnumerable<InvoiceItem> invoiceItems);
         Task<_24SevenIntegration.ProductService.Product> SyncProduct(DAL.Models.Product product);
 
+        Task<_24SevenIntegration.ProductService.Product> SyncWorkTypeAsProduct(WorkType product);
+
         Task<int> GetLastInvoiceNumber();
     }
 }
