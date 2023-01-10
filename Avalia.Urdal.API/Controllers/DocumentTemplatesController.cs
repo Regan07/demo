@@ -273,6 +273,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] ILoggerManager logger,
             int module, int record_id)
         {
+            logger.LogInfo("service is called");
             var result = await sharePointFolderServices.GetSharepointModuleFieldValues(module, record_id, new Dictionary<string, string>());
             TemplateFieldsResult model = new TemplateFieldsResult();
             model.Values = result;

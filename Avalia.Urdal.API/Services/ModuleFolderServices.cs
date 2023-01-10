@@ -556,7 +556,7 @@ namespace Avalia.Urdal.API.Services
                     moduleFieldValues[item.Key] = item.Value;
                 }
             }
-            _logger.LogInfo("reached before return statement");
+            _logger.LogInfo("reached before return statement : "+ JsonConvert.SerializeObject(moduleFieldValues));
 
             return moduleFieldValues;
         }
