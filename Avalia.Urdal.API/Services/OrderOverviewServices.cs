@@ -560,10 +560,8 @@ namespace Avalia.Urdal.API.Services
                     if (autoAddOrderTypes != null && autoAddOrderTypes.Count > 0)
                     {
                         canAutoAddThisProduct = autoAddOrderTypes.Contains(order.Type_Id ?? 0);
-                    } else
-                    {
-                        canAutoAddThisProduct = false;
                     }
+
                     if (canAutoAddThisProduct)
                     {
                         OrderProduct orderProduct = new OrderProduct();
