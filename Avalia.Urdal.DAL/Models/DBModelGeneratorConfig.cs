@@ -3657,6 +3657,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual long? TwentyFour7Id { get; set; }
         public virtual bool? AutoAddToOrder { get; set; }
         public virtual string AutoAddOrderTypes { get; set; }
+        public virtual string EarningGroups { get; set; }
     }
 
     /// <summary>
@@ -3730,6 +3731,20 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? Position { get; set; }
         public virtual string Number { get; set; }
         public virtual long? TwentyFour7Id { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the ProductEarningGroup table.
+    /// </summary>
+    [Table("ProductEarningGroup", Schema = "dbo")]
+    public partial class ProductEarningGroup
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual bool? IsActive { get; set; }
+        public virtual bool? IsDefault { get; set; }
     }
 
     /// <summary>
