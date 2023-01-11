@@ -575,6 +575,8 @@ namespace Avalia.Urdal.API.Services
                         orderProduct.DateUsed = DateTime.Now;
                         orderProduct.OrderId = order.Id;
                         orderProduct.UserId = _authServices.GetUserId();
+                        orderProduct.Earning_Percentage = order.Earning_Percentage ?? 0;
+                        orderProduct.Discount = (decimal?)order.Products_Discount ?? 0;
 
                         var productWarehouseLocation = await _productWarehouseLocationRepository.GetSingle(x => x.ProductId == item.Id);
                         int defaultWarehouseId = 0;
