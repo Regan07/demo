@@ -544,6 +544,8 @@ namespace Avalia.Urdal.API.Services
             invoiceOrder.OrderStatus = OrderSlipStateType.Invoiced;
             invoiceOrder.PaymentTime = invoice.Payment_Term ?? 0;
             invoiceOrder.InvoiceText = invoice.Comments;
+            invoiceOrder.Distributor = Distributor.Manual;
+            invoiceOrder.DistributionMethod = _24SevenIntegration.InvoiceReference.DistributionMethod.Print;
 
             List<InvoiceRow> invoiceRows = new List<InvoiceRow>();
 
