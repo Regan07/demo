@@ -495,7 +495,7 @@ namespace Avalia.Urdal.API.Controllers
                 var smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
 
                 //include the attachments from sharepoint
-                if (!string.IsNullOrEmpty(obj.SharePoint_Id))
+                if (!string.IsNullOrEmpty(obj.SharePoint_Id) || !string.IsNullOrEmpty(obj.AzureSharePath))
                 {
                     var documents = await documentManagementServices.GetOnlyChildrenDocumentPaths(obj.SharePoint_Id, obj.AzureSharePath);
                     if(documents != null && documents.Count > 0)
