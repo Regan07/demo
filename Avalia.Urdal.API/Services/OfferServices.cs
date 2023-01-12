@@ -162,7 +162,7 @@ namespace Avalia.Urdal.API.Services
             order.Created_On = DateTime.Now;
             order.Created_By = userId;
             order.Your_Reference = offerObj.Your_Reference;
-            order.Description = offerObj.Description;
+            order.Internal_Comments = offerObj.Description;//in offer description is the internal comments
             order.ParentOfferId = offerObj.Id;
             order.Contact_Id = offerObj.Contact_Id;
             order.Payment_Term = offerObj.Payment_Term;
@@ -319,7 +319,7 @@ namespace Avalia.Urdal.API.Services
             offer.Created_On = DateTime.Now;
             offer.Created_By = userId;
             offer.Your_Reference = orderObj.Your_Reference ?? string.Empty;
-            offer.Description = orderObj.Description;
+            offer.Description = orderObj.Internal_Comments;//in offer description is internalcomments
             offer.ParentOrderId = orderObj.Id;
             offer.Contact_Id = orderObj.Contact_Id;
 

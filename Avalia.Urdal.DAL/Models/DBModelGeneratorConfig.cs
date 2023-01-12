@@ -145,6 +145,20 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the ProductEarningGroup table.
+    /// </summary>
+    [Table("ProductEarningGroup", Schema = "dbo")]
+    public partial class ProductEarningGroup
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual bool? IsActive { get; set; }
+        public virtual bool? IsDefault { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the Refrigerant table.
     /// </summary>
     [Table("Refrigerant", Schema = "dbo")]
@@ -170,6 +184,22 @@ namespace Avalia.Urdal.DAL.Models
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
         public virtual int Id { get; set; }
         public virtual int? MachineChecklistControlNumber { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the CustomerEearningAndDiscount table.
+    /// </summary>
+    [Table("CustomerEearningAndDiscount", Schema = "dbo")]
+    public partial class CustomerEearningAndDiscount
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int CustomerId { get; set; }
+        public virtual string ModuleType { get; set; }
+        public virtual string EarningOrDiscountType { get; set; }
+        public virtual string GroupIds { get; set; }
+        public virtual decimal? PercentageValue { get; set; }
     }
 
     /// <summary>
@@ -228,6 +258,22 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? AccessTokenExpiresAt { get; set; }
         public virtual DateTime? PWAAccessTokenExpiresAt { get; set; }
         public virtual string RefreshToken { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the OrderEearningAndDiscount table.
+    /// </summary>
+    [Table("OrderEearningAndDiscount", Schema = "dbo")]
+    public partial class OrderEearningAndDiscount
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int OrderId { get; set; }
+        public virtual string ModuleType { get; set; }
+        public virtual string EarningOrDiscountType { get; set; }
+        public virtual string GroupIds { get; set; }
+        public virtual decimal? PercentageValue { get; set; }
     }
 
     /// <summary>
@@ -634,9 +680,9 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Number { get; set; }
         public virtual bool? IsOvertime { get; set; }
         public virtual string External_Id { get; set; }
-
-        public virtual int? Group_Id { get; set; }
         public virtual long? TwentyFour7Id { get; set; }
+        public virtual int? Group_Id { get; set; }
+        public virtual string EarningGroups { get; set; }
     }
 
     /// <summary>
@@ -3732,20 +3778,6 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? Position { get; set; }
         public virtual string Number { get; set; }
         public virtual long? TwentyFour7Id { get; set; }
-    }
-
-    /// <summary>
-    /// A class which represents the ProductEarningGroup table.
-    /// </summary>
-    [Table("ProductEarningGroup", Schema = "dbo")]
-    public partial class ProductEarningGroup
-    {
-        [Key]
-        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-        public virtual int Id { get; set; }
-        public virtual string Name { get; set; }
-        public virtual bool? IsActive { get; set; }
-        public virtual bool? IsDefault { get; set; }
     }
 
     /// <summary>
