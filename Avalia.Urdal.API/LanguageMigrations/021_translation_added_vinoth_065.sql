@@ -548,3 +548,8 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'produ
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'products', N'earningGroups', N'Earning groups', N'Earning groups')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'canReopenOrder')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'order', N'canReopenOrder', N'Can reopen order', N'Can reopen order')
+END;
