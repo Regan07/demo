@@ -204,7 +204,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices]IDBRepository<OrderEquipment> orderEquipmentsRepo,
             [FromServices]IDBRepository<EquipmentModel> equipmentModelRepo,
             [FromServices]IDBRepository<EquipmentFabricate> equipmentFabricateRepo,
-            int order_id)
+            int order_id, bool show_all = false)
         {
             List<EquipmentViewModel> equipmentsResult = new List<EquipmentViewModel>();
             var orderObj = await _orderRepository.GetById(order_id);
@@ -212,15 +212,15 @@ namespace Avalia.Urdal.API.Controllers
             {
                 var models = await equipmentModelRepo.GetAll();
                 var fabricates = await equipmentFabricateRepo.GetAll();
-                IEnumerable<Equipment> equipments = new List<Equipment>();
+                IEnumerable<Equipment> equipments = await _dBRepository.GetAll();
                 var relatedObjs = await orderEquipmentsRepo.GetMultiple(x => x.Order_Id == order_id);
                 if (relatedObjs != null && relatedObjs.Count() > 0)
                 {
                     var relatedIds = relatedObjs.Select(x => x.Equipment_Id);
-                    equipments = await _dBRepository.GetMultiple(x => !relatedIds.Contains(x.Id) &&
-                    x.Customer_Id != null && x.Customer_Id == orderObj.CustomerId);
+                    equipments = await _dBRepository.GetMultiple(x => !relatedIds.Contains(x.Id));
                 }
-                else
+
+                if(!show_all)
                 {
                     equipments = await _dBRepository.GetMultiple(x => x.Customer_Id != null && x.Customer_Id == orderObj.CustomerId);
                 }

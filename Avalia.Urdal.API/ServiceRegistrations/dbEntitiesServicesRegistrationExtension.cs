@@ -167,6 +167,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IDBRepository<ProductType>, DBRepository<ProductType>>();
             services.AddScoped<IPDOData<ProductType>, PDOData<ProductType>>();
 
+            services.AddScoped<IDBRepository<ProductEarningGroup>, DBRepository<ProductEarningGroup>>();
+            services.AddScoped<IPDOData<ProductEarningGroup>, PDOData<ProductEarningGroup>>();
+
             services.AddScoped<IDBRepository<ProductUnit>, DBRepository<ProductUnit>>();
             services.AddScoped<IPDOData<ProductUnit>, PDOData<ProductUnit>>();
 
@@ -459,6 +462,12 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<IDBRepository<EquipmentHistory>, DBRepository<EquipmentHistory>>();
             services.AddScoped<IPDOData<EquipmentHistory>, PDOData<EquipmentHistory>>();
+
+            services.AddScoped<IDBRepository<CustomerEearningAndDiscount>, DBRepository<CustomerEearningAndDiscount>>();
+            services.AddScoped<IPDOData<CustomerEearningAndDiscount>, PDOData<CustomerEearningAndDiscount>>();
+
+            services.AddScoped<IDBRepository<OrderEearningAndDiscount>, DBRepository<OrderEearningAndDiscount>>();
+            services.AddScoped<IPDOData<OrderEearningAndDiscount>, PDOData<OrderEearningAndDiscount>>();
 
             #region warehouse_related
 

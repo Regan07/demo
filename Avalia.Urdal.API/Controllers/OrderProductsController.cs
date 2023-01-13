@@ -696,20 +696,24 @@ namespace Avalia.Urdal.API.Controllers
                 foreach (var groupedByEmployee in groupedByEmployeeList)
                 {
                     string employeeName = string.Empty;
+                    int employeeId = 0;
                     var userObj = getAllUsers.FirstOrDefault(x => x.Id == groupedByEmployee.Key);
                     if (userObj != null)
                     {
                         employeeName = userObj.Name;
+                        employeeId = userObj.Id;
                     }
                     ProductUsagePerEmployeeReportResult resultPerEmployee = new ProductUsagePerEmployeeReportResult();
                     resultPerEmployee.EmployeeName = employeeName;
+                    resultPerEmployee.EmployeeId = employeeId;
                     resultPerEmployee.Products = new List<ProductUsageReportPerProduct>();
 
                     var groupedByProductList = groupedByEmployee.GroupBy(x => x.Number);
                     foreach (var groupedByProduct in groupedByProductList)
                     {
                         ProductUsageReportPerProduct reportPerProduct = new ProductUsageReportPerProduct();
-                        var firstRecord = groupedByProduct.FirstOrDefault(); 
+                        var firstRecord = groupedByProduct.FirstOrDefault();
+                        reportPerProduct.EmployeeId = employeeId;
                         reportPerProduct.ProductNumber = firstRecord.Number;
                         if(string.IsNullOrEmpty(firstRecord.Number))
                         {
