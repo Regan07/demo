@@ -22,6 +22,7 @@ namespace Avalia.Urdal.API.Models
     public class ProductUsagePerEmployeeReportResult
     {
         public string EmployeeName { get; set; }
+        public int EmployeeId { get; set; }
         public List<ProductUsageReportPerProduct> Products { get; set; }
         public float TotalQty { get; set; }
         public float TotalCost { get; set; }
@@ -38,6 +39,7 @@ namespace Avalia.Urdal.API.Models
         public float? Cost { get; set; }
         public float? Sale_Price { get; set; }
         public float? Db { get; set; }
+        public int EmployeeId { get; set; }
     }
 
 

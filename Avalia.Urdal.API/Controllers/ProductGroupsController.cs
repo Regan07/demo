@@ -62,6 +62,13 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         public async Task<ActionResult<ProductGroup>> Post(ProductGroup obj)
         {
+            //validate number
+            var existingWithSameNumber = await _commonManipulations.GetSingle(x => !string.IsNullOrEmpty(x.Number) && x.Number == obj.Number);
+            if(existingWithSameNumber != null)
+            {
+                throw new Exception("A group with same number already!");
+            }
+
             var newObj = await _commonManipulations.Add(obj);
             await UpdateDefaultListItem(newObj);
             return newObj;

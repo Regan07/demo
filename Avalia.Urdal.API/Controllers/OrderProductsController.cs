@@ -381,12 +381,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             List<AttachmentModel> attachments = new List<AttachmentModel>();
             string nameAppendDateString = string.Empty;
-            if (shareReportModel.Start != null && shareReportModel.End != null)
-            {
-                var fromDate = shareReportModel.Start ?? DateTime.MinValue;
-                var tillDate = shareReportModel.End ?? DateTime.MinValue;
-                nameAppendDateString = $"{fromDate.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture)}-{tillDate.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture)}";
-            }
+            if (shareReportModel.Start != null && shareReportModel.End != null) nameAppendDateString = $"{shareReportModel.Start.Value.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture)}-{shareReportModel.End.Value.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture)}";
             if (shareReportModel.FileSendType == 1)//pdf only
             {
                 string fileName = "Rapport_Vareforbruk_";
@@ -444,7 +439,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             List<AttachmentModel> attachments = new List<AttachmentModel>();
             string nameAppendDateString = string.Empty;
-            if (shareReportModel.Start != null && shareReportModel.End != null) nameAppendDateString = $"{shareReportModel.Start.Value.Date}-{shareReportModel.End.Value.Date}";
+            if (shareReportModel.Start != null && shareReportModel.End != null) nameAppendDateString = $"{shareReportModel.Start.Value.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture)}-{shareReportModel.End.Value.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture)}";
             string fileName = "Rapport_Vareforbruk_";
             if (!string.IsNullOrEmpty(nameAppendDateString)) fileName += nameAppendDateString;
             else fileName += DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss");
@@ -701,20 +696,24 @@ namespace Avalia.Urdal.API.Controllers
                 foreach (var groupedByEmployee in groupedByEmployeeList)
                 {
                     string employeeName = string.Empty;
+                    int employeeId = 0;
                     var userObj = getAllUsers.FirstOrDefault(x => x.Id == groupedByEmployee.Key);
                     if (userObj != null)
                     {
                         employeeName = userObj.Name;
+                        employeeId = userObj.Id;
                     }
                     ProductUsagePerEmployeeReportResult resultPerEmployee = new ProductUsagePerEmployeeReportResult();
                     resultPerEmployee.EmployeeName = employeeName;
+                    resultPerEmployee.EmployeeId = employeeId;
                     resultPerEmployee.Products = new List<ProductUsageReportPerProduct>();
 
                     var groupedByProductList = groupedByEmployee.GroupBy(x => x.Number);
                     foreach (var groupedByProduct in groupedByProductList)
                     {
                         ProductUsageReportPerProduct reportPerProduct = new ProductUsageReportPerProduct();
-                        var firstRecord = groupedByProduct.FirstOrDefault(); 
+                        var firstRecord = groupedByProduct.FirstOrDefault();
+                        reportPerProduct.EmployeeId = employeeId;
                         reportPerProduct.ProductNumber = firstRecord.Number;
                         if(string.IsNullOrEmpty(firstRecord.Number))
                         {

@@ -355,6 +355,17 @@ namespace Avalia.Urdal.DAL
                 return await _con.QueryAsync<CustomerRelateBuildingModel>("P_GetBuildingsForCustomerRelation", parameters, commandType: CommandType.StoredProcedure);
             }
         }
+
+        public async Task<int> GetLastEquipmentNumber()
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                var result = await _con.QueryAsync<int>("P_GetLastEquipmentNumber", null, commandType: CommandType.StoredProcedure);
+                return result.FirstOrDefault();
+            }
+        }
+
         #region orderimage
         public async Task<IEnumerable<OrderImageModel>> GetOrderImages(OrderImageSearchFilter filter)
         {

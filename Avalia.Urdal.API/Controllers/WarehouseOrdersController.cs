@@ -462,7 +462,7 @@ namespace Avalia.Urdal.API.Controllers
                         var warehouseLocationsToSet = warehouseLocations.Where(x => x.WarehouseId == warehouseIdToCheck);
                         if (warehouseLocationsToSet.Count() > 0)
                         {
-                            var defaultwarehouseLocationToSet = warehouseLocationsToSet.First(x => x.IsActive && x.IsDefault);
+                            var defaultwarehouseLocationToSet = warehouseLocationsToSet.FirstOrDefault(x => x.IsActive && x.IsDefault);
                             if (defaultwarehouseLocationToSet != null)
                             {
                                 location.OrderItemId = item.Id;
@@ -517,7 +517,7 @@ namespace Avalia.Urdal.API.Controllers
                 var warehouseLocationsToSet = warehouseLocations.Where(x => x.WarehouseId == warehouse_id);
                 if (warehouseLocationsToSet.Count() > 0)
                 {
-                    var defaultwarehouseLocationToSet = warehouseLocationsToSet.First(x => x.IsActive && x.IsDefault);
+                    var defaultwarehouseLocationToSet = warehouseLocationsToSet.FirstOrDefault(x => x.IsActive && x.IsDefault);
                     if (defaultwarehouseLocationToSet != null)
                     {
                         location.Id = defaultwarehouseLocationToSet.Id;
