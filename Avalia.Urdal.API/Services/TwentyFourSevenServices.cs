@@ -506,171 +506,184 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<Invoice> SyncInvoice(Invoice invoice, IEnumerable<InvoiceItem> invoiceItems)
         {
-            string sessionId = await getTwenty4SevenSessionId();
-            var invoiceClient = new InvoiceServiceSoapClient(InvoiceServiceSoapClient.EndpointConfiguration.InvoiceServiceSoap);
-            invoiceClient.Endpoint.EndpointBehaviors.Add(new CookieBehavior(getCookie(sessionId, invoiceClient.Endpoint.Address.Uri)));
 
-            InvoiceOrder invoiceOrder = new InvoiceOrder();
-            invoiceOrder.ReferenceNumber = invoice.Number.Value.ToString();
-
-            var customerObj = await _customerRepository.GetSingle(x => x.Id == (invoice.Customer_Id ?? 0));
-            if (customerObj != null)
+            try
             {
-                if (customerObj.TwentyFour7Id != null && customerObj.TwentyFour7Id != 0)
+                string sessionId = await getTwenty4SevenSessionId();
+                var invoiceClient = new InvoiceServiceSoapClient(InvoiceServiceSoapClient.EndpointConfiguration.InvoiceServiceSoap);
+                invoiceClient.Endpoint.EndpointBehaviors.Add(new CookieBehavior(getCookie(sessionId, invoiceClient.Endpoint.Address.Uri)));
+
+                InvoiceOrder invoiceOrder = new InvoiceOrder();
+                invoiceOrder.ReferenceNumber = invoice.Number.Value.ToString();
+
+                var customerObj = await _customerRepository.GetSingle(x => x.Id == (invoice.Customer_Id ?? 0));
+                if (customerObj != null)
                 {
-                    invoiceOrder.CustomerId = (int)customerObj.TwentyFour7Id;
-                }
-                else
-                {
-                    //sync to twentyfour7
-                    var companyObj = await SyncCustomer(customerObj);
-                    customerObj.TwentyFour7Id = companyObj.Id;
-                    await _customerRepository.Update(customerObj);
-
-                    invoiceOrder.CustomerId = companyObj.Id;
-                }
-            }
-
-            if (invoice.Invoice_Date != null)
-            {
-                invoiceOrder.DateInvoiced = invoice.Invoice_Date.Value;
-            }
-            if (invoice.Due_Date != null)
-            {
-                invoiceOrder.DeliveryDate = invoice.Due_Date.Value;
-            }
-
-            invoiceOrder.YourReference = invoice.Your_Reference;
-            invoiceOrder.OrderStatus = OrderSlipStateType.Invoiced;
-            invoiceOrder.PaymentTime = invoice.Payment_Term ?? 0;
-            invoiceOrder.InvoiceText = invoice.Comments;
-            invoiceOrder.Distributor = Distributor.Manual;
-            invoiceOrder.DistributionMethod = _24SevenIntegration.InvoiceReference.DistributionMethod.Print;
-
-            List<InvoiceRow> invoiceRows = new List<InvoiceRow>();
-
-            var allProducts = await _productsRepository.GetAll();
-            var allWorkTypes = await _workTypesRepository.GetAll();
-            var allHours = await _hoursRepository.GetAll();
-
-            foreach (var item in invoiceItems)
-            {
-                InvoiceRow invoiceRow = new InvoiceRow();
-                invoiceRow.DiscountRate = item.Discount ?? 0;
-                invoiceRow.Quantity = item.Qty ?? 0;
-                invoiceRow.Price = item.Base_Price ?? 0;
-                invoiceRow.Cost = item.Net_Price ?? 0;
-                invoiceRow.Name = item.Description;
-                invoiceRow.VatRate = item.Vat ?? 0;
-                invoiceRow.ProductNo = item.Number;
-                invoiceRow.Type = RowType.Normal;
-                invoiceRow.ProductId = 0;
-
-                if (item.Product_Id != null)
-                {
-                    var productObj = allProducts.FirstOrDefault(x => x.Id == item.Product_Id);
-
-                    if (productObj != null)
+                    if (customerObj.TwentyFour7Id != null && customerObj.TwentyFour7Id != 0)
                     {
-                        if (productObj.TwentyFour7Id != null && productObj.TwentyFour7Id != 0)
-                        {
-                            invoiceRow.ProductId = (int)productObj.TwentyFour7Id;
-                        }
-                        else
-                        {
-                            //sync the product
-                            var _247Product = await SyncProduct(productObj);
-                            if (_247Product != null)
-                            {
-                                invoiceRow.ProductId = _247Product.Id;
+                        invoiceOrder.CustomerId = (int)customerObj.TwentyFour7Id;
+                    }
+                    else
+                    {
+                        //sync to twentyfour7
+                        var companyObj = await SyncCustomer(customerObj);
+                        customerObj.TwentyFour7Id = companyObj.Id;
+                        await _customerRepository.Update(customerObj);
 
-                                productObj.TwentyFour7Id = _247Product.Id;
-                                await _productsRepository.Update(productObj);
-                            }
-                        }
+                        invoiceOrder.CustomerId = companyObj.Id;
                     }
                 }
-                else if (item.Hour_Ref_Id != null)
+
+                if (invoice.Invoice_Date != null)
                 {
-                    var hourObj = allHours.FirstOrDefault(x => x.Id == item.Hour_Ref_Id);
-                    if (hourObj != null && hourObj.Work_Id != null)
+                    invoiceOrder.DateInvoiced = invoice.Invoice_Date.Value;
+                }
+                if (invoice.Due_Date != null)
+                {
+                    invoiceOrder.DeliveryDate = invoice.Due_Date.Value;
+                }
+
+                invoiceOrder.YourReference = invoice.Your_Reference;
+                invoiceOrder.OrderStatus = OrderSlipStateType.Invoiced;
+                invoiceOrder.PaymentTime = invoice.Payment_Term ?? 0;
+                invoiceOrder.InvoiceText = invoice.Comments;
+                invoiceOrder.Distributor = Distributor.Manual;
+                invoiceOrder.DistributionMethod = _24SevenIntegration.InvoiceReference.DistributionMethod.Print;
+
+                List<InvoiceRow> invoiceRows = new List<InvoiceRow>();
+
+                var allProducts = await _productsRepository.GetAll();
+                var allWorkTypes = await _workTypesRepository.GetAll();
+                var allHours = await _hoursRepository.GetAll();
+
+                foreach (var item in invoiceItems)
+                {
+                    InvoiceRow invoiceRow = new InvoiceRow();
+                    invoiceRow.DiscountRate = item.Discount ?? 0;
+                    invoiceRow.Quantity = item.Qty ?? 0;
+                    invoiceRow.Price = item.Base_Price ?? 0;
+                    invoiceRow.Cost = item.Net_Price ?? 0;
+                    invoiceRow.Name = item.Description;
+                    invoiceRow.VatRate = item.Vat ?? 0;
+                    invoiceRow.ProductNo = item.Number;
+                    invoiceRow.Type = RowType.Normal;
+                    invoiceRow.ProductId = 0;
+
+                    if (item.Product_Id != null)
                     {
-                        var workTypeObj = allWorkTypes.FirstOrDefault(x => x.Id == hourObj.Work_Id);
-                        if (workTypeObj != null)
+                        var productObj = allProducts.FirstOrDefault(x => x.Id == item.Product_Id);
+
+                        if (productObj != null)
                         {
-                            if (workTypeObj.TwentyFour7Id != null && workTypeObj.TwentyFour7Id != 0) 
+                            if (productObj.TwentyFour7Id != null && productObj.TwentyFour7Id != 0)
                             {
-                                invoiceRow.ProductId = (int)workTypeObj.TwentyFour7Id;
+                                invoiceRow.ProductId = (int)productObj.TwentyFour7Id;
                             }
                             else
                             {
                                 //sync the product
-                                var _247Product = await SyncWorkTypeAsProduct(workTypeObj);
+                                var _247Product = await SyncProduct(productObj);
                                 if (_247Product != null)
                                 {
                                     invoiceRow.ProductId = _247Product.Id;
 
-                                    workTypeObj.TwentyFour7Id = _247Product.Id;
-                                    await _workTypesRepository.Update(workTypeObj);
+                                    productObj.TwentyFour7Id = _247Product.Id;
+                                    await _productsRepository.Update(productObj);
                                 }
                             }
                         }
                     }
+                    else if (item.Hour_Ref_Id != null)
+                    {
+                        var hourObj = allHours.FirstOrDefault(x => x.Id == item.Hour_Ref_Id);
+                        if (hourObj != null && hourObj.Work_Id != null)
+                        {
+                            var workTypeObj = allWorkTypes.FirstOrDefault(x => x.Id == hourObj.Work_Id);
+                            if (workTypeObj != null)
+                            {
+                                if (workTypeObj.TwentyFour7Id != null && workTypeObj.TwentyFour7Id != 0)
+                                {
+                                    invoiceRow.ProductId = (int)workTypeObj.TwentyFour7Id;
+                                }
+                                else
+                                {
+                                    //sync the product
+                                    var _247Product = await SyncWorkTypeAsProduct(workTypeObj);
+                                    if (_247Product != null)
+                                    {
+                                        invoiceRow.ProductId = _247Product.Id;
+
+                                        workTypeObj.TwentyFour7Id = _247Product.Id;
+                                        await _workTypesRepository.Update(workTypeObj);
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    if (invoice.Type == Constants.INVOICE_TYPE_CREDITNOTE)
+                    {
+                        invoiceRow.Cost = invoiceRow.Cost * -1;
+                        invoiceRow.DiscountRate = invoiceRow.DiscountRate * -1;
+                    }
+
+                    invoiceRows.Add(invoiceRow);
                 }
 
-                if (invoice.Type == Constants.INVOICE_TYPE_CREDITNOTE)
+                //is creditnote
+                if (invoice.Type == Constants.INVOICE_TYPE_CREDITNOTE && invoice.Invoice_Ref != null)
                 {
-                    invoiceRow.Cost = invoiceRow.Cost * -1;
-                    invoiceRow.DiscountRate = invoiceRow.DiscountRate * -1;
+                    var refInvoiceObj = await _invoicesRepository.GetById((int)invoice.Invoice_Ref);
+                    if (refInvoiceObj != null && refInvoiceObj.TwentyFour7Id != null && refInvoiceObj.TwentyFour7Id != 0)
+                    {
+                        invoiceOrder.ReferenceInvoiceId = (int)refInvoiceObj.TwentyFour7Id;
+                    }
                 }
 
-                invoiceRows.Add(invoiceRow);
+                invoiceOrder.InvoiceRows = invoiceRows.ToArray();
+
+                InvoiceOrder[] invoiceOrders = new InvoiceOrder[1];
+                invoiceOrders[0] = invoiceOrder;
+                var invoices = await invoiceClient.SaveInvoicesAsync(invoiceOrders);
+
+                //invoiceClient.GetInvoicesAsync(new InvoiceSearchParameters().ChangedAfter, )
+
+                if (invoices != null && invoices.Length > 0)
+                {
+                    var resultObj = invoices[0];
+                    if (resultObj.APIException != null)
+                    {
+                        throw new Exception(resultObj.APIException.Message);
+                    }
+                    invoice.TwentyFour7Id = resultObj.InvoiceId;
+
+                    await _invoicesRepository.Update(invoice);
+                }
+                else
+                {
+                    throw new Exception("Something went wrong!");
+                }
+
+
+                //update the last invoice date in config
+                var _twenty4SevenConfiguration = await _twenty4SevenConfigRepository.GetSingle(x => x.Id != 0);
+                if (_twenty4SevenConfiguration != null)
+                {
+                    _twenty4SevenConfiguration.LastInvoiceDateOnTwentyFourSeven = DateTime.Now.Date;
+                    await _twenty4SevenConfigRepository.Update(_twenty4SevenConfiguration);
+                }
+
+                return invoice;
             }
-
-            //is creditnote
-            if (invoice.Type == Constants.INVOICE_TYPE_CREDITNOTE && invoice.Invoice_Ref != null)
+            catch(Exception ex)
             {
-                var refInvoiceObj = await _invoicesRepository.GetById((int)invoice.Invoice_Ref);
-                if (refInvoiceObj != null && refInvoiceObj.TwentyFour7Id != null && refInvoiceObj.TwentyFour7Id != 0)
-                {
-                    invoiceOrder.ReferenceInvoiceId = (int)refInvoiceObj.TwentyFour7Id;
-                }
-            }
-
-            invoiceOrder.InvoiceRows = invoiceRows.ToArray();
-
-            InvoiceOrder[] invoiceOrders = new InvoiceOrder[1];
-            invoiceOrders[0] = invoiceOrder;
-            var invoices = await invoiceClient.SaveInvoicesAsync(invoiceOrders);
-
-            //invoiceClient.GetInvoicesAsync(new InvoiceSearchParameters().ChangedAfter, )
-
-            if (invoices != null && invoices.Length > 0)
-            {
-                var resultObj = invoices[0];
-                if (resultObj.APIException != null)
-                {
-                    throw new Exception(resultObj.APIException.Message);
-                }
-                invoice.TwentyFour7Id = resultObj.InvoiceId;
-
+                //for 24_7 integration alone if the invoice sync fails then reset the invoice to draft again.
+                invoice.Number = null;
+                invoice.Status = Constants.INVOICE_STATUS_DRAFT;
                 await _invoicesRepository.Update(invoice);
-            }
-            else
-            {
-                throw new Exception("Something went wrong!");
-            }
 
-
-            //update the last invoice date in config
-            var _twenty4SevenConfiguration = await _twenty4SevenConfigRepository.GetSingle(x => x.Id != 0);
-            if (_twenty4SevenConfiguration != null)
-            {
-                _twenty4SevenConfiguration.LastInvoiceDateOnTwentyFourSeven = DateTime.Now.Date;
-                await _twenty4SevenConfigRepository.Update(_twenty4SevenConfiguration);
+                throw;
             }
-
-            return invoice;
         }
 
         //public async Task<int> CreateInvoiceJournal(List<Invoice> invoices)
