@@ -522,69 +522,75 @@ namespace Avalia.Urdal.API.Controllers
                 var allEquipmentProducts = await equipmentProductRepository.GetAll();
                 var userId = _authServices.GetUserId();
 
-                foreach (var equipment in equipments)
+                foreach (var equipmentId in equipmentIds)
                 {
-                    var newObj = CommonHelper.Clone(equipment);
-                    newObj.Id = 0;
-                    newObj.SharePoint_Id = null;
-                    newObj.SharePoint_Link = null;
-                    newObj.UpdatedBy = userId;
-                    int equipmentCloneNumber = 1;
-
-                    bool createNumber = true;
-                    var nextNumber = await getNextNumber();
-                    if (nextNumber != 0)
+                    var equipment = allEquipments.FirstOrDefault(x =>x.Id == equipmentId);
+                    if(equipment != null)
                     {
-                        newObj.Number = nextNumber.ToString();
-                        createNumber = false;
-                    }
+                        var newObj = CommonHelper.Clone(equipment);
+                        newObj.Id = 0;
+                        newObj.SharePoint_Id = null;
+                        newObj.SharePoint_Link = null;
+                        newObj.UpdatedBy = userId;
+                        
+                        int equipmentCloneNumber = 1;
 
-                    if (!string.IsNullOrEmpty(newObj.Machine))
-                    {
-                        newObj.Machine = $"{newObj.Machine} ({equipmentCloneNumber})";
-                        while (allEquipments.Any(x => x.Machine == newObj.Machine))
+                        bool createNumber = true;
+                        var nextNumber = await getNextNumber();
+                        if (nextNumber != 0)
                         {
-                            equipmentCloneNumber++;
+                            newObj.Number = nextNumber.ToString();
+                            createNumber = false;
+                        }
+
+                        if (!string.IsNullOrEmpty(newObj.Machine))
+                        {
                             newObj.Machine = $"{newObj.Machine} ({equipmentCloneNumber})";
+                            while (allEquipments.Any(x => x.Machine == newObj.Machine))
+                            {
+                                equipmentCloneNumber++;
+                                newObj.Machine = $"{newObj.Machine} ({equipmentCloneNumber})";
+                            }
                         }
-                    }
-                    else if (!string.IsNullOrEmpty(newObj.Number) && createNumber)
-                    {
-                        newObj.Number = $"{newObj.Number} ({equipmentCloneNumber})";
-                        while (allEquipments.Any(x => x.Number == newObj.Number))
+                        else if (!string.IsNullOrEmpty(newObj.Number) && createNumber)
                         {
-                            equipmentCloneNumber++;
                             newObj.Number = $"{newObj.Number} ({equipmentCloneNumber})";
+                            while (allEquipments.Any(x => x.Number == newObj.Number))
+                            {
+                                equipmentCloneNumber++;
+                                newObj.Number = $"{newObj.Number} ({equipmentCloneNumber})";
+                            }
                         }
-                    }
-                    else if (!string.IsNullOrEmpty(newObj.Serial_Number))
-                    {
-                        newObj.Serial_Number = $"{newObj.Serial_Number} ({equipmentCloneNumber})";
-                        while(allEquipments.Any(x => x.Serial_Number == newObj.Serial_Number)) {
-                            equipmentCloneNumber++;
-                            newObj.Serial_Number = $"{newObj.Serial_Number} ({equipmentCloneNumber})";
-                        }
-                    }
-
-                    //sync to sharepoint
-                    newObj = await sharePointFolderServices.SyncEquipmentFolder(newObj);
-                    newObj = await _dBRepository.Add(newObj);
-
-                    //add history
-                    await addHistory(newObj, "Created");
-
-                    allEquipments.Add(newObj);
-
-                    //copy the equipment products 
-                    var equipmentProducts = allEquipmentProducts.Where(x => x.Equipment_Id == equipment.Id);
-                    if (equipmentProducts.Count() > 0)
-                    {
-                        foreach (var item in equipmentProducts)
+                        else if (!string.IsNullOrEmpty(newObj.Serial_Number))
                         {
-                            item.Id = 0;
-                            item.Equipment_Id = newObj.Id;
+                            newObj.Serial_Number = $"{newObj.Serial_Number} ({equipmentCloneNumber})";
+                            while (allEquipments.Any(x => x.Serial_Number == newObj.Serial_Number))
+                            {
+                                equipmentCloneNumber++;
+                                newObj.Serial_Number = $"{newObj.Serial_Number} ({equipmentCloneNumber})";
+                            }
                         }
-                        await equipmentProductRepository.AddMultiple(equipmentProducts.ToList());
+
+                        //sync to sharepoint
+                        newObj = await sharePointFolderServices.SyncEquipmentFolder(newObj);
+                        newObj = await _dBRepository.Add(newObj);
+
+                        //add history
+                        await addHistory(newObj, "Created");
+
+                        allEquipments.Add(newObj);
+
+                        //copy the equipment products 
+                        var equipmentProducts = allEquipmentProducts.Where(x => x.Equipment_Id == equipment.Id);
+                        if (equipmentProducts.Count() > 0)
+                        {
+                            foreach (var item in equipmentProducts)
+                            {
+                                item.Id = 0;
+                                item.Equipment_Id = newObj.Id;
+                            }
+                            await equipmentProductRepository.AddMultiple(equipmentProducts.ToList());
+                        }
                     }
                 }
             }
