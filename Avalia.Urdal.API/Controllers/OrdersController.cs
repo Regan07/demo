@@ -2406,6 +2406,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<bool>> PriceRequestShare([FromServices] ISmtpMailboxServices smtpMailboxServices,
              [FromServices] IModuleFolderServices moduleFolderServices,
              [FromServices] IDocumentManagementServices documentManagementServices,
+             [FromServices] IDBRepository<OrderOverview> orderOverviewRepository,
              int order_id,
              OrderPriceRequestShare share)
         {
@@ -2540,6 +2541,22 @@ namespace Avalia.Urdal.API.Controllers
                     //});
                 }
             }
+
+            //need to set the orderlines as price request sent
+            if(share.SelectedOrderLineIds != null && share.SelectedOrderLineIds.Count > 0)
+            {
+                var allOrderLines = await orderOverviewRepository.GetAll();
+                foreach (var item in share.SelectedOrderLineIds)
+                {
+                    var orderlineObj = allOrderLines.FirstOrDefault(x => x.Id == item);
+                    if(orderlineObj != null)
+                    {
+                        orderlineObj.IsSentForPriceRequest = true;
+                        await orderOverviewRepository.Update(orderlineObj);
+                    }
+                }
+            }
+            
             return true;
         }
 
