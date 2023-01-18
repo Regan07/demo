@@ -2471,13 +2471,19 @@ namespace Avalia.Urdal.API.Controllers
                     string filePath = GeneratePdfReport(htmlContent, false, "Price_request_"+ DateTime.Now.ToString("dd.MM.yyyy.h.mm") + ".pdf", false);
                     if (System.IO.File.Exists(filePath))
                     {
+                        List<AttachmentModel> currentAttachments = new List<AttachmentModel>();
+
                         AttachmentModel attachment = new AttachmentModel();
                         attachment.OriginalFileName = Path.GetFileName(filePath);
-
                         attachment.PhysicalPath = filePath;
-                        attachments.Add(attachment);
+                        currentAttachments.Add(attachment);
 
-                        MailSender.SendMail(_smtpConfiguration, fromUser, share.To, share.Cc, share.Bcc, share.Subject, body, attachments);
+                        if(attachments != null && attachments.Count > 0)
+                        {
+                            currentAttachments.AddRange(attachments);
+                        }
+
+                        MailSender.SendMail(_smtpConfiguration, fromUser, share.To, share.Cc, share.Bcc, share.Subject, body, currentAttachments);
                     }
                 }
             }

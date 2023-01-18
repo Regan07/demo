@@ -1332,6 +1332,8 @@ namespace Avalia.Urdal.API.Services
                     defaultWarehouseId = defaultWarehouseObj.Id;
                 }
 
+                var unitMatrixes = await _unitMatrixManipulations.GetAll();
+
                 //int defaultLocationId = 0;
                 //var defaultLocationObj = await _warehouseLocationRepository.GetSingle(x => x.IsDefault && x.WarehouseId == defaultWarehouseId);
                 //if(defaultLocationObj != null)
@@ -1378,7 +1380,11 @@ namespace Avalia.Urdal.API.Services
                             warehouseOrderItem.Qty = (float)qty;
                             if(item.Unit_Id != null)
                             {
-                                warehouseOrderItem.UnitId = (int)item.Unit_Id;
+                                var unitMatrixObj = unitMatrixes.FirstOrDefault(x => x.UnitId != null && x.UnitId == item.Unit_Id && x.ProductId != null && x.ProductId == item.Product_Id);
+                                if(unitMatrixObj != null)
+                                {
+                                    warehouseOrderItem.UnitId = unitMatrixObj.Id;
+                                }
                             }
                             decimal costPrice = item.Net_Price ?? 0;
                             warehouseOrderItem.CostPrice = (float)costPrice;
