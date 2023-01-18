@@ -151,6 +151,7 @@ namespace Avalia.Urdal.API.Controllers
                         orderOverViewClone.SupplierOrderItemId = null;
                         orderOverViewClone.SupplierOrderItemIdRef = null;
                         orderOverViewClone.Supplier_InvoiceNumber = null;
+                        orderOverViewClone.IsSentForPriceRequest = null;
 
                         newOrderOverViews.Add(orderOverViewClone);
 
@@ -227,6 +228,7 @@ namespace Avalia.Urdal.API.Controllers
                         newOrderlineObj.Tripletex_Url = null;
                         newOrderlineObj.Entry_Id = 0;
                         newOrderlineObj.CopiedToOrderId = 0;
+                        newOrderlineObj.IsSentForPriceRequest = null;
 
                         await _dBRepository.Add(newOrderlineObj);
 
