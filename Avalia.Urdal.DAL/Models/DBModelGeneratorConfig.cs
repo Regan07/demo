@@ -3410,6 +3410,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? CopiedFromOrderOverviewId { get; set; }
         public virtual int? ProductGroupId { get; set; }
         public virtual string InternalComments { get; set; }
+        public virtual bool? IsSentForPriceRequest { get; set; }
     }
 
     /// <summary>
