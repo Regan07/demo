@@ -2361,7 +2361,7 @@ namespace Avalia.Urdal.API.Controllers
             return content;
         }
 
-        private string GeneratePdfReport(string content, bool isLandscape, string fileName = null)
+        private string GeneratePdfReport(string content, bool isLandscape, string fileName = null, bool dontDecode = false)
         {
             isLandscape = true;
             string tempDir = CommonHelper.GetTempFolderPath();
@@ -2370,8 +2370,16 @@ namespace Avalia.Urdal.API.Controllers
             {
                 filePath = Path.Combine(tempDir, fileName);
             }
-
-            string htmlContent = CommonHelper.Base64Decode(content);
+            string htmlContent = string.Empty;
+            if (dontDecode)
+            {
+                htmlContent = content;
+            }
+            else
+            {
+                htmlContent = CommonHelper.Base64Decode(content);
+            }
+            
 
             var settings = new PdfConversionSettings
             {
