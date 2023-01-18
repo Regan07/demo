@@ -553,3 +553,8 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'order', N'canReopenOrder', N'Can reopen order', N'Can reopen order')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'confirmToAddSupplierToProduct')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'order', N'confirmToAddSupplierToProduct', N'Are you sure you want to add "{suppliername}" as supplier to this product ?', N'Are you sure you want to add "{suppliername}" as supplier to this product ?')
+END;
