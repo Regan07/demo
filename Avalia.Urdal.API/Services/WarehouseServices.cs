@@ -1321,7 +1321,9 @@ namespace Avalia.Urdal.API.Services
             var saleOrderObj = await _saleOrdersRepository.GetById(saleOrderId);
             if(saleOrderObj != null)
             {
-                var orderLines = await _orderOverviewManipulations.GetMultiple(x => x.Order_Id == saleOrderObj.Id && x.Product_Id != null && x.SupplierId != null && x.SupplierId != 0);
+
+                var orderLines = await _orderOverviewManipulations.GetMultiple(x => x.Order_Id == saleOrderObj.Id && x.Product_Id != null && x.SupplierId != null 
+                                        && x.SupplierId != 0 && (x.SupplierOrderItemIdRef == null || x.SupplierOrderItemIdRef == 0));
 
                 int defaultWarehouseId = 0;
                 var defaultWarehouseObj = await _warehouseManipulations.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
@@ -1347,6 +1349,7 @@ namespace Avalia.Urdal.API.Services
                         warehouseOrder.SupplierId = (int)groupedBySupplier.Key.SupplierId;
                         warehouseOrder.Number = await GetOrderNumber();
                         warehouseOrder.OrderDate = DateTime.Now.Date;
+                        warehouseOrder.Priority = Constants.ORDER_PRIORITY_MEDIUM;
 
                         if(groupedBySupplier.Key.WarehouseId != null && groupedBySupplier.Key.WarehouseId != 0)
                         {
@@ -1384,7 +1387,11 @@ namespace Avalia.Urdal.API.Services
                             warehouseOrderItem.ProductText = item.Description;
                             warehouseOrderItem.SaleOrderId = saleOrderObj.Id;
                             warehouseOrderItem.SaleOrderlineId = item.Id;
-                            await _warehouseOrderItemManipulations.Add(warehouseOrderItem);
+                            warehouseOrderItem = await _warehouseOrderItemManipulations.Add(warehouseOrderItem);
+
+                            //update the orderitem ref in orderline
+                            item.SupplierOrderItemIdRef = warehouseOrderItem.Id;
+                            await _orderOverviewManipulations.Update(item);
                         }
                         
                     }
