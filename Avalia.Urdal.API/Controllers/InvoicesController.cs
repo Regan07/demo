@@ -1051,7 +1051,11 @@ namespace Avalia.Urdal.API.Controllers
             {
                 generalSetting = new CommonSetting();
             }
-            var postAddress = Regex.Replace(generalSetting.Post_Address, @"\r\n?|\n", "<br />");
+            var postAddress = string.Empty;
+            if (!string.IsNullOrEmpty(generalSetting.Post_Address))
+            {
+                postAddress = Regex.Replace(generalSetting.Post_Address, @"\r\n?|\n", "<br />");
+            }
             // Get invoice total
             footerText = footerText.Replace("{{comments}}", comments);
             footerText = footerText.Replace("{{standard_invoice_text}}", generalSetting.Standard_Invoice_Text);
@@ -1068,10 +1072,10 @@ namespace Avalia.Urdal.API.Controllers
 
             if (Invoice_Pdf_Template_File_Id == 3) //3-trucktech template
             {
-                footerText = footerText.Replace("{{company_name}}", generalSetting.PartyName);
-                footerText = footerText.Replace("{{website}}", generalSetting.WebSite_Url);
-                footerText = footerText.Replace("{{IBAN}}", generalSetting.Financial_Payment_Identifier_International);
-                footerText = footerText.Replace("{{SWIFT}}", generalSetting.Swift);
+                footerText = footerText.Replace("{{company_name}}", generalSetting.PartyName ?? string.Empty);
+                footerText = footerText.Replace("{{website}}", generalSetting.WebSite_Url ?? string.Empty);
+                footerText = footerText.Replace("{{IBAN}}", generalSetting.Financial_Payment_Identifier_International ?? string.Empty);
+                footerText = footerText.Replace("{{SWIFT}}", generalSetting.Swift ?? string.Empty);
                 footerText = footerText.Replace("{{bordertop}}", string.IsNullOrEmpty(generalSetting.Standard_Invoice_Text) ? string.Empty : "bordertop");
             }
 
