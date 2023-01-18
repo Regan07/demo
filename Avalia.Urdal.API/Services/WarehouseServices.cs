@@ -1316,6 +1316,85 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
+        public async Task<bool> CreateSupplierOrderFromSaleOrder(int saleOrderId)
+        {
+            var saleOrderObj = await _saleOrdersRepository.GetById(saleOrderId);
+            if(saleOrderObj != null)
+            {
+                var orderLines = await _orderOverviewManipulations.GetMultiple(x => x.Order_Id == saleOrderObj.Id && x.Product_Id != null && x.SupplierId != null && x.SupplierId != 0);
+
+                int defaultWarehouseId = 0;
+                var defaultWarehouseObj = await _warehouseManipulations.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
+                if(defaultWarehouseObj != null)
+                {
+                    defaultWarehouseId = defaultWarehouseObj.Id;
+                }
+
+                //int defaultLocationId = 0;
+                //var defaultLocationObj = await _warehouseLocationRepository.GetSingle(x => x.IsDefault && x.WarehouseId == defaultWarehouseId);
+                //if(defaultLocationObj != null)
+                //{
+                //    defaultLocationId = defaultLocationObj.Id;
+                //}
+
+                if(orderLines != null && orderLines.Count() > 0)
+                {
+                    var groupedBySupplierList = orderLines.GroupBy(x => new { x.SupplierId, x.WarehouseId });
+                    foreach (var groupedBySupplier in groupedBySupplierList)
+                    {
+                        WarehouseOrder warehouseOrder = new WarehouseOrder();
+                        warehouseOrder.Type = Constants.ORDER_TYPE_SUPPLIER;
+                        warehouseOrder.SupplierId = (int)groupedBySupplier.Key.SupplierId;
+                        warehouseOrder.Number = await GetOrderNumber();
+                        warehouseOrder.OrderDate = DateTime.Now.Date;
+
+                        if(groupedBySupplier.Key.WarehouseId != null && groupedBySupplier.Key.WarehouseId != 0)
+                        {
+                            warehouseOrder.WarehouseId = (int)groupedBySupplier.Key.WarehouseId;
+                        }
+                        else
+                        {
+                            warehouseOrder.WarehouseId = defaultWarehouseId;
+                        }
+
+                        warehouseOrder.Status = Constants.ORDER_STATE_ORDERED;
+                        if(saleOrderObj.Number != null)
+                        {
+                            warehouseOrder.Internal_Comments = saleOrderObj.Number.Value.ToString();
+                        }
+
+                        warehouseOrder = await _warehouseOrderManipulations.Add(warehouseOrder);
+
+                        //add warehouseorderitems
+                        foreach (var item in groupedBySupplier)
+                        {
+                            WarehouseOrderItem warehouseOrderItem = new WarehouseOrderItem();
+                            warehouseOrderItem.OrderId = warehouseOrder.Id;
+                            warehouseOrderItem.ProductId = (int)item.Product_Id;
+                            decimal qty = item.Qty ?? 0;
+                            warehouseOrderItem.Qty = (float)qty;
+                            if(item.Unit_Id != null)
+                            {
+                                warehouseOrderItem.UnitId = (int)item.Unit_Id;
+                            }
+                            decimal costPrice = item.Net_Price ?? 0;
+                            warehouseOrderItem.CostPrice = (float)costPrice;
+                            warehouseOrderItem.CostPriceNOK = (float)costPrice;
+                            warehouseOrderItem.ProductNumber = item.Number;
+                            warehouseOrderItem.ProductText = item.Description;
+                            warehouseOrderItem.SaleOrderId = saleOrderObj.Id;
+                            warehouseOrderItem.SaleOrderlineId = item.Id;
+                            await _warehouseOrderItemManipulations.Add(warehouseOrderItem);
+                        }
+                        
+                    }
+                    
+                }
+            }
+
+            return true;
+        }
+
         private float? calculateOnStockPerBatchNumber(IEnumerable<WarehouseReceivedOrder> allReceivedOrderItems,
             string batchNumber,
             int product_id, int warehouse_id, int location_id)
