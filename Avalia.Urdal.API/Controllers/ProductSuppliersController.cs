@@ -77,6 +77,22 @@ namespace Avalia.Urdal.API.Controllers
                 return new ProductSupplier();
             }
         }
+
+        [HttpGet]
+        [Route("is_exists/{product_id}/{supplier_id}")]
+        public async Task<ActionResult<bool>> CheckExistence(int product_id, int supplier_id)
+        {
+            var obj = await _dBRepository.GetSingle(x => x.ProductId == product_id && x.SupplierId == supplier_id);
+            if (obj != null)
+            {
+                return true;
+            }
+            else
+            {
+                return false;
+            }
+        }
+
         [HttpPost]
         [Route("query")]
         public async Task<ActionResult<dynamic>> Query(
@@ -138,6 +154,85 @@ namespace Avalia.Urdal.API.Controllers
                 var newObj = await _dBRepository.Update(obj, parameters);
                 await UpdateMainSupplierItem(newObj);
                 return newObj;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpPost]
+        [Route("set_supplier_from_orderline/{orderline_id}/{supplier_id}")]
+        public async Task<ActionResult<bool>> SetSupplierFromOrderOverview(
+            [FromServices] IDBRepository<OrderOverview> orderOverviewRepository,
+            [FromServices] IDBRepository<Customer> customersRepository,
+            [FromServices] IDBRepository<UnitMatrix> unitMatrixRepository,
+            [FromServices] IDBRepository<Currency> currencyRepository,
+            int orderline_id, int supplier_id
+            )
+        {
+            var obj = await orderOverviewRepository.GetById(orderline_id);
+            if(obj != null && obj.Product_Id != null)
+            {
+                obj.SupplierId = supplier_id;
+
+                var supplierObj = await _dBRepository.GetSingle(x => x.ProductId == obj.Product_Id && x.SupplierId == supplier_id);
+                var productObj = await _productRepository.GetById((int)obj.Product_Id);
+                var customerObj = await customersRepository.GetById(supplier_id);
+                if (supplierObj == null && productObj != null && customerObj != null)
+                {
+                    supplierObj = new ProductSupplier();
+                    supplierObj.ProductId = obj.Product_Id;
+                    supplierObj.SupplierId = supplier_id;
+                    supplierObj.ArticleName = productObj.Name;
+                    supplierObj.ArticleNumber = productObj.Number;
+                    supplierObj.CurrencyId = customerObj.CurrencyId;
+                    float costPrice = 0;
+                    if(obj.Net_Price != null)
+                    {
+                        costPrice = (float)obj.Net_Price;
+                    }
+                    supplierObj.RealCostNOK = costPrice;
+
+                    var currencyHistories = await currencyRepository.GetMultiple(x => x.CurrencyId == supplierObj.CurrencyId);
+                    var currencyObj = currencyHistories.OrderByDescending(x => x.ValidFrom).FirstOrDefault(x => x.ValidFrom.Date <= DateTime.Now.Date);
+                    float exchangeRate = 1;
+                    if(currencyObj != null)
+                    {
+                        exchangeRate = currencyObj.ExchangeRate;
+                    }
+
+                    if(costPrice != 0)
+                    {
+                        var actualCost = (float)Math.Round(costPrice / exchangeRate, 2);
+                        supplierObj.SupplierPrice = actualCost;
+                        supplierObj.SupplierDiscount = 0;
+                        supplierObj.Discounted = actualCost;
+                        supplierObj.RealCost = actualCost;
+                    }
+
+                    if(productObj.UnitId != null || obj.Unit_Id != null)
+                    {
+                        var unitId = 0;
+                        if(productObj.UnitId != null)
+                        {
+                            unitId = (int)productObj.UnitId;
+                        }
+                        else if(obj.Unit_Id != null)
+                        {
+                            unitId = (int)obj.Unit_Id;
+                        }
+                        var unitmatrixObj = await unitMatrixRepository.GetSingle(x => x.ProductId == productObj.Id && x.UnitId == unitId);
+                        if (unitmatrixObj != null)
+                        {
+                            supplierObj.UnitId = unitmatrixObj.Id;
+                        }
+                    }
+                    
+                    await _dBRepository.Add(supplierObj);
+
+                }
+                return true;
             }
             else
             {
