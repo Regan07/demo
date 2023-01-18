@@ -59,7 +59,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IModuleFolderServices _sharePointFolderServices;
         private readonly ISmtpMailboxServices _smtpMailboxServices;
         private readonly IOrderServices _orderServices;
-         private int userId = 0;
+        private int userId = 0;
 
         public OrdersController(IDBRepository<Order> dBRepository,
             IConfiguration configuration,
@@ -199,7 +199,7 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@fromdate", paginationRequest.DateFrom != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.DateFrom) : "1950-01-01 00:00:00");//take last 20 years if date is null
             parameters.Add("@tilldate", paginationRequest.DateTo != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.DateTo) : "9999-01-01 00:00:00");//"9999-01-01 00:00:00"//CommonHelper.GetSQLDateTime(DateTime.Now)
 
-             PaginationResponse<OrderPaginationModel> orderPaginationResult = new PaginationResponse<OrderPaginationModel>();
+            PaginationResponse<OrderPaginationModel> orderPaginationResult = new PaginationResponse<OrderPaginationModel>();
 
             if (length <= 0)
             {
@@ -408,7 +408,7 @@ namespace Avalia.Urdal.API.Controllers
                 model.Name = item.Name;
                 model.Number = item.Number;
                 model.Status = item.Status;
-                if (model.Status != null && model.Status !=0)
+                if (model.Status != null && model.Status != 0)
                 {
                     var orderStatus = orderStatusList.First(x => x.Status == model.Status);
                     if (orderStatus != null) model.Status_Name = orderStatus.Name;
@@ -989,7 +989,7 @@ namespace Avalia.Urdal.API.Controllers
         }
 
 
-        private string constructOrderDescriptionFromEquipment (Equipment equipment, IEnumerable<Translation> transltionObjsForDescription, IEnumerable<EquipmentFabricate> allFabricates, IEnumerable<EquipmentModel> allModels)
+        private string constructOrderDescriptionFromEquipment(Equipment equipment, IEnumerable<Translation> transltionObjsForDescription, IEnumerable<EquipmentFabricate> allFabricates, IEnumerable<EquipmentModel> allModels)
         {
             // construct description
             var serialNoTranslation = transltionObjsForDescription.FirstOrDefault(x => (x.SectionKey == "equipment" && x.Key == "serialNumber"))?.No_Value;
@@ -1021,10 +1021,10 @@ namespace Avalia.Urdal.API.Controllers
             var pnrTranslation = transltionObjsForDescription.FirstOrDefault(x => (x.SectionKey == "equipment" && x.Key == "pnr"))?.No_Value;
             if (string.IsNullOrEmpty(pnrTranslation)) pnrTranslation = "Pnr";
             return $"{serialNoTranslation} : {equipment.Serial_Number}" + @"
-" + $"{hourMeterTranslation} : {(equipment.HourMeter != null && equipment.HourMeter > 0 ? equipment.HourMeter : string.Empty)}" + @"
-" + $"{fabricateTranslation}: {fabricateName}" + @"
-" + $"{modelTranslation} : {modelName}" + @"
-" + $"{pnrTranslation} :  {(equipment.Pnr != null && equipment.Pnr > 0 ? equipment.Pnr : string.Empty)}";
+                    " + $"{hourMeterTranslation} : {(equipment.HourMeter != null && equipment.HourMeter > 0 ? equipment.HourMeter : string.Empty)}" + @"
+                    " + $"{fabricateTranslation}: {fabricateName}" + @"
+                    " + $"{modelTranslation} : {modelName}" + @"
+                    " + $"{pnrTranslation} :  {(equipment.Pnr != null && equipment.Pnr > 0 ? equipment.Pnr : string.Empty)}";
         }
 
         [HttpPost]
@@ -1243,7 +1243,7 @@ namespace Avalia.Urdal.API.Controllers
                         item.Id = 0;
 
                         var newOrderResponse = await Post(item, 0, 0, null, false);
-                        if(request.CopyOrderLines)
+                        if (request.CopyOrderLines)
                         {
                             if (newOrderResponse != null && newOrderResponse.Value != null)
                             {
@@ -1251,7 +1251,7 @@ namespace Avalia.Urdal.API.Controllers
                                 await _orderOverviewServices.CopyOrderOverviewsToNewOrder(currentOrder, newOrder);
                             }
                         }
-                        
+
                     }
                     return new ResultBase { status = true, errorCode = (int)HttpStatusCode.OK };
                 }
@@ -1473,11 +1473,11 @@ namespace Avalia.Urdal.API.Controllers
                 //add history
                 await addHistory(newObj);
 
-                if(oldCustomerId != newObj.CustomerId)
+                if (oldCustomerId != newObj.CustomerId)
                 {
                     //then need to change customer in all tasks of this order
                     var tasks = await tasksRepository.GetMultiple(x => x.ProjectId != null && x.ProjectId == newObj.Id);
-                    if(tasks != null)
+                    if (tasks != null)
                     {
                         foreach (var item in tasks)
                         {
@@ -1933,7 +1933,7 @@ namespace Avalia.Urdal.API.Controllers
                     attachments.Add(attachmentSub);
                 }
             }
-            
+
             // to be included on sharepoint while sync
             List<string> filePaths = new List<string>();
             if (Directory.Exists(storagePath))
@@ -1951,7 +1951,7 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             var fromUser = share.FromMailAddress;
-            if(string.IsNullOrEmpty(fromUser))
+            if (string.IsNullOrEmpty(fromUser))
             {
                 fromUser = _smtpConfiguration.From;
             }
@@ -1972,7 +1972,7 @@ namespace Avalia.Urdal.API.Controllers
                     // If not already folder created
                     getOrder = await moduleFolderServices.SyncOrderFolder(getOrder);
                     getOrder = await _dBRepository.Update(getOrder);
-                 
+
                     // Upload files to order sharepoint folder
                     string parentId = null;
                     if (!string.IsNullOrEmpty(getOrder.SharePoint_Id))
@@ -2160,7 +2160,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<Order> orderRepository)
         {
             var getSupplierCount = warehouseOrder.GetMultiple(x => x.Type == Constants.ORDER_TYPE_SUPPLIER && (x.Status != Constants.ORDER_STATE_DRAFT && x.Status != Constants.ORDER_STATE_RECEIVED)).Result.Count();
-            var getTransferCount = warehouseOrder.GetMultiple(x => x.Type == Constants.ORDER_TYPE_TRANSFER && (x.Status != Constants.ORDER_STATE_DRAFT && x.Status != Constants.ORDER_STATE_REQUEST  && x.Status != Constants.ORDER_STATE_RECEIVED)).Result.Count();
+            var getTransferCount = warehouseOrder.GetMultiple(x => x.Type == Constants.ORDER_TYPE_TRANSFER && (x.Status != Constants.ORDER_STATE_DRAFT && x.Status != Constants.ORDER_STATE_REQUEST && x.Status != Constants.ORDER_STATE_RECEIVED)).Result.Count();
             var getAdjustmentCount = warehouseOrder.GetMultiple(x => x.Type == Constants.ORDER_TYPE_ADJUSTMENT && (x.Status != Constants.ORDER_STATE_RECEIVED)).Result.Count();
             var getOrderCount = orderRepository.GetAll().Result.Count(); // orderRepository.GetMultiple(x => x.State == Constants.CUSTOMER_ORDER_STATUS_FOR_PRODUCTION && (x.StoreSales == null || (x.StoreSales != null && (bool)!x.StoreSales))).Count();
             var getStoreSaleCount = 0; // orderRepository.GetMultiple(x => x.State == Constants.CUSTOMER_ORDER_STATUS_FOR_PRODUCTION && (x.StoreSales != null && (bool)x.StoreSales)).Count();
@@ -2219,7 +2219,7 @@ namespace Avalia.Urdal.API.Controllers
                                     }
                                 }
                             }
-                            catch(Exception ex)
+                            catch (Exception ex)
                             {
 
                             }
@@ -2361,11 +2361,15 @@ namespace Avalia.Urdal.API.Controllers
             return content;
         }
 
-        private string GeneratePdfReport(string content, bool isLandscape)
+        private string GeneratePdfReport(string content, bool isLandscape, string fileName = null)
         {
             isLandscape = true;
             string tempDir = CommonHelper.GetTempFolderPath();
             string filePath = tempDir + "Rapport_Ordre_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm") + ".pdf";
+            if(!string.IsNullOrEmpty(fileName))
+            {
+                filePath = Path.Combine(tempDir, fileName);
+            }
 
             string htmlContent = CommonHelper.Base64Decode(content);
 
@@ -2386,5 +2390,247 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         #endregion
+
+        #region PriceRequest
+
+        [HttpPost]
+        [Route("pricerequest_share/{order_id}")]
+        public async Task<ActionResult<bool>> PriceRequestShare([FromServices] ISmtpMailboxServices smtpMailboxServices,
+             [FromServices] IModuleFolderServices moduleFolderServices,
+             [FromServices] IDocumentManagementServices documentManagementServices,
+             int order_id,
+             OrderPriceRequestShare share)
+        {
+            if(share.SupplierIds == null || share.SupplierIds.Count == 0)
+            {
+                return false;
+            }
+            var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
+            
+            List<AttachmentModel> attachments = new List<AttachmentModel>();
+            
+            // add attached files to mail
+            string storagePath = getOrderTempLocation(order_id);
+            string storagePathSP = Path.Combine(storagePath + Constants.ATTACHMENT_SHAREPOINT);
+            // to be included on mail attachment
+            if (Directory.Exists(storagePathSP))
+            {
+                foreach (string file in Directory.EnumerateFiles(storagePathSP))
+                {
+                    AttachmentModel attachmentSub = new AttachmentModel();
+                    attachmentSub.OriginalFileName = Path.GetFileName(file);
+                    attachmentSub.PhysicalPath = file;
+                    attachments.Add(attachmentSub);
+                }
+            }
+            // to be included on sharepoint while sync
+            List<string> filePaths = new List<string>();
+            if (Directory.Exists(storagePath))
+            {
+                foreach (string file in Directory.EnumerateFiles(storagePath))
+                {
+                    filePaths.Add(file);
+                }
+            }
+
+            string body = string.Empty;
+            if (!string.IsNullOrEmpty(share.Body))
+            {
+                body = share.Body;
+            }
+
+            var fromUser = share.FromMailAddress;
+            if (string.IsNullOrEmpty(fromUser))
+            {
+                fromUser = _smtpConfiguration.From;
+            }
+            string tempDir = CommonHelper.GetTempFolderPath();
+            
+            foreach (var item in share.SupplierIds)
+            {
+                var supplierObj = await _customerRepository.GetById(item);
+                if(supplierObj != null && !string.IsNullOrEmpty(supplierObj.Email))
+                {
+                    string htmlContent = CommonHelper.Base64Decode(share.HtmlContent);
+                    //need to replace the placeholders
+                    htmlContent = htmlContent.Replace("{{supplier_name}}", supplierObj.Name ?? String.Empty);
+                    htmlContent = htmlContent.Replace("{{supplier_address}}", supplierObj.Address ?? String.Empty);
+                    htmlContent = htmlContent.Replace("{{supplier_postcode}}", supplierObj.PostCode ?? String.Empty);
+                    htmlContent = htmlContent.Replace("{{supplier_city}}", supplierObj.City ?? String.Empty);
+                    htmlContent = htmlContent.Replace("{{supplier_country}}", supplierObj.Country ?? String.Empty);
+
+                    share.To = new List<string> { supplierObj.Email };
+                    string filePath = GeneratePdfReport(share.HtmlContent, false, "Price_request_"+ DateTime.Now.ToString("dd.MM.yyyy.h.mm") + ".pdf");
+                    if (!System.IO.File.Exists(filePath))
+                    {
+                        AttachmentModel attachment = new AttachmentModel();
+                        attachment.OriginalFileName = Path.GetFileName(filePath);
+                        if (!string.IsNullOrEmpty(share.VisibleFileName))
+                        {
+                            attachment.OriginalFileName = share.VisibleFileName;
+                        }
+
+                        attachment.PhysicalPath = filePath;
+                        attachments.Add(attachment);
+
+                        MailSender.SendMail(_smtpConfiguration, fromUser, share.To, share.Cc, share.Bcc, share.Subject, body, attachments);
+                    }
+                }
+            }
+
+            var getOrder = await _dBRepository.GetById(order_id);
+
+            if (getOrder != null)
+            {
+                await addHistory(getOrder, "Price request sent");
+
+                if (filePaths != null && filePaths.Count() > 0)
+                {
+                    var userId = _authServices.GetUserId();
+                    Dictionary<string, object> props = new Dictionary<string, object>();
+                    props.Add("Name", "FileLeafRef");
+
+                    // If not already folder created
+                    getOrder = await moduleFolderServices.SyncOrderFolder(getOrder);
+                    getOrder = await _dBRepository.Update(getOrder);
+                    // Task.Run(() =>
+                    //{
+                    // Upload files to order sharepoint folder
+                    string parentId = null;
+                    if (!string.IsNullOrEmpty(getOrder.SharePoint_Id))
+                    {
+                        parentId = getOrder.SharePoint_Id;
+                    }
+                    else if (!string.IsNullOrEmpty(getOrder.AzureSharePath))
+                    {
+                        parentId = getOrder.AzureSharePath;
+                    }
+                    // Sync files to sharepoint/azure
+                    foreach (var currentFilePath in filePaths)
+                    {
+                        await documentManagementServices.UploadFile(parentId, currentFilePath, props);
+                    }
+
+                    // delete files from order after uploading them to sharepoint
+                    DirectoryInfo di = new DirectoryInfo(storagePath);
+
+                    foreach (FileInfo file in di.GetFiles())
+                    {
+                        file.Delete();
+                    }
+
+                    Directory.Delete(storagePath, true);
+
+                    DirectoryInfo diSP = new DirectoryInfo(storagePathSP);
+                    foreach (FileInfo file in diSP.GetFiles())
+                    {
+                        file.Delete();
+                    }
+                    Directory.Delete(storagePathSP, true);
+                    //});
+                }
+            }
+            return true;
+        }
+
+        [HttpPost, DisableRequestSizeLimit]
+        [Route("pricerequest_attachment_upload/{orderId}")]
+        public async Task<ActionResult<bool>> PriceRequestUpload(
+            [FromServices] IModuleFolderServices moduleFolderServices,
+            int orderId, string type)//order id
+        {
+            var files = Request.Form.Files;
+            var sharepointFiles = Request.Form.Keys != null && Request.Form.Keys.Count > 0 ? Request.Form.Keys.ToList() : new List<string>();
+            string storagePath = getOrderTempLocation(orderId);
+            string storagePathSP = Path.Combine(storagePath + Constants.ATTACHMENT_SHAREPOINT); // this is to store attached file with sharepoint files, when share get it from SHAREPOINT folder, when sync get from storagePath folder
+            // before adding files to order folder (delete all the existing files)
+            if (Directory.Exists(storagePath))
+            {
+                DirectoryInfo dir = new DirectoryInfo(storagePath);
+                foreach (FileInfo fi in dir.GetFiles())
+                {
+                    fi.Delete();
+                }
+            }
+            if (Directory.Exists(storagePathSP))
+            {
+                DirectoryInfo dir = new DirectoryInfo(storagePathSP);
+                foreach (FileInfo fi in dir.GetFiles())
+                {
+                    fi.Delete();
+                }
+            }
+            if (files != null && files.Count > 0)
+            {
+                if (!Directory.Exists(storagePath))
+                {
+                    Directory.CreateDirectory(storagePath);
+                }
+                if (!Directory.Exists(storagePathSP))
+                {
+                    Directory.CreateDirectory(storagePathSP);
+                }
+                for (int i = 0; i < files.Count; i++)
+                {
+                    var file = files[i];
+                    if (file.Length > 0)
+                    {
+                        string fileName = ContentDispositionHeaderValue.Parse(file.ContentDisposition).FileName.Trim('"');
+                        string fullPath = Path.Combine(storagePath, fileName);
+                        string fullPathSP = Path.Combine(storagePathSP, fileName);
+                        using (var stream = new FileStream(fullPath, FileMode.Create))
+                        {
+                            await file.CopyToAsync(stream);
+                        }
+                        using (var stream = new FileStream(fullPathSP, FileMode.Create))
+                        {
+                            await file.CopyToAsync(stream);
+                        }
+                    }
+                }
+            }
+            // Download files from sharepoint and save it on local to be added on attachment
+            if (sharepointFiles != null && sharepointFiles.Count > 0)
+            {
+                if (!Directory.Exists(storagePathSP))
+                {
+                    Directory.CreateDirectory(storagePathSP);
+                }
+                string folderAzurePath = string.Empty;
+                var getOrder = await _dBRepository.GetById(orderId);
+                if (getOrder != null)
+                {
+                    if (!string.IsNullOrEmpty(getOrder.AzureSharePath))
+                    {
+                        folderAzurePath = getOrder.AzureSharePath;
+                    }
+                    else
+                    {
+                        getOrder = await moduleFolderServices.SyncOrderFolder(getOrder);
+                        getOrder = await _dBRepository.Update(getOrder);
+                        folderAzurePath = getOrder.AzureSharePath;
+                    }
+                }
+
+                foreach (var sharepointFile in sharepointFiles)
+                {
+                    await _documentManagementServices.DownloadFile(sharepointFile, Path.Combine(folderAzurePath ?? string.Empty, sharepointFile), storagePathSP);
+                }
+            }
+            return true;
+        }
+
+        private string getOrderTempLocation(int orderId)
+        {
+            string storagePath = Path.Combine(_configuration["FilesStorageLocation"], _authServices.GetDomain(), Constants.CUSTOMER_ORDER_TYPE_ORDER, orderId.ToString());
+            if (!Directory.Exists(storagePath))
+            {
+                Directory.CreateDirectory(storagePath);
+            }
+            return storagePath;
+        }
+
+        #endregion PriceRequest
+
     }
 }
