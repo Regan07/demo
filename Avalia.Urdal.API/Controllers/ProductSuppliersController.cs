@@ -194,12 +194,16 @@ namespace Avalia.Urdal.API.Controllers
                     }
                     supplierObj.RealCostNOK = costPrice;
 
-                    var currencyHistories = await currencyRepository.GetMultiple(x => x.CurrencyId == supplierObj.CurrencyId);
-                    var currencyObj = currencyHistories.OrderByDescending(x => x.ValidFrom).FirstOrDefault(x => x.ValidFrom.Date <= DateTime.Now.Date);
                     float exchangeRate = 1;
-                    if(currencyObj != null)
+                    if (supplierObj.CurrencyId != null)
                     {
-                        exchangeRate = currencyObj.ExchangeRate;
+                        var currencyHistories = await currencyRepository.GetMultiple(x => x.CurrencyId == supplierObj.CurrencyId);
+                        var currencyObj = currencyHistories.OrderByDescending(x => x.ValidFrom).FirstOrDefault(x => x.ValidFrom.Date <= DateTime.Now.Date);
+                       
+                        if (currencyObj != null)
+                        {
+                            exchangeRate = currencyObj.ExchangeRate;
+                        }
                     }
 
                     if(costPrice != 0)

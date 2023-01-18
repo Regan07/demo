@@ -2469,14 +2469,10 @@ namespace Avalia.Urdal.API.Controllers
 
                     share.To = new List<string> { supplierObj.Email };
                     string filePath = GeneratePdfReport(htmlContent, false, "Price_request_"+ DateTime.Now.ToString("dd.MM.yyyy.h.mm") + ".pdf", false);
-                    if (!System.IO.File.Exists(filePath))
+                    if (System.IO.File.Exists(filePath))
                     {
                         AttachmentModel attachment = new AttachmentModel();
                         attachment.OriginalFileName = Path.GetFileName(filePath);
-                        if (!string.IsNullOrEmpty(share.VisibleFileName))
-                        {
-                            attachment.OriginalFileName = share.VisibleFileName;
-                        }
 
                         attachment.PhysicalPath = filePath;
                         attachments.Add(attachment);
