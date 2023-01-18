@@ -954,6 +954,13 @@ namespace Avalia.Urdal.API.Controllers
             return true;
         }
 
+        [HttpPost]
+        [Route("create_supplier_order_from_sale_order/{sale_order_id}")]
+        public async Task<bool> CreateSupplierOrderFromSaleOrder(int sale_order_id)
+        {
+            return await _warehouseServices.CreateSupplierOrderFromSaleOrder(sale_order_id);
+        }
+
         private string getSupplierOrderTempLocation(int orderId, string type)
         {
             string storagePath = Path.Combine(_configuration["FilesStorageLocation"], _authServices.GetDomain(), type, orderId.ToString());
