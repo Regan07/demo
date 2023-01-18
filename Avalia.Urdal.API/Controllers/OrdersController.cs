@@ -2361,7 +2361,7 @@ namespace Avalia.Urdal.API.Controllers
             return content;
         }
 
-        private string GeneratePdfReport(string content, bool isLandscape, string fileName = null, bool dontDecode = false)
+        private string GeneratePdfReport(string content, bool isLandscape, string fileName = null, bool canDecode = true)
         {
             isLandscape = true;
             string tempDir = CommonHelper.GetTempFolderPath();
@@ -2371,13 +2371,13 @@ namespace Avalia.Urdal.API.Controllers
                 filePath = Path.Combine(tempDir, fileName);
             }
             string htmlContent = string.Empty;
-            if (dontDecode)
+            if (canDecode)
             {
-                htmlContent = content;
+                htmlContent = CommonHelper.Base64Decode(content);
             }
             else
             {
-                htmlContent = CommonHelper.Base64Decode(content);
+                htmlContent = content;
             }
             
 
@@ -2468,7 +2468,7 @@ namespace Avalia.Urdal.API.Controllers
                     htmlContent = htmlContent.Replace("{{supplier_country}}", supplierObj.Country ?? String.Empty);
 
                     share.To = new List<string> { supplierObj.Email };
-                    string filePath = GeneratePdfReport(htmlContent, false, "Price_request_"+ DateTime.Now.ToString("dd.MM.yyyy.h.mm") + ".pdf");
+                    string filePath = GeneratePdfReport(htmlContent, false, "Price_request_"+ DateTime.Now.ToString("dd.MM.yyyy.h.mm") + ".pdf", false);
                     if (!System.IO.File.Exists(filePath))
                     {
                         AttachmentModel attachment = new AttachmentModel();
