@@ -581,6 +581,8 @@ namespace Avalia.Urdal.API.Services
                         orderProduct.Earning_Percentage = order.Earning_Percentage ?? 0;
                         orderProduct.Discount = (decimal?)order.Products_Discount ?? 0;
 
+                        await getProductEarningAndDiscount(orderProduct);
+
                         var productWarehouseLocation = await _productWarehouseLocationRepository.GetSingle(x => x.ProductId == item.Id);
                         int defaultWarehouseId = 0;
                         int defaultLocationId = 0;
@@ -645,6 +647,40 @@ namespace Avalia.Urdal.API.Services
             }
             
             return true;
+        }
+
+        private async Task<OrderProduct> getProductEarningAndDiscount(OrderProduct orderProduct)
+        {
+            if (orderProduct.OrderId > 0 && orderProduct.ProductId != null && orderProduct.ProductId > 0)
+            {
+
+                var productObj = await _productsRepository.GetSingle(x => x.Id == orderProduct.ProductId);
+                if (productObj != null)
+                {
+                    var productEarnGroups = string.IsNullOrEmpty(productObj.EarningGroups) ? new List<int>() : JsonConvert.DeserializeObject<List<int>>(productObj.EarningGroups);
+
+                    if (productEarnGroups.Count > 0)
+                    { 
+                        var orderEarningAndDiscounts = await _orderEarningAndDiscountRepository.GetMultiple(x => x.OrderId == orderProduct.OrderId
+                                                                                                                    && !string.IsNullOrEmpty(x.GroupIds));
+                        if (orderEarningAndDiscounts.Count() > 0)
+                        {
+                            var earningPercentageObj = orderEarningAndDiscounts.FirstOrDefault(x => x.EarningOrDiscountType == "earning" && productEarnGroups.Intersect(JsonConvert.DeserializeObject<List<int>>(x.GroupIds)).Any());
+                            if (earningPercentageObj != null)
+                            {
+                                orderProduct.Earning_Percentage = earningPercentageObj.PercentageValue;
+                            }
+
+                            var discountPercentageObj = orderEarningAndDiscounts.FirstOrDefault(x => x.EarningOrDiscountType == "discount" && productEarnGroups.Intersect(JsonConvert.DeserializeObject<List<int>>(x.GroupIds)).Any());
+                            if (discountPercentageObj != null)
+                            {
+                                orderProduct.Discount = discountPercentageObj.PercentageValue;
+                            }
+                        }
+                    }
+                } 
+            }
+            return orderProduct;
         }
 
         public async Task AddOrUpdateFromDeviation(Event deviationObj, bool isDelete = false)
