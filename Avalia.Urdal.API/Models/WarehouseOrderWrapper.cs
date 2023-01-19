@@ -110,6 +110,9 @@ namespace Avalia.Urdal.API.Models
         public int ToLocationId { get; set; }
         public int ProductId { get; set; }
         public float Qty { get; set; }
+        public bool SetAsDefaultLocation { get; set; }
+        public bool FromCCSheet { get; set; }
+        public int CCSheetItemId { get; set; }
     }
 
     public class ReceivedOrderWrapper
