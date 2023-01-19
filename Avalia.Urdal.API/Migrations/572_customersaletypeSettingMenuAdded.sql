@@ -1,0 +1,2 @@
+﻿INSERT [dbo].[WebPage] ([Name_EN], [Name_NO], [IsEnabled], [Path], [ModuleId], [Url], [Icon], [Order_No], [Is_Mobile_Page], [Parent_Id], [Is_Setting_Page],[TranslationKey]) 
+				VALUES ('Customer sale type', 'Customer sale type', 1, '/customersaletypes', 'customersaletypes', NULL, 'mdi-account-cash', 26, 0, 0, 1,'layout.customerSaleTypes');
