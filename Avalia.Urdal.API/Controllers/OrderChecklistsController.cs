@@ -392,7 +392,7 @@ namespace Avalia.Urdal.API.Controllers
                         checklist.Equipment_SharePoint_Id = equipment.SharePoint_Id;
                         checklist.Equipment_HourMeter = equipment.HourMeter;
                         checklist.IncludeFillAndDrain = item.IncludeFillAndDrain;
-                        // checklist.HasOpenDeviation = item.HasOpenDeviation; enable it if getting any issue
+                        checklist.HasOpenDeviation = item.HasOpenDeviation;
                         checklist.ChecklistProgressPercentage = item.ChecklistProgressPercentage;
                         var modelObj = models.FirstOrDefault(x => x.Id == equipment.Model_Id);
                         if (modelObj != null)
@@ -554,6 +554,7 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     if (checklistObj.Status != null) obj.Status = checklistObj.Status;
                     obj.HasOpenDeviation = checklistObj.HasOpenDeviation;
+                    if (checklistObj.DeviationId != null) obj.DeviationId = checklistObj.DeviationId;
                     obj.ChecklistProgressPercentage = checklistObj.ChecklistProgressPercentage;
                 }
                 obj.Updated_On = DateTime.Now;
