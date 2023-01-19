@@ -1615,7 +1615,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? CurrencyId { get; set; }
         public virtual string Country { get; set; }
         public virtual int? ResponsibleId { get; set; }
-        public virtual string DefaultSaleType { get; set; }
+        public virtual int? SaleTypeId { get; set; }
     }
 
     /// <summary>
