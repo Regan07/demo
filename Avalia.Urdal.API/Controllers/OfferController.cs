@@ -98,6 +98,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<OfferPaginationModel>> GetDetailView(
             [FromServices] IDBRepository<Customer> customerRepository,
             [FromServices] IDBRepository<Order> orderRepository,
+            [FromServices] IDBRepository<Event> eventsRepository,
             int id)
         {
             var obj = await _offerRepository.GetById(id);
@@ -146,6 +147,16 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         result.Child_OrderName = childOrderObj.Name;
                         result.Child_OrderNumber = childOrderObj.Number ?? 0;
+                    }
+                }
+
+                if(result.DeviationId != null && result.DeviationId != 0)
+                {
+                    var deviationObj = await eventsRepository.GetById((int)result.DeviationId);
+                    if (deviationObj != null)
+                    {
+                        result.DeviationNumber = deviationObj.AutoNumber;
+                        result.DeviationTitle = deviationObj.Title;
                     }
                 }
 
