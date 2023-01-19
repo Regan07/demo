@@ -578,3 +578,13 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'produ
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'products', N'earning', N'Earning', N'Earning')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'createDeviation')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'order', N'createDeviation', N'Create deviation', N'Create deviation')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'deviation')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'order', N'deviation', N'Deviation', N'Deviation')
+END;
