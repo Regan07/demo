@@ -1,4 +1,5 @@
-﻿using Avalia.Urdal.API.Filters;
+﻿using Avalia.Urdal.API._24SevenIntegration.ClientReference;
+using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services;
 using Avalia.Urdal.API.Services.Interfaces;
@@ -63,5 +64,14 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
+
+        [HttpGet]
+        [Route("get_sale_types")]
+        public async Task<List<AccountingGroup>> GetSaleTypes(
+            [FromServices] ITwentyFourSevenServices twentyFourSevenServices
+            )
+        {
+            return await twentyFourSevenServices.GetSaleTypes();
+        }
     }
 }

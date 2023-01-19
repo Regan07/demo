@@ -673,8 +673,7 @@ namespace Avalia.Urdal.API.Services
                                 orderProduct.Earning_Percentage = earningPercentageObj.PercentageValue;
                             }
 
-                            var discountPercentageObj = orderEarningAndDiscounts.FirstOrDefault(x => x.EarningOrDiscountType == Constants.DISCOUNT 
-                                                                && productEarnGroups.Intersect(JsonConvert.DeserializeObject<List<int>>(x.GroupIds)).Any());
+                            var discountPercentageObj = orderEarningAndDiscounts.FirstOrDefault(x => x.EarningOrDiscountType == Constants.DISCOUNT && productEarnGroups.Intersect(JsonConvert.DeserializeObject<List<int>>(x.GroupIds)).Any());
                             if (discountPercentageObj != null)
                             {
                                 orderProduct.Discount = discountPercentageObj.PercentageValue;

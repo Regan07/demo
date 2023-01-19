@@ -644,6 +644,22 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the CustomerSaleType table.
+    /// </summary>
+    [Table("CustomerSaleType", Schema = "dbo")]
+    public partial class CustomerSaleType
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual bool? IsActive { get; set; }
+        public virtual bool? IsDefault { get; set; }
+        public virtual int? AccountId { get; set; }
+        public virtual int? TwentyFour7Id { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the OfferHistory table.
     /// </summary>
     [Table("OfferHistory", Schema = "dbo")]
@@ -1599,7 +1615,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? CurrencyId { get; set; }
         public virtual string Country { get; set; }
         public virtual int? ResponsibleId { get; set; }
-        public virtual string DefaultSaleType { get; set; }
+        public virtual int? SaleTypeId { get; set; }
     }
 
     /// <summary>
