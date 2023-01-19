@@ -42,6 +42,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<PackingList> _packingListRepository;
         private readonly IDBRepository<PackingListItem> _packingListItemsRepository;
         private readonly IDBRepository<ProductWarehouseLocation> _productWarehouseLocationRepository;
+        private readonly IDBRepository<OrderEearningAndDiscount> _orderEarningAndDiscountRepository;
         private readonly ILoggerManager _logger;
         private readonly IAuthServices _authServices;
 
@@ -70,6 +71,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<PackingList> packingListRepository,
             IDBRepository<PackingListItem> packingListItemsRepository,
             IDBRepository<ProductWarehouseLocation> productWarehouseLocationRepository,
+            IDBRepository<OrderEearningAndDiscount> orderEarningAndDiscountRepository,
             ILoggerManager logger,
             IAuthServices authServices)
         {
@@ -97,6 +99,7 @@ namespace Avalia.Urdal.API.Services
             _packingListRepository = packingListRepository;
             _packingListItemsRepository = packingListItemsRepository;
             _productWarehouseLocationRepository = productWarehouseLocationRepository;
+            _orderEarningAndDiscountRepository = orderEarningAndDiscountRepository;
             _logger = logger;
             _authServices = authServices;
         }
@@ -1109,13 +1112,10 @@ namespace Avalia.Urdal.API.Services
                             orderOverview.Product_Id = hour.Work_Id;
                             orderOverview.Entry_Type = Constants.ORDER_OVERVIEW_ENTRY_TYPE_HOUR;
                             var workTypeObj = new WorkType();
-                            if (hour.Work_Id != null)
+                            if (hour.Work_Id != null && hour.Work_Id > 0)
                             {
                                 workTypeObj = await _workTypesRepository.GetById(hour.Work_Id ?? 0);
-                                if (workTypeObj == null)
-                                {
-                                    workTypeObj = new WorkType();
-                                }
+                                if (workTypeObj == null) workTypeObj = new WorkType();
                             }
 
                             orderOverview.Number = workTypeObj.Number;
@@ -1161,7 +1161,15 @@ namespace Avalia.Urdal.API.Services
                             orderOverview.Unit_Id = hourUnitId;
                             
                             var customerObj = await getInvoiceCustomer(orderOverview.Order_Id);
+                            orderOverview.Earning_Percentage = order.Hours_Earning_Percentage;
                             orderOverview.Discount = order.Hours_Discount != null ? (decimal)order.Hours_Discount : (customerObj.Hours_Discount_Rate != null ? (decimal)customerObj.Hours_Discount_Rate : 0);
+                            
+                            // get earning and discount from orderEarningAndDiscounts
+                            if (hour.Work_Id != null && hour.Work_Id > 0 && hour.Order_Id != null && hour.Order_Id > 0)
+                            {
+                                int worktypeid = hour.Work_Id ?? 0;
+                                orderOverview = await getHourEarningAndDiscount(worktypeid, orderOverview);
+                            }
                             
                             orderOverview.Cost = orderOverview.Qty * orderOverview.Net_Price;
                             orderOverview.Vat = 25;
@@ -1173,7 +1181,6 @@ namespace Avalia.Urdal.API.Services
                                 vat = vat / 100;
                             }
 
-                            orderOverview.Earning_Percentage = order.Hours_Earning_Percentage;
 
                             //new calculation from front-end logic
                             var sumExVat = qty * salePrice * (1 - orderOverview.Discount / 100);
@@ -1233,6 +1240,30 @@ namespace Avalia.Urdal.API.Services
                 //SetOrderIndex(orderOverviews);
  
             }
+        }
+
+        private async Task<OrderOverview> getHourEarningAndDiscount(int worktypeid, OrderOverview orderOverview)
+        {
+            if (orderOverview.Order_Id > 0 && worktypeid > 0)
+            {
+                var orderEarningAndDiscounts = await _orderEarningAndDiscountRepository.GetMultiple(x => x.OrderId == orderOverview.Order_Id
+                                                                                                            && !string.IsNullOrEmpty(x.GroupIds));
+                if (orderEarningAndDiscounts.Count() > 0)
+                {
+                    var earningPercentageObj = orderEarningAndDiscounts.FirstOrDefault(x => x.EarningOrDiscountType == "earning" && JsonConvert.DeserializeObject<List<int>>(x.GroupIds).Contains(worktypeid));
+                    if (earningPercentageObj != null)
+                    {
+                        orderOverview.Earning_Percentage = earningPercentageObj.PercentageValue;
+                    }
+
+                    var discountPercentageObj = orderEarningAndDiscounts.FirstOrDefault(x => x.EarningOrDiscountType == "discount" && JsonConvert.DeserializeObject<List<int>>(x.GroupIds).Contains(worktypeid));
+                    if (discountPercentageObj != null)
+                    {
+                        orderOverview.Discount = discountPercentageObj.PercentageValue;
+                    }
+                }
+            }
+            return orderOverview;
         }
 
         public async Task AddFromInvoiceItems(Invoice invoiceObj, List<InvoiceItem> invoiceItems)

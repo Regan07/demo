@@ -43,7 +43,6 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<UnitMatrix> _unitMatrixRepository;
         private readonly IDBRepository<ProductSupplier> _productSupplierRepository;
         private readonly IDBRepository<CurrencyList> _currencyListRepository;
-        private readonly IDBRepository<CustomerEearningAndDiscount> _customerEarningAndDiscountRepository;
         private readonly IDBRepository<OrderEearningAndDiscount> _orderEarningAndDiscountRepository;
         private readonly IConfiguration _configuration;
         public ProductsController(IDBRepository<Product> dBRepository,
@@ -54,7 +53,6 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<UnitMatrix> unitMatrixRepository,
             IDBRepository<ProductSupplier> productSupplierRepository,
             IDBRepository<CurrencyList> currencyListRepository,
-            IDBRepository<CustomerEearningAndDiscount> customerEarningAndDiscountRepository,
             IDBRepository<OrderEearningAndDiscount> orderEarningAndDiscountRepository,
             ISyncForIntegrations syncForIntegrations,
             IConfiguration configuration)
@@ -64,7 +62,6 @@ namespace Avalia.Urdal.API.Controllers
             _productAttachmentRepository = productAttachmentRepository;
             _dBRepository = dBRepository;
             _warehouseOrderItemsRepository = warehouseOrderItemsRepository;
-            _customerEarningAndDiscountRepository = customerEarningAndDiscountRepository;
             _orderEarningAndDiscountRepository = orderEarningAndDiscountRepository;
             _orderOverviewRepository = orderOverviewRepository;
             _productSupplierRepository = productSupplierRepository;
