@@ -278,6 +278,10 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     allEvents = allEvents.Where(x => (filter.ResponsibleIds.Contains(x.Responsible ?? 0))).ToList();
                 }
+                if(filter.BuildingId != 0)
+                {
+                    allEvents = allEvents.Where(x => x.BuildingId != null && x.BuildingId == filter.BuildingId).ToList();
+                }
                 /*if (filter.Deadline != null)
                 {
                     allEvents = allEvents.Where(x => (x.Deadline != null && x.Deadline.Value.Date >= filter.Deadline.Value.Date  && x.Deadline.Value.Date <= filter.DeadlineTo.Value.Date  )).ToList();

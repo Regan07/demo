@@ -70,6 +70,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<Order> orderRepository,
             [FromServices] IDBRepository<Product> productsRepository,
             [FromServices] IDBRepository<CheckList> checklistTemplatesRepository,
+            [FromServices] IDBRepository<Event> eventRepository,
             [FromServices] IAuthServices authServices,
             [FromServices] IMapper mapper)
         {
@@ -83,6 +84,7 @@ namespace Avalia.Urdal.API.Controllers
             var fabricates = await equipmentFabricateRepo.GetAll();
             var allProducts = await productsRepository.GetAll();
             var allOrders = await orderRepository.GetAll();
+            var allDeviations = await eventRepository.GetAll();
 
             foreach (var item in orderChecklists)
             {
@@ -132,6 +134,18 @@ namespace Avalia.Urdal.API.Controllers
                     checklist.ChecklistFooter = checklistTemplate.ChecklistFooter;
                     checklist.IsBlikraComponent = checklistTemplate.IsBlikraComponent;
                 }
+
+                if (item.DeviationId != null && item.DeviationId != 0)
+                {
+                    checklist.DeviationId = item.DeviationId;
+                    var deviationObj = allDeviations.FirstOrDefault(x => x.Id == item.DeviationId);
+                    if (deviationObj != null)
+                    {
+                        checklist.DeviationNumber = deviationObj.AutoNumber;
+                        checklist.DeviationTitle = deviationObj.Title;
+                    }
+                }
+
                 checklists.Add(checklist);
             }
 
@@ -224,6 +238,17 @@ namespace Avalia.Urdal.API.Controllers
                     checklist.IsBlikraComponent = checklistTemplate.IsBlikraComponent;
                 }
 
+                if (item.DeviationId != null && item.DeviationId != 0)
+                {
+                    checklist.DeviationId = item.DeviationId;
+                    var deviationObj = allDeviations.FirstOrDefault(x => x.Id == item.DeviationId);
+                    if (deviationObj != null)
+                    {
+                        checklist.DeviationNumber = deviationObj.AutoNumber;
+                        checklist.DeviationTitle = deviationObj.Title;
+                    }
+                }
+
                 checklists.Add(checklist);
             }
 
@@ -271,6 +296,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<DrainFill> drainFillRepository,
             [FromServices] IDBRepository<Product> productsRepository,
             [FromServices] IDBRepository<CheckList> checklistTemplatesRepository,
+            [FromServices] IDBRepository<Event> eventsRepository,
             [FromServices] IMapper mapper,
             int order_id)
         {
@@ -282,6 +308,7 @@ namespace Avalia.Urdal.API.Controllers
             var models = await equipmentModelRepo.GetAll();
             var fabricates = await equipmentFabricateRepo.GetAll();
             var allProducts = await productsRepository.GetAll();
+            var allDeviations = await eventsRepository.GetAll();
 
             foreach (var item in orderChecklists)
             {
@@ -323,6 +350,18 @@ namespace Avalia.Urdal.API.Controllers
                     checklist.ChecklistFooter = checklistTemplate.ChecklistFooter;
                     checklist.IsBlikraComponent = checklistTemplate.IsBlikraComponent;
                 }
+
+                if(item.DeviationId != null && item.DeviationId != 0)
+                {
+                    checklist.DeviationId = item.DeviationId;
+                    var deviationObj = allDeviations.FirstOrDefault(x => x.Id == item.DeviationId);
+                    if(deviationObj != null)
+                    {
+                        checklist.DeviationNumber = deviationObj.AutoNumber;
+                        checklist.DeviationTitle = deviationObj.Title;
+                    }
+                }
+
                 checklists.Add(checklist);
             }
             
@@ -398,6 +437,17 @@ namespace Avalia.Urdal.API.Controllers
                                 drainAndFillView.FillProductNumber = fillProduct.Number;
                             }
                             checklist.DrainFill = drainAndFillView;
+                        }
+
+                        if (item.DeviationId != null && item.DeviationId != 0)
+                        {
+                            checklist.DeviationId = item.DeviationId;
+                            var deviationObj = allDeviations.FirstOrDefault(x => x.Id == item.DeviationId);
+                            if (deviationObj != null)
+                            {
+                                checklist.DeviationNumber = deviationObj.AutoNumber;
+                                checklist.DeviationTitle = deviationObj.Title;
+                            }
                         }
 
                         /* Set template obj */

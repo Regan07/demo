@@ -295,6 +295,7 @@ namespace Avalia.Urdal.API.Services
                 }
             }
             
+            //TypeGroup
 
             var companies = await companyClient.SaveCompaniesAsync(new Company[] { company });
             if (companies != null && companies.Length > 0)
@@ -642,6 +643,7 @@ namespace Avalia.Urdal.API.Services
                 }
 
                 invoiceOrder.InvoiceRows = invoiceRows.ToArray();
+               // invoiceOrder.TypeOfSaleId = 
 
                 InvoiceOrder[] invoiceOrders = new InvoiceOrder[1];
                 invoiceOrders[0] = invoiceOrder;
