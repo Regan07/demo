@@ -34,6 +34,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<ProductPriceHistory> _productPriceHistoryRepository;
         private readonly IDBRepository<CustomerNetPrice> _customerNetPricesRepository;
         private readonly IAuthServices _authServices;
+
         public ProductServices(IDBRepository<Product> productRepository,
             IDBRepository<ProductSupplier> productSupplierRepository,
             IDBRepository<ProductUnit> productUnitRepository,
@@ -2324,6 +2325,35 @@ namespace Avalia.Urdal.API.Services
         {
             if (obj.IsMain)
             {
+                var getProduct = await _productRepository.GetSingle(x => x.Id == obj.ProductId && !x.IsPackage);
+                if (getProduct != null && getProduct.Group_Id != null)
+                {
+                    var oldObject = CommonHelper.Clone<Product>(getProduct);
+
+                    var grossMarginObj = await _grossMarginRepository.GetSingle(x => x.Group_Id == getProduct.Group_Id
+                                        && x.Supplier_Id == obj.SupplierId);
+                    if (grossMarginObj != null)
+                    {
+                        getProduct.GrosMargin = grossMarginObj.Gross_Margin;
+                    }
+                    else
+                    {
+                        getProduct.GrosMargin = getProduct.GrosMargin ?? null;
+                    }
+                    getProduct.CostPrice = obj.RealCostNOK;
+                    var salesPrice = obj.RealCostNOK;
+
+                    if (getProduct.GrosMargin != null)
+                    {
+                        getProduct.SalesPrice = (obj.RealCostNOK * (getProduct.GrosMargin / 100)) + (obj.RealCostNOK ?? 0);
+                    }
+                    else getProduct.SalesPrice = salesPrice;
+                    getProduct = await _productRepository.Update(getProduct);
+
+                    //need to update the price history
+                    await HandlePriceHistoryUpdateOnProductOrSupplierUpdate(oldObject, getProduct, null);
+                }
+
                 var allRecords = allProductSuppliers.Where(x => x.IsMain && x.ProductId == obj.ProductId);
                 foreach (var item in allRecords)
                 {
