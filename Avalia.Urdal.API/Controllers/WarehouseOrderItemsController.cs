@@ -381,21 +381,57 @@ namespace Avalia.Urdal.API.Controllers
         [Route("quick_change_location")]
         public async Task<ActionResult<bool>> QuickChangeLocation(QuickLocationChange quickLocation,
             [FromServices] IWarehouseServices warehouseServices,
+            [FromServices] IDBRepository<ProductWarehouseLocation> _productDefaultLocationRepository,
+            [FromServices] IDBRepository<CCSheetItem> _ccsheetItemsRepository,
             [FromServices] IAuthServices authServices)
         {
-            WarehouseOrder order = new WarehouseOrder();
-            order.Number = await warehouseServices.GetOrderNumber();
-            order.Type = Constants.ORDER_TYPE_TRANSFER;
-            order.OrderDate = DateTime.Now;
-            order.UpdatedBy = authServices.GetUserId();
-            order.UpdatedOn = DateTime.Now;
-            order.Priority = Constants.ORDER_PRIORITY_LOW;
-            order.Status = Constants.ORDER_STATE_RECEIVED;
-            order.WarehouseId = quickLocation.WarehouseId;
-            order.DestinationWarehouseId = quickLocation.WarehouseId;
-            order = await _orderManipulations.Add(order);
-            await _stockServices.QuickChangeLocationOnStock(order, quickLocation);
-            return true;
+            if (quickLocation != null && quickLocation.ToLocationId > 0)
+            {
+                if (quickLocation.FromLocationId != quickLocation.ToLocationId)
+                {
+                    WarehouseOrder order = new WarehouseOrder();
+                    order.Number = await warehouseServices.GetOrderNumber();
+                    order.Type = Constants.ORDER_TYPE_TRANSFER;
+                    order.OrderDate = DateTime.Now;
+                    order.UpdatedBy = authServices.GetUserId();
+                    order.UpdatedOn = DateTime.Now;
+                    order.Priority = Constants.ORDER_PRIORITY_LOW;
+                    order.Status = Constants.ORDER_STATE_RECEIVED;
+                    order.WarehouseId = quickLocation.WarehouseId;
+                    order.DestinationWarehouseId = quickLocation.WarehouseId;
+                    order = await _orderManipulations.Add(order);
+                    await _stockServices.QuickChangeLocationOnStock(order, quickLocation);
+                    if (quickLocation.FromCCSheet && quickLocation.CCSheetItemId != 0)
+                    {
+                        var ccsheetItem = await _ccsheetItemsRepository.GetById(quickLocation.CCSheetItemId);
+                        if (ccsheetItem != null)
+                        {
+                            ccsheetItem.LocationId = quickLocation.ToLocationId;
+                            await _ccsheetItemsRepository.Update(ccsheetItem);
+                        }
+                    }
+                }
+                if (quickLocation.SetAsDefaultLocation)
+                {
+                    var defaultLocation = await _productDefaultLocationRepository.GetSingle(x => x.ProductId == quickLocation.ProductId && x.WarehouseId == quickLocation.WarehouseId);
+                    if (defaultLocation == null)
+                    {
+                        ProductWarehouseLocation withDefaultLocation = new ProductWarehouseLocation();
+                        withDefaultLocation.ProductId = quickLocation.ProductId;
+                        withDefaultLocation.WarehouseId = quickLocation.WarehouseId;
+                        withDefaultLocation.LocationId = quickLocation.ToLocationId;
+                        await _productDefaultLocationRepository.Add(withDefaultLocation);
+                    }
+                    else if (defaultLocation != null && defaultLocation.LocationId != quickLocation.ToLocationId)
+                    {
+                        defaultLocation.LocationId = quickLocation.ToLocationId;
+                        await _productDefaultLocationRepository.Update(defaultLocation);
+                    }
+                }
+                return true;
+            }
+            else return false;
+
         }
 
         [HttpPost]

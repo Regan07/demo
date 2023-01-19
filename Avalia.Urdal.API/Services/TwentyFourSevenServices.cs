@@ -294,6 +294,7 @@ namespace Avalia.Urdal.API.Services
                     }
                 }
             }
+            
 
             var companies = await companyClient.SaveCompaniesAsync(new Company[] { company });
             if (companies != null && companies.Length > 0)
