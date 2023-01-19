@@ -314,6 +314,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         public async Task<ActionResult<Event>> Post([FromServices] ISmtpMailboxServices smtpMailboxServices,
                                         [FromServices] IDBRepository<User> userRepository,
+                                        [FromServices] IDBRepository<OrderBuilding> orderBuildingRepository,
                                         [FromServices] IModuleFolderServices sharePointFolderServices,
                                         Event obj)
         {
@@ -322,11 +323,23 @@ namespace Avalia.Urdal.API.Controllers
                 //set auto-incre number
                 obj.AutoNumber = await getNextEventNumber((int)obj.Type);
 
+
+                //relate building/facility address
+                if (obj.ProjectId != null && obj.ProjectId != 0)
+                {
+                    var orderBuildingObj = await orderBuildingRepository.GetSingle(x => x.Order_Id == obj.ProjectId);
+                    if(orderBuildingObj != null)
+                    {
+                        obj.BuildingId = orderBuildingObj.Building_Id;
+                    }
+                }
+
                 var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
                 //sync to sharepoint
                 obj = await sharePointFolderServices.SyncEventsFolder(obj);
                 obj.ModifiedAt = DateTime.Now;
                 var newObj = await _dBRepository.Add(obj);
+
 
                 //add deviation cost to orderoverview
                 await _orderOverviewServices.AddOrUpdateFromDeviation(newObj);
