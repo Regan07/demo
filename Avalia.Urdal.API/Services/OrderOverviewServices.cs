@@ -662,16 +662,17 @@ namespace Avalia.Urdal.API.Services
                     if (productEarnGroups.Count > 0)
                     { 
                         var orderEarningAndDiscounts = await _orderEarningAndDiscountRepository.GetMultiple(x => x.OrderId == orderProduct.OrderId
+                                                                                                                    && x.ModuleType ==  Constants.PRODUCT
                                                                                                                     && !string.IsNullOrEmpty(x.GroupIds));
                         if (orderEarningAndDiscounts.Count() > 0)
                         {
-                            var earningPercentageObj = orderEarningAndDiscounts.FirstOrDefault(x => x.EarningOrDiscountType == "earning" && productEarnGroups.Intersect(JsonConvert.DeserializeObject<List<int>>(x.GroupIds)).Any());
+                            var earningPercentageObj = orderEarningAndDiscounts.FirstOrDefault(x => x.EarningOrDiscountType == Constants.EARNING && productEarnGroups.Intersect(JsonConvert.DeserializeObject<List<int>>(x.GroupIds)).Any());
                             if (earningPercentageObj != null)
                             {
                                 orderProduct.Earning_Percentage = earningPercentageObj.PercentageValue;
                             }
 
-                            var discountPercentageObj = orderEarningAndDiscounts.FirstOrDefault(x => x.EarningOrDiscountType == "discount" && productEarnGroups.Intersect(JsonConvert.DeserializeObject<List<int>>(x.GroupIds)).Any());
+                            var discountPercentageObj = orderEarningAndDiscounts.FirstOrDefault(x => x.EarningOrDiscountType == Constants.DISCOUNT && productEarnGroups.Intersect(JsonConvert.DeserializeObject<List<int>>(x.GroupIds)).Any());
                             if (discountPercentageObj != null)
                             {
                                 orderProduct.Discount = discountPercentageObj.PercentageValue;
@@ -1283,16 +1284,17 @@ namespace Avalia.Urdal.API.Services
             if (orderOverview.Order_Id > 0 && worktypeid > 0)
             {
                 var orderEarningAndDiscounts = await _orderEarningAndDiscountRepository.GetMultiple(x => x.OrderId == orderOverview.Order_Id
+                                                                                                            && x.ModuleType == Constants.HOUR
                                                                                                             && !string.IsNullOrEmpty(x.GroupIds));
                 if (orderEarningAndDiscounts.Count() > 0)
                 {
-                    var earningPercentageObj = orderEarningAndDiscounts.FirstOrDefault(x => x.EarningOrDiscountType == "earning" && JsonConvert.DeserializeObject<List<int>>(x.GroupIds).Contains(worktypeid));
+                    var earningPercentageObj = orderEarningAndDiscounts.FirstOrDefault(x => x.EarningOrDiscountType == Constants.EARNING && JsonConvert.DeserializeObject<List<int>>(x.GroupIds).Contains(worktypeid));
                     if (earningPercentageObj != null)
                     {
                         orderOverview.Earning_Percentage = earningPercentageObj.PercentageValue;
                     }
 
-                    var discountPercentageObj = orderEarningAndDiscounts.FirstOrDefault(x => x.EarningOrDiscountType == "discount" && JsonConvert.DeserializeObject<List<int>>(x.GroupIds).Contains(worktypeid));
+                    var discountPercentageObj = orderEarningAndDiscounts.FirstOrDefault(x => x.EarningOrDiscountType == Constants.DISCOUNT && JsonConvert.DeserializeObject<List<int>>(x.GroupIds).Contains(worktypeid));
                     if (discountPercentageObj != null)
                     {
                         orderOverview.Discount = discountPercentageObj.PercentageValue;

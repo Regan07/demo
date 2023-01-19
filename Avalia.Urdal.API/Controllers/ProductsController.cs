@@ -603,13 +603,13 @@ namespace Avalia.Urdal.API.Controllers
             if (orderid > 0 && productSearchModels.Count() > 0)
             {
                 var orderEarningAndDiscounts = await _orderEarningAndDiscountRepository.GetMultiple(x => x.OrderId == orderid
-                                                                                                            && x.ModuleType == "product"
+                                                                                                            && x.ModuleType == Constants.PRODUCT
                                                                                                             && !string.IsNullOrEmpty(x.GroupIds));
 
                 if (orderEarningAndDiscounts.Count() > 0)
                 {
-                    var orderEarnPercentages = orderEarningAndDiscounts.Where(x => x.EarningOrDiscountType == "earning");
-                    var orderDiscountPercentages = orderEarningAndDiscounts.Where(x => x.EarningOrDiscountType == "discount");
+                    var orderEarnPercentages = orderEarningAndDiscounts.Where(x => x.EarningOrDiscountType == Constants.EARNING);
+                    var orderDiscountPercentages = orderEarningAndDiscounts.Where(x => x.EarningOrDiscountType == Constants.DISCOUNT);
 
                     foreach (var prodcut in productSearchModels)
                     {
