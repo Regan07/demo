@@ -228,51 +228,57 @@ namespace Avalia.Urdal.API.Services
 
             if (request != null)
             {
-                if (request.Project_Id != null && request.Project_Id != 0)
+
+                if (request.Projects != null && request.Projects.Count > 0)
+                {
+                    getAllOrders = getAllOrders.Where(x => x.Project_Id != null && x.Project_Id > 0 && request.Projects.Contains((int)x.Project_Id)).ToList();
+                }
+
+                if (request.Order_Id != null && request.Order_Id != 0)
                 {
                     if (request.Include_Sub_Project == true)
                     {
                         List<int> _ids = new List<int>();
-                        _ids.Add((int)request.Project_Id);
-                        var _subProjects = getAllOrders.Where(x => x.Main_Order_Id == request.Project_Id);
+                        _ids.Add((int)request.Order_Id);
+                        var _subProjects = getAllOrders.Where(x => x.Main_Order_Id == request.Order_Id);
                         foreach (var item in _subProjects)
                         {
                             _ids.Add(item.Id);
                         }
-                        getAllOrders = getAllOrders.Where(x => _ids.Contains(x.Id)).ToList();
+                        getAllOrders = getAllOrders.Where(x => _ids.Contains(x.Id));
                     }
                     else
                     {
-                        getAllOrders = getAllOrders.Where(x => x.Id == request.Project_Id).ToList();
+                        getAllOrders = getAllOrders.Where(x => x.Id == request.Order_Id);
                     }
                 }
                 if (request.Customers != null && request.Customers.Count > 0)
                 {
-                    getAllOrders = getAllOrders.Where(x => request.Customers.Contains(x.CustomerId)).ToList();
+                    getAllOrders = getAllOrders.Where(x => request.Customers.Contains(x.CustomerId));
                 }
                 if (request.Status != null && request.Status.Count > 0)
                 {
-                    getAllOrders = getAllOrders.Where(x => x.Status != null && request.Status.Contains((int)x.Status)).ToList();
+                    getAllOrders = getAllOrders.Where(x => x.Status != null && request.Status.Contains((int)x.Status));
                 }
                 if (request.StartDate != null)
                 {
-                    getAllOrders = getAllOrders.Where(x => x.Created_On >= request.StartDate).ToList();
+                    getAllOrders = getAllOrders.Where(x => x.Created_On >= request.StartDate);
                 }
                 if (request.EndDate != null)
                 {
-                    getAllOrders = getAllOrders.Where(x => x.Created_On <= request.EndDate).ToList();
+                    getAllOrders = getAllOrders.Where(x => x.Created_On <= request.EndDate);
                 }
                 if (request.Category_Id != null && request.Category_Id != 0)
                 {
-                    getAllOrders = getAllOrders.Where(x => x.Category_Id == request.Category_Id).ToList();
+                    getAllOrders = getAllOrders.Where(x => x.Category_Id == request.Category_Id);
                 }
                 if (request.Type_Id != null && request.Type_Id != 0)
                 {
-                    getAllOrders = getAllOrders.Where(x => x.Type_Id == request.Type_Id).ToList();
+                    getAllOrders = getAllOrders.Where(x => x.Type_Id == request.Type_Id);
                 }
                 if (request.CreatedBy != null && request.CreatedBy != 0)
                 {
-                    getAllOrders = getAllOrders.Where(x => x.Created_By == request.CreatedBy).ToList();
+                    getAllOrders = getAllOrders.Where(x => x.Created_By == request.CreatedBy);
                 }
             }
 
