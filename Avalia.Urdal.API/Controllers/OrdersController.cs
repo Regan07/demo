@@ -52,6 +52,8 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<OrderBuilding> _orderBuildingsRepository;
         private readonly IDBRepository<OrderParticipantStatu> _orderParticipantStatusRepository;
         private readonly IDBRepository<OrderHistory> _orderHistoriesRepository;
+        private readonly IDBRepository<CustomerEearningAndDiscount> _customerEarningAndDiscountRepository;
+        private readonly IDBRepository<OrderEearningAndDiscount> _orderEarningAndDiscountRepository;
 
         private readonly IDocumentManagementServices _documentManagementServices;
         private readonly IOrderOverviewServices _orderOverviewServices;
@@ -80,6 +82,8 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<OrderParticipantStatu> orderParticipantStatusRepository,
             IDBRepository<OrderHistory> orderHistoriesRepository,
             IDBRepository<SystemConfiguration> systemConfigRepository,
+            IDBRepository<CustomerEearningAndDiscount> customerEarningAndDiscountRepository,
+            IDBRepository<OrderEearningAndDiscount> orderEarningAndDiscountRepository,
             IDocumentManagementServices documentManagementServices,
             IModuleFolderServices sharePointFolderServices,
             ISyncForIntegrations syncForIntegrations,
@@ -110,6 +114,8 @@ namespace Avalia.Urdal.API.Controllers
             _orderParticipantStatusRepository = orderParticipantStatusRepository;
             _syncForIntegrations = syncForIntegrations;
             _smtpMailboxServices = smtpMailboxServices;
+            _customerEarningAndDiscountRepository = customerEarningAndDiscountRepository;
+            _orderEarningAndDiscountRepository = orderEarningAndDiscountRepository;
             _documentManagementServices = documentManagementServices;
             userId = _authServices.GetUserId();
             _orderServices = orderServices;
@@ -641,6 +647,10 @@ namespace Avalia.Urdal.API.Controllers
 
             var newObj = await _dBRepository.Add(obj);
 
+            // clone the earnings and discounts from customer
+            cloneEarningAndDiscountsFromCustomer(newObj.Id, newObj.CustomerId);
+            
+
             //do auto add products
             await _orderOverviewServices.AutoAddProductsToOrderOnCreation(newObj);
 
@@ -741,6 +751,30 @@ namespace Avalia.Urdal.API.Controllers
             await Task.Run(() => createDefaultChecklists(new List<Order> { newObj }));
 
             return newObj;
+        }
+
+        private async void cloneEarningAndDiscountsFromCustomer(int orderId, int customerId)
+        {
+            if (customerId > 0)
+            {
+                var customerEarningAndDiscounts = await _customerEarningAndDiscountRepository.GetMultiple(x => x.CustomerId == customerId);
+                if (customerEarningAndDiscounts.Count() > 0)
+                {
+                    var orderEarningAndDiscounts = new List<OrderEearningAndDiscount>();
+                    foreach (var item in customerEarningAndDiscounts)
+                    {
+                        orderEarningAndDiscounts.Add(new OrderEearningAndDiscount() { 
+                            OrderId = orderId,
+                            ModuleType = item.ModuleType,
+                            EarningOrDiscountType = item.EarningOrDiscountType,
+                            GroupIds = item.GroupIds,
+                            PercentageValue = item.PercentageValue
+                        });
+                    }
+
+                    await _orderEarningAndDiscountRepository.AddMultiple(orderEarningAndDiscounts);
+                }
+            }
         }
 
 
@@ -912,6 +946,9 @@ namespace Avalia.Urdal.API.Controllers
                     obj.Description = constructOrderDescriptionFromEquipment(equipment, transltionObjsForDescription, allFabricates, allModels);
 
                     var newObj = await _dBRepository.Add(obj);
+
+                    // clone the earnings and discounts from customer
+                    cloneEarningAndDiscountsFromCustomer(newObj.Id, newObj.CustomerId);
 
                     //do auto add products
                     await _orderOverviewServices.AutoAddProductsToOrderOnCreation(newObj);
@@ -1153,6 +1190,9 @@ namespace Avalia.Urdal.API.Controllers
                     obj = await _syncForIntegrations.On_OrderCreate(obj);
 
                     var newObj = await _dBRepository.Add(obj);
+
+                    // clone the earnings and discounts from customer
+                    cloneEarningAndDiscountsFromCustomer(newObj.Id, newObj.CustomerId);
 
                     //do auto add products
                     await _orderOverviewServices.AutoAddProductsToOrderOnCreation(newObj);

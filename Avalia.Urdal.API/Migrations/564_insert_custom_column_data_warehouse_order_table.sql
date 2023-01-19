@@ -1,0 +1,2 @@
+﻿INSERT [dbo].[ListConfiguration] ([VisibleColumns], [Module]) VALUES (N'["number","type","supplier_name","warehouse_name","orderdate","estimated_date","priority","status","responsible_name","internal_comments","actions"]', N'warehouse_orders_list')
+GO
