@@ -247,7 +247,9 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
-        public async Task<ActionResult<Offer>> Post(Offer obj)
+        public async Task<ActionResult<Offer>> Post(
+            [FromServices] IDBRepository<Event> eventsRepository,
+            Offer obj)
         {
             try
             {
@@ -268,6 +270,17 @@ namespace Avalia.Urdal.API.Controllers
 
                 //add history
                 await addHistory(newObj, "Created");
+
+                //set offer reference to deviation
+                if(newObj.DeviationId != null && newObj.DeviationId != 0)
+                {
+                    var deviationObj = await eventsRepository.GetById((int)newObj.DeviationId);
+                    if(deviationObj != null)
+                    {
+                        deviationObj.OfferId = newObj.Id;
+                        await eventsRepository.Update(deviationObj);
+                    }
+                }
 
                 return newObj;
             }

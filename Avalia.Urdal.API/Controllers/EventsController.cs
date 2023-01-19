@@ -86,12 +86,27 @@ namespace Avalia.Urdal.API.Controllers
 
 
         [HttpGet("{id}")]
-        public async Task<ActionResult<Event>> Get(int id)
+        public async Task<ActionResult<EventViewModel>> Get(
+            [FromServices] IDBRepository<Offer> offersRepository,
+            [FromServices] IMapper mapper,
+            int id)
         {
             var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
-                return obj;
+                var result = mapper.Map<EventViewModel>(obj);   
+
+                if(result.OfferId != null && result.OfferId != 0)
+                {
+                    var offerObj = await offersRepository.GetById((int)result.OfferId);
+                    if(offerObj != null)
+                    {
+                        result.OfferNumber = offerObj.Number;
+                        result.OfferName = offerObj.Name;
+                    }
+                }
+
+                return result;
             }
             else
             {

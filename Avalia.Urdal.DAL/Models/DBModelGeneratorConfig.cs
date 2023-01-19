@@ -3495,6 +3495,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual decimal? CustomerCost { get; set; }
         public virtual bool? AddCostToOverview { get; set; }
         public virtual int? BuildingId { get; set; }
+        public virtual int? OfferId { get; set; }
     }
 
     /// <summary>

@@ -29,6 +29,9 @@ namespace Avalia.Urdal.API.Models
         public string Eventlocation_Name { get; set; }
         public string EventCategory_Name { get; set; }
         public string Order_Number { get; set; }
+
+        public int? OfferNumber { get; set; }
+        public string OfferName { get; set; }
     }
     public class EventFilterWrapper
     {
