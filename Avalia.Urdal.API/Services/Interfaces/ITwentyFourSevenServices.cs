@@ -1,5 +1,6 @@
 ﻿using Avalia.Urdal.API._24SevenIntegration.AccountReference;
 using Avalia.Urdal.API._24SevenIntegration.AuthReference;
+using Avalia.Urdal.API._24SevenIntegration.ClientReference;
 using Avalia.Urdal.API._24SevenIntegration.CompanyReference;
 using Avalia.Urdal.API._24SevenIntegration.InvoiceReference;
 using Avalia.Urdal.API.Models;
@@ -13,6 +14,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
     {
         Task<TwentyFourSevenConfiguration> Authenticate(TwentyFourSevenConfiguration authModel);
         Task<List<TwentyFourSevenTenant>> GetIndentities(TwentyFourSevenConfiguration model);
+        Task<List<AccountingGroup>> GetSaleTypes();
         Task<Company[]> GetCompanies();
         Task<TaxCodeElement[]> GetTaxCodes();
         Task<Company> SyncCustomer(Customer customer);

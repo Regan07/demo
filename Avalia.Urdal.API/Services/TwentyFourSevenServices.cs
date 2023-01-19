@@ -1,5 +1,6 @@
 ﻿using Avalia.Urdal.API._24SevenIntegration.AccountReference;
 using Avalia.Urdal.API._24SevenIntegration.AuthReference;
+using Avalia.Urdal.API._24SevenIntegration.ClientReference;
 using Avalia.Urdal.API._24SevenIntegration.CompanyReference;
 using Avalia.Urdal.API._24SevenIntegration.InvoiceReference;
 using Avalia.Urdal.API._24SevenIntegration.ProductService;
@@ -137,9 +138,31 @@ namespace Avalia.Urdal.API.Services
             return result;
         }
 
+        public async Task<List<AccountingGroup>> GetSaleTypes()
+        {
+            string sessionId = await getTwenty4SevenSessionId();
+
+            var clientService = new ClientServiceSoapClient(ClientServiceSoapClient.EndpointConfiguration.ClientServiceSoap);
+            clientService.Endpoint.EndpointBehaviors.Add(new CookieBehavior(getCookie(sessionId, clientService.Endpoint.Address.Uri)));
+            var groupTypes = await clientService.GetTypeGroupListAsync(TypeGroupModule.Sale);
+            if(groupTypes != null)
+            {
+                return groupTypes.ToList();
+            }
+            else
+            {
+                return new List<AccountingGroup>();
+            }
+        }
+
         public async Task<int> GetLastInvoiceNumber()
         {
             string sessionId = await getTwenty4SevenSessionId();
+
+            var clientService = new ClientServiceSoapClient(ClientServiceSoapClient.EndpointConfiguration.ClientServiceSoap);
+            clientService.Endpoint.EndpointBehaviors.Add(new CookieBehavior(getCookie(sessionId, clientService.Endpoint.Address.Uri)));
+            var groupTypes = await clientService.GetTypeGroupListAsync(TypeGroupModule.Sale);
+
 
             var _twenty4SevenConfiguration = await _twenty4SevenConfigRepository.GetSingle(x => x.Id != 0);
             if (_twenty4SevenConfiguration == null || _twenty4SevenConfiguration.TakeInvoiceNumberFromTwentyFourSeven == null || _twenty4SevenConfiguration.TakeInvoiceNumberFromTwentyFourSeven == false)
@@ -169,6 +192,8 @@ namespace Avalia.Urdal.API.Services
             }
             return 0;
         }
+
+
 
         public async Task<Company[]> GetCompanies()
         {
@@ -223,19 +248,19 @@ namespace Avalia.Urdal.API.Services
 
             if (!string.IsNullOrEmpty(customer.Email) || !string.IsNullOrEmpty(customer.Invoice_Email))
             {
-                company.EmailAddresses = new EmailAddresses();
+                company.EmailAddresses = new _24SevenIntegration.CompanyReference.EmailAddresses();
                 if (!string.IsNullOrEmpty(customer.Email))
                 {
-                    company.EmailAddresses.Work = new EmailAddress() { Value = customer.Email };
+                    company.EmailAddresses.Work = new _24SevenIntegration.CompanyReference.EmailAddress() { Value = customer.Email };
                 }
                 if (!string.IsNullOrEmpty(customer.Invoice_Email))
                 {
-                    company.EmailAddresses.Invoice = new EmailAddress() { Value = customer.Invoice_Email };
+                    company.EmailAddresses.Invoice = new _24SevenIntegration.CompanyReference.EmailAddress() { Value = customer.Invoice_Email };
                 }
             }
             if (!string.IsNullOrEmpty(customer.Phone))
             {
-                company.PhoneNumbers = new PhoneNumbers() { Work = new PhoneNumber() { Value = customer.Phone } };
+                company.PhoneNumbers = new _24SevenIntegration.CompanyReference.PhoneNumbers() { Work = new _24SevenIntegration.CompanyReference.PhoneNumber() { Value = customer.Phone } };
             }
             if (customer.IsCustomer != null && (bool)customer.IsCustomer)
             {
