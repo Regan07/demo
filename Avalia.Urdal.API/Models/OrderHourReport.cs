@@ -73,6 +73,8 @@ namespace Avalia.Urdal.API.Models
         public int? Type_Id { get; set; }
         public int? CreatedBy { get; set; }
         public int? Project_Id { get; set; }
+        public int? Order_Id { get; set; }
+        public List<int> Projects { get; set; }
         public bool? Include_Sub_Project { get; set; }
 
         public int? ProjectLeadId { get; set; }

@@ -253,6 +253,11 @@ namespace Avalia.Urdal.API.Models
 
         public static int EVENT_TYPE_DEVIATION = 1;
 
+        public static string EARNING = "earning";
+        public static string DISCOUNT = "discount";
+        public static string PRODUCT = "product";
+        public static string HOUR = "hour";
+
         public static string PRODUCT_VIEW_TYPE_SIMPLIFIED = "simplified_form";
         public static string PRODUCT_VIEW_TYPE_ADVANCED = "advanced_form";
 
