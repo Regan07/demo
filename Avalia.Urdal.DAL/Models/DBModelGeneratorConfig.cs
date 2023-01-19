@@ -1420,6 +1420,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string StandardOrderText { get; set; }
         public virtual string StandardDeliveryTerms { get; set; }
         public virtual int? ParentOrderId { get; set; }
+        public virtual int? DeviationId { get; set; }
     }
 
     /// <summary>
@@ -3297,6 +3298,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? Created_On { get; set; }
         public virtual bool? HasOpenDeviation { get; set; }
         public virtual decimal? ChecklistProgressPercentage { get; set; }
+        public virtual int? DeviationId { get; set; }
     }
 
     /// <summary>
@@ -3475,6 +3477,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual decimal? InternalCost { get; set; }
         public virtual decimal? CustomerCost { get; set; }
         public virtual bool? AddCostToOverview { get; set; }
+        public virtual int? BuildingId { get; set; }
     }
 
     /// <summary>
