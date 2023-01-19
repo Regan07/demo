@@ -24,6 +24,7 @@ using Microsoft.AspNetCore.Authorization;
 using System.Net;
 using System.Text;
 using Microsoft.AspNetCore.Hosting;
+using Newtonsoft.Json;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -42,6 +43,8 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<UnitMatrix> _unitMatrixRepository;
         private readonly IDBRepository<ProductSupplier> _productSupplierRepository;
         private readonly IDBRepository<CurrencyList> _currencyListRepository;
+        private readonly IDBRepository<CustomerEearningAndDiscount> _customerEarningAndDiscountRepository;
+        private readonly IDBRepository<OrderEearningAndDiscount> _orderEarningAndDiscountRepository;
         private readonly IConfiguration _configuration;
         public ProductsController(IDBRepository<Product> dBRepository,
             IDBRepository<ProductAttachment> productAttachmentRepository,
@@ -51,6 +54,8 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<UnitMatrix> unitMatrixRepository,
             IDBRepository<ProductSupplier> productSupplierRepository,
             IDBRepository<CurrencyList> currencyListRepository,
+            IDBRepository<CustomerEearningAndDiscount> customerEarningAndDiscountRepository,
+            IDBRepository<OrderEearningAndDiscount> orderEarningAndDiscountRepository,
             ISyncForIntegrations syncForIntegrations,
             IConfiguration configuration)
         {
@@ -59,6 +64,8 @@ namespace Avalia.Urdal.API.Controllers
             _productAttachmentRepository = productAttachmentRepository;
             _dBRepository = dBRepository;
             _warehouseOrderItemsRepository = warehouseOrderItemsRepository;
+            _customerEarningAndDiscountRepository = customerEarningAndDiscountRepository;
+            _orderEarningAndDiscountRepository = orderEarningAndDiscountRepository;
             _orderOverviewRepository = orderOverviewRepository;
             _productSupplierRepository = productSupplierRepository;
             _currencyListRepository = currencyListRepository;
@@ -534,7 +541,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<IEnumerable<ProductSearchModel>> SearchForProduct(
             [FromServices] IDBProcedureRepository dBProcedureRepository,
             int productId,
-            string term, bool excludeopenstructure = false)
+            string term, int orderid, bool excludeopenstructure = false)
         {
             DynamicParameters parameters = new DynamicParameters();
             parameters.Add("@id", productId);
@@ -546,6 +553,9 @@ namespace Avalia.Urdal.API.Controllers
             {
                 productSearchModels = productSearchModels.Where(x => x.OpenStructure == null || !(bool)x.OpenStructure).ToList();
             }
+
+            productSearchModels = await setOrderEarningAndDiscountsForProducts(orderid, productSearchModels);
+
             return productSearchModels;
         }
 
@@ -573,7 +583,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<IEnumerable<ProductSearchModel>> SearchForProductBySupplier(
            [FromServices] IDBProcedureRepository dBProcedureRepository,
            int supplierId,
-           string term, int product_id, bool excludeopenstructure = false)
+           string term, int product_id, int orderid, bool excludeopenstructure = false)
         {
             DynamicParameters parameters = new DynamicParameters();
             parameters.Add("@supplierId", supplierId);
@@ -585,6 +595,57 @@ namespace Avalia.Urdal.API.Controllers
             {
                 productSearchModels = productSearchModels.Where(x => x.OpenStructure == null || !(bool)x.OpenStructure).ToList();
             }
+
+            productSearchModels = await setOrderEarningAndDiscountsForProducts(orderid, productSearchModels);
+
+            return productSearchModels;
+        }
+
+        private async Task<IEnumerable<ProductSearchModel>> setOrderEarningAndDiscountsForProducts(int orderid, IEnumerable<ProductSearchModel> productSearchModels)
+        {
+            if (orderid > 0 && productSearchModels.Count() > 0)
+            {
+                var orderEarningAndDiscounts = await _orderEarningAndDiscountRepository.GetMultiple(x => x.OrderId == orderid
+                                                                                                            && x.ModuleType == "product"
+                                                                                                            && !string.IsNullOrEmpty(x.GroupIds));
+
+                if (orderEarningAndDiscounts.Count() > 0)
+                {
+                    var orderEarnPercentages = orderEarningAndDiscounts.Where(x => x.EarningOrDiscountType == "earning");
+                    var orderDiscountPercentages = orderEarningAndDiscounts.Where(x => x.EarningOrDiscountType == "discount");
+
+                    foreach (var prodcut in productSearchModels)
+                    {
+                        prodcut.EarningPercentageValue = 0;
+                        prodcut.DiscountPercentageValue = 0;
+                        try
+                        {
+                            var productEarnGroups = string.IsNullOrEmpty(prodcut.EarningGroups) ? new List<int>() : JsonConvert.DeserializeObject<List<int>>(prodcut.EarningGroups);
+
+                            if (productEarnGroups.Count > 0)
+                            {
+                                var earningPercentageObj = orderEarnPercentages.FirstOrDefault(x => productEarnGroups.Intersect(JsonConvert.DeserializeObject<List<int>>(x.GroupIds)).Any());
+                                if (earningPercentageObj != null)
+                                {
+                                    prodcut.EarningPercentageValue = earningPercentageObj.PercentageValue;
+                                }
+
+                                var discountPercentageObj = orderDiscountPercentages.FirstOrDefault(x => productEarnGroups.Intersect(JsonConvert.DeserializeObject<List<int>>(x.GroupIds)).Any());
+                                if (discountPercentageObj != null)
+                                {
+                                    prodcut.DiscountPercentageValue = discountPercentageObj.PercentageValue;
+                                }
+
+                            }
+                        }
+                        catch
+                        {
+                            //
+                        }
+                    }
+                }
+            }
+
             return productSearchModels;
         }
 

@@ -1,0 +1,69 @@
+﻿ALTER PROCEDURE [dbo].[P_SearchForProductBySupplier]
+	-- Add the parameters for the stored procedure here
+	@supplierId int,
+	@term varchar(255),
+	@productId int
+AS
+BEGIN
+	-- SET NOCOUNT ON added to prevent extra result sets from
+	-- interfering with SELECT statements.
+	SET NOCOUNT ON;
+
+    -- Insert statements for procedure here
+	WITH Records AS (
+		SELECT Product.Id,
+		Number,
+		Product.Name,
+		UnitId,
+		P_Unit.Name AS UnitName,
+		Product.IsActive,
+		Product.CostPrice,
+		Product.SalesPrice,
+		Product.OpenStructure,
+		Product.Type,
+		Product.BatchRequired,
+		Product.EarningGroups,
+		Product.Group_Id,
+		Product.Equipment,
+		(Select TOP(1) ProductSupplier.Id FROM ProductSupplier WHERE ProductSupplier.ProductId = Product.Id AND ProductSupplier.SupplierId = @supplierId) as ProductSupplierId
+		From [dbo].Product
+		LEFT JOIN ProductUnit AS P_Unit ON Product.UnitId = P_Unit.Id
+		WHERE Product.Id IN (Select ProductSupplier.ProductId FROm ProductSupplier WHERE ProductSupplier.SupplierId = @supplierId) 
+		AND Product.IsActive = 1 AND Product.Is_Rate = 0
+		AND (@productId = 0 OR @productId = Product.Id)
+	)
+
+	Select TOP(50) 
+	Records.Id,
+      Number,
+      Records.Name,
+	  Equipment,
+	  UnitName,
+	  Records.UnitId,
+	  IsActive,
+	  BatchRequired,
+	  CostPrice,
+	  SalesPrice,
+	  EarningGroups,
+	  Type,
+	  OpenStructure,
+	  AlternativeProductNumber_1,
+	  AlternativeProductNumber_2,
+	  ProductSupplier.ArticleNumber as SupplierArticleNumber,
+	  ProductSupplier.ArticleName as SupplierArticleName,
+	  ProductSupplier.IsMain,
+	  Group_Id
+	FROM Records
+	LEFT JOIN ProductSupplier ON ProductSupplier.Id = Records.ProductSupplierId
+	WHERE 
+	(
+		Records.Number LIKE '%'+@term+'%'
+		OR CONCAT(Records.Number, ' ', Records.Name) LIKE '%'+@term+'%'
+		OR Records.Name LIKE '%'+@term+'%'
+		OR ProductSupplier.ArticleNumber LIKE '%'+@term+'%'
+		OR ProductSupplier.ArticleName LIKE '%'+@term+'%'
+		OR ProductSupplier.AlternativeProductNumber_1 LIKE '%'+@term+'%'
+		OR ProductSupplier.AlternativeProductNumber_2 LIKE '%'+@term+'%'
+	)
+	ORDER BY Records.Number
+END
