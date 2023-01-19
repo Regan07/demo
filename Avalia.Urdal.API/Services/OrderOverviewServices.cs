@@ -666,13 +666,13 @@ namespace Avalia.Urdal.API.Services
                                                                                                                     && !string.IsNullOrEmpty(x.GroupIds));
                         if (orderEarningAndDiscounts.Count() > 0)
                         {
-                            var earningPercentageObj = orderEarningAndDiscounts.FirstOrDefault(x => x.EarningOrDiscountType == Constants.EARNING && productEarnGroups.Intersect(JsonConvert.DeserializeObject<List<int>>(x.GroupIds)).Any());
+                            var earningPercentageObj = orderEarningAndDiscounts.FirstOrDefault(x => x.EarningOrDiscountType == Constants.EARNING && productEarnGroups.Intersect(JsonConvert.DeserializeObject<List<int>>(x.GroupIds)).Count() > 0);
                             if (earningPercentageObj != null)
                             {
                                 orderProduct.Earning_Percentage = earningPercentageObj.PercentageValue;
                             }
 
-                            var discountPercentageObj = orderEarningAndDiscounts.FirstOrDefault(x => x.EarningOrDiscountType == Constants.DISCOUNT && productEarnGroups.Intersect(JsonConvert.DeserializeObject<List<int>>(x.GroupIds)).Any());
+                            var discountPercentageObj = orderEarningAndDiscounts.FirstOrDefault(x => x.EarningOrDiscountType == Constants.DISCOUNT && productEarnGroups.Intersect(JsonConvert.DeserializeObject<List<int>>(x.GroupIds)).Count() > 0);
                             if (discountPercentageObj != null)
                             {
                                 orderProduct.Discount = discountPercentageObj.PercentageValue;
