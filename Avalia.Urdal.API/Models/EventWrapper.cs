@@ -41,6 +41,7 @@ namespace Avalia.Urdal.API.Models
         public List<int> ResponsibleIds { get; set; }
         public int Type { get; set; }
         public int Projectid { get; set; }
+        public int BuildingId { get; set; }
     }
 
     public class EventChartFilter

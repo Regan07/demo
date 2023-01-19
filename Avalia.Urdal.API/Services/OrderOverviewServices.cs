@@ -666,13 +666,14 @@ namespace Avalia.Urdal.API.Services
                                                                                                                     && !string.IsNullOrEmpty(x.GroupIds));
                         if (orderEarningAndDiscounts.Count() > 0)
                         {
-                            var earningPercentageObj = orderEarningAndDiscounts.FirstOrDefault(x => x.EarningOrDiscountType == Constants.EARNING && productEarnGroups.Intersect(JsonConvert.DeserializeObject<List<int>>(x.GroupIds)).Count() > 0);
+                            var earningPercentageObj = orderEarningAndDiscounts.FirstOrDefault(x => x.EarningOrDiscountType == Constants.EARNING 
+                                                                && productEarnGroups.Intersect(JsonConvert.DeserializeObject<List<int>>(x.GroupIds)).Any());
                             if (earningPercentageObj != null)
                             {
                                 orderProduct.Earning_Percentage = earningPercentageObj.PercentageValue;
                             }
 
-                            var discountPercentageObj = orderEarningAndDiscounts.FirstOrDefault(x => x.EarningOrDiscountType == Constants.DISCOUNT && productEarnGroups.Intersect(JsonConvert.DeserializeObject<List<int>>(x.GroupIds)).Count() > 0);
+                            var discountPercentageObj = orderEarningAndDiscounts.FirstOrDefault(x => x.EarningOrDiscountType == Constants.DISCOUNT && productEarnGroups.Intersect(JsonConvert.DeserializeObject<List<int>>(x.GroupIds)).Any());
                             if (discountPercentageObj != null)
                             {
                                 orderProduct.Discount = discountPercentageObj.PercentageValue;
@@ -1738,6 +1739,7 @@ namespace Avalia.Urdal.API.Services
                         orderProduct.Qty = 0;
                         orderProduct.Earning_Percentage = orderObj.Earning_Percentage ?? 0;
                         orderProduct.Discount = (decimal?)orderObj.Products_Discount ?? 0;
+                        orderProduct = await getProductEarningAndDiscount(orderProduct);
                         if (isFromEquipmentRental && orderObj != null)
                         {
                             if (orderObj.StartDate != null && orderObj.EndDate != null)
