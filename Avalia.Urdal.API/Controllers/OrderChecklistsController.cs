@@ -392,7 +392,7 @@ namespace Avalia.Urdal.API.Controllers
                         checklist.Equipment_SharePoint_Id = equipment.SharePoint_Id;
                         checklist.Equipment_HourMeter = equipment.HourMeter;
                         checklist.IncludeFillAndDrain = item.IncludeFillAndDrain;
-                        // checklist.HasOpenDeviation = item.HasOpenDeviation; enable it if getting any issue
+                        checklist.HasOpenDeviation = item.HasOpenDeviation; enable it if getting any issue
                         checklist.ChecklistProgressPercentage = item.ChecklistProgressPercentage;
                         var modelObj = models.FirstOrDefault(x => x.Id == equipment.Model_Id);
                         if (modelObj != null)
