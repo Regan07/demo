@@ -581,7 +581,7 @@ namespace Avalia.Urdal.API.Services
                         orderProduct.Earning_Percentage = order.Earning_Percentage ?? 0;
                         orderProduct.Discount = (decimal?)order.Products_Discount ?? 0;
 
-                        await getProductEarningAndDiscount(orderProduct);
+                        orderProduct = await getProductEarningAndDiscount(orderProduct);
 
                         var productWarehouseLocation = await _productWarehouseLocationRepository.GetSingle(x => x.ProductId == item.Id);
                         int defaultWarehouseId = 0;
