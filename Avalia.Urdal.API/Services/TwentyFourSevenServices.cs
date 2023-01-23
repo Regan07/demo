@@ -32,6 +32,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<DAL.Models.Product> _productsRepository;
         private readonly IDBRepository<Invoice> _invoicesRepository;
         private readonly IDBRepository<WorkType> _workTypesRepository;
+        private readonly IDBRepository<CustomerSaleType> _customerSaleTypeRepository;
 
         private const string SessionCookieName = "ASP.NET_SessionId";
         private const string DomainName = "24sevenoffice.com";
@@ -56,7 +57,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<ProductGroup> productGroupsRepository,
             IDBRepository<DAL.Models.Product> productsRepository,
             IDBRepository<Invoice> invoicesRepository,
-            IDBRepository<WorkType> workTypesRepository)
+            IDBRepository<WorkType> workTypesRepository,
+            IDBRepository<CustomerSaleType> customerSaleTypeRepository)
         {
             _customerRepository = customerRepository;
             _customerAddressRepository = customerAddressRepository;
@@ -66,6 +68,7 @@ namespace Avalia.Urdal.API.Services
             _productsRepository = productsRepository;
             _invoicesRepository = invoicesRepository;
             _workTypesRepository = workTypesRepository;
+            _customerSaleTypeRepository = customerSaleTypeRepository;
         }
 
         private async Task<string> getTwenty4SevenSessionId()
@@ -559,6 +562,16 @@ namespace Avalia.Urdal.API.Services
 
                         invoiceOrder.CustomerId = companyObj.Id;
                     }
+
+                    //set sale type
+                    if(customerObj.SaleTypeId != null && customerObj.SaleTypeId != 0)
+                    {
+                        var saleTypeObj = await _customerSaleTypeRepository.GetById((int)customerObj.SaleTypeId);
+                        if(saleTypeObj != null && saleTypeObj.TwentyFour7Id != null && saleTypeObj.TwentyFour7Id != 0)
+                        {
+                            invoiceOrder.TypeOfSaleId = (int)saleTypeObj.TwentyFour7Id;
+                        }
+                    }
                 }
 
                 if (invoice.Invoice_Date != null)
@@ -668,7 +681,6 @@ namespace Avalia.Urdal.API.Services
                 }
 
                 invoiceOrder.InvoiceRows = invoiceRows.ToArray();
-               // invoiceOrder.TypeOfSaleId = 
 
                 InvoiceOrder[] invoiceOrders = new InvoiceOrder[1];
                 invoiceOrders[0] = invoiceOrder;

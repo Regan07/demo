@@ -657,6 +657,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsDefault { get; set; }
         public virtual int? AccountId { get; set; }
         public virtual int? TwentyFour7Id { get; set; }
+        public virtual decimal? DefaultVatValue { get; set; }
+        public virtual bool? SetCostPriceFromSalePrice { get; set; }
     }
 
     /// <summary>
@@ -929,6 +931,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? CustomerNumberForKidNumberGeneration { get; set; }
         public virtual bool? MakeEquipmentNumberAutoIncrement { get; set; }
         public virtual int? NextEquipmentNumber { get; set; }
+        public virtual int? DefaultCustomerType { get; set; }
     }
 
     /// <summary>

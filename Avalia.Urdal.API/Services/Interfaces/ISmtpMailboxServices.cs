@@ -5,6 +5,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
 {
     public interface ISmtpMailboxServices
     {
-        Task<ISmtpConfiguration> GetSmtpConfiguration();
+        Task<SmtpConfiguration> GetSmtpConfiguration();
     }
 }
