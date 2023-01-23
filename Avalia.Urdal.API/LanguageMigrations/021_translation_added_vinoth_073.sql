@@ -598,3 +598,8 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'order', N'offerWasCreatedFromDeviation', N'This offer was created from deviation', N'This offer was created from deviation')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'customer' AND [Key] = 'setCostpriceFromSaleprice')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'customer', N'setCostpriceFromSaleprice', N'Set cost price from sale price', N'Set cost price from sale price')
+END;
