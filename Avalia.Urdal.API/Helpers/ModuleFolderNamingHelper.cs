@@ -26,6 +26,10 @@ namespace Avalia.Urdal.API.Helpers
             {
                 offerNumber = obj.Number.ToString();
             }
+            if (!string.IsNullOrEmpty(obj.Name))
+            {
+                offerNumber = $"{offerNumber}-{obj.Name}";
+            }
             return offerNumber;
         }
 
