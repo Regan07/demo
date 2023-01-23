@@ -43,6 +43,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<PackingListItem> _packingListItemsRepository;
         private readonly IDBRepository<ProductWarehouseLocation> _productWarehouseLocationRepository;
         private readonly IDBRepository<OrderEearningAndDiscount> _orderEarningAndDiscountRepository;
+        private readonly IDBRepository<CustomerSaleType> _customerSaleTypesRepository;
         private readonly ILoggerManager _logger;
         private readonly IAuthServices _authServices;
 
@@ -72,6 +73,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<PackingListItem> packingListItemsRepository,
             IDBRepository<ProductWarehouseLocation> productWarehouseLocationRepository,
             IDBRepository<OrderEearningAndDiscount> orderEarningAndDiscountRepository,
+            IDBRepository<CustomerSaleType> customerSaleTypesRepository,
             ILoggerManager logger,
             IAuthServices authServices)
         {
@@ -100,6 +102,7 @@ namespace Avalia.Urdal.API.Services
             _packingListItemsRepository = packingListItemsRepository;
             _productWarehouseLocationRepository = productWarehouseLocationRepository;
             _orderEarningAndDiscountRepository = orderEarningAndDiscountRepository;
+            _customerSaleTypesRepository = customerSaleTypesRepository;
             _logger = logger;
             _authServices = authServices;
         }
@@ -128,283 +131,24 @@ namespace Avalia.Urdal.API.Services
             return orderOverviewsAsync.OrderBy(x => x.Order_Index);
         }
 
-        //public async Task<List<ProductViewModel>> GetView(int order_id)
-        //{
-        //    List<ProductViewModel> viewModels = new List<ProductViewModel>();
-        //    var users = await _usersRepository.GetAll();
-        //    var products = await _productsRepository.GetAll();
-        //    var workTypes = await _workTypesRepository.GetAll();
-        //    var invoiceItems = await _invoiceItemsRepository.GetAll();
-        //    var invoices = await _invoicesRepository.GetMultiple(x => x.Order_Id == order_id);
-        //    var orderProducts = await _orderProductsRepository.GetMultiple(x => x.OrderId == order_id);
-        //    var units = await _unitsRepository.GetAll();
-        //    var order = await _ordersRepository.GetById(order_id);
-        //    var systemConfig = await _systemConfigRepository.GetSingle(x => x.Id > 0);
-        //    bool getHourCostFromEmployee = systemConfig != null ? systemConfig.Get_Hour_Cost_From_Employee : false;
-
-        //    if (order == null)
-        //    {
-        //        order = new Order();
-        //    }
-        //    var customerObj = await _customersRepository.GetById(order.CustomerId);
-        //    if (customerObj != null)
-        //    {
-        //        if (customerObj.Company_Id != null)
-        //        {
-        //            customerObj = await _customersRepository.GetById(customerObj.Company_Id ?? 0);
-        //        }
-        //    }
-        //    foreach (var item in orderProducts)
-        //    {
-        //        ProductViewModel productViewModel = new ProductViewModel();
-        //        productViewModel.Id = item.Id;
-        //        productViewModel.Is_Product = true;
-        //        if (item.ProductId != null && item.ProductId != 0)
-        //        {
-        //            var productObj = products.FirstOrDefault(x => x.Id == item.ProductId);
-        //            if (productObj != null)
-        //            {
-        //                productViewModel.Product_Id = productObj.Id;
-        //                productViewModel.Number = productObj.Number;
-        //                productViewModel.Name = productObj.Name;
-        //            }
-        //        }
-        //        else
-        //        {
-        //            productViewModel.Name = item.Product_Text;
-        //        }
-        //        productViewModel.Comments = string.Empty;
-        //        productViewModel.Date = item.DateUsed;
-        //        var userObj = users.FirstOrDefault(x => x.Id == item.UserId);
-        //        if (userObj != null)
-        //        {
-        //            productViewModel.User = userObj.Initial;
-        //        }
-        //        var invoiceItemObj = invoiceItems.FirstOrDefault(x => x.Id == item.Invoice_Item_Id);
-        //        if (invoiceItemObj != null)
-        //        {
-        //            var unitObj = units.FirstOrDefault(x => x.Id == invoiceItemObj.Unit_Id);
-        //            if (unitObj != null)
-        //            {
-        //                productViewModel.Unit = unitObj.Name;
-        //            }
-        //            productViewModel.Amount = invoiceItemObj.Entered_Qty != null ? (decimal)invoiceItemObj.Entered_Qty : 0;
-        //            productViewModel.To_Invoice = invoiceItemObj.Qty != null ? (decimal)invoiceItemObj.Qty : 0;
-        //            productViewModel.Cost = invoiceItemObj.Net_Price != null ? (decimal)invoiceItemObj.Net_Price : 0;
-        //            productViewModel.Total_Cost = invoiceItemObj.Cost != null ? (decimal)invoiceItemObj.Cost : 0;
-        //            productViewModel.Sale_Price = invoiceItemObj.Base_Price != null ? (decimal)invoiceItemObj.Base_Price : 0;
-        //            productViewModel.Discount = invoiceItemObj.Discount != null ? (decimal)invoiceItemObj.Discount : 0;
-        //            productViewModel.Total = invoiceItemObj.Price != null ? (decimal)invoiceItemObj.Price : 0;
-        //            productViewModel.DG = invoiceItemObj.DG != null ? (decimal)invoiceItemObj.DG : 0;
-        //        }
-        //        else
-        //        {
-        //            productViewModel.Unit = "Stk";
-        //            productViewModel.Amount = (decimal)item.Qty;
-        //            productViewModel.To_Invoice = (decimal)item.Qty;
-        //            productViewModel.Cost = item.Cost != null ? (decimal)item.Cost : 0;
-        //            productViewModel.Total_Cost = productViewModel.Amount * productViewModel.Cost;
-        //            productViewModel.Sale_Price = item.Price != null ? (decimal)item.Price : 0;
-        //            if (customerObj.Supply_Discount_Rate != null)
-        //            {
-        //                productViewModel.Discount = (decimal)customerObj.Supply_Discount_Rate;
-        //            }
-        //            else
-        //            {
-        //                productViewModel.Discount = 0;
-        //            }
-        //            productViewModel.Total = productViewModel.To_Invoice * productViewModel.Sale_Price;
-        //            var DB = productViewModel.Total - productViewModel.Total_Cost;
-        //            var totalSale = productViewModel.Total;
-        //            if (totalSale == 0)
-        //            {
-        //                totalSale = 1;
-        //            }
-        //            var DG = (decimal)DB * 100 / totalSale;
-        //            productViewModel.DG = DG;
-        //        }
-
-
-        //        var invoiceObj = invoices.FirstOrDefault(x => x.Id == item.Invoice_Id);
-        //        if (invoiceObj != null)
-        //        {
-        //            productViewModel.Invoice_Id = invoiceObj.Id;
-        //            if (invoiceObj.Number != null)
-        //            {
-        //                productViewModel.Invoiced = invoiceObj.Number.Value.ToString();
-        //            }
-        //            //else
-        //            //{
-        //            //    productViewModel.Invoiced = "Utkast";
-        //            //}
-        //        }
-        //        viewModels.Add(productViewModel);
-        //    }
-
-        //    //get hours
-        //    {
-
-        //        var hours = await _hoursRepository.GetMultiple(x => x.Order_Id == order_id);
-        //        foreach (var item in hours)
-        //        {
-        //            ProductViewModel productViewModel = new ProductViewModel();
-        //            productViewModel.Id = item.Id;
-        //            productViewModel.Is_Hour = true;
-
-        //            var workTypeObj = workTypes.FirstOrDefault(x => x.Id == item.Work_Id);
-        //            if (workTypeObj == null)
-        //            {
-        //                workTypeObj = new WorkType();
-        //            }
-        //            productViewModel.Number = workTypeObj.Number;
-        //            productViewModel.Name = workTypeObj.Name;
-        //            productViewModel.Comments = item.Comments;
-        //            productViewModel.Date = item.Start_Date;
-        //            var userObj = users.FirstOrDefault(x => x.Id == item.User_Id);
-        //            if (userObj != null)
-        //            {
-        //                productViewModel.User = userObj.Initial;
-        //            }
-        //            var invoiceItemObj = invoiceItems.FirstOrDefault(x => x.Hour_Ref_Id == item.Id);
-        //            if (invoiceItemObj != null)
-        //            {
-        //                var unitObj = units.FirstOrDefault(x => x.Id == invoiceItemObj.Unit_Id);
-        //                if (unitObj != null)
-        //                {
-        //                    productViewModel.Unit = unitObj.Name;
-        //                }
-        //                productViewModel.Amount = invoiceItemObj.Entered_Qty != null ? (decimal)invoiceItemObj.Entered_Qty : 0;
-        //                productViewModel.To_Invoice = invoiceItemObj.Qty != null ? (decimal)invoiceItemObj.Qty : 0;
-        //                productViewModel.Cost = invoiceItemObj.Net_Price != null ? (decimal)invoiceItemObj.Net_Price : 0;
-        //                productViewModel.Total_Cost = invoiceItemObj.Cost != null ? (decimal)invoiceItemObj.Cost : 0;
-        //                productViewModel.Sale_Price = invoiceItemObj.Base_Price != null ? (decimal)invoiceItemObj.Base_Price : 0;
-        //                productViewModel.Discount = invoiceItemObj.Discount != null ? (decimal)invoiceItemObj.Discount : 0;
-        //                productViewModel.Total = invoiceItemObj.Price != null ? (decimal)invoiceItemObj.Price : 0;
-        //                productViewModel.DG = invoiceItemObj.DG != null ? (decimal)invoiceItemObj.DG : 0;
-        //            }
-        //            else
-        //            {
-        //                productViewModel.Unit = "T";
-        //                productViewModel.Amount = item.Amount != null ? (decimal)item.Amount : 0;
-        //                productViewModel.To_Invoice = item.To_Invoice != null ? (decimal)item.To_Invoice : 0;
-                        
-                        
-        //                if(order.IsHourlyBased == true)
-        //                {
-        //                    productViewModel.Cost = order.HourCostPrice != null ? (decimal)order.HourCostPrice : 0;
-        //                    productViewModel.Sale_Price = order.HourSalePrice != null ? (decimal)order.HourSalePrice : 0;
-        //                }
-        //                else
-        //                {
-        //                    if (getHourCostFromEmployee)
-        //                    {
-        //                        productViewModel.Cost = userObj != null && userObj.Cost_Per_Hour != null ? (decimal)userObj.Cost_Per_Hour : 0;
-        //                    } else
-        //                    {
-        //                        productViewModel.Cost = workTypeObj.Price != null ? (decimal)workTypeObj.Price : 0;
-        //                    }
-        //                    productViewModel.Sale_Price = workTypeObj.Sale_Price != null ? (decimal)workTypeObj.Sale_Price : 0;
-        //                }
-        //                productViewModel.Total_Cost = productViewModel.Amount * productViewModel.Cost;
-        //                if (customerObj.Hours_Discount_Rate != null)
-        //                {
-        //                    productViewModel.Discount = (decimal)customerObj.Hours_Discount_Rate;
-        //                }
-        //                else
-        //                {
-        //                    productViewModel.Discount = 0;
-        //                }
-        //                productViewModel.Total = productViewModel.To_Invoice * productViewModel.Sale_Price;
-        //                var DB = productViewModel.Total - productViewModel.Total_Cost;
-        //                var totalSale = productViewModel.Total;
-        //                if (totalSale == 0)
-        //                {
-        //                    totalSale = 1;
-        //                }
-        //                var DG = (decimal)DB * 100 / totalSale;
-        //                productViewModel.DG = DG;
-        //            }
-
-        //            var invoiceObj = invoices.FirstOrDefault(x => x.Id == item.Invoice_Id);
-        //            if (invoiceObj != null)
-        //            {
-        //                productViewModel.Invoice_Id = invoiceObj.Id;
-        //                if (invoiceObj.Number != null)
-        //                {
-        //                    productViewModel.Invoiced = invoiceObj.Number.Value.ToString();
-        //                }
-        //                //else
-        //                //{
-        //                //    productViewModel.Invoiced = "Utkast";
-        //                //}
-        //            }
-        //            viewModels.Add(productViewModel);
-        //        }
-        //    }
-
-        //    //akonto invoices
-        //    {
-        //        var akontoInvoices = invoices.Where(x => x.Is_Akonto != null && (bool)x.Is_Akonto);
-        //        foreach (var invoice in akontoInvoices)
-        //        {
-        //            var currentInvoiceItems = invoiceItems.Where(x => x.Invoice_Id == invoice.Id && x.Is_Akonto != null && (bool)x.Is_Akonto);
-        //            foreach (var item in currentInvoiceItems)
-        //            {
-        //                ProductViewModel productViewModel = new ProductViewModel();
-        //                productViewModel.Id = item.Id;
-        //                productViewModel.Is_Akonto = true;
-        //                productViewModel.Number = item.Number;
-        //                productViewModel.Name = item.Description;
-        //                productViewModel.Comments = item.Comments;
-        //                productViewModel.Date = invoice.Invoice_Date;
-        //                var userObj = users.FirstOrDefault(x => x.Id == invoice.Modified_By);
-        //                if (userObj != null)
-        //                {
-        //                    productViewModel.User = userObj.Initial;
-        //                }
-        //                var unitObj = units.FirstOrDefault(x => x.Id == item.Unit_Id);
-        //                if (unitObj != null)
-        //                {
-        //                    productViewModel.Unit = unitObj.Name;
-        //                }
-        //                productViewModel.Amount = item.Entered_Qty != null ? (decimal)item.Entered_Qty : 0;
-        //                productViewModel.To_Invoice = item.Qty != null ? (decimal)item.Qty : 0;
-        //                productViewModel.Cost = item.Net_Price != null ? (decimal)item.Net_Price : 0;
-        //                productViewModel.Total_Cost = item.Cost != null ? (decimal)item.Cost : 0;
-        //                productViewModel.Sale_Price = item.Base_Price != null ? (decimal)item.Base_Price : 0;
-        //                productViewModel.Discount = item.Discount != null ? (decimal)item.Discount : 0;
-        //                productViewModel.Total = item.Price != null ? (decimal)item.Price : 0;
-        //                productViewModel.DG = item.DG != null ? (decimal)item.DG : 0;
-
-        //                //make the value negative
-        //                productViewModel.Cost = productViewModel.Cost * -1;
-        //                productViewModel.Total_Cost = productViewModel.Total_Cost * -1;
-        //                productViewModel.Sale_Price = productViewModel.Sale_Price * -1;
-        //                productViewModel.Total = productViewModel.Total * -1;
-
-        //                productViewModel.Invoice_Id = invoice.Id;
-        //                if (invoice.Number != null)
-        //                {
-        //                    productViewModel.Invoiced = invoice.Number.Value.ToString();
-        //                }
-        //                //else
-        //                //{
-        //                //    productViewModel.Invoiced = "Utkast";
-        //                //}
-        //                viewModels.Add(productViewModel);
-        //            }
-        //        }
-        //    }
-
-        //    return viewModels;
-        //}
-
         public async Task<List<OrderOverview>> AddOrUpdateFromProduct(List<OrderProduct> orderProducts)
         {
             List<OrderOverview> results = new List<OrderOverview>();
             if (orderProducts != null && orderProducts.Count > 0)
             {
                 int orderId = orderProducts.FirstOrDefault().OrderId;
+                var orderObj = await _ordersRepository.GetById(orderId);
+                CustomerSaleType customerSaleTypeObj = null;
+
+                if(orderObj != null && orderObj.CustomerId != 0)
+                {
+                    var customerObj = await _customersRepository.GetById(orderObj.CustomerId);
+                    if(customerObj != null && customerObj.SaleTypeId != null)
+                    {
+                        customerSaleTypeObj = await _customerSaleTypesRepository.GetById((int)customerObj.SaleTypeId);
+                    }
+                }
+
                 var orderOverviewsAsync = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderId);
                 var orderOverviews = orderOverviewsAsync.ToList();
 
@@ -481,6 +225,20 @@ namespace Avalia.Urdal.API.Services
                     orderOverview.Base_Price = orderProduct.Price != null ? (decimal)orderProduct.Price : 0;
 
                     orderOverview.Discount = orderProduct.Discount ?? 0;//7.6.2022 changed discount setting as per #15053
+
+                    //orderride the values by customer sale type
+                    if(customerSaleTypeObj != null)
+                    {
+                        if(customerSaleTypeObj.DefaultVatValue != null)
+                        {
+                            orderOverview.Vat = customerSaleTypeObj.DefaultVatValue;
+                        }
+                        if(customerSaleTypeObj.SetCostPriceFromSalePrice != null && (bool)customerSaleTypeObj.SetCostPriceFromSalePrice)
+                        {
+                            orderOverview.Net_Price = orderOverview.Base_Price;
+                        }
+                    }
+
                     ////if it is not a rate then set discount #8869
                     //if (orderOverview.Is_Rate == null || !(bool)orderOverview.Is_Rate)
                     //{

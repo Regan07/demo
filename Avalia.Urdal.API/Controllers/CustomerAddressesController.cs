@@ -86,6 +86,20 @@ namespace Avalia.Urdal.API.Controllers
         {
             var newObj = await _dBRepository.Add(obj);
 
+            if (newObj.IsDefault == true)
+            {
+                var customerObj = await _customersRepository.GetById(newObj.Customer_Id);
+
+                if (customerObj != null)
+                {
+                    customerObj.Address = newObj.Address1;
+                    customerObj.PostCode = newObj.PostCode;
+                    customerObj.City = newObj.City;
+
+                    await _customersRepository.Update(customerObj);
+                }
+            }
+
             await UpdateDefaultListItem(newObj);
 
             newObj = await syncAddressForIntegrations(newObj);

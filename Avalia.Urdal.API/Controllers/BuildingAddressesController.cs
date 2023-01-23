@@ -21,10 +21,13 @@ namespace Avalia.Urdal.API.Controllers
     public class BuildingAddressesController : ControllerBase
     {
         private readonly IDBRepository<BuildingAddress> _dBRepository;
+        private readonly IDBRepository<Building> _buildingsRepository;
 
-        public BuildingAddressesController(IDBRepository<BuildingAddress> dBRepository)
+        public BuildingAddressesController(IDBRepository<BuildingAddress> dBRepository,
+            IDBRepository<Building> buildingsRepository)
         {
             _dBRepository = dBRepository;
+            _buildingsRepository = buildingsRepository;
         }
 
         [HttpGet]
@@ -76,6 +79,20 @@ namespace Avalia.Urdal.API.Controllers
         {
             var newObj = await _dBRepository.Add(obj);
 
+            if (newObj.IsDefault == true)
+            {
+                var buildingObj = await _buildingsRepository.GetById(newObj.BuildingId);
+
+                if (buildingObj != null)
+                {
+                    buildingObj.Address = newObj.Address1;
+                    buildingObj.Zip = newObj.PostCode;
+                    buildingObj.City = newObj.City;
+
+                    await _buildingsRepository.Update(buildingObj);
+                }
+            }
+
             await UpdateDefaultListItem(newObj);
 
 
@@ -88,7 +105,22 @@ namespace Avalia.Urdal.API.Controllers
             var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
+                bool? isDefaultOnExist = obj.IsDefault;
                 var newObj = await _dBRepository.Update(obj, parameters);
+
+                if (isDefaultOnExist != true && newObj.IsDefault == true)
+                {
+                    var buildingObj = await _buildingsRepository.GetById(newObj.BuildingId);
+
+                    if (buildingObj != null)
+                    {
+                        buildingObj.Address = newObj.Address1;
+                        buildingObj.Zip = newObj.PostCode;
+                        buildingObj.City = newObj.City;
+
+                        await _buildingsRepository.Update(buildingObj);
+                    }
+                }
 
                 await UpdateDefaultListItem(newObj);
                 return newObj;
