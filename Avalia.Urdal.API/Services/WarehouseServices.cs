@@ -233,7 +233,7 @@ namespace Avalia.Urdal.API.Services
                 worksheet.Cells[$"B{row}"].Value = supplierAddressObj != null ? supplierAddressObj.Address1 : string.Empty;
 
                 row++;
-                if (deliveryAddressObj != null)
+                if (supplierAddressObj != null)
                 {
                     var supplierAddressProps = new List<string>() { supplierAddressObj.PostCode, supplierAddressObj.City, supplierAddressObj.Country };
                     worksheet.Cells[$"B{row}"].Value = string.Join(", ", supplierAddressProps);
