@@ -141,7 +141,7 @@ namespace Avalia.Urdal.API.Controllers
                 }
                 else if (offer.Status == Constants.OFFER_STATE_ACCEPTED)
                 {
-                    status = "Accepted";
+                    status = "Akseptert";
                 }
                 string offerNumber = string.Empty;
                 if (offer.Number != null)
@@ -150,7 +150,7 @@ namespace Avalia.Urdal.API.Controllers
                 }
                 string webUrl = _configuration["WebUrl"];
                 string offerUrl = $"{webUrl}offers/{offer.Id}/detail";
-                string body = $"Hi, Your offer <a href='{offerUrl}'>{offer.Number}</a> has been {status}.";
+                string body = $"Hei, tilbudsnr <a href='{offerUrl}'>{offer.Number}</a> er blitt {status.ToLowerInvariant()}.";
                 MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, new System.Collections.Generic.List<string> { userObj.Email }, null, null, offerNumber, body, null);
             }
         }
