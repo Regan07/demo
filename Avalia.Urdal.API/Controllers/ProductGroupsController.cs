@@ -133,6 +133,35 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
             }
+
+
+            if (obj.IsDefaultForApprovedHours != null && (bool)obj.IsDefaultForApprovedHours)
+            {
+                var allRecords = await _commonManipulations.GetMultiple(x => x.IsDefaultForApprovedHours != null && (bool)x.IsDefaultForApprovedHours);
+                foreach (var item in allRecords)
+                {
+                    if (item.Id != obj.Id)
+                    {
+                        var param = new Dictionary<string, object>();
+                        param.Add(nameof(item.IsDefaultForApprovedHours).ToLower(), false);
+                        await _commonManipulations.Update(item, param);
+                    }
+                }
+            }
+
+            if (obj.IsDefaultForSupplierInvoice != null && (bool)obj.IsDefaultForSupplierInvoice)
+            {
+                var allRecords = await _commonManipulations.GetMultiple(x => x.IsDefaultForSupplierInvoice != null && (bool)x.IsDefaultForSupplierInvoice);
+                foreach (var item in allRecords)
+                {
+                    if (item.Id != obj.Id)
+                    {
+                        var param = new Dictionary<string, object>();
+                        param.Add(nameof(item.IsDefaultForSupplierInvoice).ToLower(), false);
+                        await _commonManipulations.Update(item, param);
+                    }
+                }
+            }
         }
     }
 }
