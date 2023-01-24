@@ -150,7 +150,7 @@ namespace Avalia.Urdal.API.Controllers
                 }
                 string webUrl = _configuration["WebUrl"];
                 string offerUrl = $"{webUrl}offers/{offer.Id}/detail";
-                string body = $"Hei, tilbudsnr <a href='{offerUrl}'>{offer.Number}</a> er blitt {status.ToLowerInvariant()}.";
+                string body = $"Hei, tilbudsnr <a href='{offerUrl}'>{offer.Number}</a> er blitt {status.ToLower()}.";
                 MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, new System.Collections.Generic.List<string> { userObj.Email }, null, null, offerNumber, body, null);
             }
         }
