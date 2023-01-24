@@ -105,25 +105,26 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices]IDBRepository<OrderBuilding> orderBuildingsRepo,
             [FromServices]IDBRepository<CustomerBuilding> customerBuildingRepo,
             [FromServices]IDBRepository<Order> ordersRepo,
-            int order_id)
+            int order_id, bool show_all = false)
         {
             IEnumerable<Building> buildings = new List<Building>();
             var orderObj = await ordersRepo.GetById(order_id);
-            if (orderObj != null && orderObj.CustomerId != 0)
+            if (orderObj != null)
             {
-                var customerBuildings = await customerBuildingRepo.GetMultiple(x => x.Customer_Id == orderObj.CustomerId);
-                var buildingIds = customerBuildings.Select(x => x.Building_Id).ToList();
-
+                buildings = await _dBRepository.GetAll();
                 var relatedObjs = await orderBuildingsRepo.GetMultiple(x => x.Order_Id == order_id);
                 if (relatedObjs != null && relatedObjs.Count() > 0)
                 {
                     var relatedIds = relatedObjs.Select(x => x.Building_Id);
-                    
-                    buildings = await _dBRepository.GetMultiple(x => buildingIds.Contains(x.Id) && !relatedIds.Contains(x.Id));
-                } else
-                {
-                    buildings =await _dBRepository.GetMultiple(x => buildingIds.Contains(x.Id));
+                    buildings = buildings.Where(x => !relatedIds.Contains(x.Id));
                 }
+                if (!show_all && orderObj.CustomerId != 0)
+                {
+                    var customerBuildings = await customerBuildingRepo.GetMultiple(x => x.Customer_Id == orderObj.CustomerId);
+                    var buildingIds = customerBuildings.Select(x => x.Building_Id).ToList();
+                    buildings = buildings.Where(x => buildingIds.Contains(x.Id)).ToList();
+                }
+
             }
             return buildings;
         }
