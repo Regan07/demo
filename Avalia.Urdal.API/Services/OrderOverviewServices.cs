@@ -282,6 +282,7 @@ namespace Avalia.Urdal.API.Services
                     }
                     else
                     {
+                        orderOverview = DoAllSummingForOrderOverview(orderOverview);
                         orderOverview = await _orderOverviewRepository.Update(orderOverview);
                     }
 
