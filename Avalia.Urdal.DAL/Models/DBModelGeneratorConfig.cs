@@ -3803,6 +3803,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? Position { get; set; }
         public virtual string Number { get; set; }
         public virtual long? TwentyFour7Id { get; set; }
+        public virtual bool? IsDefaultForSupplierInvoice { get; set; }
+        public virtual bool? IsDefaultForApprovedHours { get; set; }
     }
 
     /// <summary>
