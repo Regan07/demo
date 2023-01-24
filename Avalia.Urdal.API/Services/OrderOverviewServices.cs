@@ -44,6 +44,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<ProductWarehouseLocation> _productWarehouseLocationRepository;
         private readonly IDBRepository<OrderEearningAndDiscount> _orderEarningAndDiscountRepository;
         private readonly IDBRepository<CustomerSaleType> _customerSaleTypesRepository;
+        private readonly IDBRepository<ProductGroup> _productGroupsRepository;
         private readonly ILoggerManager _logger;
         private readonly IAuthServices _authServices;
 
@@ -74,6 +75,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<ProductWarehouseLocation> productWarehouseLocationRepository,
             IDBRepository<OrderEearningAndDiscount> orderEarningAndDiscountRepository,
             IDBRepository<CustomerSaleType> customerSaleTypesRepository,
+            IDBRepository<ProductGroup> productGroupsRepository,
             ILoggerManager logger,
             IAuthServices authServices)
         {
@@ -103,6 +105,7 @@ namespace Avalia.Urdal.API.Services
             _productWarehouseLocationRepository = productWarehouseLocationRepository;
             _orderEarningAndDiscountRepository = orderEarningAndDiscountRepository;
             _customerSaleTypesRepository = customerSaleTypesRepository;
+            _productGroupsRepository = productGroupsRepository;
             _logger = logger;
             _authServices = authServices;
         }
@@ -864,6 +867,14 @@ namespace Avalia.Urdal.API.Services
             var systemConfig = await _systemConfigRepository.GetSingle(x => x.Id > 0);
             bool getHourCostFromEmployee = systemConfig != null ? systemConfig.Get_Hour_Cost_From_Employee : false;
 
+            int? defaultGroupId = null;
+
+            var productGroupObj = await _productGroupsRepository.GetSingle(x => x.IsDefaultForApprovedHours != null && (bool)x.IsDefaultForApprovedHours);
+            if(productGroupObj != null)
+            {
+                defaultGroupId = productGroupObj.Id;
+            }
+
             hours = hours.Where(x => x.Order_Id != null && x.Order_Id != 0).ToList();
             if (hours != null && hours.Count > 0)
             {
@@ -1005,6 +1016,12 @@ namespace Avalia.Urdal.API.Services
                             orderOverview.Modified_On = DateTime.Now;
                             orderOverview.Modified_By = hour.User_Id;
                             orderOverview.Order_Index = Int32.MaxValue;
+
+
+                            if(defaultGroupId != null && defaultGroupId != 0)
+                            {
+                                orderOverview.ProductGroupId = defaultGroupId;
+                            }
 
                             orderOverview = await _orderOverviewRepository.Add(orderOverview);
 

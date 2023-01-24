@@ -683,7 +683,7 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             //sync to order overview
-            await Task.Run(() => orderOverviewServices.AdddOrUpdateFromHour(result));
+            await orderOverviewServices.AdddOrUpdateFromHour(result);
 
             return result;
         }
