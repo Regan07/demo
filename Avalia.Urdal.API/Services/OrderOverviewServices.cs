@@ -233,9 +233,9 @@ namespace Avalia.Urdal.API.Services
                         {
                             orderOverview.Vat = customerSaleTypeObj.DefaultVatValue;
                         }
-                        if(customerSaleTypeObj.SetCostPriceFromSalePrice != null && (bool)customerSaleTypeObj.SetCostPriceFromSalePrice)
+                        if(customerSaleTypeObj.SetSalePriceFromCostPrice != null && (bool)customerSaleTypeObj.SetSalePriceFromCostPrice)
                         {
-                            orderOverview.Net_Price = orderOverview.Base_Price;
+                            orderOverview.Base_Price = orderOverview.Net_Price;
                         }
                     }
 

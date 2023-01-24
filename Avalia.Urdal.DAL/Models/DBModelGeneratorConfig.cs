@@ -658,7 +658,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? AccountId { get; set; }
         public virtual int? TwentyFour7Id { get; set; }
         public virtual decimal? DefaultVatValue { get; set; }
-        public virtual bool? SetCostPriceFromSalePrice { get; set; }
+        public virtual bool? SetSalePriceFromCostPrice { get; set; }
     }
 
     /// <summary>

@@ -105,10 +105,9 @@ namespace Avalia.Urdal.API.Controllers
             var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
-                bool? isDefaultOnExist = obj.IsDefault;
                 var newObj = await _dBRepository.Update(obj, parameters);
 
-                if (isDefaultOnExist != true && newObj.IsDefault == true)
+                if (newObj.IsDefault == true)
                 {
                     var buildingObj = await _buildingsRepository.GetById(newObj.BuildingId);
 
