@@ -533,6 +533,11 @@ namespace Avalia.Urdal.API.Services
                 vat = vat / 100;
             }
 
+            if(orderOverview.Discount == null)
+            {
+                orderOverview.Discount = 0;
+            }
+
             //new calculation from front-end logic
             var sumExVat = qty * salePrice * (1 - orderOverview.Discount / 100);
             if (orderOverview.Earning_Percentage != null && orderOverview.Earning_Percentage > 0)
