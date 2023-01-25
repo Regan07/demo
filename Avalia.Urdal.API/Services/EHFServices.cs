@@ -127,7 +127,8 @@ namespace Avalia.Urdal.API.Services
                 decimal totalSumRoundedValue = Math.Round(getTotalAmount, MidpointRounding.AwayFromZero);
                 decimal roundValue = Math.Round(totalSumRoundedValue - getTotalAmount, 2, MidpointRounding.AwayFromZero);
 
-                string paymentAutoCode = InvoiceHelper.CreateInvoiceKIDNumber(getInvoice.InvoiceEHF.Number, customer.Custom_Number != null ? customer.Custom_Number.ToString() : string.Empty, await _systemConfigurationRepository.GetSingle(x => x.Id != 0));
+                var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
+                string paymentAutoCode = InvoiceHelper.CreateInvoiceKIDNumber(getInvoice.InvoiceEHF.Number, customer.Custom_Number != null ? customer.Custom_Number.ToString() : string.Empty, systemConfig);
                 XNamespace rootXmlns = $"urn:oasis:names:specification:ubl:schema:xsd:{nameSpace}";
                 XmlWriterSettings settings = new XmlWriterSettings();
                 settings.Indent = true;
@@ -305,7 +306,7 @@ namespace Avalia.Urdal.API.Services
                         getInvoice.InvoiceEHF.Rounding_Value != null ? new XElement(cbcXmlns + "PayableRoundingAmount", new XAttribute("currencyID", "NOK"), roundValue.ToString("0.00", CultureInfo.InvariantCulture)) : null,
                         getInvoice.GetInvoiceSumExVat + getInvoice.GetInvoiceMVA != null ? new XElement(cbcXmlns + "PayableAmount", new XAttribute("currencyID", "NOK"), totalSumRoundedValue.ToString("0.00", CultureInfo.InvariantCulture)) : null
                     ),
-                    GetInvoiceLines(getInvoice.ListOfInvoiceItemEHF.ToList(), invoiceParams.Type)
+                    GetInvoiceLines(getInvoice.ListOfInvoiceItemEHF.ToList(), invoiceParams.Type, systemConfig)
                 );
                 doc.LoadXml(root.ToString());
                 XmlElement xmlContent = doc.DocumentElement;
@@ -383,7 +384,7 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        private List<XElement> GetInvoiceLines(IEnumerable<InvoiceItemEHF> invoiceItemEHFs, int type)
+        private List<XElement> GetInvoiceLines(IEnumerable<InvoiceItemEHF> invoiceItemEHFs, int type, SystemConfiguration systemConfiguration)
         {
             string lineValue = string.Empty;
             string invoicedQuantity = string.Empty;
@@ -399,6 +400,11 @@ namespace Avalia.Urdal.API.Services
             }
             List<XElement> listOfElements = new List<XElement>();
             int count = 1;
+            bool canShowProductNumberInEHF = true;
+            if(systemConfiguration != null && systemConfiguration.DontShowProductNumberInInvoicePDFAndEHF != null && (bool)systemConfiguration.DontShowProductNumberInInvoicePDFAndEHF)
+            {
+                canShowProductNumberInEHF = false;
+            }
             foreach (var invoiceItem in invoiceItemEHFs)
             {
                 var vat = invoiceItem.Vat ?? 0;
@@ -407,6 +413,7 @@ namespace Avalia.Urdal.API.Services
                 {
                     taxCode = "E";
                 }
+                
                 listOfElements.Add(new XElement(cacXmlns + lineValue,
                     new XElement(cbcXmlns + "ID", new XAttribute(XNamespace.Xmlns + "cbc", cbcXmlns.NamespaceName), count),
                     invoiceItem.Qty != null ? new XElement(cbcXmlns + invoicedQuantity, new XAttribute(XNamespace.Xmlns + "cbc", cbcXmlns.NamespaceName), !string.IsNullOrEmpty(invoiceItem.UnitName) ? new XAttribute("unitCode", GetUnitValue(invoiceItem.UnitName)) : new XAttribute("unitCode", "STK"), invoiceItem.Qty) : null,
@@ -416,7 +423,7 @@ namespace Avalia.Urdal.API.Services
                         !string.IsNullOrEmpty(invoiceItem.Comments) ? new XElement(cbcXmlns + "Description", invoiceItem.Comments) : null,
                         !string.IsNullOrEmpty(invoiceItem.ProductDescription) ? new XElement(cbcXmlns + "Name", invoiceItem.ProductDescription.Trim()) : null,
 
-                        !string.IsNullOrEmpty(invoiceItem.Number) ? new XElement(cacXmlns + "SellersItemIdentification",
+                        (!string.IsNullOrEmpty(invoiceItem.Number) && canShowProductNumberInEHF) ? new XElement(cacXmlns + "SellersItemIdentification",
                                 new XElement(cbcXmlns + "ID", invoiceItem.Number)
                             ) : null,
 
