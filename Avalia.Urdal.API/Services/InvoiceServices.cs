@@ -129,6 +129,7 @@ namespace Avalia.Urdal.API.Services
                 invoice.Status = Constants.INVOICE_STATUS_DRAFT;
                 invoice.Comments = order.Description;
                 invoice.Tasks_Performed = order.Tasks_Performed;
+                invoice.ReferenceComment = order.InvoiceReference;
                 var orderPaymentTerm = order.Payment_Term ?? 0;
 
                 var customerObj = await _companyRepository.GetById(order.CustomerId);
@@ -406,13 +407,6 @@ namespace Avalia.Urdal.API.Services
                         //calculate the sale price if the earning was set
                         if(item.Earning_Percentage != null && item.Earning_Percentage != 0)
                         {
-                            //var qty = invoiceItem.Qty ?? 0;
-                            //var salePrice = item.Base_Price ?? 0;
-                            //var discount = invoiceItem.Discount ?? 0;
-
-                            //var sumExVat = (decimal)item.Sum_Ex_Vat * (1 + discount / 100);
-                            //var salePriceInvEarning = Math.Round(sumExVat / qty, 2, MidpointRounding.AwayFromZero);
-                            //invoiceItem.Base_Price = salePriceInvEarning;
 
                             var salePrice = item.Base_Price ?? 0;
                             var salePriceInvEarning = salePrice + (Math.Round(salePrice * (decimal)item.Earning_Percentage / 100, 2, MidpointRounding.AwayFromZero));
