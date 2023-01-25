@@ -305,7 +305,7 @@ namespace Avalia.Urdal.API.Controllers
                 item.Created_On = obj.Created_On;
                 item.Modified_On = DateTime.Now;
                 item.Modified_By = userId;
-                //item = _orderOverviewServices.DoAllSummingForOrderOverview(item);
+                item = _orderOverviewServices.DoAllSummingForOrderOverview(item);
                 var newObj = await _dBRepository.Update(item);
 
                 await _syncForIntegrations.SyncOrderProducts(newObj.Order_Id, new List<OrderOverview> { newObj });
