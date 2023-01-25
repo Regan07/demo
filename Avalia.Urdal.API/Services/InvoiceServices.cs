@@ -472,7 +472,7 @@ namespace Avalia.Urdal.API.Services
             sumExVat = Math.Round(sumExVat, 2);
             if(sumExVat != invoiceItem.Sum_Ex_Vat)
             {
-                throw new Exception($"Mismatch found in sum excluding vat at row '{invoiceItem.Description}'!");
+                throw new Exception($"Mismatch found in sum excluding vat at row '{invoiceItem.Description}' with invoice qty {invoiceItem.Qty}!");
             }
 
             decimal vat = invoiceItem.Vat ?? 0;
@@ -485,7 +485,7 @@ namespace Avalia.Urdal.API.Services
             sumIncVat = Math.Round(sumIncVat, 2);
             if(sumIncVat != invoiceItem.Price)
             {
-                throw new Exception($"Mismatch found in total sum at row '{invoiceItem.Description}'!");
+                throw new Exception($"Mismatch found in total sum at row '{invoiceItem.Description}' with invoice qty {invoiceItem.Qty}!");
             }
         }
 
