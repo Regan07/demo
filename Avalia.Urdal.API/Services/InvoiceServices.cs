@@ -411,6 +411,9 @@ namespace Avalia.Urdal.API.Services
                             invoiceItem.Base_Price = salePriceInvEarning;
                         }
 
+                        //check the calculation once
+                        makeSureInvoicelineCalculationIsCorrect(invoiceItem);
+
                         invoiceItem = await _invoiceItemRepository.Add(invoiceItem);
                         if (item.Is_Parent_Row != null && (bool)item.Is_Parent_Row)
                         {
@@ -457,6 +460,33 @@ namespace Avalia.Urdal.API.Services
             }
 
             return invoice;
+        }
+
+        public void makeSureInvoicelineCalculationIsCorrect(InvoiceItem invoiceItem)
+        {
+            var qty = invoiceItem.Qty ?? 0;
+            var salePrice = invoiceItem.Base_Price ?? 0;
+            var discount = invoiceItem.Discount ?? 0;
+
+            var sumExVat = qty * salePrice * (1 - discount / 100);
+            sumExVat = Math.Round(sumExVat, 2);
+            if(sumExVat != invoiceItem.Sum_Ex_Vat)
+            {
+                throw new Exception($"Mismatch found in sum excluding vat at row '{invoiceItem.Description}'!");
+            }
+
+            decimal vat = invoiceItem.Vat ?? 0;
+            if (vat != 0)
+            {
+                vat = vat / 100;
+            }
+
+            var sumIncVat = sumExVat * (1 + vat);
+            sumIncVat = Math.Round(sumIncVat, 2);
+            if(sumIncVat != invoiceItem.Price)
+            {
+                throw new Exception($"Mismatch found in total sum at row '{invoiceItem.Description}'!");
+            }
         }
 
         public async Task ReleaseEntriesFromInvoiceOnCreationFailed(Invoice invoice)
