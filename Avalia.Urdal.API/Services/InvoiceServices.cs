@@ -469,10 +469,11 @@ namespace Avalia.Urdal.API.Services
             var discount = invoiceItem.Discount ?? 0;
 
             var sumExVat = qty * salePrice * (1 - discount / 100);
-            sumExVat = Math.Round(sumExVat, 2);
-            if(sumExVat != invoiceItem.Sum_Ex_Vat)
+            sumExVat = Math.Round(sumExVat, 2, MidpointRounding.AwayFromZero);
+            var difference = Math.Abs(sumExVat - (invoiceItem.Sum_Ex_Vat ?? 0) );
+            if (difference > 0.05M)
             {
-                throw new Exception($"Mismatch found in sum excluding vat at row '{invoiceItem.Description}' with invoice qty {invoiceItem.Qty}!");
+                throw new Exception($"Mismatch found in sum excluding vat at row '{invoiceItem.Description}' with invoice qty {invoiceItem.Qty}, Difference={difference} !");
             }
 
             decimal vat = invoiceItem.Vat ?? 0;
@@ -482,10 +483,11 @@ namespace Avalia.Urdal.API.Services
             }
 
             var sumIncVat = sumExVat * (1 + vat);
-            sumIncVat = Math.Round(sumIncVat, 2);
-            if(sumIncVat != invoiceItem.Price)
+            sumIncVat = Math.Round(sumIncVat, 2, MidpointRounding.AwayFromZero);
+            var totalDifference = Math.Abs(sumIncVat - (invoiceItem.Price ?? 0));
+            if (totalDifference > 0.05M)
             {
-                throw new Exception($"Mismatch found in total sum at row '{invoiceItem.Description}' with invoice qty {invoiceItem.Qty}!");
+                throw new Exception($"Mismatch found in total sum at row '{invoiceItem.Description}' with invoice qty {invoiceItem.Qty}, Difference={totalDifference} !");
             }
         }
 
