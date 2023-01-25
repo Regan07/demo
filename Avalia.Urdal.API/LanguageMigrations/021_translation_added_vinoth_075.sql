@@ -613,3 +613,8 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'setti
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'settings', N'isDefaultForSupplierInvoice', N'Is default for supplier invoice', N'Is default for supplier invoice')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'admin' AND [Key] = 'hideProductNumberInInvoicePdfAndEhf')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'admin', N'hideProductNumberInInvoicePdfAndEhf', N'Hide product number in invoice pdf & EHF', N'Hide product number in invoice pdf & EHF')
+END;
