@@ -844,10 +844,12 @@ namespace Avalia.Urdal.API.Controllers
                 Directory.CreateDirectory(invoidePdfpreviewFilePath);
             }
             invoidePdfpreviewFilePath = invoidePdfpreviewFilePath + htmlContent.FileName;
-            if (!System.IO.File.Exists(invoidePdfpreviewFilePath))
+
+            if(System.IO.File.Exists(invoidePdfpreviewFilePath))
             {
-                System.IO.File.Copy(pdfPath, invoidePdfpreviewFilePath);
+                System.IO.File.Delete(invoidePdfpreviewFilePath);
             }
+            System.IO.File.Copy(pdfPath, invoidePdfpreviewFilePath, true);
             InvoicePreviewModal invoicePreviewModal = new InvoicePreviewModal();
             invoicePreviewModal.Domain = domain;
             invoicePreviewModal.FileName = Path.GetFileName(invoidePdfpreviewFilePath);
