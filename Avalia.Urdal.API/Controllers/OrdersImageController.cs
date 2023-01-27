@@ -22,6 +22,8 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
 using Avalia.Urdal.DAL.ViewModels;
+using Microsoft.AspNetCore.Http;
+using System.Net.Http.Headers;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -156,7 +158,61 @@ namespace Avalia.Urdal.API.Controllers
                 throw;
             }
         }
-        
+
+        [HttpPost, DisableRequestSizeLimit]
+        [Route("upload_chunk")]
+        public async Task<ActionResult<bool>> UploadAsChunks()
+        {
+            try
+            {
+                bool _result = false;
+                var files = Request.Form.Files;
+                var orderId = Convert.ToInt32(Request.Form["record_id"]);
+                bool isLastChunk = false;
+                if (Request.Form.ContainsKey("is_last"))
+                {
+                    isLastChunk = Convert.ToBoolean(Request.Form["is_last"]);
+                }
+
+                if (files != null && files.Count > 0)
+                {
+                    foreach (var file in files)
+                    {
+                        // create the file in chunks first!
+                        string storagePath = CommonHelper.GetTempFolderPath();
+                        if (!Directory.Exists(storagePath))
+                        {
+                            Directory.CreateDirectory(storagePath);
+                        }
+
+                        string fileName = ContentDispositionHeaderValue.Parse(file.ContentDisposition).FileName.Trim('"');
+                        string fullPath = Path.Combine(storagePath, orderId.ToString() + "_" + DateTime.Now.ToString("yyyyMMddHH") + "_" + fileName);
+                        using (var stream = new FileStream(fullPath, FileMode.Append))
+                        {
+                            await file.CopyToAsync(stream);
+                            stream.Dispose();
+                            stream.Close();
+                        }
+
+                        if (isLastChunk)
+                        {
+                            string finalFileName = Path.GetFileNameWithoutExtension(fullPath);
+                            string finalFilePath = ModuleImagesHelper.GetOrderPathAndFilename(_authServices.GetDomain(), _env.WebRootPath, orderId.ToString(), finalFileName);
+                            finalFilePath = this._env.WebRootPath + finalFilePath;
+                            System.IO.File.Move(fullPath, finalFilePath);
+                            _result = true;
+                        }
+                    }
+                }
+                return _result;
+            }
+            catch (Exception ex)
+            {
+                _errorTrackerService.LogError(ex, this.GetType().Name + " at upload image ", ErrorPriority.Severe);
+                throw;
+            }
+        }
+
         [HttpPost, DisableRequestSizeLimit]
         [Route("upload")]
         public async Task<ActionResult<bool>> Upload()
