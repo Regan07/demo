@@ -180,6 +180,13 @@ namespace Avalia.Urdal.API.Controllers
                 }
                 newObj.Number = await GetInvoiceOrCreditNoteNumber();
                 await _dBRepository.Update(newObj);
+
+                if(newObj.Type == Constants.INVOICE_TYPE_INVOICE)
+                {
+                    //so this invoice is newly created and completed now, so reduce the stocks now
+                    await takeOutWarehouseQtiesOnInvoicing(newObj.Id);
+                }
+                
             }
 
             //when invoice is created, if order is in controlled state, then change it to invoiced
@@ -337,6 +344,11 @@ namespace Avalia.Urdal.API.Controllers
                     newObj.Number = await GetInvoiceOrCreditNoteNumber();
                     newObj = await _dBRepository.Update(newObj);
 
+                    if (newObj.Type == Constants.INVOICE_TYPE_INVOICE)
+                    {
+                        //so this invoice is newly created and completed now, so reduce the stocks now
+                        await takeOutWarehouseQtiesOnInvoicing(newObj.Id);
+                    }
                 }
 
                 //when invoice is created, if order is in controlled state, then change it to invoiced
@@ -424,7 +436,6 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<Invoice>> Create_Invoice(int order_id, bool include_hours_and_products)
         {
             var invoice = await _invoiceServices.CreateInvoiceFromOrderOverview(order_id, include_hours_and_products, null);
-            await takeOutWarehouseQtiesOnInvoicing(invoice.Id);
             return invoice;
         }
 
