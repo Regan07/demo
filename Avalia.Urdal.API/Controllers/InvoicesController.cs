@@ -215,6 +215,9 @@ namespace Avalia.Urdal.API.Controllers
 
                 //if it is credit note, then release shopbox entries of its respective invoice
                 await releaseInvoicedHoursAndOrderlines((int)obj.Invoice_Ref);
+
+                //put back warehouse qties
+                await putBackWarehouseQtiesOnDeletionOrCreditNoteCreation((int)newObj.Invoice_Ref);
             }
 
             if (obj.Type == Constants.INVOICE_TYPE_CREDITNOTE && obj.Invoice_Ref != null)
@@ -373,6 +376,10 @@ namespace Avalia.Urdal.API.Controllers
 
                     //if it is credit note, then release shopbox entries of its respective invoice
                     await releaseInvoicedHoursAndOrderlines((int)newObj.Invoice_Ref);
+
+                    //put back warehouse qties
+                    await putBackWarehouseQtiesOnDeletionOrCreditNoteCreation((int)newObj.Invoice_Ref);
+
                 }
 
                 return newObj;
@@ -1176,9 +1183,6 @@ namespace Avalia.Urdal.API.Controllers
 
         private async Task releaseInvoicedHoursAndOrderlines(int invoiceId)
         {
-            //put back warehouse qties
-            await putBackWarehouseQtiesOnDeletionOrCreditNoteCreation(invoiceId);
-
             await releaseOverviewRecords(invoiceId);
             await releaseHours(invoiceId);
             await releaseProducts(invoiceId);
@@ -1193,6 +1197,7 @@ namespace Avalia.Urdal.API.Controllers
 
         private async Task putBackWarehouseQtiesOnDeletionOrCreditNoteCreation(int invoiceId)
         {
+
             var records = await _orderOverviewRepository.GetMultiple(x => x.Invoice_Id == invoiceId && x.Product_Id != null && x.Product_Id != 0);
             await _orderOverviewServices.HandleOrderMaterialDeletionAndAdjustStocks(records.ToList());
         }
