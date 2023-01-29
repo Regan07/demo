@@ -28,15 +28,15 @@ namespace Avalia.Urdal.API.Helpers
             return "/projects/" + orderId + "/" + filename;
         }
 
-        public static string GetOrderPathAndFilenameForChunk(string domain, string webRootPath, string orderId, string filename)
+        public static string GetOrderPathAndFilenameForChunk(string webRootPath, string orderId, string filename)
         {
 
-            string mainPath = Path.Combine(webRootPath, domain, "projects_chunks", orderId);
+            string mainPath = webRootPath + "/projects_chunks/" + orderId;
             if (!Directory.Exists(mainPath))
             {
                 Directory.CreateDirectory(mainPath);
             }
-            return $"{domain}/projects_chunks/{orderId}/{filename}";
+            return "/projects_chunks/" + orderId + "/" + filename;
         }
 
         public static string GetEquipmentPathAndFilename(string domain, string webRootPath, string equipmentId, string filename)
