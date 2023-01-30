@@ -54,6 +54,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<OrderHistory> _orderHistoriesRepository;
         private readonly IDBRepository<CustomerEearningAndDiscount> _customerEarningAndDiscountRepository;
         private readonly IDBRepository<OrderEearningAndDiscount> _orderEarningAndDiscountRepository;
+        private readonly IDBRepository<Invoice> _invoicesRepository;
 
         private readonly IDocumentManagementServices _documentManagementServices;
         private readonly IOrderOverviewServices _orderOverviewServices;
@@ -84,6 +85,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<SystemConfiguration> systemConfigRepository,
             IDBRepository<CustomerEearningAndDiscount> customerEarningAndDiscountRepository,
             IDBRepository<OrderEearningAndDiscount> orderEarningAndDiscountRepository,
+            IDBRepository<Invoice> invoicesRepository,
             IDocumentManagementServices documentManagementServices,
             IModuleFolderServices sharePointFolderServices,
             ISyncForIntegrations syncForIntegrations,
@@ -117,6 +119,7 @@ namespace Avalia.Urdal.API.Controllers
             _customerEarningAndDiscountRepository = customerEarningAndDiscountRepository;
             _orderEarningAndDiscountRepository = orderEarningAndDiscountRepository;
             _documentManagementServices = documentManagementServices;
+            _invoicesRepository = invoicesRepository;
             userId = _authServices.GetUserId();
             _orderServices = orderServices;
         }
@@ -1777,6 +1780,13 @@ namespace Avalia.Urdal.API.Controllers
             var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
+                var orderHasInvoices = await checkIfOrderHasInvoice(obj);
+                if (orderHasInvoices)
+                {
+                    throw new Exception("Order has invoices and cannot be deleted!");
+                }
+
+
                 await _dBRepository.Delete(obj);
 
                 //add to bin
@@ -1810,6 +1820,12 @@ namespace Avalia.Urdal.API.Controllers
                 var objs = await _dBRepository.GetMultiple(x => ids.ids.Contains(x.Id));
                 foreach (var obj in objs)
                 {
+                    var orderHasInvoices = await checkIfOrderHasInvoice(obj);
+                    if (orderHasInvoices)
+                    {
+                        throw new Exception("Order has invoices and cannot be deleted!");
+                    }
+
                     //delete relation
                     await orderEquipmentRepo.DeleteMultiple(x => x.Order_Id == obj.Id);
 
@@ -1827,6 +1843,16 @@ namespace Avalia.Urdal.API.Controllers
             {
                 return NotFound();
             }
+        }
+
+        private async Task<bool> checkIfOrderHasInvoice(Order order)
+        {
+            var invoices = await _invoicesRepository.GetMultiple(x => x.Order_Id == order.Id);
+            if(invoices != null && invoices.Count() > 0)
+            {
+                return true;
+            }
+            return false;
         }
 
         [HttpPost]
