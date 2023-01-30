@@ -50,6 +50,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<OrderStatusNotification> _orderStatusRepository;
         private readonly IDBRepository<OrderEquipment> _orderEquipmentsRepository;
         private readonly IDBRepository<OrderBuilding> _orderBuildingsRepository;
+        private readonly IDBRepository<OrderOverview> _orderOverviewRepository;
         private readonly IDBRepository<OrderParticipantStatu> _orderParticipantStatusRepository;
         private readonly IDBRepository<OrderHistory> _orderHistoriesRepository;
         private readonly IDBRepository<CustomerEearningAndDiscount> _customerEarningAndDiscountRepository;
@@ -120,6 +121,7 @@ namespace Avalia.Urdal.API.Controllers
             _orderEarningAndDiscountRepository = orderEarningAndDiscountRepository;
             _documentManagementServices = documentManagementServices;
             _invoicesRepository = invoicesRepository;
+            _orderOverviewRepository = orderOverviewRepository;
             userId = _authServices.GetUserId();
             _orderServices = orderServices;
         }
@@ -1786,8 +1788,10 @@ namespace Avalia.Urdal.API.Controllers
                     throw new Exception("Order has invoices and cannot be deleted!");
                 }
 
-
                 await _dBRepository.Delete(obj);
+
+                //delete all orderlines
+                await _orderOverviewRepository.DeleteMultiple(x => x.Order_Id == obj.Id);
 
                 //add to bin
                 await binServices.AddToBin((int)ModuleIdConstants.ORDER, obj);
@@ -1834,6 +1838,9 @@ namespace Avalia.Urdal.API.Controllers
                     await _syncForIntegrations.On_OrderDelete(obj);
 
                     await _dBRepository.Delete(obj);
+
+                    //delete all orderlines
+                    await _orderOverviewRepository.DeleteMultiple(x => x.Order_Id == obj.Id);
 
                     await binServices.AddToBin((int)ModuleIdConstants.ORDER, obj);
                 }
