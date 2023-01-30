@@ -199,7 +199,7 @@ namespace Avalia.Urdal.API.Controllers
                             string finalFileName = Path.GetFileNameWithoutExtension(fullPath);
                             string chunkFilePath = ModuleImagesHelper.GetOrderPathAndFilenameForChunk(_env.WebRootPath, orderId.ToString(), finalFileName);
                             chunkFilePath = this._env.WebRootPath + chunkFilePath;
-                            System.IO.File.Move(fullPath, chunkFilePath);
+                            System.IO.File.Move(fullPath, chunkFilePath, true);
 
                             string filePath = ModuleImagesHelper.GetOrderPathAndFilename(_authServices.GetDomain(), _env.WebRootPath, orderId.ToString(), finalFileName);
                             string fileExtension = Path.GetExtension(filePath);
