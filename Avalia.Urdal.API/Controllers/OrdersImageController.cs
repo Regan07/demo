@@ -208,69 +208,69 @@ namespace Avalia.Urdal.API.Controllers
                             {
                                 try
                                 {
-                                    var scaleImage = Image.FromStream(stream);
-
-                                    string taken_With = string.Empty;
-                                    DateTime? dateTaken = null;
-                                    ASCIIEncoding encoding = new ASCIIEncoding();
-                                    PropertyItem[] propItems = scaleImage.PropertyItems;
-                                    if (propItems.Count() >= 1)
+                                    using (var memStream = new MemoryStream())
                                     {
-                                        taken_With = encoding.GetString(propItems[1].Value);
-                                        try
+                                        stream.CopyTo(memStream);
+                                        memStream.Position = 0;
+
+                                        var scaleImage = Image.FromStream(memStream, false, false);
+
+                                        string taken_With = string.Empty;
+                                        DateTime? dateTaken = null;
+                                        ASCIIEncoding encoding = new ASCIIEncoding();
+                                        PropertyItem[] propItems = scaleImage.PropertyItems;
+                                        if (propItems.Count() >= 1)
                                         {
-                                            PropertyItem propItem = scaleImage.GetPropertyItem(36867);
-                                            string enCode_dateTaken = Encoding.UTF8.GetString(propItem.Value);
-                                            dateTaken = DateTime.ParseExact(enCode_dateTaken.Trim('\0'), "yyyy:MM:dd HH:mm:ss", CultureInfo.InvariantCulture);
+                                            taken_With = encoding.GetString(propItems[1].Value);
+                                            try
+                                            {
+                                                PropertyItem propItem = scaleImage.GetPropertyItem(36867);
+                                                string enCode_dateTaken = Encoding.UTF8.GetString(propItem.Value);
+                                                dateTaken = DateTime.ParseExact(enCode_dateTaken.Trim('\0'), "yyyy:MM:dd HH:mm:ss", CultureInfo.InvariantCulture);
+                                            }
+                                            catch { }
                                         }
-                                        catch { }
-                                    }
 
-                                    scaleImage.Save(this._env.WebRootPath + filePath);
-                                    long length = new FileInfo(this._env.WebRootPath + filePath).Length;
+                                        scaleImage.Save(this._env.WebRootPath + filePath);
+                                        long length = new FileInfo(this._env.WebRootPath + filePath).Length;
 
 
-                                    if (length > 1737598 && new List<string> { ".png", ".jpg" }.Contains(fileExtension))
-                                    {
-                                        try
+                                        if (length > 1737598 && new List<string> { ".png", ".jpg" }.Contains(fileExtension))
                                         {
-                                            string SourcePath = Path.Combine(CommonHelper.GetTempFolderPath(), fileName);
-                                            if (System.IO.File.Exists(SourcePath)) System.IO.File.Delete(SourcePath);
-                                            scaleImage.Save(SourcePath);
-                                            string DestPath = this._env.WebRootPath + filePath;
-                                            Task.Run(() => CompressImage(SourcePath, DestPath));
+                                            try
+                                            {
+                                                string SourcePath = Path.Combine(CommonHelper.GetTempFolderPath(), fileName);
+                                                if (System.IO.File.Exists(SourcePath)) System.IO.File.Delete(SourcePath);
+                                                scaleImage.Save(SourcePath);
+                                                string DestPath = this._env.WebRootPath + filePath;
+                                                await Task.Run(() => CompressImage(SourcePath, DestPath));
+                                            }
+                                            catch { }
                                         }
-                                        catch { }
-                                    }
 
+                                        scaleImage.Dispose();
+
+
+                                        //save in the database
+                                        OrderImage ordImage = new OrderImage()
+                                        {
+                                            Order_Id = orderId,
+                                            ImageType = fileExtension,
+                                            File_Name = file.FileName,
+                                            File_Path = filePath,
+                                            Created_By = userId,
+                                            Created_On = DateTime.Now.Date,
+                                            Taken_With = Regex.Replace(taken_With, @"[^0-9a-zA-Z:,]+", " ")
+                                        };
+                                        if (dateTaken.HasValue) ordImage.Taken_Date = dateTaken;
+                                        var newObj = await _orderImage.Add(ordImage);
+                                    }
 
                                     if (stream != null)
                                     {
                                         stream.Close();
                                     }
 
-                                    scaleImage.Dispose();
-
-                                    // Delete the chunk file
-
-                                    System.IO.File.Delete(chunkFilePath);
-                                    //save in the database
-
-                                    int lastIndex = fileName.LastIndexOf('.');
-                                    var originalFileName = fileName.Substring(0, lastIndex);
-
-                                    OrderImage ordImage = new OrderImage()
-                                    {
-                                        Order_Id = orderId,
-                                        ImageType = fileExtension,
-                                        File_Name = originalFileName,
-                                        File_Path = filePath,
-                                        Created_By = userId,
-                                        Created_On = DateTime.Now.Date,
-                                        Taken_With = Regex.Replace(taken_With, @"[^0-9a-zA-Z:,]+", " ")
-                                    };
-                                    if (dateTaken.HasValue) ordImage.Taken_Date = dateTaken;
-                                    var newObj = await _orderImage.Add(ordImage);
 
                                     _result = true;
                                 }
@@ -314,62 +314,69 @@ namespace Avalia.Urdal.API.Controllers
                         {
                             try
                             {
-                                var scaleImage = Image.FromStream(stream);
-
-                                string taken_With = string.Empty;
-                                DateTime? dateTaken = null;
-                                ASCIIEncoding encoding = new ASCIIEncoding();
-                                PropertyItem[] propItems = scaleImage.PropertyItems;
-                                if (propItems.Count() >= 1)
+                                using (var memStream = new MemoryStream())
                                 {
-                                    taken_With = encoding.GetString(propItems[1].Value);
-                                    try
+                                    stream.CopyTo(memStream);
+                                    memStream.Position = 0;
+
+                                    var scaleImage = Image.FromStream(memStream, false, false);
+
+                                    string taken_With = string.Empty;
+                                    DateTime? dateTaken = null;
+                                    ASCIIEncoding encoding = new ASCIIEncoding();
+                                    PropertyItem[] propItems = scaleImage.PropertyItems;
+                                    if (propItems.Count() >= 1)
                                     {
-                                        PropertyItem propItem = scaleImage.GetPropertyItem(36867);
-                                        string enCode_dateTaken = Encoding.UTF8.GetString(propItem.Value);
-                                        dateTaken = DateTime.ParseExact(enCode_dateTaken.Trim('\0'), "yyyy:MM:dd HH:mm:ss", CultureInfo.InvariantCulture);
+                                        taken_With = encoding.GetString(propItems[1].Value);
+                                        try
+                                        {
+                                            PropertyItem propItem = scaleImage.GetPropertyItem(36867);
+                                            string enCode_dateTaken = Encoding.UTF8.GetString(propItem.Value);
+                                            dateTaken = DateTime.ParseExact(enCode_dateTaken.Trim('\0'), "yyyy:MM:dd HH:mm:ss", CultureInfo.InvariantCulture);
+                                        }
+                                        catch { }
                                     }
-                                    catch { }
-                                }
 
-                                scaleImage.Save(this._env.WebRootPath + filePath);
-                                long length = new FileInfo(this._env.WebRootPath + filePath).Length;
+                                    scaleImage.Save(this._env.WebRootPath + filePath);
+                                    long length = new FileInfo(this._env.WebRootPath + filePath).Length;
 
 
-                                if (length > 1737598 && new List<string> { ".png", ".jpg" }.Contains(fileExtension))
-                                {
-                                    try
+                                    if (length > 1737598 && new List<string> { ".png", ".jpg" }.Contains(fileExtension))
                                     {
-                                        string SourcePath = Path.Combine(CommonHelper.GetTempFolderPath(), fileName);
-                                        if (System.IO.File.Exists(SourcePath)) System.IO.File.Delete(SourcePath);
-                                        scaleImage.Save(SourcePath);
-                                        string DestPath = this._env.WebRootPath + filePath;
-                                        Task.Run(() => CompressImage(SourcePath, DestPath));
+                                        try
+                                        {
+                                            string SourcePath = Path.Combine(CommonHelper.GetTempFolderPath(), fileName);
+                                            if (System.IO.File.Exists(SourcePath)) System.IO.File.Delete(SourcePath);
+                                            scaleImage.Save(SourcePath);
+                                            string DestPath = this._env.WebRootPath + filePath;
+                                            await Task.Run(() => CompressImage(SourcePath, DestPath));
+                                        }
+                                        catch { }
                                     }
-                                    catch { }
+
+                                    scaleImage.Dispose();
+
+
+                                    //save in the database
+                                    OrderImage ordImage = new OrderImage()
+                                    {
+                                        Order_Id = orderId,
+                                        ImageType = fileExtension,
+                                        File_Name = file.FileName,
+                                        File_Path = filePath,
+                                        Created_By = userId,
+                                        Created_On = DateTime.Now.Date,
+                                        Taken_With = Regex.Replace(taken_With, @"[^0-9a-zA-Z:,]+", " ")
+                                    };
+                                    if (dateTaken.HasValue) ordImage.Taken_Date = dateTaken;
+                                    var newObj = await _orderImage.Add(ordImage);
                                 }
-                                
 
                                 if (stream != null)
                                 {
                                     stream.Close();
                                 }
 
-                                scaleImage.Dispose();
-
-                                //save in the database
-                                OrderImage ordImage = new OrderImage()
-                                {
-                                    Order_Id = orderId,
-                                    ImageType = fileExtension,
-                                    File_Name = file.FileName,
-                                    File_Path = filePath,
-                                    Created_By = userId,
-                                    Created_On = DateTime.Now.Date,
-                                    Taken_With = Regex.Replace(taken_With, @"[^0-9a-zA-Z:,]+", " ")
-                                };
-                                if (dateTaken.HasValue) ordImage.Taken_Date = dateTaken;
-                                var newObj = await _orderImage.Add(ordImage);
 
                                 _result = true;
                             }
